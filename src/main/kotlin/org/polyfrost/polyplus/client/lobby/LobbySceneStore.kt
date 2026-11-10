@@ -16,7 +16,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.nbt.CompoundTag
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.party.PartyScene
-import org.polyfrost.polyplus.client.serverapi.ServerApiProtocol
+import org.polyfrost.polyplus.server.OneClientProtocol
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -274,19 +274,19 @@ object LobbySceneStore {
         copy(servers = if (allowed == null) servers - key(address) else servers + (key(address) to allowed))
     }
 
-    fun serverPolicy(address: String): ServerApiProtocol.ScenePolicy {
+    fun serverPolicy(address: String): OneClientProtocol.ScenePolicy {
         ensureLoaded()
-        return state.serverPolicies[key(address)]?.let { name -> ServerApiProtocol.ScenePolicy.entries.firstOrNull { it.name == name } }
-            ?: ServerApiProtocol.ScenePolicy.UNSET
+        return state.serverPolicies[key(address)]?.let { name -> OneClientProtocol.ScenePolicy.entries.firstOrNull { it.name == name } }
+            ?: OneClientProtocol.ScenePolicy.UNSET
     }
 
-    fun rememberServerPolicy(address: String, policy: ServerApiProtocol.ScenePolicy) {
+    fun rememberServerPolicy(address: String, policy: OneClientProtocol.ScenePolicy) {
         if (serverPolicy(address) == policy) return
         update { copy(serverPolicies = serverPolicies + (key(address) to policy.name)) }
     }
 
-    fun serverAllows(address: String, policy: ServerApiProtocol.ScenePolicy): Boolean =
-        serverChoice(address) != false && policy != ServerApiProtocol.ScenePolicy.DENY
+    fun serverAllows(address: String, policy: OneClientProtocol.ScenePolicy): Boolean =
+        serverChoice(address) != false && policy != OneClientProtocol.ScenePolicy.DENY
 
     fun queue(): List<LobbySceneEntry> {
         val usable = usableScenes
