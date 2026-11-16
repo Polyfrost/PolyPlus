@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OneClient watermark, its settings and the OneClient window title show even when you don't start the game from the OneClient launcher. You can turn off the window title in the Watermark settings
 - Leaving a world with Smooth Loading Screen installed no longer crashes the game, and its loading screens show instead of PolyPlus's dark background
 - OneConfig no longer shows up twice in the pause screen's More menu
+- Fixed the lobby falling back to the vanilla title screen and pausing Sulkan shaders (#344)
 
 ## [2.5.4] - 2026-12-03
 
