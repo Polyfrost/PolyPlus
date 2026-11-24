@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -258,6 +259,7 @@ private fun EmoteWheelContent(session: WheelSession, lobby: Boolean) {
     val subtitle = when {
         empty -> null
         wheelCount > 1 && lobbyDuo -> "Wheel ${wheelIndex + 1} of $wheelCount · $LOBBY_DUO_NOTE"
+        wheelCount > 1 && Controllers.isActive -> "Wheel ${wheelIndex + 1} of $wheelCount"
         wheelCount > 1 -> "Wheel ${wheelIndex + 1} of $wheelCount · Scroll for more"
         lobbyDuo -> LOBBY_DUO_NOTE
         else -> null

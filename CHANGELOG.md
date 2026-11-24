@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Onboarding asks whether the OneConfig keybind should open the Mods Menu or the HUD Editor first
 - Hotwire and LootBeams have icons in the mods list
 - A Share Performance Stats setting, on by default. It sends your in-game FPS, basic hardware info (CPU, GPU and RAM), video settings and installed mods to OneClient so performance problems get caught and fixed. If spark is installed, it also sends a one-minute profile while you're AFK. Nothing is sent unless you've allowed online services
-- Controller support with Controlify. The lobby, onboarding, wardrobe, social windows and pause screens all work with a gamepad, and the emote and ping wheels follow the right stick
+- Controller support with Controlify. The lobby, onboarding, wardrobe, social windows and pause screens all work with a gamepad, and the emote and ping wheels follow the right stick. B switches between your emote wheels while one is open. In the lobby, Y lets you answer party invites and join requests
 - Controlify controls for opening Socials and the Wardrobe, the emote wheel, pings and party voice. Opening Socials or the Wardrobe and the voice toggles can also go in Controlify's radial menu
 
 ### Changed
@@ -39,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - If the OneClient Menu fails to load, its button stays greyed out until you restart
 - Sentry crash reports no longer send your computer name
 - Updated to OneConfig 1.9.1
-- Needs PolyCompose 3.0.9
 - Store cards show the live preview, like the Wardrobe does, instead of playing an animated clip when you hover over them
 - The lobby play card reopens on the tab you last used
 - The Compact pause screen has a Mods button

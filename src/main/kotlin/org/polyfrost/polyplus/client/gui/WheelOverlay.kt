@@ -115,7 +115,7 @@ object WheelOverlay {
         session = next
         shown = next
         stickUsed = false
-        if (Controllers.isActive) look = Controllers.captureLook()
+        look = Controllers.captureGameplay()
         return true
     }
 
@@ -136,6 +136,10 @@ object WheelOverlay {
 
     internal fun settle(target: WheelSession, pick: Boolean) {
         if (session === target) finish(pick)
+    }
+
+    fun page(step: Int) {
+        session?.onScroll?.invoke(step)
     }
 
     @JvmStatic
@@ -223,7 +227,7 @@ object WheelOverlay {
             cancel()
             return
         }
-        if (look != null) steerWithStick(current)
+        if (Controllers.isActive) steerWithStick(current) else stickUsed = false
         if (!current.held()) finish(true)
     }
 
@@ -233,10 +237,13 @@ object WheelOverlay {
 
     private fun steerWithStick(current: WheelSession) {
         val stick = Controllers.rightStick
-        val deflected = stick.getDistance() >= STICK_DEAD
-        if (deflected) stickUsed = true
-        if (!stickUsed) return
-        if (deflected) current.state.aimAt(stick.x * STICK_REACH, stick.y * STICK_REACH) else current.state.aimAt(0f, 0f)
+        if (stick.getDistance() >= STICK_DEAD) {
+            stickUsed = true
+            current.state.aimAt(stick.x * STICK_REACH, stick.y * STICK_REACH)
+        } else if (stickUsed) {
+            stickUsed = false
+            current.state.aimAt(0f, 0f)
+        }
     }
 
     private fun finish(pick: Boolean) {
