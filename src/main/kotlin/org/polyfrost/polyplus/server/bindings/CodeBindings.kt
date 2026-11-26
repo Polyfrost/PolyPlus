@@ -95,8 +95,9 @@ object CodeBindings {
         *///?}
         //? if zoomify
         zoomify()
+        // jade() touches Jade's classes directly, so it must not run without Jade
         //? if jade
-        jade()
+        if (FabricLoader.getInstance().isModLoaded("jade")) jade()
         SwitchBindings.scan()
     }
 
