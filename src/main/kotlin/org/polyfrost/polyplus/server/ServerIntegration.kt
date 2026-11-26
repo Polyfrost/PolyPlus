@@ -73,7 +73,7 @@ object ServerIntegration {
                 is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
-                ServerCommand.ResetWaypoints -> waypoints.reset()
+                ServerCommand.ResetWaypoints -> waypoints.clear()
                 is ServerCommand.Apollo -> ApolloFeatures.handle(command.message)
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }

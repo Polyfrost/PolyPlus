@@ -171,6 +171,24 @@ class ApolloWaypointsTest {
     }
 
     @Test
+    fun `waypoints sent after a reset still show in the current world`() {
+        val sink = RecordingSink()
+        val state = ServerWaypointState { sink }
+        state.setWorld("world")
+        state.display(waypoint(name = "before"))
+        state.clear()
+        sink.calls.clear()
+        state.display(waypoint(name = "after"))
+        assertEquals(listOf("display after"), sink.calls)
+
+        // a session end forgets the world too, so the next session starts clean
+        state.reset()
+        sink.calls.clear()
+        state.display(waypoint(name = "next session"))
+        assertEquals(listOf("remove next session"), sink.calls)
+    }
+
+    @Test
     fun `waypoint count is capped`() {
         val state = ServerWaypointState { null }
         repeat(ServerWaypointState.MAX_WAYPOINTS) { assertTrue(state.display(waypoint(name = "w$it"))) }

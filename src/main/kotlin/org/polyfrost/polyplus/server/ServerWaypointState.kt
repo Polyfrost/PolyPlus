@@ -46,12 +46,19 @@ class ServerWaypointState(private val sink: () -> Sink?) {
         waypoints.values.filter(::visible).forEach(target::display)
     }
 
+    /** The server's "reset waypoints": every waypoint goes, but the player is still in the same world. */
     @Synchronized
-    fun reset() {
+    fun clear() {
         val hadAny = waypoints.isNotEmpty()
         waypoints.clear()
-        world = ""
         if (hadAny) sink()?.clear()
+    }
+
+    /** The session ended: forget the waypoints and the world. */
+    @Synchronized
+    fun reset() {
+        clear()
+        world = ""
     }
 
     @Synchronized
