@@ -1,0 +1,154 @@
+package org.polyfrost.polyplus.test
+
+import com.google.gson.JsonParser
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.polyfrost.polyplus.client.features.ClientImport
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+class ClientImportTest {
+
+    private val fps = "org.polyfrost.evergreenhud.client.hud.FpsHud"
+
+    /** What the launcher hands over for a Lunar player with two settings profiles */
+    private fun handoff(game: Path, format: Int = 1): Path {
+        val file = game.resolve(ClientImport.DIR).resolve("lunar.json")
+        Files.createDirectories(file.parent)
+        file.writeText(
+            """
+            {
+              "format": $format, "source": "Lunar Client", "sourceId": "lunar", "createdAt": 1,
+              "active": "Bed Wars",
+              "profiles": [
+                {
+                  "name": "Default", "sourceName": "Default", "dir": "config", "isDefault": true, "active": false, "huds": 1,
+                  "preview": [{"kind": "fps", "label": "FPS", "x": 0.01, "y": 0.02, "w": 0.09, "h": 0.04}],
+                  "ops": [
+                    {"op": "removeHuds", "dir": "config/huds", "classes": ["$fps"], "keep": []},
+                    {"op": "writeJson", "path": "config/huds/fps-1.json", "value": {"hudClass": "$fps", "x": 4}},
+                    {"op": "addToJsonArray", "path": "config/hud-registry.json", "key": "knownHuds", "values": ["$fps"], "defaults": {"knownGroups": []}},
+                    {"op": "mergeJson", "path": "config/polysprint.json", "value": {"toggleSprint": true, "nested": {"b": 2}}},
+                    {"op": "editLineSet", "path": "config/disabled-mods", "add": ["zoomify"], "remove": ["polyblur"]}
+                  ]
+                },
+                {
+                  "name": "Bed Wars", "sourceName": "Bed Wars", "dir": "profiles/Bed Wars", "isDefault": false, "active": true, "huds": 0,
+                  "preview": [],
+                  "ops": [
+                    {"op": "writeJson", "path": "profiles/Bed Wars/huds/fps-1.json", "value": {"hudClass": "$fps"}},
+                    {"op": "writeJson", "path": "../outside.json", "value": {"x": 1}}
+                  ]
+                }
+              ],
+              "global": [
+                {"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["toggleSprint", "true"], ["fov", "0.5"]]},
+                {"op": "createFile", "path": "config/.cbh_info", "text": ""},
+                {"op": "mergeJson", "path": "profiles/Bed Wars/polyplus.json", "value": {"onboardingToggleSprint": true}}
+              ],
+              "unmatched": ["Waypoints"]
+            }
+            """.trimIndent(),
+        )
+        return file
+    }
+
+    @Test
+    fun `a waiting handoff is read once and only in a format this version knows`(@TempDir game: Path) {
+        val file = handoff(game)
+        val pending = ClientImport.pending(game)
+        assertEquals(1, pending.size)
+        val read = pending.single()
+        assertEquals("Lunar Client", read.source)
+        assertEquals(listOf("Default", "Bed Wars"), read.profiles.map { it.name })
+        assertEquals("FPS", read.profiles[0].preview.single().label)
+        assertEquals(listOf("Waypoints"), read.unmatched)
+
+        ClientImport.skip(read)
+        assertFalse(file.exists())
+        assertTrue(file.resolveSibling("lunar.skipped.json").exists())
+        assertTrue(ClientImport.pending(game).isEmpty(), "a skipped handoff is not offered again")
+
+        handoff(game, format = 99)
+        assertTrue(ClientImport.pending(game).isEmpty(), "a newer format waits for a newer PolyPlus")
+    }
+
+    @Test
+    fun `bringing a handoff in lays down oneconfig profiles and keeps what it replaced`(@TempDir game: Path) {
+        // What OneConfig already wrote on the first start
+        Files.createDirectories(game.resolve("config/huds"))
+        game.resolve("config/huds/default-fps.json").writeText("""{"hudClass": "$fps"}""")
+        game.resolve("config/huds/media.json").writeText("""{"hudClass": "org.polyfrost.evergreenhud.client.hud.media.MediaHud"}""")
+        game.resolve("config/polysprint.json").writeText("""{"keepMe": 1, "nested": {"a": 1}}""")
+        game.resolve("config/disabled-mods").writeText("polyblur\n")
+        game.resolve("options.txt").writeText("version:3955\nfov:0.0\n")
+        handoff(game)
+
+        val handoff = ClientImport.pending(game).single()
+        val result = ClientImport.apply(game, handoff, listOf("Default", "Bed Wars"))
+
+        assertEquals("Bed Wars", result.active)
+        assertEquals(listOf("Default", "Bed Wars"), result.profiles)
+        assertFalse(game.resolve("config/huds/default-fps.json").exists(), "the default element goes so nothing shows twice")
+        assertTrue(game.resolve("config/huds/media.json").exists(), "elements the import does not manage stay")
+        assertTrue(game.resolve("config/huds/fps-1.json").exists())
+        assertTrue(game.resolve("profiles/Bed Wars/huds/fps-1.json").exists())
+        assertFalse(game.resolve("../outside.json").normalize().exists(), "nothing is written outside the game folder")
+
+        val sprint = JsonParser.parseString(game.resolve("config/polysprint.json").readText()).asJsonObject
+        assertEquals(1, sprint["keepMe"].asInt)
+        assertTrue(sprint["toggleSprint"].asBoolean)
+        assertEquals(1, sprint["nested"].asJsonObject["a"].asInt)
+        assertEquals(2, sprint["nested"].asJsonObject["b"].asInt)
+
+        val registry = JsonParser.parseString(game.resolve("config/hud-registry.json").readText()).asJsonObject
+        assertEquals(fps, registry["knownHuds"].asJsonArray.single().asString)
+        assertTrue(registry.has("knownGroups"))
+
+        assertEquals("zoomify\n", game.resolve("config/disabled-mods").readText())
+        assertEquals("version:3955\nfov:0.5\ntoggleSprint:true\n", game.resolve("options.txt").readText())
+        assertTrue(game.resolve("config/.cbh_info").exists())
+        assertTrue(game.resolve("profiles/Bed Wars/polyplus.json").readText().contains("onboardingToggleSprint"))
+
+        val backup = result.backup
+        assertNotNull(backup)
+        backup!!
+        assertTrue(backup.resolve("config/huds/default-fps.json").exists())
+        assertEquals("version:3955\nfov:0.0\n", backup.resolve("options.txt").readText())
+
+        assertTrue(game.resolve(ClientImport.DIR).resolve("lunar.applied.json").exists())
+        assertTrue(ClientImport.pending(game).isEmpty())
+    }
+
+    @Test
+    fun `a profile left behind does not come back through shared changes`(@TempDir game: Path) {
+        handoff(game)
+        val handoff = ClientImport.pending(game).single()
+        assertEquals("Default", handoff.opensFirst(listOf("Default")))
+        assertNull(handoff.opensFirst(emptyList()))
+
+        val result = ClientImport.apply(game, handoff, listOf("Default"))
+        assertEquals("Default", result.active)
+        assertFalse(game.resolve("profiles/Bed Wars").exists())
+        assertTrue(game.resolve("options.txt").exists(), "changes outside OneConfig still come with the first profile")
+    }
+
+    @Test
+    fun `flat files change only the lines asked for`() {
+        assertEquals("a:b\n", ClientImport.setLines("", ":", listOf("a" to "b")))
+        assertEquals(
+            "heartBlink = true\nmultiplier = 0.0\nconfigVersion = 1\n",
+            ClientImport.setLines("heartBlink = true\nmultiplier = 1.0\n", " = ", listOf("multiplier" to "0.0", "configVersion" to "1")),
+        )
+        assertEquals("a\nc\n", ClientImport.editLineSet("c\nb\n", listOf("a"), listOf("b")))
+        assertEquals("", ClientImport.editLineSet("", emptyList(), emptyList()))
+    }
+}

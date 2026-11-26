@@ -66,6 +66,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
+import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
@@ -97,8 +98,11 @@ import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
 import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
 import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowActions
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowFrame
+import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportPage
+import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ModReads
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingCardFlow
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingChoices
@@ -207,10 +211,14 @@ internal fun OnboardingFlow(
     }
     val choices = remember { OnboardingChoices() }
     val tuning = remember { LiveTuning() }
+    // Settings the launcher brought over from another client, waiting to come in
+    val handoff = remember { ClientImportRuntime.pending().firstOrNull() }
+    val importState = remember { handoff?.let(::ClientImportState) }
     val pages = remember {
         buildList {
             if (accessibilityStep) add(OnboardingStep.Accessibility)
             if (needsTerms) add(OnboardingStep.Terms)
+            if (handoff != null) add(OnboardingStep.ClientImport)
             if (needsSettings) add(OnboardingStep.LookAndFeel)
             if (needsSettings || topics.isNotEmpty()) add(OnboardingStep.Cards)
         }.ifEmpty { listOf(OnboardingStep.Cards) }
@@ -296,14 +304,36 @@ internal fun OnboardingFlow(
         StartupAccessibility.finish()
         advance()
     }
+    val skipImport: () -> Unit = {
+        if (handoff != null && importState?.done != true) ClientImportRuntime.skip(handoff)
+        advance()
+    }
+    val bringIn: () -> Unit = bringIn@{
+        if (handoff == null || importState == null || importState.done) return@bringIn
+        if (importState.chosen.isEmpty()) {
+            skipImport()
+        } else {
+            ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
+            importState.done = true
+        }
+    }
+    // The player watches their HUD land, then setup moves on by itself
+    LaunchedEffect(importState?.done) {
+        if (importState?.done == true) {
+            delay(IMPORT_LANDED_MS)
+            if (pages[page] == OnboardingStep.ClientImport) advance()
+        }
+    }
 
     val current = pages[page]
     val onTerms = current == OnboardingStep.Terms
     val onAccessibility = current == OnboardingStep.Accessibility
     val onCards = current == OnboardingStep.Cards
+    val onClientImport = current == OnboardingStep.ClientImport
     val onNext: () -> Unit = when {
         onTerms -> ({ answerTerms(true) })
         onAccessibility -> leaveAccessibility
+        onClientImport -> bringIn
         else -> advance
     }
     val onBack: (() -> Unit)? = if (page > 0) ({ page-- }) else null
@@ -339,6 +369,10 @@ internal fun OnboardingFlow(
                             uiStyle, { uiStyle = it },
                             guiScale, maxGuiScale, { chosenGuiScale = it },
                         )
+                    OnboardingStep.ClientImport ->
+                        if (handoff != null && importState != null) {
+                            ClientImportPage(handoff, importState, LocalPanelWidth.current)
+                        }
                     OnboardingStep.Cards -> Unit
                 }
             }
@@ -350,14 +384,20 @@ internal fun OnboardingFlow(
                     onSkip = if (onAccessibility) leaveAccessibility else finish,
                     onBack = { page-- },
                     onNext = onNext,
-                    allowSkip = onAccessibility || (!onTerms && !lastPage),
+                    nextEnabled = !(onClientImport && importState?.done == true),
+                    allowSkip = onAccessibility || (!onTerms && !onClientImport && !lastPage),
                     nextLabel = when {
                         onAccessibility -> StartupAccessibility.continueLabel()
                         onTerms -> "Agree"
+                        onClientImport -> if (importState?.chosen.isNullOrEmpty()) "Continue" else "Bring it in"
                         else -> null
                     },
-                    secondaryLabel = if (onTerms) "Decline" else null,
-                    onSecondary = { answerTerms(false) },
+                    secondaryLabel = when {
+                        onTerms -> "Decline"
+                        onClientImport && importState?.done != true -> "Not now"
+                        else -> null
+                    },
+                    onSecondary = { if (onClientImport) skipImport() else answerTerms(false) },
                     skipFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Skip),
                     nextFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Continue),
                 )
@@ -993,11 +1033,15 @@ private fun pageSpeech(step: OnboardingStep, page: Int): String {
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
         OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors, UI style and GUI scale."
+        OnboardingStep.ClientImport ->
+            "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
     }
     return "Step ${page + 1}. $body"
 }
 
-private enum class OnboardingStep { Accessibility, Terms, LookAndFeel, Cards }
+private enum class OnboardingStep { Accessibility, Terms, ClientImport, LookAndFeel, Cards }
+
+private const val IMPORT_LANDED_MS = 1400L
 
 private const val DESIGN_WIDTH = 1920f
 private const val DESIGN_HEIGHT = 1080f

@@ -1,0 +1,288 @@
+package org.polyfrost.polyplus.client.features
+
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.TreeSet
+import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+/**
+ * Settings another client's players had, handed over by the OneClient launcher when it
+ * imported their profiles: `<game dir>/oneclient/client-import/<source>.json`.
+ *
+ * The launcher reads and converts the client's HUD and mod settings but leaves them to the
+ * game, so the player sees them come in. Each file names the client's settings profiles, a
+ * picture of each profile's HUD, and every file change bringing it in makes. Carrying those
+ * out turns each profile into a OneConfig profile of the same name; the file is then renamed
+ * to `<source>.applied.json`, or `<source>.skipped.json` when the player says no, so it is
+ * offered once.
+ */
+object ClientImport {
+    const val FORMAT = 1
+    const val DIR = "oneclient/client-import"
+    const val DEFAULT_PROFILE = "Default"
+
+    /** One HUD element as a box on the screen, every number a fraction of it */
+    data class HudBox(val kind: String, val label: String, val x: Float, val y: Float, val w: Float, val h: Float)
+
+    class Profile(
+        /** The OneConfig profile name; [DEFAULT_PROFILE] is `config/` */
+        val name: String,
+        /** What the player called it in the other client */
+        val sourceName: String,
+        val dir: String,
+        val isDefault: Boolean,
+        val active: Boolean,
+        val huds: Int,
+        val preview: List<HudBox>,
+        val ops: List<JsonObject>,
+    )
+
+    class Handoff(
+        val file: Path,
+        val source: String,
+        val sourceId: String,
+        /** The profile that opened first in the other client */
+        val active: String,
+        val profiles: List<Profile>,
+        val global: List<JsonObject>,
+        val unmatched: List<String>,
+    ) {
+        /** The profile that opens first when only [chosen] come in */
+        fun opensFirst(chosen: Collection<String>): String? =
+            active.takeIf { it in chosen } ?: profiles.firstOrNull { it.name in chosen }?.name
+    }
+
+    class Result(val profiles: List<String>, val active: String, val backup: Path?)
+
+    /** Handoffs still waiting in [gameDir], oldest first */
+    fun pending(gameDir: Path): List<Handoff> {
+        val dir = gameDir.resolve(DIR)
+        if (!dir.isDirectory()) return emptyList()
+        return runCatching { dir.listDirectoryEntries("*.json") }.getOrDefault(emptyList())
+            .filter { it.name.count { c -> c == '.' } == 1 }
+            .sortedBy { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrDefault(0L) }
+            .mapNotNull(::read)
+    }
+
+    /** A handoff, or `null` for a file this version cannot read */
+    fun read(file: Path): Handoff? = runCatching {
+        val root = JsonParser.parseString(file.readText()).asJsonObject
+        if (root.int("format") !in 1..FORMAT) return null
+        val profiles = root.array("profiles").mapNotNull { element ->
+            val p = element.asJsonObject
+            Profile(
+                name = p.string("name") ?: return@mapNotNull null,
+                sourceName = p.string("sourceName") ?: p.string("name")!!,
+                dir = p.string("dir") ?: return@mapNotNull null,
+                isDefault = p.bool("isDefault"),
+                active = p.bool("active"),
+                huds = p.int("huds"),
+                preview = p.array("preview").mapNotNull { box ->
+                    val b = box.asJsonObject
+                    HudBox(
+                        b.string("kind") ?: "",
+                        b.string("label") ?: "",
+                        b.float("x"), b.float("y"), b.float("w"), b.float("h"),
+                    )
+                },
+                ops = p.array("ops").filter { it.isJsonObject }.map { it.asJsonObject },
+            )
+        }
+        if (profiles.isEmpty()) return null
+        Handoff(
+            file = file,
+            source = root.string("source") ?: "your client",
+            sourceId = root.string("sourceId") ?: file.name.removeSuffix(".json"),
+            active = root.string("active") ?: profiles.first().name,
+            profiles = profiles,
+            global = root.array("global").filter { it.isJsonObject }.map { it.asJsonObject },
+            unmatched = root.array("unmatched").mapNotNull { it.takeIf { e -> e.isJsonPrimitive }?.asString },
+        )
+    }.getOrNull()
+
+    /**
+     * Writes the [chosen] profiles of [handoff] into [gameDir], copying every file it changes
+     * to `oneconfig/backup/client-import-<time>/` first, and marks the handoff done. Changes
+     * outside OneConfig come along with the profile that opens first
+     */
+    fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>): Result {
+        val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
+        val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp"))
+        val picked = handoff.profiles.filter { it.name in chosen }
+        val skippedDirs = handoff.profiles.filter { it.name !in chosen }.map { it.dir + "/" }
+        val active = handoff.opensFirst(chosen)
+        if (active != null) {
+            handoff.global
+                // A change aimed at a profile that stays behind would bring its folder back
+                .filter { op -> skippedDirs.none { dir -> (op.string("path") ?: "").startsWith(dir) } }
+                .forEach(files::run)
+        }
+        picked.forEach { profile -> profile.ops.forEach(files::run) }
+        mark(handoff, "applied")
+        return Result(picked.map { it.name }, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
+    }
+
+    /** Leaves the handoff unused and stops offering it */
+    fun skip(handoff: Handoff) = mark(handoff, "skipped")
+
+    private fun mark(handoff: Handoff, state: String) {
+        val target = handoff.file.resolveSibling("${handoff.file.name.removeSuffix(".json")}.$state.json")
+        runCatching { Files.move(handoff.file, target, StandardCopyOption.REPLACE_EXISTING) }
+    }
+
+    /**
+     * Carries out the launcher's file changes the way it describes them. Paths are relative to
+     * the game folder; one that would leave it is ignored
+     */
+    class FileOps(private val gameDir: Path, val backup: Path) {
+        var backedUp = false
+            private set
+        private val written = HashSet<Path>()
+
+        fun run(op: JsonObject) {
+            runCatching { runOp(op) }
+        }
+
+        private fun runOp(op: JsonObject) {
+            val path = resolve(op.string("path") ?: op.string("dir") ?: return) ?: return
+            when (op.string("op")) {
+                "removeHuds" -> removeHuds(path, op.strings("classes").toSet(), op.strings("keep").toSet())
+                "writeJson" -> writeJson(path, op.obj("value") ?: return)
+                "mergeJson" -> {
+                    val value = op.obj("value") ?: return
+                    val base = readObject(path) ?: JsonObject()
+                    val before = base.deepCopy()
+                    merge(base, value)
+                    if (base != before || !path.isRegularFile()) writeJson(path, base)
+                }
+                "setLines" -> {
+                    val text = readText(path)
+                    val pairs = op.array("pairs").mapNotNull { pair ->
+                        val list = pair.takeIf { it.isJsonArray }?.asJsonArray ?: return@mapNotNull null
+                        if (list.size() < 2) null else list[0].asString to list[1].asString
+                    }
+                    val updated = setLines(text, op.string("sep") ?: return, pairs)
+                    if (updated != text) writeText(path, updated)
+                }
+                "editLineSet" -> {
+                    val text = readText(path)
+                    val updated = editLineSet(text, op.strings("add"), op.strings("remove"))
+                    if (updated != text) writeText(path, updated)
+                }
+                "addToJsonArray" -> {
+                    val key = op.string("key") ?: return
+                    val target = readObject(path) ?: JsonObject()
+                    val known = TreeSet<String>()
+                    target.get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { if (it.isJsonPrimitive) known += it.asString }
+                    val before = known.size
+                    known += op.strings("values")
+                    if (known.size != before || !path.isRegularFile()) {
+                        target.add(key, JsonArray().apply { known.forEach(::add) })
+                        op.obj("defaults")?.entrySet()?.forEach { (k, v) -> if (!target.has(k)) target.add(k, v.deepCopy()) }
+                        writeJson(path, target)
+                    }
+                }
+                "createFile" -> if (!path.exists()) writeText(path, op.string("text") ?: "")
+            }
+        }
+
+        private fun resolve(relative: String): Path? {
+            var path = gameDir
+            for (part in relative.split('/')) {
+                if (part.isEmpty() || part == "." || part == ".." || part.contains('\\') || part.contains(':')) return null
+                path = path.resolve(part)
+            }
+            return path
+        }
+
+        private fun keep(path: Path) {
+            if (!written.add(path) || !path.isRegularFile()) return
+            val target = backup.resolve(gameDir.relativize(path))
+            if (target.exists()) return
+            Files.createDirectories(target.parent)
+            Files.copy(path, target)
+            backedUp = true
+        }
+
+        private fun readText(path: Path): String = runCatching { path.readText() }.getOrDefault("")
+
+        private fun readObject(path: Path): JsonObject? =
+            runCatching { JsonParser.parseString(path.readText()).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+
+        private fun writeText(path: Path, text: String) {
+            keep(path)
+            path.parent?.let(Files::createDirectories)
+            path.writeText(text)
+        }
+
+        private fun writeJson(path: Path, value: JsonObject) = writeText(path, PRETTY.toJson(value))
+
+        private fun removeHuds(dir: Path, classes: Set<String>, keep: Set<String>) {
+            if (!dir.isDirectory()) return
+            dir.listDirectoryEntries().filter { it.isRegularFile() && it.name !in keep }.forEach { file ->
+                val hudClass = readObject(file)?.string("hudClass")
+                if (hudClass != null && hudClass in classes) {
+                    keep(file)
+                    Files.delete(file)
+                }
+            }
+        }
+    }
+
+    /** Merges [patch] over [base], objects key by key unless the incoming one is a whole value */
+    fun merge(base: JsonObject, patch: JsonObject) {
+        for ((key, value) in patch.entrySet()) {
+            val existing = base.get(key)
+            if (existing != null && existing.isJsonObject && value.isJsonObject && !value.asJsonObject.has("class")) {
+                merge(existing.asJsonObject, value.asJsonObject)
+            } else {
+                base.add(key, value.deepCopy())
+            }
+        }
+    }
+
+    /** Replaces each `key<sep>...` line, appending keys not there yet */
+    fun setLines(text: String, sep: String, pairs: List<Pair<String, String>>): String {
+        val keySep = sep.trim()
+        val lines = text.lines().toMutableList()
+        if (lines.lastOrNull() == "") lines.removeAt(lines.lastIndex)
+        for ((key, value) in pairs) {
+            val line = "$key$sep$value"
+            val index = lines.indexOfFirst { l -> l.indexOf(keySep).let { at -> at >= 0 && l.substring(0, at).trim() == key } }
+            if (index >= 0) lines[index] = line else lines += line
+        }
+        return if (lines.isEmpty()) "" else lines.joinToString("\n") + "\n"
+    }
+
+    /** One entry per line, sorted, with [add] in and [remove] out */
+    fun editLineSet(text: String, add: List<String>, remove: List<String>): String {
+        val entries = TreeSet(text.lines().map(String::trim).filter(String::isNotEmpty))
+        entries += add
+        entries -= remove.toSet()
+        return if (entries.isEmpty()) "" else entries.joinToString("\n") + "\n"
+    }
+
+    private val PRETTY = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
+
+    private fun JsonObject.string(key: String): String? = get(key)?.takeIf { it.isJsonPrimitive }?.asString
+    private fun JsonObject.int(key: String): Int = get(key)?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
+    private fun JsonObject.float(key: String): Float = get(key)?.takeIf { it.isJsonPrimitive }?.asFloat ?: 0f
+    private fun JsonObject.bool(key: String): Boolean = get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
+    private fun JsonObject.obj(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+    private fun JsonObject.array(key: String): List<JsonElement> = get(key)?.takeIf { it.isJsonArray }?.asJsonArray?.toList() ?: emptyList()
+    private fun JsonObject.strings(key: String): List<String> = array(key).filter { it.isJsonPrimitive }.map { it.asString }
+}
