@@ -85,7 +85,7 @@ object ApolloProtocol {
             DISPLAY_NOTIFICATION -> listOf(readNotification(value))
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
             UPDATE_WORLD -> listOf(readWorld(value))
-            else -> ApolloWaypoints.decode(type, value)
+            else -> ApolloWaypoints.decode(type, value) ?: ApolloModules.decode(type, value)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
     }
@@ -116,18 +116,24 @@ object ApolloProtocol {
             )
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
             UPDATE_WORLD -> listOf(ServerCommand.UpdateWorld(message.string(MAX_KEY_BYTES, "world").orEmpty()))
-            else -> ApolloWaypoints.decodeJson(type, message)
+            else -> ApolloWaypoints.decodeJson(type, message) ?: ApolloModules.decodeJson(type, message)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
     }
 
     private fun commands(settings: List<Settings>, knownKeys: Collection<String>): List<ServerCommand> {
         val values = LinkedHashMap<String, OptionValue?>()
+        val moduleOptions = ArrayList<ServerCommand>()
         for (module in settings) {
             val inModule: (String) -> Boolean = when (module.module) {
                 MOD_SETTING -> { key -> !key.startsWith(COMBAT_PREFIX) }
                 COMBAT -> { key -> key.startsWith(COMBAT_PREFIX) }
-                else -> continue
+                null -> continue
+                else -> {
+                    // other Apollo modules' options (server_rule, title, ...) go to the module itself
+                    moduleOptions += ServerCommand.Apollo(ModuleOptions(module.module, module.enable, module.properties))
+                    continue
+                }
             }
             if (!module.enable) {
                 knownKeys.filter(inModule).forEach { values[it] = null }
@@ -152,7 +158,7 @@ object ApolloProtocol {
             }
         }
         require(values.size <= MAX_OPTIONS) { "Too many options" }
-        return if (values.isEmpty()) emptyList() else listOf(ServerCommand.SetOptions(values))
+        return (if (values.isEmpty()) emptyList() else listOf(ServerCommand.SetOptions(values))) + moduleOptions
     }
 
     private fun notification(titleJson: String?, descriptionJson: String?, title: String?, description: String?, durationMs: Long, icon: String?) =

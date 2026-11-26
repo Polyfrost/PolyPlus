@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
+import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.bindings.CodeBindings
 import org.polyfrost.polyplus.server.bindings.SwitchBindings
 import java.util.concurrent.CopyOnWriteArrayList
@@ -73,6 +74,7 @@ object ServerIntegration {
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
                 ServerCommand.ResetWaypoints -> waypoints.reset()
+                is ServerCommand.Apollo -> ApolloFeatures.handle(command.message)
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }
     }
@@ -110,6 +112,7 @@ object ServerIntegration {
         runCatching { overrides.resetAll() }.onFailure { LOGGER.error("Could not reset server overrides", it) }
         clearNotifications()
         runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }
+        ApolloFeatures.reset()
         OneClientApi.onSessionEnd()
     }
 

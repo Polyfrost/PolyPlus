@@ -21,6 +21,8 @@ import org.junit.jupiter.api.assertThrows
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.apollo.ApolloProtocol
+import org.polyfrost.polyplus.server.apollo.ModuleOptions
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 class ApolloProtocolTest {
@@ -68,7 +70,8 @@ class ApolloProtocolTest {
             "zoom.smooth-zoom" to null,
             "combat.disable-miss-penalty" to OptionValue.Bool(true),
         )
-        assertCommands(listOf(ServerCommand.SetOptions(expected)), message)
+        val waypointOptions = ModuleOptions("waypoint", true, mapOf("server-handles-waypoints" to JsonPrimitive(true)))
+        assertCommands(listOf(ServerCommand.SetOptions(expected), ServerCommand.Apollo(waypointOptions)), message)
     }
 
     @Test

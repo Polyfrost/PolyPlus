@@ -63,6 +63,12 @@ internal class ProtoReader(private val data: ByteArray, private var position: In
         return String(data, position, length, Charsets.UTF_8).also { position += length }
     }
 
+    fun byteArray(maxBytes: Int): ByteArray {
+        val length = length()
+        require(length <= maxBytes) { "Bytes field of $length bytes" }
+        return data.copyOfRange(position, position + length).also { position += length }
+    }
+
     fun message(): ProtoReader {
         val length = length()
         return ProtoReader(data, position, position + length).also { position += length }

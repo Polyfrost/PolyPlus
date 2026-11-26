@@ -1,0 +1,194 @@
+package org.polyfrost.polyplus.server.apollo
+
+import kotlinx.serialization.json.JsonElement
+import java.util.UUID
+
+/** A decoded Apollo module message. Text is Minecraft/adventure JSON; colours are ARGB, null when not sent. */
+sealed interface ApolloMessage
+
+object Cooldown {
+    data class Style(val circleStart: Int?, val circleEnd: Int?, val circleEdge: Int?, val text: Int?)
+    data class Display(val name: String, val durationMs: Long, val icon: ApolloIcon?, val style: Style?) : ApolloMessage
+    data class Remove(val name: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+object Title {
+    data class Display(
+        val subtitle: Boolean,
+        val textJson: String,
+        val scale: Float,
+        val fadeInMs: Long,
+        val displayMs: Long,
+        val fadeOutMs: Long,
+        val interpolationScale: Float,
+        val interpolationRate: Float,
+    ) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+object Glow {
+    data class Override(val player: UUID, val argb: Int?) : ApolloMessage
+    data class Reset(val player: UUID) : ApolloMessage
+    data object ResetAll : ApolloMessage
+}
+
+object Border {
+    data class Display(
+        val id: String,
+        val world: String,
+        val cancelEntry: Boolean,
+        val cancelExit: Boolean,
+        val canShrinkOrExpand: Boolean,
+        val argb: Int,
+        val minX: Double,
+        val minZ: Double,
+        val maxX: Double,
+        val maxZ: Double,
+        val durationTicks: Int,
+    ) : ApolloMessage
+    data class Remove(val id: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+object Nametag {
+    enum class Visibility { DEFAULT, SHOWN, HIDDEN }
+    data class Override(val player: UUID, val linesJson: List<String>, val visibility: Visibility) : ApolloMessage
+    data class Reset(val player: UUID) : ApolloMessage
+    data object ResetAll : ApolloMessage
+}
+
+object Team {
+    const val MAX_MEMBERS = 256
+    data class Member(val player: UUID, val nameJson: String?, val location: ApolloLocation?, val markerArgb: Int?)
+    data class Update(val members: List<Member>) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+object Hologram {
+    data class Display(
+        val id: String,
+        val location: ApolloLocation,
+        val linesJson: List<String>,
+        val throughWalls: Boolean,
+        val shadow: Boolean,
+        val background: Boolean,
+    ) : ApolloMessage
+    data class Remove(val id: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+object StaffMod {
+    enum class Mod { XRAY, BHOP, NAMETAGS }
+    data class Enable(val mods: Set<Mod>, val enabledByDefault: Boolean) : ApolloMessage
+    data class Disable(val mods: Set<Mod>) : ApolloMessage
+}
+
+object Transfer {
+    const val MAX_PING_SERVERS = 10
+
+    /** The server's request id, echoed back unchanged in the response. */
+    class RequestId(val bytes: ByteArray) {
+        override fun equals(other: Any?) = other is RequestId && bytes.contentEquals(other.bytes)
+        override fun hashCode() = bytes.contentHashCode()
+        override fun toString() = "RequestId(${bytes.toString(Charsets.UTF_8)})"
+    }
+
+    data class PingRequest(val requestId: RequestId, val servers: List<String>) : ApolloMessage
+    data class TransferRequest(val requestId: RequestId, val server: String) : ApolloMessage
+}
+
+object Entity {
+    data class RainbowSheep(val entities: List<ApolloEntityRef>, val enabled: Boolean) : ApolloMessage
+    data class Flip(val entities: List<ApolloEntityRef>, val enabled: Boolean) : ApolloMessage
+}
+
+object Chat {
+    const val MAX_BUTTONS = 32
+    enum class Shape { ROUNDED_SQUARE, CIRCLE }
+
+    sealed interface Part {
+        data class Text(val json: String) : Part
+        data class Icon(val icon: ApolloIcon?) : Part
+    }
+
+    data class Content(val parts: List<Part>, val scale: Float)
+
+    sealed interface Action {
+        data class RunCommand(val command: String) : Action
+        data class OpenUrl(val url: String) : Action
+
+        /** 1 opens the minimap, 2 the waypoints menu. */
+        data class Client(val action: Int) : Action
+    }
+
+    data class Button(
+        val id: String,
+        val position: ApolloHudPosition?,
+        val size: Pair<Float, Float>?,
+        val shape: Shape,
+        val background: Int?,
+        val border: Int?,
+        val hoveredBackground: Int?,
+        val hoveredBorder: Int?,
+        val content: Content?,
+        val tooltipJson: List<String>?,
+        val action: Action?,
+    )
+
+    data class DisplayLive(val messageId: Int, val json: String) : ApolloMessage
+    data class RemoveLive(val messageId: Int) : ApolloMessage
+    data class DisplayButtons(val buttons: List<Button>) : ApolloMessage
+    data class UpdateButton(val id: String, val content: Content?, val tooltipJson: List<String>?) : ApolloMessage
+    data class RemoveButton(val id: String) : ApolloMessage
+    data object ResetButtons : ApolloMessage
+}
+
+object ColoredFire {
+    data class Override(val player: UUID, val argb: Int) : ApolloMessage
+    data class Reset(val player: UUID) : ApolloMessage
+    data object ResetAll : ApolloMessage
+}
+
+object Limb {
+    enum class Armor { HELMET, CHESTPLATE, LEGGINGS, BOOTS }
+    enum class Body { HEAD, TORSO, LEFT_ARM, RIGHT_ARM, LEFT_LEG, RIGHT_LEG }
+    data class ArmorPieces(val player: UUID, val pieces: Set<Armor>, val hide: Boolean) : ApolloMessage
+    data class BodyParts(val player: UUID, val parts: Set<Body>, val hide: Boolean) : ApolloMessage
+}
+
+object Stopwatch {
+    enum class Target { STOPWATCH, TIMER }
+    enum class Op { START, STOP, RESET, REMOVE }
+
+    data class AddStopwatch(
+        val id: String,
+        val name: String,
+        val resetOnStart: Boolean,
+        val preventModification: Boolean,
+        val hideWhenStopped: Boolean,
+        val displayFormat: String?,
+        val textArgb: Int?,
+        val position: ApolloHudPosition?,
+    ) : ApolloMessage
+
+    data class AddTimer(
+        val id: String,
+        val name: String,
+        val durationMs: Long,
+        val loop: Boolean,
+        val preventModification: Boolean,
+        val inGameNotification: Boolean,
+        val hideWhenStopped: Boolean,
+        val displayFormat: String?,
+        val titleJson: String?,
+        val textArgb: Int?,
+        val position: ApolloHudPosition?,
+    ) : ApolloMessage
+
+    data class Control(val target: Target, val id: String, val op: Op) : ApolloMessage
+    data class ResetAll(val target: Target) : ApolloMessage
+}
+
+/** Options the server sent for an Apollo module (`ConfigurableSettings`), such as `server_rule`. */
+data class ModuleOptions(val module: String, val enable: Boolean, val properties: Map<String, JsonElement>) : ApolloMessage

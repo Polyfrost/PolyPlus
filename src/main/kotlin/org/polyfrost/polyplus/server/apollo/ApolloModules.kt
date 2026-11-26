@@ -1,0 +1,326 @@
+package org.polyfrost.polyplus.server.apollo
+
+import kotlinx.serialization.json.JsonObject
+import org.polyfrost.polyplus.server.OneClientProtocol.MAX_KEY_BYTES
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.COLOR
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.COMPONENT
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.CUBOID_2D
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.ENTITY_ID
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.HUD_POSITION
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.ICON
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.LOCATION
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.UUID_SCHEMA
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.color
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.requireUuid
+
+/**
+ * Decoders for the Apollo modules that only carry data to the client: each Apollo message type maps to a schema
+ * and a function building its [ApolloMessage].
+ */
+internal object ApolloModules {
+    private class Decoder(val schema: Schema, val build: (Msg) -> ApolloMessage)
+
+    private val decoders = HashMap<String, Decoder>()
+
+    private fun on(type: String, schema: Schema, build: (Msg) -> ApolloMessage) {
+        decoders["lunarclient.apollo.$type"] = Decoder(schema, build)
+    }
+
+    private fun empty(type: String, message: ApolloMessage) = on(type, Schema(type), { message })
+
+    private fun id(msg: Msg, number: Int = 1): String = msg.string(number).also { require(it.isNotEmpty()) { "Missing id" } }
+
+    fun decode(type: String, reader: ProtoReader): List<ApolloMessage>? {
+        val decoder = decoders[type] ?: return null
+        return listOf(decoder.build(ApolloMessages.read(reader, decoder.schema)))
+    }
+
+    fun decodeJson(type: String, json: JsonObject): List<ApolloMessage>? {
+        val decoder = decoders[type] ?: return null
+        return listOf(decoder.build(ApolloMessages.read(json, decoder.schema)))
+    }
+
+    private val NAME = Schema("name", string(1, "name", MAX_KEY_BYTES))
+    private val ID = Schema("id", string(1, "id", MAX_KEY_BYTES))
+    private val PLAYER = Schema("player", message(1, "player_uuid", UUID_SCHEMA))
+    private val ENTITIES = Schema("entities", message(1, "entity_ids", ENTITY_ID, repeated = true))
+
+    init {
+        cooldown()
+        title()
+        glow()
+        border()
+        nametag()
+        team()
+        hologram()
+        staffMod()
+        transfer()
+        entity()
+        chat()
+        coloredFire()
+        limb()
+        stopwatch()
+    }
+
+    private fun cooldown() {
+        val style = Schema(
+            "cooldown.v1.CooldownStyle",
+            message(1, "circle_start_color", COLOR), message(2, "circle_end_color", COLOR),
+            message(3, "circle_edge_color", COLOR), message(4, "text_color", COLOR),
+        )
+        val display = Schema(
+            "cooldown.v1.DisplayCooldownMessage",
+            string(1, "name", MAX_KEY_BYTES), duration(2, "duration"), message(3, "icon", ICON), message(4, "style", style),
+        )
+        on("cooldown.v1.DisplayCooldownMessage", display) { m ->
+            Cooldown.Display(
+                id(m), m.durationMs(2), ApolloCommon.icon(m.msg(3)),
+                m.msg(4)?.let { Cooldown.Style(color(it, 1), color(it, 2), color(it, 3), color(it, 4)) },
+            )
+        }
+        on("cooldown.v1.RemoveCooldownMessage", NAME) { Cooldown.Remove(id(it)) }
+        empty("cooldown.v1.ResetCooldownsMessage", Cooldown.Reset)
+    }
+
+    private fun title() {
+        val display = Schema(
+            "title.v1.DisplayTitleMessage",
+            enumField(1, "title_type", listOf("TITLE_TYPE_UNSPECIFIED", "TITLE_TYPE_TITLE", "TITLE_TYPE_SUBTITLE")),
+            message(2, "message", COMPONENT),
+            float(3, "scale"),
+            duration(4, "fade_in_time"), duration(5, "display_time"), duration(6, "fade_out_time"),
+            string(7, "adventure_json_message"),
+            float(8, "interpolation_scale"), float(9, "interpolation_rate"),
+        )
+        on("title.v1.DisplayTitleMessage", display) { m ->
+            Title.Display(
+                subtitle = m.int(1) == 2,
+                textJson = ApolloCommon.text(m, 7, 2),
+                scale = m.float(3),
+                fadeInMs = m.durationMs(4),
+                displayMs = m.durationMs(5),
+                fadeOutMs = m.durationMs(6),
+                interpolationScale = m.float(8),
+                interpolationRate = m.float(9),
+            )
+        }
+        empty("title.v1.ResetTitlesMessage", Title.Reset)
+    }
+
+    private fun glow() {
+        val override = Schema("glow.v1.OverrideGlowEffectMessage", message(1, "player_uuid", UUID_SCHEMA), message(2, "color", COLOR))
+        on("glow.v1.OverrideGlowEffectMessage", override) { Glow.Override(requireUuid(it, 1), color(it, 2)) }
+        on("glow.v1.ResetGlowEffectMessage", PLAYER) { Glow.Reset(requireUuid(it, 1)) }
+        empty("glow.v1.ResetGlowEffectsMessage", Glow.ResetAll)
+    }
+
+    private fun border() {
+        val display = Schema(
+            "border.v1.DisplayBorderMessage",
+            string(1, "id", MAX_KEY_BYTES), string(2, "world", MAX_KEY_BYTES),
+            bool(3, "cancel_entry"), bool(4, "cancel_exit"), bool(5, "can_shrink_or_expand"),
+            message(6, "color", COLOR), message(7, "bounds", CUBOID_2D), int32(8, "duration_ticks"),
+        )
+        on("border.v1.DisplayBorderMessage", display) { m ->
+            val bounds = m.msg(7) ?: throw IllegalArgumentException("Border without bounds")
+            Border.Display(
+                id(m), m.string(2), m.bool(3), m.bool(4), m.bool(5), color(m, 6) ?: -1,
+                bounds.double(1), bounds.double(2), bounds.double(3), bounds.double(4), maxOf(0, m.int(8)),
+            )
+        }
+        on("border.v1.RemoveBorderMessage", ID) { Border.Remove(id(it)) }
+        empty("border.v1.ResetBordersMessage", Border.Reset)
+    }
+
+    private fun nametag() {
+        val override = Schema(
+            "nametag.v1.OverrideNametagMessage",
+            message(1, "player_uuid", UUID_SCHEMA),
+            message(2, "lines", COMPONENT, repeated = true),
+            string(3, "adventure_json_lines", repeated = true),
+            enumField(4, "visibility_override", listOf("NAMETAG_VISIBILITY_OVERRIDE_UNSPECIFIED", "NAMETAG_VISIBILITY_OVERRIDE_NONE", "NAMETAG_VISIBILITY_OVERRIDE_SHOWN", "NAMETAG_VISIBILITY_OVERRIDE_HIDDEN")),
+        )
+        on("nametag.v1.OverrideNametagMessage", override) { m ->
+            val visibility = when (m.int(4)) {
+                2 -> Nametag.Visibility.SHOWN
+                3 -> Nametag.Visibility.HIDDEN
+                else -> Nametag.Visibility.DEFAULT
+            }
+            Nametag.Override(requireUuid(m, 1), ApolloCommon.lines(m, 3, 2), visibility)
+        }
+        on("nametag.v1.ResetNametagMessage", PLAYER) { Nametag.Reset(requireUuid(it, 1)) }
+        empty("nametag.v1.ResetNametagsMessage", Nametag.ResetAll)
+    }
+
+    private fun team() {
+        val member = Schema(
+            "team.v1.TeamMember",
+            message(1, "player_uuid", UUID_SCHEMA), message(2, "player_display_name", COMPONENT),
+            message(3, "location", LOCATION), message(4, "marker_color", COLOR), string(5, "adventure_json_player_name"),
+        )
+        val update = Schema("team.v1.UpdateTeamMembersMessage", message(1, "members", member, repeated = true))
+        on("team.v1.UpdateTeamMembersMessage", update) { m ->
+            require(m.msgs(1).size <= Team.MAX_MEMBERS) { "Too many team members" }
+            Team.Update(
+                m.msgs(1).map {
+                    Team.Member(requireUuid(it, 1), ApolloCommon.text(it, 5, 2).ifEmpty { null }, ApolloCommon.location(it.msg(3)), color(it, 4))
+                },
+            )
+        }
+        empty("team.v1.ResetTeamMembersMessage", Team.Reset)
+    }
+
+    private fun hologram() {
+        val display = Schema(
+            "hologram.v1.DisplayHologramMessage",
+            string(1, "id", MAX_KEY_BYTES), message(2, "location", LOCATION), message(3, "lines", COMPONENT, repeated = true),
+            bool(4, "show_through_walls"), bool(5, "show_shadow"), bool(6, "show_background"), string(7, "adventure_json_lines", repeated = true),
+        )
+        on("hologram.v1.DisplayHologramMessage", display) { m ->
+            val location = ApolloCommon.location(m.msg(2)) ?: throw IllegalArgumentException("Hologram without a location")
+            Hologram.Display(id(m), location, ApolloCommon.lines(m, 7, 3), m.bool(4), m.bool(5), m.bool(6))
+        }
+        on("hologram.v1.RemoveHologramMessage", ID) { Hologram.Remove(id(it)) }
+        empty("hologram.v1.ResetHologramsMessage", Hologram.Reset)
+    }
+
+    private fun staffMod() {
+        val names = listOf("STAFF_MOD_UNSPECIFIED", "STAFF_MOD_XRAY", "STAFF_MOD_BHOP", "STAFF_MOD_NAMETAGS")
+        fun mods(m: Msg) = m.ints(1).mapNotNull { StaffMod.Mod.entries.getOrNull(it - 1) }.toSet()
+        on("staffmod.v1.EnableStaffModsMessage", Schema("staffmod.v1.EnableStaffModsMessage", enumField(1, "staff_mods", names, repeated = true), bool(2, "enabled_by_default"))) {
+            StaffMod.Enable(mods(it), it.bool(2))
+        }
+        on("staffmod.v1.DisableStaffModsMessage", Schema("staffmod.v1.DisableStaffModsMessage", enumField(1, "staff_mods", names, repeated = true))) {
+            StaffMod.Disable(mods(it))
+        }
+    }
+
+    private fun transfer() {
+        val ping = Schema("transfer.v1.PingRequest", bytes(1, "request_id"), string(2, "server_ips", MAX_KEY_BYTES, repeated = true))
+        on("transfer.v1.PingRequest", ping) { m ->
+            require(m.strings(2).size in 1..Transfer.MAX_PING_SERVERS) { "Ping request needs 1-${Transfer.MAX_PING_SERVERS} servers" }
+            Transfer.PingRequest(Transfer.RequestId(m.bytes(1)), m.strings(2))
+        }
+        val transfer = Schema("transfer.v1.TransferRequest", bytes(1, "request_id"), string(2, "server_ip", MAX_KEY_BYTES))
+        on("transfer.v1.TransferRequest", transfer) { m ->
+            Transfer.TransferRequest(Transfer.RequestId(m.bytes(1)), m.string(2).also { require(it.isNotEmpty()) { "Transfer without a server" } })
+        }
+    }
+
+    private fun entity() {
+        fun refs(m: Msg) = m.msgs(1).map(ApolloCommon::entityRef)
+        on("entity.v1.OverrideRainbowSheepMessage", ENTITIES) { Entity.RainbowSheep(refs(it), true) }
+        on("entity.v1.ResetRainbowSheepMessage", ENTITIES) { Entity.RainbowSheep(refs(it), false) }
+        on("entity.v1.FlipEntityMessage", ENTITIES) { Entity.Flip(refs(it), true) }
+        on("entity.v1.ResetFlipedEntityMessage", ENTITIES) { Entity.Flip(refs(it), false) }
+    }
+
+    private fun chat() {
+        on("chat.v1.DisplayLiveChatMessageMessage", Schema("chat.v1.DisplayLiveChatMessageMessage", int32(1, "message_id"), string(2, "adventure_json_lines"))) {
+            Chat.DisplayLive(it.int(1), it.string(2))
+        }
+        on("chat.v1.RemoveLiveChatMessageMessage", Schema("chat.v1.RemoveLiveChatMessageMessage", int32(1, "message_id"))) { Chat.RemoveLive(it.int(1)) }
+
+        val size = Schema("button.v1.ButtonSize", float(1, "width"), float(2, "height"))
+        val part = Schema("button.v1.ButtonContentPart", string(1, "adventure_json_text"), message(2, "icon", ICON))
+        val content = Schema("button.v1.ButtonContent", message(1, "parts", part, repeated = true), float(2, "scale"))
+        val tooltip = Schema("button.v1.ButtonTooltip", string(1, "adventure_json_lines", repeated = true))
+        val button = Schema(
+            "button.v1.Button",
+            string(1, "id", MAX_KEY_BYTES), message(2, "position", HUD_POSITION), message(3, "size", size),
+            enumField(4, "shape", listOf("BUTTON_SHAPE_UNSPECIFIED", "BUTTON_SHAPE_ROUNDED_SQUARE", "BUTTON_SHAPE_CIRCLE")),
+            message(5, "background_color", COLOR), message(6, "border_color", COLOR),
+            message(7, "content", content), message(8, "tooltip", tooltip),
+            string(9, "run_command"), string(10, "open_url"),
+            enumField(11, "client_action", listOf("BUTTON_CLIENT_ACTION_UNSPECIFIED", "BUTTON_CLIENT_ACTION_OPEN_MINIMAP_VIEW", "BUTTON_CLIENT_ACTION_OPEN_WAYPOINTS_MENU")),
+            message(12, "hovered_background_color", COLOR), message(13, "hovered_border_color", COLOR),
+        )
+        fun content(m: Msg?) = m?.let { c ->
+            Chat.Content(
+                c.msgs(1).map { p -> p.string(1).ifEmpty { null }?.let { Chat.Part.Text(it) } ?: Chat.Part.Icon(ApolloCommon.icon(p.msg(2))) },
+                c.float(2),
+            )
+        }
+        fun tooltip(m: Msg?) = m?.strings(1)?.also { require(it.size <= ApolloCommon.MAX_LINES) { "Too many tooltip lines" } }
+        fun button(m: Msg): Chat.Button {
+            val action = when {
+                m.has(9) -> Chat.Action.RunCommand(m.string(9))
+                m.has(10) -> Chat.Action.OpenUrl(m.string(10))
+                m.has(11) -> Chat.Action.Client(m.int(11))
+                else -> null
+            }
+            return Chat.Button(
+                id(m), ApolloCommon.hudPosition(m.msg(2)), m.msg(3)?.let { it.float(1) to it.float(2) },
+                if (m.int(4) == 2) Chat.Shape.CIRCLE else Chat.Shape.ROUNDED_SQUARE,
+                color(m, 5), color(m, 6), color(m, 12), color(m, 13), content(m.msg(7)), tooltip(m.msg(8)), action,
+            )
+        }
+        val chatButton = Schema("chat.v1.ChatButton", message(1, "button", button))
+        on("chat.v1.DisplayChatButtonsMessage", Schema("chat.v1.DisplayChatButtonsMessage", message(1, "chat_buttons", chatButton, repeated = true))) { m ->
+            require(m.msgs(1).size <= Chat.MAX_BUTTONS) { "Too many chat buttons" }
+            Chat.DisplayButtons(m.msgs(1).mapNotNull { it.msg(1) }.map(::button))
+        }
+        val update = Schema("button.v1.ButtonUpdate", message(1, "content", content), message(2, "tooltip", tooltip))
+        on("chat.v1.UpdateChatButtonMessage", Schema("chat.v1.UpdateChatButtonMessage", string(1, "id", MAX_KEY_BYTES), message(2, "update", update))) { m ->
+            val u = m.msg(2)
+            Chat.UpdateButton(id(m), content(u?.msg(1)), tooltip(u?.msg(2)))
+        }
+        on("chat.v1.RemoveChatButtonMessage", ID) { Chat.RemoveButton(id(it)) }
+        empty("chat.v1.ResetChatButtonsMessage", Chat.ResetButtons)
+    }
+
+    private fun coloredFire() {
+        val override = Schema("coloredfire.v1.OverrideColoredFireMessage", message(1, "player_uuid", UUID_SCHEMA), message(2, "color", COLOR))
+        on("coloredfire.v1.OverrideColoredFireMessage", override) { ColoredFire.Override(requireUuid(it, 1), color(it, 2) ?: -1) }
+        on("coloredfire.v1.ResetColoredFireMessage", PLAYER) { ColoredFire.Reset(requireUuid(it, 1)) }
+        empty("coloredfire.v1.ResetColoredFiresMessage", ColoredFire.ResetAll)
+    }
+
+    private fun limb() {
+        val armor = listOf("ARMOR_PIECE_UNSPECIFIED", "ARMOR_PIECE_HELMET", "ARMOR_PIECE_CHESTPLATE", "ARMOR_PIECE_LEGGINGS", "ARMOR_PIECE_BOOTS")
+        val body = listOf("BODY_PART_UNSPECIFIED", "BODY_PART_HEAD", "BODY_PART_TORSO", "BODY_PART_LEFT_ARM", "BODY_PART_RIGHT_ARM", "BODY_PART_LEFT_LEG", "BODY_PART_RIGHT_LEG")
+        val armorSchema = Schema("limb.v1.ArmorPieces", message(1, "player_uuid", UUID_SCHEMA), enumField(2, "armor_pieces", armor, repeated = true))
+        val bodySchema = Schema("limb.v1.BodyParts", message(1, "player_uuid", UUID_SCHEMA), enumField(2, "body_parts", body, repeated = true))
+        fun pieces(m: Msg) = m.ints(2).mapNotNull { Limb.Armor.entries.getOrNull(it - 1) }.toSet()
+        fun parts(m: Msg) = m.ints(2).mapNotNull { Limb.Body.entries.getOrNull(it - 1) }.toSet()
+        on("limb.v1.HideArmorPiecesMessage", armorSchema) { Limb.ArmorPieces(requireUuid(it, 1), pieces(it), true) }
+        on("limb.v1.ResetArmorPiecesMessage", armorSchema) { Limb.ArmorPieces(requireUuid(it, 1), pieces(it), false) }
+        on("limb.v1.HideBodyPartMessage", bodySchema) { Limb.BodyParts(requireUuid(it, 1), parts(it), true) }
+        on("limb.v1.ResetBodyPartMessage", bodySchema) { Limb.BodyParts(requireUuid(it, 1), parts(it), false) }
+    }
+
+    private fun stopwatch() {
+        val stopwatch = Schema(
+            "stopwatch.v1.AddStopwatchMessage",
+            string(1, "id", MAX_KEY_BYTES), string(2, "name", MAX_KEY_BYTES), bool(3, "reset_on_start"), bool(4, "prevent_modification"),
+            bool(5, "hide_when_stopped"), string(6, "display_format", MAX_KEY_BYTES), message(7, "text_color", COLOR), message(8, "hud_position", HUD_POSITION),
+        )
+        on("stopwatch.v1.AddStopwatchMessage", stopwatch) { m ->
+            Stopwatch.AddStopwatch(id(m), m.string(2), m.bool(3), m.bool(4), m.bool(5), m.string(6).ifEmpty { null }, color(m, 7), ApolloCommon.hudPosition(m.msg(8)))
+        }
+        val timer = Schema(
+            "stopwatch.v1.AddTimerMessage",
+            string(1, "id", MAX_KEY_BYTES), string(2, "name", MAX_KEY_BYTES), duration(3, "duration"), bool(4, "loop"),
+            bool(5, "prevent_modification"), bool(6, "in_game_notification"), bool(7, "hide_when_stopped"),
+            string(8, "display_format", MAX_KEY_BYTES), string(9, "title_text_adventure_json_lines"),
+            message(10, "text_color", COLOR), message(11, "hud_position", HUD_POSITION),
+        )
+        on("stopwatch.v1.AddTimerMessage", timer) { m ->
+            Stopwatch.AddTimer(
+                id(m), m.string(2), m.durationMs(3), m.bool(4), m.bool(5), m.bool(6), m.bool(7), m.string(8).ifEmpty { null },
+                m.string(9).ifEmpty { null }, color(m, 10), ApolloCommon.hudPosition(m.msg(11)),
+            )
+        }
+        // An empty id addresses the single stopwatch older servers use.
+        on("stopwatch.v1.StartStopwatchMessage", ID) { Stopwatch.Control(Stopwatch.Target.STOPWATCH, it.string(1), Stopwatch.Op.START) }
+        on("stopwatch.v1.StopStopwatchMessage", ID) { Stopwatch.Control(Stopwatch.Target.STOPWATCH, it.string(1), Stopwatch.Op.STOP) }
+        on("stopwatch.v1.ResetStopwatchMessage", ID) { Stopwatch.Control(Stopwatch.Target.STOPWATCH, it.string(1), Stopwatch.Op.RESET) }
+        on("stopwatch.v1.RemoveStopwatchMessage", ID) { Stopwatch.Control(Stopwatch.Target.STOPWATCH, id(it), Stopwatch.Op.REMOVE) }
+        empty("stopwatch.v1.ResetStopwatchesMessage", Stopwatch.ResetAll(Stopwatch.Target.STOPWATCH))
+        on("stopwatch.v1.StartTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.START) }
+        on("stopwatch.v1.StopTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.STOP) }
+        on("stopwatch.v1.ResetTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.RESET) }
+        on("stopwatch.v1.RemoveTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.REMOVE) }
+        empty("stopwatch.v1.ResetTimersMessage", Stopwatch.ResetAll(Stopwatch.Target.TIMER))
+    }
+}

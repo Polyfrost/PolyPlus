@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.server
 
+import org.polyfrost.polyplus.server.apollo.ApolloMessage
+
 sealed interface ServerCommand {
     data class SetOptions(val values: Map<String, OptionValue?>) : ServerCommand
     data object ResetOptions : ServerCommand
@@ -12,6 +14,9 @@ sealed interface ServerCommand {
     data class RemoveWaypoint(val name: String) : ServerCommand
     data class SetWaypointHidden(val name: String, val hidden: Boolean) : ServerCommand
     data object ResetWaypoints : ServerCommand
+
+    /** Any other Apollo module message, handled by that module. */
+    data class Apollo(val message: ApolloMessage) : ServerCommand
 }
 
 /**
