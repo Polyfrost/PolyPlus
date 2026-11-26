@@ -1,0 +1,194 @@
+package org.polyfrost.polyplus.client.apollo
+
+//? if > 1.8.9 {
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.gui.screens.ConfirmScreen
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
+import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
+import org.polyfrost.polyplus.server.apollo.ApolloFeatures
+import org.polyfrost.polyplus.server.apollo.Chat
+import java.util.concurrent.ConcurrentHashMap
+
+//? if >= 26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
+import net.minecraft.client.multiplayer.chat.GuiMessage
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics as Graphics
+import net.minecraft.client.GuiMessage
+*///?}
+
+/**
+ * Apollo live chat messages: chat lines the server can rewrite or take back by id. Each one is a component PolyPlus
+ * keeps; updating swaps its contents in place, so the line keeps its spot in the chat.
+ */
+object ApolloLiveChat {
+    private const val MAX_MESSAGES = 64
+
+    private val messages = ConcurrentHashMap<Int, MutableComponent>()
+
+    fun initialize() {
+        ApolloFeatures.on<Chat.DisplayLive> { message -> ClientPlatform.runOnMain { display(message.messageId, message.json) } }
+        ApolloFeatures.on<Chat.RemoveLive> { message -> ClientPlatform.runOnMain { remove(message.messageId) } }
+        ApolloFeatures.onReset { messages.clear() }
+    }
+
+    private fun display(id: Int, json: String) {
+        val content = ApolloOverlayRenderer.parse(json)
+        val existing = messages[id]
+        if (existing != null && contains(existing)) {
+            existing.siblings.clear()
+            existing.siblings.add(content)
+            chat().rescaleChat()
+            return
+        }
+        if (messages.size >= MAX_MESSAGES && !messages.containsKey(id)) return
+        val line = Component.empty().append(content)
+        messages[id] = line
+        val chat = chat()
+        //? if >= 26.1 {
+        chat.addServerSystemMessage(line)
+        //?} else {
+        /*chat.addMessage(line)
+        *///?}
+    }
+
+    private fun remove(id: Int) {
+        val line = messages.remove(id) ?: return
+        val chat = chat()
+        if (allMessages().removeIf { (it as GuiMessage).content() === line }) chat.rescaleChat()
+    }
+
+    private fun contains(line: Component) = allMessages().any { (it as GuiMessage).content() === line }
+
+    private fun allMessages(): MutableList<*> = (chat() as ChatComponentAccessor).`polyplus$allMessages`() as MutableList<*>
+
+    private fun chat(): ChatComponent =
+        //? if >= 26.2 {
+        Minecraft.getInstance().gui.hud.chat
+        //?} else {
+        /*Minecraft.getInstance().gui.chat
+        *///?}
+
+    /** The current text of a live message, for tests and the rig. */
+    fun text(id: Int): String? = messages[id]?.string
+}
+
+/**
+ * Apollo chat buttons: a row of server buttons in the 320x20 strip between the chat input and the chat log, shown
+ * while the chat is open. Clicking one runs its command, opens its link (after asking) or does its client action.
+ */
+object ApolloChatButtons {
+    private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
+    const val BOX_WIDTH = 320
+    const val BOX_HEIGHT = 20
+    private const val DEFAULT_BACKGROUND = 0x80000000.toInt()
+
+    private val buttons = LinkedHashMap<String, Chat.Button>()
+
+    fun initialize() {
+        ApolloFeatures.on<Chat.DisplayButtons> { message -> synchronized(buttons) { message.buttons.forEach { buttons[it.id] = it } } }
+        ApolloFeatures.on<Chat.UpdateButton> { update ->
+            synchronized(buttons) {
+                val button = buttons[update.id] ?: return@on
+                buttons[update.id] = button.copy(content = update.content ?: button.content, tooltipJson = update.tooltipJson ?: button.tooltipJson)
+            }
+        }
+        ApolloFeatures.on<Chat.RemoveButton> { synchronized(buttons) { buttons.remove(it.id) } }
+        ApolloFeatures.on<Chat.ResetButtons> { synchronized(buttons) { buttons.clear() } }
+        ApolloFeatures.onReset { synchronized(buttons) { buttons.clear() } }
+    }
+
+    fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
+
+    /** Top-left corner of the button box: just above the chat input, at the chat's left edge. */
+    private fun boxX() = 2
+
+    private fun boxY() = Minecraft.getInstance().window.guiScaledHeight - 14 - BOX_HEIGHT - 2
+
+    /** The button's rectangle on screen (left, top, right, bottom), clamped into the box. */
+    fun bounds(button: Chat.Button): IntArray {
+        val width = (button.size?.first ?: 56f).toInt().coerceIn(1, BOX_WIDTH)
+        val height = (button.size?.second ?: 16f).toInt().coerceIn(1, BOX_HEIGHT)
+        val x = (button.position?.x ?: 0f).toInt().coerceIn(0, BOX_WIDTH - width)
+        val y = (button.position?.y ?: 0f).toInt().coerceIn(0, BOX_HEIGHT - height)
+        val left = boxX() + x
+        val top = boxY() + y
+        return intArrayOf(left, top, left + width, top + height)
+    }
+
+    @JvmStatic
+    fun render(graphics: Graphics, mouseX: Int, mouseY: Int) {
+        val all = buttons()
+        if (all.isEmpty()) return
+        val mc = Minecraft.getInstance()
+        var hovered: Chat.Button? = null
+        for (button in all) {
+            val (left, top, right, bottom) = bounds(button)
+            val hover = mouseX in left until right && mouseY in top until bottom
+            if (hover) hovered = button
+            val background = (if (hover) button.hoveredBackground else null) ?: button.background ?: DEFAULT_BACKGROUND
+            val border = (if (hover) button.hoveredBorder else null) ?: button.border ?: background
+            graphics.fill(left, top, right, bottom, border)
+            graphics.fill(left + 1, top + 1, right - 1, bottom - 1, background)
+            drawContent(graphics, mc, button, left, top, right, bottom)
+        }
+        val tooltip = hovered?.tooltipJson?.takeIf { it.isNotEmpty() } ?: return
+        val lines = tooltip.map(ApolloOverlayRenderer::parse)
+        val width = lines.maxOf { mc.font.width(it) }
+        val x = (mouseX + 8).coerceAtMost(mc.window.guiScaledWidth - width - 4)
+        val y = (mouseY - 12 - lines.size * 10).coerceAtLeast(2)
+        graphics.fill(x - 3, y - 3, x + width + 3, y + lines.size * 10 + 1, 0xF0100010.toInt())
+        lines.forEachIndexed { i, line -> ApolloHudRenderer.text(graphics, mc, line, x, y + i * 10, -1) }
+    }
+
+    /** Text and icon parts laid out left to right, centred in the button. */
+    private fun drawContent(graphics: Graphics, mc: Minecraft, button: Chat.Button, left: Int, top: Int, right: Int, bottom: Int) {
+        val parts = button.content?.parts ?: return
+        val widths = parts.map { if (it is Chat.Part.Text) mc.font.width(ApolloOverlayRenderer.parse(it.json)) else 16 }
+        var x = (left + right) / 2 - (widths.sum() + 2 * (parts.size - 1)) / 2
+        parts.forEachIndexed { i, part ->
+            when (part) {
+                is Chat.Part.Text -> ApolloHudRenderer.text(graphics, mc, ApolloOverlayRenderer.parse(part.json), x, (top + bottom) / 2 - 4, -1)
+                is Chat.Part.Icon -> ApolloHudRenderer.drawIcon(graphics, mc, part.icon, "?", x, (top + bottom) / 2 - 8)
+            }
+            x += widths[i] + 2
+        }
+    }
+
+    /** Runs the button under the mouse; true when one was clicked. */
+    @JvmStatic
+    fun click(mouseX: Double, mouseY: Double): Boolean {
+        val button = buttons().lastOrNull {
+            val (left, top, right, bottom) = bounds(it)
+            mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom
+        } ?: return false
+        when (val action = button.action) {
+            is Chat.Action.RunCommand -> {
+                val command = action.command
+                val connection = Minecraft.getInstance().connection ?: return true
+                if (command.startsWith("/")) connection.sendCommand(command.substring(1)) else connection.sendChat(command)
+            }
+            is Chat.Action.OpenUrl -> openUrl(action.url)
+            is Chat.Action.Client -> LOGGER.debug("Apollo chat button client action {} is not supported", action.action)
+            null -> {}
+        }
+        return true
+    }
+
+    private fun openUrl(url: String) {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return
+        val previous = ClientPlatform.currentScreen()
+        val title = Component.translatable("polyplus.apollo.link.title")
+        ClientPlatform.setScreen(
+            ConfirmScreen({ accepted ->
+                if (accepted) ClientPlatform.openUri(url)
+                ClientPlatform.setScreen(previous)
+            }, title, Component.literal(url)),
+        )
+    }
+}
+//?}

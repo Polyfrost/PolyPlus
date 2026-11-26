@@ -1,0 +1,104 @@
+package org.polyfrost.polyplus.client.apollo
+
+//? if > 1.8.9 {
+import net.minecraft.client.Minecraft
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import org.polyfrost.polyplus.server.apollo.ApolloIcon
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+//? if >= 26.1 {
+import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics as Graphics
+*///?}
+
+//? if >= 1.21.11 {
+import net.minecraft.resources.Identifier
+//?} else {
+/*import net.minecraft.resources.ResourceLocation as Identifier
+*///?}
+
+/** Draws Apollo cooldowns (above the hotbar) and stopwatches/timers (stacked on the right, or where the server says). */
+object ApolloHudRenderer {
+    private const val COOLDOWN_SPACING = 22
+    private const val CLOCK_TOP = 30
+    private val items = ConcurrentHashMap<String, ItemStack>()
+
+    @JvmStatic
+    fun render(graphics: Graphics) {
+        ApolloHud.tick()
+        val mc = Minecraft.getInstance()
+        if (ApolloOverlayRenderer.hudHidden(mc) || mc.level == null) return
+        val width = mc.window.guiScaledWidth
+        val height = mc.window.guiScaledHeight
+        val now = ApolloHud.clock()
+
+        val cooldowns = ApolloHud.cooldowns().sortedBy { it.name }
+        var x = width / 2 - cooldowns.size * COOLDOWN_SPACING / 2
+        val y = height - 70
+        for (cooldown in cooldowns) {
+            val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
+            val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
+            val style = cooldown.style
+            graphics.fill(x - 1, y - 1, x + 17, y + 17, 0x80000000.toInt())
+            drawIcon(graphics, mc, cooldown.icon, cooldown.name, x, y)
+            graphics.fill(x - 1, y + 18, x + 17, y + 20, 0x80000000.toInt())
+            graphics.fill(x - 1, y + 18, x - 1 + (18 * fraction).toInt(), y + 20, style?.circleStart ?: 0xFFFFFFFF.toInt())
+            val seconds = if (left >= 10_000) "${left / 1000}" else "%.1f".format(Locale.ROOT, left / 1000.0)
+            text(graphics, mc, Component.literal(seconds), x + 8 - mc.font.width(seconds) / 2, y + 22, style?.text ?: -1)
+            x += COOLDOWN_SPACING
+        }
+
+        var stackY = CLOCK_TOP
+        for (clock in ApolloHud.clocks().sortedBy { it.id }) {
+            if (clock.hideWhenStopped && !clock.running) continue
+            val value = ApolloHud.format(clock.shown(now), clock.format)
+            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val textWidth = mc.font.width(label)
+            val position = clock.position
+            val (cx, cy) = if (position != null) {
+                val px = position.x.toInt()
+                val py = position.y.toInt()
+                (if (px < 0) width + px - textWidth else px) to (if (py < 0) height + py else py)
+            } else {
+                (width - textWidth - 4) to stackY.also { stackY += 11 }
+            }
+            graphics.fill(cx - 2, cy - 2, cx + textWidth + 2, cy + 9, 0x60000000)
+            text(graphics, mc, Component.literal(label), cx, cy, clock.textArgb ?: -1)
+        }
+    }
+
+    internal fun drawIcon(graphics: Graphics, mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
+        val stack = (icon as? ApolloIcon.Item)?.name?.let(::item)
+        if (stack != null) {
+            //? if >= 26.1 {
+            graphics.item(stack, x, y)
+            //?} else {
+            /*graphics.renderItem(stack, x, y)
+            *///?}
+        } else {
+            val initial = name.take(1).uppercase()
+            text(graphics, mc, Component.literal(initial), x + 8 - mc.font.width(initial) / 2, y + 4, -1)
+        }
+    }
+
+    /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
+    private fun item(name: String): ItemStack? = items.getOrPut(name) {
+        val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
+        val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
+        if (item == null || item == Items.AIR) ItemStack.EMPTY else ItemStack(item)
+    }.takeIf { !it.isEmpty }
+
+    internal fun text(graphics: Graphics, mc: Minecraft, text: Component, x: Int, y: Int, color: Int) {
+        //? if >= 26.1 {
+        graphics.text(mc.font, text, x, y, color or 0xFF000000.toInt(), true)
+        //?} else {
+        /*graphics.drawString(mc.font, text, x, y, color or 0xFF000000.toInt(), true)
+        *///?}
+    }
+}
+//?}

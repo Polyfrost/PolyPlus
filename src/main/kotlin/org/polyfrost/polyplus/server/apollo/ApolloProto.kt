@@ -115,19 +115,27 @@ internal class ProtoWriter {
     fun string(field: Int, value: String): ProtoWriter = bytes(field, value.toByteArray(Charsets.UTF_8))
 
     fun bytes(field: Int, value: ByteArray): ProtoWriter {
-        varint(field shl 3 or WIRE_LENGTH)
-        varint(value.size)
+        varint((field shl 3 or WIRE_LENGTH).toLong())
+        varint(value.size.toLong())
         out.write(value, 0, value.size)
         return this
     }
 
-    private fun varint(value: Int) {
+    /** An int32 or enum field; proto3 leaves zero out. */
+    fun int32(field: Int, value: Int): ProtoWriter {
+        if (value == 0) return this
+        varint((field shl 3 or WIRE_VARINT).toLong())
+        varint(value.toLong())
+        return this
+    }
+
+    private fun varint(value: Long) {
         var remaining = value
-        while (remaining and 0x7F.inv() != 0) {
-            out.write((remaining and 0x7F) or 0x80)
+        while (remaining and 0x7FL.inv() != 0L) {
+            out.write(((remaining and 0x7F) or 0x80).toInt())
             remaining = remaining ushr 7
         }
-        out.write(remaining)
+        out.write(remaining.toInt())
     }
 
     fun bytes(): ByteArray = out.toByteArray()

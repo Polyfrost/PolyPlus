@@ -1,0 +1,111 @@
+package org.polyfrost.polyplus.client.apollo
+
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.Hashtable
+import javax.naming.directory.InitialDirContext
+
+/**
+ * Measures a server's ping with the Minecraft status protocol (handshake, status, ping/pong), which every server
+ * from 1.7 on answers. Plain sockets, so it works the same on every Minecraft version.
+ */
+object ServerPinger {
+    private const val DEFAULT_PORT = 25565
+    private const val STATUS_PROTOCOL = 47
+    private const val MAX_STATUS_BYTES = 1 shl 20
+
+    /** Round-trip time in milliseconds, or null when the server did not answer within [timeoutMs]. */
+    fun ping(address: String, timeoutMs: Int): Int? = runCatching {
+        val (host, port) = resolve(address)
+        Socket().use { socket ->
+            socket.soTimeout = timeoutMs
+            socket.connect(InetSocketAddress(host, port), timeoutMs)
+            val out = DataOutputStream(socket.getOutputStream())
+            val input = DataInputStream(socket.getInputStream())
+            packet(out) {
+                varint(it, 0x00)
+                varint(it, STATUS_PROTOCOL)
+                string(it, host)
+                it.writeShort(port)
+                varint(it, 1)
+            }
+            packet(out) { varint(it, 0x00) }
+            readPacket(input)
+            val sent = System.nanoTime()
+            packet(out) {
+                varint(it, 0x01)
+                it.writeLong(sent)
+            }
+            readPacket(input)
+            ((System.nanoTime() - sent) / 1_000_000).toInt()
+        }
+    }.getOrNull()
+
+    /** host:port, [ipv6]:port, or a bare host looked up through its `_minecraft._tcp` SRV record like vanilla does. */
+    fun resolve(address: String): Pair<String, Int> {
+        val trimmed = address.trim()
+        if (trimmed.startsWith("[")) {
+            val end = trimmed.indexOf(']')
+            require(end > 0) { "Bad address $address" }
+            val port = trimmed.substring(end + 1).removePrefix(":").toIntOrNull() ?: DEFAULT_PORT
+            return trimmed.substring(1, end) to port
+        }
+        val colon = trimmed.lastIndexOf(':')
+        if (colon > 0 && trimmed.indexOf(':') == colon) {
+            return trimmed.substring(0, colon) to (trimmed.substring(colon + 1).toIntOrNull() ?: DEFAULT_PORT)
+        }
+        return srv(trimmed) ?: (trimmed to DEFAULT_PORT)
+    }
+
+    private fun srv(host: String): Pair<String, Int>? = runCatching {
+        val env = Hashtable<String, String>()
+        env["java.naming.factory.initial"] = "com.sun.jndi.dns.DnsContextFactory"
+        env["com.sun.jndi.dns.timeout.initial"] = "2000"
+        val record = InitialDirContext(env).getAttributes("_minecraft._tcp.$host", arrayOf("SRV")).get("srv")?.get()?.toString()
+            ?: return@runCatching null
+        val parts = record.split(' ')
+        parts[3].removeSuffix(".") to parts[2].toInt()
+    }.getOrNull()
+
+    private fun packet(out: DataOutputStream, body: (DataOutputStream) -> Unit) {
+        val buffer = ByteArrayOutputStream()
+        body(DataOutputStream(buffer))
+        varint(out, buffer.size())
+        buffer.writeTo(out)
+        out.flush()
+    }
+
+    private fun readPacket(input: DataInputStream) {
+        val length = readVarint(input)
+        require(length in 1..MAX_STATUS_BYTES) { "Bad status packet length $length" }
+        input.skipNBytes(length.toLong())
+    }
+
+    private fun string(out: DataOutputStream, value: String) {
+        val bytes = value.toByteArray(Charsets.UTF_8)
+        varint(out, bytes.size)
+        out.write(bytes)
+    }
+
+    private fun varint(out: DataOutputStream, value: Int) {
+        var remaining = value
+        while (remaining and 0x7F.inv() != 0) {
+            out.writeByte((remaining and 0x7F) or 0x80)
+            remaining = remaining ushr 7
+        }
+        out.writeByte(remaining)
+    }
+
+    private fun readVarint(input: DataInputStream): Int {
+        var value = 0
+        for (shift in 0 until 35 step 7) {
+            val b = input.readUnsignedByte()
+            value = value or ((b and 0x7F) shl shift)
+            if (b and 0x80 == 0) return value
+        }
+        throw IllegalArgumentException("Varint is too long")
+    }
+}

@@ -5,6 +5,16 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
+import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
+import org.polyfrost.polyplus.client.apollo.ApolloHud
+import org.polyfrost.polyplus.client.apollo.ApolloNametags
+import org.polyfrost.polyplus.client.apollo.ApolloServerRules
+import org.polyfrost.polyplus.client.apollo.ApolloShaders
+import org.polyfrost.polyplus.client.apollo.ApolloStaffMods
+import org.polyfrost.polyplus.client.apollo.ApolloOverlay
+import org.polyfrost.polyplus.client.apollo.ApolloTransfer
+import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
@@ -14,6 +24,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
+import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
+import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 //?}
 
 object ServerIntegration {
@@ -41,6 +54,23 @@ object ServerIntegration {
         OneConfigBindings.initialize()
         OneClientApi.initialize()
         ApolloBridge.initialize()
+        ApolloEntityEffects.initialize()
+        ApolloTransfer.initialize()
+        ApolloOverlay.initialize()
+        ApolloHud.initialize()
+        ApolloNametags.initialize()
+        ApolloStaffMods.initialize()
+        ApolloServerRules.initialize()
+        ApolloCompetitiveCommands.initialize()
+        ApolloShaders.initialize()
+        //? if > 1.8.9 {
+        ApolloLiveChat.initialize()
+        ApolloChatButtons.initialize()
+        ApolloStaffModEffects.initialize()
+        //?}
+        ApolloHud.onTimerEnd = { timer ->
+            Notifications.send(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "")
+        }
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
             if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
@@ -69,7 +99,10 @@ object ServerIntegration {
                 }
                 is ServerCommand.Notify -> notify(command)
                 ServerCommand.ResetNotifications -> clearNotifications()
-                is ServerCommand.UpdateWorld -> waypoints.setWorld(command.world)
+                is ServerCommand.UpdateWorld -> {
+                    ApolloWorld.current = command.world
+                    waypoints.setWorld(command.world)
+                }
                 is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
@@ -112,6 +145,7 @@ object ServerIntegration {
         runCatching { overrides.resetAll() }.onFailure { LOGGER.error("Could not reset server overrides", it) }
         clearNotifications()
         runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }
+        ApolloWorld.current = ""
         ApolloFeatures.reset()
         OneClientApi.onSessionEnd()
     }

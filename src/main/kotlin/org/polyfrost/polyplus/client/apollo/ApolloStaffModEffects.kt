@@ -1,0 +1,82 @@
+package org.polyfrost.polyplus.client.apollo
+
+//? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.server.apollo.StaffMod
+
+/**
+ * What the Apollo staff mods do once granted and on: BHop jumps whenever the player is on the ground and moving
+ * forward; X-ray finds ores around the player, which [ApolloOverlayRenderer] marks through walls.
+ */
+object ApolloStaffModEffects {
+    private const val XRAY_RADIUS = 20
+    private const val XRAY_INTERVAL_TICKS = 20
+    private const val MAX_ORES = 512
+
+    class Ore(val x: Double, val y: Double, val z: Double, val argb: Int)
+
+    private val oreColors: Map<Block, Int> by lazy {
+        mapOf(
+            Blocks.COAL_ORE to 0xFF3A3A3A.toInt(), Blocks.DEEPSLATE_COAL_ORE to 0xFF3A3A3A.toInt(),
+            Blocks.IRON_ORE to 0xFFD8AF93.toInt(), Blocks.DEEPSLATE_IRON_ORE to 0xFFD8AF93.toInt(),
+            Blocks.COPPER_ORE to 0xFFE0734D.toInt(), Blocks.DEEPSLATE_COPPER_ORE to 0xFFE0734D.toInt(),
+            Blocks.GOLD_ORE to 0xFFFCEE4B.toInt(), Blocks.DEEPSLATE_GOLD_ORE to 0xFFFCEE4B.toInt(), Blocks.NETHER_GOLD_ORE to 0xFFFCEE4B.toInt(),
+            Blocks.REDSTONE_ORE to 0xFFFF0000.toInt(), Blocks.DEEPSLATE_REDSTONE_ORE to 0xFFFF0000.toInt(),
+            Blocks.LAPIS_ORE to 0xFF1D47C9.toInt(), Blocks.DEEPSLATE_LAPIS_ORE to 0xFF1D47C9.toInt(),
+            Blocks.DIAMOND_ORE to 0xFF4AEDD9.toInt(), Blocks.DEEPSLATE_DIAMOND_ORE to 0xFF4AEDD9.toInt(),
+            Blocks.EMERALD_ORE to 0xFF17DD62.toInt(), Blocks.DEEPSLATE_EMERALD_ORE to 0xFF17DD62.toInt(),
+            Blocks.NETHER_QUARTZ_ORE to 0xFFEAE5DE.toInt(), Blocks.ANCIENT_DEBRIS to 0xFF6B4B3E.toInt(),
+        )
+    }
+
+    @Volatile
+    private var ores: List<Ore> = emptyList()
+    private var ticks = 0
+
+    fun initialize() {
+        ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { tick(it) })
+        ApolloStaffMods.onXrayChanged = {
+            ores = emptyList()
+            ticks = 0
+        }
+    }
+
+    fun ores(): List<Ore> = ores
+
+    private fun tick(mc: Minecraft) {
+        val player = mc.player ?: return
+        if (ApolloStaffMods.isEnabled(StaffMod.Mod.BHOP) && ClientPlatform.currentScreen() == null && player.onGround() && player.input.hasForwardImpulse() &&
+            !player.isShiftKeyDown && !player.isInWater && !player.isPassenger && !player.abilities.flying
+        ) {
+            player.isSprinting = true
+            player.jumpFromGround()
+        }
+        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.XRAY)) {
+            if (ores.isNotEmpty()) ores = emptyList()
+            return
+        }
+        if (ticks-- > 0) return
+        ticks = XRAY_INTERVAL_TICKS
+        val level = mc.level ?: return
+        val found = ArrayList<Ore>()
+        val center = player.blockPosition()
+        val pos = BlockPos.MutableBlockPos()
+        scan@ for (dx in -XRAY_RADIUS..XRAY_RADIUS) {
+            for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
+                for (dz in -XRAY_RADIUS..XRAY_RADIUS) {
+                    pos.set(center.x + dx, center.y + dy, center.z + dz)
+                    val color = oreColors[level.getBlockState(pos).block] ?: continue
+                    found += Ore(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
+                    if (found.size >= MAX_ORES) break@scan
+                }
+            }
+        }
+        ores = found
+    }
+}
+//?}

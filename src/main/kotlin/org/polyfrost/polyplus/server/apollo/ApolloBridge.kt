@@ -12,15 +12,17 @@ object ApolloBridge {
     private const val MAX_LOGGED_TYPES = 64
     private val loggedTypes: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private var handshakeSent = false
-    private var malformedLogged = false
+    /** Malformed messages are logged up to this many times per session, so a flood can't fill the log. */
+    private const val MAX_MALFORMED_LOGS = 8
+    private var malformedLogs = 0
 
     fun initialize() {
-        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, ApolloProtocol::decode) }
-        ServerChannels.register(ApolloProtocol.JSON_CHANNEL) { handle(it, ApolloProtocol::decodeJson) }
+        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, false, ApolloProtocol::decode) }
+        ServerChannels.register(ApolloProtocol.JSON_CHANNEL) { handle(it, true, ApolloProtocol::decodeJson) }
         ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
         ServerIntegration.addSessionStartListener {
             handshakeSent = false
-            malformedLogged = false
+            malformedLogs = 0
             if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
         }
     }
@@ -31,12 +33,21 @@ object ApolloBridge {
         ServerChannels.send(ApolloProtocol.CHANNEL, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION))
     }
 
-    private fun handle(data: ByteArray, decoder: (ByteArray, Collection<String>) -> ApolloProtocol.Decoded) {
+    /** True while a message from `apollo:json` is being handled; replies go back on the same channel. */
+    @Volatile
+    var handlingJson = false
+        private set
+
+    /** Sends a client-to-server message built by [ApolloReplies] on `lunar:apollo` or `apollo:json`. */
+    fun reply(json: Boolean, message: ByteArray): Boolean =
+        ServerChannels.send(if (json) ApolloProtocol.JSON_CHANNEL else ApolloProtocol.CHANNEL, message)
+
+    private fun handle(data: ByteArray, json: Boolean, decoder: (ByteArray, Collection<String>) -> ApolloProtocol.Decoded) {
         val decoded = try {
             decoder(data, OptionRegistry.keys())
         } catch (e: Exception) {
-            if (!malformedLogged) {
-                malformedLogged = true
+            if (malformedLogs < MAX_MALFORMED_LOGS) {
+                malformedLogs++
                 LOGGER.warn("Dropping malformed Apollo message ({} bytes): {}", data.size, e.toString())
             }
             return
@@ -46,6 +57,11 @@ object ApolloBridge {
             if (loggedTypes.size < MAX_LOGGED_TYPES && loggedTypes.add(decoded.type)) LOGGER.debug("Ignoring Apollo message {}", decoded.type)
             return
         }
-        commands.forEach(ServerIntegration::dispatch)
+        handlingJson = json
+        try {
+            commands.forEach(ServerIntegration::dispatch)
+        } finally {
+            handlingJson = false
+        }
     }
 }

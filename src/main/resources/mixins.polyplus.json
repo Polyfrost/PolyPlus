@@ -187,6 +187,8 @@
     //? if > 1.8.9
     "client.access.JoinMultiplayerScreenAccessor",
     //? if > 1.8.9
+    "client.access.ChatComponentAccessor",
+    //? if > 1.8.9
     "client.access.AbstractWidgetAccessor",
     //? if > 1.8.9
     "client.access.ButtonAccessor",
@@ -358,6 +360,40 @@
     //? if = 1.8.9
     //"client.MixinEmojiTextRenderer",
     "client.network.MixinClientCommonPacketListenerImpl",
+    //? if >= 1.21.4
+    "client.apollo.MixinApolloEntityRenderState",
+    //? if >= 1.21.4
+    "client.apollo.MixinApolloEntityRenderer",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloGlowEntity",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloGlowMinecraft",
+    //? if = 1.21.1
+    //"client.apollo.MixinApolloLegacyArmor",
+    //? if = 1.21.1
+    //"client.apollo.MixinApolloLegacyLayers",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloLivingEntityRenderer",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloPlayerModel",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloFire",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloHud",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloBrightness",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloChatLength",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloChatScreen",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloChunkReload",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloCommands",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloCrystalOptimizer",
+    //? if > 1.8.9
+    "client.apollo.MixinApolloNametagDistance"
   ],
   "mixins": [
     "MixinCrashReport",
