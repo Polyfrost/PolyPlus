@@ -2,11 +2,13 @@ package org.polyfrost.polyplus.test
 
 import com.google.protobuf.Any
 import com.google.protobuf.ByteString
+import com.google.protobuf.Value
 import com.google.protobuf.Duration
 import com.google.protobuf.Message
 import com.lunarclient.apollo.border.v1.DisplayBorderMessage
 import com.lunarclient.apollo.border.v1.RemoveBorderMessage
 import com.lunarclient.apollo.border.v1.ResetBordersMessage
+import com.lunarclient.apollo.button.v1.Button
 import com.lunarclient.apollo.button.v1.ButtonContent
 import com.lunarclient.apollo.button.v1.ButtonContentPart
 import com.lunarclient.apollo.button.v1.ButtonShape
@@ -322,7 +324,7 @@ class ApolloModulesTest {
     @Test
     fun `chat buttons`() {
         val content = ButtonContent.newBuilder().addParts(ButtonContentPart.newBuilder().setAdventureJsonText("""{"text":"Party"}""")).setScale(1f)
-        val button = com.lunarclient.apollo.button.v1.Button.newBuilder().setId("party").setPosition(hud)
+        val button = Button.newBuilder().setId("party").setPosition(hud)
             .setSize(ButtonSize.newBuilder().setWidth(40f).setHeight(12f)).setShape(ButtonShape.BUTTON_SHAPE_CIRCLE)
             .setBackgroundColor(color(red)).setContent(content).setTooltip(ButtonTooltip.newBuilder().addAdventureJsonLines("""{"text":"Party chat"}"""))
             .setRunCommand("/chat party").build()
@@ -399,7 +401,7 @@ class ApolloModulesTest {
     @Test
     fun `server rule options reach the module`() {
         val message = ConfigurableSettings.newBuilder().setApolloModule("server_rule").setEnable(true)
-            .putProperties("override-brightness", com.google.protobuf.Value.newBuilder().setBoolValue(true).build())
+            .putProperties("override-brightness", Value.newBuilder().setBoolValue(true).build())
             .build()
         check(ModuleOptions("server_rule", true, mapOf("override-brightness" to JsonPrimitive(true))), message)
     }
@@ -421,7 +423,7 @@ class ApolloModulesTest {
         assertThrows<IllegalArgumentException> { ApolloProtocol.decodeJson(json.toByteArray(), emptyList()) }
 
         val samples = listOf(
-            DisplayChatButtonsMessage.newBuilder().addChatButtons(ChatButton.newBuilder().setButton(com.lunarclient.apollo.button.v1.Button.newBuilder().setId("a").setPosition(hud).setRunCommand("/x"))).build(),
+            DisplayChatButtonsMessage.newBuilder().addChatButtons(ChatButton.newBuilder().setButton(Button.newBuilder().setId("a").setPosition(hud).setRunCommand("/x"))).build(),
             AddTimerMessage.newBuilder().setId("t").setDuration(seconds(5)).setTextColor(color(red)).build(),
             DisplayTitleMessage.newBuilder().setMessage(Component.newBuilder().setContent("a").addChildren(Component.newBuilder().setContent("b"))).build(),
         )
