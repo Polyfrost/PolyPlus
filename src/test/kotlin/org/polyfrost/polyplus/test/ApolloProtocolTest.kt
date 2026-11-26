@@ -6,7 +6,6 @@ import com.google.protobuf.ListValue
 import com.google.protobuf.Message
 import com.google.protobuf.NullValue
 import com.google.protobuf.Value
-import com.google.protobuf.util.JsonFormat
 import com.lunarclient.apollo.common.v1.Icon
 import com.lunarclient.apollo.common.v1.SimpleResourceLocationIcon
 import com.lunarclient.apollo.configurable.v1.ConfigurableSettings
@@ -14,7 +13,7 @@ import com.lunarclient.apollo.configurable.v1.OverrideConfigurableSettingsMessag
 import com.lunarclient.apollo.notification.v1.DisplayNotificationMessage
 import com.lunarclient.apollo.notification.v1.ResetNotificationsMessage
 import com.lunarclient.apollo.player.v1.PlayerHandshakeMessage
-import com.lunarclient.apollo.waypoint.v1.RemoveWaypointMessage
+import com.lunarclient.apollo.richpresence.v1.ResetServerRichPresenceMessage
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -27,30 +26,16 @@ import kotlin.random.Random
 class ApolloProtocolTest {
     private val knownKeys = listOf("fov.enabled", "zoom.smooth-zoom", "combat.disable-miss-penalty", "combat.allow-dig-and-use")
 
-    private val typeRegistry = JsonFormat.TypeRegistry.newBuilder()
-        .add(OverrideConfigurableSettingsMessage.getDescriptor())
-        .add(ConfigurableSettings.getDescriptor())
-        .add(DisplayNotificationMessage.getDescriptor())
-        .add(ResetNotificationsMessage.getDescriptor())
-        .add(RemoveWaypointMessage.getDescriptor())
-        .build()
+    private val support = ApolloTestSupport(
+        knownKeys,
+        OverrideConfigurableSettingsMessage.getDefaultInstance(),
+        ConfigurableSettings.getDefaultInstance(),
+        DisplayNotificationMessage.getDefaultInstance(),
+        ResetNotificationsMessage.getDefaultInstance(),
+        ResetServerRichPresenceMessage.getDefaultInstance(),
+    )
 
-    private fun decodeAll(message: Message): List<ApolloProtocol.Decoded> {
-        val any = Any.pack(message)
-        val printer = JsonFormat.printer().usingTypeRegistry(typeRegistry)
-        return listOf(
-            ApolloProtocol.decode(any.toByteArray(), knownKeys),
-            ApolloProtocol.decodeJson(printer.print(any).toByteArray(), knownKeys),
-            ApolloProtocol.decodeJson(printer.preservingProtoFieldNames().print(any).toByteArray(), knownKeys),
-        )
-    }
-
-    private fun assertCommands(expected: List<ServerCommand>?, message: Message) {
-        for (decoded in decodeAll(message)) {
-            assertEquals(message.descriptorForType.fullName, decoded.type)
-            assertEquals(expected, decoded.commands)
-        }
-    }
+    private fun assertCommands(expected: List<ServerCommand>?, message: Message) = support.assertCommands(expected, message)
 
     private fun settings(module: String, enable: Boolean, properties: Map<String, Value>) =
         ConfigurableSettings.newBuilder().setApolloModule(module).setEnable(enable).putAllProperties(properties).build()
@@ -120,7 +105,7 @@ class ApolloProtocolTest {
     @Test
     fun `reset notifications and unknown types`() {
         assertCommands(listOf(ServerCommand.ResetNotifications), ResetNotificationsMessage.getDefaultInstance())
-        assertCommands(null, RemoveWaypointMessage.newBuilder().setName("spawn").build())
+        assertCommands(null, ResetServerRichPresenceMessage.getDefaultInstance())
     }
 
     @Test
@@ -146,6 +131,16 @@ class ApolloProtocolTest {
         assertEquals("oneclient", handshake.lunarClientVersion.gitBranch)
         assertEquals("1.2.3+1.21.1", handshake.lunarClientVersion.semver)
         assertEquals("", handshake.lunarClientVersion.gitCommit)
+    }
+
+    @Test
+    fun `handshake uses Apollo's version names`() {
+        assertEquals("v1_8", ApolloProtocol.apolloVersion("1.8.9"))
+        assertEquals("v1_12", ApolloProtocol.apolloVersion("1.12.2"))
+        assertEquals("v1_21_11", ApolloProtocol.apolloVersion("1.21.11"))
+        assertEquals("v26_3", ApolloProtocol.apolloVersion("26.3"))
+        val legacy = Any.parseFrom(ApolloProtocol.encodeHandshake("1.4.6+1.8.9", "1.8.9")).unpack(PlayerHandshakeMessage::class.java)
+        assertEquals("v1_8", legacy.minecraftVersion.enum)
     }
 
     @Test

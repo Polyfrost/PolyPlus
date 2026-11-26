@@ -5,7 +5,37 @@ sealed interface ServerCommand {
     data object ResetOptions : ServerCommand
     data class Notify(val title: String, val description: String, val durationMs: Long, val icon: String?) : ServerCommand
     data object ResetNotifications : ServerCommand
+
+    /** The server world the player is in, which world-bound messages such as waypoints are matched against. */
+    data class UpdateWorld(val world: String) : ServerCommand
+    data class DisplayWaypoint(val waypoint: ServerWaypoint) : ServerCommand
+    data class RemoveWaypoint(val name: String) : ServerCommand
+    data class SetWaypointHidden(val name: String, val hidden: Boolean) : ServerCommand
+    data object ResetWaypoints : ServerCommand
 }
+
+/**
+ * A waypoint the server sent. Optional values are null when the player's own settings apply; [world] is empty when
+ * the server didn't say which world it belongs to.
+ */
+data class ServerWaypoint(
+    val name: String,
+    val world: String,
+    val x: Int,
+    val y: Int,
+    val z: Int,
+    val argb: Int,
+    val preventRemoval: Boolean,
+    val hidden: Boolean,
+    val showBeam: Boolean,
+    val highlightBlock: Boolean,
+    val lineWidth: Float?,
+    val showText: Boolean,
+    val showDistance: Boolean?,
+    val iconScale: Float?,
+    val labelScale: Float?,
+    val textShadow: Boolean,
+)
 
 sealed interface OptionValue {
     data class Bool(val value: Boolean) : OptionValue

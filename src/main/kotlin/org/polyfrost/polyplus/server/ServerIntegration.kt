@@ -5,6 +5,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.bindings.CodeBindings
 import org.polyfrost.polyplus.server.bindings.SwitchBindings
@@ -27,6 +28,9 @@ object ServerIntegration {
         FabricLoader.getInstance().configDir.resolve("polyplus").resolve("server-overrides.json"),
         OptionRegistry::bindings,
     ).also { it.loadJournal() }
+
+    @JvmField
+    val waypoints = ServerWaypointState { WWaypointsServerWaypoints.sink }
 
     private val sessionStartListeners = CopyOnWriteArrayList<Runnable>()
     private val notifications = ArrayDeque<Notification>()
@@ -64,6 +68,11 @@ object ServerIntegration {
                 }
                 is ServerCommand.Notify -> notify(command)
                 ServerCommand.ResetNotifications -> clearNotifications()
+                is ServerCommand.UpdateWorld -> waypoints.setWorld(command.world)
+                is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
+                is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
+                is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
+                ServerCommand.ResetWaypoints -> waypoints.reset()
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }
     }
@@ -100,6 +109,7 @@ object ServerIntegration {
     fun onSessionEnd() {
         runCatching { overrides.resetAll() }.onFailure { LOGGER.error("Could not reset server overrides", it) }
         clearNotifications()
+        runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }
         OneClientApi.onSessionEnd()
     }
 
