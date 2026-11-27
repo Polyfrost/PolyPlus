@@ -164,4 +164,29 @@ class ApolloProtocolTest {
             }
         }
     }
+
+    @Test
+    fun `malformed json is rejected without errors`() {
+        val combat = """{"apollo_module":"combat","enable":true,"properties":{"disable-miss-penalty":true},""" +
+            """"@type":"type.googleapis.com/lunarclient.apollo.configurable.v1.ConfigurableSettings"}"""
+        val bad = listOf(
+            "", "{", "not json", "null", "{}", """{"@type":5}""", combat.dropLast(1),
+            "[".repeat(ApolloProtocol.MAX_PACKET_BYTES / 2), "{\"a\":".repeat(20_000),
+        )
+        for (text in bad) {
+            assertThrows<IllegalArgumentException>(text.take(40)) { ApolloProtocol.decodeJson(text.toByteArray(), knownKeys) }
+        }
+        val oversized = combat.replace("\"enable\"", "\"pad\":\"" + "x".repeat(ApolloProtocol.MAX_PACKET_BYTES) + "\",\"enable\"")
+        assertThrows<IllegalArgumentException> { ApolloProtocol.decodeJson(oversized.toByteArray(), knownKeys) }
+
+        val random = Random(7)
+        repeat(10_000) {
+            val bytes = combat.toByteArray()
+            repeat(1 + random.nextInt(4)) { bytes[random.nextInt(bytes.size)] = random.nextInt(256).toByte() }
+            try {
+                ApolloProtocol.decodeJson(bytes, knownKeys)
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
 }
