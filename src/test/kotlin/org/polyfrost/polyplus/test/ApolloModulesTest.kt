@@ -445,6 +445,26 @@ class ApolloModulesTest {
     }
 
     @Test
+    fun `non-finite numbers are dropped`() {
+        for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            val border = DisplayBorderMessage.newBuilder().setId("a").setWorld("world")
+                .setBounds(Cuboid2D.newBuilder().setMinX(bad).setMinZ(-5.0).setMaxX(5.0).setMaxZ(5.0)).build()
+            val hologram = DisplayHologramMessage.newBuilder().setId("h")
+                .setLocation(Location.newBuilder().setWorld("world").setX(0.0).setY(bad).setZ(0.0)).build()
+            for (message in listOf(border, hologram)) {
+                assertThrows<IllegalArgumentException> { ApolloProtocol.decode(Any.pack(message).toByteArray(), emptyList()) }
+            }
+        }
+        val type = "type.googleapis.com/lunarclient.apollo.hologram.v1.DisplayHologramMessage"
+        for (bad in listOf("\"NaN\"", "\"Infinity\"", "\"-Infinity\"", "1e400")) {
+            val json = """{"@type":"$type","id":"h","location":{"world":"world","x":$bad,"y":0,"z":0}}"""
+            assertThrows<IllegalArgumentException>(bad) { ApolloProtocol.decodeJson(json.toByteArray(), emptyList()) }
+        }
+        val fine = """{"@type":"$type","id":"h","location":{"world":"world","x":1.5,"y":0,"z":0}}"""
+        assertEquals(1, ApolloProtocol.decodeJson(fine.toByteArray(), emptyList()).commands?.size)
+    }
+
+    @Test
     fun `every message type survives random input`() {
         assertTrue(ApolloModules.types().size > 30, "only ${ApolloModules.types().size} module types")
         val types = ApolloModules.types() + listOf(

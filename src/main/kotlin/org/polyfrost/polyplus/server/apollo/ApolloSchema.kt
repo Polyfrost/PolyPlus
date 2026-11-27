@@ -142,8 +142,8 @@ internal object ApolloMessages {
         Kind.BOOL -> reader.bool()
         Kind.INT32, Kind.ENUM -> reader.int32()
         Kind.SINT32 -> reader.sint32()
-        Kind.FLOAT -> reader.float()
-        Kind.DOUBLE -> Double.fromBits(reader.fixed64())
+        Kind.FLOAT -> finite(reader.float(), field)
+        Kind.DOUBLE -> finite(Double.fromBits(reader.fixed64()), field)
         Kind.FIXED64 -> reader.fixed64()
         else -> throw IllegalArgumentException("${field.name} can't be packed")
     }
@@ -177,13 +177,18 @@ internal object ApolloMessages {
                 require(it in Int.MIN_VALUE..Int.MAX_VALUE) { "${field.name} is out of range" }
             }.toInt()
             Kind.FIXED64 -> content.toULongOrNull()?.toLong() ?: jsonLong(primitive, field)
-            Kind.FLOAT -> jsonDouble(primitive, field).toFloat()
-            Kind.DOUBLE -> jsonDouble(primitive, field)
+            Kind.FLOAT -> finite(jsonDouble(primitive, field).toFloat(), field)
+            Kind.DOUBLE -> finite(jsonDouble(primitive, field), field)
             Kind.ENUM -> field.enumNames.indexOf(content).takeIf { it >= 0 } ?: jsonLong(primitive, field).toInt()
             Kind.DURATION -> parseDuration(content)
             Kind.MESSAGE -> error("unreachable")
         }
     }
+
+    // NaN or infinite coordinates, sizes and scales would leak into positions and rendering; the message is dropped instead.
+    private fun finite(value: Float, field: Field): Float = value.also { require(it.isFinite()) { "${field.name} is not finite" } }
+
+    private fun finite(value: Double, field: Field): Double = value.also { require(it.isFinite()) { "${field.name} is not finite" } }
 
     private fun jsonLong(primitive: JsonPrimitive, field: Field): Long =
         primitive.content.toLongOrNull() ?: primitive.doubleOrNull?.takeIf { it == Math.rint(it) && Math.abs(it) < 9.0e18 }?.toLong()
