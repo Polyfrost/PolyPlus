@@ -58,6 +58,10 @@ object ApolloEntityEffects {
     @JvmStatic
     fun glowColor(uuid: UUID?): Int? = if (active && uuid != null) glow[uuid] else null
 
+    /** True while the server has made at least one entity glow. */
+    @JvmStatic
+    fun hasGlow(): Boolean = active && glow.isNotEmpty()
+
     /** The fire colour (ARGB) the server set for this entity, or null for normal fire. */
     @JvmStatic
     fun fireColor(uuid: UUID?): Int? = if (active && uuid != null) fire[uuid] else null

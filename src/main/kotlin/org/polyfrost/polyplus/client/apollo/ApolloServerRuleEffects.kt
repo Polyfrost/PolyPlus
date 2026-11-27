@@ -9,7 +9,12 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.gui.screens.ConfirmScreen
-//?}
+//?} else {
+/*import net.minecraft.client.gui.screen.ConfirmScreen
+import net.minecraft.client.gui.screen.ConfirmationListener
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+*///?}
 
 /**
  * The `competitive-game` server rule: commands the server marked as leaving the game ask first, so a stray `/hub`
@@ -27,7 +32,12 @@ object ApolloCompetitiveCommands {
         //? if > 1.8.9 {
         // the chat screen closes right after it sends a command, so the prompt opens on the next tick
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { prompt() })
-        //?}
+        //?} else {
+        /*eventHandler { _: TickEvent.End ->
+            prompt()
+            stopBroadcastWhenDisabled()
+        }.register()
+        *///?}
     }
 
     /** Called for every command the player sends; returns true when it must wait for the player to confirm. */
@@ -45,7 +55,12 @@ object ApolloCompetitiveCommands {
         val title = Component.translatable("polyplus.apollo.competitive.title")
         val message = Component.translatable("polyplus.apollo.competitive.message", "/" + command.removePrefix("/"))
         ClientPlatform.setScreen(ConfirmScreen({ accepted -> answer(command, accepted) }, title, message))
-        //?}
+        //?} else {
+        /*val title = Component.translatable("polyplus.apollo.competitive.title")
+        val message = Component.translatable("polyplus.apollo.competitive.message", "/" + command.removePrefix("/"))
+        val listener = ConfirmationListener { accepted, _ -> answer(command, accepted) }
+        ClientPlatform.setScreen(ConfirmScreen(listener, title.string, message.string, 0))
+        *///?}
     }
 
     private fun answer(command: String, accepted: Boolean) {
@@ -59,8 +74,25 @@ object ApolloCompetitiveCommands {
         } finally {
             bypass = false
         }
-        //?}
+        //?} else {
+        /*val player = Minecraft.getInstance().player ?: return
+        bypass = true
+        try {
+            player.sendChat("/" + command.removePrefix("/"))
+        } finally {
+            bypass = false
+        }
+        *///?}
     }
+
+    //? if = 1.8.9 {
+    /*// disable-broadcasting (1.8 only): a broadcast already running when the rule turns on is stopped
+    private fun stopBroadcastWhenDisabled() {
+        if (!ApolloServerRules.disableBroadcasting) return
+        val stream = Minecraft.getInstance().twitchStream ?: return
+        if (stream.isBroadcasting) stream.stop()
+    }
+    *///?}
 }
 
 /**

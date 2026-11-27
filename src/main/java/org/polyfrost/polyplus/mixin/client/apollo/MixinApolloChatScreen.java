@@ -43,4 +43,25 @@ public class MixinApolloChatScreen {
     }
     *///?}
 }
-//?}
+//?} else {
+/*import net.minecraft.client.gui.screen.game.ChatScreen;
+import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+// 1.8.9: Apollo chat buttons, drawn in the strip above the chat input while the chat is open, and clickable there.
+@Mixin(ChatScreen.class)
+public class MixinApolloChatScreen {
+    @Inject(method = "render", at = @At("TAIL"))
+    private void polyplus$apolloChatButtons(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+        ApolloChatButtons.render(mouseX, mouseY);
+    }
+
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloChatButtonClick(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (button == 0 && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
+    }
+}
+*///?}

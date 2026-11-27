@@ -24,10 +24,11 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+//?}
+import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
 import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
 import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
-//?}
 
 object ServerIntegration {
     private val LOGGER = LogManager.getLogger("PolyPlus/ServerIntegration")
@@ -63,11 +64,10 @@ object ServerIntegration {
         ApolloServerRules.initialize()
         ApolloCompetitiveCommands.initialize()
         ApolloShaders.initialize()
-        //? if > 1.8.9 {
+        ApolloBorders.initialize()
         ApolloLiveChat.initialize()
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
-        //?}
         ApolloHud.onTimerEnd = { timer ->
             Notifications.send(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "")
         }

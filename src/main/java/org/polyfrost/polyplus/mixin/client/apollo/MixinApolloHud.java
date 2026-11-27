@@ -38,4 +38,22 @@ public class MixinApolloHud {
         ApolloHudRenderer.render(graphics);
     }
 }
-//?}
+//?} else {
+/*import net.minecraft.client.gui.GameGui;
+import org.polyfrost.polyplus.client.apollo.ApolloHudRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+// 1.8.9: draws the Apollo HUD pieces (holograms, team markers, nametags, cooldowns, stopwatches) after the vanilla HUD.
+@Mixin(GameGui.class)
+public class MixinApolloHud {
+    @Inject(method = "render(F)V", at = @At("TAIL"))
+    private void polyplus$apolloHud(float tickDelta, CallbackInfo ci) {
+        ApolloOverlayRenderer.render(tickDelta);
+        ApolloHudRenderer.render();
+    }
+}
+*///?}

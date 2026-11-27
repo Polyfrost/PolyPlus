@@ -8,7 +8,10 @@ import java.util.UUID
 //? if > 1.8.9 {
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
-//?}
+//?} else {
+/*import net.minecraft.entity.living.LivingEntity
+import net.minecraft.entity.living.player.PlayerEntity as Player
+*///?}
 import java.util.concurrent.ConcurrentHashMap
 
 /** Apollo nametag overrides: replaced nametag lines and forced visibility per player. */
@@ -56,7 +59,9 @@ object ApolloNametags {
         if (override(living.uuid) != null) return true
         return living is Player && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
         //?} else {
-        /*return false
+        /*val living = entity as? LivingEntity ?: return false
+        if (override(living.uuid) != null) return true
+        return living is Player && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
         *///?}
     }
 }

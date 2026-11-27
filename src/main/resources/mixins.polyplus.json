@@ -378,14 +378,44 @@
     "client.apollo.MixinApolloPlayerModel",
     //? if > 1.8.9
     "client.apollo.MixinApolloFire",
-    //? if > 1.8.9
     "client.apollo.MixinApolloHud",
+    //? if = 1.8.9
+    //"client.apollo.ApolloGameRendererInvoker",
+    //? if = 1.8.9
+    //"client.apollo.ApolloLivingEntityInvoker",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyArmorLayer",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyEntityRenderer",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyGlow",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyLivingRenderer",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyPlayerParts",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacySheep",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyBorderMovement",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyBorders",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyBrightness",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyChatLength",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyCrystalOptimizer",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyPlayer",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyRules",
     //? if > 1.8.9
     "client.apollo.MixinApolloBrightness",
     //? if > 1.8.9
     "client.apollo.MixinApolloChatLength",
-    //? if > 1.8.9
     "client.apollo.MixinApolloChatScreen",
+    //? if = 1.8.9
+    //"client.apollo.ApolloChatGuiAccessor",
     //? if > 1.8.9
     "client.apollo.MixinApolloChunkReload",
     //? if > 1.8.9

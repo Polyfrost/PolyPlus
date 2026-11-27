@@ -79,4 +79,80 @@ object ApolloStaffModEffects {
         ores = found
     }
 }
-//?}
+//?} else {
+/*import net.minecraft.block.Block
+import net.minecraft.block.Blocks
+import net.minecraft.client.Minecraft
+import net.minecraft.util.math.BlockPos
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloLivingEntityInvoker
+import org.polyfrost.polyplus.server.apollo.StaffMod
+
+// 1.8.9: what the Apollo staff mods do once granted and on, like the newer versions: BHop jumps whenever the player is
+// on the ground and moving forward; X-ray finds ores around the player, which ApolloOverlayRenderer marks through walls.
+object ApolloStaffModEffects {
+    private const val XRAY_RADIUS = 20
+    private const val XRAY_INTERVAL_TICKS = 20
+    private const val MAX_ORES = 512
+
+    class Ore(val x: Double, val y: Double, val z: Double, val argb: Int)
+
+    private val oreColors: Map<Block, Int> by lazy {
+        mapOf(
+            Blocks.COAL_ORE to 0xFF3A3A3A.toInt(),
+            Blocks.IRON_ORE to 0xFFD8AF93.toInt(),
+            Blocks.GOLD_ORE to 0xFFFCEE4B.toInt(),
+            Blocks.REDSTONE_ORE to 0xFFFF0000.toInt(), Blocks.LIT_REDSTONE_ORE to 0xFFFF0000.toInt(),
+            Blocks.LAPIS_ORE to 0xFF1D47C9.toInt(),
+            Blocks.DIAMOND_ORE to 0xFF4AEDD9.toInt(),
+            Blocks.EMERALD_ORE to 0xFF17DD62.toInt(),
+            Blocks.QUARTZ_ORE to 0xFFEAE5DE.toInt(),
+        )
+    }
+
+    @Volatile
+    private var ores: List<Ore> = emptyList()
+    private var ticks = 0
+
+    fun initialize() {
+        eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }.register()
+        ApolloStaffMods.onXrayChanged = {
+            ores = emptyList()
+            ticks = 0
+        }
+    }
+
+    fun ores(): List<Ore> = ores
+
+    private fun tick(mc: Minecraft) {
+        val player = mc.player ?: return
+        if (ApolloStaffMods.isEnabled(StaffMod.Mod.BHOP) && mc.screen == null && player.onGround && player.input.movementForward > 0f &&
+            !player.isSneaking && !player.isInWater && player.vehicle == null && !player.abilities.flying
+        ) {
+            player.isSprinting = true
+            (player as ApolloLivingEntityInvoker).`polyplus$jump`()
+        }
+        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.XRAY)) {
+            if (ores.isNotEmpty()) ores = emptyList()
+            return
+        }
+        if (ticks-- > 0) return
+        ticks = XRAY_INTERVAL_TICKS
+        val world = mc.world ?: return
+        val found = ArrayList<Ore>()
+        val center = BlockPos(player)
+        scan@ for (dx in -XRAY_RADIUS..XRAY_RADIUS) {
+            for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
+                for (dz in -XRAY_RADIUS..XRAY_RADIUS) {
+                    val pos = BlockPos(center.x + dx, center.y + dy, center.z + dz)
+                    val color = oreColors[world.getBlockState(pos).block] ?: continue
+                    found += Ore(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
+                    if (found.size >= MAX_ORES) break@scan
+                }
+            }
+        }
+        ores = found
+    }
+}
+*///?}
