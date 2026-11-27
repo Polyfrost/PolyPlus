@@ -99,7 +99,10 @@ object ApolloEntityEffects {
             !rainbow.isEmpty() || !flipped.isEmpty()
     }
 
-    /** Entities by network id or UUID; Apollo sends either. */
+    /**
+     * Entities by network id or UUID; Apollo sends both. Both are kept: a 1.8.9 client joining through ViaRewind never
+     * learns a mob's real UUID, so there only the id matches.
+     */
     private class EntitySet {
         private val ids = ConcurrentHashMap.newKeySet<Int>()
         private val uuids = ConcurrentHashMap.newKeySet<UUID>()
@@ -108,7 +111,9 @@ object ApolloEntityEffects {
             for (ref in refs) {
                 if (add) {
                     if (ids.size + uuids.size >= MAX_ENTRIES) return
-                    if (ref.uuid != null) uuids += ref.uuid else ids += ref.entityId
+                    // a missing id arrives as 0, which would otherwise match whichever entity has id 0
+                    if (ref.uuid == null || ref.entityId != 0) ids += ref.entityId
+                    ref.uuid?.let(uuids::add)
                 } else {
                     ref.uuid?.let(uuids::remove)
                     ids -= ref.entityId

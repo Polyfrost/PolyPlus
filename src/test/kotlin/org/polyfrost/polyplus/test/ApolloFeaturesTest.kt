@@ -89,6 +89,7 @@ class ApolloFeaturesTest {
         assertTrue(ApolloEntityEffects.isRainbowSheep(7, null))
         assertFalse(ApolloEntityEffects.isRainbowSheep(8, null))
         assertTrue(ApolloEntityEffects.isFlipped(99, player))
+        assertFalse(ApolloEntityEffects.isFlipped(0, UUID.randomUUID()))
 
         ApolloFeatures.handle(Glow.Override(UUID.randomUUID(), null))
         ApolloFeatures.handle(Glow.Reset(player))
@@ -98,5 +99,21 @@ class ApolloFeaturesTest {
         assertFalse(ApolloEntityEffects.active)
         assertNull(ApolloEntityEffects.fireColor(player))
         assertFalse(ApolloEntityEffects.isFlipped(99, player))
+    }
+
+    @Test
+    fun `entities match by id when the client never learned the server's UUID`() {
+        // 1.8.9 through ViaRewind: the server names mob 42 by id and UUID, the client knows it by id with its own UUID
+        ApolloFeatures.reset()
+        val serverUuid = UUID.randomUUID()
+        ApolloFeatures.handle(Entity.RainbowSheep(listOf(ApolloEntityRef(42, serverUuid)), true))
+        ApolloFeatures.handle(Entity.Flip(listOf(ApolloEntityRef(42, serverUuid)), true))
+        assertTrue(ApolloEntityEffects.isRainbowSheep(42, UUID.randomUUID()))
+        assertTrue(ApolloEntityEffects.isFlipped(42, UUID.randomUUID()))
+        assertTrue(ApolloEntityEffects.isFlipped(7, serverUuid))
+
+        ApolloFeatures.handle(Entity.Flip(listOf(ApolloEntityRef(42, serverUuid)), false))
+        assertFalse(ApolloEntityEffects.isFlipped(42, UUID.randomUUID()))
+        ApolloFeatures.reset()
     }
 }
