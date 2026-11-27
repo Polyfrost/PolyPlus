@@ -30,6 +30,9 @@ internal object ApolloModules {
 
     private fun id(msg: Msg, number: Int = 1): String = msg.string(number).also { require(it.isNotEmpty()) { "Missing id" } }
 
+    /** Every message type with a decoder, for tests. */
+    internal fun types(): Set<String> = decoders.keys
+
     fun decode(type: String, reader: ProtoReader): List<ApolloMessage>? {
         val decoder = decoders[type] ?: return null
         return listOf(decoder.build(ApolloMessages.read(reader, decoder.schema)))

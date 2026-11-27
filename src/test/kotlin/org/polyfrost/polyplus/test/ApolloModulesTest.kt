@@ -83,6 +83,7 @@ import com.lunarclient.apollo.title.v1.TitleType
 import com.lunarclient.apollo.transfer.v1.PingRequest
 import com.lunarclient.apollo.transfer.v1.TransferRequest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.polyfrost.polyplus.server.ServerCommand
@@ -91,6 +92,7 @@ import org.polyfrost.polyplus.server.apollo.ApolloHudPosition
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.ApolloLocation
 import org.polyfrost.polyplus.server.apollo.ApolloMessage
+import org.polyfrost.polyplus.server.apollo.ApolloModules
 import org.polyfrost.polyplus.server.apollo.ApolloProtocol
 import org.polyfrost.polyplus.server.apollo.Border
 import org.polyfrost.polyplus.server.apollo.Chat
@@ -102,6 +104,7 @@ import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Limb
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
 import org.polyfrost.polyplus.server.apollo.Nametag
+import org.polyfrost.polyplus.server.apollo.ProtoWriter
 import org.polyfrost.polyplus.server.apollo.StaffMod
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 import org.polyfrost.polyplus.server.apollo.Team
@@ -442,8 +445,52 @@ class ApolloModulesTest {
     }
 
     @Test
+    fun `every message type survives random input`() {
+        assertTrue(ApolloModules.types().size > 30, "only ${ApolloModules.types().size} module types")
+        val types = ApolloModules.types() + listOf(
+            "waypoint.v1.DisplayWaypointMessage", "waypoint.v1.RemoveWaypointMessage", "waypoint.v1.ShowWaypointMessage",
+            "waypoint.v1.HideWaypointMessage", "configurable.v1.OverrideConfigurableSettingsMessage",
+            "configurable.v1.ConfigurableSettings", "notification.v1.DisplayNotificationMessage", "player.v1.UpdatePlayerWorldMessage",
+        ).map { "lunarclient.apollo.$it" }
+        val random = Random(23)
+        val values = listOf("1", "-1", "1e308", "\"x\"", "\"\"", "true", "null", "[]", "{}", "[1,\"a\",{}]", "{\"high64\":\"9\"}", "\"2.5s\"")
+        for (type in types) {
+            repeat(2_000) {
+                val body = ByteArray(random.nextInt(48)).also(random::nextBytes)
+                val any = ProtoWriter().string(1, "type.googleapis.com/$type").bytes(2, body).bytes()
+                rejectsCleanly(type) { ApolloProtocol.decode(any, emptyList()) }
+            }
+            repeat(500) {
+                val fields = (0 until random.nextInt(5)).joinToString("") { ",\"${FIELD_NAMES.random(random)}\":${values.random(random)}" }
+                val json = """{"@type":"type.googleapis.com/$type"$fields}"""
+                rejectsCleanly(type) { ApolloProtocol.decodeJson(json.toByteArray(), emptyList()) }
+            }
+        }
+    }
+
+    private fun rejectsCleanly(type: String, decode: () -> Unit) {
+        try {
+            decode()
+        } catch (_: IllegalArgumentException) {
+        } catch (e: Throwable) {
+            throw AssertionError("$type threw ${e::class.simpleName}", e)
+        }
+    }
+
+    @Test
     fun `json duration and bytes use proto3 json forms`() {
         val json = """{"@type":"type.googleapis.com/lunarclient.apollo.cooldown.v1.DisplayCooldownMessage","name":"a","duration":"2.5s"}"""
         assertEquals(listOf(ServerCommand.Apollo(Cooldown.Display("a", 2500, null, null))), ApolloProtocol.decodeJson(json.toByteArray(), emptyList()).commands)
+    }
+    private companion object {
+        val FIELD_NAMES = listOf(
+            "apollo_module", "enable", "properties", "configurable_settings", "title", "description",
+            "resource_location", "display_time_seconds", "preview_color", "adventure_json_lines",
+            "adventure_json_message", "armor_pieces", "body_parts", "bounds", "button", "chat_buttons", "color",
+            "content", "display_time", "duration", "entity_ids", "fade_in_time", "height", "hud_position", "icon",
+            "id", "lines", "location", "members", "message", "message_id", "name", "parts", "player_uuid", "position",
+            "run_command", "scale", "server_ip", "server_ips", "shape", "size", "staff_mods", "style", "text_color",
+            "title_type", "width", "world", "high64", "low64", "x", "y", "z",
+        )
     }
 }
