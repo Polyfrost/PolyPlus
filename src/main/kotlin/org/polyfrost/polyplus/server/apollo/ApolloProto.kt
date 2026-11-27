@@ -129,6 +129,21 @@ internal class ProtoWriter {
         return this
     }
 
+    /** A bool written even when false, as a `oneof` member must be. */
+    fun boolField(field: Int, value: Boolean): ProtoWriter {
+        varint((field shl 3 or WIRE_VARINT).toLong())
+        varint(if (value) 1L else 0L)
+        return this
+    }
+
+    /** A double written even when zero, as a `oneof` member must be. */
+    fun doubleField(field: Int, value: Double): ProtoWriter {
+        varint((field shl 3 or WIRE_FIXED64).toLong())
+        val bits = value.toRawBits()
+        for (i in 0 until 8) out.write(((bits ushr (8 * i)) and 0xFF).toInt())
+        return this
+    }
+
     private fun varint(value: Long) {
         var remaining = value
         while (remaining and 0x7FL.inv() != 0L) {

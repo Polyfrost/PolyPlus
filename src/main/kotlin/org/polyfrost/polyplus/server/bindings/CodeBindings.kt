@@ -7,6 +7,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.compat.WWaypointsServerRestrictions
 import org.polyfrost.polyplus.server.Binding
 import org.polyfrost.polyplus.server.OneConfigBindings
 import org.polyfrost.polyplus.server.OptionRegistry
@@ -98,6 +99,7 @@ object CodeBindings {
         // jade() touches Jade's classes directly, so it must not run without Jade
         //? if jade
         if (FabricLoader.getInstance().isModLoaded("jade")) jade()
+        WWaypointsServerRestrictions.register()
         SwitchBindings.scan()
     }
 

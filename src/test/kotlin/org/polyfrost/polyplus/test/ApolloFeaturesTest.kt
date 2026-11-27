@@ -3,6 +3,8 @@ package org.polyfrost.polyplus.test
 import com.google.protobuf.Any
 import com.google.protobuf.ByteString
 import com.google.protobuf.util.JsonFormat
+import com.google.protobuf.Value
+import com.lunarclient.apollo.configurable.v1.ConfigurableSettings
 import com.lunarclient.apollo.transfer.v1.PingData
 import com.lunarclient.apollo.transfer.v1.PingResponse
 import com.lunarclient.apollo.transfer.v1.TransferResponse
@@ -23,11 +25,15 @@ import org.polyfrost.polyplus.server.apollo.Glow
 import org.polyfrost.polyplus.server.apollo.Limb
 import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.UUID
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import org.polyfrost.polyplus.server.OptionValue
+import org.polyfrost.polyplus.server.ServerCommand
 
 class ApolloFeaturesTest {
     private val requestId = Transfer.RequestId("0f8e5c4a-1111-2222-3333-444455556666".toByteArray())
     private val registry = JsonFormat.TypeRegistry.newBuilder()
-        .add(PingResponse.getDescriptor()).add(TransferResponse.getDescriptor()).build()
+        .add(PingResponse.getDescriptor()).add(TransferResponse.getDescriptor()).add(ConfigurableSettings.getDescriptor()).build()
 
     @AfterEach
     fun clear() = ApolloEntityEffects.clear()
@@ -56,6 +62,50 @@ class ApolloFeaturesTest {
             JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.transferResponse(requestId, accepted, true).toString(Charsets.UTF_8), json)
             assertEquals(expected, json.build().unpack(TransferResponse::class.java))
         }
+    }
+
+    @Test
+    fun `mod settings reply parses with the generated classes`() {
+        // what Apollo's ModSettingModule reads back: the mod_setting module with each option's value now in use
+        val values = linkedMapOf(
+            "waypoints.enabled" to JsonPrimitive(false),
+            "waypoints.death-waypoint" to JsonPrimitive(true),
+            "zoom.zoom-factor" to JsonPrimitive(0.0),
+            "crosshair.style" to JsonPrimitive("CROSS"),
+        )
+        val expected = ConfigurableSettings.newBuilder().setApolloModule("mod_setting").setEnable(true)
+            .putProperties("waypoints.enabled", Value.newBuilder().setBoolValue(false).build())
+            .putProperties("waypoints.death-waypoint", Value.newBuilder().setBoolValue(true).build())
+            .putProperties("zoom.zoom-factor", Value.newBuilder().setNumberValue(0.0).build())
+            .putProperties("crosshair.style", Value.newBuilder().setStringValue("CROSS").build())
+            .build()
+        val proto = Any.parseFrom(ApolloReplies.modSettings(values, false)).unpack(ConfigurableSettings::class.java)
+        assertEquals(expected, proto)
+        // false and 0 must still be present, or the server would read the value as unset
+        assertEquals(Value.KindCase.BOOL_VALUE, proto.getPropertiesOrThrow("waypoints.enabled").kindCase)
+        assertEquals(Value.KindCase.NUMBER_VALUE, proto.getPropertiesOrThrow("zoom.zoom-factor").kindCase)
+        val json = Any.newBuilder()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettings(values, true).toString(Charsets.UTF_8), json)
+        assertEquals(expected, json.build().unpack(ConfigurableSettings::class.java))
+    }
+
+    @Test
+    fun `mod settings reply holds only options the client applies`() {
+        val commands = listOf(
+            ServerCommand.SetOptions(linkedMapOf("waypoints.enabled" to OptionValue.Bool(false), "unbound.option" to OptionValue.Bool(true))),
+            ServerCommand.SetOptions(linkedMapOf("waypoints.death-waypoint" to null, "combat.disable-miss-penalty" to OptionValue.Bool(true))),
+            ServerCommand.ResetNotifications,
+        )
+        val current = mapOf(
+            "waypoints.enabled" to JsonPrimitive(false),
+            // reset by the server (null): the player's own value is what's in use now
+            "waypoints.death-waypoint" to JsonPrimitive(true),
+            "combat.disable-miss-penalty" to JsonPrimitive(true),
+        )
+        val values = ApolloReplies.modSettingValues(commands) { current[it] }
+        assertEquals(mapOf("waypoints.enabled" to JsonPrimitive(false), "waypoints.death-waypoint" to JsonPrimitive(true)), values)
+        assertTrue(ApolloReplies.modSettingValues(listOf(ServerCommand.ResetNotifications)) { JsonPrimitive(true) }.isEmpty())
+        assertTrue(ApolloReplies.modSettingValues(commands) { JsonNull }.isEmpty())
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.ServerChannels
 import org.polyfrost.polyplus.server.ServerIntegration
 import java.util.concurrent.ConcurrentHashMap
+import org.polyfrost.polyplus.server.ServerCommand
 
 object ApolloBridge {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
@@ -63,5 +64,18 @@ object ApolloBridge {
         } finally {
             handlingJson = false
         }
+        reportModSettings(commands, json)
+    }
+
+    /**
+     * Tells the server which values the client now uses for the mod settings it just changed, as Lunar Client does;
+     * Apollo's status API and its option update event depend on it. Only options PolyPlus really applies are
+     * reported, so the server never sees a value nothing here uses; combat options belong to another module.
+     */
+    private fun reportModSettings(commands: List<ServerCommand>, json: Boolean) {
+        val values = ApolloReplies.modSettingValues(commands) { key ->
+            OptionRegistry.bindings(key).firstOrNull()?.let { runCatching { it.snapshot() }.getOrNull() }
+        }
+        if (values.isNotEmpty()) reply(json, ApolloReplies.modSettings(values, json))
     }
 }
