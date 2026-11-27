@@ -12,11 +12,12 @@ object TextComponents {
     private val FORMATTING = Regex("§.?")
     private val PLACEHOLDER = Regex("%(?:(\\d+)\\$)?s")
 
-    /** Deepest component nesting a server's JSON text may use before it is shown as plain text instead. */
+    /** Deepest component nesting a server's JSON text may use; deeper text is shown empty. */
     const val MAX_COMPONENT_DEPTH = 64
 
     fun toPlainText(json: String): String {
-        if (nestsDeeperThan(json, MAX_COMPONENT_DEPTH)) return clean(json)
+        // too deep to read safely, and its raw JSON would be a wall of brackets
+        if (nestsDeeperThan(json, MAX_COMPONENT_DEPTH)) return ""
         val element = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: return clean(json)
         val out = StringBuilder()
         append(element, out, 0)
