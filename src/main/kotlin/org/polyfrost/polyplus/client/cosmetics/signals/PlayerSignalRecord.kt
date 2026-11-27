@@ -13,6 +13,7 @@ class PlayerSignalRecord internal constructor() {
     internal var tick = 0
     internal var seen = 0L
     internal var airTicks = 0
+    internal var swings = 0
     private var died = false
     private var entityRef: WeakReference<Any>? = null
     private var levelRef: WeakReference<Any>? = null

@@ -145,8 +145,10 @@ object PlayerSignals {
         return record
     }
 
-    private fun queueSwing(id: UUID) {
-        record(id).raise(EVENT_ATTACK_SWING)
+    private fun queueSwing(id: UUID, attack: Boolean) {
+        val record = record(id)
+        record.swings++
+        if (attack) record.raise(EVENT_ATTACK_SWING)
     }
 
     private fun emoting(player: Any): Boolean =
@@ -236,8 +238,8 @@ object PlayerSignals {
     fun onSwingStart(entity: LivingEntity) {
         if (entity !is Player) return
         val level = Minecraft.getInstance().level ?: return
-        if (entity.level() !== level || !hasTargetInCone(entity, level)) return
-        queueSwing(entity.uuid)
+        if (entity.level() !== level) return
+        queueSwing(entity.uuid, hasTargetInCone(entity, level))
     }
 
     private fun tickJumps() {
@@ -346,8 +348,8 @@ object PlayerSignals {
     fun onSwingStart(entity: LivingEntity) {
         if (entity !is PlayerEntity) return
         val world = Minecraft.getInstance().world ?: return
-        if (entity.world !== world || !hasTargetInCone(entity, world)) return
-        queueSwing(entity.uuid)
+        if (entity.world !== world) return
+        queueSwing(entity.uuid, hasTargetInCone(entity, world))
     }
 
     private fun tickJumps() {
