@@ -96,7 +96,7 @@ object ApolloProtocol {
     fun decodeJson(data: ByteArray, knownKeys: Collection<String>): Decoded {
         require(data.size <= MAX_PACKET_BYTES) { "Packet is ${data.size} bytes" }
         val text = data.toString(Charsets.UTF_8)
-        require(jsonDepth(text) <= MAX_JSON_DEPTH) { "JSON nests deeper than $MAX_JSON_DEPTH levels" }
+        require(!TextComponents.nestsDeeperThan(text, MAX_JSON_DEPTH)) { "JSON nests deeper than $MAX_JSON_DEPTH levels" }
         val message = Json.parseToJsonElement(text) as? JsonObject
             ?: throw IllegalArgumentException("Not a JSON object")
         val typeUrl = message.string("@type") ?: throw IllegalArgumentException("Missing @type")
@@ -124,29 +124,6 @@ object ApolloProtocol {
             else -> ApolloWaypoints.decodeJson(type, message) ?: ApolloModules.decodeJson(type, message)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
-    }
-
-    // The deepest bracket nesting outside string literals; stops early once past the limit.
-    private fun jsonDepth(text: String): Int {
-        var depth = 0
-        var deepest = 0
-        var inString = false
-        var escaped = false
-        for (c in text) {
-            when {
-                escaped -> escaped = false
-                inString && c == '\\' -> escaped = true
-                c == '"' -> inString = !inString
-                inString -> Unit
-                c == '{' || c == '[' -> {
-                    depth++
-                    if (depth > deepest) deepest = depth
-                    if (deepest > MAX_JSON_DEPTH) return deepest
-                }
-                c == '}' || c == ']' -> depth--
-            }
-        }
-        return deepest
     }
 
     private fun commands(settings: List<Settings>, knownKeys: Collection<String>): List<ServerCommand> {

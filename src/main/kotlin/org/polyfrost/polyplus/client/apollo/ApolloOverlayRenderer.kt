@@ -39,9 +39,12 @@ object ApolloOverlayRenderer {
     /** Adventure/Minecraft JSON text to a component; plain text if the JSON can't be read. */
     fun parse(json: String): Component {
         parsed[json]?.let { return it }
-        val component = runCatching {
-            ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result().orElse(null)
-        }.getOrNull() ?: Component.literal(TextComponents.toPlainText(json))
+        val decoded = if (TextComponents.nestsDeeperThan(json, TextComponents.MAX_COMPONENT_DEPTH)) {
+            null
+        } else {
+            runCatching { ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result().orElse(null) }.getOrNull()
+        }
+        val component = decoded ?: Component.literal(TextComponents.toPlainText(json))
         if (parsed.size > MAX_PARSED) parsed.clear()
         parsed[json] = component
         return component
@@ -238,7 +241,11 @@ object ApolloOverlayRenderer {
     // Adventure/Minecraft JSON text to formatted text; plain text if the JSON can't be read.
     fun parse(json: String): String {
         parsed[json]?.let { return it }
-        val text = runCatching { Text.Serializer.fromJson(json)?.formattedString }.getOrNull() ?: TextComponents.toPlainText(json)
+        val text = if (TextComponents.nestsDeeperThan(json, TextComponents.MAX_COMPONENT_DEPTH)) {
+            TextComponents.toPlainText(json)
+        } else {
+            runCatching { Text.Serializer.fromJson(json)?.formattedString }.getOrNull() ?: TextComponents.toPlainText(json)
+        }
         if (parsed.size > MAX_PARSED) parsed.clear()
         parsed[json] = text
         return text

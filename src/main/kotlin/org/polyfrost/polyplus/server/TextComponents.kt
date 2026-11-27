@@ -12,11 +12,33 @@ object TextComponents {
     private val FORMATTING = Regex("§.?")
     private val PLACEHOLDER = Regex("%(?:(\\d+)\\$)?s")
 
+    /** Deepest component nesting a server's JSON text may use before it is shown as plain text instead. */
+    const val MAX_COMPONENT_DEPTH = 64
+
     fun toPlainText(json: String): String {
+        if (nestsDeeperThan(json, MAX_COMPONENT_DEPTH)) return clean(json)
         val element = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: return clean(json)
         val out = StringBuilder()
         append(element, out, 0)
         return clean(out.toString())
+    }
+
+    /** Whether [json] nests brackets deeper than [limit] outside string literals; read without parsing, so any input is safe. */
+    fun nestsDeeperThan(json: String, limit: Int): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in json) {
+            when {
+                escaped -> escaped = false
+                inString && c == '\\' -> escaped = true
+                c == '"' -> inString = !inString
+                inString -> Unit
+                c == '{' || c == '[' -> if (++depth > limit) return true
+                c == '}' || c == ']' -> depth--
+            }
+        }
+        return false
     }
 
     private fun append(element: JsonElement, out: StringBuilder, depth: Int) {

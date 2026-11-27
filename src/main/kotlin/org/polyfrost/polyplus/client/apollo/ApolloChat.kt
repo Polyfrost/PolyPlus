@@ -205,6 +205,7 @@ import net.minecraft.text.Text
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloChatGuiAccessor
+import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
 import java.util.concurrent.ConcurrentHashMap
@@ -244,7 +245,8 @@ object ApolloLiveChat {
     }
 
     private fun parse(json: String): Text =
-        runCatching { Text.Serializer.fromJson(json) }.getOrNull() ?: LiteralText(ApolloOverlayRenderer.parse(json))
+        (if (TextComponents.nestsDeeperThan(json, TextComponents.MAX_COMPONENT_DEPTH)) null else runCatching { Text.Serializer.fromJson(json) }.getOrNull())
+            ?: LiteralText(ApolloOverlayRenderer.parse(json))
 
     private fun contains(line: Text) = allMessages().any { it.text === line }
 
