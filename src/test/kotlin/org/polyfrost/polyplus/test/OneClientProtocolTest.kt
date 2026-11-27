@@ -76,6 +76,7 @@ class OneClientProtocolTest {
         assertTrue(TextComponents.nestsDeeperThan(deep, TextComponents.MAX_COMPONENT_DEPTH))
         assertFalse(TextComponents.nestsDeeperThan("""{"text":"[[[[{{{{"}""", 1))
         assertFalse(TextComponents.nestsDeeperThan("""{"text":"\"[[[["}""", 1))
+        assertTrue(TextComponents.nestsDeeperThan("]".repeat(100) + "[".repeat(65), TextComponents.MAX_COMPONENT_DEPTH))
         assertEquals("", TextComponents.toPlainText(deep))
         assertEquals("", TextComponents.toPlainText("[".repeat(200_000)))
     }

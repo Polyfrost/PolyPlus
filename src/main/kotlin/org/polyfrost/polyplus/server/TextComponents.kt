@@ -36,7 +36,7 @@ object TextComponents {
                 c == '"' -> inString = !inString
                 inString -> Unit
                 c == '{' || c == '[' -> if (++depth > limit) return true
-                c == '}' || c == ']' -> depth--
+                c == '}' || c == ']' -> if (depth > 0) depth-- // stray closers can't buy extra depth
             }
         }
         return false
