@@ -115,7 +115,6 @@ repositories {
         filter { groups.forEach(::includeGroup) }
     }
 
-    mavenLocal()
     mavenCentral()
     google()
     maven("https://repo.polyfrost.org/releases")
@@ -139,6 +138,7 @@ repositories {
     strictMaven("https://maven.bawnorton.com/releases", "Bawnorton", "com.github.bawnorton.mixinsquared")
     strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat")
     strictMaven("https://maven.taumc.org/releases", "TauMC", "org.embeddedt.celeritas")
+    mavenLocal()
 }
 
 val flkProvidedVersions: Map<String, String> = run {
