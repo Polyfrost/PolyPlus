@@ -36,6 +36,9 @@ object PolyPlusLobbyConfig : Config(
     @JvmStatic @Include
     var tourSeen = false
 
+    @JvmStatic @Include
+    var playSource = "Multiplayer"
+
     @JvmStatic
     @Dropdown(
         title = "Lobby Reveal",

@@ -72,6 +72,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
 import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
 import org.polyfrost.polyplus.client.gui.SocialDangerText
@@ -318,6 +319,10 @@ private fun SourceSwitch(lobby: LobbyShell, modifier: Modifier) {
 
 private fun LobbyShell.chooseSource(entry: PlaySource) {
     source = entry
+    if (PolyPlusLobbyConfig.playSource != entry.name) {
+        PolyPlusLobbyConfig.playSource = entry.name
+        PolyPlusLobbyConfig.save()
+    }
     if (PlaySource.entries.any { it.page == page }) show(entry.page)
 }
 
