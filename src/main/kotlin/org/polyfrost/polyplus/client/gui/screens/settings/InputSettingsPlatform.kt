@@ -113,7 +113,7 @@ internal object InputSettingsPlatform {
     fun openAccessibilityGuide(parent: Screen) {
         val uri = CommonLinks.ACCESSIBILITY_HELP
         SettingsRoutes.pass(ConfirmLinkScreen({ open ->
-            if (open) ClientPlatform.openUri(uri.toString())
+            if (open) ClientPlatform.openUri(uri)
             SettingsRoutes.pass(parent)
         //? if >= 26.3 {
         }, uri, true))

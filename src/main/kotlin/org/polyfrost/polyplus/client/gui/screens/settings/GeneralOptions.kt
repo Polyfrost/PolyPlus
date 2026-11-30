@@ -16,9 +16,6 @@ import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralMouseAccessor
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.options.GameOptions
 *///?}
-//? if >= 26.3 {
-import com.mojang.blaze3d.Blaze3D
-//?}
 //? if >= 26.2 {
 import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen
 import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen
@@ -196,11 +193,7 @@ internal object GeneralOptions {
         SettingsRoutes.pass(
             PrivacyConfirmLinkScreen(
                 { open ->
-                    //? if >= 26.3 {
-                    if (open) Blaze3D.openUri(uri)
-                    //?} else {
-                    /*if (open) ClientPlatform.openUri(uri.toString())
-                    *///?}
+                    if (open) ClientPlatform.openUri(uri)
                     ClientPlatform.setScreen(host)
                 },
                 //? if >= 26.3 {

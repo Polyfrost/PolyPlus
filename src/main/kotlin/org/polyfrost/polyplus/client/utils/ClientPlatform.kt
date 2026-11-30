@@ -169,8 +169,13 @@ object ClientPlatform {
         *///?}
     }
 
+    fun openUri(uri: URI) {
+        // TODO: remove Multithreading.submit after OneConfig 1.10.0 is out
+        Multithreading.submit { DesktopHelper.browse(uri) }
+    }
+
     fun openUri(uri: String) {
-        Multithreading.submit { DesktopHelper.browse(URI(uri)) }
+        openUri(URI(uri))
     }
 
     @Volatile
