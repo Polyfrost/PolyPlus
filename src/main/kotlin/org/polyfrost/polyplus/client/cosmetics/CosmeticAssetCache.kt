@@ -1041,6 +1041,10 @@ object CosmeticAssetCache {
         val definition = CosmeticCatalog.getCosmeticDefinition(id) ?: return null
         val dir = baseDir.resolve(definition.cacheKey())
         if (!dir.isDirectory) return null
+        if (definition.type == CosmeticType.Pet) {
+            val variants = listOfNotNull(definition.variantKey, definition.variantName)
+            runCatching { PetAssets.skinFile(dir.toPath(), variants) }.getOrNull()?.let { return it.toFile() }
+        }
         val pngs = dir.walkTopDown()
             .filter { it.isFile && !it.name.startsWith(APPLE_DOUBLE_PREFIX) && it.extension.equals("png", ignoreCase = true) }
             .sortedBy { it.invariantSeparatorsPath }

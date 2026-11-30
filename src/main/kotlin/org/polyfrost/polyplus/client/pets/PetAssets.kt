@@ -241,6 +241,12 @@ object PetAssets {
                 .toList()
         }.sortedBy { it.first }
 
+    internal fun skinFile(dir: Path, variants: List<String>): Path? {
+        val files = bundleFiles(dir)
+        val skin = colourSkin(files, variants) ?: return null
+        return files.firstOrNull { (name, _) -> name !in skin.dropped && pngStem(name) == skin.stem }?.second
+    }
+
     private fun colourSkin(files: List<Pair<String, Path>>, variants: List<String>): ColourSkin? {
         if (variants.isEmpty() || files.any { (name, _) -> name == MANIFEST }) return null
         val skins = files.map { (name, _) -> name }.filter { name ->
