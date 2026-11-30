@@ -7,11 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Pets that follow you around, wander, play and rest
+- Your pets can play with other players' pets. A Pet Play setting picks who they play with: Everyone, Friends Only or Off
+- Emotes can have props, particles and sounds
+- Some cosmetics let you pick a custom color palette. Each one keeps its colors, even when it's unequipped
+- You can try on cosmetics in the Wardrobe and the lobby
+- Owned cosmetics have Equip and Unequip buttons in the Marketplace, so you no longer have to open the Wardrobe to wear them
+- The emoji picker accepts Discord short names, like :rofl:
+
 ### Changed
+- Cosmetics are now rendered in Rust by Polyfrost's plus-renderer, so they're slightly faster and look the same as on the website and in the launcher
+- The emoji picker is sorted by category
+- Wardrobe cards show how many items are bundled instead of how many variants there are
+- If the OneClient Menu fails to load, its button stays greyed out until you restart
 - Sentry crash reports no longer send your computer name
-- Cosmetics are now drawn by plusrenderer, Polyfrost's shared cosmetic renderer, so they look the same in game as everywhere else it's used
+- Updated to OneConfig 1.9.1
+- Needs PolyCompose 3.0.9
 
 ### Fixed
+- Fixed the lobby UI staying hidden when using Iris shaders
+- Fixed emojis not showing in social and instance chat
+- Fixed Marketplace card previews not loading
+- Fixed the try-on preview sitting off center after rotating it
+- Fixed your own cape showing in the store preview while the previewed cape loads
+- Fixed PolyPlus keeping Dynamic FPS at full frame rate while the game is minimized
+- Fixed holes in the Shield Height preview during onboarding
+- Fixed lobby scenes with invalid block entities, like the lush cave
 - Intentional throws from Hotwire are no longer sent to Sentry
 
 ## [2.4.1] - 2026-11-25
