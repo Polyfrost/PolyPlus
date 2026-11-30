@@ -245,6 +245,9 @@ internal object PetBrain {
     private const val FLY_BOB_HEIGHT = 0.15
     private const val FLY_BOB_PERIOD = 12.0
     private const val CHASE_SWAP_SECONDS = 4.0
+    private const val FOLLOW_PACE = 1.1
+    private const val CATCH_UP_PACE = 1.3
+    private const val MAX_PACE = 0.9
     private const val FOLLOW_CIRCLE_SPEED = 1.8
     private const val MARK_ARRIVED = 0.35
     private const val HOP_SECONDS = 0.8
@@ -651,8 +654,8 @@ internal object PetBrain {
             mind.snapNow = true
             return
         }
-        val speed = if (flying || body.distance > leash * SPRINT_LEASHES) SPRINT else RUN
-        steer.go(owner.x, followY(flying, owner, mind), owner.z, speed, followStop(mind, now), true)
+        val base = if (flying || body.distance > leash * SPRINT_LEASHES) SPRINT else RUN
+        steer.go(owner.x, followY(flying, owner, mind), owner.z, pace(base, mind, CATCH_UP_PACE), followStop(mind, now), true)
         lookAtOwner(owner, steer)
     }
 
@@ -903,10 +906,13 @@ internal object PetBrain {
 
     internal fun follow(body: PetBody, flying: Boolean, owner: PetOwner, now: Double, steer: PetSteer) {
         val mind = body.mind
-        val speed = if (flying) FLY else WALK
-        steer.go(owner.x, followY(flying, owner, mind), owner.z, speed, followStop(mind, now), true)
+        val base = if (flying) FLY else WALK
+        steer.go(owner.x, followY(flying, owner, mind), owner.z, pace(base, mind, FOLLOW_PACE), followStop(mind, now), true)
         lookAtOwner(owner, steer)
     }
+
+    private fun pace(base: Double, mind: PetMind, factor: Double): Double =
+        max(base, min(mind.ownerSpeed * factor, MAX_PACE))
 
     private fun look(body: PetBody, asset: PetAsset, owner: PetOwner, steer: PetSteer) {
         val mind = body.mind
