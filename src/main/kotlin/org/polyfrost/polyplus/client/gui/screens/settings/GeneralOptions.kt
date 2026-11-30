@@ -58,12 +58,12 @@ internal object GeneralOptions {
         val volumes = listOfNotNull(row(o.getSoundSourceOptionInstance(SoundSource.MASTER), wide = true)) +
             SoundSource.entries.filter { it != SoundSource.MASTER }.mapNotNull { row(o.getSoundSourceOptionInstance(it)) }
         return listOf(
-            GeneralSection(SettingSection("Volume", volumes)),
-            GeneralSection(SettingSection("Output", listOfNotNull(row(o.soundDevice()), row(o.directionalAudio()), row(o.showSubtitles())))),
+            GeneralSection(SettingSection(SettingsLabels.group("Volume"), volumes)),
+            GeneralSection(SettingSection(SettingsLabels.group("Output"), listOfNotNull(row(o.soundDevice()), row(o.directionalAudio()), row(o.showSubtitles())))),
             //? if >= 1.21.11 {
-            GeneralSection(SettingSection("Music", listOfNotNull(row(o.musicFrequency()), row(o.musicToast())))),
+            GeneralSection(SettingSection(SettingsLabels.group("Music"), listOfNotNull(row(o.musicFrequency()), row(o.musicToast())))),
             //?} elif >= 1.21.8 {
-            /*GeneralSection(SettingSection("Music", listOfNotNull(row(o.musicFrequency()), row(o.showNowPlayingToast())))),
+            /*GeneralSection(SettingSection(SettingsLabels.group("Music"), listOfNotNull(row(o.musicFrequency()), row(o.showNowPlayingToast())))),
             *///?}
         )
     }
@@ -109,7 +109,7 @@ internal object GeneralOptions {
         val extra = all.filter { it !in claimed }
         return groups.mapIndexed { index, (title, members) ->
             val instances = all.filter { it in members } + if (index == groups.lastIndex) extra else emptyList()
-            GeneralSection(SettingSection(title, instances.mapNotNull { row(it) }))
+            GeneralSection(SettingSection(SettingsLabels.group(title), instances.mapNotNull { row(it) }))
         }
     }
 
@@ -143,7 +143,7 @@ internal object GeneralOptions {
             GeneralSection(SettingSection(text("options.online.friends.header"), friends), listOf(xbox)),
             GeneralSection(SettingSection(text("options.online.servers.header"), listOfNotNull(row(o.allowServerListing())))),
             GeneralSection(SettingSection(text("options.online.realms.header"), listOfNotNull(row(o.realmsNotifications())))),
-            GeneralSection(SettingSection("Privacy", emptyList()), listOf(telemetry)),
+            GeneralSection(SettingSection(SettingsLabels.group("Privacy"), emptyList()), listOf(telemetry)),
         )
     }
 
@@ -215,9 +215,9 @@ internal object GeneralOptions {
             telemetryAllowed,
         ) { parent()?.let { SettingsRoutes.pass(TelemetryInfoScreen(it, options)) } }
         return listOf(
-            GeneralSection(SettingSection("Servers", listOfNotNull(row(o.allowServerListing())))),
-            GeneralSection(SettingSection("Realms", listOfNotNull(row(o.realmsNotifications())))),
-            GeneralSection(SettingSection("Privacy", emptyList()), listOf(telemetry)),
+            GeneralSection(SettingSection(SettingsLabels.group("Servers"), listOfNotNull(row(o.allowServerListing())))),
+            GeneralSection(SettingSection(SettingsLabels.group("Realms"), listOfNotNull(row(o.realmsNotifications())))),
+            GeneralSection(SettingSection(SettingsLabels.group("Privacy"), emptyList()), listOf(telemetry)),
         )
     }
     *///?}
@@ -273,6 +273,6 @@ internal object GeneralOptions {
         else -> emptyList()
     }
 
-    private fun section(title: String, rows: List<SettingRow>): GeneralSection = GeneralSection(SettingSection(title, rows))
+    private fun section(title: String, rows: List<SettingRow>): GeneralSection = GeneralSection(SettingSection(SettingsLabels.group(title), rows))
 }
 *///?}

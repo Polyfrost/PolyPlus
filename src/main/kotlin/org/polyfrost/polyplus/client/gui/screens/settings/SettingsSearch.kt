@@ -133,7 +133,7 @@ internal object SettingsSearch {
 @Composable
 internal fun SettingsSearchResults(hits: List<SettingsHit>, open: (SettingsHit) -> Unit, modifier: Modifier = Modifier) {
     if (hits.isEmpty()) {
-        EmptyState("Nothing matches", modifier.fillMaxSize(), icon = "search", text = "Try a different word.")
+        EmptyState(SettingsLabels.own("polyplus.settings.noMatches", "Nothing matches"), modifier.fillMaxSize(), icon = "search", text = SettingsLabels.own("polyplus.settings.noMatches.description", "Try a different word."))
         return
     }
     ScrollContainer(rememberScrollState(), modifier.fillMaxSize(), scrollbar = true, fadingEdges = true) {

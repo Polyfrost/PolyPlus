@@ -78,6 +78,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 import org.polyfrost.polyplus.client.gui.registerPolyPlusPixelIcons
+import org.polyfrost.polyplus.client.gui.screens.settings.OneClientConfigs
 import org.polyfrost.polyplus.client.gui.screens.settings.OneClientSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
@@ -179,6 +180,7 @@ object PolyPlusClient {
         step("screens config preload") { PolyPlusScreensConfig.preload() }
         step("startup sounds") { StartupSounds.prepare() }
         step("cosmetics config preload") { PolyPlusCosmeticsConfig.preload() }
+        step("config translation keys") { OneClientConfigs.localize() }
         step("pylon raw input") { PylonRawInput.initialize() }
         step("privacy enforcement") { PrivacyEnforcement.syncConfig() }
         step("legal documents") {
