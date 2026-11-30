@@ -68,7 +68,7 @@ import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
-import org.polyfrost.polyplus.client.serverapi.ServerApiProtocol
+import org.polyfrost.polyplus.server.OneClientProtocol
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.api.ui.v1.components.Text
 import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
@@ -107,7 +107,7 @@ private class ServerEditForm(server: ServerData?) {
     val target: String get() = address.text.trim()
     val addressValid: Boolean get() = ServerAddress.isValidAddress(target)
     val displayName: String get() = name.text.ifEmpty { I18n.get(DEFAULT_NAME_KEY) }
-    val captureBlocked: Boolean get() = LobbySceneStore.serverPolicy(target) == ServerApiProtocol.ScenePolicy.DENY
+    val captureBlocked: Boolean get() = LobbySceneStore.serverPolicy(target) == OneClientProtocol.ScenePolicy.DENY
     val captureOn: Boolean get() = !captureBlocked && (captureDraft ?: (LobbySceneStore.serverChoice(if (isNew) target else initialAddress) != false))
 
     fun applyCapture() {

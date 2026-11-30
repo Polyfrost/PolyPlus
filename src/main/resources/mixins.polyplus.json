@@ -138,6 +138,7 @@
     //? if = 1.8.9
     //"client.MixinIntegratedServerStop",
     "client.MixinMinecraft",
+    "client.MixinMinecraftCombat",
     //? if = 1.8.9
     //"client.MixinMinecraftStartGame",
     "client.MixinMinecraftSystemReport",
