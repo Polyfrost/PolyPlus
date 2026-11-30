@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
+import org.polyfrost.polyplus.client.gui.screens.settings.SettingsLabels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,7 +187,7 @@ private fun ClassicGrid(screen: OneClientPauseScreen, layout: ClassicLayout) {
             if (world != null) {
                 EntryButton(world)
             } else if (screen.canWorldOptions) {
-                ClassicButton("World options", Modifier.weight(1f), onClick = screen::openWorldOptions)
+                ClassicButton(SettingsLabels.own("polyplus.worldOptions", "World options"), Modifier.weight(1f), onClick = screen::openWorldOptions)
             } else if (screen.canHost) {
                 ClassicButton(PauseWorldAccess.hostLabel, Modifier.weight(1f), onClick = screen::openHost)
             }
@@ -219,12 +220,12 @@ private fun ClassicExtras(screen: OneClientPauseScreen, layout: ClassicLayout) {
             ExtraButton(asset("message-chat-circle"), "Social", badge = socialDotLabel(groups.any { it.unread }, invites.isNotEmpty()), onClick = screen::openSocial)
         }
         ExtraButton(asset("diamond-01"), "Wardrobe", onClick = screen::openWardrobe)
-        if (screen.canWorldOptions && worldInGrid) ExtraButton(asset("globe-01"), "World options", onClick = screen::openWorldOptions)
+        if (screen.canWorldOptions && worldInGrid) ExtraButton(asset("globe-01"), SettingsLabels.own("polyplus.worldOptions", "World options"), onClick = screen::openWorldOptions)
         if (screen.canHost && !hostInGrid) ExtraButton(asset("log-in-04"), "Host", onClick = screen::openHost)
         if (layout.help.isNotEmpty()) {
             ExtraButton("settings", "Mods", onClick = screen::openMods)
             Box(Modifier.focusRequester(rememberMoreTrigger(screen.moreOpen && !screen.moreLinked))) {
-                ExtraButton(asset("dots-vertical"), "More", active = screen.moreOpen) { toggleMore(screen) }
+                ExtraButton(asset("dots-vertical"), SettingsLabels.own("polyplus.more", "More"), active = screen.moreOpen) { toggleMore(screen) }
                 if (screen.moreOpen) MorePopup(screen, rememberToolAnchor(true), routes = true, game = false, hidden = layout.hidden)
             }
         }
@@ -234,7 +235,7 @@ private fun ClassicExtras(screen: OneClientPauseScreen, layout: ClassicLayout) {
 @Composable
 private fun MoreButton(screen: OneClientPauseScreen, layout: ClassicLayout, modifier: Modifier) {
     Box(modifier.focusRequester(rememberMoreTrigger(screen.moreOpen && !screen.moreLinked))) {
-        ClassicButton("More", Modifier.fillMaxWidth()) { toggleMore(screen) }
+        ClassicButton(SettingsLabels.own("polyplus.more", "More"), Modifier.fillMaxWidth()) { toggleMore(screen) }
         if (screen.moreOpen) MorePopup(screen, rememberToolAnchor(true), routes = true, game = false, hidden = layout.hidden)
     }
 }

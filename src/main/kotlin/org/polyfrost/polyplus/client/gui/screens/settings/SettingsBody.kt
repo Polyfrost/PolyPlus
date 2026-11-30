@@ -35,6 +35,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -116,7 +117,8 @@ private const val WORLD_OPTIONS_ID = "minecraft:worldoptions"
 
 @Composable
 internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) {
-    val nodes = remember { SettingsPages.nodes(builtInEntries(), trailingEntries()) }
+    val language = rememberLanguage()
+    val nodes = remember(language) { SettingsPages.nodes(builtInEntries(), trailingEntries()) }
     val restored = remember { resolve(nodes, SettingsMemory.restore(parent())) }
     var category by remember { mutableStateOf(restored.category) }
     val tabs = remember { mutableStateMapOf<String, String>().apply { restored.tab?.let { put(restored.category, it) } } }
@@ -157,7 +159,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
     if (searching) EscapeCloses { query = "" }
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(RailWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SearchField(query, { query = it.take(MAX_QUERY) }, Modifier.fillMaxWidth(), placeholder = "Search settings", size = ControlSize.Regular)
+            SearchField(query, { query = it.take(MAX_QUERY) }, Modifier.fillMaxWidth(), placeholder = SettingsLabels.own("polyplus.settings.search", "Search settings"), size = ControlSize.Regular)
             SettingsRail(nodes.map { it.entry }, if (searching) "" else node.id, activate, Modifier.fillMaxWidth().weight(1f))
         }
         Divider(vertical = true)
@@ -202,6 +204,18 @@ private fun ColumnScope.CategoryContent(node: SettingsNode, tab: SettingsTab, pi
     }
 }
 
+@Composable
+private fun rememberLanguage(): Any? {
+    var language by remember { mutableStateOf(SettingsLabels.language(), referentialEqualityPolicy()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(REFRESH_MILLIS)
+            language = SettingsLabels.language()
+        }
+    }
+    return language
+}
+
 private fun Modifier.unplaced(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, placeable.height) {}
@@ -214,7 +228,7 @@ private fun resolve(nodes: List<SettingsNode>, saved: SettingsSelection): Settin
 }
 
 private fun SettingsTab.item(): TabItem<String> {
-    val tooltip = if (entry.external != null) "Opens in ${entry.owner.name}'s own screen." else null
+    val tooltip = if (entry.external != null) SettingsLabels.own("polyplus.settings.opensExternal", "Opens in %s's own screen.", entry.owner.name) else null
     return TabItem(id, label, tooltip = tooltip)
 }
 
@@ -262,7 +276,7 @@ private fun EntryPage(entry: SettingsEntry, provider: SettingsEntryProvider?, pa
 private fun builtInEntries(): List<SettingsEntry> {
     val controlsInPlace = SettingsPages.provider(SettingsCategory.Controls) != null
     val world = if (WorldOptionsPlatform.available) {
-        listOf(SettingsEntry(WORLD_OPTIONS_ID, "World options", SOCIAL_ASSETS + "globe-01.svg", external = { host -> WorldOptions.open(host) }))
+        listOf(SettingsEntry(WORLD_OPTIONS_ID, SettingsLabels.own("polyplus.worldOptions", "World options"), SOCIAL_ASSETS + "globe-01.svg", external = { host -> WorldOptions.open(host) }))
     } else {
         emptyList()
     }
@@ -274,7 +288,7 @@ private fun builtInEntries(): List<SettingsEntry> {
         } else {
             SettingsPlacement.End
         }
-        val tabLabel = if (category == SettingsCategory.Controls) KEYBINDS_TITLE else null
+        val tabLabel = if (category == SettingsCategory.Controls) keybindsTitle else null
         SettingsEntry(category.entryId, category.label, category.icon, placement = placement, external = external, category = category, tabLabel = tabLabel)
     } + world
 }
@@ -318,7 +332,7 @@ private fun SettingsRail(entries: List<SettingsEntry>, selected: String, activat
 
 internal val SettingsGroup.title: String
     get() = when (this) {
-        SettingsGroup.Game -> "Game"
+        SettingsGroup.Game -> SettingsLabels.own("polyplus.settings.group.game", "Game")
         SettingsGroup.OneClient -> "OneClient"
     }
 
@@ -358,11 +372,11 @@ private fun RailRow(label: String, icon: String, active: Boolean, external: Bool
 private fun ExternalVideo(onOpen: () -> Unit) {
     val name = SettingsPlatform.videoModName ?: "Sodium"
     EmptyState(
-        "$name handles video settings",
+        SettingsLabels.own("polyplus.settings.video.external", "%s handles video settings", name),
         Modifier.fillMaxSize(),
         icon = SettingsCategory.Video.icon,
-        text = "Video settings open in $name's own screen.",
-        action = { TextButton("Open video settings", onOpen, style = ControlStyle.Primary, size = ControlSize.Large) },
+        text = SettingsLabels.own("polyplus.settings.video.external.description", "Video settings open in %s's own screen.", name),
+        action = { TextButton(SettingsLabels.own("polyplus.settings.video.open", "Open video settings"), onOpen, style = ControlStyle.Primary, size = ControlSize.Large) },
     )
 }
 
@@ -402,7 +416,7 @@ private fun VideoPage() {
 
 @Composable
 private fun VideoHeader(restart: Boolean) {
-    SettingsPageHeader(SettingsCategory.Video.label, "Changes apply as you make them.") {
+    SettingsPageHeader(SettingsCategory.Video.label, SettingsLabels.own("polyplus.settings.liveChanges", "Changes apply as you make them.")) {
         if (restart) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
     }
 }
@@ -487,7 +501,7 @@ private fun ResetButton(reset: SettingReset, enabled: Boolean, changed: () -> Un
     Row(Modifier.alpha(if (reset.atDefault) 0f else 1f)) {
         IconButton(
             "undo",
-            "Reset to default",
+            SettingsLabels.own("polyplus.settings.resetToDefault", "Reset to default"),
             {
                 reset.apply()
                 changed()
@@ -495,7 +509,7 @@ private fun ResetButton(reset: SettingReset, enabled: Boolean, changed: () -> Un
             enabled = enabled && !reset.atDefault,
             size = ControlSize.Compact,
             restTint = theme.textColorSecondary,
-            tooltip = "Reset to default",
+            tooltip = SettingsLabels.own("polyplus.settings.resetToDefault", "Reset to default"),
         )
     }
 }

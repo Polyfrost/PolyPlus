@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen
 *///?}
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
@@ -16,6 +17,7 @@ import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.screens.packs.PackSettingsPages
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal interface SettingsPageProvider {
@@ -161,12 +163,16 @@ internal object SettingsPages {
 internal object OneClientConfigs {
     private const val MAIN = PolyPlusConstants.ID + ".json"
     private const val PREFIX = PolyPlusConstants.ID + "-"
+    private const val KEY_PREFIX = PolyPlusConstants.ID + ".config."
+    private const val DEFAULT_GROUP = "General"
     private val suffix = Regex("""\s*\([^)]*\)\s*$""")
+    private val nonWord = Regex("[^a-z0-9]+")
 
     fun entries(): List<SettingsEntry> {
         val trees = runCatching { ConfigManager.active().trees().toList() }.getOrDefault(emptyList())
         return trees
             .filter { owned(it) }
+            .onEach(::localize)
             .sortedWith(compareBy<Tree>({ it.id != MAIN }, { label(it) }))
             .map { tree ->
                 val id = tree.id!!
@@ -190,7 +196,36 @@ internal object OneClientConfigs {
 
     private fun open(id: String) = OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(id)))
 
+    fun localize() {
+        runCatching { ConfigManager.active().trees().toList() }.getOrDefault(emptyList()).filter { owned(it) }.forEach(::localize)
+    }
+
+    fun localize(tree: Tree) {
+        val section = section(tree.id ?: return)
+        tree.onAllProps { _, prop ->
+            val id = prop.id ?: return@onAllProps
+            if (prop.title != null) prop.keyIfMissing("titleKey", "$KEY_PREFIX$section.$id")
+            if (prop.description != null) prop.keyIfMissing("descriptionKey", "$KEY_PREFIX$section.$id.description")
+            prop.keyIfMissing("categoryKey", groupKey(prop.getMetadata<String>("category")))
+            prop.keyIfMissing("subcategoryKey", groupKey(prop.getMetadata<String>("subcategory")))
+        }
+    }
+
+    private fun Property<*>.keyIfMissing(name: String, key: String) {
+        if (getMetadata<String>(name).isNullOrBlank()) addMetadata(name, key)
+    }
+
+    private fun groupKey(group: String?): String =
+        KEY_PREFIX + "group." + (group?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP).lowercase(Locale.ROOT).replace(nonWord, "_").trim('_')
+
+    private fun section(id: String): String = if (id == MAIN) "main" else id.removePrefix(PREFIX).removeSuffix(".json")
+
     private fun label(tree: Tree): String {
+        val id = tree.id!!
+        return SettingsLabels.own("polyplus.settings.section." + section(id), englishLabel(tree))
+    }
+
+    private fun englishLabel(tree: Tree): String {
         if (tree.id == MAIN) return "General"
         val title = tree.title.toString().replace(suffix, "").trim()
         val words = title.split(' ').filter { it.isNotEmpty() }

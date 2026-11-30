@@ -36,7 +36,7 @@ internal fun SkinSettingsPage(sections: () -> List<SettingSection>) {
     val current = remember(refresh, revision) { sections() }
     val changed: () -> Unit = { revision++ }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SettingsPageHeader(SettingsCategory.Skin.label, "Pick which skin layers others see.")
+        SettingsPageHeader(SettingsCategory.Skin.label, SettingsLabels.own("polyplus.settings.skin.description", "Pick which skin layers others see."))
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             PlayerPreview(
                 Modifier.fillMaxWidth(SKIN_PREVIEW_SHARE).widthIn(max = SkinPreviewMaxWidth).fillMaxHeight().card(14.dp),

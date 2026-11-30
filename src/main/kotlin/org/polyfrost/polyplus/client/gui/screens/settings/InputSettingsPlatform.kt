@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonLinks
 import net.minecraft.world.entity.player.PlayerModelPart
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.LanguageReloadCompat
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputAccessibilityAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputControlsAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputFontAccessor
@@ -57,7 +58,7 @@ internal object InputSettingsPlatform {
         }
         return listOf(
             SettingSection(text("options.skinCustomisation.title"), parts),
-            SettingSection("Hand", listOfNotNull(row(o.mainHand()))),
+            SettingSection(SettingsLabels.group("Hand"), listOfNotNull(row(o.mainHand()))),
         )
     }
 
@@ -86,8 +87,8 @@ internal object InputSettingsPlatform {
         )
         val grouped = groups.flatMap { it.second }.toSet()
         val rest = all.filter { it !in grouped }
-        val sections = groups.map { (title, list) -> SettingSection(title, list.filter { it in all }.mapNotNull { row(it) }) }
-        return sections + SettingSection("More", rest.mapNotNull { row(it) })
+        val sections = groups.map { (title, list) -> SettingSection(SettingsLabels.group(title), list.filter { it in all }.mapNotNull { row(it) }) }
+        return sections + SettingSection(SettingsLabels.group("More"), rest.mapNotNull { row(it) })
     }
 
     fun fontSection(): SettingSection =
@@ -107,6 +108,7 @@ internal object InputSettingsPlatform {
         manager.selected = code
         options.languageCode = code
         options.save()
+        LanguageReloadCompat.select(code)
         mc.reloadResourcePacks()
     }
 
@@ -171,7 +173,7 @@ internal object InputSettingsPlatform {
 
     fun accessibilitySections(): List<SettingSection> = emptyList()
 
-    fun fontSection(): SettingSection = SettingSection("Font", SettingsLegacyOptions.rows(GameOptions.Option.FORCE_UNICODE_FONT))
+    fun fontSection(): SettingSection = SettingSection(SettingsLabels.group("Font"), SettingsLegacyOptions.rows(GameOptions.Option.FORCE_UNICODE_FONT))
 
     fun languageWarning(): String = text("options.languageWarning")
 

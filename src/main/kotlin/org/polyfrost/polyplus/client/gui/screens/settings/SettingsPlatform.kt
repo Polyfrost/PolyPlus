@@ -82,7 +82,7 @@ internal object SettingsPlatform {
     //?} else {
     /*fun restartRequired(): Boolean = false
 
-    fun restartNotice(): String = "Restart the game to apply."
+    fun restartNotice(): String = SettingsLabels.own("polyplus.settings.restartNotice", "Restart the game to apply.")
     *///?}
 
     //? if >= 1.21.11 {
@@ -146,9 +146,9 @@ internal object SettingsPlatform {
         val quality = listOf(o.biomeBlendRadius()) +
             all.filter { it !in display && it !in preferences && it !== o.graphicsMode() && it !== o.biomeBlendRadius() }
         return listOf(
-            SettingSection("Display", listOf(fullscreenModeRow()) + display.mapNotNull { row(it) }),
-            SettingSection("Quality", listOfNotNull(row(o.graphicsMode(), wide = true)) + quality.mapNotNull { row(it) }),
-            SettingSection("Preferences", listOfNotNull(row(o.fov())) + preferences.mapNotNull { row(it) }),
+            SettingSection(SettingsLabels.group("Display"), listOf(fullscreenModeRow()) + display.mapNotNull { row(it) }),
+            SettingSection(SettingsLabels.group("Quality"), listOfNotNull(row(o.graphicsMode(), wide = true)) + quality.mapNotNull { row(it) }),
+            SettingSection(SettingsLabels.group("Preferences"), listOfNotNull(row(o.fov())) + preferences.mapNotNull { row(it) }),
         )
     }
     *///?}
@@ -377,7 +377,7 @@ internal object SettingsPlatform {
 
     fun videoSections(): List<SettingSection> = listOf(
         SettingSection(
-            "Display",
+            SettingsLabels.group("Display"),
             SettingsLegacyOptions.rows(
                 GameOptions.Option.USE_FULLSCREEN,
                 GameOptions.Option.ENABLE_VSYNC,
@@ -387,7 +387,7 @@ internal object SettingsPlatform {
             ),
         ),
         SettingSection(
-            "Quality",
+            SettingsLabels.group("Quality"),
             listOfNotNull(SettingsLegacyOptions.row(GameOptions.Option.GRAPHICS, wide = true)) + SettingsLegacyOptions.rows(
                 GameOptions.Option.RENDER_DISTANCE,
                 GameOptions.Option.AMBIENT_OCCLUSION,
@@ -400,7 +400,7 @@ internal object SettingsPlatform {
             ),
         ),
         SettingSection(
-            "Preferences",
+            SettingsLabels.group("Preferences"),
             SettingsLegacyOptions.rows(GameOptions.Option.FOV, GameOptions.Option.VIEW_BOBBING, GameOptions.Option.ANAGLYPH),
         ),
     )

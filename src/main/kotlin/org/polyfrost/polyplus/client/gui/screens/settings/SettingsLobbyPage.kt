@@ -18,7 +18,7 @@ internal fun SettingsLobbyPage(lobby: LobbyShell) {
     Box(Modifier.fillMaxSize()) {
         PageScrim()
         ShellPanel(
-            "Settings",
+            SettingsLabels.own("polyplus.settings.title", "Settings"),
             { lobby.show(LobbyPage.Home) },
             ScreenShell.Lobby,
             Modifier
