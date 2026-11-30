@@ -148,6 +148,8 @@ internal fun MarketBody(state: MarketplaceState, grid: LazyGridState, entries: L
             onPreviewMojang = {},
             onBundle = state::selectBundle,
             onBuyBundle = state::buyBundle,
+            isWorn = state::isWorn,
+            onEquipShop = state::toggleEquip,
             onLibraryAction = {},
             onSelectOutfit = {},
             onSelectSkin = {},
@@ -265,7 +267,16 @@ private fun ItemDetail(state: MarketplaceState, info: CosmeticStoreInfo, tryInfo
     StoreColours(variant, owned)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (owned) {
-            TextButton(text = "Open in Wardrobe", icon = "profiles", onClick = onWardrobe, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
+            val worn = state.isWorn(info, variant)
+            TextButton(
+                text = if (worn) "Unequip" else "Equip",
+                icon = if (worn) LobbyIcons.CLOSE else LobbyIcons.TICK,
+                onClick = { state.toggleEquip(info, variant) },
+                modifier = Modifier,
+                style = ControlStyle.Primary,
+                size = ControlSize.Large,
+            )
+            TextButton(text = "Open in Wardrobe", icon = "profiles", onClick = onWardrobe, modifier = Modifier, style = ControlStyle.Secondary, size = ControlSize.Large)
         } else {
             TextButton(
                 text = if (inCart) "In cart" else "Add to cart",
