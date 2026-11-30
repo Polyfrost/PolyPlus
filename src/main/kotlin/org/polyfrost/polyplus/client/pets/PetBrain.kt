@@ -711,7 +711,7 @@ internal object PetBrain {
         val radius = if (flying) CLEAR_FLY_RADIUS else if (owner.inCombat(now)) CLEAR_COMBAT_RADIUS else CLEAR_RADIUS
         if (PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS)) {
             mind.clearAt = body.ticks
-            val reach = sqrt(dx * dx + dz * dz).coerceIn(CLEAR_MIN, radius)
+            val reach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
             mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
             mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
         }
@@ -719,7 +719,7 @@ internal object PetBrain {
         if (inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now)) {
             mind.closing = false
             if (!mind.escapeOffset.isNaN()) {
-                val reach = sqrt(dx * dx + dz * dz).coerceIn(CLEAR_MIN, radius)
+                val reach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
                 val yaw = Math.toRadians(owner.headYaw + mind.escapeOffset)
                 steer.go(owner.x - sin(yaw) * reach, y, owner.z + cos(yaw) * reach, RUN, CLEAR_STOP, !flying)
             }
