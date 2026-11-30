@@ -338,14 +338,15 @@ internal object PetSimulation {
     private const val MOOD_SLEEP_FLOOR = 0.2f
     private const val MOOD_SLEEP_PER_TICK = 0.002f
     private const val RECALL_FAR_BLOCKS = 12.0
-    private const val RECALL_FAR_LEASHES = 6.0
-    private const val RECALL_FAR_SECONDS = 1.5
+    private const val RECALL_FAR_LEASHES = 4.0
+    private const val RECALL_FAR_SECONDS = 1.0
     private const val RECALL_EMBEDDED_SECONDS = 1.0
     private const val RECALL_BELOW_BLOCKS = 5.0
     private const val RECALL_BELOW_SECONDS = 1.0
     private const val RECALL_STUCK_LEASHES = 2.0
     private const val RECALL_STUCK_BLOCKS = 1.0
-    private const val RECALL_STUCK_SECONDS = 2.5
+    private const val RECALL_STUCK_SECONDS = 1.5
+    private const val RECALL_STUCK_OWNER_SPEED = 0.1
     private const val VOID_MARGIN = 4.0
     private const val EMBED_INSET = 0.8
     private const val EMBED_LIFT = 0.1
@@ -730,7 +731,8 @@ internal object PetSimulation {
         val below = !flying && settled && !owner.flag(PlayerSignals.IS_FALLING) && owner.y - body.y > RECALL_BELOW_BLOCKS
         mind.belowSince = since(mind.belowSince, below, now)
         if (held(mind.belowSince, now, RECALL_BELOW_SECONDS)) return true
-        return stuck(body, mind, settled && body.distance > leash * RECALL_STUCK_LEASHES && mind.goal.chases, now)
+        val waiting = mind.ownerSpeed < RECALL_STUCK_OWNER_SPEED
+        return stuck(body, mind, settled && waiting && body.distance > leash * RECALL_STUCK_LEASHES && mind.goal.chases, now)
     }
 
     private fun stuck(body: PetBody, mind: PetMind, chasing: Boolean, now: Double): Boolean {
@@ -738,14 +740,10 @@ internal object PetSimulation {
             mind.stuckSince = Double.NaN
             return false
         }
-        val dx = body.x - mind.stuckX
-        val dy = body.y - mind.stuckY
-        val dz = body.z - mind.stuckZ
-        if (mind.stuckSince.isNaN() || dx * dx + dy * dy + dz * dz > RECALL_STUCK_BLOCKS * RECALL_STUCK_BLOCKS) {
+        val distance = body.distance.toDouble()
+        if (mind.stuckSince.isNaN() || distance < mind.stuckBest - RECALL_STUCK_BLOCKS) {
             mind.stuckSince = now
-            mind.stuckX = body.x
-            mind.stuckY = body.y
-            mind.stuckZ = body.z
+            mind.stuckBest = distance
             return false
         }
         return now - mind.stuckSince >= RECALL_STUCK_SECONDS

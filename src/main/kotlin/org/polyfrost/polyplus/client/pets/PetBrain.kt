@@ -131,9 +131,7 @@ internal class PetMind(val seed: Long) {
     var farSince = Double.NaN
     var belowSince = Double.NaN
     var stuckSince = Double.NaN
-    var stuckX = 0.0
-    var stuckY = 0.0
-    var stuckZ = 0.0
+    var stuckBest = 0.0
     val sights = Array(MAX_SIGHTS) { PetSight() }
     val focus = PetSight()
     val path = PetPath()

@@ -29,8 +29,8 @@ class PetRecallTest {
         val owner = PetOwner()
         owner.x = 30.0
         assertFalse(lost(body, owner, 0.0))
-        assertFalse(lost(body, owner, 1.0))
-        assertTrue(lost(body, owner, 1.6))
+        assertFalse(lost(body, owner, 0.5))
+        assertTrue(lost(body, owner, 1.1))
     }
 
     @Test
@@ -63,7 +63,7 @@ class PetRecallTest {
     }
 
     @Test
-    fun `a chasing pet that can't move is recalled, one that keeps moving is not`() {
+    fun `a chasing pet that can't get closer is recalled, one that keeps closing in is not`() {
         val stuck = PetBody(5L)
         val moving = PetBody(6L)
         stuck.mind.goal = PetGoal.Follow
@@ -74,7 +74,7 @@ class PetRecallTest {
         for (tick in 0..60) {
             val now = tick * 0.05
             assertFalse(lost(moving, owner, now))
-            moving.z += 0.1
+            moving.x += 0.1
             recalled = recalled || lost(stuck, owner, now)
         }
         assertTrue(recalled)
