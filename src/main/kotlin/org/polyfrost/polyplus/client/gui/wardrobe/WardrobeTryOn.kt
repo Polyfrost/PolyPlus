@@ -168,8 +168,9 @@ private fun read(meta: JsonObject, actions: MutableMap<String, TryAction>, lines
     val pet = meta.get("pet")?.isJsonObject == true
     if (springs) lines += "Swings as you move"
     if (pet) {
-        add(actions, TryAction.Pulse(PlayerSignals.IS_HURT, "Get hurt"))
-        for (signal in PET_SIGNALS) add(actions, actionFor(signal, true))
+        val clips = clipNames(meta)
+        if (plays(clips, PlayerSignals.IS_HURT)) add(actions, TryAction.Pulse(PlayerSignals.IS_HURT, "Get hurt"))
+        for (signal in PET_SIGNALS) if (plays(clips, signal)) add(actions, actionFor(signal, true))
     } else if (springs || controlled) {
         add(actions, TryAction.Jump)
         for (signal in GENERAL_SIGNALS) add(actions, actionFor(signal, true))
@@ -181,6 +182,12 @@ private fun read(meta: JsonObject, actions: MutableMap<String, TryAction>, lines
         momentLine(name)?.let(lines::add)
     }
 }
+
+private fun clipNames(meta: JsonObject): Set<String> =
+    objects(meta.array("clips")).mapNotNullTo(HashSet()) { it.string("name")?.substringAfterLast('.')?.lowercase() }
+
+private fun plays(clips: Set<String>, signal: Int): Boolean =
+    PET_CLIPS[signal]?.any { it in clips } ?: true
 
 private fun add(actions: MutableMap<String, TryAction>, action: TryAction) {
     if (action is TryAction.Pulse && actions.containsKey("hold:${action.signal}")) return
@@ -249,6 +256,15 @@ private val PET_SIGNALS = intArrayOf(
     PlayerSignals.IS_SLEEPING,
     PlayerSignals.IS_EMOTING,
     PlayerSignals.IS_GLIDING,
+)
+
+private val PET_CLIPS: Map<Int, List<String>> = mapOf(
+    PlayerSignals.IS_HURT to listOf("flinch"),
+    PlayerSignals.IS_IN_COMBAT to listOf("alert"),
+    PlayerSignals.IS_IN_RAIN to listOf("rain", "shake"),
+    PlayerSignals.IS_SLEEPING to listOf("sleep", "lie", "sit"),
+    PlayerSignals.IS_EMOTING to listOf("celebrate"),
+    PlayerSignals.IS_GLIDING to listOf("glide"),
 )
 
 private val LABELS: Map<Int, String> = mapOf(
