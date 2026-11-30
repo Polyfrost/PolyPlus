@@ -273,7 +273,7 @@ internal object PetSimulation {
     private const val GROUND_FRICTION = 0.546
     private const val AIR_FRICTION = 0.91
     private const val AIR_ACCEL = 0.006
-    private const val FLY_ACCEL = 0.02
+    private const val FLY_ACCEL = 0.06
     private const val ARRIVE_GAIN = 0.3
     private const val ARRIVE_SHARE = 0.5
     private const val MIN_SPEED = 0.02
@@ -347,6 +347,8 @@ internal object PetSimulation {
     private const val RECALL_STUCK_BLOCKS = 1.0
     private const val RECALL_STUCK_SECONDS = 1.5
     private const val RECALL_STUCK_OWNER_SPEED = 0.1
+    private const val LINE_CHECK_SECONDS = 0.5
+    private const val LINE_BLOCKED_SECONDS = 2.0
     private const val VOID_MARGIN = 4.0
     private const val EMBED_INSET = 0.8
     private const val EMBED_LIFT = 0.1
@@ -673,7 +675,7 @@ internal object PetSimulation {
             body.vz = 0.0
         }
         if (!body.inWater) body.vy = max((body.vy - GRAVITY) * DRAG, TERMINAL)
-        watch(body, ax != 0.0 || az != 0.0, wanting, false)
+        watch(body, ax != 0.0 || az != 0.0, wanting, false, now)
         if (move.blocked && body.onGround && steer.moving && (pushX != 0.0 || pushZ != 0.0) && !body.inWater) {
             val probeX = body.x + sign(pushX) * (halfWidth + 0.3)
             val probeZ = body.z + sign(pushZ) * (halfWidth + 0.3)
@@ -840,7 +842,7 @@ internal object PetSimulation {
         if (abs(move.dz - body.vz) > 1.0e-6) body.vz = move.dz
         body.onGround = steer.land && (move.onGround || abs(body.y - steer.y) < LAND_SNAP && horizontalTo(body, steer.x, steer.z) < 0.3)
         body.inWater = PetCollision.inWater(level, body.x, body.y, body.z)
-        watch(body, trying, trying, true)
+        watch(body, trying, trying, true, now)
         val heading = headingOf(body.vx, body.vz)
         if (heading != null) body.moveYaw = heading
         if (heading != null && sqrt(body.vx * body.vx + body.vz * body.vz) > MIN_SPEED * 0.5) {
@@ -891,6 +893,10 @@ internal object PetSimulation {
             return
         }
         if (!close) mind.detour = false
+        if (flying && !close && lineClear(body, asset, level, now)) {
+            path.clear()
+            return
+        }
         val cheap = !full && !approaching
         mind.pathCheap = cheap
         val goalShift = (path.goalX - steer.x) * (path.goalX - steer.x) +
@@ -931,7 +937,24 @@ internal object PetSimulation {
         direct = false
     }
 
-    private fun watch(body: PetBody, trying: Boolean, wanting: Boolean, flying: Boolean) {
+    private fun lineClear(body: PetBody, asset: PetAsset, level: ClientLevel, now: Double): Boolean {
+        val mind = body.mind
+        if (now < mind.lineCheckAt) return mind.lineClear
+        mind.lineCheckAt = now + LINE_CHECK_SECONDS
+        val halfWidth = halfWidth(asset)
+        val height = height(asset)
+        val dx = steer.x - body.x
+        val dz = steer.z - body.z
+        val length = sqrt(dx * dx + dz * dz)
+        val sideX = if (length > 1.0e-4) -dz / length * halfWidth else 0.0
+        val sideZ = if (length > 1.0e-4) dx / length * halfWidth else 0.0
+        mind.lineClear = PetCollision.clearLine(level, body.x, body.y + height * 0.5, body.z, steer.x, steer.y + height * 0.5, steer.z) &&
+            PetCollision.clearLine(level, body.x + sideX, body.y + 0.05, body.z + sideZ, steer.x + sideX, steer.y + 0.05, steer.z + sideZ) &&
+            PetCollision.clearLine(level, body.x - sideX, body.y + height - 0.05, body.z - sideZ, steer.x - sideX, steer.y + height - 0.05, steer.z - sideZ)
+        return mind.lineClear
+    }
+
+    private fun watch(body: PetBody, trying: Boolean, wanting: Boolean, flying: Boolean, now: Double) {
         val mind = body.mind
         val path = mind.path
         if (direct && closeRange && wanting) {
@@ -939,6 +962,16 @@ internal object PetSimulation {
             val dy = if (flying) steer.y - body.y else 0.0
             val dz = steer.z - body.z
             if (mind.stall.stuck(DIRECT_STALL, sqrt(dx * dx + dy * dy + dz * dz))) mind.detour = true
+            return
+        }
+        if (direct && flying && mind.lineClear && wanting) {
+            val dx = steer.x - body.x
+            val dy = steer.y - body.y
+            val dz = steer.z - body.z
+            if (mind.stall.stuck(DIRECT_STALL, sqrt(dx * dx + dy * dy + dz * dz))) {
+                mind.lineClear = false
+                mind.lineCheckAt = now + LINE_BLOCKED_SECONDS
+            }
             return
         }
         if (direct || !trying || !path.active) {

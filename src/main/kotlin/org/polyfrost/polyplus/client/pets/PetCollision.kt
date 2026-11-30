@@ -3,9 +3,11 @@ package org.polyfrost.polyplus.client.pets
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 //? if > 1.8.9 {
 import net.minecraft.tags.FluidTags
@@ -29,9 +31,11 @@ internal object PetCollision {
     private const val EPSILON = 1.0e-7
     private const val FLOOR_REACH = 1
     private const val MAX_GATHER_BLOCKS = 1024L
+    private const val LINE_SEGMENT = 4.0
 
     private var boxes = DoubleArray(6 * 64)
     private var count = 0
+    private val lineRay = Ray()
 
     //? if > 1.8.9 {
     private val cursor = BlockPos.MutableBlockPos()
@@ -265,6 +269,19 @@ internal object PetCollision {
         out.normalX = if (axis == 0) (if (dx > 0.0) -1 else 1) else 0
         out.normalY = if (axis == 1) (if (dy > 0.0) -1 else 1) else 0
         out.normalZ = if (axis == 2) (if (dz > 0.0) -1 else 1) else 0
+        return true
+    }
+
+    fun clearLine(level: ClientLevel, x0: Double, y0: Double, z0: Double, x1: Double, y1: Double, z1: Double): Boolean {
+        val dx = x1 - x0
+        val dy = y1 - y0
+        val dz = z1 - z0
+        val segments = ceil(sqrt(dx * dx + dy * dy + dz * dz) / LINE_SEGMENT).toInt().coerceAtLeast(1)
+        for (i in 0 until segments) {
+            val from = i.toDouble() / segments
+            val to = (i + 1).toDouble() / segments
+            if (ray(level, x0 + dx * from, y0 + dy * from, z0 + dz * from, x0 + dx * to, y0 + dy * to, z0 + dz * to, lineRay)) return false
+        }
         return true
     }
 

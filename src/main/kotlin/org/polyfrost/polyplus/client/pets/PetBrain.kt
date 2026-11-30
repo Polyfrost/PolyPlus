@@ -132,6 +132,8 @@ internal class PetMind(val seed: Long) {
     var belowSince = Double.NaN
     var stuckSince = Double.NaN
     var stuckBest = 0.0
+    var lineClear = false
+    var lineCheckAt = 0.0
     val sights = Array(MAX_SIGHTS) { PetSight() }
     val focus = PetSight()
     val path = PetPath()
@@ -152,6 +154,8 @@ internal class PetMind(val seed: Long) {
         wanderReadyAt = 0.0
         focusUntil = 0.0
         nextPathAt = 0.0
+        lineClear = false
+        lineCheckAt = 0.0
         snapRetryAt = 0.0
         hasTarget = false
         perch = false
@@ -906,7 +910,7 @@ internal object PetBrain {
 
     internal fun follow(body: PetBody, flying: Boolean, owner: PetOwner, now: Double, steer: PetSteer) {
         val mind = body.mind
-        val base = if (flying) FLY else WALK
+        val base = if (flying) RUN else WALK
         steer.go(owner.x, followY(flying, owner, mind), owner.z, pace(base, mind, FOLLOW_PACE), followStop(mind, now), true)
         lookAtOwner(owner, steer)
     }
