@@ -18,10 +18,14 @@ object LanguageReloadCompat {
             val fallbacks = type.getField("fallbacks")
             val current = language.get(config) as String
             if (current == code) return@attempt
+            val existing = fallbacks.get(config) as Collection<*>
             type.getField("previousLanguage").set(config, current)
-            type.getField("previousFallbacks").set(config, fallbacks.get(config))
+            type.getField("previousFallbacks").set(config, existing)
             language.set(config, code)
-            fallbacks.set(config, LinkedList<String>().apply { if (code != DEFAULT_LANGUAGE) add(DEFAULT_LANGUAGE) })
+            fallbacks.set(config, LinkedList(existing.filterIsInstance<String>()).apply {
+                remove(code)
+                if (current == DEFAULT_LANGUAGE && DEFAULT_LANGUAGE !in this) add(DEFAULT_LANGUAGE)
+            })
             type.getMethod("save").invoke(null)
         }
     }
