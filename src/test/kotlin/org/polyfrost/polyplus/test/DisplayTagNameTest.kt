@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.test
 
+//? if > 1.8.9 {
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.nameplate.render.DisplayTags
@@ -26,3 +27,4 @@ class DisplayTagNameTest {
         assertEquals(6, DisplayTags.findName(text, defaults(text), "Alex"))
     }
 }
+//?}
