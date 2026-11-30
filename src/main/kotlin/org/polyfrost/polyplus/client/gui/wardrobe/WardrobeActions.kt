@@ -225,53 +225,58 @@ internal fun emoteKeybindWarning(): String? = when {
 
 @Composable
 internal fun rememberCosmeticItems(refreshKey: Int): List<CosmeticUiItem> =
-    remember(refreshKey) {
-        val ownedIds = CosmeticCatalog.ownedIds()
-        val equippedBySlot = CosmeticCatalog.localEquipped().equipped
-        val equippedIds = equippedBySlot.values.toSet()
-        val selectedEmote = CosmeticCatalog.selectedEmoteId()
+    remember(refreshKey) { cosmeticItems() }
 
-        val groupItems = CosmeticCatalog.cosmeticGroupViews()
-            .sortedWith(compareBy<CosmeticGroupView> { it.type.ordinal }.thenBy { it.groupId })
-            .map { group ->
-                val shown = lockerVariants(group, ownedIds, equippedIds)
-                val byLabel = variantsByLabel(shown)
-                val chips = variantChips(byLabel)
-                val equippedVariant = shown.variants.firstOrNull { it.id in equippedIds }
-                val wornChipIds = shown.variants.filter { it.id in equippedIds }.mapNotNullTo(HashSet()) { byLabel[it.variantName to handSide(it)]?.id }
-                val bothWorn = chips.firstOrNull { it.pieces.size > 1 && wornChipIds.containsAll(it.pieces) }
-                CosmeticUiItem(
-                    groupId = group.groupId,
-                    grouped = group.grouped,
-                    type = group.type,
-                    name = group.name,
-                    collection = "${group.type.displayName} Collection",
-                    owned = shown.variants.any { it.id in ownedIds },
-                    equipped = equippedVariant != null,
-                    variants = chips,
-                    equippedVariantId = bothWorn?.id ?: equippedVariant?.let { byLabel[it.variantName to handSide(it)]?.id ?: it.id },
-                    equippedCosmeticId = equippedVariant?.id,
-                    memberIds = group.variants.mapTo(HashSet()) { it.id },
-                )
-            }
+internal fun List<CosmeticUiItem>.ownerOf(variantId: Int): CosmeticUiItem? =
+    firstOrNull { item -> item.owned && (variantId in item.memberIds || item.variants.any { variantId in it.pieces }) }
 
-        val emoteItems = CosmeticCatalog.allEmoteDefinitions()
-            .sortedBy { it.id }
-            .map { emote ->
-                CosmeticUiItem(
-                    groupId = emote.id,
-                    type = CosmeticType.Emote,
-                    name = emote.name,
-                    collection = "${CosmeticType.Emote.displayName} Collection",
-                    owned = emote.id in ownedIds,
-                    equipped = selectedEmote == emote.id,
-                    variants = listOf(CosmeticVariantUi(emote.id, emote.name)),
-                    equippedVariantId = if (selectedEmote == emote.id) emote.id else null,
-                )
-            }
+internal fun cosmeticItems(): List<CosmeticUiItem> {
+    val ownedIds = CosmeticCatalog.ownedIds()
+    val equippedBySlot = CosmeticCatalog.localEquipped().equipped
+    val equippedIds = equippedBySlot.values.toSet()
+    val selectedEmote = CosmeticCatalog.selectedEmoteId()
 
-        groupItems + emoteItems
-    }
+    val groupItems = CosmeticCatalog.cosmeticGroupViews()
+        .sortedWith(compareBy<CosmeticGroupView> { it.type.ordinal }.thenBy { it.groupId })
+        .map { group ->
+            val shown = lockerVariants(group, ownedIds, equippedIds)
+            val byLabel = variantsByLabel(shown)
+            val chips = variantChips(byLabel)
+            val equippedVariant = shown.variants.firstOrNull { it.id in equippedIds }
+            val wornChipIds = shown.variants.filter { it.id in equippedIds }.mapNotNullTo(HashSet()) { byLabel[it.variantName to handSide(it)]?.id }
+            val bothWorn = chips.firstOrNull { it.pieces.size > 1 && wornChipIds.containsAll(it.pieces) }
+            CosmeticUiItem(
+                groupId = group.groupId,
+                grouped = group.grouped,
+                type = group.type,
+                name = group.name,
+                collection = "${group.type.displayName} Collection",
+                owned = shown.variants.any { it.id in ownedIds },
+                equipped = equippedVariant != null,
+                variants = chips,
+                equippedVariantId = bothWorn?.id ?: equippedVariant?.let { byLabel[it.variantName to handSide(it)]?.id ?: it.id },
+                equippedCosmeticId = equippedVariant?.id,
+                memberIds = group.variants.mapTo(HashSet()) { it.id },
+            )
+        }
+
+    val emoteItems = CosmeticCatalog.allEmoteDefinitions()
+        .sortedBy { it.id }
+        .map { emote ->
+            CosmeticUiItem(
+                groupId = emote.id,
+                type = CosmeticType.Emote,
+                name = emote.name,
+                collection = "${CosmeticType.Emote.displayName} Collection",
+                owned = emote.id in ownedIds,
+                equipped = selectedEmote == emote.id,
+                variants = listOf(CosmeticVariantUi(emote.id, emote.name)),
+                equippedVariantId = if (selectedEmote == emote.id) emote.id else null,
+            )
+        }
+
+    return groupItems + emoteItems
+}
 
 internal fun lockerVariants(group: CosmeticGroupView, owned: Set<Int>, equipped: Set<Int>): CosmeticGroupView {
     if (group.variants.none { it.id in owned }) return group

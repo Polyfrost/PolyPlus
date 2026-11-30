@@ -139,6 +139,8 @@ internal fun WardrobeGrid(
     onStatus: (String) -> Unit,
     columns: Int = 4,
     onConsent: () -> Unit = {},
+    isWorn: (CosmeticStoreInfo, CosmeticVariantUi) -> Boolean = { _, _ -> false },
+    onEquipShop: ((CosmeticStoreInfo, CosmeticVariantUi) -> Unit)? = null,
 ) {
     ScrollContainer(state, modifier, scrollbar = false) {
         LazyVerticalGrid(
@@ -212,6 +214,8 @@ internal fun WardrobeGrid(
                         val owned = info.fullyOwned(ownedIds)
                         val inCart = cosmeticCartKey(variant.id) in cartKeys
                         val variants = info.uiVariants()
+                        val equippable = onEquipShop != null && variant.id in ownedIds
+                        val worn = equippable && isWorn(info, variant)
                         WardrobeCard(
                             name = info.name,
                             detail = {
@@ -223,12 +227,13 @@ internal fun WardrobeGrid(
                                 }
                             },
                             action = when {
+                                equippable -> equipAction(worn)
                                 owned || variant.id in ownedIds -> CardAction("Owned", "tick", enabled = false)
                                 inCart -> CardAction("In cart", "tick", enabled = false)
                                 else -> CardAction("Add to cart", "plus")
                             },
-                            onAction = { onAddToCart(info, variant) },
-                            equipped = false,
+                            onAction = { if (equippable) onEquipShop?.invoke(info, variant) else onAddToCart(info, variant) },
+                            equipped = worn,
                             selected = selection == WardrobeSelection.Shop(info.id),
                             badge = when {
                                 owned -> null
@@ -242,11 +247,18 @@ internal fun WardrobeGrid(
                             variantsEnabled = !coloursSaving(variants),
                             onPickVariant = { onPickStoreVariant(info.id, it) },
                             previewUrl = info.previewUrlFor(variant.id),
-                            menu = listOf(
-                                MenuAction("Preview", { onShop(info) }),
-                                MenuAction("Add to cart", { onAddToCart(info, variant) }, enabled = !inCart && !owned && variant.id !in ownedIds),
-                                MenuAction("Buy now", { onBuyNow(info, variant) }, enabled = !owned && variant.id !in ownedIds),
-                            ),
+                            menu = if (equippable) {
+                                listOf(
+                                    MenuAction("Preview", { onShop(info) }),
+                                    MenuAction(if (worn) "Unequip" else "Equip", { onEquipShop?.invoke(info, variant) }),
+                                )
+                            } else {
+                                listOf(
+                                    MenuAction("Preview", { onShop(info) }),
+                                    MenuAction("Add to cart", { onAddToCart(info, variant) }, enabled = !inCart && !owned && variant.id !in ownedIds),
+                                    MenuAction("Buy now", { onBuyNow(info, variant) }, enabled = !owned && variant.id !in ownedIds),
+                                )
+                            },
                         ) { modifier ->
                             val (source, loadTick) = rememberCosmeticPreviewSource(variant.id, info.type)
                             CosmeticThumbnail(
