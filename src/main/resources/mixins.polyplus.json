@@ -295,6 +295,8 @@
     "client.lobby.MixinSoundEngine",
     //? if >= 1.21.8
     "client.lobby.MixinChunkSectionLayer",
+    //? if >= 26.1
+    "client.lobby.MixinLevelChunkLobby",
     //? if < 1.21.11 && > 1.8.9
     //"client.lobby.MixinClientLevel",
     //? if = 1.8.9
