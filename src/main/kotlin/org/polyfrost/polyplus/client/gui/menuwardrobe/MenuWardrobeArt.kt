@@ -60,7 +60,7 @@ private object BareSkin {
         //?} elif > 1.8.9 {
         /*val texture = DynamicTexture(NativeImage(SKIN_SIZE, SKIN_SIZE, true))
         *///?} else {
-        /*val texture = DynamicTexture(SKIN_SIZE, SKIN_SIZE)
+        /*val texture = DynamicTexture(SKIN_SIZE, SKIN_SIZE).apply { upload() }
         *///?}
         //? if >= 1.21.10 {
         Minecraft.getInstance().textureManager.register(ClientAsset.ResourceTexture(id).texturePath(), texture)

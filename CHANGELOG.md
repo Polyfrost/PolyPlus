@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Sentry crash reports no longer send your computer name
+- Cosmetics are now drawn by plusrenderer, Polyfrost's shared cosmetic renderer, so they look the same in game as everywhere else it's used
 
 ### Fixed
 - Intentional throws from Hotwire are no longer sent to Sentry
