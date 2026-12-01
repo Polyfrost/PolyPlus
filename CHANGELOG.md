@@ -17,6 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The emoji picker accepts Discord short names, like :rofl:
 - Events in the lobby. Each event has its own page of rewards, and some rewards ask you to finish a few tasks first
 - A December advent calendar in the lobby, with a Christmas tree and gifts next to it. A new door is ready each day from December 1 to 24, and clicking a gift takes you to the board
+- A soundboard for party voice. Add clips of up to 10 seconds (MP3, WAV, OGG or FLAC) in the new Soundboard tab, star your favorites and set a volume for each one, or hold a key to pick one from a wheel. OGG clips don't play on 1.8.9
+- You can mute or turn down someone's soundboard just for yourself, and the party leader can mute it for the whole party. Their voice isn't affected
+- Noise suppression for your mic, with a strength slider
+- Echo cancellation, which keeps what your speakers play out of your mic. It's off by default
+- Automatic mic sensitivity, on by default for new players
+- A mic level meter, a sensitivity slider and a mic test in the voice settings
+- Push to mute
+- The party list shows when someone has a poor voice connection
+- Voice can read out when people join or leave (not on 1.8.9)
+- Onboarding asks whether the OneConfig keybind should open the Mods Menu or the HUD Editor first
+- Hotwire and LootBeams have icons in the mods list
+- A Share Performance Stats setting, on by default. It sends your in-game FPS, basic hardware info (CPU, GPU and RAM), video settings and installed mods to OneClient so performance problems get caught and fixed. If spark is installed, it also sends a one-minute profile while you're AFK. Nothing is sent unless you've allowed online services
 
 ### Changed
 - Cosmetics are now rendered in Rust by Polyfrost's plus-renderer, so they're slightly faster and look the same as on the website and in the launcher
@@ -27,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated to OneConfig 1.9.1
 - Needs PolyCompose 3.0.9
 - Store cards show the live preview, like the Wardrobe does, instead of playing an animated clip when you hover over them
+- The lobby play card reopens on the tab you last used
+- The Compact pause screen has a Mods button
+- The HUD Editor shows the OneClient logo in the middle
 
 ### Fixed
 - Fixed the lobby UI staying hidden when using Iris shaders
@@ -38,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed holes in the Shield Height preview during onboarding
 - Fixed lobby scenes with invalid block entities, like the lush cave
 - Intentional throws from Hotwire are no longer sent to Sentry
+- Fixed emoji vanishing from message notifications. They now show as short names, like :smile:
+- Fixed a crash when joining a world on 26.1 and newer if the lobby couldn't load some items
+- Fixed the OneClient badge not showing on you while you appear offline
 
 ## [2.4.1] - 2026-11-25
 
