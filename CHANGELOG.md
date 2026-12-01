@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Share Performance Stats setting, on by default. It sends your in-game FPS, basic hardware info (CPU, GPU and RAM), video settings and installed mods to OneClient so performance problems get caught and fixed. If spark is installed, it also sends a one-minute profile while you're AFK. Nothing is sent unless you've allowed online services
 - Controller support with Controlify. The lobby, onboarding, wardrobe, social windows and pause screens all work with a gamepad, and the emote and ping wheels follow the right stick. B switches between your emote wheels while one is open. In the lobby, Y lets you answer party invites and join requests
 - Controlify controls for opening Socials and the Wardrobe, the emote wheel, pings and party voice. Opening Socials or the Wardrobe and the voice toggles can also go in Controlify's radial menu
+- Duo emotes: ask another player to do an emote with you. They can accept or decline with a keybind, and a Duo Emote Requests setting picks who can ask you
 
 ### Changed
 - Cosmetics are now rendered in Rust by Polyfrost's plus-renderer, so they're slightly faster and look the same as on the website and in the launcher
@@ -38,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wardrobe cards show how many items are bundled instead of how many variants there are
 - If the OneClient Menu fails to load, its button stays greyed out until you restart
 - Sentry crash reports no longer send your computer name
-- Updated to OneConfig 1.9.1
 - Store cards show the live preview, like the Wardrobe does, instead of playing an animated clip when you hover over them
 - The lobby play card reopens on the tab you last used
 - The Compact pause screen has a Mods button
@@ -49,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the lobby UI staying hidden when using Iris shaders
 - Fixed emojis not showing in social and instance chat
 - Fixed Marketplace card previews not loading
-- Fixed the try-on preview sitting off center after rotating it
 - Fixed your own cape showing in the store preview while the previewed cape loads
 - Fixed PolyPlus keeping Dynamic FPS at full frame rate while the game is minimized
 - Fixed holes in the Shield Height preview during onboarding
