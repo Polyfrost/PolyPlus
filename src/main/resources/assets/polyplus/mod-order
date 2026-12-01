@@ -47,6 +47,8 @@ flashback
 itemphysicliteconfig.mixins.json
 itemphysiclite
 oitemphysic.json
+lootbeams
+lootbeams.json
 status-effect-bars
 effecttimerplus
 appleskin
@@ -127,6 +129,7 @@ betterstats
 bettercommandblockui
 nochatreports
 resourcify
+hotwire
 packed_packs
 continuity
 citresewn
