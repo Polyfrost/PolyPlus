@@ -471,6 +471,7 @@
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
     "compat.evergreenhud.MixinEvergreenMediaHud",
+    "compat.hotwire.MixinHotwireClientWarning",
     //? if iris {
     "compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
