@@ -21,6 +21,7 @@ import org.polyfrost.polyplus.client.network.http.responses.LinkedAccountInfo
 import org.polyfrost.polyplus.client.privacy.OnlineServicesDisabledException
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
+import org.polyfrost.polyplus.libs.ktor.client.plugins.ResponseException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
 import org.polyfrost.polyplus.libs.ktor.http.HttpStatusCode
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -81,11 +82,11 @@ object DiscordLink {
         _state.update { it.copy(waiting = true) }
         val job = PolyPlusClient.SCOPE.launch(start = CoroutineStart.LAZY) {
             try {
-                val url = AccountApi.startDiscordLink().getOrElse {
+                val attempt = AccountApi.startDiscordLink().getOrElse {
                     report("Couldn't start linking Discord", it)
                     return@launch
                 }
-                ClientPlatform.openUri(url)
+                ClientPlatform.openUri(attempt.url)
                 val before = _state.value.link?.let { it.providerUserId to it.linkedAt }
                 val deadline = System.currentTimeMillis() + WAIT_MS
                 var nextPoll = System.currentTimeMillis() + POLL_MS
@@ -97,7 +98,23 @@ object DiscordLink {
                     focused = nowFocused
                     if (!regained && System.currentTimeMillis() < nextPoll) continue
                     nextPoll = System.currentTimeMillis() + POLL_MS
-                    val link = AccountApi.links().getOrNull()?.discord() ?: continue
+                    val result = AccountApi.links(attempt.state)
+                    when ((result.exceptionOrNull() as? ResponseException)?.response?.status) {
+                        HttpStatusCode.Conflict -> {
+                            runCatching {
+                                Notifications.error(
+                                    "PolyPlus",
+                                    "That Discord account is already linked to another Minecraft account. Unlink it from that account first, then try again.",
+                                )
+                            }
+                            return@launch
+                        }
+                        HttpStatusCode.BadRequest -> {
+                            notify("Discord linking was cancelled.")
+                            return@launch
+                        }
+                    }
+                    val link = result.getOrNull()?.discord() ?: continue
                     if ((link.providerUserId to link.linkedAt) == before) continue
                     _state.update { it.copy(link = link, loaded = true, unavailable = null) }
                     notify("Discord linked as ${link.label()}")
@@ -165,6 +182,7 @@ object DiscordLink {
             error.signedOut() -> "$fallback. Couldn't sign in to PolyPlus."
             error is ClientRequestException && error.response.status == HttpStatusCode.TooManyRequests -> "$fallback. Try again in a moment."
             error is ServerResponseException -> "$fallback. The PolyPlus servers are having trouble."
+            error is ResponseException -> "$fallback (error ${error.response.status.value}). Try again later."
             else -> "$fallback. Check your connection."
         }
         runCatching { Notifications.error("PolyPlus", message) }
