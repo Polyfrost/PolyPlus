@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - You can try on cosmetics in the Wardrobe and the lobby
 - Owned cosmetics have Equip and Unequip buttons in the Marketplace, so you no longer have to open the Wardrobe to wear them
 - The emoji picker accepts Discord short names, like :rofl:
+- Events in the lobby. Each event has its own page of rewards, and some rewards ask you to finish a few tasks first
+- A December advent calendar in the lobby, with a Christmas tree and gifts next to it. A new door is ready each day from December 1 to 24, and clicking a gift takes you to the board
 
 ### Changed
 - Cosmetics are now rendered in Rust by Polyfrost's plus-renderer, so they're slightly faster and look the same as on the website and in the launcher
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sentry crash reports no longer send your computer name
 - Updated to OneConfig 1.9.1
 - Needs PolyCompose 3.0.9
+- Store cards show the live preview, like the Wardrobe does, instead of playing an animated clip when you hover over them
 
 ### Fixed
 - Fixed the lobby UI staying hidden when using Iris shaders
