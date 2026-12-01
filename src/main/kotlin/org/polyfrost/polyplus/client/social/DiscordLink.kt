@@ -99,7 +99,7 @@ object DiscordLink {
                     if (!regained && System.currentTimeMillis() < nextPoll) continue
                     nextPoll = System.currentTimeMillis() + POLL_MS
                     val result = AccountApi.links(attempt.state)
-                    when ((result.exceptionOrNull() as? ClientRequestException)?.response?.status) {
+                    when ((result.exceptionOrNull() as? ResponseException)?.response?.status) {
                         HttpStatusCode.Conflict -> {
                             runCatching {
                                 Notifications.error(
