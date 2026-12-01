@@ -4,7 +4,9 @@ package org.polyfrost.polyplus.client.launcher
 import com.mojang.authlib.minecraft.UserApiService
 //? if >= 26.3 {
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService
+import com.mojang.authlib.services.MinecraftServicesSessionService
 import com.mojang.authlib.services.ProfileResult
+import com.mojang.authlib.services.response.discovery.Service
 //?} else {
 /*import com.mojang.authlib.yggdrasil.ProfileResult
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService
@@ -39,6 +41,8 @@ object AccountSwitch {
         val newId = LauncherAccountStore.parseUuid(account.id) ?: error("bad account id ${account.id}")
         val microsoft = account.kind.equals("microsoft", ignoreCase = true)
         //? if > 1.8.9 {
+        //? if >= 26.3
+        reconnectServices()
         val profile = fetchProfile(newId)
         val userApiService = createUserApiService(account.accessToken, microsoft)
         val userProperties = fetchUserProperties(userApiService)
@@ -127,6 +131,19 @@ object AccountSwitch {
     } else {
         ProfileKeyPairManager.EMPTY_KEY_MANAGER
     }
+
+    //? if >= 26.3 {
+    private fun reconnectServices() = runCatching {
+        val session = Minecraft.getInstance().services().sessionService() as? MinecraftServicesSessionService ?: return@runCatching
+        val discovery = MinecraftServicesSessionService::class.java.getDeclaredField("discoveryService")
+            .apply { isAccessible = true }.get(session) as MinecraftServicesDiscoveryService
+        if (runCatching { discovery.getUrl(Service.SESSION, "getProfileById") }.isSuccess) return@runCatching
+        val supplier = MinecraftServicesDiscoveryService::class.java.getDeclaredField("discoverySupplier").apply { isAccessible = true }
+        supplier.set(discovery, supplier.get(MinecraftServicesDiscoveryService.create(discovery.proxy, false)))
+    }.onFailure {
+        LOGGER.warn("Could not reconnect to the Minecraft services", it)
+    }
+    //?}
 
     private fun fetchProfile(id: UUID): ProfileResult? = runCatching {
         Minecraft.getInstance().
