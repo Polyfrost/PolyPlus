@@ -218,6 +218,8 @@ internal fun addEmoteToWheel(item: CosmeticUiItem, targetSlot: Int?, onStatus: (
 }
 
 internal fun emoteKeybindWarning(): String? = when {
+    !EmoteWheelKeybind.isBound() && EmoteWheelKeybind.canBindController() ->
+        "The emote wheel has no keyboard keybind. Unless it's bound in Controlify, it can't be opened in game."
     !EmoteWheelKeybind.isBound() -> "The emote wheel has no keybind yet, so it can't be opened in game."
     else -> EmoteWheelKeybind.conflictingKeybindNames().takeIf { it.isNotEmpty() }
         ?.let { "The emote wheel keybind is also used by ${it.joinToString()}." }

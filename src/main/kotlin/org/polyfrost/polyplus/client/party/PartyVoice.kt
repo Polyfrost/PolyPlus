@@ -59,6 +59,7 @@ object PartyVoice {
     @Volatile private var micBlocked = false
     @Volatile private var pttHeld = false
     @Volatile private var ptmHeld = false
+    @Volatile private var controllerPttHeld = false
     @Volatile private var rtcFailedAt = 0L
     @Volatile private var rtcSessionFailed = false
     @Volatile private var linuxRtcChecked = false
@@ -228,6 +229,10 @@ object PartyVoice {
 
     fun onPushToMute(state: Boolean) {
         ptmHeld = state
+    }
+
+    fun onControllerPushToTalk(state: Boolean) {
+        controllerPttHeld = state
     }
 
     fun onSettingsChanged(restartAudio: Boolean = false) {
@@ -436,7 +441,7 @@ object PartyVoice {
         if (voiced) lastLoud = now
         val recent = now - lastLoud < VAD_HANGOVER_MS
         val gate = when (PartyVoiceSettings.inputMode()) {
-            VoiceInputMode.PUSH_TO_TALK -> pttHeld
+            VoiceInputMode.PUSH_TO_TALK -> pttHeld || controllerPttHeld
             VoiceInputMode.PUSH_TO_MUTE -> recent && !ptmHeld
             VoiceInputMode.VOICE_ACTIVITY -> recent
         }

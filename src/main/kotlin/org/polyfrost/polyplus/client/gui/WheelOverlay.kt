@@ -22,6 +22,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuDefaults
 import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuInput
 import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
 import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuState
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudLayer
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -85,6 +86,8 @@ fun HudRadialMenu(
 object WheelOverlay {
     private const val SCROLL_NOTCH = 1.0
     private const val PULL_GAIN = 1.9
+    private const val STICK_DEAD = 0.35f
+    private const val STICK_REACH = 10_000f
 
     private var session: WheelSession? = null
     private var shown by mutableStateOf<WheelSession?>(null)
@@ -93,6 +96,8 @@ object WheelOverlay {
     private var fadeEndsAt = 0L
     private var scrollAccum = 0.0
     private var started = false
+    private var look: AutoCloseable? = null
+    private var stickUsed = false
 
     private val layer = HudLayer("radial_wheel", OneConfigComposeOptions) { Content() }.apply { acceptsInput = false }
 
@@ -109,6 +114,8 @@ object WheelOverlay {
         lobbyHost = null
         session = next
         shown = next
+        stickUsed = false
+        look = Controllers.captureGameplay()
         return true
     }
 
@@ -129,6 +136,10 @@ object WheelOverlay {
 
     internal fun settle(target: WheelSession, pick: Boolean) {
         if (session === target) finish(pick)
+    }
+
+    fun page(step: Int) {
+        session?.onScroll?.invoke(step)
     }
 
     @JvmStatic
@@ -216,6 +227,7 @@ object WheelOverlay {
             cancel()
             return
         }
+        if (Controllers.isActive) steerWithStick(current) else stickUsed = false
         if (!current.held()) finish(true)
     }
 
@@ -223,10 +235,23 @@ object WheelOverlay {
         if (session == null && lobbyShown != null && System.currentTimeMillis() >= fadeEndsAt) lobbyShown = null
     }
 
+    private fun steerWithStick(current: WheelSession) {
+        val stick = Controllers.rightStick
+        if (stick.getDistance() >= STICK_DEAD) {
+            stickUsed = true
+            current.state.aimAt(stick.x * STICK_REACH, stick.y * STICK_REACH)
+        } else if (stickUsed) {
+            stickUsed = false
+            current.state.aimAt(0f, 0f)
+        }
+    }
+
     private fun finish(pick: Boolean) {
         val current = session ?: return
         session = null
         lobbyHost = null
+        look?.close()
+        look = null
         fadeEndsAt = System.currentTimeMillis() + if (Motion.reduced) 0L else RadialMenuDefaults.fadeMillis.toLong()
         if (!pick) {
             current.state.dismiss()
