@@ -390,6 +390,7 @@ object LobbyScene {
     private var lensRange = 0.0
     private val parallaxX = LobbyEase()
     private val parallaxY = LobbyEase()
+    private var heldSlots: List<LobbySlot> = emptyList()
     private val focusEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach)
     private val cameraEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach, parallaxX, parallaxY)
     private var departNanos = 0L
@@ -865,6 +866,8 @@ object LobbyScene {
 
     private fun setReach(mc: Minecraft, reach: Int) = setRenderReach(mc, reach)
     *///?}
+
+    private fun seasonalSnow(mood: LobbyMood): Boolean = LobbySeason.snow && !mood.interior && mood.realm == LobbyRealm.OVERWORLD
 
     fun particlesAllowed(): Boolean {
         if (!embedded) return true
@@ -1430,6 +1433,11 @@ object LobbyScene {
     private fun syncFriends(mc: Minecraft, scene: Live) {
         if (driven != null) return
         LobbyFriends.tick()
+        val held = LobbyGift.reserved
+        if (held !== heldSlots) {
+            heldSlots = held
+            scene.friendTicks = FRIEND_SYNC_TICKS
+        }
         if (!scene.started || ++scene.friendTicks < FRIEND_SYNC_TICKS) return
         scene.friendTicks = 0
         recast(mc, scene, LobbyFriends.cast())
@@ -1444,14 +1452,19 @@ object LobbyScene {
         }
         val party = cast.party.mapTo(HashSet()) { it.uuid }
         val background = cast.background.mapTo(HashSet()) { it.uuid }
+        val held = LobbyGift.reserved
         for (avatar in scene.avatars.filterNot { it.isLocal }) {
             val wanted = when (avatar.uuid) {
                 in party -> scene.stage.slots
                 in background -> scene.stage.background
                 else -> null
             }
+            if (held.any { it === avatar.rest }) {
+                if (avatar.projection > 0.0) avatar.dismiss() else leave(scene, avatar)
+                continue
+            }
             if (wanted != null && wanted.any { it === avatar.rest }) continue
-            val slot = wanted?.firstOrNull { free -> scene.avatars.none { it.rest === free } }
+            val slot = wanted?.firstOrNull { free -> held.none { it === free } && scene.avatars.none { it.rest === free } }
             if (slot == null) {
                 if (avatar.projection > 0.0) avatar.dismiss() else leave(scene, avatar)
             } else {
@@ -1610,7 +1623,8 @@ object LobbyScene {
     }
 
     private fun arrive(scene: Live, friends: List<LobbyFriend>, slots: List<LobbySlot>): List<LobbyAvatar> {
-        val free = slots.filter { slot -> scene.avatars.none { it.rest === slot } }
+        val held = LobbyGift.reserved
+        val free = slots.filter { slot -> held.none { it === slot } && scene.avatars.none { it.rest === slot } }
         return friends.filter { friend -> scene.avatars.none { it.uuid == friend.uuid } }.zip(free).map { (friend, slot) ->
             friendAvatar(scene.level, friend, slot).also {
                 enter(scene.level, scene.listener, it, scene.nextAvatarId++)
@@ -1918,21 +1932,34 @@ object LobbyScene {
 
     private fun settleFocus(mc: Minecraft, scene: Live, elapsed: Double) {
         if (still()) {
-            for (ease in focusEases) ease.snap(0.0)
+            val stage = scene.stage
+            val board = LobbyAdvent.shot(restingView(mc, stage, CRANE_SECONDS))?.takeIf { finite(it.aim) && finite(it.subject) && it.distance.isFinite() }
+            if (board == null) {
+                for (ease in focusEases) ease.snap(0.0)
+                return
+            }
+            focusBlend.snap(1.0)
+            focusAimX.snap(board.aim.x - stage.aim.x)
+            focusAimY.snap(board.aim.y - stage.aim.y)
+            focusAimZ.snap(board.aim.z - stage.aim.z)
+            focusReach.snap(board.distance - stage.distance)
+            focusSubject = board.subject
             return
         }
         val stage = scene.stage
         val avatar = selected
         val leaving = departNanos != 0L
-        val shot = avatar?.takeIf { finite(it.position()) }
+        val shot = (avatar?.takeIf { finite(it.position()) }
             ?.let { LobbyFraming.shot(restingView(mc, stage, CRANE_SECONDS), it.position(), it.bbHeight.toDouble(), leaving) }
+            ?: if (avatar == null && !leaving) LobbyAdvent.shot(restingView(mc, stage, CRANE_SECONDS)) else null)
             ?.takeIf { finite(it.aim) && finite(it.subject) && it.distance.isFinite() }
+        val framing = avatar != null || shot != null
         val rate = when {
             leaving -> FOCUS_DEPART_RATE
-            avatar != null -> FOCUS_RATE
+            framing -> FOCUS_RATE
             else -> FOCUS_RETURN_RATE
         }
-        focusBlend.step(if (avatar != null) 1.0 else 0.0, rate, elapsed)
+        focusBlend.step(if (framing) 1.0 else 0.0, rate, elapsed)
         focusAimX.step(shot?.let { it.aim.x - stage.aim.x } ?: 0.0, rate, elapsed)
         focusAimY.step(shot?.let { it.aim.y - stage.aim.y } ?: 0.0, rate, elapsed)
         focusAimZ.step(shot?.let { it.aim.z - stage.aim.z } ?: 0.0, rate, elapsed)
@@ -2158,7 +2185,7 @@ object LobbyScene {
     }
     *///?}
 
-    private class Projector {
+    internal class Projector {
         var x = 0.0
         var y = 0.0
         //? if >= 26.2 {
@@ -2242,6 +2269,7 @@ object LobbyScene {
             val label = Label(avatar.displayName, screenX, screenY, avatar.isLocal, sight.invite, avatar.whereabouts)
             (next ?: ArrayList<Label>(scene.avatars.size).also { next = it }) += label
         }
+        LobbyGift.sight(projector, eye, look)
         val published = next ?: emptyList()
         if (published != labels) labels = published
         overlayAlpha = (((time - overlayDelay) / OVERLAY_FADE_SECONDS).toFloat()).coerceIn(0f, 1f) * (1f - departProgress * 4f).coerceIn(0f, 1f)
@@ -2398,6 +2426,7 @@ object LobbyScene {
             if (!inside) mc.worldRenderer.tick()
             *///?}
             syncTime(scene)
+            LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
             LobbyCompat.setGameTime(scene.level, if (scene.started) waveTicks().toLong() else 0L)
             ambient(scene)
             for (avatar in scene.avatars) {
@@ -2482,7 +2511,7 @@ object LobbyScene {
         if (!scene.started) return
         val level = scene.level
         val aim = scene.stage.anchor
-        if (scene.mood.snow && particlesAllowed()) {
+        if ((scene.mood.snow || seasonalSnow(scene.mood)) && particlesAllowed()) {
             repeat(SNOW_ATTEMPTS) {
                 if (Random.nextDouble() < SNOW_CHANCE) {
                     val x = aim.x + Random.nextDouble(-SNOW_BOX, SNOW_BOX)
@@ -2500,6 +2529,7 @@ object LobbyScene {
         for (avatar in scene.avatars) {
             if (avatar.consumeLanded()) land(avatar)
         }
+        LobbyCelebration.tick(level, scene.avatars.firstOrNull { it.isLocal }, particlesAllowed())
     }
 
     private fun land(avatar: LobbyAvatar) {
@@ -2526,6 +2556,7 @@ object LobbyScene {
         } else if (!steered) {
             gaze.aim(rest + gaze.wanderYaw, gaze.wanderPitch, rest + gaze.wanderYaw * IDLE_BODY_SHARE)
         }
+        if (avatar.isLocal) LobbyGift.steer(avatar)
         gaze.greet(if (spectral) 0f else gaze.greeting(time))
         gaze.drive(avatar, elapsed)
     }
@@ -2611,6 +2642,7 @@ object LobbyScene {
         runCatching { LobbyCats.stop() }
         runCatching { LobbyAntics.reset() }
         runCatching { LobbyGrab.reset() }
+        runCatching { LobbyGift.forget() }
         runCatching { detach(mc) }
         runCatching { owner?.finish(LobbyPhase.FAILED) }
         runCatching { LobbyEvents.ended() }
@@ -2674,6 +2706,7 @@ object LobbyScene {
         LobbyCats.stop()
         LobbyAntics.reset()
         LobbyGrab.reset()
+        LobbyGift.forget()
         LobbyHologram.reset()
         LobbyFraming.reset()
         if (!inside) scene.avatars.firstOrNull { it.isLocal }?.let { PetManager.despawn(it.uuid) }
