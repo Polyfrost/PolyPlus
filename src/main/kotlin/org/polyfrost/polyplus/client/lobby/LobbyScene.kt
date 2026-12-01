@@ -1288,6 +1288,7 @@ object LobbyScene {
         val blockLookup = level.registryAccess().lookupOrThrow(Registries.BLOCK)
         val blockEntityTypes = level.registryAccess().lookupOrThrow(Registries.BLOCK_ENTITY_TYPE)
         val native = LobbySnapshot.native(root)
+        val blockEntitiesSafe = LobbyRegistries.componentsBound()
         val filled = HashMap<ChunkPos, Int>()
         cache.updateViewCenter(center.x, center.z)
         root.getListOrEmpty("chunks").compounds().forEach { tag ->
@@ -1313,7 +1314,7 @@ object LobbyScene {
                 block?.let { lightEngine.queueSectionData(LightLayer.BLOCK, lightPos, it) }
                 sky?.let { lightEngine.queueSectionData(LightLayer.SKY, lightPos, it) }
             }
-            tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
+            if (blockEntitiesSafe) tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
                 val blockPos = LobbyCompat.blockEntityPos(pos, blockEntity)
                 if (level.isOutsideBuildHeight(blockPos)) return@forEach
                 val state = chunk.getBlockState(blockPos)
