@@ -106,8 +106,6 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticGroupKey
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.polyplus.client.gui.AnimatedPreviewImage
-import org.polyfrost.polyplus.client.gui.rememberAnimatedPreview
 
 @Composable
 internal fun WardrobeGrid(
@@ -246,7 +244,6 @@ internal fun WardrobeGrid(
                             selectedVariantId = variant.id,
                             variantsEnabled = !coloursSaving(variants),
                             onPickVariant = { onPickStoreVariant(info.id, it) },
-                            previewUrl = info.previewUrlFor(variant.id),
                             menu = if (equippable) {
                                 listOf(
                                     MenuAction("Preview", { onShop(info) }),
@@ -479,7 +476,6 @@ private fun WardrobeCard(
     variantsEnabled: Boolean = true,
     onPickVariant: (Int) -> Unit = {},
     menu: List<MenuEntry> = emptyList(),
-    previewUrl: String? = null,
     thumbnail: @Composable (Modifier) -> Unit,
 ) {
     val theme = OneConfigTheme.current
@@ -523,15 +519,7 @@ private fun WardrobeCard(
                     modifier = Modifier.fillMaxWidth().height(maxWidth)
                         .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(5.dp), glass = false),
                 ) {
-                    val preview = rememberAnimatedPreview(previewUrl?.takeIf { hovered })
-                    val animating = hovered && preview != null
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (animating) 0f else 1f }) {
-                        thumbnail(Modifier.fillMaxSize())
-                    }
-                    if (animating && preview != null) {
-                        AnimatedPreviewImage(preview, Modifier.fillMaxSize().clip(OneConfigTheme.shape(5.dp)))
-                    }
-                    if (previewUrl != null) AnimatedTag(Modifier.align(Alignment.TopStart).padding(4.dp))
+                    thumbnail(Modifier.fillMaxSize())
                     if (hovered && variants.size > 1) {
                         VariantSwatches(
                             variants = variants,
@@ -716,18 +704,6 @@ private val CardOutline = CardSelectionStyle(ringWidth = 1.dp, fillAlpha = 0f, r
 private val OutlineOnHover = ControlIndication(hoverAlpha = 0f, hoverBorder = true)
 
 private val NoHoverFill = ControlIndication(hoverAlpha = 0f)
-
-@Composable
-private fun AnimatedTag(modifier: Modifier) {
-    Text(
-        "ANIMATED",
-        modifier = modifier
-            .background(Color.Black.copy(alpha = 0.55f), OneConfigTheme.shape(4.dp))
-            .padding(horizontal = 4.dp, vertical = 1.dp),
-        color = Color.White,
-        style = TextStyle(fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp),
-    )
-}
 
 @Composable
 private fun CardBadgeTab(badge: CardBadge, modifier: Modifier) {
