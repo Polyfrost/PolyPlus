@@ -18,6 +18,7 @@ import org.polyfrost.polyplus.client.cosmetics.render.WearerJumpRules
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
+import org.polyfrost.polyplus.client.lobby.LobbyProps
 import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.CosmeticClock
@@ -534,7 +535,7 @@ object PetRenderHook {
 
     private val lightPos = BlockPos.MutableBlockPos()
 
-    private fun light(level: ClientLevel, x: Double, y: Double, z: Double): Int {
+    internal fun light(level: ClientLevel, x: Double, y: Double, z: Double): Int {
         val pos = lightPos.set(floor(x).toInt(), floor(y).toInt(), floor(z).toInt())
         //? if >= 26.2 {
         return LightCoordsUtil.getLightCoords(level, pos)
@@ -609,7 +610,7 @@ object PetRenderHook {
         return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
-    private fun light(level: ClientLevel, x: Double, y: Double, z: Double): Int = level.getLightColor(BlockPos(x, y, z), 0)
+    internal fun light(level: ClientLevel, x: Double, y: Double, z: Double): Int = level.getLightColor(BlockPos(x, y, z), 0)
     *///?}
 
     private fun lerpDegrees(t: Float, from: Float, to: Float): Float = from + PetSimulation.wrapDegrees(to - from) * t
@@ -687,10 +688,12 @@ object PetRenderHook {
         PetVisibility.frustum = frustum
         if (level == null) {
             reset()
+            LobbyProps.extract(null, 0.0, 0.0, 0.0)
             return
         }
         val position = camera.position()
         prepare(level, position.x, position.y, position.z, deltaTracker.getGameTimeDeltaPartialTick(false))
+        LobbyProps.extract(level, position.x, position.y, position.z)
     }
 
     @JvmStatic
@@ -711,6 +714,7 @@ object PetRenderHook {
             lit.light = FULL_BRIGHT
             collector.submitCustomGeometry(poseStack, glowType(glow), lit)
         }
+        LobbyProps.submit(poseStack, collector)
     }
     //?}
 
@@ -738,6 +742,7 @@ object PetRenderHook {
         val position = camera.position
         prepare(level, position.x, position.y, position.z, deltaTracker.getGameTimeDeltaPartialTick(false))
         draw(poseStack, buffers)
+        LobbyProps.render(level, position.x, position.y, position.z, poseStack, buffers)
     }
 
     private fun draw(poseStack: PoseStack, buffers: MultiBufferSource) {
@@ -770,6 +775,7 @@ object PetRenderHook {
             pet.scene?.emit(pet.row, pose, buffers.getBuffer(glowType(glow)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
         }
         for (sceneIndex in scenes.indices) if (scenes[sceneIndex].hasEffects) CosmeticEffects.drawNow(scenes[sceneIndex].effectSource, identity, buffers)
+        LobbyProps.render(level, position.x, position.y, position.z, identity, buffers)
     }
     *///?}
 
@@ -797,6 +803,7 @@ object PetRenderHook {
         prepare(level, dispatcher.cameraX, dispatcher.cameraY, dispatcher.cameraZ, tickDelta)
         if (drawn.isNotEmpty()) drawPets(mc)
         for (sceneIndex in scenes.indices) if (scenes[sceneIndex].hasEffects) CosmeticEffects.drawNow(scenes[sceneIndex].effectSource)
+        LobbyProps.render(level, dispatcher.cameraX, dispatcher.cameraY, dispatcher.cameraZ)
     }
 
     private fun drawPets(mc: Minecraft) {

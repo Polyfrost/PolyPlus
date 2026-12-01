@@ -3,6 +3,7 @@
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
@@ -53,7 +54,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -122,6 +125,10 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.CopyrightText
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
+import org.polyfrost.polyplus.client.gui.events.EventRevealHost
+import org.polyfrost.polyplus.client.gui.events.EventTagPill
+import org.polyfrost.polyplus.client.gui.events.EventsPage
+import org.polyfrost.polyplus.client.gui.events.EventsStage
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
@@ -131,6 +138,8 @@ import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
+import org.polyfrost.polyplus.client.lobby.LobbyAdvent
+import org.polyfrost.polyplus.client.lobby.LobbyGift
 import org.polyfrost.polyplus.client.social.SocialErrors
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPage
 import org.polyfrost.polyplus.client.gui.marketplace.MarketplacePage
@@ -191,7 +200,7 @@ private val TABS = listOf(
 )
 
 private fun LobbyTab.activeOn(page: LobbyPage): Boolean = when (this.page) {
-    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings
+    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Events && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings
     else -> this.page == page
 }
 
@@ -203,7 +212,7 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
     val chromeShown by remember { derivedStateOf { chrome > 0f } }
     val departing by remember { derivedStateOf { depart > 0f } }
     LaunchedEffect(Unit) { NewsFeed.refresh() }
-    val frost = animateFloatAsState(if (lobby.page.frosted) 1f else 0f, tween(FROST_MILLIS))
+    val frost = animateFloatAsState(if (lobby.page.frosted && !EventsStage.clear && !(lobby.page == LobbyPage.Events && EventsStage.festive())) 1f else 0f, tween(FROST_MILLIS))
     val reveal = animateFloatAsState(if (lobby.setup) 0f else 1f, tween(REVEAL_MILLIS))
     LaunchedEffect(Unit) {
         launch(Dispatchers.IO) {
@@ -299,10 +308,24 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .background(Brush.verticalGradient(listOf(sceneScrim.copy(alpha = 0f), sceneScrim.copy(alpha = 0.6f)))),
         )
     }
-    Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) { when (lobby.page) {
+    val revealing = EventsStage.clear
+    val wanted = EventsRepository.running().isNotEmpty()
+    val festive = EventsStage.festive()
+    val doors = EventsStage.doors()
+    val board = EventsStage.boardDoors()
+    SideEffect {
+        LobbyGift.wanted = wanted
+        LobbyGift.festive = festive
+        LobbyGift.home = lobby.page == LobbyPage.Home && lobby.calm()
+        if (LobbyGift.doors != doors) LobbyGift.doors = doors
+        if (LobbyAdvent.doors != board) LobbyAdvent.doors = board
+    }
+    val claiming = EventsRepository.claiming
+    LaunchedEffect(claiming) { EventsStage.settleCharge() }
+    Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page)) { when (lobby.page) {
         LobbyPage.Home -> {
-            Box(Modifier.fillMaxSize().avatarTaps(lobby, notch))
-            SceneTags(feed, root, notch)
+            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
+            SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
         }
         LobbyPage.Wardrobe -> WardrobePage(onBack = { lobby.show(LobbyPage.Home) }, onMarketplace = { lobby.show(LobbyPage.Marketplace) })
@@ -316,6 +339,16 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         LobbyPage.Replays -> ReplaysPage(lobby.activeReplay(), onBack = { lobby.show(LobbyPage.Home) }, onSelect = lobby::select, onWatch = lobby::watch)
         LobbyPage.Marketplace -> MarketplacePage(onBack = { lobby.show(LobbyPage.Home) }, onWardrobe = { lobby.show(LobbyPage.Wardrobe) })
         LobbyPage.Social -> SocialPage { lobby.show(LobbyPage.Home) }
+        LobbyPage.Events -> {
+            if (LobbyAdvent.framed && EventsStage.boardEvent != null) {
+                Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).doorTaps(lobby, notch))
+            }
+            EventsPage(
+                onBack = { lobby.show(LobbyPage.Home) },
+                onWardrobe = { lobby.show(LobbyPage.Wardrobe) },
+                onMarketplace = { lobby.show(LobbyPage.Marketplace) },
+            )
+        }
         LobbyPage.Stats -> StatsPage(lobby) { lobby.show(LobbyPage.Home) }
         LobbyPage.News -> NewsPage { lobby.show(LobbyPage.Home) }
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
@@ -391,6 +424,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         CustomizePanel(lobby)
         AccountsDock(lobby)
     }
+    EventRevealHost(if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
     if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
     if (lobby.page != LobbyPage.Social) {
         SocialToastHost(Modifier.padding(top = LobbyLayout.Top - ToastDefaults.margin))
@@ -780,14 +814,46 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent()
-            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed || size.width <= 0 || size.height <= 0) continue
+            if (size.width <= 0 || size.height <= 0) continue
             val at = event.changes.firstOrNull()?.position ?: continue
+            when (event.type) {
+                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) LobbyGift.hover(sceneX(at), sceneY(at, notch)) else LobbyGift.leave()
+                PointerEventType.Exit -> LobbyGift.leave()
+            }
+            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
+            val gift = if (lobby.calm()) LobbyGift.hit(sceneX(at), sceneY(at, notch)) else null
+            if (gift != null) {
+                event.changes.forEach { it.consume() }
+                EventsStage.openGift(gift.key) { lobby.show(LobbyPage.Events) }
+                continue
+            }
             if (!lobby.calm() || !LobbyGrab.touches(sceneX(at), sceneY(at, notch))) continue
             event.changes.forEach { it.consume() }
             avatarGesture(lobby, at, notch)
         }
     }
 }
+
+private fun Modifier.doorTaps(lobby: LobbyShell, notch: Int): Modifier = pointerInput(lobby, notch) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (size.width <= 0 || size.height <= 0) continue
+            val at = event.changes.firstOrNull()?.position ?: continue
+            when (event.type) {
+                PointerEventType.Move, PointerEventType.Enter -> LobbyAdvent.hover(sceneX(at), sceneY(at, notch))
+                PointerEventType.Exit -> LobbyAdvent.leave()
+            }
+            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
+            val door = LobbyAdvent.hit(sceneX(at), sceneY(at, notch)) ?: continue
+            event.changes.forEach { it.consume() }
+            EventsStage.pickDoor(door)
+        }
+    }
+}
+
+@Composable
+private fun giftShown(): Boolean = remember { derivedStateOf { LobbyGift.anchor != null } }.value
 
 private fun AwaitPointerEventScope.sceneX(at: Offset): Double = at.x / size.width.toDouble()
 
@@ -828,18 +894,35 @@ private suspend fun AwaitPointerEventScope.avatarGesture(lobby: LobbyShell, pres
 }
 
 @Composable
-private fun BoxScope.SceneTags(feed: LobbyFeed, root: IntSize, notch: Int) {
+private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize, notch: Int) {
     val accent = OneConfigTheme.accent
     SideEffect {
         LobbyHologram.accent = accent.toArgb() and 0xFFFFFF
         feed.root = root
     }
     val tags by feed.tags
+    val gifted by remember { derivedStateOf { LobbyGift.anchor != null } }
+    if (gifted) {
+        Box(
+            Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                layout(0, 0) {
+                    val gift = LobbyGift.anchor ?: return@layout
+                    val x = ((gift.x + 1f) * 0.5f * root.width).roundToInt()
+                    val y = ((1f - gift.y) * 0.5f * root.height).roundToInt()
+                    placeable.placeWithLayer(x - placeable.width / 2, y - placeable.height - notch)
+                }
+            },
+        ) {
+            EventTagPill(!lobby.setup && lobby.tour == null, idle = true) { EventsStage.openGift(null) { lobby.show(LobbyPage.Events) } }
+        }
+    }
     tags.forEach { label ->
         key(label.name) {
             val spot = remember(feed, label.name) { feed.spot(label.name) }
             SceneTag(
                 label,
+                lobby,
                 Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                     layout(0, 0) {
@@ -910,7 +993,7 @@ private fun LobbyScene.Label.sameTag(other: LobbyScene.Label): Boolean =
     name == other.name && isLocal == other.isLocal && invite == other.invite && whereabouts == other.whereabouts
 
 @Composable
-private fun SceneTag(label: LobbyScene.Label, modifier: Modifier) {
+private fun SceneTag(label: LobbyScene.Label, lobby: LobbyShell, modifier: Modifier) {
     val shape = SocialFieldShape
     val hover = lobbyHover(label.name)
     val focused = LobbyScene.focused == label.name
@@ -921,6 +1004,12 @@ private fun SceneTag(label: LobbyScene.Label, modifier: Modifier) {
     )
     val lift by Motion.animateFloatAsState(if (focused) TAG_FOCUS_SCALE else 1f, tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (label.isLocal && !giftShown()) {
+            EventTagPill(!lobby.setup && lobby.tour == null) {
+                EventsStage.focusPill()
+                lobby.show(LobbyPage.Events)
+            }
+        }
         Row(
             hover
                 .graphicsLayer {
@@ -929,7 +1018,7 @@ private fun SceneTag(label: LobbyScene.Label, modifier: Modifier) {
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 }
                 .height(if (label.whereabouts != null) TAG_TWO_LINE_HEIGHT.dp else 30.dp)
-                .sceneFrost(8.dp, floating = false)
+                .sceneFrost(8.dp, floating = false, layout = false)
                 .clip(shape)
                 .background(OneConfigTheme.current.popupBackground)
                 .border(1.dp, ring, shape)
