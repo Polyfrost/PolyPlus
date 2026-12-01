@@ -451,6 +451,24 @@ private fun DiscordRow() {
             else -> Spinner(theme.textColorSecondary)
         }
     }
+    val url = state.url
+    if (state.waiting && url != null) {
+        PanelHint("Browser didn't open? Copy the link and paste it into your browser.")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                text = "Copy link",
+                icon = ASSETS + "copy-01.svg",
+                onClick = { copyToClipboard(url) },
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = "Open again",
+                icon = ASSETS + "link-external-01.svg",
+                onClick = { ClientPlatform.openUri(url) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
     if (link == null && state.loaded && !signedOut) {
         PanelToggle("Join the Polyfrost Discord", state.joinServer, DiscordLink::setJoinServer)
     }
