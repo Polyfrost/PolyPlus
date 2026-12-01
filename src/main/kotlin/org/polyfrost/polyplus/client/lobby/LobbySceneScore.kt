@@ -257,12 +257,12 @@ object LobbySceneScore {
             get() = if (land == 0) 0.0 else sqrt((sumSquares / land - (sum / land) * (sum / land)).coerceAtLeast(0.0))
     }
 
-    fun judge(survey: LobbySurvey): Verdict {
+    fun judge(survey: LobbySurvey, pinned: Boolean = false): Verdict {
         var best: Verdict? = null
         var worst: Rejection? = null
         var scored: Verdict? = null
         val accepted = ArrayList<Verdict>()
-        val reach = CANDIDATE_REACH
+        val reach = if (pinned) 0 else CANDIDATE_REACH
         for (cellX in -reach..reach step CANDIDATE_STEP) {
             for (cellZ in -reach..reach step CANDIDATE_STEP) {
                 val verdict = candidate(survey, cellX, cellZ) ?: continue
@@ -513,13 +513,14 @@ object LobbySceneScore {
         val blocks = HashSet<Int>()
     }
 
-    fun judgeRoom(room: LobbyRoom): Verdict {
+    fun judgeRoom(room: LobbyRoom, pinned: Boolean = false): Verdict {
         var best: Verdict? = null
         var worst: Verdict? = null
         var scored: Verdict? = null
         val accepted = ArrayList<Verdict>()
-        for (cellX in -ROOM_REACH..ROOM_REACH step ROOM_STEP) {
-            for (cellZ in -ROOM_REACH..ROOM_REACH step ROOM_STEP) {
+        val reach = if (pinned) 0 else ROOM_REACH
+        for (cellX in -reach..reach step ROOM_STEP) {
+            for (cellZ in -reach..reach step ROOM_STEP) {
                 val verdict = roomCandidate(room, cellX, cellZ) ?: continue
                 if (verdict.breakdown != null && verdict.score > (scored?.score ?: Double.NEGATIVE_INFINITY)) scored = verdict
                 if (verdict.rejection != null) {

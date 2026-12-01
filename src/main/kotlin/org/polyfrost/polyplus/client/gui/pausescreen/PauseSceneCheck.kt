@@ -71,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 private const val ACCESS_TICK_MILLIS = 500L
 private const val FULL_SCORE = 100
 private const val GREAT_SCORE = 80
-private const val DISTANCE_SHOWN = 5
 private const val WEAK_SHARE = 0.75
 private const val MIN_GAIN = 1
 private const val TIP_COUNT = 2
@@ -311,8 +310,6 @@ private fun Categories(breakdown: LobbySceneScore.Breakdown) {
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        val distance = if (breakdown.max > 0.0) (breakdown.distanceCost / breakdown.max * FULL_SCORE).roundToInt() else 0
-        if (distance >= DISTANCE_SHOWN) Footnote("The best spot is a few steps from you, which costs $distance points")
     }
     if (weak.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
