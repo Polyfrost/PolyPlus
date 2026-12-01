@@ -92,6 +92,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.Text
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.screens.ModCard as OneConfigModCard
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
@@ -249,6 +250,7 @@ internal fun OnboardingFlow(
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
     val watermarkStep = remember { LauncherEnvironment.isOneClient && !PolyPlusConfig.watermarkAsked }
     val screensStep = remember { needsSettings || !PolyPlusScreensConfig.onboardingAsked }
+    val hudFirstStep = remember { !PolyPlusConfig.hudFirstAsked && HudFirst.supported }
     var guides by remember { mutableStateOf(owedGuides) }
     val pages = remember(guides) {
         buildList {
@@ -265,6 +267,7 @@ internal fun OnboardingFlow(
                 if (ModCard.BLOCK_HIGHLIGHT in offeredCards) add(OnboardingStep.BlockHighlight)
             }
             if (watermarkStep) add(OnboardingStep.Watermark)
+            if (hudFirstStep) add(OnboardingStep.HudFirst)
             if (needsBlurChoice) add(OnboardingStep.MotionBlur)
             guides.sortedBy { it.ordinal }.forEach { add(OnboardingStep.Guide(it)) }
             if (!lobbyHost && (needsSettings || needsModSettings)) add(OnboardingStep.Done)
@@ -278,6 +281,7 @@ internal fun OnboardingFlow(
     }
     var toggleSprint by remember { mutableStateOf(PolyPlusConfig.onboardingToggleSprint) }
     var watermark by remember { mutableStateOf(PolyPlusConfig.watermarkEnabled) }
+    var hudFirst by remember { mutableStateOf(HudFirst.get()) }
     var screens by remember { mutableStateOf(ScreenPart.shown.associateWith { it.read() }) }
     var alphabeticalMods by remember { mutableStateOf(DefaultModOrder.alphabetical()) }
     var grassMode by remember { mutableIntStateOf(OnboardingFeatures.BETTER_GRASS_OFF) }
@@ -421,6 +425,10 @@ internal fun OnboardingFlow(
         if (watermarkStep) {
             PolyPlusConfig.watermarkEnabled = watermark
             PolyPlusConfig.watermarkAsked = true
+        }
+        if (hudFirstStep) {
+            HudFirst.set(hudFirst)
+            PolyPlusConfig.hudFirstAsked = true
         }
         if (screensStep) {
             screens.forEach { (part, ours) -> part.write(ours) }
@@ -583,6 +591,7 @@ internal fun OnboardingFlow(
                 }
             }
             OnboardingStep.Watermark -> WatermarkPage(watermark) { watermark = it }
+            OnboardingStep.HudFirst -> HudFirstPage(hudFirst) { hudFirst = it }
             OnboardingStep.MotionBlur ->
                 if (waitingForOptimization) {
                     OptimizingPage(blurSampleTimedOut) { blurPickedManually = true }
@@ -978,6 +987,85 @@ private fun WatermarkPage(watermark: Boolean, onWatermark: (Boolean) -> Unit) {
             ChoiceButton("Show", MAIN_MENU_ASSETS + "logo.svg", watermark, 198f, option = true) { onWatermark(true) }
             ChoiceButton("Hide", MAIN_MENU_ASSETS + "x-close.svg", !watermark, 198f, option = true) { onWatermark(false) }
         }
+    }
+}
+
+@Composable
+private fun HudFirstPage(hudFirst: Boolean, onHudFirst: (Boolean) -> Unit) {
+    Header("Continuing with", "OneConfig Keybind")
+    Column(
+        Modifier.fillMaxSize().padding(top = CONTENT_TOP.dp, bottom = (PANEL_HEIGHT - CONTENT_BOTTOM).dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            HUD_FIRST_TEXT,
+            modifier = Modifier.width(460.dp),
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            HudFirstCard("Mods Menu", "mods-menu.png", !hudFirst) { onHudFirst(false) }
+            HudFirstCard("HUD Editor", "hud-editor.png", hudFirst) { onHudFirst(true) }
+        }
+    }
+}
+
+@Composable
+private fun HudFirstCard(label: String, shot: String, selected: Boolean, onClick: () -> Unit) {
+    val image = remember(shot) { loadOnboardingImage(HUD_FIRST_ASSETS + shot) }
+    Box(Modifier.width(MOD_ORDER_CARD_WIDTH.dp).themedSurface(SurfaceKind.Card).cardSelection(selected)) {
+        Column(
+            Modifier.padding(MOD_ORDER_CARD_PADDING.dp, MOD_ORDER_CARD_PADDING.dp, MOD_ORDER_CARD_PADDING.dp, 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val shape = OneConfigTheme.shape(6.dp)
+            Box(
+                Modifier
+                    .size(HUD_FIRST_PREVIEW_WIDTH.dp, HUD_FIRST_PREVIEW_HEIGHT.dp)
+                    .clip(shape)
+                    .background(PreviewBackground)
+                    .border(1.dp, SocialPanelBorderBrush, shape),
+            ) {
+                Canvas(Modifier.fillMaxSize()) { image?.let { drawCover(it, size.width, size.height) } }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(label, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+        }
+        Box(
+            Modifier.matchParentSize().selectableCard(
+                selected, onClick, "Open the $label first",
+                style = SelectionDefaults.Card.copy(ringWidth = 0.dp, fillAlpha = 0f),
+            ),
+        )
+    }
+}
+
+/** `OneConfigConfig.hudFirst` is newer than the OneConfig we compile against, so the page only shows when the field exists. */
+private object HudFirst {
+    private val field = runCatching { OneConfigConfig::class.java.getField("hudFirst") }.getOrNull()
+    val supported get() = field != null
+
+    fun get(): Boolean = runCatching {
+        loaded()
+        field?.getBoolean(null)
+    }.getOrNull() ?: false
+
+    fun set(value: Boolean) {
+        val field = field ?: return
+        runCatching {
+            loaded()
+            field.setBoolean(null, value)
+            OneConfigConfig.INSTANCE?.save()
+        }
+    }
+
+    // The tree is built lazily; until then save() is a no-op and the first load overwrites the field from disk
+    private fun loaded() {
+        val config = OneConfigConfig.INSTANCE ?: return
+        if (config.getTree() == null) config.preload()
     }
 }
 
@@ -2475,6 +2563,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
         OnboardingStep.Sprint -> "Toggle Sprint. $SPRINT_TEXT"
         is OnboardingStep.Mods -> "Mods: " + step.cards.joinToString(" and ") { modCardTitle(it) } + "."
         OnboardingStep.Watermark -> "Watermark. $WATERMARK_TEXT"
+        OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
         OnboardingStep.BlockHighlight -> "Block Highlight. Pick a preset to start from, then adjust the outline and fill."
         OnboardingStep.MotionBlur ->
             if (waiting) {
@@ -2553,6 +2642,7 @@ private sealed interface OnboardingStep {
     data object BlockHighlight : OnboardingStep
 
     data object Watermark : OnboardingStep
+    data object HudFirst : OnboardingStep
 
     data object MotionBlur : OnboardingStep
 
@@ -2662,6 +2752,8 @@ private const val MOD_GRID_GAP = 19f
 private const val MOD_ORDER_PREVIEW_SCALE =
     (MOD_ORDER_CARD_WIDTH - MOD_ORDER_CARD_PADDING * 2f) /
         (MOD_GRID_CARD_WIDTH * MOD_ORDER_PREVIEW_COLUMNS + MOD_GRID_GAP * (MOD_ORDER_PREVIEW_COLUMNS - 1))
+private const val HUD_FIRST_PREVIEW_WIDTH = MOD_ORDER_CARD_WIDTH - MOD_ORDER_CARD_PADDING * 2f
+private const val HUD_FIRST_PREVIEW_HEIGHT = HUD_FIRST_PREVIEW_WIDTH * 10f / 16f
 private const val CARD_MARGIN = 48f
 private const val CARD_GAP = 24f
 private const val CARD_WIDTH = (PANEL_WIDTH - CARD_MARGIN * 2f - CARD_GAP) / MOD_CARDS_PER_PAGE
@@ -2759,6 +2851,8 @@ private const val MOD_ORDER_TEXT = "Choose how the mods list is sorted. Recommen
 private const val SPRINT_TEXT = "Turn sprinting into a toggle so you keep running after you let go of the key."
 private const val WATERMARK_TEXT =
     "Show the OneClient logo in inventories and options screens. You can move, resize or recolor it later in settings."
+private const val HUD_FIRST_TEXT =
+    "Choose what the OneConfig keybind (Right Shift by default) opens first. From the HUD editor, click the logo in the middle to get to your mods."
 private const val SCREENS_TOP = 122f
 private const val SCREENS_WIDTH = PANEL_WIDTH - CARD_MARGIN * 2f
 private const val SCREENS_ACTION_WIDTH = 96f
@@ -2781,6 +2875,7 @@ private val LocalCardTitle = compositionLocalOf { "" }
 private val LocalPanelWidth = compositionLocalOf { PANEL_WIDTH }
 private val LocalPanelHeight = compositionLocalOf { PANEL_HEIGHT }
 private const val ONBOARDING_ASSETS = "assets/polyplus/onboarding/"
+private const val HUD_FIRST_ASSETS = ONBOARDING_ASSETS + "hudfirst/"
 private const val GRASS_ASSETS = "assets/polyplus/onboarding/bettergrass/"
 private const val MOUNT_ASSETS = "assets/polyplus/onboarding/mountopacity/"
 private const val MOUNT_SCENE = "mount-scene.png"

@@ -133,6 +133,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic @Include
     var watermarkAsked = false
 
+    @JvmStatic @Include
+    var hudFirstAsked = false
+
     @JvmStatic
     @Switch(
         title = "OneClient Watermark",
