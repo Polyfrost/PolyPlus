@@ -29,6 +29,8 @@ import org.polyfrost.polyplus.libs.ktor.http.ContentType
 import org.polyfrost.polyplus.libs.ktor.http.HttpStatusCode
 import org.polyfrost.polyplus.libs.ktor.http.contentType
 import org.polyfrost.polyplus.libs.ktor.http.isSuccess
+import java.lang.invoke.MethodHandle
+import java.lang.invoke.MethodHandles
 import java.lang.management.ManagementFactory
 import java.lang.reflect.Method
 import java.nio.file.Files
@@ -144,10 +146,13 @@ object AfkProfiler {
 
     private val dynamicFpsIdle: Class<*>? by lazy { dynamicFpsClass("feature.state.IdleHandler") ?: dynamicFpsClass("util.IdleHandler") }
     private val dynamicFpsActivity: Method? by lazy { runCatching { dynamicFpsIdle?.getMethod("onActivity") }.getOrNull() }
-    private val dynamicFpsIsIdle: Method? by lazy { runCatching { dynamicFpsIdle?.getMethod("isIdle") }.getOrNull() }
-    private val dynamicFpsDisabled: Method? by lazy { runCatching { dynamicFpsMod?.getMethod("isDisabled") }.getOrNull() }
+    private val dynamicFpsIsIdle: MethodHandle? by lazy { staticHandle(dynamicFpsIdle, "isIdle") }
+    private val dynamicFpsDisabled: MethodHandle? by lazy { staticHandle(dynamicFpsMod, "isDisabled") }
 
-    private fun Method?.isTrue(): Boolean = this != null && runCatching { invoke(null) == true }.getOrDefault(false)
+    private fun staticHandle(owner: Class<*>?, name: String): MethodHandle? =
+        owner?.let { runCatching { MethodHandles.publicLookup().unreflect(it.getMethod(name)) }.getOrNull() }
+
+    private fun MethodHandle?.isTrue(): Boolean = this != null && runCatching { invoke() == true }.getOrDefault(false)
 
     fun idleThrottled(): Boolean {
         //? if >= 1.21.4 {
