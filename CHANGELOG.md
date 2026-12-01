@@ -5,6 +5,12 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-12-01
+
+### Fixed
+- When linking Discord, you can now copy the link or open it again if your browser didn't open
+- Hotwire no longer opens itself the first time you launch the game
+
 ## [2.5.0] - 2026-12-01
 
 ### Added
