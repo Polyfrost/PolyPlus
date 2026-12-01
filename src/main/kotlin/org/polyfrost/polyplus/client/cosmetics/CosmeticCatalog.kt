@@ -30,6 +30,7 @@ import org.polyfrost.polyplus.client.network.http.responses.EquippedCosmetics
 import org.polyfrost.polyplus.client.network.http.responses.PartialEquippedCosmetics
 import org.polyfrost.polyplus.client.network.http.responses.PlayerCosmetics
 import org.polyfrost.polyplus.client.network.http.responses.SetEquippedCosmeticsRequest
+import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.UUID
@@ -214,7 +215,10 @@ object CosmeticCatalog {
         if (color != null) confirmedParticleColors[uuid] = color else confirmedParticleColors.remove(uuid)
     }
 
-    fun isPolyPlusUser(uuid: UUID): Boolean = accountId(uuid) in polyPlusUsers
+    fun isPolyPlusUser(uuid: UUID): Boolean {
+        val id = accountId(uuid)
+        return id in polyPlusUsers || (id == ClientPlatform.localPlayerUuid() && PolyConnection.isConnected)
+    }
 
     fun setPolyPlusUser(uuid: UUID, online: Boolean) {
         if (online) polyPlusUsers.add(uuid) else polyPlusUsers.remove(uuid)

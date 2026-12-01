@@ -57,6 +57,7 @@ sealed interface ClientboundPacket {
         @SerialName("pet_interactions_off") val petInteractionsOff: List<String> = emptyList(),
         @SerialName("pet_interactions_friends") val petInteractionsFriends: Map<String, List<String>> = emptyMap(),
         val users: List<String> = emptyList(),
+        val badges: List<String>? = null,
         val rejected: List<String> = emptyList(),
         @SerialName("request_id") val requestId: Long? = null,
         @SerialName("server_time") val serverTime: Long? = null,
@@ -73,6 +74,7 @@ sealed interface ClientboundPacket {
         val player: String,
         val online: Boolean,
         val status: PlayerStatus = PlayerStatus.Unknown,
+        val badge: Boolean? = null,
     ) : ClientboundPacket
 
     @Serializable
