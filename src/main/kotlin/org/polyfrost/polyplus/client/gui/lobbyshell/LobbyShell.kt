@@ -458,6 +458,6 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     }
 
     private companion object {
-        var choice = PlayChoice(PlaySource.Multiplayer, null, null, null)
+        var choice = PlayChoice(PlaySource.entries.firstOrNull { it.name == PolyPlusLobbyConfig.playSource } ?: PlaySource.Multiplayer, null, null, null)
     }
 }
