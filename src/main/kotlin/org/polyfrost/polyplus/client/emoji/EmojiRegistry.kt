@@ -294,9 +294,10 @@ object EmojiRegistry {
         return out
     }
 
-    @JvmStatic
-    fun toShortcodes(text: String): String {
-        if (!enabled() || text.isEmpty()) return text
+    /** [always] converts even when Chat Emoji is off, for surfaces that can never draw raw emoji. */
+    @JvmStatic @JvmOverloads
+    fun toShortcodes(text: String, always: Boolean = false): String {
+        if (!(always || enabled()) || text.isEmpty()) return text
         val pattern = UNICODE_SEQ ?: return text
         val matcher = pattern.matcher(text)
         if (!matcher.find()) return text
