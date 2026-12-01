@@ -21,6 +21,10 @@ internal class PackShellScreen(shell: ScreenShell, parent: Screen?, private val 
 
     override val closeOnEscape: Boolean get() = false
 
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+    //?}
+
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
         if (key != InputConstants.KEY_ESCAPE) return super.handleKeyPressed(key, modifiers)
         if (session.dialog != null) session.dialog = null else back()
