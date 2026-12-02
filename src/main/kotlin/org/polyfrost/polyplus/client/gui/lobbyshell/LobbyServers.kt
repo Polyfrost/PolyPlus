@@ -22,6 +22,7 @@ import net.minecraft.network.chat.contents.TranslatableContents
 //? if >= 1.21.11
 import net.minecraft.server.network.EventLoopGroupHolder
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.polyplus.client.RecentServer
 import org.polyfrost.polyplus.client.featured.FeaturedServer
@@ -129,6 +130,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
     private var lanList: LanServerDetection.LanServerList? = null
     private var lanDetector: LanServerDetection.LanServerDetector? = null
     private var featuredRevision = Long.MIN_VALUE
+    private var recentsShown = PolyPlusConfig.rememberRecentServers
 
     var revision by mutableIntStateOf(0)
         private set
@@ -191,6 +193,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
         }
         pinger.tick()
         if (FeaturedServers.revision() != featuredRevision) rebuildFeatured()
+        if (PolyPlusConfig.rememberRecentServers != recentsShown) rebuild()
         syncFolders()
         if (watching.isNotEmpty()) {
             watching.toList().forEach(::checkChanged)
@@ -218,6 +221,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
             SAVED_INDICES[list.get(it)] = it
             ServerEntry(list.get(it), ServerKind.SAVED, savedIndex = it)
         }
+        recentsShown = PolyPlusConfig.rememberRecentServers
         recent = PolyPlusRecentServers.recent().map(::entryFor)
         syncPins()
         hero = recent.firstOrNull() ?: saved.firstOrNull()
