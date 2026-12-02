@@ -34,7 +34,7 @@ internal fun CardLabel(
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         val maxWidth = constraints.maxWidth
-        val shown = remember(text, style, maxWidth) { ellipsize(text, measurer, style, maxWidth) }
+        val shown = remember(text, style, maxWidth, measurer) { ellipsize(text, measurer, style, maxWidth) }
         TooltipBox(if (shown != text) text else null, Modifier, TooltipPlacement.AboveStart) {
             Text(
                 shown,
@@ -43,6 +43,7 @@ internal fun CardLabel(
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 softWrap = false,
+                legacyFormatting = false,
             )
         }
     }
