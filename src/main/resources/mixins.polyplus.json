@@ -523,15 +523,15 @@
     "compat.waveycapes.MixinPlayerWrapper",
     //? if > 1.8.9
     "compat.wwaypoints.MixinLocalPlayer",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinServerFeaturePolicy",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.ServerFeaturePolicyInvoker",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinSharingLiveConnection",
     //? if > 1.8.9
     "compat.wwaypoints.MixinToggleSneakService",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9
     //"client.network.MixinPlayerManager",
