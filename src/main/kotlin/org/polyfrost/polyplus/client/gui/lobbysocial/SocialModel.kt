@@ -39,6 +39,7 @@ internal data class SocialThread(
     val clock: String? = null,
     val brief: String? = preview,
     val party: Boolean = false,
+    val support: Boolean = false,
 )
 
 internal data class SocialWorld(val id: Int, val host: SocialPerson, val name: String?, val accepted: Boolean, val build: String? = null)
@@ -144,6 +145,8 @@ internal interface SocialSource {
     fun chatAs(owner: String?)
 
     fun scanReplies()
+
+    fun openSupport()
 }
 
 internal class SocialPageState(val source: SocialSource) {

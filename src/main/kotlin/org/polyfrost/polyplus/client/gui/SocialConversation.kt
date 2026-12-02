@@ -482,6 +482,7 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
 
 internal inline fun conversationTitle(group: GroupSummary, selfId: String, nameOf: (String) -> String): String {
     if (group.kind == GroupKind.Party) return "Party"
+    if (group.kind == GroupKind.Support) return "Support"
     if (group.kind == GroupKind.Group) {
         val name = group.name
         if (name != null) return name
