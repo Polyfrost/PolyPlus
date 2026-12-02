@@ -5,6 +5,11 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.3] - 2026-12-02
+
+### Changed
+- Event tasks that need a linked Discord account now have a Link button that opens the Accounts panel
+
 ## [2.5.2] - 2026-12-02
 
 ### Fixed
