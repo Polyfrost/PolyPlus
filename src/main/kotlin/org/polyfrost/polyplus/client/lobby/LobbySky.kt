@@ -315,7 +315,9 @@ object LobbySky {
     //? if < 1.21.4 {
     /*private var chain: PostChain? = null
     private var chainEffects = LobbyEffects.FULL
-    private var chainFailed = false
+    private val failedChains = mutableSetOf<LobbyEffects>()
+    //? if = 1.8.9
+    /*private val LINEAR_TARGETS = listOf("sky", "lobby_out")*/
 
     @JvmStatic
     fun release() {
@@ -323,13 +325,19 @@ object LobbySky {
         chain = null
     }
 
+    @JvmStatic
+    fun reload() {
+        release()
+        failedChains.clear()
+    }
+
     private fun loadChain(renderer: GameRenderer, level: LobbyEffects): PostChain? {
-        if (chainFailed) return null
+        if (level in failedChains) return null
         val mc = Minecraft.getInstance()
         val file = if (level == LobbyEffects.REDUCED) "shaders/post/lobby_chain_reduced.json" else "shaders/post/lobby_chain.json"
         return runCatching { PostChain(mc.textureManager, mc.resourceManager, LobbyCompat.mainTarget(renderer), Identifier.fromNamespaceAndPath("polyplus", file)) }
             .onFailure {
-                chainFailed = true
+                failedChains += level
                 LOBBY_LOGGER.warn("Lobby post effects disabled, the shader chain failed to load", it)
             }
             .getOrNull()
@@ -358,8 +366,10 @@ object LobbySky {
         glass.clear()
         LobbyGlass.write(glass)
         glass.flip()
-        //? if = 1.8.9
-        /*if (!depthFresh) data.putFloat(FLAGS_DEPTH_AT, DEPTH_UNKNOWN.toFloat())*/
+        //? if = 1.8.9 {
+        /*if (!depthFresh) data.putFloat(FLAGS_DEPTH_AT, DEPTH_UNKNOWN.toFloat())
+        LINEAR_TARGETS.forEach { loaded.getTempTarget(it)?.setFilterMode(GL11.GL_LINEAR) }
+        *///?}
         val dof = loaded.getTempTarget("dof")
         for (pass in (loaded as PostChainAccessor).`polyplus$passes`()) {
             setAll(pass.effect, SKY_NAMES, data)
