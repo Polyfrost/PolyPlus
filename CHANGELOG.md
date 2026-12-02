@@ -5,6 +5,14 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.2] - 2026-12-02
+
+### Fixed
+- The game no longer crashes when joining a world if Windows Smart App Control blocks PolyPlus's renderer. Cosmetics that need it are turned off instead
+- Chat text no longer draws over the emoji picker on 1.21.6 and newer
+- The Decline button in the onboarding terms is no longer cut off
+- Long names in the Wardrobe use the full width of the card before they're cut off
+
 ## [2.5.1] - 2026-12-01
 
 ### Fixed
