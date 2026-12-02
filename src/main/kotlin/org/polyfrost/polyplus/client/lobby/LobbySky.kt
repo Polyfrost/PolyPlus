@@ -139,6 +139,16 @@ object LobbySky {
     /*internal fun gpuName(): String = GL11.glGetString(GL11.GL_RENDERER).orEmpty()
     *///?}
 
+    //? if >= 26.2 {
+    internal fun gpuDriver(): String = RenderSystem.getDevice().deviceInfo.driverInfo()
+    //?} elif >= 1.21.5 {
+    /*internal fun gpuDriver(): String = RenderSystem.getDevice().version
+    *///?} elif > 1.8.9 {
+    /*internal fun gpuDriver(): String = GlUtil.getOpenGLVersion()
+    *///?} else {
+    /*internal fun gpuDriver(): String = GL11.glGetString(GL11.GL_VERSION).orEmpty()
+    *///?}
+
     private val untinted: Boolean get() = mood.interior || mood.realm != LobbyRealm.OVERWORLD
 
     private fun skyLight(color: Vector3f): Vector3f = if (untinted) color else color.lerp(NIGHT_LIGHT, 0.34f * mood.night)
