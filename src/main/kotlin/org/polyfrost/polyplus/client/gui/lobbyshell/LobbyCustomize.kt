@@ -28,7 +28,9 @@ import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
+import org.polyfrost.polyplus.client.lobby.LobbyEffects
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
+import org.polyfrost.polyplus.client.lobby.LobbySky
 import org.polyfrost.polyplus.client.lobby.LobbyTime
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyScene
@@ -132,6 +134,7 @@ private fun HomePage(lobby: LobbyShell, state: CustomizeState) {
         PanelSection("Scene", divider = false) { SceneSection(lobby, state) }
         AmbienceSection(state)
         TimeSection(state)
+        EffectsSection()
         if (PartyScene.isMember(party)) PartySection()
         PanelSection(null) {
             DrillRow("package-01", "Widgets", null, { state.open(CustomizePage.Widgets) })
@@ -230,6 +233,36 @@ private fun TimeSection(state: CustomizeState) {
         )
         DrillRow("play-circle", "Opening animation", PolyPlusLobbyConfig.lobbyReveal.toString(), { state.open(CustomizePage.Reveal) })
     }
+}
+
+@Composable
+private fun EffectsSection() {
+    var effects by remember { mutableStateOf(PolyPlusLobbyConfig.lobbyEffects) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SYNC_MILLIS)
+            effects = PolyPlusLobbyConfig.lobbyEffects
+        }
+    }
+    PanelSection("Effects") {
+        Segmented(
+            LobbyEffects.entries,
+            effects,
+            {
+                effects = it
+                PolyPlusLobbyConfig.lobbyEffects = it
+                PolyPlusLobbyConfig.save()
+            },
+        )
+        PanelHint(effectsHint(effects))
+    }
+}
+
+private fun effectsHint(effects: LobbyEffects): String = when (effects) {
+    LobbyEffects.AUTO -> "Using ${LobbySky.effects.toString().lowercase()} effects on your graphics card"
+    LobbyEffects.FULL -> "Blur, glow and depth of field at full quality"
+    LobbyEffects.REDUCED -> "Lighter blur and depth of field for a smoother lobby"
+    LobbyEffects.OFF -> "Plain scene with no post-processing"
 }
 
 private fun timeLabel(time: LobbyTime): String = when (time) {

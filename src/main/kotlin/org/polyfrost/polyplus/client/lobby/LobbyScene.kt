@@ -2056,7 +2056,7 @@ object LobbyScene {
             }
             //? if >= 26.3 {
             state.levelRenderState.playerRenderState.hasPlayer = false
-            state.requestedPostEffects.add(LobbySky.POST_EFFECT)
+            if (LobbySky.effects != LobbyEffects.OFF) state.requestedPostEffects.add(LobbySky.postEffect())
             //?}
             shapeFog(scene, state.levelRenderState.cameraRenderState.fogData)
             hideUnrevealedBlockEntities(state.levelRenderState.blockEntityRenderStates)
