@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -41,10 +42,10 @@ public abstract class MixinApolloLegacyGlow {
         }
     }
 
-    @Redirect(method = "renderEntities", at = @At(value = "INVOKE",
+    @WrapOperation(method = "renderEntities", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;render(Lnet/minecraft/entity/Entity;F)Z", ordinal = 1))
-    private boolean polyplus$apolloGlowPlayers(EntityRenderDispatcher dispatcher, Entity entity, float tickDelta) {
-        if (polyplus$vanillaOutlines() || ApolloEntityEffects.glowColor(entity.getUuid()) != null) return dispatcher.render(entity, tickDelta);
+    private boolean polyplus$apolloGlowPlayers(EntityRenderDispatcher dispatcher, Entity entity, float tickDelta, Operation<Boolean> original) {
+        if (polyplus$vanillaOutlines() || ApolloEntityEffects.glowColor(entity.getUuid()) != null) return original.call(dispatcher, entity, tickDelta);
         return false;
     }
 

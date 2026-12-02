@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // 1.8.9: the Apollo nametag render distance for labels drawn at a set range, and coloured fire.
@@ -30,11 +31,11 @@ public class MixinApolloLegacyEntityRenderer {
         polyplus$burning = entity;
     }
 
-    @Redirect(method = "renderOnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V"))
-    private void polyplus$fireColor(float red, float green, float blue, float alpha) {
+    @WrapOperation(method = "renderOnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V"))
+    private void polyplus$fireColor(float red, float green, float blue, float alpha, Operation<Void> original) {
         Integer apollo = polyplus$burning == null ? null : ApolloEntityEffects.fireColor(polyplus$burning.getUuid());
         if (apollo == null) {
-            GlStateManager.color4f(red, green, blue, alpha);
+            original.call(red, green, blue, alpha);
         } else {
             GlStateManager.color4f((apollo >> 16 & 0xFF) / 255.0F, (apollo >> 8 & 0xFF) / 255.0F, (apollo & 0xFF) / 255.0F, alpha);
         }

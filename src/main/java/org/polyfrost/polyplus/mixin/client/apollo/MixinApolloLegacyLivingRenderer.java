@@ -10,10 +10,10 @@ import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -29,7 +29,7 @@ public class MixinApolloLegacyLivingRenderer {
         if (ApolloNametags.drawsNametag(entity)) cir.setReturnValue(false);
     }
 
-    @ModifyConstant(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", constant = @Constant(floatValue = 64.0F))
+    @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "CONSTANT", args = "floatValue=64.0"))
     private float polyplus$apolloNametagDistance(float distance) {
         return (float) ApolloServerRules.nametagDistance(distance);
     }
@@ -46,14 +46,14 @@ public class MixinApolloLegacyLivingRenderer {
         polyplus$solidEntity = entity;
     }
 
-    @Redirect(method = "setupSolidState(Lnet/minecraft/entity/living/LivingEntity;)Z",
+    @WrapOperation(method = "setupSolidState(Lnet/minecraft/entity/living/LivingEntity;)Z",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V"))
-    private void polyplus$apolloGlowColor(float red, float green, float blue, float alpha) {
+    private void polyplus$apolloGlowColor(float red, float green, float blue, float alpha, Operation<Void> original) {
         LivingEntity entity = polyplus$solidEntity;
         polyplus$solidEntity = null;
         Integer glow = entity == null ? null : ApolloEntityEffects.glowColor(entity.getUuid());
         if (glow == null || glow == ApolloEntityEffects.TEAM_COLOR) {
-            GlStateManager.color4f(red, green, blue, alpha);
+            original.call(red, green, blue, alpha);
         } else {
             GlStateManager.color4f((glow >> 16 & 0xFF) / 255.0F, (glow >> 8 & 0xFF) / 255.0F, (glow & 0xFF) / 255.0F, alpha);
         }

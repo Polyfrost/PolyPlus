@@ -9,8 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 //? if >= 26.2 {
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 //?} else {
-/*import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 *///?}
 
 /** Apollo `nametag-render-distance` server rule: vanilla nametags show up to the server's distance instead of 64 blocks. */
@@ -26,12 +25,12 @@ public class MixinApolloNametagDistance {
         return ApolloServerRules.nametagDistance(distance);
     }
     //?} elif >= 1.21.4 {
-    /*@ModifyConstant(method = "extractRenderState", constant = @Constant(doubleValue = 4096.0))
+    /*@ModifyExpressionValue(method = "extractRenderState", at = @At(value = "CONSTANT", args = "doubleValue=4096.0"))
     private double polyplus$apolloNametagDistance(double distanceSquared) {
         return ApolloServerRules.nametagDistanceSquared(distanceSquared);
     }
     *///?} else {
-    /*@ModifyConstant(method = "renderNameTag", constant = @Constant(doubleValue = 4096.0))
+    /*@ModifyExpressionValue(method = "renderNameTag", at = @At(value = "CONSTANT", args = "doubleValue=4096.0"))
     private double polyplus$apolloNametagDistance(double distanceSquared) {
         return ApolloServerRules.nametagDistanceSquared(distanceSquared);
     }

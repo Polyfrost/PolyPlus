@@ -9,7 +9,8 @@ import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // 1.8.9: the competitive-game rule (commands that leave the game ask first) and anti-portal-traps (a 1.8-only rule:
@@ -21,9 +22,9 @@ public class MixinApolloLegacyPlayer {
         if (message.startsWith("/") && ApolloCompetitiveCommands.intercept(message.substring(1))) ci.cancel();
     }
 
-    @Redirect(method = "mobTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;openScreen(Lnet/minecraft/client/gui/screen/Screen;)V", ordinal = 0))
-    private void polyplus$apolloPortalTraps(Minecraft minecraft, Screen screen) {
-        if (!ApolloServerRules.getAntiPortalTraps()) minecraft.openScreen(screen);
+    @WrapOperation(method = "mobTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;openScreen(Lnet/minecraft/client/gui/screen/Screen;)V", ordinal = 0))
+    private void polyplus$apolloPortalTraps(Minecraft minecraft, Screen screen, Operation<Void> original) {
+        if (!ApolloServerRules.getAntiPortalTraps()) original.call(minecraft, screen);
     }
 }
 *///?}
