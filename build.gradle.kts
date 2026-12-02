@@ -182,6 +182,7 @@ if (isOrnithe) {
             "**/mixin/client/MixinGameNarrator.java",
             "**/mixin/client/access/HolderReferenceInvoker.java",
             "**/mixin/client/MixinGuiMessage.java",
+            "**/mixin/client/MixinSoundEngineExecutor.java",
             "**/client/network/p2p/EosVoicechat*.kt",
             "**/mixin/compat/animatium/**",
             "**/mixin/compat/essential/**",
