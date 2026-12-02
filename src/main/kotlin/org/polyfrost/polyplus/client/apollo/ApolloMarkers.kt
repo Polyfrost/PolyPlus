@@ -25,7 +25,8 @@ object ApolloMarkers {
     fun initialize() {
         ApolloFeatures.on<Marker.Display> { display(it, System.currentTimeMillis()) }
         ApolloFeatures.on<Marker.Remove> { markers.remove(it.id) }
-        ApolloFeatures.on<Marker.Reset> { markers.clear() }
+        // the marker module's reset leaves Apollo pings, which share this list, to the ping module
+        ApolloFeatures.on<Marker.Reset> { removeWhere { !it.startsWith(ApolloPings.PREFIX) } }
         ApolloFeatures.onReset { markers.clear() }
     }
 
@@ -37,6 +38,16 @@ object ApolloMarkers {
         if (marker.notify) runCatching { Notifications.send(title(marker), description(marker)) }
         if (marker.chatNotify) runCatching { chat("${title(marker)}: ${description(marker)}") }
     }
+
+    /** Places or replaces [marker] without any notice: for Apollo pings, which the server shows as they come. */
+    internal fun place(marker: Marker.Display, now: Long) {
+        if (markers.size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
+        markers[marker.id] = Placed(marker, if (marker.durationMs > 0) now + marker.durationMs else Long.MAX_VALUE)
+    }
+
+    fun remove(id: String) = markers.remove(id)
+
+    fun removeWhere(test: (String) -> Boolean) = markers.keys.removeIf(test)
 
     /** The markers still standing at [now]; expired ones are dropped. */
     fun shown(now: Long = System.currentTimeMillis()): Collection<Placed> {
@@ -91,29 +102,41 @@ object ApolloMarkers {
      * The text lines under a marker: owner, description, coordinates and distance, each when its condition says so.
      * Unset parts follow Apollo's own defaults: the owner always (with "'s Marker" when no style came), the distance
      * and description on hover, coordinates never, the description as the target's icon. Compact markers show only the
-     * distance until hovered.
+     * distance until hovered. An owner shown as a head ([ownerAsHead]) has no line here.
      */
     fun labelLines(marker: Marker.Display, hovered: Boolean, distance: Double): List<String> {
         val style = marker.style
-        fun shows(show: Marker.Show?, default: Marker.Show): Boolean = when (if (show == null || show == Marker.Show.DEFAULT) default else show) {
+        val lines = ArrayList<String>(4)
+        val compact = style?.compact == true && !hovered
+        if (showsOwner(marker, hovered) && !ownerAsHead(marker)) {
+            marker.ownerName.ifBlank { null }?.let { lines += it + (style?.ownerSuffix ?: DEFAULT_OWNER_SUFFIX) }
+        }
+        if (!compact && !descriptionAsIcon(marker) && shows(style?.showDescription, Marker.Show.HOVER, hovered)) {
+            targetName(marker.target)?.let { lines += it }
+        }
+        if (!compact && shows(style?.showCoordinates, Marker.Show.NEVER, hovered)) {
+            lines += blockCoordinates(marker)
+        }
+        if (shows(style?.showDistance, Marker.Show.HOVER, hovered)) lines += "${distance.roundToInt()}m"
+        return lines
+    }
+
+    /** Whether the owner shows under the marker right now (Apollo's default: always, unless compact and not hovered). */
+    fun showsOwner(marker: Marker.Display, hovered: Boolean): Boolean {
+        val style = marker.style
+        if (style?.compact == true && !hovered) return false
+        return shows(style?.showOwner, Marker.Show.ALWAYS, hovered)
+    }
+
+    /** Whether the owner shows as their head rather than their name: when the server asked for that and said who it is. */
+    fun ownerAsHead(marker: Marker.Display): Boolean = marker.style?.ownerHead == true && marker.ownerId != null
+
+    private fun shows(show: Marker.Show?, default: Marker.Show, hovered: Boolean): Boolean =
+        when (if (show == null || show == Marker.Show.DEFAULT) default else show) {
             Marker.Show.ALWAYS -> true
             Marker.Show.HOVER -> hovered
             else -> false
         }
-        val lines = ArrayList<String>(4)
-        val compact = style?.compact == true && !hovered
-        if (!compact && shows(style?.showOwner, Marker.Show.ALWAYS)) {
-            marker.ownerName.ifBlank { null }?.let { lines += it + (style?.ownerSuffix ?: DEFAULT_OWNER_SUFFIX) }
-        }
-        if (!compact && !descriptionAsIcon(marker) && shows(style?.showDescription, Marker.Show.HOVER)) {
-            targetName(marker.target)?.let { lines += it }
-        }
-        if (!compact && shows(style?.showCoordinates, Marker.Show.NEVER)) {
-            lines += blockCoordinates(marker)
-        }
-        if (shows(style?.showDistance, Marker.Show.HOVER)) lines += "${distance.roundToInt()}m"
-        return lines
-    }
 
     private const val DEFAULT_OWNER_SUFFIX = "'s Marker"
 

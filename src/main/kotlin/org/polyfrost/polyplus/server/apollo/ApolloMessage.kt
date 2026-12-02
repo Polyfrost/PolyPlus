@@ -242,6 +242,37 @@ object Marker {
     data object Reset : ApolloMessage
 }
 
+/**
+ * Apollo's ping marker module: the server names the kinds of ping players may send, the client asks to ping a spot
+ * ([ApolloPingRequest]), and the server shows the pings it accepts (usually to the pinging player's team).
+ */
+object PingMarker {
+    data class Type(val id: String, val icon: ApolloIcon?)
+
+    /** [replace] is true for the list message, which stands for every kind; a single kind is added or updated. */
+    data class SetTypes(val types: List<Type>, val replace: Boolean) : ApolloMessage
+    data class RemoveType(val id: String) : ApolloMessage
+    data object ResetTypes : ApolloMessage
+
+    data class Display(
+        val id: UUID,
+        val type: String,
+        val location: ApolloLocation,
+        /** ARGB, or null for the client's colour. */
+        val color: Int?,
+        val icon: ApolloIcon?,
+        /** A sound to play when it shows, as a resource location, or null for none. */
+        val sound: String?,
+        /** How long it stays, 0 for the client's default. */
+        val durationMs: Long,
+        /** True for a ping the player should notice: drawn bigger and always with its distance. */
+        val focus: Boolean,
+    ) : ApolloMessage
+
+    data class Remove(val id: UUID) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
 /** Beacon beams the server places at blocks (Apollo's beam module). */
 object Beam {
     /** [color] is ARGB, or null for the client's default. */

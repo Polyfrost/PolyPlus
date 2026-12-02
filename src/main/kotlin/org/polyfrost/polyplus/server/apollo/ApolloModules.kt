@@ -44,6 +44,8 @@ internal object ApolloModules {
         return listOf(decoder.build(ApolloMessages.read(json, decoder.schema)))
     }
 
+    private const val MAX_PING_TYPES = 64
+
     private val NAME = Schema("name", string(1, "name", MAX_KEY_BYTES))
     private val ID = Schema("id", string(1, "id", MAX_KEY_BYTES))
     private val PLAYER = Schema("player", message(1, "player_uuid", UUID_SCHEMA))
@@ -67,6 +69,7 @@ internal object ApolloModules {
         marker()
         heightLimit()
         beam()
+        pingMarker()
     }
 
     private fun cooldown() {
@@ -402,6 +405,39 @@ internal object ApolloModules {
         on("heightlimit.v1.OverrideHeightLimitMessage", override) { HeightLimit.Override(it.string(1), it.int(2), it.string(3)) }
         on("heightlimit.v1.RemoveHeightLimitMessage", world) { HeightLimit.Remove(it.string(1)) }
         empty("heightlimit.v1.ResetHeightLimitsMessage", HeightLimit.Reset)
+    }
+
+    private fun pingMarker() {
+        val type = Schema("pingmarker.v1.SetPingMarkerTypeMessage", string(1, "id", MAX_KEY_BYTES), message(2, "icon", ICON))
+        fun type(m: Msg) = PingMarker.Type(id(m), ApolloCommon.icon(m.msg(2)))
+        on("pingmarker.v1.SetPingMarkerTypeMessage", type) { PingMarker.SetTypes(listOf(type(it)), replace = false) }
+        val types = Schema("pingmarker.v1.SetPingMarkerTypesMessage", message(1, "types", type, repeated = true))
+        on("pingmarker.v1.SetPingMarkerTypesMessage", types) { m ->
+            val list = m.msgs(1)
+            require(list.size <= MAX_PING_TYPES) { "Too many ping types" }
+            PingMarker.SetTypes(list.map(::type), replace = true)
+        }
+        on("pingmarker.v1.RemovePingMarkerTypeMessage", ID) { PingMarker.RemoveType(id(it)) }
+        empty("pingmarker.v1.ResetPingMarkerTypesMessage", PingMarker.ResetTypes)
+        val sound = Schema(
+            "common.v1.Sound",
+            message(1, "simple_resource_location", Schema("common.v1.SimpleResourceLocationSound", string(1, "resource_location", MAX_KEY_BYTES))),
+        )
+        val display = Schema(
+            "pingmarker.v1.DisplayPlayerPingMessage",
+            message(1, "id", UUID_SCHEMA), string(2, "type", MAX_KEY_BYTES), message(3, "location", LOCATION), message(4, "color", COLOR),
+            message(5, "icon", ICON), message(6, "sound", sound), duration(7, "duration"), bool(8, "focus"),
+        )
+        on("pingmarker.v1.DisplayPlayerPingMessage", display) { m ->
+            PingMarker.Display(
+                requireUuid(m, 1), m.string(2),
+                ApolloCommon.location(m.msg(3)) ?: throw IllegalArgumentException("Ping without a location"),
+                color(m, 4), ApolloCommon.icon(m.msg(5)), m.msg(6)?.msg(1)?.string(1)?.ifEmpty { null }, m.durationMs(7), m.bool(8),
+            )
+        }
+        val ping = Schema("pingmarker.v1.RemovePlayerPingMessage", message(1, "id", UUID_SCHEMA))
+        on("pingmarker.v1.RemovePlayerPingMessage", ping) { PingMarker.Remove(requireUuid(it, 1)) }
+        empty("pingmarker.v1.ResetPlayerPingMessage", PingMarker.Reset)
     }
 
     private fun beam() {
