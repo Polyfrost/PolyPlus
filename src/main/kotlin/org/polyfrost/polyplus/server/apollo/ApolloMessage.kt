@@ -191,4 +191,62 @@ object Stopwatch {
 }
 
 /** Options the server sent for an Apollo module (`ConfigurableSettings`), such as `server_rule`. */
+/** Markers the server places in the world (Apollo's marker module), drawn where they stand. */
+object Marker {
+    enum class Kind { NORMAL, DANGER, INFO, INTEREST }
+
+    /** When a part of the marker shows; Apollo's UNSPECIFIED is [DEFAULT], which each part reads its own way. */
+    enum class Show { DEFAULT, NEVER, HOVER, ALWAYS }
+
+    /** What the marker points at, which decides its icon. */
+    sealed interface Target {
+        data class Item(val icon: ApolloIcon.Item) : Target
+        data class Block(val icon: ApolloIcon.Item) : Target
+        data class Entity(val type: String) : Target
+        data class Player(val uuid: UUID?, val name: String) : Target
+    }
+
+    data class Style(
+        val scale: Float,
+        val animateOnHover: Boolean,
+        val compact: Boolean,
+        val textShadow: Boolean,
+        val ownerSuffix: String,
+        /** True for the owner's head, false for their name, null when the server left it to the client. */
+        val ownerHead: Boolean?,
+        val showOwner: Show,
+        val showCoordinates: Show,
+        val showDistance: Show,
+        val showDescription: Show,
+        /** True to show the description as the target's icon, false as text, null for the client's choice. */
+        val descriptionIcon: Boolean?,
+    )
+
+    data class Display(
+        val id: String,
+        val location: ApolloLocation,
+        val ownerId: UUID?,
+        val ownerName: String,
+        val kind: Kind,
+        val color: Int?,
+        val target: Target?,
+        /** How long the marker stays, 0 for until removed. */
+        val durationMs: Long,
+        val notify: Boolean,
+        val chatNotify: Boolean,
+        val middleClickRemove: Boolean,
+        val style: Style?,
+    ) : ApolloMessage
+
+    data class Remove(val id: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
+/** Build height limits per world (Apollo's height limit module). */
+object HeightLimit {
+    data class Override(val world: String, val limit: Int, val displayNameJson: String) : ApolloMessage
+    data class Remove(val world: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
 data class ModuleOptions(val module: String, val enable: Boolean, val properties: Map<String, JsonElement>) : ApolloMessage

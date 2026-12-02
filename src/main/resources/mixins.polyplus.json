@@ -379,6 +379,7 @@
     //? if > 1.8.9
     "client.apollo.MixinApolloFire",
     "client.apollo.MixinApolloHud",
+    "client.apollo.MixinApolloAttack",
     //? if = 1.8.9
     //"client.apollo.ApolloGameRendererInvoker",
     //? if = 1.8.9

@@ -13,6 +13,10 @@ import org.polyfrost.polyplus.client.apollo.ApolloServerRules
 import org.polyfrost.polyplus.client.apollo.ApolloShaders
 import org.polyfrost.polyplus.client.apollo.ApolloStaffMods
 import org.polyfrost.polyplus.client.apollo.ApolloOverlay
+import org.polyfrost.polyplus.client.apollo.ApolloMarkers
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer
+import org.polyfrost.polyplus.client.apollo.ApolloHeightLimits
+import org.polyfrost.polyplus.client.apollo.ApolloPacketEnrichment
 import org.polyfrost.polyplus.client.apollo.ApolloTransfer
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
@@ -58,6 +62,10 @@ object ServerIntegration {
         ApolloEntityEffects.initialize()
         ApolloTransfer.initialize()
         ApolloOverlay.initialize()
+        ApolloMarkers.initialize()
+        ApolloMarkerRenderer.initialize()
+        ApolloHeightLimits.initialize()
+        ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
         ApolloNametags.initialize()
         ApolloStaffMods.initialize()

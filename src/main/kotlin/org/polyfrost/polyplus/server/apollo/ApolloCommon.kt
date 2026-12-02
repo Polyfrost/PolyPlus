@@ -27,7 +27,7 @@ internal object ApolloCommon {
         messageRef(4, "children", repeated = true) { COMPONENT },
     )
 
-    private val ITEM_STACK_ICON = Schema(
+    val ITEM_STACK_ICON = Schema(
         "common.v1.ItemStackIcon",
         int32(1, "item_id"),
         string(2, "item_name", MAX_KEY_BYTES),
@@ -61,9 +61,11 @@ internal object ApolloCommon {
 
     fun entityRef(msg: Msg): ApolloEntityRef = ApolloEntityRef(msg.int(1), uuid(msg.msg(2)))
 
+    fun itemStack(msg: Msg?): ApolloIcon.Item? = msg?.let { ApolloIcon.Item(it.string(2).ifEmpty { null }, it.int(1), it.int(3)) }
+
     fun icon(msg: Msg?): ApolloIcon? {
         if (msg == null) return null
-        msg.msg(1)?.let { return ApolloIcon.Item(it.string(2).ifEmpty { null }, it.int(1), it.int(3)) }
+        msg.msg(1)?.let { return itemStack(it) }
         msg.msg(2)?.let { return ApolloIcon.Resource(it.string(1), it.int(2).toFloat(), it.int(2).toFloat()) }
         msg.msg(3)?.let {
             return ApolloIcon.Resource(it.string(1), it.float(2), it.float(3), it.float(4), it.float(5), it.float(6), it.float(7))

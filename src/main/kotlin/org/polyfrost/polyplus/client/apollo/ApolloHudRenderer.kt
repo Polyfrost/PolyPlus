@@ -70,6 +70,21 @@ object ApolloHudRenderer {
             graphics.fill(cx - 2, cy - 2, cx + textWidth + 2, cy + 9, 0x60000000)
             text(graphics, mc, Component.literal(label), cx, cy, clock.textArgb ?: -1)
         }
+
+        // height limit: how many blocks are left, under the crosshair, once the player is close
+        val player = mc.player
+        val limit = player?.let { ApolloHeightLimits.shown(it.y) }
+        if (limit != null) {
+            val (override, blocks) = limit
+            val name = override.displayNameJson.ifBlank { null }?.let(ApolloOverlayRenderer::parse) ?: Component.literal("Height limit")
+            // siblings under an unstyled parent: the name keeps the server's colours, the status takes the warning colour
+            val line = Component.empty().append(name).append(Component.literal(": " + ApolloHeightLimits.status(blocks)))
+            val lineWidth = mc.font.width(line)
+            val lx = width / 2 - lineWidth / 2
+            val ly = height / 2 + 14
+            graphics.fill(lx - 2, ly - 2, lx + lineWidth + 2, ly + 9, 0x60000000)
+            text(graphics, mc, line, lx, ly, ApolloHeightLimits.argb(blocks))
+        }
     }
 
     internal fun drawIcon(graphics: Graphics, mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
@@ -81,7 +96,7 @@ object ApolloHudRenderer {
             /*graphics.renderItem(stack, x, y)
             *///?}
         } else {
-            val initial = name.take(1).uppercase()
+            val initial = name.substringAfter(':').take(1).uppercase()
             text(graphics, mc, Component.literal(initial), x + 8 - mc.font.width(initial) / 2, y + 4, -1)
         }
     }
@@ -164,6 +179,19 @@ object ApolloHudRenderer {
             GuiElement.fill(cx - 2, cy - 2, cx + textWidth + 2, cy + 9, 0x60000000)
             text(mc, label, cx, cy, clock.textArgb ?: -1)
         }
+
+        // height limit: how many blocks are left, under the crosshair, once the player is close
+        val limit = mc.player?.let { ApolloHeightLimits.shown(it.y) }
+        if (limit != null) {
+            val (override, blocks) = limit
+            val name = override.displayNameJson.ifBlank { null }?.let(ApolloOverlayRenderer::parse) ?: "Height limit"
+            val line = name + "§r: " + ApolloHeightLimits.status(blocks)
+            val lineWidth = font.getWidth(line)
+            val lx = width / 2 - lineWidth / 2
+            val ly = height / 2 + 14
+            GuiElement.fill(lx - 2, ly - 2, lx + lineWidth + 2, ly + 9, 0x60000000)
+            text(mc, line, lx, ly, ApolloHeightLimits.argb(blocks))
+        }
     }
 
     internal fun drawIcon(mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
@@ -175,15 +203,20 @@ object ApolloHudRenderer {
             GlStateManager.disableRescaleNormal()
             Lighting.turnOff()
         } else {
-            val initial = name.take(1).uppercase()
+            val initial = name.substringAfter(':').take(1).uppercase()
             text(mc, initial, x + 8 - mc.textRenderer.getWidth(initial) / 2, y + 4, -1)
         }
     }
 
-    // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl").
+    // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). Newer servers name
+    // flattened items 1.8.9 doesn't have ("minecraft:red_bed"); shorter endings of the name ("bed") find the base item.
     private fun item(name: String): ItemStack? = (items.getOrPut(name) {
         val id = if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT)
-        Item.REGISTRY.get(Identifier(id))?.let(::ItemStack) ?: Unit
+        val namespace = id.substringBefore(':')
+        val parts = id.substringAfter(':').split('_')
+        parts.indices.asSequence()
+            .mapNotNull { Item.REGISTRY.get(Identifier(namespace + ":" + parts.drop(it).joinToString("_"))) }
+            .firstOrNull()?.let(::ItemStack) ?: Unit
     } as? ItemStack)
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {

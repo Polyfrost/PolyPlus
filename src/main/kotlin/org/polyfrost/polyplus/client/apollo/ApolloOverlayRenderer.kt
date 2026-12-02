@@ -124,13 +124,13 @@ object ApolloOverlayRenderer {
         return Vec3(location.x, location.y + 2.4, location.z)
     }
 
-    private fun blocked(mc: Minecraft, from: Vec3, to: Vec3): Boolean {
+    internal fun blocked(mc: Minecraft, from: Vec3, to: Vec3): Boolean {
         val player = mc.player ?: return false
         val hit = mc.level?.clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)) ?: return false
         return hit.type != HitResult.Type.MISS && hit.location.distanceToSqr(from) < from.distanceToSqr(to) - 0.25
     }
 
-    private fun drawLines(graphics: Graphics, mc: Minecraft, lines: List<Component>, x: Int, y: Int, shadow: Boolean, background: Boolean) {
+    internal fun drawLines(graphics: Graphics, mc: Minecraft, lines: List<Component>, x: Int, y: Int, shadow: Boolean, background: Boolean) {
         val font = mc.font
         var top = y - lines.size * LINE_HEIGHT / 2
         for (line in lines) {
@@ -156,10 +156,10 @@ object ApolloOverlayRenderer {
         }
     }
 
-    private class Point(val x: Int, val y: Int, val distance: Double)
+    internal class Point(val x: Int, val y: Int, val distance: Double)
 
     /** The camera this frame: position, orientation and field of view, in GUI-scaled screen space. */
-    private class View(val position: Vec3, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
+    internal class View(val position: Vec3, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
         private val forward: Vec3
         private val right: Vec3
         private val up: Vec3
@@ -319,7 +319,7 @@ object ApolloOverlayRenderer {
         return doubleArrayOf(location.x, location.y + 2.4, location.z)
     }
 
-    private fun blocked(mc: Minecraft, view: View, x: Double, y: Double, z: Double): Boolean {
+    internal fun blocked(mc: Minecraft, view: View, x: Double, y: Double, z: Double): Boolean {
         val world = mc.world ?: return false
         val hit = world.rayTrace(Vec3d(view.x, view.y, view.z), Vec3d(x, y, z), false, true, false) ?: return false
         val pos = hit.facePos ?: return false
@@ -332,7 +332,7 @@ object ApolloOverlayRenderer {
         return dx * dx + dy * dy + dz * dz < tx * tx + ty * ty + tz * tz - 0.25
     }
 
-    private fun drawLines(mc: Minecraft, lines: List<String>, x: Int, y: Int, shadow: Boolean, background: Boolean) {
+    internal fun drawLines(mc: Minecraft, lines: List<String>, x: Int, y: Int, shadow: Boolean, background: Boolean) {
         val font = mc.textRenderer
         var top = y - lines.size * LINE_HEIGHT / 2
         for (line in lines) {
@@ -356,10 +356,10 @@ object ApolloOverlayRenderer {
 
     private fun lerp(from: Double, to: Double, delta: Float) = from + (to - from) * delta
 
-    private class Point(val x: Int, val y: Int, val distance: Double)
+    internal class Point(val x: Int, val y: Int, val distance: Double)
 
     // The camera this frame: position, orientation and field of view, in GUI-scaled screen space.
-    private class View(val x: Double, val y: Double, val z: Double, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
+    internal class View(val x: Double, val y: Double, val z: Double, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
         private val fx: Double
         private val fy: Double
         private val fz: Double

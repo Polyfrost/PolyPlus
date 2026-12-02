@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 //? if > 1.8.9 {
 import net.minecraft.client.DeltaTracker;
 import org.polyfrost.polyplus.client.apollo.ApolloHudRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
 import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
-/** Draws the Apollo HUD pieces (holograms, team markers, cooldowns, stopwatches, titles) after the vanilla HUD. */
+/** Draws the Apollo HUD pieces (holograms, markers, team markers, cooldowns, stopwatches, titles) after the vanilla HUD. */
 //? if >= 26.2 {
 @Mixin(Hud.class)
 //?} else {
@@ -35,12 +36,14 @@ public class MixinApolloHud {
     private void polyplus$apolloHud(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
     *///?}
         ApolloOverlayRenderer.render(graphics);
+        ApolloMarkerRenderer.render(graphics);
         ApolloHudRenderer.render(graphics);
     }
 }
 //?} else {
 /*import net.minecraft.client.gui.GameGui;
 import org.polyfrost.polyplus.client.apollo.ApolloHudRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
 import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -53,6 +56,7 @@ public class MixinApolloHud {
     @Inject(method = "render(F)V", at = @At("TAIL"))
     private void polyplus$apolloHud(float tickDelta, CallbackInfo ci) {
         ApolloOverlayRenderer.render(tickDelta);
+        ApolloMarkerRenderer.render(tickDelta);
         ApolloHudRenderer.render();
     }
 }

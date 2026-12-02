@@ -8,6 +8,7 @@ import org.polyfrost.polyplus.server.apollo.ApolloCommon.CUBOID_2D
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.ENTITY_ID
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.HUD_POSITION
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.ICON
+import org.polyfrost.polyplus.server.apollo.ApolloCommon.ITEM_STACK_ICON
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.LOCATION
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.UUID_SCHEMA
 import org.polyfrost.polyplus.server.apollo.ApolloCommon.color
@@ -63,6 +64,8 @@ internal object ApolloModules {
         coloredFire()
         limb()
         stopwatch()
+        marker()
+        heightLimit()
     }
 
     private fun cooldown() {
@@ -325,5 +328,78 @@ internal object ApolloModules {
         on("stopwatch.v1.ResetTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.RESET) }
         on("stopwatch.v1.RemoveTimerMessage", ID) { Stopwatch.Control(Stopwatch.Target.TIMER, id(it), Stopwatch.Op.REMOVE) }
         empty("stopwatch.v1.ResetTimersMessage", Stopwatch.ResetAll(Stopwatch.Target.TIMER))
+    }
+
+    private fun marker() {
+        val colored = Schema("marker.v1.MarkerColor", message(1, "color", COLOR))
+        val flag = Schema("marker.v1.MarkerFlag", message(1, "normal", colored), message(2, "danger", colored), message(3, "info", colored), message(4, "interest", colored))
+        val itemTarget = Schema("marker.v1.ItemTarget", message(1, "item_stack", ITEM_STACK_ICON))
+        val target = Schema(
+            "marker.v1.MarkerTarget",
+            message(1, "item", itemTarget), message(2, "block", itemTarget),
+            message(3, "entity", Schema("marker.v1.EntityTarget", string(1, "entity_type", MAX_KEY_BYTES))),
+            message(4, "player", Schema("marker.v1.PlayerTarget", message(1, "uuid", UUID_SCHEMA), string(2, "name", MAX_KEY_BYTES))),
+        )
+        val conditions = listOf("UNSPECIFIED", "NEVER", "HOVER", "ALWAYS").map { "MARKER_DISPLAY_CONDITION_$it" }
+        val style = Schema(
+            "marker.v1.MarkerStyle",
+            float(1, "scale"), bool(2, "animate_marker_on_hover"), bool(3, "compact_mode"), bool(4, "text_shadow"),
+            string(5, "owner_suffix", MAX_KEY_BYTES),
+            enumField(6, "owner_display", listOf("UNSPECIFIED", "HEAD", "NAME").map { "MARKER_OWNER_DISPLAY_$it" }),
+            enumField(7, "show_owner", conditions), enumField(8, "show_coordinates", conditions),
+            enumField(9, "show_distance", conditions), enumField(10, "show_description", conditions),
+            enumField(11, "description_display", listOf("UNSPECIFIED", "ICON", "TEXT").map { "MARKER_DESCRIPTION_DISPLAY_$it" }),
+        )
+        val display = Schema(
+            "marker.v1.DisplayMarkerMessage",
+            string(1, "id", MAX_KEY_BYTES), message(2, "location", LOCATION), message(3, "owner_id", UUID_SCHEMA),
+            string(4, "owner_name", MAX_KEY_BYTES), message(5, "flag", flag), message(6, "target", target), duration(7, "duration"),
+            bool(8, "in_game_notification"), bool(9, "chat_notify"), bool(10, "middle_click_remove"), message(11, "style", style),
+        )
+        fun show(m: Msg, number: Int) = Marker.Show.entries.getOrElse(m.int(number)) { Marker.Show.DEFAULT }
+        fun choice(m: Msg, number: Int): Boolean? = when (m.int(number)) {
+            1 -> true
+            2 -> false
+            else -> null
+        }
+        on("marker.v1.DisplayMarkerMessage", display) { m ->
+            val location = ApolloCommon.location(m.msg(2)) ?: throw IllegalArgumentException("Marker without a location")
+            val flagMsg = m.msg(5)
+            val kindIndex = (1..4).firstOrNull { flagMsg?.msg(it) != null }
+            val kind = kindIndex?.let { Marker.Kind.entries[it - 1] } ?: Marker.Kind.NORMAL
+            val color = kindIndex?.let { flagMsg?.msg(it)?.let { c -> color(c, 1) } }
+            val targetMsg = m.msg(6)
+            val markerTarget = targetMsg?.let { t ->
+                t.msg(1)?.let { ApolloCommon.itemStack(it.msg(1))?.let(Marker.Target::Item) }
+                    ?: t.msg(2)?.let { ApolloCommon.itemStack(it.msg(1))?.let(Marker.Target::Block) }
+                    ?: t.msg(3)?.let { Marker.Target.Entity(it.string(1)) }
+                    ?: t.msg(4)?.let { Marker.Target.Player(ApolloCommon.uuid(it.msg(1)), it.string(2)) }
+            }
+            val markerStyle = m.msg(11)?.let {
+                Marker.Style(
+                    scale = it.float(1), animateOnHover = it.bool(2), compact = it.bool(3), textShadow = it.bool(4),
+                    ownerSuffix = it.string(5), ownerHead = choice(it, 6),
+                    showOwner = show(it, 7), showCoordinates = show(it, 8), showDistance = show(it, 9), showDescription = show(it, 10),
+                    descriptionIcon = choice(it, 11),
+                )
+            }
+            Marker.Display(
+                id(m), location, ApolloCommon.uuid(m.msg(3)), m.string(4), kind, color, markerTarget, m.durationMs(7),
+                m.bool(8), m.bool(9), m.bool(10), markerStyle,
+            )
+        }
+        on("marker.v1.RemoveMarkerMessage", ID) { Marker.Remove(id(it)) }
+        empty("marker.v1.ResetMarkersMessage", Marker.Reset)
+    }
+
+    private fun heightLimit() {
+        val override = Schema(
+            "heightlimit.v1.OverrideHeightLimitMessage",
+            string(1, "world", MAX_KEY_BYTES), int32(2, "limit"), string(3, "display_name_adventure_json_lines"),
+        )
+        val world = Schema("heightlimit.v1.RemoveHeightLimitMessage", string(1, "world", MAX_KEY_BYTES))
+        on("heightlimit.v1.OverrideHeightLimitMessage", override) { HeightLimit.Override(it.string(1), it.int(2), it.string(3)) }
+        on("heightlimit.v1.RemoveHeightLimitMessage", world) { HeightLimit.Remove(it.string(1)) }
+        empty("heightlimit.v1.ResetHeightLimitsMessage", HeightLimit.Reset)
     }
 }

@@ -144,6 +144,41 @@ internal class ProtoWriter {
         return this
     }
 
+    /** A float written even when zero. */
+    fun floatField(field: Int, value: Float): ProtoWriter {
+        varint((field shl 3 or WIRE_FIXED32).toLong())
+        val bits = value.toRawBits()
+        for (i in 0 until 4) out.write((bits ushr (8 * i)) and 0xFF)
+        return this
+    }
+
+    /** A fixed64 field (Apollo's UUID halves); proto3 leaves zero out. */
+    fun fixed64(field: Int, value: Long): ProtoWriter {
+        if (value == 0L) return this
+        varint((field shl 3 or WIRE_FIXED64).toLong())
+        for (i in 0 until 8) out.write(((value ushr (8 * i)) and 0xFF).toInt())
+        return this
+    }
+
+    /** A sint32 (zigzag) field; proto3 leaves zero out. */
+    fun sint32(field: Int, value: Int): ProtoWriter {
+        if (value == 0) return this
+        varint((field shl 3 or WIRE_VARINT).toLong())
+        varint(((value shl 1) xor (value shr 31)).toLong() and 0xFFFFFFFFL)
+        return this
+    }
+
+    /** An int64 field; proto3 leaves zero out. */
+    fun int64(field: Int, value: Long): ProtoWriter {
+        if (value == 0L) return this
+        varint((field shl 3 or WIRE_VARINT).toLong())
+        varint(value)
+        return this
+    }
+
+    /** A bool field; proto3 leaves false out. */
+    fun bool(field: Int, value: Boolean): ProtoWriter = if (value) boolField(field, true) else this
+
     private fun varint(value: Long) {
         var remaining = value
         while (remaining and 0x7FL.inv() != 0L) {
