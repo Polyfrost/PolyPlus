@@ -37,16 +37,23 @@ class SupportLogTest {
             Contact me at john.doe@example.com
             args --password hunter2 --session abc123 --api-key "zebra quokka" --clientSecret 'lemur ibis'
             password="walrus narwhal" and secret: 'otter heron' and {"session": "badger stoat"}
+            password="seal\" puffin" and {"token": "kiwi\"emu"} and Authorization: Basic dXNlcjpwYXNz and {"Authorization": "Basic Zm9vOmJhcg=="}
+            Authorization: Bot mDQ5NjY.bot-tok and Authorization: token gho_pqr789 and Authorization: rawtok456
+            Authorization: rawtok789 more text
+            {"Authorization": "Bot mDQ5NjZ.bot-tok2"}
+            Using basic rendering
             Keep net.minecraft.Foo@1a2b3c4d and sodium@0.5.8 and 192.168.1.4 and 1.21.11.2
         """.trimIndent()
         val out = SupportRepository.redact(log, home = "C:\\Users\\Jane Doe", user = "Jane Doe", player = "Steve")
         listOf("eyJ", "0123456789abcdef", "abcDEF123", "r3fr3sh", "opaquevalue", "Jane", "jane", "john.doe@example.com", "Steve",
-            "hunter2", "abc123", "zebra", "quokka", "lemur", "ibis", "walrus", "narwhal", "otter", "heron", "badger", "stoat").forEach {
+            "hunter2", "abc123", "zebra", "quokka", "lemur", "ibis", "walrus", "narwhal", "otter", "heron", "badger", "stoat",
+            "seal", "puffin", "kiwi", "emu", "dXNlcjpwYXNz", "Zm9vOmJhcg", "mDQ5NjY", "bot-tok", "pqr789", "rawtok456", "rawtok789", "more text").forEach {
             assertTrue(it !in out, "leaked $it in:\n$out")
         }
         assertTrue("Doe" !in out && "doe" !in out, out)
         assertTrue("--password <redacted> --session <redacted>" in out && "password=<redacted> and" in out, out)
         assertTrue("--username <player>" in out && "Foo@1a2b3c4d" in out && "sodium@0.5.8" in out && "1.21.11.2" in out, out)
+        assertTrue("Authorization: <redacted>\n" in out && "{\"Authorization\": <redacted>" in out && "Using basic rendering" in out, out)
     }
 
     @Test
@@ -68,7 +75,8 @@ class SupportLogTest {
     @Test
     fun redactsUnclosedQuotesQuickly() {
         val text = "password=\"".repeat(400_000) + "\n" + "token='a \"".repeat(400_000) + "\n" +
-            "--session \"" + "x ".repeat(1_000_000) + "\n" + "-".repeat(2_000_000) + "\n" + "--tokentoken".repeat(200_000)
+            "--session \"" + "x ".repeat(1_000_000) + "\n" + "-".repeat(2_000_000) + "\n" + "--tokentoken".repeat(200_000) + "\n" +
+            "password=\"\\\"".repeat(400_000)
         val start = System.nanoTime()
         SupportRepository.redact(text, home = null, user = null, player = null)
         assertTrue(System.nanoTime() - start < 5_000_000_000L, "redaction too slow")

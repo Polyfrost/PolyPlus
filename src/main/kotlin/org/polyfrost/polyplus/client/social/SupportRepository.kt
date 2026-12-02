@@ -25,12 +25,13 @@ object SupportRepository {
     private const val SECRET_KEY = """[\w-]{0,32}(?:token|secret|password|passwd|api[_-]?key|session)[\w-]{0,32}"""
     // A closed quote takes the whole value, spaces included. The scan stops at the next quote or line end,
     // so failed scans never overlap and the pass stays linear.
-    private const val SECRET_VALUE = """("[^"\r\n]{0,1024}"|'[^'\r\n]{0,1024}'|["']?[^\s"',;}]+)"""
+    private const val SECRET_VALUE = """("(?:[^"\\\r\n]|\\.){0,1024}"|'(?:[^'\\\r\n]|\\.){0,1024}'|["']?[^\s"',;}]+)"""
 
     // Best-effort only: mclo.gs scrubs IPs and some tokens server-side, but the upload itself leaves the machine.
     // Matches start only at token starts with bounded quantifiers, so an 8 MiB log can't backtrack quadratically.
     private val REDACTIONS = listOf(
         Regex("""(?<![\w-])eyJ[\w-]{1,8192}\.[\w-]{1,8192}\.[\w-]{1,8192}""") to "<token>",
+        Regex("""(?i)(authorization["']?[ \t]{0,8}[:=][ \t]{0,8}).+""") to "$1<redacted>",
         Regex("""(?i)((?:(?<![\w-])--(?:$SECRET_KEY|xuid|clientId)|bearer)\s{1,8})$SECRET_VALUE""") to "$1<redacted>",
         Regex("""(?i)((?<![\w-])$SECRET_KEY["']?\s{0,8}[:=]\s{0,8})$SECRET_VALUE""") to "$1<redacted>",
         Regex("""(?<![\w.+-])[\w.+-]{1,64}@(?:[\w-]{1,63}\.){1,8}[A-Za-z]{2,24}\b""") to "<email>",
@@ -40,10 +41,10 @@ object SupportRepository {
     val uploading = _uploading.asStateFlow()
 
     fun open(onOpen: (Int) -> Unit) = PolyPlusClient.SCOPE.launch {
-        val identity = ChatIdentity.actAs.value
+        val identity = ChatIdentity.selfId()
         SupportApi.open()
             .onSuccess { summary ->
-                if (ChatIdentity.actAs.value != identity) return@onSuccess
+                if (ChatIdentity.selfId() != identity) return@onSuccess
                 GroupsRepository.upsertGroup(summary)
                 onOpen(summary.id)
             }
@@ -55,7 +56,7 @@ object SupportRepository {
 
     fun attachLatestLog(groupId: Int) {
         if (!_uploading.compareAndSet(expect = false, update = true)) return
-        val identity = ChatIdentity.actAs.value
+        val identity = ChatIdentity.selfId()
         PolyPlusClient.SCOPE.launch {
             try {
                 val file = File(FabricLoader.getInstance().gameDir.toFile(), "logs/latest.log")
@@ -63,12 +64,12 @@ object SupportRepository {
                     .mapCatching { SupportApi.uploadLog(it).getOrThrow() }
                     .onSuccess { url ->
                         val fallback = { cause: Throwable? ->
-                            LOGGER.error("Failed to post log link $url", cause)
+                            LOGGER.error("Failed to post log link", cause)
                             ClientPlatform.runOnMain { copyToClipboard(url) }
                             SocialErrors.emit("Couldn't post the log link, copied it instead: $url")
                         }
                         // the group belongs to the initiating identity; sending as another would be rejected or misattributed
-                        if (ChatIdentity.actAs.value != identity) fallback(null)
+                        if (ChatIdentity.selfId() != identity) fallback(null)
                         else GroupsRepository.sendMessage(groupId, url) { fallback(it) }
                     }
                     .onFailure {
