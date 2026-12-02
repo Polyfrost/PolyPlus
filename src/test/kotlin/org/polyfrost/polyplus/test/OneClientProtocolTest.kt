@@ -2,7 +2,9 @@ package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.polyfrost.polyplus.server.OneClientProtocol
@@ -70,5 +72,12 @@ class OneClientProtocolTest {
         assertEquals("Hello world!", TextComponents.toPlainText("""{"text":"Hello ","extra":[{"text":"world","color":"red"},"!"]}"""))
         assertEquals("a b", TextComponents.toPlainText("""{"translate":"%s %s","with":["a",{"text":"b"}]}"""))
         assertEquals("plain", TextComponents.toPlainText("§aplain"))
+        val deep = "{\"text\":\"a\",\"extra\":[".repeat(5_000) + "\"b\"" + "]}".repeat(5_000)
+        assertTrue(TextComponents.nestsDeeperThan(deep, TextComponents.MAX_COMPONENT_DEPTH))
+        assertFalse(TextComponents.nestsDeeperThan("""{"text":"[[[[{{{{"}""", 1))
+        assertFalse(TextComponents.nestsDeeperThan("""{"text":"\"[[[["}""", 1))
+        assertTrue(TextComponents.nestsDeeperThan("]".repeat(100) + "[".repeat(65), TextComponents.MAX_COMPONENT_DEPTH))
+        assertEquals("", TextComponents.toPlainText(deep))
+        assertEquals("", TextComponents.toPlainText("[".repeat(200_000)))
     }
 }

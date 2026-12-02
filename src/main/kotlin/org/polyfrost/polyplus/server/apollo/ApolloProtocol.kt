@@ -15,7 +15,6 @@ import org.polyfrost.polyplus.server.OneClientProtocol.MAX_VALUE_STRING_BYTES
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.TextComponents
-import java.io.ByteArrayOutputStream
 
 object ApolloProtocol {
     const val CHANNEL = "lunar:apollo"
@@ -23,6 +22,9 @@ object ApolloProtocol {
     const val GIT_BRANCH = "oneclient"
 
     const val MAX_PACKET_BYTES = 256 * 1024
+
+    /** Deepest JSON nesting accepted; Apollo's messages nest a handful of levels, and deeper input would overflow the parser's stack. */
+    const val MAX_JSON_DEPTH = 64
     private const val TYPE_PREFIX = "type.googleapis.com/"
     private const val PACKAGE = "lunarclient.apollo."
     private const val OVERRIDE_SETTINGS = PACKAGE + "configurable.v1.OverrideConfigurableSettingsMessage"
@@ -30,15 +32,11 @@ object ApolloProtocol {
     private const val DISPLAY_NOTIFICATION = PACKAGE + "notification.v1.DisplayNotificationMessage"
     private const val RESET_NOTIFICATIONS = PACKAGE + "notification.v1.ResetNotificationsMessage"
     private const val HANDSHAKE = PACKAGE + "player.v1.PlayerHandshakeMessage"
+    private const val UPDATE_WORLD = PACKAGE + "player.v1.UpdatePlayerWorldMessage"
 
     private const val MOD_SETTING = "mod_setting"
     private const val COMBAT = "combat"
     private const val COMBAT_PREFIX = "combat."
-
-    private const val WIRE_VARINT = 0
-    private const val WIRE_FIXED64 = 1
-    private const val WIRE_LENGTH = 2
-    private const val WIRE_FIXED32 = 5
 
     private val DURATION = Regex("(-?\\d{1,12})(?:\\.(\\d{1,9}))?s")
 
@@ -47,10 +45,20 @@ object ApolloProtocol {
     private class Settings(val module: String?, val enable: Boolean, val properties: Map<String, JsonElement>)
 
     fun encodeHandshake(clientVersion: String, minecraftVersion: String): ByteArray {
-        val mcVersion = ProtoWriter().string(1, "v" + minecraftVersion.replace('.', '_')).bytes()
+        val mcVersion = ProtoWriter().string(1, apolloVersion(minecraftVersion)).bytes()
         val clientVersionMessage = ProtoWriter().string(1, GIT_BRANCH).string(3, clientVersion).bytes()
         val handshake = ProtoWriter().bytes(1, mcVersion).bytes(2, clientVersionMessage).bytes()
         return ProtoWriter().string(1, TYPE_PREFIX + HANDSHAKE).bytes(2, handshake).bytes()
+    }
+
+    /**
+     * Apollo's `MinecraftVersion` names: `v1_7` to `v1_12` carry no patch number (1.8.9 is `v1_8`), later
+     * versions do. Versions Apollo doesn't know yet still come out as UNKNOWN on the server, which is harmless.
+     */
+    fun apolloVersion(minecraftVersion: String): String {
+        val parts = minecraftVersion.split('.')
+        val minor = parts.getOrNull(1)?.toIntOrNull()
+        return if (parts[0] == "1" && minor != null && minor <= 12) "v1_$minor" else "v" + minecraftVersion.replace('.', '_')
     }
 
     fun decode(data: ByteArray, knownKeys: Collection<String>): Decoded {
@@ -79,14 +87,17 @@ object ApolloProtocol {
             SETTINGS -> commands(listOf(readSettings(value)), knownKeys)
             DISPLAY_NOTIFICATION -> listOf(readNotification(value))
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
-            else -> null
+            UPDATE_WORLD -> listOf(readWorld(value))
+            else -> ApolloWaypoints.decode(type, value) ?: ApolloModules.decode(type, value)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
     }
 
     fun decodeJson(data: ByteArray, knownKeys: Collection<String>): Decoded {
         require(data.size <= MAX_PACKET_BYTES) { "Packet is ${data.size} bytes" }
-        val message = Json.parseToJsonElement(data.toString(Charsets.UTF_8)) as? JsonObject
+        val text = data.toString(Charsets.UTF_8)
+        require(!TextComponents.nestsDeeperThan(text, MAX_JSON_DEPTH)) { "JSON nests deeper than $MAX_JSON_DEPTH levels" }
+        val message = Json.parseToJsonElement(text) as? JsonObject
             ?: throw IllegalArgumentException("Not a JSON object")
         val typeUrl = message.string("@type") ?: throw IllegalArgumentException("Missing @type")
         require(typeUrl.length <= MAX_KEY_BYTES) { "Type URL is too long" }
@@ -109,18 +120,25 @@ object ApolloProtocol {
                 ),
             )
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
-            else -> null
+            UPDATE_WORLD -> listOf(ServerCommand.UpdateWorld(message.string(MAX_KEY_BYTES, "world").orEmpty()))
+            else -> ApolloWaypoints.decodeJson(type, message) ?: ApolloModules.decodeJson(type, message)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
     }
 
     private fun commands(settings: List<Settings>, knownKeys: Collection<String>): List<ServerCommand> {
         val values = LinkedHashMap<String, OptionValue?>()
+        val moduleOptions = ArrayList<ServerCommand>()
         for (module in settings) {
             val inModule: (String) -> Boolean = when (module.module) {
                 MOD_SETTING -> { key -> !key.startsWith(COMBAT_PREFIX) }
                 COMBAT -> { key -> key.startsWith(COMBAT_PREFIX) }
-                else -> continue
+                null -> continue
+                else -> {
+                    // other Apollo modules' options (server_rule, title, ...) go to the module itself
+                    moduleOptions += ServerCommand.Apollo(ModuleOptions(module.module, module.enable, module.properties))
+                    continue
+                }
             }
             if (!module.enable) {
                 knownKeys.filter(inModule).forEach { values[it] = null }
@@ -145,7 +163,7 @@ object ApolloProtocol {
             }
         }
         require(values.size <= MAX_OPTIONS) { "Too many options" }
-        return if (values.isEmpty()) emptyList() else listOf(ServerCommand.SetOptions(values))
+        return (if (values.isEmpty()) emptyList() else listOf(ServerCommand.SetOptions(values))) + moduleOptions
     }
 
     private fun notification(titleJson: String?, descriptionJson: String?, title: String?, description: String?, durationMs: Long, icon: String?) =
@@ -155,6 +173,12 @@ object ApolloProtocol {
             durationMs,
             icon?.ifEmpty { null },
         )
+
+    private fun readWorld(reader: ProtoReader): ServerCommand.UpdateWorld {
+        var world = ""
+        reader.forEachField { number, tag -> if (number == 1) world = reader.string(MAX_KEY_BYTES) else reader.skip(tag) }
+        return ServerCommand.UpdateWorld(world)
+    }
 
     private fun readSettings(reader: ProtoReader): Settings {
         var module: String? = null
@@ -276,101 +300,5 @@ object ApolloProtocol {
         val match = DURATION.matchEntire(text) ?: throw IllegalArgumentException("Bad duration $text")
         val nanos = match.groupValues[2].padEnd(9, '0').toLong()
         return toMillis(match.groupValues[1].toLong(), nanos)
-    }
-
-    private fun JsonObject.field(vararg names: String): JsonElement? = names.firstNotNullOfOrNull { this[it] }
-
-    private fun JsonObject.string(vararg names: String): String? {
-        val element = field(*names) as? JsonPrimitive ?: return null
-        if (!element.isString) return null
-        require(element.content.length <= MAX_TEXT_BYTES) { "${names[0]} is too long" }
-        return element.content
-    }
-
-    private class ProtoReader(private val data: ByteArray, private var position: Int = 0, private val end: Int = data.size) {
-        fun hasMore(): Boolean = position < end
-
-        fun tag(): Int {
-            val tag = varint()
-            require(tag in 8..Int.MAX_VALUE) { "Bad tag $tag" }
-            return tag.toInt()
-        }
-
-        fun varint(): Long {
-            var value = 0L
-            for (shift in 0 until 64 step 7) {
-                val b = byte()
-                value = value or ((b and 0x7F).toLong() shl shift)
-                if (b and 0x80 == 0) return value
-            }
-            throw IllegalArgumentException("Varint is too long")
-        }
-
-        fun fixed64(): Long {
-            var value = 0L
-            for (shift in 0 until 64 step 8) value = value or (byte().toLong() shl shift)
-            return value
-        }
-
-        fun string(maxBytes: Int): String {
-            val length = length()
-            require(length <= maxBytes) { "String of $length bytes" }
-            return String(data, position, length, Charsets.UTF_8).also { position += length }
-        }
-
-        fun message(): ProtoReader {
-            val length = length()
-            return ProtoReader(data, position, position + length).also { position += length }
-        }
-
-        fun skip(tag: Int) {
-            val bytes = when (tag and 7) {
-                WIRE_VARINT -> {
-                    varint()
-                    return
-                }
-                WIRE_FIXED64 -> 8
-                WIRE_LENGTH -> length()
-                WIRE_FIXED32 -> 4
-                else -> throw IllegalArgumentException("Unsupported wire type ${tag and 7}")
-            }
-            require(bytes <= end - position) { "Truncated field" }
-            position += bytes
-        }
-
-        private fun length(): Int {
-            val length = varint()
-            require(length in 0..(end - position).toLong()) { "Bad length $length" }
-            return length.toInt()
-        }
-
-        private fun byte(): Int {
-            require(position < end) { "Unexpected end of message" }
-            return data[position++].toInt() and 0xFF
-        }
-    }
-
-    private class ProtoWriter {
-        private val out = ByteArrayOutputStream()
-
-        fun string(field: Int, value: String): ProtoWriter = bytes(field, value.toByteArray(Charsets.UTF_8))
-
-        fun bytes(field: Int, value: ByteArray): ProtoWriter {
-            varint(field shl 3 or WIRE_LENGTH)
-            varint(value.size)
-            out.write(value, 0, value.size)
-            return this
-        }
-
-        private fun varint(value: Int) {
-            var remaining = value
-            while (remaining and 0x7F.inv() != 0) {
-                out.write((remaining and 0x7F) or 0x80)
-                remaining = remaining ushr 7
-            }
-            out.write(remaining)
-        }
-
-        fun bytes(): ByteArray = out.toByteArray()
     }
 }

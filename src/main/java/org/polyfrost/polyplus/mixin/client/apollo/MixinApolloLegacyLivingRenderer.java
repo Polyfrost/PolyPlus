@@ -1,0 +1,62 @@
+package org.polyfrost.polyplus.mixin.client.apollo;
+
+//? if = 1.8.9 {
+/*import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.LivingEntity;
+import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import org.polyfrost.polyplus.client.apollo.ApolloNametags;
+import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+// 1.8.9: Apollo nametags (PolyPlus draws them, the server's render distance applies), the entity module's flip and the
+// glow module's outline colour, on the living-entity renderer.
+@Mixin(LivingEntityRenderer.class)
+public class MixinApolloLegacyLivingRenderer {
+    @Unique
+    private static LivingEntity polyplus$solidEntity;
+
+    @Inject(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (ApolloNametags.drawsNametag(entity)) cir.setReturnValue(false);
+    }
+
+    @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "CONSTANT", args = "floatValue=64.0"))
+    private float polyplus$apolloNametagDistance(float distance) {
+        return (float) ApolloServerRules.nametagDistance(distance);
+    }
+
+    @Inject(method = "applyRotation(Lnet/minecraft/entity/living/LivingEntity;FFF)V", at = @At("TAIL"))
+    private void polyplus$apolloFlip(LivingEntity entity, float age, float bodyYaw, float tickDelta, CallbackInfo ci) {
+        if (!ApolloEntityEffects.isFlipped(entity.getNetworkId(), entity.getUuid())) return;
+        GlStateManager.translatef(0.0F, entity.height + 0.1F, 0.0F);
+        GlStateManager.rotatef(180.0F, 0.0F, 0.0F, 1.0F);
+    }
+
+    @Inject(method = "setupSolidState(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("HEAD"))
+    private void polyplus$apolloGlowEntity(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
+        polyplus$solidEntity = entity;
+    }
+
+    @WrapOperation(method = "setupSolidState(Lnet/minecraft/entity/living/LivingEntity;)Z",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V"))
+    private void polyplus$apolloGlowColor(float red, float green, float blue, float alpha, Operation<Void> original) {
+        LivingEntity entity = polyplus$solidEntity;
+        polyplus$solidEntity = null;
+        Integer glow = entity == null ? null : ApolloEntityEffects.glowColor(entity.getUuid());
+        if (glow == null || glow == ApolloEntityEffects.TEAM_COLOR) {
+            original.call(red, green, blue, alpha);
+        } else {
+            GlStateManager.color4f((glow >> 16 & 0xFF) / 255.0F, (glow >> 8 & 0xFF) / 255.0F, (glow & 0xFF) / 255.0F, alpha);
+        }
+    }
+}
+*///?}

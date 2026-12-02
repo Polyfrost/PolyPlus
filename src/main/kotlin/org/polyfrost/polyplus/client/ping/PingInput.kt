@@ -13,9 +13,12 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
+import org.polyfrost.polyplus.client.apollo.ApolloPings
+import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.gui.WheelOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.server.apollo.ApolloLocation
 import kotlin.experimental.or
 import kotlin.math.roundToInt
 
@@ -280,6 +283,16 @@ object PingInput {
     }
 
     private fun send(kind: PingKind, hit: PingHit): String? {
+        // an Apollo server that takes pings gets them instead of the party, and shows them to the player's team itself
+        if (ApolloPings.available()) {
+            if (sendToApollo(kind, hit)) {
+                hint = null
+                playSound(SEND_PITCH)
+            } else {
+                blocked("Could not ping there")
+            }
+            return null
+        }
         val dimension = PartyPings.currentDimension() ?: return null
         val label = hit.label?.takeIf { hit.target != null }
         if (!PartyPings.send(kind, dimension, hit.x, hit.y, hit.z, hit.target, label)) {
@@ -291,6 +304,17 @@ object PingInput {
         seen = seen + PartyPings.pings.value.map { it.id }
         playSound(SEND_PITCH)
         return PartyPings.pings.value.filter { it.own }.maxByOrNull { it.sentAt }?.id
+    }
+
+    private fun sendToApollo(kind: PingKind, hit: PingHit): Boolean {
+        val player = Minecraft.getInstance().player ?: return false
+        val world = ApolloWorld.current
+        //? if > 1.8.9 {
+        val eyeY = player.eyeY
+        //?} else {
+        /*val eyeY = player.y + player.eyeHeight
+        *///?}
+        return ApolloPings.request(kind.name.lowercase(), ApolloLocation(world, player.x, eyeY, player.z), ApolloLocation(world, hit.x, hit.y, hit.z))
     }
 
     private fun cooldownText(wait: Long): String {

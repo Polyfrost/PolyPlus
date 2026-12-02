@@ -64,10 +64,15 @@ fun optionalProperty(vararg names: String): String? =
 
 val minecraftPredicate = property("mod.mc_compat") as String
 
+// wWaypoints has no 1.8.9 release on Modrinth yet: a locally built wWaypoints 1.8.9 jar can be given with
+// -Pdeps.wwaypoints.ornithe_file=<path> (or in ~/.gradle/gradle.properties) to compile the wWaypoints hooks on 1.8.9.
+// Once a release exists, a deps.wwaypoints entry under ["1.8.9"] replaces it.
+val wwaypointsOrnitheFile = if (isOrnithe) optionalProperty("deps.wwaypoints.ornithe_file")?.let(::file)?.takeIf { it.isFile } else null
+
 stonecutter constants {
     put("sodium", optionalProperty("deps.sodium") != null)
     put("sodium_config", optionalProperty("deps.sodium") != null && stonecutter.current.parsed >= "1.21.11")
-    put("wwaypoints", optionalProperty("deps.wwaypoints") != null)
+    put("wwaypoints", optionalProperty("deps.wwaypoints") != null || wwaypointsOrnitheFile != null)
     put("iris", optionalProperty("deps.iris") != null)
     put("dh", optionalProperty("deps.distanthorizons") != null)
     put("zoomify", optionalProperty("deps.zoomify") != null)
@@ -194,8 +199,13 @@ if (isOrnithe) {
             "**/mixin/compat/sodium/**",
             "**/mixin/compat/voicechat/**",
             "**/mixin/compat/waveycapes/**",
-            "**/mixin/compat/wwaypoints/**",
-        )
+        ) + if (wwaypointsOrnitheFile == null) {
+            listOf("**/mixin/compat/wwaypoints/**")
+        } else {
+            // hooks for wWaypoints 0.8.x, older than any 1.8.9 build
+            listOf("LocalPlayer", "ToggleSneakService")
+                .map { "**/mixin/compat/wwaypoints/Mixin$it.java" }
+        }
         java.exclude(excluded)
         kotlin.exclude(excluded)
     }
@@ -397,6 +407,7 @@ dependencies {
     optionalProperty("deps.wwaypoints")?.let {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
+    wwaypointsOrnitheFile?.let { modCompileOnly(files(it)) }
 
     optionalProperty("deps.evergreenhud")?.let {
         modCompileOnly("maven.modrinth:evergreenhud:$it") { isTransitive = false }

@@ -1,0 +1,34 @@
+package org.polyfrost.polyplus.mixin.client.apollo;
+
+//? if = 1.8.9 {
+/*import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import org.polyfrost.polyplus.client.apollo.ApolloBorders;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+// 1.8.9: Apollo borders the server marked no-entry or no-exit stop the player's own movement at the wall.
+@Mixin(Entity.class)
+public abstract class MixinApolloLegacyBorderMovement {
+    @Unique
+    private static boolean polyplus$clamped;
+
+    @Inject(method = "move", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloBorderMovement(double dx, double dy, double dz, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (polyplus$clamped || self != Minecraft.getInstance().player) return;
+        double[] clamped = ApolloBorders.INSTANCE.clampMove(self.x, self.z, dx, dz, System.currentTimeMillis());
+        if (clamped == null) return;
+        ci.cancel();
+        polyplus$clamped = true;
+        try {
+            self.move(clamped[0], dy, clamped[1]);
+        } finally {
+            polyplus$clamped = false;
+        }
+    }
+}
+*///?}
