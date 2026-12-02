@@ -55,6 +55,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.apollo.ApolloBeams
 import org.polyfrost.polyplus.client.apollo.ApolloHeightLimits
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
+import org.polyfrost.polyplus.compat.WWaypointsServerRestrictions
 import org.polyfrost.polyplus.client.apollo.ApolloMarkers
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.ServerWaypoint
@@ -158,6 +159,23 @@ class ApolloWorldModulesTest {
     }
 
     @Test
+    fun `marker owner shows as a head when the server asks`() {
+        val head = fullMarker.copy(style = fullMarker.style!!.copy(ownerHead = true))
+        assertTrue(ApolloMarkers.ownerAsHead(head))
+        assertTrue(ApolloMarkers.showsOwner(head, hovered = false))
+        // the head takes the owner's line
+        assertEquals(listOf("Red Bed"), ApolloMarkers.labelLines(head, hovered = false, distance = 12.4))
+        // without an owner UUID there is no head to show, so the name stays
+        assertFalse(ApolloMarkers.ownerAsHead(head.copy(ownerId = null)))
+        assertEquals(listOf("Steve (team)", "Red Bed"), ApolloMarkers.labelLines(head.copy(ownerId = null), hovered = false, distance = 12.4))
+        // the owner's display condition applies to the head too
+        val onHover = head.copy(style = head.style!!.copy(showOwner = Marker.Show.HOVER))
+        assertFalse(ApolloMarkers.showsOwner(onHover, hovered = false))
+        assertTrue(ApolloMarkers.showsOwner(onHover, hovered = true))
+        assertFalse(ApolloMarkers.ownerAsHead(fullMarker.copy(style = null)))
+    }
+
+    @Test
     fun `marker pin size follows scale and hover`() {
         assertEquals(6, ApolloMarkers.pinSize(fullMarker.copy(style = null), false))
         assertEquals(9, ApolloMarkers.pinSize(fullMarker, false))
@@ -220,6 +238,20 @@ class ApolloWorldModulesTest {
         assertEquals(0xFF55FF55.toInt(), ApolloHeightLimits.argb(9))
     }
 
+    @Test
+    fun `height limit plane sits above the last buildable block and fades out`() {
+        assertEquals(201.0, ApolloHeightLimits.planeY(200))
+        // stronger the closer the player is to the limit
+        assertTrue(ApolloHeightLimits.planeAlpha(0) > ApolloHeightLimits.planeAlpha(5))
+        assertTrue(ApolloHeightLimits.planeAlpha(5) > ApolloHeightLimits.planeAlpha(ApolloHeightLimits.WARN_BLOCKS))
+        assertEquals(ApolloHeightLimits.planeAlpha(ApolloHeightLimits.WARN_BLOCKS), ApolloHeightLimits.planeAlpha(500))
+        // full under the player, gone at the edge of the plane
+        assertEquals(1f, ApolloHeightLimits.planeFade(0.0, 0.0))
+        assertEquals(0f, ApolloHeightLimits.planeFade(ApolloHeightLimits.PLANE_RADIUS.toDouble(), 0.0))
+        assertEquals(0f, ApolloHeightLimits.planeFade(100.0, 100.0))
+        assertEquals(0.5f, ApolloHeightLimits.planeFade(0.0, ApolloHeightLimits.PLANE_RADIUS / 2.0), 1e-6f)
+    }
+
     // beams
 
     @Test
@@ -267,9 +299,28 @@ class ApolloWorldModulesTest {
             // a flood is capped
             val many = (0 until 1000).map { Beam.Display("b$it", "world", it, 64, 0, null) }
             assertEquals(256, ApolloBeams.merge(many, emptyList(), true).size)
+            // Lunar's waypoint-beams setting off: no waypoint beams, while the waypoints themselves stay
+            ApolloBeams.waypoints = { waypoints }
+            assertEquals(1, ApolloBeams.shown().count { it.x == 5 })
+            ApolloBeams.waypointBeams = false
+            assertEquals(0, ApolloBeams.shown().count { it.x == 5 })
         } finally {
             ApolloWorld.current = ""
+            ApolloBeams.waypoints = { emptyList() }
+            ApolloBeams.waypointBeams = true
         }
+    }
+
+    @Test
+    fun `Lunar's death waypoint limit settings become one wWaypoints limit`() {
+        // nothing sent: the player's own limit
+        assertNull(WWaypointsServerRestrictions.deathLimit(null, null))
+        // Lunar's defaults: limiting on, three
+        assertEquals(3, WWaypointsServerRestrictions.deathLimit(true, null))
+        assertEquals(3, WWaypointsServerRestrictions.deathLimit(null, 3))
+        assertEquals(12, WWaypointsServerRestrictions.deathLimit(null, 12))
+        // limiting off: back to the player's limit, whatever the maximum
+        assertNull(WWaypointsServerRestrictions.deathLimit(false, 12))
     }
 
     // packet enrichment

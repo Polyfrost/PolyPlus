@@ -26,6 +26,10 @@ object ApolloBeams {
     @Volatile
     var waypointsShown: () -> Boolean = { true }
 
+    /** Whether server waypoints get their beams; a server can switch them off with Lunar's `waypoint-beams` setting. */
+    @Volatile
+    var waypointBeams = true
+
     fun initialize() {
         ApolloFeatures.on<Beam.Display> {
             if (beams.size >= MAX_BEAMS && !beams.containsKey(it.id)) return@on
@@ -33,14 +37,17 @@ object ApolloBeams {
         }
         ApolloFeatures.on<Beam.Remove> { beams.remove(it.id) }
         ApolloFeatures.on<Beam.Reset> { beams.clear() }
-        ApolloFeatures.onReset { beams.clear() }
+        ApolloFeatures.onReset {
+            beams.clear()
+            waypointBeams = true
+        }
     }
 
     /** Every beam to draw in the player's world right now. */
     fun shown(): List<Shown> {
         // read on the render thread; a waypoint update landing at the same moment costs this frame's waypoint beams, not the game
         val waypoints = runCatching { waypoints() }.getOrDefault(emptyList())
-        return merge(beams.values, waypoints, runCatching { waypointsShown() }.getOrDefault(true))
+        return merge(beams.values, waypoints, waypointBeams && runCatching { waypointsShown() }.getOrDefault(true))
     }
 
     internal fun merge(module: Collection<Beam.Display>, waypoints: List<ServerWaypoint>, waypointsShown: Boolean): List<Shown> {
