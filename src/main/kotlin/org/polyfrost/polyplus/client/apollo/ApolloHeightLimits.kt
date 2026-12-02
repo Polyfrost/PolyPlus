@@ -4,15 +4,20 @@ import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.HeightLimit
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.floor
+import kotlin.math.sqrt
 
 /**
- * Build height limits an Apollo server set per world (its height limit module). [ApolloHudRenderer] shows how many
- * blocks the player can still stack once they get close.
+ * Build height limits an Apollo server set per world (its height limit module). Once the player gets close,
+ * [ApolloHudRenderer] shows how many blocks they can still stack and [ApolloHeightLimitRenderer] draws the limit as a
+ * plane over the blocks around them.
  */
 object ApolloHeightLimits {
     /** The HUD counter shows from this many blocks below the limit. */
     const val WARN_BLOCKS = 10
     private const val MAX_WORLDS = 64
+
+    /** How many blocks out from the player the plane at the limit reaches. */
+    const val PLANE_RADIUS = 6
 
     private val limits = ConcurrentHashMap<String, HeightLimit.Override>()
 
@@ -58,6 +63,15 @@ object ApolloHeightLimits {
         val blocks = blocksLeft(limit.limit, feetY)
         return if (blocks > WARN_BLOCKS) null else limit to blocks
     }
+
+    /** The plane's opacity: faint at the edge of the warning range, strongest once the limit is reached. */
+    fun planeAlpha(blocks: Int): Float = 0.2f + 0.5f * (1f - blocks.coerceIn(0, WARN_BLOCKS) / WARN_BLOCKS.toFloat())
+
+    /** How much of the plane's opacity is left this far out from the player: it fades out towards [PLANE_RADIUS]. */
+    fun planeFade(dx: Double, dz: Double): Float = (1.0 - sqrt(dx * dx + dz * dz) / PLANE_RADIUS).coerceIn(0.0, 1.0).toFloat()
+
+    /** The plane sits on top of the last buildable block, where the next one would go. */
+    fun planeY(limit: Int): Double = limit + 1.0
 
     fun count() = limits.size
 }

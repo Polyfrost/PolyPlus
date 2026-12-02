@@ -7,12 +7,13 @@ import net.minecraft.client.render.world.WorldRenderer;
 import net.minecraft.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloBeamRenderer;
 import org.polyfrost.polyplus.client.apollo.ApolloBorderRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloHeightLimitRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 1.8.9: Apollo borders and beams are drawn right after the vanilla world border, with the same render state.
+// 1.8.9: Apollo borders, beams and height limits are drawn right after the vanilla world border, with the same render state.
 @Mixin(GameRenderer.class)
 public class MixinApolloLegacyBorders {
     @Inject(method = "render(IFJ)V", at = @At(value = "INVOKE",
@@ -22,6 +23,7 @@ public class MixinApolloLegacyBorders {
         if (camera == null) return;
         ApolloBorderRenderer.render(camera, tickDelta);
         ApolloBeamRenderer.render(camera, tickDelta);
+        ApolloHeightLimitRenderer.render(camera, tickDelta);
     }
 }
 *///?}

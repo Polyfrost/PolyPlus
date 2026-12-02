@@ -43,9 +43,9 @@ object ApolloBeamRenderer {
         *///?}
     }
 
-    private class Frame(val camera: Vec3, val gameTime: Long, val partialTick: Float)
+    internal class Frame(val camera: Vec3, val gameTime: Long, val partialTick: Float)
 
-    private fun frame(): Frame? {
+    internal fun frame(): Frame? {
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return null
         //? if >= 26.2 {
