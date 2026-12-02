@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.events.SlotKey
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.io.InputStream
 import java.io.InputStreamReader
 import javax.imageio.ImageIO
@@ -380,7 +381,7 @@ object LobbyAdvent {
         )
     }
 
-    private fun load(): Model? = runCatching {
+    private fun load(): Model? = if (!PlusRendererNatives.available) null else runCatching {
         val geometryJson = checkNotNull(text("board.geo.json")) { "board.geo.json is missing" }
         val geometry = PropGeometryParser.parse(JsonParser.parseString(geometryJson).asJsonObject)
         val png = checkNotNull(stream("board.png")) { "board.png is missing" }.use { it.readBytes() }

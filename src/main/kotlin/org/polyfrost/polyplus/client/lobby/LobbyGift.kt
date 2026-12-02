@@ -29,6 +29,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.events.SlotKey
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.io.InputStream
 import java.io.InputStreamReader
 import kotlin.math.abs
@@ -678,7 +679,7 @@ object LobbyGift {
 
     private val props = HashMap<String, PropModel>()
 
-    private fun model(dir: String, name: String, states: List<String>, tip: String, skin: String = name): Model? = runCatching {
+    private fun model(dir: String, name: String, states: List<String>, tip: String, skin: String = name): Model? = if (!PlusRendererNatives.available) null else runCatching {
         val geometryJson = checkNotNull(text("$dir$name.geo.json")) { "$dir$name.geo.json is missing" }
         val geometry = PropGeometryParser.parse(JsonParser.parseString(geometryJson).asJsonObject)
         val shape = checkNotNull(GiftShapes.of(geometry, 1.0, LID, tip)) { "$dir$name.geo.json has no cubes" }

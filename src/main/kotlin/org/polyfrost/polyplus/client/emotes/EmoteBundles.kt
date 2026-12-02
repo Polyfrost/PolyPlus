@@ -8,10 +8,10 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.cosmetics.EmoteRevision
 import org.polyfrost.polyplus.client.cosmetics.assets.RemoteTextures
 import org.polyfrost.polyplus.client.emotes.playback.EmoteScene
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,7 +46,6 @@ internal object EmoteBundles {
     private const val ANIMATION_SUFFIX = ".animation.json"
     private const val HASH_HEX = 64
     private const val IDENTITY_HEX = 16
-    private const val NATIVES_PROPERTY = "plusrenderer.natives.dir"
     private val HEX = Regex("[0-9a-fA-F]+")
 
     fun fromDirectory(cosmeticId: Int, hash: String?, dir: Path): Emote? {
@@ -133,7 +132,7 @@ internal object EmoteBundles {
         propsTexture: Identifier?,
         delays: Map<String, Float>,
     ): Emote? {
-        ensureNativesDir()
+        if (!PlusRendererNatives.available) return null
         val cosmetic = try {
             CosmeticAsset.parse(bytes, CosmeticAsset.MODE_CLIENT, identity, CAPABILITIES)
         } catch (ex: RuntimeException) {
@@ -260,12 +259,6 @@ internal object EmoteBundles {
             val yaw = role.get("yaw")?.takeIf { it.isJsonPrimitive }?.asFloat ?: 0f
             val clip = string(role, "animation")?.let { name -> clips.firstOrNull { it.name == name } }
             EmoteMark(id, axis(0), axis(1), axis(2), yaw, clip?.length ?: 0f, clip?.let { it.loop != null && it.loop != LOOP_ONCE }, clip?.delay ?: 0f)
-        }
-    }
-
-    private fun ensureNativesDir() {
-        if (System.getProperty(NATIVES_PROPERTY) == null) {
-            System.setProperty(NATIVES_PROPERTY, File("${PolyPlusConstants.NAME}/natives").absolutePath)
         }
     }
 
