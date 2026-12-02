@@ -9,7 +9,6 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.polyfrost.plusrenderer.CosmeticAsset
 import org.polyfrost.plusrenderer.Renderer
-import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetRenderHook
 import org.polyfrost.polyplus.client.render.Pose
 import org.polyfrost.polyplus.client.render.PoseStack
@@ -317,7 +316,6 @@ internal class PropModel private constructor(
                         "prop.animation.json" to animations.toString().toByteArray(),
                         "prop.png" to png,
                     )
-                    PetAssets.ensureNativesDir()
                     val crc = CRC32().apply { update(bytes) }
                     val asset = CosmeticAsset.parse(bytes, CosmeticAsset.MODE_CLIENT, crc.value, CAPABILITIES)
                     if (!asset.loaded()) {
