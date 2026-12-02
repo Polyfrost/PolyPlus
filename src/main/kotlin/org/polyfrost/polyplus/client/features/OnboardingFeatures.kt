@@ -17,6 +17,7 @@ import org.polyfrost.polyplus.client.gui.familyVariant
 import org.polyfrost.polyplus.client.gui.isGlassStyle
 import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
+import org.polyfrost.polyplus.compat.Mods
 import java.util.concurrent.ConcurrentHashMap
 
 object OnboardingFeatures {
@@ -126,17 +127,64 @@ object OnboardingFeatures {
     private val ModCard.pending: Boolean
         get() = !settled && PolyPlusConfig.onboardingModSettingsVersion >= introducedIn && available
 
+    val guidedCards: List<ModCard> = listOf(
+        ModCard.GRASS,
+        ModCard.FIRE_OVERLAY,
+        ModCard.SHIELD_HEIGHT,
+        ModCard.MOUNT,
+        ModCard.BLOCK_HIGHLIGHT
+    )
+
+    internal fun guideFlag(card: ModCard): Int = guidedCards.indexOf(card).let { if (it < 0) 0 else 1 shl it }
+
+    @JvmStatic
+    fun pendingGuides(): List<ModCard> {
+        if (!PolyPlusConfig.onboardingCompleted) return emptyList()
+        return guidedCards.filter { card ->
+            guideNeeded(
+                card,
+                shown = PolyPlusConfig.onboardingGuidesShown,
+                completedVersion = PolyPlusConfig.onboardingModSettingsVersion,
+                available = card.available,
+                movedFromDefault = card.movedFromDefault(),
+            )
+        }
+    }
+
+    internal fun guideNeeded(
+        card: ModCard,
+        shown: Int,
+        completedVersion: Int,
+        available: Boolean,
+        movedFromDefault: Boolean,
+    ): Boolean = card in guidedCards &&
+        shown and guideFlag(card) == 0 &&
+        available &&
+        completedVersion >= card.introducedIn &&
+        movedFromDefault
+
+    @JvmStatic
+    fun needsGuides(): Boolean = pendingGuides().isNotEmpty()
+
+    fun markGuidesShown(cards: Collection<ModCard>) {
+        PolyPlusConfig.onboardingGuidesShown = cards.fold(PolyPlusConfig.onboardingGuidesShown) { mask, card ->
+            mask or guideFlag(card)
+        }
+    }
+
+    private fun ModCard.movedFromDefault(): Boolean = when (this) {
+        ModCard.GRASS -> (currentBetterGrassMode() ?: BETTER_GRASS_FANCY) != BETTER_GRASS_FANCY
+        ModCard.FIRE_OVERLAY ->
+            (currentFireOverlayHeight() ?: FIRE_OVERLAY_MAX) < FIRE_OVERLAY_MAX - 0.001 ||
+                (currentFireOverlayOpacity() ?: FIRE_OPACITY_VANILLA) < FIRE_OPACITY_VANILLA - 0.5f
+        ModCard.SHIELD_HEIGHT -> (currentShieldHeight() ?: SHIELD_HEIGHT_MAX) < SHIELD_HEIGHT_MAX - 0.001f
+        ModCard.MOUNT -> (currentHorseOpacity() ?: HORSE_OPACITY_MAX) < HORSE_OPACITY_MAX - 0.001f
+        else -> false
+    }
+
     @JvmStatic
     fun needsMotionBlurChoice(): Boolean =
         polyBlurAvailable && PolyPlusConfig.onboardingMotionBlurMode == MOTION_BLUR_UNSET
-
-    fun adoptRecommendedMotionBlur(): Boolean {
-        if (!needsMotionBlurChoice() || !AdaptiveBlurDefaults.sampled) return false
-        PolyPlusConfig.onboardingMotionBlurMode = AdaptiveBlurDefaults.recommendedMode
-        PolyPlusConfig.onboardingPolyBlurApplied = false
-        PolyPlusConfig.adaptiveBlurApplied = true
-        return true
-    }
 
     fun initialize() {
         eventHandler { _: TickEvent.End ->
@@ -145,11 +193,14 @@ object OnboardingFeatures {
             if (!PolyPlusConfig.onboardingCompleted) return@eventHandler
             var changed = false
             if (!PolyPlusConfig.onboardingFeaturesApplied) {
-                applyCoreSettings()
+                applyCoreSettings(keepImported = true)
                 changed = true
             }
             if (polySprintAvailable && !PolyPlusConfig.onboardingSprintApplied) {
-                applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
+                // A setting brought in from another client wins over the onboarding default
+                if (!ClientImportRuntime.importedOption(TOGGLE_SPRINT_OPTION)) {
+                    applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
+                }
                 PolyPlusConfig.onboardingSprintApplied = true
                 changed = true
             }
@@ -289,7 +340,12 @@ object OnboardingFeatures {
         return changed
     }
 
-    private fun hasPendingModOptions(): Boolean = ModCard.entries.any { it.pending }
+    private val modCards = ModCard.entries.toTypedArray()
+
+    private fun hasPendingModOptions(): Boolean {
+        for (i in modCards.indices) if (modCards[i].pending) return true
+        return false
+    }
 
     private fun logModApplyFailure(key: String, message: String, error: Throwable) {
         if (error is ClassNotFoundException) return
@@ -303,13 +359,16 @@ object OnboardingFeatures {
         }
     }
 
-    private fun applyCoreSettings() {
+    private fun applyCoreSettings(keepImported: Boolean = false) {
         applyTheme(PolyPlusConfig.onboardingLightTheme, PolyPlusConfig.onboardingUiStyle)
-        applyGuiScale(PolyPlusConfig.onboardingGuiScale)
+        if (!keepImported || !ClientImportRuntime.importedOption(GUI_SCALE_OPTION)) {
+            applyGuiScale(PolyPlusConfig.onboardingGuiScale)
+        }
         PolyPlusConfig.onboardingFeaturesApplied = true
     }
 
     fun applyGuiScale(value: Int, persist: Boolean = true) {
+        if (Mods.guiSlider) return
         runCatching {
             val mc = Minecraft.getInstance()
             //? if > 1.8.9 {
@@ -328,6 +387,14 @@ object OnboardingFeatures {
             *///?}
         }.onFailure { logger.warn("Could not apply GUI scale preference", it) }
     }
+
+    fun currentGuiScale(): Int = runCatching {
+        //? if > 1.8.9 {
+        Minecraft.getInstance().options.guiScale().get()
+        //?} else {
+        /*Minecraft.getInstance().options.guiScale
+        *///?}
+    }.getOrDefault(0)
 
     fun maxGuiScale(): Int = runCatching {
         val mc = Minecraft.getInstance()
@@ -382,6 +449,7 @@ object OnboardingFeatures {
 
     fun applyMotionBlur(mode: Int, strength: Int): Boolean {
         if (mode == MOTION_BLUR_UNSET) return false
+        if (mode == MOTION_BLUR_KEEP) return true
         return runCatching {
             val config = Class.forName(POLYBLUR_CONFIG)
             val instance = config.getField("INSTANCE").get(null)
@@ -791,6 +859,11 @@ object OnboardingFeatures {
     const val MOTION_BLUR_DISABLED = 0
     const val MOTION_BLUR_PERFORMANCE = 1
     const val MOTION_BLUR_QUALITY = 2
+    const val MOTION_BLUR_KEEP = 3
+
+    /** `options.txt` keys of the settings onboarding writes, as an import names them */
+    const val GUI_SCALE_OPTION = "guiScale"
+    const val TOGGLE_SPRINT_OPTION = "toggleSprint"
 
     private const val UNITY_BLUR_TYPE = 1  // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
     private const val HYBRID_BLUR_TYPE = 2

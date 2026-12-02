@@ -19,6 +19,7 @@ object LobbyGlass : GlassRegistry {
 
     private val panels = LinkedHashMap<Any, Panel>()
     private val floating = LinkedHashMap<Any, Panel>()
+    private val laid = LinkedHashMap<Any, Panel>()
 
     var pageFrost = 0f
     var chrome = 0f
@@ -31,9 +32,18 @@ object LobbyGlass : GlassRegistry {
         floating[key] = panel
     }
 
+    fun shown(): List<Panel> = panels.values + floating.values
+
+    fun layout(key: Any, panel: Panel) {
+        laid[key] = panel
+    }
+
+    fun laidOut(): List<Panel> = laid.values.toList()
+
     override fun remove(key: Any) {
         panels.remove(key)
         floating.remove(key)
+        laid.remove(key)
     }
 
     fun write(target: ByteBuffer) {

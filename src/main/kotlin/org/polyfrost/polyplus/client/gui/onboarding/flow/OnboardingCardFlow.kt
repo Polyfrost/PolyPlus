@@ -163,7 +163,8 @@ internal fun OnboardingCardFlow(
                 CardTitle(SCREENS_TITLE, frame.width, motion)
                 ScreensCard(topic, choices, frame, motion, ::proceed)
             }
-            null -> ClosingCard(frame, actions.onFinish)
+            // The closing card is the setup's own last step, after any pages that follow the cards
+            null -> LaunchedEffect(Unit) { actions.onFinish() }
         }
         val fill = when (topic) {
             is CardTopic.Tweak -> pick.value

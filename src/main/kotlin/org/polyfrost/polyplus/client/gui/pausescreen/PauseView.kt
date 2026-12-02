@@ -30,6 +30,7 @@ internal interface PauseView {
     val fromVanilla: Boolean
     val online: Boolean
     val canHost: Boolean
+    val canWorldOptions: Boolean
 
     fun resume()
     fun closeIfCurrent()
@@ -40,6 +41,7 @@ internal interface PauseView {
     fun restyle(next: PauseScreenStyle)
     fun openSocial()
     fun openHost()
+    fun openWorldOptions()
     fun openWardrobe()
     fun openSettings()
     fun openMods()

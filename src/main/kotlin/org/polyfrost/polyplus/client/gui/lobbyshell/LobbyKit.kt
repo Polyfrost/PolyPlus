@@ -116,15 +116,21 @@ internal fun Modifier.centerVerticallyExact(): Modifier = layout { measurable, c
 }
 
 @Composable
-private fun Modifier.sceneGlass(shape: Shape, active: Boolean, floating: Boolean): Modifier {
+private fun Modifier.sceneGlass(shape: Shape, active: Boolean, floating: Boolean, layout: Boolean = !floating): Modifier {
     val root = LocalRootSize.current
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val key = remember { Any() }
     val registry = LocalGlassRegistry.current
     DisposableEffect(key, active, registry) { onDispose { registry.remove(key) } }
-    if (!active) return this
-    return glassBounds(root, shape, density, direction) { if (floating) registry.putFloating(key, it) else registry.put(key, it) }
+    val lobby = registry === LobbyGlass && layout
+    if (!active && !lobby) return this
+    return glassBounds(root, shape, density, direction) {
+        if (lobby) LobbyGlass.layout(key, it)
+        if (active) {
+            if (floating) registry.putFloating(key, it) else registry.put(key, it)
+        }
+    }
 }
 
 @Composable
@@ -140,20 +146,20 @@ internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
 }
 
 @Composable
-internal fun Modifier.sceneBlur(shape: Shape, floating: Boolean = true): Modifier {
+internal fun Modifier.sceneBlur(shape: Shape, floating: Boolean = true, layout: Boolean = !floating): Modifier {
     val active = !liquidGlassTheme && OneConfigTheme.current.translucentSurfaces && LocalRootSize.current != Size.Zero
-    return sceneGlass(shape, active, floating)
+    return sceneGlass(shape, active, floating, layout)
 }
 
 @Composable
-internal fun Modifier.sceneFrost(shape: Shape, floating: Boolean = true): Modifier {
+internal fun Modifier.sceneFrost(shape: Shape, floating: Boolean = true, layout: Boolean = !floating): Modifier {
     val glass = liquidGlassTheme
-    val blurred = sceneBlur(shape, floating)
+    val blurred = sceneBlur(shape, floating, layout)
     return if (glass) liquidGlass(shape, frosted = true) else blurred
 }
 
 @Composable
-internal fun Modifier.sceneFrost(radius: Dp, floating: Boolean = true): Modifier = sceneFrost(OneConfigTheme.shape(radius), floating)
+internal fun Modifier.sceneFrost(radius: Dp, floating: Boolean = true, layout: Boolean = !floating): Modifier = sceneFrost(OneConfigTheme.shape(radius), floating, layout)
 
 @Composable
 internal fun Modifier.popup(shape: Shape = SocialWindowShape): Modifier = sceneBlur(shape).popupSurface(shape, blur = false)

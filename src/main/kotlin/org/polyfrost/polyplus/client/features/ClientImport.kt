@@ -34,6 +34,7 @@ object ClientImport {
     const val FORMAT = 1
     const val DIR = "oneclient/client-import"
     const val DEFAULT_PROFILE = "Default"
+    const val OPTIONS_FILE = "options.txt"
 
     /** One HUD element as a box on the screen, every number a fraction of it */
     data class HudBox(val kind: String, val label: String, val x: Float, val y: Float, val w: Float, val h: Float)
@@ -134,6 +135,25 @@ object ClientImport {
         picked.forEach { profile -> profile.ops.forEach(files::run) }
         mark(handoff, "applied")
         return Result(picked.map { it.name }, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
+    }
+
+    /** The `options.txt` keys [handoff] sets, which the game's own defaults then leave alone */
+    fun optionKeys(handoff: Handoff): Set<String> =
+        (handoff.global + handoff.profiles.flatMap { it.ops })
+            .filter { it.string("op") == "setLines" && it.string("path") == OPTIONS_FILE }
+            .flatMapTo(TreeSet()) { op ->
+                op.array("pairs").mapNotNull { pair ->
+                    pair.takeIf { it.isJsonArray }?.asJsonArray?.takeIf { it.size() > 0 }?.get(0)?.asString
+                }
+            }
+
+    /** The `options.txt` keys every handoff already brought in to [gameDir] set */
+    fun importedOptionKeys(gameDir: Path): Set<String> {
+        val dir = gameDir.resolve(DIR)
+        if (!dir.isDirectory()) return emptySet()
+        return runCatching { dir.listDirectoryEntries("*.applied.json") }.getOrDefault(emptyList())
+            .mapNotNull(::read)
+            .flatMapTo(TreeSet(), ::optionKeys)
     }
 
     /** Leaves the handoff unused and stops offering it */

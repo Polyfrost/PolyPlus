@@ -142,6 +142,21 @@ class ClientImportTest {
     }
 
     @Test
+    fun `options an import brings in are known so the game's defaults leave them alone`(@TempDir game: Path) {
+        handoff(game)
+        val handoff = ClientImport.pending(game).single()
+        assertEquals(setOf("toggleSprint", "fov"), ClientImport.optionKeys(handoff))
+        assertTrue(ClientImport.importedOptionKeys(game).isEmpty(), "nothing counts until it is brought in")
+
+        ClientImport.skip(handoff)
+        assertTrue(ClientImport.importedOptionKeys(game).isEmpty(), "a skipped import keeps the defaults")
+
+        handoff(game)
+        ClientImport.apply(game, ClientImport.pending(game).single(), listOf("Default"))
+        assertEquals(setOf("toggleSprint", "fov"), ClientImport.importedOptionKeys(game))
+    }
+
+    @Test
     fun `flat files change only the lines asked for`() {
         assertEquals("a:b\n", ClientImport.setLines("", ":", listOf("a" to "b")))
         assertEquals(

@@ -257,5 +257,5 @@ private const val MARK_ART = "mark_256"
 private const val WORD_ART = "word_216"
 private const val LOADING_PROGRESS = 0.6f
 private const val LINE_PIXELS = 2f
-private const val SCENE_DENSITY_OWNER = "org.polyfrost.oneconfig.internal.ui.compose.ComposeScreenKt"
+private const val SCENE_DENSITY_OWNER = "org.polyfrost.compose.minecraft.screen.ComposeScreenKt"
 private const val SCENE_DENSITY = "sceneDensity"

@@ -22,6 +22,8 @@ import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
 import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.polyplus.client.events.EventsRepository
+import org.polyfrost.polyplus.client.gui.events.EventDockTile
 
 private val DOCK_RADIUS = 20.dp
 private val DOCK_INSET = 6.dp
@@ -33,7 +35,9 @@ internal val DockTileWidth = LobbyLayout.BarHeight - DOCK_INSET * 2
 internal fun LobbyDock(lobby: LobbyShell, onTiles: (Int) -> Unit = {}) {
     if (lobby.page != LobbyPage.Home) return
     Row(Modifier.height(LobbyLayout.BarHeight).panel(DOCK_RADIUS).onSizeChanged { onTiles(it.width) }, verticalAlignment = Alignment.CenterVertically) {
-        DockTile("Customize lobby", DockTileWidth, first = true, last = false, active = lobby.customizeOpen, onClick = lobby.customize::toggle) {
+        val events = EventsRepository.running().isNotEmpty()
+        if (events) EventDockTile(first = true, last = false) { lobby.show(LobbyPage.Events) }
+        DockTile("Customize lobby", DockTileWidth, first = !events, last = false, active = lobby.customizeOpen, onClick = lobby.customize::toggle) {
             LobbyIcon("image-01")
         }
         LobbyMusicButton(lobby, first = false, last = true)

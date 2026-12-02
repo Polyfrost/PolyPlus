@@ -9,6 +9,8 @@ import net.minecraft.client.KeyMapping
 /*import net.minecraft.client.options.KeyBinding as KeyMapping
 import org.lwjgl.opengl.Display
 *///?}
+//? if >= 1.21.4
+import net.minecraft.client.InactivityFpsLimit
 import net.minecraft.client.Minecraft
 //? if >= 1.21.11
 import net.minecraft.client.TextureFilteringMethod
@@ -99,13 +101,22 @@ object DefaultSettings {
 
     private val TICK_TASKS = buildList {
         add(Task(VANILLA_OPTIONS_ID, "Minecraft options", { true }, ::applyVanillaOptions))
-        //? if > 1.8.9 {
         add(
             Task(
                 id = "vanilla-framerate-unlimited",
                 label = "Minecraft options",
                 isPresent = { true },
                 apply = ::liftRealFramerateCap,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        //? if >= 1.21.4 {
+        add(
+            Task(
+                id = "vanilla-inactivity-fps-minimized",
+                label = "Minecraft options",
+                isPresent = { true },
+                apply = ::reduceFpsOnlyWhenMinimized,
                 coveredByLegacyFlag = false,
             ),
         )
@@ -262,6 +273,7 @@ object DefaultSettings {
     @JvmStatic
     fun applyVsyncBeforeWindow() {
         if (!loaded || PolyPlusConfig.defaultSettingsApplied || VANILLA_OPTIONS_ID in applied) return
+        if (imported("enableVsync")) return
         runCatching { Minecraft.getInstance().options.enableVsync().set(false) }
             .onFailure { logger.warn("Could not turn vsync off before window creation", it) }
     }
@@ -347,30 +359,53 @@ object DefaultSettings {
     private fun applyVanillaOptions() {
         val options = Minecraft.getInstance().options ?: return
         //? if > 1.8.9 {
-        options.enableVsync().set(false)
-        options.framerateLimit().set(ClientPlatform.unlimitedFramerate)
-        options.entityShadows().set(false)
+        if (!imported("enableVsync")) options.enableVsync().set(false)
+        if (!imported("maxFps")) options.framerateLimit().set(ClientPlatform.unlimitedFramerate)
+        if (!imported("entityShadows")) options.entityShadows().set(false)
         //?} else {
-        /*options.vsync = false
-        Display.setVSyncEnabled(false)
-        options.fpsLimit = ClientPlatform.unlimitedFramerate
-        options.entityShadows = false
+        /*if (!imported("enableVsync")) {
+            options.vsync = false
+            Display.setVSyncEnabled(false)
+        }
+        if (!imported("maxFps")) options.fpsLimit = ClientPlatform.unlimitedFramerate
+        if (!imported("entityShadows")) options.entityShadows = false
         *///?}
         options.save()
     }
 
-    //? if > 1.8.9 {
+    /** Options another client's settings brought in keep the player's value over these defaults */
+    private fun imported(key: String): Boolean = ClientImportRuntime.importedOption(key)
+
     private fun liftRealFramerateCap() {
+        if (imported("maxFps")) return
+        //? if > 1.8.9 {
         val option = Minecraft.getInstance().options.framerateLimit()
         if (option.get() != 260 || ClientPlatform.unlimitedFramerate == 260) return
         option.set(ClientPlatform.unlimitedFramerate)
         Minecraft.getInstance().options.save()
+        //?} else {
+        /*val options = Minecraft.getInstance().options ?: return
+        if (options.fpsLimit != 260 || ClientPlatform.unlimitedFramerate == 260) return
+        options.fpsLimit = ClientPlatform.unlimitedFramerate
+        options.save()
+        *///?}
+    }
+
+    //? if >= 1.21.4 {
+    private fun reduceFpsOnlyWhenMinimized() {
+        val options = Minecraft.getInstance().options ?: return
+        if (imported("inactivityFpsLimit")) return
+        if (options.inactivityFpsLimit().get() != InactivityFpsLimit.AFK) return
+        options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
+        options.save()
+        logger.info("Set Reduce FPS to only apply while minimized")
     }
     //?}
 
     //? if >= 1.21.11 {
     private fun disableTextureFiltering() {
         val options = Minecraft.getInstance().options ?: return
+        if (imported("textureFiltering")) return
         if (options.textureFiltering().get() != TextureFilteringMethod.RGSS) return
         options.textureFiltering().set(TextureFilteringMethod.NONE)
         options.save()

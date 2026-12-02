@@ -3,6 +3,7 @@
 package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.gui.screens.TitleScreen
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSources
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -17,6 +18,7 @@ import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory
@@ -25,15 +27,16 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 object PolyPlusOneConfigIntegration {
     private const val MODS_PAGE = "oneconfig:mods"
     private const val BRAND_LOGO = "assets/polyplus/brand/oneclient.svg"
+    private const val BRAND_ICON = "/assets/polyplus/mainmenu/logo.svg"
     private const val MOD_ICONS = "assets/polyplus/modicons/"
     private const val ONECLIENT_GROUP_ORDER = 150
 
     private val modIcons = setOf(
         "betterhurtcam", "betternightvision", "betterscreens", "blur", "confirmdisconnect", "countdown", "crosshairtweaks",
-        "custom-block-highlight", "droppeditemtweaks", "fastquit", "fovchanger", "freelook", "gammautils", "itemphysiclite",
-        "lambdynlights", "mountopacity", "numericalenchantments", "overlaytweaks", "polydium", "rendertweaks", "sciophobia",
-        "scrolltweaks", "shaketweaks", "shieldstatus", "simplenickhider", "smoothskies", "tipper", "tooltipscroll",
-        "waveycapes", "zoomify",
+        "custom-block-highlight", "droppeditemtweaks", "fastquit", "fovchanger", "freelook", "gammautils", "hotwire",
+        "itemphysiclite", "lambdynlights", "lootbeams", "mountopacity", "numericalenchantments", "overlaytweaks", "polydium",
+        "rendertweaks", "sciophobia", "scrolltweaks", "shaketweaks", "shieldstatus", "simplenickhider", "smoothskies", "tipper",
+        "tooltipscroll", "waveycapes", "zoomify",
     )
 
     private val wardrobePage = object : OneConfigPage(
@@ -54,6 +57,12 @@ object PolyPlusOneConfigIntegration {
         ONECLIENT_GROUP_ORDER,
     )
 
+    private val sectionShown by lazy { mutableStateOf(PolyPlusConfig.oneConfigSection) }
+
+    fun showSection(shown: Boolean) {
+        sectionShown.value = shown
+    }
+
     private class OneClientPageSpec(val slug: String, val file: String, val title: String, val icon: String)
 
     private class OneClientConfigPage(spec: OneClientPageSpec, override val order: Int, group: PageGroup) : OneConfigPage(
@@ -63,6 +72,8 @@ object PolyPlusOneConfigIntegration {
         group,
     ) {
         private val configId = "${PolyPlusConstants.ID}${spec.file}.json"
+
+        override val showInSidebar: Boolean get() = sectionShown.value
 
         @Composable
         override fun Content() = ModConfig(configId)
@@ -88,6 +99,10 @@ object PolyPlusOneConfigIntegration {
         ModSortModes.register(DefaultModOrder.recommendedMode)
         ChangelogSources.register(ModpackChangelog)
         OneConfigTheme.overrideLogo(BRAND_LOGO)
+        // Newer than the OneConfig we compile against; it brands the HUD editor's centre mark
+        runCatching {
+            OneConfigTheme::class.java.getMethod("overrideBrandIcon", String::class.java).invoke(null, BRAND_ICON)
+        }
     }
 
     @JvmStatic

@@ -21,7 +21,6 @@ import org.polyfrost.polyplus.mixin.client.access.RealmsVisitUrlAccessor
 import java.util.UUID
 import java.util.concurrent.Executor
 //? if >= 26.3 {
-import com.mojang.blaze3d.Blaze3D
 import com.mojang.realmsclient.gui.screens.RealmsJoinRealmWithCodeScreen
 import com.mojang.realmsclient.gui.screens.RealmsPdpScreen
 import java.net.URI
@@ -76,17 +75,9 @@ internal object RealmsCompat {
         /*val link = CommonLinks.extendRealms(server.remoteSubscriptionId, profile, server.expiredTrial)
         *///?}
         ClientPlatform.setScreen(ConfirmLinkScreen({ accepted ->
-            if (accepted) openUri(link)
+            if (accepted) ClientPlatform.openUri(link)
             ClientPlatform.setScreen(back)
         }, link, true))
-    }
-
-    private fun openUri(link: RealmsLink) {
-        //? if >= 26.3 {
-        Blaze3D.openUri(link)
-        //?} else {
-        /*Util.getPlatform().openUri(link)
-        *///?}
     }
 
     fun configureScreen(vanilla: RealmsMainScreen, server: RealmsServer): Screen = RealmsConfigureWorldScreen(vanilla, server.id)

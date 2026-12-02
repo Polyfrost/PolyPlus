@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.io.IOException
 import java.nio.file.Files
@@ -42,6 +43,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.StandardCopyOption
+import java.util.zip.ZipFile
 import javax.imageio.ImageIO
 *///?}
 
@@ -127,14 +129,19 @@ internal class PackMovePlan(val moves: List<Triple<String, Path, Path>>, val ski
             val claimed = HashSet<Path>()
             val moves = ArrayList<Triple<String, Path, Path>>()
             val skipped = ArrayList<Path>()
-            for (move in planned.sortedBy { it.second != it.third }) {
+            for (move in planned.sortedBy { !inPlace(it) }) {
                 when {
                     !claimed.add(move.third) -> skipped.add(move.second)
-                    move.second != move.third -> moves.add(move)
+                    !inPlace(move) -> moves.add(move)
                 }
             }
             return PackMovePlan(moves, skipped)
         }
+
+        private fun inPlace(move: Triple<String, Path, Path>): Boolean =
+            move.second == move.third || runCatching { entryOf(move.second) == entryOf(move.third) }.getOrDefault(false)
+
+        private fun entryOf(path: Path): Path = path.toAbsolutePath().parent.toRealPath().resolve(path.fileName)
     }
 }
 
@@ -251,7 +258,7 @@ internal class PackSession(initial: PackSelectionScreen) {
     fun request(placement: PackPlacement) {
         if (closed) return
         val risky = placement.ids.mapNotNull { id -> entry(id)?.takeIf { !it.isSelected && !it.compatibility.isCompatible }?.let(::item) }
-        if (risky.isNotEmpty()) {
+        if (PolyPlusConfig.packVersionWarnings && risky.isNotEmpty()) {
             dialog = PackDialog.Incompatible(risky, placement)
             return
         }
@@ -371,7 +378,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         val failed = ArrayList<Path>()
         for ((id, source, destination) in moves) {
             try {
-                PackFiles.move(source, destination, destination in replace)
+                PackFiles.move(source, destination, destination in replace, absoluteLink = destination.parent == packDir)
                 renames[id] = idOf(destination)
                 if (destination in replace && idOf(destination) in enabled) forceReload = true
             } catch (_: Exception) {
@@ -645,7 +652,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         val known = profile.packs.filter { entry(it) != null }
         if (!confirmed) {
             val risky = known.mapNotNull { id -> entry(id)?.takeIf { !it.isSelected && it.canSelect() && !it.compatibility.isCompatible }?.let(::item) }
-            if (risky.isNotEmpty()) {
+            if (PolyPlusConfig.packVersionWarnings && risky.isNotEmpty()) {
                 dialog = PackDialog.Incompatible(risky, PackPlacement(known, null, false), profile)
                 return
             }
@@ -854,6 +861,8 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     private fun fileOf(pack: Pack): Path? {
         if (!resources) return null
+        val link = PackFolders.relative(pack.id)?.let { runCatching { packDir.resolve(it) }.getOrNull() }
+        if (link != null && Files.isSymbolicLink(link)) return link
         val real = PackSources.pathOf(pack) ?: return null
         return real.takeIf { relativeToPackDir(it) != null && Files.exists(it, LinkOption.NOFOLLOW_LINKS) }
     }
@@ -876,7 +885,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         /*pack.open().use { resources ->
         *///?}
             val supplier = resources.getRootResource("pack.png") ?: return@use null
-            supplier.get().use { stream -> PolyBitmap.decode(stream.readBytes())?.asComposeImageBitmap() }
+            supplier.get().use { stream -> PolyBitmap.decode(stream.readAllBytes())?.asComposeImageBitmap() }
         }
     }.getOrNull()
 
@@ -1020,7 +1029,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     fun request(placement: PackPlacement) {
         if (closed) return
         val risky = placement.ids.filter { it !in chosen }.mapNotNull(::item).filter { !it.compatible }
-        if (risky.isNotEmpty()) {
+        if (PolyPlusConfig.packVersionWarnings && risky.isNotEmpty()) {
             dialog = PackDialog.Incompatible(risky, placement)
             return
         }
@@ -1138,7 +1147,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         val failed = ArrayList<Path>()
         for ((id, source, destination) in moves) {
             try {
-                PackFiles.move(source, destination, destination in replace)
+                PackFiles.move(source, destination, destination in replace, absoluteLink = destination.parent == packDir)
                 renames[id] = idOf(destination)
                 if (destination in replace && idOf(destination) in enabled) forceReload = true
             } catch (_: Exception) {
@@ -1334,7 +1343,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         val known = profile.packs.filter { it in packs }.distinct()
         if (!confirmed) {
             val risky = known.filter { it !in chosen }.mapNotNull(::item).filter { !it.compatible }
-            if (risky.isNotEmpty()) {
+            if (PolyPlusConfig.packVersionWarnings && risky.isNotEmpty()) {
                 dialog = PackDialog.Incompatible(risky, PackPlacement(known, null, false), profile)
                 return
             }
@@ -1557,9 +1566,14 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     private fun format(pack: ResourcePacks.UnopenedPack): Int = runCatching { pack.getFormat() }.getOrDefault(LEGACY_FORMAT)
 
     private fun readIcon(item: PackItem): ImageBitmap? = runCatching {
-        val pack = item.pack
-        val image = if (pack == null) repository.defaultPack.getIcon() else (pack as Any as PackUnopenedPackAccessor).`polyplus$icon`()
-        image?.let(::bitmap)
+        val pack = item.pack ?: return@runCatching repository.defaultPack.getIcon()?.let(::bitmap)
+        packPng(fileOf(pack))?.let { PolyBitmap.decode(it)?.asComposeImageBitmap() }
+            ?: (pack as Any as PackUnopenedPackAccessor).`polyplus$icon`()?.let(::bitmap)
+    }.getOrNull()
+
+    private fun packPng(file: File): ByteArray? = runCatching {
+        if (file.isDirectory) return@runCatching File(file, "pack.png").takeIf { it.isFile }?.readBytes()
+        ZipFile(file).use { zip -> zip.getEntry("pack.png")?.let { entry -> zip.getInputStream(entry).use { it.readBytes() } } }
     }.getOrNull()
 
     private fun bitmap(image: BufferedImage): ImageBitmap? {

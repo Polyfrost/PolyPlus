@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -39,7 +40,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
@@ -53,7 +61,11 @@ import androidx.compose.ui.window.PopupProperties
 import java.awt.Color as AwtColor
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import org.polyfrost.compose.host.controller.ControllerAxes
+import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.controllerArrows
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.a11y.focusRing
 import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
 import org.polyfrost.oneconfig.api.ui.v1.components.Placement
 import org.polyfrost.oneconfig.api.ui.v1.components.Text
@@ -61,6 +73,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.polyplus.client.gui.focusableOnController
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
 
 @Composable
@@ -69,28 +82,37 @@ internal fun AuraSwatchRow(
     customOpen: Boolean,
     onToggleCustom: () -> Unit,
     onCommit: (Int?) -> Unit,
+    enabled: Boolean = true,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    Row(
+        modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else disabledAlpha },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         AuraDot(
             color = Color(DEFAULT_AURA_ARGB),
             isSelected = selectedColor == null,
-            label = "Default aura colour",
+            label = "Default aura color",
             onClick = { onCommit(null) },
+            enabled = enabled,
         )
         for (color in AURA_PRESETS) {
             AuraDot(
                 color = Color(color),
                 isSelected = selectedColor == color,
-                label = "Aura colour ${auraHex(color)}",
+                label = "Aura color ${auraHex(color)}",
                 onClick = { onCommit(color) },
+                enabled = enabled,
             )
         }
         val isCustom = selectedColor != null && selectedColor !in AURA_PRESETS
         AuraDot(
             color = if (isCustom) Color(selectedColor!!) else OneConfigTheme.current.componentBackground,
             isSelected = isCustom || customOpen,
-            label = "Custom aura colour",
+            label = "Custom aura color",
             onClick = onToggleCustom,
+            enabled = enabled,
         ) {
             if (!isCustom) {
                 Text("+", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.body.copy(fontSize = 11.sp))
@@ -105,13 +127,14 @@ private fun AuraDot(
     isSelected: Boolean,
     label: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
     val shape = OneConfigTheme.shape(6.dp)
     Box(
         modifier = Modifier.size(18.dp)
             .clip(shape)
-            .oneConfigClickable(label, onClick, selected = isSelected, shape = shape, indication = false, sound = null),
+            .oneConfigClickable(label, onClick, enabled = enabled, selected = isSelected, shape = shape, indication = false, sound = null),
         contentAlignment = Alignment.Center,
     ) {
         Checkerboard(Modifier.fillMaxSize())
@@ -144,6 +167,8 @@ private val AURA_COLORS: List<Int> = listOf(
 
 private const val DEFAULT_AURA_ARGB: Int = -1
 
+private const val OPAQUE: Int = 0xFF shl 24
+
 private val AURA_PRESETS: List<Int> = AURA_COLORS.filter { it != DEFAULT_AURA_ARGB }
 
 private fun auraHex(argb: Int): String =
@@ -174,6 +199,67 @@ private fun Color.toArgb(alpha: Float): Int =
         ((red.coerceIn(0f, 1f) * 255f).roundToInt() shl 16) or
         ((green.coerceIn(0f, 1f) * 255f).roundToInt() shl 8) or
         (blue.coerceIn(0f, 1f) * 255f).roundToInt()
+
+private const val PAD_STEP = 0.05f
+private const val HUE_STEP = 10f
+
+private fun Modifier.arrowAdjust(
+    vertical: Boolean,
+    enabled: Boolean,
+    shape: Shape,
+    onDone: () -> Unit,
+    onStep: (dx: Float, dy: Float) -> Boolean,
+): Modifier = if (!enabled) this else composed {
+    var editing by remember { mutableStateOf(false) }
+    var dirty by remember { mutableStateOf(false) }
+    val done by rememberUpdatedState(onDone)
+    val step by rememberUpdatedState(onStep)
+
+    fun stopEditing() {
+        editing = false
+        if (!dirty) return
+        dirty = false
+        done()
+    }
+
+    DisposableEffect(Unit) { onDispose { if (dirty) done() } }
+
+    onFocusChanged { if (!it.isFocused && editing) stopEditing() }
+        .then(if (editing) Modifier.controllerArrows(if (vertical) ControllerAxes.Both else ControllerAxes.Horizontal) else Modifier)
+        .onKeyEvent { event ->
+            when (event.key) {
+                Key.Enter, Key.NumPadEnter -> {
+                    if (event.type == KeyEventType.KeyUp) {
+                        if (editing) stopEditing() else editing = true
+                    }
+                    true
+                }
+                Key.Escape -> {
+                    if (!editing) return@onKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) stopEditing()
+                    true
+                }
+                else -> {
+                    if (!editing || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    val dx = when (event.key) {
+                        Key.DirectionLeft -> -1f
+                        Key.DirectionRight -> 1f
+                        else -> 0f
+                    }
+                    val dy = when (event.key) {
+                        Key.DirectionUp -> if (vertical) -1f else 0f
+                        Key.DirectionDown -> if (vertical) 1f else 0f
+                        else -> 0f
+                    }
+                    if (dx == 0f && dy == 0f) return@onKeyEvent false
+                    if (step(dx, dy)) dirty = true
+                    true
+                }
+            }
+        }
+        .focusRing(shape, editing && Controllers.isActive)
+        .focusableOnController()
+}
 
 private class AuraPickerState(argb: Int) {
     var hue by mutableFloatStateOf(0f)
@@ -225,14 +311,18 @@ internal fun AuraColorPopup(
     onCommit: (Int?) -> Unit,
     onDismiss: () -> Unit,
     gap: Dp = 4.dp,
+    title: String = "Aura Color",
+    withAlpha: Boolean = true,
+    placement: Placement = Placement.BelowEnd,
+    enabled: Boolean = true,
 ) {
     EscapeCloses(onDismiss)
     Popup(
-        popupPositionProvider = rememberAnchoredPosition(Placement.BelowEnd, gap),
+        popupPositionProvider = rememberAnchoredPosition(placement, gap),
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true),
     ) {
-        AuraCustomPopover(selectedColor, onPreview, onCommit)
+        AuraCustomPopover(selectedColor, onPreview, onCommit, title = title, withAlpha = withAlpha, enabled = enabled)
     }
 }
 
@@ -242,14 +332,21 @@ private fun AuraCustomPopover(
     onPreview: (Int) -> Unit,
     onCommit: (Int?) -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "Aura Color",
+    withAlpha: Boolean = true,
+    enabled: Boolean = true,
 ) {
-    val state = remember { AuraPickerState(selectedColor ?: 0xFFFFFFFF.toInt()) }
+    val active by rememberUpdatedState(enabled)
+    val shown = (selectedColor ?: 0xFFFFFFFF.toInt()).let { if (withAlpha) it else it or OPAQUE }
+    val state = remember { AuraPickerState(shown) }
     var hexText by remember { mutableStateOf(argbHex(state.currentArgb())) }
     var hexPending by remember { mutableStateOf(false) }
-    LaunchedEffect(selectedColor) {
-        if (selectedColor != null && selectedColor != state.lastEmitted) {
-            state.applyFrom(selectedColor)
-            hexText = argbHex(selectedColor)
+    LaunchedEffect(shown) {
+        if (shown != state.lastEmitted) {
+            state.applyFrom(shown)
+            state.lastEmitted = shown
+            hexText = argbHex(shown)
+            hexPending = false
         }
     }
 
@@ -283,6 +380,7 @@ private fun AuraCustomPopover(
     val paneShape = OneConfigTheme.shape(16.dp)
     val barShape = OneConfigTheme.shape(6.dp)
     val handleShape = OneConfigTheme.shape(5.dp)
+    val controlAlpha = if (enabled) 1f else theme.disabledAlpha
 
     Column(
         modifier = modifier.width(190.dp)
@@ -293,13 +391,23 @@ private fun AuraCustomPopover(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Aura Color", color = theme.textColorSecondary, style = theme.typography.body.copy(fontSize = 12.sp))
+        Text(title, color = theme.textColorSecondary, style = theme.typography.body.copy(fontSize = 12.sp))
 
         var paneSize by remember { mutableStateOf(Size.Zero) }
         Box(
             modifier = Modifier.fillMaxWidth().height(120.dp)
+                .graphicsLayer { this.alpha = controlAlpha }
                 .clip(barShape)
                 .onSizeChanged { paneSize = Size(it.width.toFloat(), it.height.toFloat()) }
+                .arrowAdjust(vertical = true, enabled, barShape, ::emitCommit) { dx, dy ->
+                    val nextSaturation = (state.saturation + dx * PAD_STEP).coerceIn(0f, 1f)
+                    val nextBrightness = (state.brightness - dy * PAD_STEP).coerceIn(0f, 1f)
+                    val changed = nextSaturation != state.saturation || nextBrightness != state.brightness
+                    state.saturation = nextSaturation
+                    state.brightness = nextBrightness
+                    if (changed) emitPreview()
+                    changed
+                }
                 .drawWithCache {
                     val hueColor = hsbToColor(hue, 1f, 1f)
                     val horizontal = Brush.horizontalGradient(listOf(Color.White, hueColor))
@@ -312,6 +420,7 @@ private fun AuraCustomPopover(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        if (!active) return@awaitEachGesture
                         fun update(x: Float, y: Float) {
                             state.saturation = (x / paneSize.width).coerceIn(0f, 1f)
                             state.brightness = 1f - (y / paneSize.height).coerceIn(0f, 1f)
@@ -345,6 +454,7 @@ private fun AuraCustomPopover(
 
         Box(
             modifier = Modifier.fillMaxWidth().height(14.dp)
+                .graphicsLayer { this.alpha = controlAlpha }
                 .clip(barShape)
                 .drawWithCache {
                     val gradient = Brush.horizontalGradient(
@@ -352,9 +462,17 @@ private fun AuraCustomPopover(
                     )
                     onDrawBehind { drawRect(gradient) }
                 }
+                .arrowAdjust(vertical = false, enabled, barShape, ::emitCommit) { dx, _ ->
+                    val next = (state.hue + dx * HUE_STEP).coerceIn(0f, 360f)
+                    val changed = next != state.hue
+                    state.hue = next
+                    if (changed) emitPreview()
+                    changed
+                }
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        if (!active) return@awaitEachGesture
                         fun update(x: Float) {
                             state.hue = ((x / size.width) * 360f).coerceIn(0f, 360f)
                             emitPreview()
@@ -385,12 +503,21 @@ private fun AuraCustomPopover(
             )
         }
 
-        Box(
+        if (withAlpha) Box(
             modifier = Modifier.fillMaxWidth().height(14.dp)
+                .graphicsLayer { this.alpha = controlAlpha }
                 .clip(barShape)
+                .arrowAdjust(vertical = false, enabled, barShape, ::emitCommit) { dx, _ ->
+                    val next = (state.alpha + dx * PAD_STEP).coerceIn(0f, 1f)
+                    val changed = next != state.alpha
+                    state.alpha = next
+                    if (changed) emitPreview()
+                    changed
+                }
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        if (!active) return@awaitEachGesture
                         fun update(x: Float) {
                             state.alpha = (x / size.width).coerceIn(0f, 1f)
                             emitPreview()
@@ -429,7 +556,11 @@ private fun AuraCustomPopover(
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.graphicsLayer { this.alpha = controlAlpha },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Box(modifier = Modifier.size(28.dp).clip(handleShape)) {
                 Checkerboard(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(current.copy(alpha = alpha)))
@@ -449,6 +580,7 @@ private fun AuraCustomPopover(
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commitHex() }),
+                enabled = enabled,
                 singleLine = true,
                 textStyle = TextStyle(
                     color = theme.textColor,

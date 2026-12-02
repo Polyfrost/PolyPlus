@@ -28,7 +28,6 @@ plugins {
 
 dependencyResolutionManagement {
     repositories {
-        mavenLocal()
         mavenCentral()
         maven("https://maven.fabricmc.net/")
         maven("https://repo.polyfrost.org/releases")
@@ -36,6 +35,7 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")
         maven("https://redirector.kotlinlang.org/maven/compose-dev")
         google()
+        mavenLocal()
     }
 }
 

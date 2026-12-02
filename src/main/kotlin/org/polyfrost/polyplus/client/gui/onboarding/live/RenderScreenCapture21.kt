@@ -10,10 +10,10 @@ import net.minecraft.client.gui.screens.Screen
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL30
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.internal.ui.OffscreenTarget
-import org.polyfrost.oneconfig.internal.ui.RenderTargetFbo
-import org.polyfrost.oneconfig.internal.ui.TextureRenderer
-import org.polyfrost.oneconfig.internal.ui.hud.GuiTargetRedirect
+import org.polyfrost.compose.minecraft.render.OffscreenTarget
+import org.polyfrost.compose.minecraft.render.RenderTargetFbo
+import org.polyfrost.compose.minecraft.render.TextureRenderer
+import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 import org.slf4j.LoggerFactory

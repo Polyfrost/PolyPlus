@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.features
 
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.apache.logging.log4j.LogManager
 
@@ -17,6 +18,19 @@ object ClientImportRuntime {
 
     fun hasPending(): Boolean = pending().isNotEmpty()
 
+    @Volatile
+    private var importedOptions: Set<String>? = null
+
+    /**
+     * Whether an import brought [key] into `options.txt`; PolyPlus's own defaults leave such an
+     * option as the player had it in their old client
+     */
+    fun importedOption(key: String): Boolean = key in (
+        importedOptions ?: runCatching { ClientImport.importedOptionKeys(FabricLoader.getInstance().gameDir) }
+            .getOrDefault(emptySet())
+            .also { importedOptions = it }
+        )
+
     /**
      * Brings [chosen] in and opens the profile that comes first, so OneConfig reloads it and the
      * player's HUD shows from the next frame in game
@@ -26,7 +40,13 @@ object ClientImportRuntime {
             .onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }
             .getOrNull()
         cached = null
+        importedOptions = null
         if (result != null) {
+            // The game read options.txt at startup; take the imported values in before anything saves over them
+            if (ClientImport.optionKeys(handoff).isNotEmpty()) {
+                runCatching { Minecraft.getInstance().options.load() }
+                    .onFailure { LOGGER.warn("Could not reload the imported game options", it) }
+            }
             runCatching {
                 ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
             }.onFailure { LOGGER.warn("Could not open the imported profile {}", result.active, it) }

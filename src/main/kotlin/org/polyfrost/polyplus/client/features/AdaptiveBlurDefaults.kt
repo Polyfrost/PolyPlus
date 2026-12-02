@@ -106,12 +106,10 @@ object AdaptiveBlurDefaults {
             averageFps < refreshRate + HEADROOM_MARGIN -> OnboardingFeatures.MOTION_BLUR_PERFORMANCE
             else -> OnboardingFeatures.MOTION_BLUR_QUALITY
         }
-        sampled = true
-        if (PolyPlusConfig.onboardingCompleted && OnboardingFeatures.adoptRecommendedMotionBlur()) {
-            PolyPlusConfig.save()
-        } else if (!PolyPlusConfig.adaptiveBlurApplied && !OnboardingFeatures.needsMotionBlurChoice()) {
+        if (!PolyPlusConfig.adaptiveBlurApplied && !OnboardingFeatures.needsMotionBlurChoice()) {
             apply(averageFps, refreshRate)
         }
+        sampled = true
     }
 
     private fun apply(averageFps: Float, refreshRate: Int) {
@@ -119,15 +117,7 @@ object AdaptiveBlurDefaults {
 
         runCatching {
             when {
-                averageFps < refreshRate - LOW_FPS_MARGIN -> {
-                    OnboardingFeatures.setBoolean(instance, "setEnabled", false)
-                    logger.info(
-                        "Avg main-menu FPS {} below refresh {} - {}; disabling blur",
-                        averageFps, refreshRate, LOW_FPS_MARGIN,
-                    )
-                }
                 averageFps < refreshRate + HEADROOM_MARGIN -> {
-                    OnboardingFeatures.setBoolean(instance, "setEnabled", true)
                     OnboardingFeatures.setInt(instance, "setBlurType", UNITY_BLUR_TYPE)
                     OnboardingFeatures.setFloat(instance, "setMotionBlurSamples", REDUCED_SAMPLES)
                     OnboardingFeatures.setBoolean(instance, "setBlurHand", false)

@@ -2,11 +2,13 @@ package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.gui.modGuidePaths
 
 class OnboardingFeaturesTest {
     private val everyCard = OnboardingFeatures.ModCard.entries.toList()
@@ -156,6 +158,43 @@ class OnboardingFeaturesTest {
     ) = OnboardingFeatures.settledAfterRun(card, offered, available, touched, current, completedVersion)
 
     @Test
+    fun `every mod guide screenshot resolves`() {
+        modGuidePaths.forEach { path ->
+            assertNotNull(javaClass.classLoader.getResource(path), path)
+        }
+    }
+
+    @Test
+    fun `a guide is owed once, for a mod that is off its default and already onboarded`() {
+        val card = OnboardingFeatures.ModCard.MOUNT
+
+        assertTrue(guideNeeded(card))
+        assertFalse(guideNeeded(card, movedFromDefault = false), "nothing was changed")
+        assertFalse(guideNeeded(card, shown = OnboardingFeatures.guideFlag(card)), "shown twice")
+        assertFalse(guideNeeded(card, available = false), "the mod is gone")
+        assertFalse(guideNeeded(card, completedVersion = 0), "the card is still ahead of them")
+    }
+
+    @Test
+    fun `every guided card claims its own bit and no other`() {
+        val flags = OnboardingFeatures.guidedCards.map(OnboardingFeatures::guideFlag)
+
+        assertEquals(flags.distinct(), flags)
+        assertTrue(flags.all { it != 0 && it and (it - 1) == 0 }, "flags are $flags")
+        (OnboardingFeatures.ModCard.entries - OnboardingFeatures.guidedCards.toSet()).forEach { card ->
+            assertEquals(0, OnboardingFeatures.guideFlag(card), card.name)
+        }
+    }
+
+    private fun guideNeeded(
+        card: OnboardingFeatures.ModCard,
+        shown: Int = 0,
+        completedVersion: Int = OnboardingFeatures.MOD_SETTINGS_VERSION,
+        available: Boolean = true,
+        movedFromDefault: Boolean = true,
+    ) = OnboardingFeatures.guideNeeded(card, shown, completedVersion, available, movedFromDefault)
+
+    @Test
     fun `an option is only offered when it is there and writable`() {
         val config = ModernOverlayConfig::class.java.name
         assertTrue(OnboardingFeatures.hasFloatingField(config, "fireOverlayHeight"))
@@ -197,6 +236,12 @@ class OnboardingFeaturesTest {
         assertEquals(-0.25, OnboardingFeatures.readFloatingField(instance, "fireOverlayHeight"), 0.0001)
         save()
         assertTrue(ModernOverlayConfig.saved)
+    }
+
+    @Test
+    fun `skipped motion blur choice counts as applied without touching PolyBlur`() {
+        assertTrue(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_KEEP, 3))
+        assertFalse(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_UNSET, 3))
     }
 }
 

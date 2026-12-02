@@ -12,13 +12,15 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeStack
+import org.polyfrost.compose.host.BackStack
 import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
+import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptions
+import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptionsPlatform
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -172,7 +174,7 @@ class OneClientPauseScreen(
     *///?}
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
-        if (key == InputConstants.KEY_ESCAPE && EscapeStack.closeTop()) return true
+        if (key == InputConstants.KEY_ESCAPE && BackStack.closeTop()) return true
         if (key == InputConstants.KEY_ESCAPE && moreOpen) {
             moreOpen = false
             return true
@@ -234,6 +236,10 @@ class OneClientPauseScreen(
 
     internal fun openHost() = SocialOverlay.openHostCurrentWorld(this)
 
+    internal val canWorldOptions: Boolean get() = WorldOptionsPlatform.available
+
+    internal fun openWorldOptions() = WorldOptions.open(this)
+
     internal fun openWardrobe() {
         PauseRouter.holdPause()
         PauseRouter.openWardrobe(vanilla)
@@ -292,6 +298,7 @@ class OneClientPauseScreen(
         override val fromVanilla: Boolean get() = screen.fromVanilla
         override val online: Boolean get() = screen.online
         override val canHost: Boolean get() = screen.canHost
+        override val canWorldOptions: Boolean get() = screen.canWorldOptions
 
         override fun resume() = screen.resume()
         override fun closeIfCurrent() = screen.closeIfCurrent()
@@ -306,6 +313,7 @@ class OneClientPauseScreen(
         override fun openHost() {
             screen.openHost()
         }
+        override fun openWorldOptions() = screen.openWorldOptions()
         override fun openWardrobe() = screen.openWardrobe()
         override fun openSettings() = screen.openSettings()
         override fun openMods() = screen.openMods()

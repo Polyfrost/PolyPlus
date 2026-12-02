@@ -77,6 +77,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.reorderContainer
 import org.polyfrost.oneconfig.api.ui.v1.components.reorderOverlay
 import org.polyfrost.oneconfig.api.ui.v1.components.reorderableItem
 import org.polyfrost.oneconfig.api.ui.v1.theme.legibleOn
+import org.polyfrost.oneconfig.internal.ui.components.wheelScrollDp
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.items
@@ -85,7 +86,6 @@ import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
 import org.polyfrost.oneconfig.api.ui.v1.components.MenuRadioGroup
 import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
 import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import androidx.compose.ui.focus.focusProperties
 import org.polyfrost.polyplus.client.featured.ServerFolders
 import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
 import org.polyfrost.oneconfig.api.ui.v1.components.DialogButtons
@@ -101,6 +101,7 @@ import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.gui.SocialDangerText
+import org.polyfrost.polyplus.client.gui.controllerFocusOnly
 import org.polyfrost.polyplus.client.gui.ASSETS
 import org.polyfrost.polyplus.client.gui.RasterImage
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -127,7 +128,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -244,7 +244,7 @@ private fun FolderNameDialog(
                     AnchoredPopupButton(
                         icon = "down",
                         contentDescription = "Pick a folder",
-                        modifier = Modifier.focusProperties { canFocus = false },
+                        modifier = Modifier.controllerFocusOnly(),
                         placement = Placement.BelowEnd,
                     ) { closeMenu ->
                         MenuList(suggestions.map { folder -> MenuAction(folder, { name = folder }, checked = folder.equals(name.trim(), ignoreCase = true)) }, closeMenu)
@@ -484,7 +484,7 @@ private fun Modifier.wheelScrollsHorizontally(state: ScrollState): Modifier = po
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 if (event.type != PointerEventType.Scroll) continue
-                val delta = event.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta }
+                val delta = event.wheelScrollDp()
                 if (abs(delta.y) <= abs(delta.x)) continue
                 val forward = delta.y > 0f
                 if (if (forward) !state.canScrollForward else !state.canScrollBackward) continue

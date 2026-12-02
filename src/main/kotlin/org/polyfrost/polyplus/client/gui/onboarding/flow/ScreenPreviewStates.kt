@@ -70,6 +70,7 @@ internal class PreviewPause : PauseView {
     override val fromVanilla: Boolean = false
     override val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
     override val canHost: Boolean = false
+    override val canWorldOptions: Boolean = false
 
     override fun resume() = Unit
     override fun closeIfCurrent() = Unit
@@ -80,6 +81,7 @@ internal class PreviewPause : PauseView {
     override fun restyle(next: PauseScreenStyle) = Unit
     override fun openSocial() = Unit
     override fun openHost() = Unit
+    override fun openWorldOptions() = Unit
     override fun openWardrobe() = Unit
     override fun openSettings() = Unit
     override fun openMods() = Unit

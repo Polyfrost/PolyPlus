@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
@@ -126,11 +127,14 @@ internal class SocialWindowLayout(canvasWidth: Dp, canvasHeight: Dp) {
 
 internal enum class WindowView { Party, Voice, World }
 
+internal enum class VoiceTab { Settings, Soundboard }
+
 internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     val composer = FocusRequester()
     val hostFlow = HostFlowState(hostingCurrent = true, preselected = false, inline = true)
     var blockedOpen by mutableStateOf(false)
     var view by mutableStateOf(if (openWorld) WindowView.World else null)
+    var voiceTab by mutableStateOf(VoiceTab.Settings)
     var singlePane by mutableStateOf(false)
     var lanOpen by mutableStateOf(SocialHosting.lanOpen)
     var page: SocialPageState? = null
@@ -170,6 +174,16 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     }
 
     fun showVoice() {
+        voiceTab = VoiceTab.Settings
+        openVoiceView()
+    }
+
+    fun showSoundboard() {
+        voiceTab = VoiceTab.Soundboard
+        openVoiceView()
+    }
+
+    private fun openVoiceView() {
         if (view == WindowView.Voice) return
         behindVoice = view
         view = WindowView.Voice
@@ -212,7 +226,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
 
     fun enter(): Boolean {
         val covered = SocialEscape.popupOpen || SocialPageState.dialogOpen || TextInputFocus.isTyping
-        if (covered || SocialChatLink.active == null) return false
+        if (covered || Controllers.isDispatching || SocialChatLink.active == null) return false
         return runCatching { composer.requestFocus() }.isSuccess
     }
 }

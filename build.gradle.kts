@@ -101,6 +101,7 @@ val testerBuild = (optionalProperty("polyplus.tester") ?: System.getenv("POLYPLU
 version = "${property("mod.version")}+${stonecutter.current.version}${if (testerBuild) "-tester" else ""}"
 base.archivesName = property("mod.id") as String
 val oneconfigVersion = property("deps.oneconfig") as String
+val polycomposeVersion = property("deps.polycompose") as String
 
 repositories {
     if (isOrnithe) {
@@ -114,7 +115,6 @@ repositories {
         filter { groups.forEach(::includeGroup) }
     }
 
-    mavenLocal()
     mavenCentral()
     google()
     maven("https://repo.polyfrost.org/releases")
@@ -136,8 +136,9 @@ repositories {
     strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
     strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
     strictMaven("https://maven.bawnorton.com/releases", "Bawnorton", "com.github.bawnorton.mixinsquared")
-    strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat")
+    strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat", "de.maxhenkel.rnnoise4j")
     strictMaven("https://maven.taumc.org/releases", "TauMC", "org.embeddedt.celeritas")
+    mavenLocal()
 }
 
 val flkProvidedVersions: Map<String, String> = run {
@@ -208,6 +209,10 @@ if (optionalProperty("deps.iris") == null) {
 val javaVersion = when {
     isOrnithe || stonecutter.current.parsed >= "26.1" -> 25
     else -> 21
+}
+
+sourceSets.main {
+    java.exclude(if (isOrnithe) "**/client/party/LwjglRenderTap.java" else "**/client/party/FfmRenderTap.java")
 }
 
 configure<KotlinJvmExtension> {
@@ -347,6 +352,7 @@ val relocateSerialization = tasks.register<ShadowJar>("relocateSerialization") {
 }
 
 tasks.jar {
+    val mainClassesDirs = mainClassesDirs // required for configuration cache
     exclude { it.name.endsWith(".class") && mainClassesDirs.any { dir -> it.file.startsWith(dir) } }
     for (relocated in listOf(relocateSentry, relocateSerialization)) {
         from(zipTree(relocated.flatMap { it.archiveFile })) {
@@ -359,12 +365,7 @@ dependencies {
     minecraft("com.mojang:minecraft:$mcVersion")
 
     if (isOrnithe) {
-        mappings(ploceus!!.layeredMappings {
-            mappings("net.ornithemc:feather-gen2:$mcVersion+build.${property("feather_build")}:v2") {
-                containsUnpick()
-            }
-            mappings(rootProject.file("mappings/feather-overrides.tiny"))
-        })
+        mappings(ploceus!!.featherMappings(property("feather_build") as String))
         testCompileOnly("net.ornithemc.osl-gen2:entrypoints:${property("deps.osl_entrypoints")}")
         modImplementation("net.ornithemc.osl-gen2:core:${property("deps.osl_core")}")
         modImplementation("net.ornithemc.osl-gen2:keybinds:${property("deps.osl_keybinds")}")
@@ -403,12 +404,20 @@ dependencies {
         modLocalRuntime("maven.modrinth:evergreenhud:$it") { isTransitive = false }
     }
 
+    optionalProperty("deps.soundfix")?.let {
+        modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
+    }
+
     optionalProperty("deps.iris")?.let {
         modCompileOnly("maven.modrinth:iris:$it") { isTransitive = false }
     }
 
     optionalProperty("deps.distanthorizons")?.let {
         modCompileOnly("maven.modrinth:distanthorizons:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.polynametag")?.let {
+        modCompileOnly("org.polyfrost:polynametag-$mcVersion:$it") { isTransitive = false }
     }
 
     compileOnly("maven.modrinth:debugify:26.2.0.0") { isTransitive = false }
@@ -419,19 +428,8 @@ dependencies {
         // Loom strips the nested Kotlin jars from a remapped copy, so the plain copy above must stay the only candidate
         exclude(group = "net.fabricmc", module = "fabric-language-kotlin")
     }
-    for (module in listOf(
-        "commands",
-        "config",
-        "config-impl",
-        "hud",
-        "notifications",
-        "poly-compose",
-        "utils",
-        "internal",
-        "ui",
-        "events"
-    )) {
-        implementation("org.polyfrost.oneconfig:$module:$oneconfigVersion")
+    modImplementation("org.polyfrost:polycompose-$mcVersion-$loader:$polycomposeVersion") {
+        exclude(group = "net.fabricmc", module = "fabric-language-kotlin")
     }
 
     sentryShade("io.sentry:sentry:$sentryVersion")
@@ -447,8 +445,11 @@ dependencies {
         testCompileOnly("$module:$version")
     }
 
+    implementation(include("org.polyfrost:plusrenderer:${property("deps.plusrenderer")}")!!)
     implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
+    implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })
+    implementation(include("fr.delthas:javamp3:1.0.1") { isTransitive = false })
 
     implementation(include("com.moulberry:mixinconstraints:1.1.0")!!)
 
@@ -463,6 +464,8 @@ tasks.withType<JavaCompile>().configureEach {
         disableAllChecks = true
         error("UnnecessarilyFullyQualified")
     }
+    val sourceSetName = sourceSets.find { it.compileJavaTaskName == name }!!.name
+    finalizedBy("checkstyle${sourceSetName.capitalize()}")
 }
 
 abstract class KotlinCompileLimit : BuildService<BuildServiceParameters.None>
@@ -473,10 +476,6 @@ val kotlinCompileLimit = gradle.sharedServices.registerIfAbsent("kotlinCompileLi
 
 tasks.withType<KotlinCompile>().configureEach {
     usesService(kotlinCompileLimit)
-}
-
-tasks.named<JavaCompile>("compileJava") {
-    finalizedBy("checkstyleMain")
 }
 
 // the enabled Detekt rules need type resolution, which only the per-compilation tasks have
@@ -522,6 +521,7 @@ tasks.test {
 }
 
 val generateTesterFlag = tasks.register("generateTesterFlag") {
+    val testerBuild = testerBuild // required for configuration cache
     val output = layout.buildDirectory.file("generated/tester/polyplus-tester.properties")
     inputs.property("tester", testerBuild)
     outputs.file(output)
@@ -534,6 +534,9 @@ val generateTesterFlag = tasks.register("generateTesterFlag") {
 }
 
 tasks.withType<ProcessResources>().configureEach {
+    val generateTesterFlag = generateTesterFlag // required for configuration cache
+    val isOrnithe = isOrnithe // required for configuration cache
+
     from(generateTesterFlag)
     val keptChain = when {
         stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby.json"
@@ -570,17 +573,23 @@ tasks.withType<ProcessResources>().configureEach {
         filesMatching("$shaders/effect/core/*") { path = "$shaders/core/$name" }
         filesMatching(listOf("$shaders/effect/program/*", "$shaders/post/*")) { path = "assets/minecraft/shaders/program/polyplus_$name" }
     }
+    val modId = modId // required for configuration cache
     val modName = project.property("mod.name") as String
     val modVersion = project.property("mod.version") as String
+    val minecraftPredicate = minecraftPredicate // required for configuration cache
+    val oneconfigVersion = oneconfigVersion // required for configuration cache
+    val polycomposeVersion = polycomposeVersion
     inputs.property("modId", modId)
     inputs.property("modName", modName)
     inputs.property("modVersion", modVersion)
     inputs.property("minorMcVersion", minecraftPredicate)
     inputs.property("oneconfigVersion", oneconfigVersion)
+    inputs.property("polycomposeVersion", polycomposeVersion)
     filesMatching("fabric.mod.json") {
         if (isOrnithe) filter { line ->
             line.replace("\"fabric-api\": \"*\"", "\"osl-keybinds\": \"*\"")
                 .replace("\"java\": \">=21\"", "\"java\": \">=25\"")
+                .replace("\"controlify\": \"*\"", "")
         }
         expand(
             mapOf(
@@ -590,6 +599,7 @@ tasks.withType<ProcessResources>().configureEach {
                 "mod_description" to "Various expansions for the OneClient 'modpack'",
                 "minor_mc_version" to minecraftPredicate,
                 "oneconfig_version" to oneconfigVersion,
+                "polycompose_version" to polycomposeVersion,
             ),
         )
     }
@@ -630,12 +640,14 @@ val changelogFile = rootProject.file("CHANGELOG.md")
 
 fun currentChangelogSection(): String? {
     if (!changelogFile.exists()) return null
-    val headingPattern = Regex("^##\\s+v?" + Regex.escape(modVersion) + "(\\s.*)?$")
+    val headingPattern = Regex("^##\\s+\\[?v?" + Regex.escape(modVersion) + "]?(\\s.*)?$")
     val lines = changelogFile.readLines()
     val start = lines.indexOfFirst { headingPattern.matches(it.trimEnd()) }
     if (start < 0) return null
     val end = (start + 1 until lines.size).firstOrNull { lines[it].startsWith("## ") } ?: lines.size
-    return lines.subList(start + 1, end).joinToString("\n").trim().takeIf { it.isNotEmpty() }
+    val section = lines.subList(start + 1, end)
+    if (section.none { it.isNotBlank() && !it.trimStart().startsWith("#") }) return null
+    return section.joinToString("\n").trim()
 }
 
 val validateChangelog = tasks.register("validateChangelog") {

@@ -20,12 +20,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 *///?}
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
+import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
+import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
@@ -67,12 +70,14 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
 
     //? if >= 26.1 {
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        if (shell == ScreenShell.Lobby) LobbyScene.start()
         hold.frame()
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         hold.veil(ctx, width, height)
     }
     //?} else {
     /*override fun render(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
+        if (shell == ScreenShell.Lobby) LobbyScene.start()
         hold.frame()
         super.render(ctx, mouseX, mouseY, tickDelta)
         hold.veil(ctx, width, height)
@@ -98,6 +103,12 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
             if (Minecraft.getInstance().allowsMultiplayer()) ClientPlatform.setScreen(parent)
             else ClientPlatform.setScreen(TitleScreen())
         }
+    }
+
+    private fun reconnect() {
+        val data = server ?: return
+        val back = parent ?: return
+        ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(data.ip), data, false, null)
     }
 
     private fun leaveLabel(): String =
@@ -136,6 +147,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
                 ConnectionAction(label, enabled = refreshEnabled) { prompt?.onPress() }
             }
             if (canRejoin) ConnectionAction("Rejoin world", primary = true) { P2PSessionManager.rejoin() }
+            if (server != null) ConnectionAction(Component.translatable("polyplus.reconnect").string, onClick = ::reconnect)
             ConnectionAction(leaveLabel(), primary = !canRejoin, onClick = ::leave)
         }
     }
@@ -145,12 +157,15 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
 import net.minecraft.client.gui.screen.menu.multiplayer.DisconnectedScreen
 import net.minecraft.client.gui.widget.ButtonWidget
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.lobby.LobbyI18n
+import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.LegacyDisconnectedScreenAccessor
@@ -192,6 +207,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+        if (shell == ScreenShell.Lobby) LobbyScene.start()
         hold.frame()
         super.render(mouseX, mouseY, tickDelta)
         hold.veil(width, height)
@@ -215,6 +231,12 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         hold.leave { ClientPlatform.setScreen(parent) }
     }
 
+    private fun reconnect() {
+        val data = server ?: return
+        val back = parent ?: return
+        ClientPlatform.setScreen(ConnectScreen(back, Minecraft.getInstance(), data.entry))
+    }
+
     @Composable
     override fun Content() {
         if (hold.kept) HeldSceneFrame(hold) { Body() } else super.Content()
@@ -233,6 +255,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
                 ConnectionAction(label, enabled = refreshEnabled) { prompt?.onPress() }
             }
             if (canRejoin) ConnectionAction("Rejoin world", primary = true) { P2PSessionManager.rejoin() }
+            if (server != null) ConnectionAction(LobbyI18n.get("polyplus.reconnect"), onClick = ::reconnect)
             ConnectionAction(LobbyI18n.get("gui.toMenu"), primary = !canRejoin, onClick = ::leave)
         }
     }

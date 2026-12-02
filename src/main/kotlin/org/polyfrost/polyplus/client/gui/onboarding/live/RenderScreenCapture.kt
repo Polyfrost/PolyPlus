@@ -33,8 +33,8 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.state.gui.GuiRenderState
 import org.joml.Vector4f
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.internal.ui.TextureRenderer
-import org.polyfrost.oneconfig.internal.ui.hud.GuiTargetRedirect
+import org.polyfrost.compose.minecraft.render.TextureRenderer
+import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field

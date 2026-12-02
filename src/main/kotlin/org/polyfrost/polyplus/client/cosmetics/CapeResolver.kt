@@ -68,6 +68,7 @@ object CapeResolver {
         if (foreign && !PolyPlusCosmeticsConfig.forcePolyPlusCapes) return result(CapeDecision.KEEP, null)
         val polyCape = CosmeticAssetCache.getCapeTexture(playerId)
         if (polyCape != null) return result(CapeDecision.POLYPLUS, polyCape)
+        if (CosmeticAssetCache.hasEngineCape(playerId)) return result(CapeDecision.NONE, null)
 
         val mojangKnown = MojangCapeService.overridesLocalCape(playerId) ||
             (foreign && local && MojangCapeService.isLoaded())
@@ -95,6 +96,9 @@ object CapeResolver {
                 CapeDecision.KEEP -> Keep
             }
         }
+
+    @JvmStatic
+    fun keepsModCape(skin: PlayerSkin): Boolean = keepsModCape(capeNamespace(skin))
 
     internal fun withCapeChange(original: PlayerSkin, change: Any?): PlayerSkin = when (change) {
         Keep -> original
@@ -156,7 +160,7 @@ class PlayerSkinCache {
 
     fun apply(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         val cape = CapeResolver.capeChange(playerId, profile, original)
-        val skin = LocalSkinOverride.forPlayer(playerId)
+        val skin = LocalSkinOverride.forPlayer(playerId)?.takeIf { MojangSkinService.isStaleLocalSkin(playerId, bodyId(original)) }
         val hit = last
         if (hit != null && hit.original === original && hit.cape == cape && hit.skin == skin) return hit.result
 
@@ -165,5 +169,12 @@ class PlayerSkinCache {
         last = Entry(original, cape, skin, result)
         return result
     }
+
+    private fun bodyId(skin: PlayerSkin): String =
+        //? if >= 1.21.10 {
+        skin.body().texturePath().toString()
+        //?} else {
+        /*skin.texture().toString()
+        *///?}
 }
 //?}

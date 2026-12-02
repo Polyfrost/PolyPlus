@@ -27,6 +27,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.mixin.client.access.AbstractWidgetAccessor
 import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.ImageButtonAccessor
+import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
 import org.polyfrost.polyplus.mixin.client.access.SpriteIconButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.TooltipAccessor
 //?} else {
@@ -115,7 +116,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) : PauseMenu {
 
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
-        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) }
+        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
         val mirrored = shown.filter(::mirrorable)
         uncaptured = shown.count { !mirrored.contains(it) && it !is AbstractStringWidget }
         val resolved = mirrored.map { it to slotOf(it) }.toMutableList()
@@ -127,6 +128,9 @@ internal class PauseCapture(private val vanilla: PauseScreen) : PauseMenu {
         }
         return resolved.map { (widget, slotted) -> entryFor(widget, slotted) }
     }
+
+    private fun isWorldOptions(widget: AbstractWidget): Boolean =
+        (widget.message.contents as? TranslatableContents)?.key == WORLD_OPTIONS_KEY
 
     private fun shownAsRecording(widget: AbstractWidget): Boolean {
         val prefixes = ReplayProviders.available.flatMap { runCatching { it.controlKeyPrefixes }.getOrDefault(emptyList()) }
@@ -146,11 +150,12 @@ internal class PauseCapture(private val vanilla: PauseScreen) : PauseMenu {
     private class Slotted(val slot: PauseSlot, val group: String, val glyph: String)
 
     private fun slotOf(widget: AbstractWidget): Slotted {
+        if (widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
         val key = (widget.message.contents as? TranslatableContents)?.key
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
             "menu.options" -> Slotted(PauseSlot.OPTIONS, GROUP_GAME, "cog")
-            "options.worldOptions.button", "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld" ->
+            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld" ->
                 Slotted(PauseSlot.WORLD, GROUP_GAME, GLYPH_WORLD)
             "gui.advancements" -> Slotted(PauseSlot.ADVANCEMENTS, GROUP_GAME, "star")
             "gui.stats" -> Slotted(PauseSlot.STATS, GROUP_GAME, "align")
@@ -209,7 +214,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) : PauseMenu {
         val location = Identifier.fromNamespaceAndPath(id.namespace, "textures/gui/sprites/${id.path}.png")
         val resource = Minecraft.getInstance().resourceManager.getResource(location).orElse(null)
             ?: return@runCatching null
-        PolyBitmap.decode(resource.open().use { it.readBytes() })?.asComposeImageBitmap()
+        PolyBitmap.decode(resource.open().use { it.readAllBytes() })?.asComposeImageBitmap()
     }.getOrNull()
     //?} else {
     /*private fun read(): List<PauseEntry> {
@@ -263,6 +268,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) : PauseMenu {
         const val GLYPH_LEAVE = "assets/polyplus/mainmenu/log-out-04.svg"
         const val UNNAMED = "Mod button"
         const val MOD_MENU_KEY = "modmenu.title"
+        const val WORLD_OPTIONS_KEY = "options.worldOptions.button"
         const val MOD_MENU_PACKAGE = "com.terraformersmc.modmenu."
         val VANILLA_QUIT_KEYS = setOf("menu.returnToMenu", "menu.disconnect", "gui.toTitle")
         //? if = 1.8.9 {

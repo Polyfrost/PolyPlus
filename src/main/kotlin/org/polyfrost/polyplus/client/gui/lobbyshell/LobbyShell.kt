@@ -21,11 +21,12 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.client.resources.language.I18n
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeStack
+import org.polyfrost.compose.host.BackStack
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
+import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.featured.ServerFolders
 import org.polyfrost.polyplus.client.featured.normalizeServerAddress
@@ -56,6 +57,7 @@ internal enum class LobbyPage(val frosted: Boolean) {
     Replays(true),
     Marketplace(true),
     Social(true),
+    Events(true),
     Stats(true),
     News(true),
     Settings(true),
@@ -69,6 +71,7 @@ internal enum class LobbyPage(val frosted: Boolean) {
             Wardrobe -> PolyPlusMainMenuConfig.hideMainMenuCosmetics
             Social -> PolyPlusMainMenuConfig.hideMainMenuSocial
             Replays -> !ReplayLibrary.enabled
+            Events -> EventsRepository.running().isEmpty()
             else -> false
         }
 }
@@ -137,6 +140,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
         if (ReplayLibrary.enabled) ReplayLibrary.reload()
         show(page)
         feed.pull()
+        EventsRepository.refresh()
     }
 
     fun close() {
@@ -149,7 +153,10 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
         HostWorldManager.worldOpener = { it() }
     }
 
-    fun tick() = servers.tick()
+    fun tick() {
+        servers.tick()
+        EventsRepository.refresh()
+    }
 
     fun finishSetup() {
         setup = false
@@ -231,7 +238,9 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
         if (id != profileId) {
             profileId = id
             profileVersion++
-            if (page == LobbyPage.Wardrobe) show(LobbyPage.Home)
+            EventsRepository.reset()
+            EventsRepository.refresh()
+            if (page == LobbyPage.Wardrobe || page == LobbyPage.Events) show(LobbyPage.Home)
             LobbyScene.reload()
         }
     }
@@ -408,14 +417,14 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     fun escape(): Boolean {
         when {
             accountsOpen -> escapeAccounts()
-            EscapeStack.closeTop() || escapeForm() || SocialEscape.closeDialog() -> Unit
+            BackStack.closeTop() || escapeForm() || SocialEscape.closeDialog() -> Unit
             page != LobbyPage.Home -> show(LobbyPage.Home)
             else -> return false
         }
         return true
     }
 
-    private fun covered(): Boolean = accountsOpen || EscapeStack.hasOpen || hostWorldId != null || editing != null || deleting != null || directOpen
+    private fun covered(): Boolean = accountsOpen || BackStack.hasOpen || hostWorldId != null || editing != null || deleting != null || directOpen
 
     fun calm(): Boolean = !setup && tour == null && !customizeOpen && !covered() && !SocialPageState.dialogOpen && !TextInputFocus.isTyping
 
@@ -459,6 +468,6 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     }
 
     private companion object {
-        var choice = PlayChoice(PlaySource.Multiplayer, null, null, null)
+        var choice = PlayChoice(PlaySource.entries.firstOrNull { it.name == PolyPlusLobbyConfig.playSource } ?: PlaySource.Multiplayer, null, null, null)
     }
 }

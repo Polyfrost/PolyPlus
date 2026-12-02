@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
+import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerVerticallyExact
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -126,7 +127,7 @@ internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: F
                     Spacer(Modifier.height(6.dp))
                     PauseStateLine(state)
                     Spacer(Modifier.height(if (narrow) 12.dp else 18.dp))
-                    PlayButton(Modifier.fillMaxWidth().onGloballyPositioned { screen.resumeBounds = it.boundsInRoot() }, screen.capture.entry(PauseSlot.RESUME)?.label ?: "Back to Game", null, screen::resume)
+                    PlayButton(Modifier.fillMaxWidth().focusWhenShown(true).onGloballyPositioned { screen.resumeBounds = it.boundsInRoot() }, screen.capture.entry(PauseSlot.RESUME)?.label ?: "Back to Game", null, screen::resume)
                     Spacer(Modifier.height(if (narrow) 8.dp else 12.dp))
                     StepBackRows(screen, if (narrow) TIGHT_ROW else CLASSIC_ROW)
                 }
@@ -159,6 +160,7 @@ internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: F
 private fun StepBackRows(screen: PauseView, rowHeight: Dp) {
     val capture = screen.capture
     capture.entry(PauseSlot.OPTIONS)?.let { MenuRow(it.glyph, it.label, height = rowHeight, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }
+    if (screen.canWorldOptions) MenuRow(asset("globe-01"), "World options", height = rowHeight, onClick = screen::openWorldOptions)
     capture.entry(PauseSlot.WORLD)?.let { MenuRow(it.glyph, it.label, height = rowHeight, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }
     if (screen.canHost) MenuRow(asset("log-in-04"), PauseWorldAccess.hostLabel, height = rowHeight, onClick = screen::openHost)
     capture.entry(PauseSlot.ADVANCEMENTS)?.let { MenuRow(it.glyph, it.label, height = rowHeight, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }

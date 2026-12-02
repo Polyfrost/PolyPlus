@@ -6,6 +6,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import org.polyfrost.polyplus.client.network.http.CursorPage
 import org.polyfrost.polyplus.client.network.http.GroupsApi
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
@@ -364,13 +365,15 @@ object GroupsRepository {
         if (sender == selfId) return
         if (!NotificationDedup.shouldNotify("group_message:$messageId")) return
 
-        PlayerNamesRepository.resolve(listOf(sender))
-        val name = PlayerNamesRepository.nameOr(sender)
-        val group = groups.value.firstOrNull { it.id == groupId }
-        val title = group?.takeIf { it.kind == GroupKind.Group }?.name?.let { "[$it] $name" } ?: name
-        val preview = if (content.length > 80) content.take(77) + "..." else content
+        val groupName = groups.value.firstOrNull { it.id == groupId }?.takeIf { it.kind == GroupKind.Group }?.name
+        val title = { name: String -> groupName?.let { "[$it] $name" } ?: name }
+        // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
+        val text = EmojiRegistry.toShortcodes(content, always = true)
+        val preview = if (text.length > 80) text.take(77) + "..." else text
+        val notice = Notifications.info(title(PlayerNamesRepository.nameOr(sender)), preview)
+        PlayerNamesRepository.whenResolved(sender) { notice.update(title = title(it)) }
         val toasts = messageToasts.computeIfAbsent(groupId) { CopyOnWriteArrayList() }
-        toasts.add(Notifications.info(title, preview))
+        toasts.add(notice)
         while (toasts.size > MAX_TRACKED_TOASTS) toasts.removeAt(0)
     }
 
