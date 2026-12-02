@@ -2088,8 +2088,8 @@ private fun BottomNavigation(
             secondaryLabel,
             MAIN_MENU_ASSETS + "x-close.svg",
             false,
-            100f,
-            Modifier.offset((nextX - 100f - 14f).dp, buttonY.dp),
+            SECONDARY_BUTTON_WIDTH,
+            Modifier.offset((nextX - SECONDARY_BUTTON_WIDTH - 14f).dp, buttonY.dp),
             onClick = onSecondary,
         )
     } else if (hint != null) {
@@ -2116,7 +2116,7 @@ private fun BottomNavigation(
     )
     val dotsWidth = pageCount * 17f - 5f
     val dotsX = (panelWidth - dotsWidth) / 2f
-    if (secondaryLabel != null && dotsX + dotsWidth > nextX - 100f - 14f - 8f) return
+    if (secondaryLabel != null && dotsX + dotsWidth > nextX - SECONDARY_BUTTON_WIDTH - 14f - 8f) return
     Row(
         Modifier.offset(dotsX.dp, (buttonY + 10f).dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -2841,6 +2841,7 @@ private const val TERMS_PANEL_HEIGHT = 170f
 private const val TERMS_CONTENT_TOP = 30f
 private const val NAV_BOTTOM_INSET = 56f
 private const val SECONDARY_ACTION_WIDTH = 120f
+private const val SECONDARY_BUTTON_WIDTH = 110f
 private const val HINT_WIDTH = 200f
 private const val BLUR_SAMPLE_TIMEOUT_MILLIS = 10_000L
 private const val MIN_TEXT_CONTRAST = 4.5f
