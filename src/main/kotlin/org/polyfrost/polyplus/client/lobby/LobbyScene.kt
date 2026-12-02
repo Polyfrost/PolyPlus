@@ -127,6 +127,7 @@ import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.LitematicaCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
 import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.client.utils.Easing
@@ -1141,6 +1142,7 @@ object LobbyScene {
             63,
         )
         sceneLevel = level
+        LitematicaCompat.prepareRenderer()
         if (!embedded) {
             setReach(mc, VIEW_DISTANCE)
             LobbyCompat.levelSink(mc).setLevel(level)
