@@ -539,9 +539,9 @@ tasks.withType<ProcessResources>().configureEach {
 
     from(generateTesterFlag)
     val keptChain = when {
-        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby.json"
-        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms.json"
-        else -> "lobby_program.json"
+        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby"
+        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms"
+        else -> "lobby_program"
     }
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
@@ -549,13 +549,13 @@ tasks.withType<ProcessResources>().configureEach {
     if (oldEffects) {
         exclude("assets/polyplus/post_effect/**", "$shaders/core/lobby_lightmap.*")
     } else {
-        (listOf("lobby.json", "lobby_uniforms.json", "lobby_program.json") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it") }
+        (listOf("lobby", "lobby_uniforms", "lobby_program") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it.json", "assets/polyplus/post_effect/${it}_reduced.json") }
         exclude("$shaders/effect/**")
     }
     if (!stonecutter.eval(mcVersion, "= 1.21.4")) exclude("$shaders/core/*.json", "$shaders/post/*.json")
     if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*", "$shaders/core/lobby_lightmap.*")
     if (isOrnithe) {
-        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain.json", "assets/polyplus/lobby/scenes/**")
+        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain*.json", "assets/polyplus/lobby/scenes/**")
     } else {
         exclude("$shaders/legacy/**", "assets/polyplus/lobby/scenes_legacy/**", "assets/minecraft/font/default.json")
     }
@@ -569,7 +569,7 @@ tasks.withType<ProcessResources>().configureEach {
         }
     }
     if (oldEffects) {
-        filesMatching(listOf("$shaders/effect/lobby_chain.json", "$shaders/legacy/lobby_chain.json")) { path = "$shaders/post/lobby_chain.json" }
+        filesMatching(listOf("$shaders/effect/lobby_chain*.json", "$shaders/legacy/lobby_chain*.json")) { path = "$shaders/post/$name" }
         filesMatching("$shaders/effect/core/*") { path = "$shaders/core/$name" }
         filesMatching(listOf("$shaders/effect/program/*", "$shaders/post/*")) { path = "assets/minecraft/shaders/program/polyplus_$name" }
     }

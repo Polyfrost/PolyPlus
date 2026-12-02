@@ -11,6 +11,7 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureFrequency
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureView
+import org.polyfrost.polyplus.client.lobby.LobbyEffects
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -61,6 +62,14 @@ object PolyPlusLobbyConfig : Config(
         description = "Darken the edges of the lobby background.",
     )
     var lobbyVignette = true
+
+    @JvmStatic
+    @Dropdown(
+        title = "Lobby Effects",
+        description = "Turn these down if the lobby lags. Auto uses Reduced on weaker graphics cards.",
+        options = ["Auto", "Full", "Reduced", "Off"],
+    )
+    var lobbyEffects: LobbyEffects = LobbyEffects.AUTO
 
     @JvmStatic
     @Dropdown(
