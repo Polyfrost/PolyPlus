@@ -82,7 +82,7 @@ private const val ARROW_ICON = "right-arrow"
 private const val MAX_PANEL_INSET = 0.45f
 
 @Composable
-internal fun BoxScope.EventsPage(onBack: () -> Unit, onWardrobe: () -> Unit, onMarketplace: () -> Unit) {
+internal fun BoxScope.EventsPage(onBack: () -> Unit, onWardrobe: () -> Unit, onMarketplace: () -> Unit, onLinkAccount: () -> Unit) {
     LaunchedEffect(Unit) {
         EventsRepository.refresh(force = true)
         while (true) {
@@ -150,7 +150,7 @@ internal fun BoxScope.EventsPage(onBack: () -> Unit, onWardrobe: () -> Unit, onM
     }
     if (event != null && slot != null) {
         val inset = if (world) Modifier.onGloballyPositioned { if (root.width > 0f) LobbyFraming.panelInset = ((root.width - it.boundsInRoot().left + margin) / root.width).coerceIn(0f, MAX_PANEL_INSET) } else Modifier
-        SlotDetail(event, slot, theme, onWardrobe, onMarketplace, rightColumn().then(inset))
+        SlotDetail(event, slot, theme, onWardrobe, onMarketplace, onLinkAccount, rightColumn().then(inset))
     }
 }
 
@@ -196,7 +196,7 @@ private fun EventsStatus(modifier: Modifier) {
 }
 
 @Composable
-private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, onWardrobe: () -> Unit, onMarketplace: () -> Unit, modifier: Modifier) {
+private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, onWardrobe: () -> Unit, onMarketplace: () -> Unit, onLinkAccount: () -> Unit, modifier: Modifier) {
     val now = rememberNow(1_000L)
     val status = slot.statusAt(now)
     val ready = slot.readyAt(now)
@@ -210,7 +210,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         }
         if (slot.requirements.isNotEmpty() && (status == SlotStatus.Claimable || status == SlotStatus.Upcoming)) {
             Box(Modifier.fillMaxWidth().heightIn(max = CHECKLIST_MAX_HEIGHT).verticalScroll(rememberScrollState())) {
-                Checklist(slot.requirements, status, advent)
+                Checklist(slot.requirements, status, advent, onLinkAccount)
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).card(16.dp), contentAlignment = Alignment.Center) {
@@ -258,7 +258,7 @@ private fun detailStatus(slot: EventSlot, status: SlotStatus, now: Instant): Str
 }
 
 @Composable
-private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatus, advent: Boolean) {
+private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatus, advent: Boolean, onLinkAccount: () -> Unit) {
     val theme = OneConfigTheme.current
     val open = status == SlotStatus.Claimable
     val done = requirements.count { it.met }
@@ -269,7 +269,7 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
             Text(if (advent) "To open this door" else "To claim this reward", Modifier.weight(1f), style = theme.typography.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(if (open) "$done of ${requirements.size} done" else plural(requirements.size.toLong(), "task"), color = theme.mutedText, style = theme.typography.small, maxLines = 1, softWrap = false)
         }
-        requirements.forEach { RequirementRow(it, open) }
+        requirements.forEach { RequirementRow(it, open, onLinkAccount) }
         if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount }) {
             Text(
                 if (open) "Only progress since it opened counts." else "Only progress made after it opens will count.",
@@ -281,7 +281,7 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
 }
 
 @Composable
-private fun RequirementRow(requirement: RequirementProgress, open: Boolean) {
+private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLinkAccount: () -> Unit) {
     val theme = OneConfigTheme.current
     val met = requirement.met
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -303,7 +303,9 @@ private fun RequirementRow(requirement: RequirementProgress, open: Boolean) {
                 style = theme.typography.body.copy(fontWeight = if (met) FontWeight.Normal else FontWeight.Medium),
                 maxLines = 2,
             )
-            requirement.progressText()?.let {
+            if (open && !met && requirement.type == RequirementType.LinkedAccount) {
+                TextButton("Link", onLinkAccount, size = ControlSize.Compact, style = ControlStyle.Primary)
+            } else requirement.progressText()?.let {
                 Text(it, color = if (met) theme.mutedText else theme.textColor, style = theme.typography.small, maxLines = 1, softWrap = false)
             }
         }

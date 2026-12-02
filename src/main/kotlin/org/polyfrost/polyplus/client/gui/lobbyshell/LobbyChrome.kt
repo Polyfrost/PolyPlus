@@ -348,6 +348,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 onBack = { lobby.show(LobbyPage.Home) },
                 onWardrobe = { lobby.show(LobbyPage.Wardrobe) },
                 onMarketplace = { lobby.show(LobbyPage.Marketplace) },
+                onLinkAccount = lobby::openAccounts,
             )
         }
         LobbyPage.Stats -> StatsPage(lobby) { lobby.show(LobbyPage.Home) }
