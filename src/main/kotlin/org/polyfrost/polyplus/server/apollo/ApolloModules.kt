@@ -66,6 +66,7 @@ internal object ApolloModules {
         stopwatch()
         marker()
         heightLimit()
+        beam()
     }
 
     private fun cooldown() {
@@ -401,5 +402,22 @@ internal object ApolloModules {
         on("heightlimit.v1.OverrideHeightLimitMessage", override) { HeightLimit.Override(it.string(1), it.int(2), it.string(3)) }
         on("heightlimit.v1.RemoveHeightLimitMessage", world) { HeightLimit.Remove(it.string(1)) }
         empty("heightlimit.v1.ResetHeightLimitsMessage", HeightLimit.Reset)
+    }
+
+    private fun beam() {
+        val blockLocation = Schema(
+            "common.v1.BlockLocation",
+            string(1, "world", MAX_KEY_BYTES), sint32(2, "x"), sint32(3, "y"), sint32(4, "z"),
+        )
+        val display = Schema(
+            "beam.v1.DisplayBeaconBeamMessage",
+            string(1, "id", MAX_KEY_BYTES), message(2, "color", COLOR), message(3, "location", blockLocation),
+        )
+        on("beam.v1.DisplayBeaconBeamMessage", display) { m ->
+            val at = m.msg(3) ?: throw IllegalArgumentException("Beam without a location")
+            Beam.Display(id(m), at.string(1), at.int(2), at.int(3), at.int(4), color(m, 2))
+        }
+        on("beam.v1.RemoveBeaconBeamMessage", ID) { Beam.Remove(id(it)) }
+        empty("beam.v1.ResetBeaconBeamsMessage", Beam.Reset)
     }
 }

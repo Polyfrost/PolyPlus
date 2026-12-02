@@ -16,6 +16,9 @@ import org.polyfrost.polyplus.client.apollo.ApolloOverlay
 import org.polyfrost.polyplus.client.apollo.ApolloMarkers
 import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer
 import org.polyfrost.polyplus.client.apollo.ApolloHeightLimits
+import org.polyfrost.polyplus.client.apollo.ApolloBeams
+import org.polyfrost.polyplus.client.apollo.ApolloBeamRenderer
+import org.polyfrost.polyplus.compat.WWaypointsServerRestrictions
 import org.polyfrost.polyplus.client.apollo.ApolloPacketEnrichment
 import org.polyfrost.polyplus.client.apollo.ApolloTransfer
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
@@ -65,6 +68,10 @@ object ServerIntegration {
         ApolloMarkers.initialize()
         ApolloMarkerRenderer.initialize()
         ApolloHeightLimits.initialize()
+        ApolloBeams.initialize()
+        ApolloBeams.waypoints = { waypoints.inCurrentWorld() }
+        ApolloBeams.waypointsShown = WWaypointsServerRestrictions::waypointsEnabled
+        ApolloBeamRenderer.initialize()
         ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
         ApolloNametags.initialize()

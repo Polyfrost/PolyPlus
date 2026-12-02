@@ -242,6 +242,14 @@ object Marker {
     data object Reset : ApolloMessage
 }
 
+/** Beacon beams the server places at blocks (Apollo's beam module). */
+object Beam {
+    /** [color] is ARGB, or null for the client's default. */
+    data class Display(val id: String, val world: String, val x: Int, val y: Int, val z: Int, val color: Int?) : ApolloMessage
+    data class Remove(val id: String) : ApolloMessage
+    data object Reset : ApolloMessage
+}
+
 /** Build height limits per world (Apollo's height limit module). */
 object HeightLimit {
     data class Override(val world: String, val limit: Int, val displayNameJson: String) : ApolloMessage

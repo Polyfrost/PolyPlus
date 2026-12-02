@@ -27,9 +27,13 @@ object WWaypointsServerRestrictions {
 
     private class Api(val setModEnabled: MethodHandle, val isModEnabled: MethodHandle, val setDeathWaypoints: MethodHandle, val deathWaypointsEnabled: MethodHandle)
 
+    private val api: Api? by lazy { if (FabricLoader.getInstance().isModLoaded("wwaypoints")) resolve() else null }
+
+    /** Whether wWaypoints shows waypoints: false while it's switched off for this server; true without wWaypoints. */
+    fun waypointsEnabled(): Boolean = api?.let { runCatching { it.isModEnabled.invokeWithArguments() as Boolean }.getOrDefault(true) } ?: true
+
     fun register() {
-        if (!FabricLoader.getInstance().isModLoaded("wwaypoints")) return
-        val api = resolve() ?: return
+        val api = api ?: return
         if (OptionRegistry.bindings(ENABLED).isEmpty()) {
             OptionRegistry.register(
                 binding(

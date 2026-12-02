@@ -4,6 +4,9 @@ import com.google.protobuf.Any
 import com.google.protobuf.Duration
 import com.google.protobuf.Message
 import com.google.protobuf.util.JsonFormat
+import com.lunarclient.apollo.beam.v1.DisplayBeaconBeamMessage
+import com.lunarclient.apollo.beam.v1.RemoveBeaconBeamMessage
+import com.lunarclient.apollo.beam.v1.ResetBeaconBeamsMessage
 import com.lunarclient.apollo.common.v1.BlockLocation
 import com.lunarclient.apollo.common.v1.Color
 import com.lunarclient.apollo.common.v1.EntityId
@@ -49,14 +52,18 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.polyplus.client.apollo.ApolloBeams
 import org.polyfrost.polyplus.client.apollo.ApolloHeightLimits
+import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.client.apollo.ApolloMarkers
 import org.polyfrost.polyplus.server.ServerCommand
+import org.polyfrost.polyplus.server.ServerWaypoint
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment.Kind
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.ApolloLocation
 import org.polyfrost.polyplus.server.apollo.ApolloMessage
+import org.polyfrost.polyplus.server.apollo.Beam
 import org.polyfrost.polyplus.server.apollo.HeightLimit
 import org.polyfrost.polyplus.server.apollo.Marker
 import java.util.UUID
@@ -67,6 +74,7 @@ class ApolloWorldModulesTest {
         emptyList(),
         DisplayMarkerMessage.getDefaultInstance(), RemoveMarkerMessage.getDefaultInstance(), ResetMarkersMessage.getDefaultInstance(),
         OverrideHeightLimitMessage.getDefaultInstance(), RemoveHeightLimitMessage.getDefaultInstance(), ResetHeightLimitsMessage.getDefaultInstance(),
+        DisplayBeaconBeamMessage.getDefaultInstance(), RemoveBeaconBeamMessage.getDefaultInstance(), ResetBeaconBeamsMessage.getDefaultInstance(),
     )
     private val enrichmentTypes = JsonFormat.TypeRegistry.newBuilder().add(
         listOf(
@@ -210,6 +218,58 @@ class ApolloWorldModulesTest {
         assertEquals(0xFFFF5555.toInt(), ApolloHeightLimits.argb(2))
         assertEquals(0xFFFFD23F.toInt(), ApolloHeightLimits.argb(5))
         assertEquals(0xFF55FF55.toInt(), ApolloHeightLimits.argb(9))
+    }
+
+    // beams
+
+    @Test
+    fun `display beam`() {
+        val message = DisplayBeaconBeamMessage.newBuilder().setId("spawn")
+            .setColor(Color.newBuilder().setColor(0xFF00FF00.toInt()))
+            .setLocation(BlockLocation.newBuilder().setWorld("world").setX(-12).setY(64).setZ(300)).build()
+        check(Beam.Display("spawn", "world", -12, 64, 300, 0xFF00FF00.toInt()), message)
+        // no colour: the client's default
+        val plain = DisplayBeaconBeamMessage.newBuilder().setId("b").setLocation(BlockLocation.newBuilder().setWorld("world")).build()
+        check(Beam.Display("b", "world", 0, 0, 0, null), plain)
+    }
+
+    @Test
+    fun `remove and reset beams`() {
+        check(Beam.Remove("spawn"), RemoveBeaconBeamMessage.newBuilder().setId("spawn").build())
+        check(Beam.Reset, ResetBeaconBeamsMessage.getDefaultInstance())
+    }
+
+    private fun waypoint(name: String, showBeam: Boolean, hidden: Boolean = false) = ServerWaypoint(
+        name, "world", 5, 70, -5, 0xFF2040FF.toInt(), preventRemoval = false, hidden = hidden, showBeam = showBeam,
+        highlightBlock = true, lineWidth = null, showText = true, showDistance = null, iconScale = null, labelScale = null, textShadow = true,
+    )
+
+    @Test
+    fun `beams come from the beam module and from waypoints that ask for one`() {
+        ApolloWorld.current = "world"
+        try {
+            val module = listOf(
+                Beam.Display("here", "world", 1, 64, 1, 0xFFFF0000.toInt()),
+                Beam.Display("default", "", 2, 64, 2, null),
+                Beam.Display("elsewhere", "the_nether", 3, 64, 3, 0xFF00FF00.toInt()),
+            )
+            val waypoints = listOf(waypoint("beam", true), waypoint("plain", false), waypoint("hidden", true, hidden = true))
+            assertEquals(
+                listOf(
+                    ApolloBeams.Shown(1, 64, 1, 0xFFFF0000.toInt()),
+                    ApolloBeams.Shown(2, 64, 2, -1),
+                    ApolloBeams.Shown(5, 70, -5, 0xFF2040FF.toInt()),
+                ),
+                ApolloBeams.merge(module, waypoints, waypointsShown = true),
+            )
+            // the server switched waypoints off: their beams go too, the module's stay
+            assertEquals(2, ApolloBeams.merge(module, waypoints, waypointsShown = false).size)
+            // a flood is capped
+            val many = (0 until 1000).map { Beam.Display("b$it", "world", it, 64, 0, null) }
+            assertEquals(256, ApolloBeams.merge(many, emptyList(), true).size)
+        } finally {
+            ApolloWorld.current = ""
+        }
     }
 
     // packet enrichment
