@@ -82,7 +82,11 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun closed(categoryId: String) {
-        SodiumBridge.guard(Unit) { it.apply() }
+        //? if >= 1.21.4 {
+        Minecraft.getInstance().schedule(Runnable { SodiumBridge.guard(Unit) { it.apply() } })
+        //?} else {
+        /*Minecraft.getInstance().tell(Runnable { SodiumBridge.guard(Unit) { it.apply() } })
+        *///?}
     }
 
     private fun tabLabel(ref: SodiumPageRef): String {
