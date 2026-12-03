@@ -3,8 +3,15 @@ package org.polyfrost.polyplus.client.launcher
 //? if > 1.8.9 {
 import com.mojang.authlib.minecraft.UserApiService
 //? if >= 26.3 {
+import com.mojang.authlib.EnvironmentParser
+import com.mojang.authlib.minecraft.client.MinecraftClient
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService
+import com.mojang.authlib.services.MinecraftServicesEnvironment
+import com.mojang.authlib.services.MinecraftServicesSessionService
 import com.mojang.authlib.services.ProfileResult
+import com.mojang.authlib.services.response.discovery.DiscoveryResponse
+import com.mojang.authlib.services.response.discovery.Service
+import java.net.URI
 //?} else {
 /*import com.mojang.authlib.yggdrasil.ProfileResult
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService
@@ -39,6 +46,8 @@ object AccountSwitch {
         val newId = LauncherAccountStore.parseUuid(account.id) ?: error("bad account id ${account.id}")
         val microsoft = account.kind.equals("microsoft", ignoreCase = true)
         //? if > 1.8.9 {
+        //? if >= 26.3
+        reconnectServices()
         val profile = fetchProfile(newId)
         val userApiService = createUserApiService(account.accessToken, microsoft)
         val userProperties = fetchUserProperties(userApiService)
@@ -102,7 +111,7 @@ object AccountSwitch {
         if (!microsoft) return UserApiService.OFFLINE
         return runCatching {
             //? if >= 26.3 {
-            MinecraftServicesDiscoveryService.create(Minecraft.getInstance().proxy, true).createUserApiService(accessToken)
+            (launchDiscovery() ?: MinecraftServicesDiscoveryService.create(Minecraft.getInstance().proxy, true)).createUserApiService(accessToken)
             //?} else {
             /*YggdrasilAuthenticationService(Minecraft.getInstance().proxy).createUserApiService(accessToken)
             *///?}
@@ -127,6 +136,31 @@ object AccountSwitch {
     } else {
         ProfileKeyPairManager.EMPTY_KEY_MANAGER
     }
+
+    //? if >= 26.3 {
+    private fun launchDiscovery(): MinecraftServicesDiscoveryService? = runCatching {
+        val session = Minecraft.getInstance().services().sessionService() as? MinecraftServicesSessionService ?: return null
+        MinecraftServicesSessionService::class.java.getDeclaredField("discoveryService")
+            .apply { isAccessible = true }.get(session) as MinecraftServicesDiscoveryService
+    }.onFailure {
+        LOGGER.warn("Could not find the Minecraft services", it)
+    }.getOrNull()
+
+    private fun reconnectServices() = runCatching {
+        val discovery = launchDiscovery() ?: return@runCatching
+        if (runCatching { discovery.getUrl(Service.SESSION, "getProfileById") }.isSuccess) return@runCatching
+        if (!servicesReachable(discovery)) return@runCatching
+        val supplier = MinecraftServicesDiscoveryService::class.java.getDeclaredField("discoverySupplier").apply { isAccessible = true }
+        supplier.set(discovery, supplier.get(MinecraftServicesDiscoveryService.create(discovery.proxy, false)))
+    }.onFailure {
+        LOGGER.warn("Could not reconnect to the Minecraft services", it)
+    }
+
+    private fun servicesReachable(discovery: MinecraftServicesDiscoveryService): Boolean = runCatching {
+        val environment = EnvironmentParser.getEnvironmentFromProperties().orElse(MinecraftServicesEnvironment.PROD.environment)
+        MinecraftClient.unauthenticated(discovery.proxy).get(URI(environment.discoveryUrl()).toURL(), DiscoveryResponse::class.java) != null
+    }.getOrDefault(false)
+    //?}
 
     private fun fetchProfile(id: UUID): ProfileResult? = runCatching {
         Minecraft.getInstance().
