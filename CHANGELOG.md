@@ -7,12 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.4] - 2026-12-03
+
 ### Added
 - A Lobby Effects setting with Auto, Full, Reduced and Off, in the lobby's Customize panel and in PolyPlus's settings. Auto uses Reduced on weaker graphics cards, and Off turns off the lobby's post-processing
+- On first launch, Minecraft's GUI scale is set to fit your monitor's resolution
 
 ### Changed
 - Reduced lobby effects are lighter on your graphics card. Blur, glow and depth of field render at a lower resolution, and whatever's in focus stays sharp
 - Weaker graphics cards now get depth of field in the lobby
+- Boot cosmetics fit over your skin's pants layer
+- The GUI scale slider is no longer in onboarding
+
+### Fixed
+- The lobby now works with Litematica installed
+- Sodium video settings that open a confirm screen, like Iris shader options, are now saved
+- Answering the world backup prompt twice no longer crashes the game
+- Stopping sounds no longer closes mod files, which broke other mods
+- The memory check no longer stutters the game on launch
 
 ## [2.5.3] - 2026-12-02
 
