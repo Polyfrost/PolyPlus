@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -12,16 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogButtonLayout
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogButtonLayout
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.network.http.PlayersApi
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.social.FriendsRepository
@@ -86,7 +86,7 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             )
         },
     ) {
-        Text("Enter a username to send a friend request", color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+        Text("Enter a username to send a friend request", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
         TextField(
             value = username,
             onValueChange = { username = it; error = null },
@@ -97,6 +97,6 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             fontSize = 14.sp,
             onSubmit = { submit() },
         )
-        error?.let { Text(it, color = SocialDangerText, style = OneConfigTheme.current.typography.small) }
+        error?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
     }
 }

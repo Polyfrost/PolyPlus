@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.PaddingValues
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeColors
+import org.polyfrost.design.ui.components.BadgeColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,19 +32,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.network.http.responses.TransactionInfo
 import org.polyfrost.polyplus.client.network.http.responses.TransactionStatus
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 @Composable
 internal fun HistoryScreen(ownedIds: Set<Int>, reloadKey: Int, framed: Boolean = true) {
@@ -65,7 +65,7 @@ internal fun HistoryScreen(ownedIds: Set<Int>, reloadKey: Int, framed: Boolean =
     Box(
         modifier = Modifier.fillMaxSize().then(
             if (framed) {
-                Modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false)
+                Modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false)
                     .padding(18.dp)
             } else {
                 Modifier
@@ -77,7 +77,7 @@ internal fun HistoryScreen(ownedIds: Set<Int>, reloadKey: Int, framed: Boolean =
             loadError != null && transactions.isEmpty() -> EmptyState("Couldn't load your purchase history", Modifier.fillMaxSize(), state = LoadState.Error(loadError!!))
             transactions.isEmpty() -> EmptyState("No transactions yet.", Modifier.fillMaxSize())
             else -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                loadError?.let { Text(it, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small) }
+                loadError?.let { Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small) }
                 val list = rememberLazyListState()
                 ScrollContainer(list, scrollbar = false) {
                     LazyColumn(Modifier, list, verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -91,20 +91,20 @@ internal fun HistoryScreen(ownedIds: Set<Int>, reloadKey: Int, framed: Boolean =
 
 @Composable
 private fun TransactionRow(tx: TransactionInfo) {
-    val shape = OneConfigTheme.shape(8.dp)
+    val shape = PolyTheme.shape(8.dp)
     Row(
         modifier = Modifier.fillMaxWidth()
             .clip(shape)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .padding(horizontal = 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Order #${tx.id}", color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
-            Text(tx.provider.displayName, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+            Text("Order #${tx.id}", color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+            Text(tx.provider.displayName, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         }
-        tx.amount?.let { Text(money(it, tx.currency), color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium)) }
+        tx.amount?.let { Text(money(it, tx.currency), color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium)) }
         Badge(
             tx.status.displayName,
             tone = statusTone(tx.status),
@@ -120,8 +120,8 @@ private fun statusInk(status: TransactionStatus): Color = when (status) {
     TransactionStatus.Completed -> SocialSuccessText
     TransactionStatus.Pending -> SocialWarnText
     TransactionStatus.Failed -> SocialDangerText
-    TransactionStatus.Refunded, TransactionStatus.PartiallyRefunded, TransactionStatus.Chargeback -> OneConfigTheme.current.mutedText
-    TransactionStatus.Unknown -> OneConfigTheme.current.mutedText
+    TransactionStatus.Refunded, TransactionStatus.PartiallyRefunded, TransactionStatus.Chargeback -> PolyTheme.current.mutedText
+    TransactionStatus.Unknown -> PolyTheme.current.mutedText
 }
 
 private fun statusTone(status: TransactionStatus): BadgeTone = when (status) {

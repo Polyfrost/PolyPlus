@@ -1,13 +1,13 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.polyplus.client.gui.SocialDangerText
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,31 +28,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.multiplayer.ServerData
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderAutoScroll
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderOverlay
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderableItem
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.reorderAutoScroll
+import org.polyfrost.design.ui.components.reorderContainer
+import org.polyfrost.design.ui.components.reorderOverlay
+import org.polyfrost.design.ui.components.reorderableItem
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.BadgeStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.rotate
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.UiSound
+import org.polyfrost.design.ui.components.playUiSound
+import org.polyfrost.design.ui.components.withItemMoved
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.Spring
@@ -139,14 +139,14 @@ internal fun ServerRow(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
             .height(RowHeight)
             .contextMenu { serverMenuItems(lobby, entry, canReorder, vertical = true, onDelete = onDelete, folders = true) }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(
+            .control(
                 "${data.shownName}, ${serverPlayers(data)}",
                 {
                     doubleClick()
                     lobby.select(data)
                 },
                 selected = selected.takeIf { it },
-                shape = OneConfigTheme.shape(16.dp),
+                shape = PolyTheme.shape(16.dp),
             )
             .then(drag)
             .cardFrame(selected, hover.hovered)
@@ -158,16 +158,16 @@ internal fun ServerRow(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
         ServerIcon(data, revision, RowIcon)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(data.shownName, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(data.shownName, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 if (servers.isPinned(data)) PinnedMark()
                 if (data.state() == ServerData.State.INCOMPATIBLE) DangerTag("Incompatible".uppercase())
             }
             MotdText(entry, revision)
         }
         PlayerSampleTooltip(data, Modifier.width(PlayersWidth)) {
-            Text(serverPlayers(data), color = if (failed) SocialDangerText else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(serverPlayers(data), color = if (failed) SocialDangerText else PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
-        Text(serverPing(data), Modifier.width(PingWidth), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(serverPing(data), Modifier.width(PingWidth), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         TextButton(text = "Join", onClick = { lobby.join(data) }, size = ControlSize.Large, style = ControlStyle.Primary)
         ServerMoreMenu(lobby, entry, canReorder, onDelete)
     }
@@ -201,7 +201,7 @@ internal fun GroupedServerList(lobby: LobbyShell, slots: List<ServerSlot>, canMo
 @Composable
 internal fun FolderHeader(servers: LobbyServers, slot: FolderSlot, modifier: Modifier = Modifier) {
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(12.dp)
+    val shape = PolyTheme.shape(12.dp)
     val count = if (slot.count == 1) "1 server" else "${slot.count} servers"
     Row(
         modifier
@@ -209,7 +209,7 @@ internal fun FolderHeader(servers: LobbyServers, slot: FolderSlot, modifier: Mod
             .height(FolderHeaderHeight)
             .contextMenu { folderMenuItems(servers, slot) }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(
+            .control(
                 "${slot.folder}, $count, ${if (slot.collapsed) "collapsed" else "expanded"}",
                 { servers.toggleFolder(slot.folder) },
                 shape = shape,
@@ -219,11 +219,11 @@ internal fun FolderHeader(servers: LobbyServers, slot: FolderSlot, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        LobbyIcon(CHEVRON, OneConfigTheme.current.mutedText, 16.dp, Modifier.rotate(if (slot.collapsed) 0f else 90f))
+        LobbyIcon(CHEVRON, PolyTheme.current.mutedText, 16.dp, Modifier.rotate(if (slot.collapsed) 0f else 90f))
         ThemedIcon(FOLDER_ICON, SocialTextPrimary, 18.dp)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(slot.folder, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(slot.count.toString(), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+            Text(slot.folder, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(slot.count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
         }
         NavPopupButton(LobbyIcons.MORE, "Folder options", gap = MORE_MENU_GAP) { close ->
             LobbyUserTheme { MenuList(folderMenuItems(servers, slot), close) }
@@ -237,14 +237,14 @@ internal fun GroupHeader(slot: GroupSlot, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .height(FolderHeaderHeight)
-            .rowFrame(false, false, OneConfigTheme.shape(12.dp))
+            .rowFrame(false, false, PolyTheme.shape(12.dp))
             .padding(start = GroupHeaderInset, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ThemedIcon(SERVERS_GROUP_ICON, SocialTextPrimary, 18.dp)
-        Text(slot.label, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
-        Text(slot.count.toString(), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+        Text(slot.label, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+        Text(slot.count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
     }
 }
 
@@ -259,7 +259,7 @@ private val GroupHeaderInset = 36.dp
 @Composable
 internal fun RealmsHeader(lobby: LobbyShell, count: Int, modifier: Modifier = Modifier) {
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(12.dp)
+    val shape = PolyTheme.shape(12.dp)
     val collapsed = LobbyRealms.collapsed
     val invites = LobbyRealms.invites
     val problem = LobbyRealms.problem
@@ -272,25 +272,25 @@ internal fun RealmsHeader(lobby: LobbyShell, count: Int, modifier: Modifier = Mo
                 .height(FolderHeaderHeight)
                 .contextMenu { realmsGroupMenuItems(lobby) }
                 .hoverable(hover.interactionSource)
-                .oneConfigClickable("Realms, $realms, ${if (collapsed) "collapsed" else "expanded"}", LobbyRealms::toggleCollapsed, shape = shape)
+                .control("Realms, $realms, ${if (collapsed) "collapsed" else "expanded"}", LobbyRealms::toggleCollapsed, shape = shape)
                 .rowFrame(false, hover.hovered, shape)
                 .padding(start = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LobbyIcon(CHEVRON, OneConfigTheme.current.mutedText, 16.dp, Modifier.rotate(if (collapsed) 0f else 90f))
+            LobbyIcon(CHEVRON, PolyTheme.current.mutedText, 16.dp, Modifier.rotate(if (collapsed) 0f else 90f))
             ThemedIcon(REALM_ICON, SocialTextPrimary, 18.dp)
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Realms", style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
-                Text(count.toString(), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Text("Realms", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+                Text(count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
                 if (invites > 0) {
                     val label = if (invites == 1) "1 invite" else "$invites invites"
-                    Badge(label, Modifier.height(18.dp).oneConfigClickable("Open $label", lobby::openRealms), tone = BadgeTone.Accent)
+                    Badge(label, Modifier.height(18.dp).control("Open $label", lobby::openRealms), tone = BadgeTone.Accent)
                 }
                 when {
                     !inlineStatus -> Unit
-                    problem != null -> Text(problem, Modifier.weight(1f, fill = false), color = SocialDangerText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                    LobbyRealms.loading -> Text("Refreshing...", Modifier.weight(1f, fill = false), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    problem != null -> Text(problem, Modifier.weight(1f, fill = false), color = SocialDangerText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    LobbyRealms.loading -> Text("Refreshing...", Modifier.weight(1f, fill = false), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
             NavPopupButton(LobbyIcons.MORE, "Realms options", gap = MORE_MENU_GAP) { close ->
@@ -312,14 +312,14 @@ internal fun RealmRow(lobby: LobbyShell, realm: RealmEntry, modifier: Modifier =
             .height(RowHeight)
             .contextMenu { realmMenuItems(lobby, realm) }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(
+            .control(
                 "${realm.name}, ${realm.status}",
                 {
                     doubleClick()
                     lobby.select(realm)
                 },
                 selected = selected.takeIf { it },
-                shape = OneConfigTheme.shape(16.dp),
+                shape = PolyTheme.shape(16.dp),
             )
             .cardFrame(selected, hover.hovered)
             .padding(horizontal = 10.dp),
@@ -329,21 +329,21 @@ internal fun RealmRow(lobby: LobbyShell, realm: RealmEntry, modifier: Modifier =
         RealmHead(realm, RowIcon)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(realm.name, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(realm.name, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 if (lobby.servers.isRealmPinned(realm.id)) PinnedMark()
                 RealmStatusBadge(realm)
             }
             val warning = realm.warning
             Text(
                 warning ?: realm.motd,
-                color = if (warning != null) SocialDangerText else OneConfigTheme.current.mutedText,
-                style = OneConfigTheme.current.typography.small,
+                color = if (warning != null) SocialDangerText else PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
         }
-        Text(realm.detail, Modifier.width(PlayersWidth + PingWidth), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(realm.detail, Modifier.width(PlayersWidth + PingWidth), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         TextButton(text = if (realm.joinable) "Join" else "Open", onClick = { lobby.playRealm(realm) }, size = ControlSize.Large, style = ControlStyle.Primary)
         RealmMoreMenu(lobby, realm)
     }
@@ -361,8 +361,8 @@ internal fun SectionLabel(label: String, modifier: Modifier = Modifier) {
     Text(
         label,
         modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp),
-        color = OneConfigTheme.current.mutedText,
-        style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+        color = PolyTheme.current.mutedText,
+        style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,
@@ -391,7 +391,7 @@ internal fun PlayerSampleTooltip(data: ServerData, modifier: Modifier = Modifier
 
 @Composable
 private fun PlayerSampleBody(title: String?, sample: PlayerSample?) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val style = theme.typography.labelRegular
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (title != null) Text(title, color = theme.textColor, style = style.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -670,10 +670,10 @@ private suspend fun AwaitPointerEventScope.awaitDragSlop(pointer: PointerId, ori
 
 @Composable
 private fun Modifier.slotLift(drag: SlotDrag, key: String): Modifier {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val elevation by animateDpAsState(if (drag.dragging == key) SlotLiftElevation else 0.dp)
     if (!theme.shadowEnabled || elevation <= 0.dp) return this
-    return shadow(elevation, OneConfigTheme.shape(16.dp), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
+    return shadow(elevation, PolyTheme.shape(16.dp), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
 }
 
 @Composable
@@ -730,7 +730,7 @@ internal fun DraggableServerSlots(
                         }
                         is FolderSlot -> {
                             val target = drag.dropFolder == slot.folder
-                            FolderHeader(servers, slot, if (target) id.border(2.dp, OneConfigTheme.accent, OneConfigTheme.shape(12.dp)) else id)
+                            FolderHeader(servers, slot, if (target) id.border(2.dp, PolyTheme.accent, PolyTheme.shape(12.dp)) else id)
                         }
                         is SectionSlot -> SectionLabel(slot.label, id)
                         is GroupSlot -> GroupHeader(slot, id)

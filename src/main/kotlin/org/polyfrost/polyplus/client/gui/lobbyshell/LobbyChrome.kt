@@ -1,12 +1,13 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.host.controller.focusWhenShown
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.animation.animateColorAsState
@@ -88,26 +89,26 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.resources.language.I18n
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
@@ -136,7 +137,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 import org.polyfrost.polyplus.client.gui.SocialToastHost
-import org.polyfrost.oneconfig.api.ui.v1.components.ToastDefaults
+import org.polyfrost.design.ui.components.ToastDefaults
 import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
@@ -186,7 +187,7 @@ import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.gui.widgets.WidgetColumn
 import org.polyfrost.polyplus.client.gui.widgets.WidgetScope
 import org.polyfrost.polyplus.client.gui.widgets.WidgetSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val FROST_MILLIS = 220
@@ -298,7 +299,7 @@ private fun AccountsDock(lobby: LobbyShell) {
 @Composable
 private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int) {
     LobbyDarkChrome {
-        val sceneScrim = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val sceneScrim = PolyTheme.current.pageBackground.copy(alpha = 1f)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -459,12 +460,12 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
     val party by PartyRepository.party.collectAsState()
     val prompt = !open || (SocialChatLink.active == null && party?.chatGroupId == null)
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(20.dp)
+    val shape = PolyTheme.shape(20.dp)
     val action = if (prompt) {
         Modifier
             .border(1.dp, if (hover.hovered) SocialHoverBorder else Color.Transparent, shape)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable("Open Social", { lobby.openSocial() }, shape = shape)
+            .control("Open Social", { lobby.openSocial() }, shape = shape)
     } else {
         Modifier
     }
@@ -577,7 +578,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
 private fun ServiceStatusButton() {
     val status by StatusPage.status.collectAsState()
     val current = status?.takeUnless { it.operational } ?: return
-    val tint = if (current.maintenance) OneConfigTheme.current.warning else KitDangerColor
+    val tint = if (current.maintenance) PolyTheme.current.warning else KitDangerColor
     NavIconButton("alert-circle", "${current.summary()}. Open status page", { ClientPlatform.openUri(StatusPage.PAGE_URL) }, tint = tint)
 }
 
@@ -654,12 +655,12 @@ private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
         modifier
             .rowFrame(false, hover.hovered || lobby.accountsOpen)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable("Accounts, ${ClientPlatform.localPlayerName()}", lobby::toggleAccounts)
+            .control("Accounts, ${ClientPlatform.localPlayerName()}", lobby::toggleAccounts)
             .padding(start = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(ClientPlatform.localPlayerName(), Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(ClientPlatform.localPlayerName(), Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
     }
 }
@@ -737,7 +738,7 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
             QuitPortrait(player)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 DialogTitle("Quit the game?")
-                Text(ClientPlatform.localPlayerName(), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(ClientPlatform.localPlayerName(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -766,10 +767,10 @@ private fun QuitPortrait(player: UUID) {
                 .align(Alignment.BottomEnd)
                 .offset(x = 8.dp, y = 8.dp)
                 .size(28.dp)
-                .clip(OneConfigTheme.current.circleShape)
-                .background(OneConfigTheme.current.popupBackground)
+                .clip(PolyTheme.current.circleShape)
+                .background(PolyTheme.current.popupBackground)
                 .padding(2.dp)
-                .clip(OneConfigTheme.current.circleShape)
+                .clip(PolyTheme.current.circleShape)
                 .background(SocialDangerColor),
             contentAlignment = Alignment.Center,
         ) {
@@ -793,8 +794,8 @@ private fun QuitRecap(today: Long?, lastPlace: String?) {
 @Composable
 private fun QuitStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(value, style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(label, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(value, style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -922,7 +923,7 @@ private suspend fun AwaitPointerEventScope.avatarGesture(lobby: LobbyShell, pres
 
 @Composable
 private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize, notch: Int) {
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     SideEffect {
         LobbyHologram.accent = accent.toArgb() and 0xFFFFFF
         feed.root = root
@@ -1026,7 +1027,7 @@ private fun SceneTag(label: LobbyScene.Label, lobby: LobbyShell, modifier: Modif
     val focused = LobbyScene.focused == label.name
     val speaking = label.name in partySpeakingNames()
     val ring by animateColorAsState(
-        if (speaking) SocialSuccessColor else if (label.isLocal || focused) OneConfigTheme.accent else SocialBorderColor,
+        if (speaking) SocialSuccessColor else if (label.isLocal || focused) PolyTheme.accent else SocialBorderColor,
         fadeSpec(tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing)),
     )
     val lift by Motion.animateFloatAsState(if (focused) TAG_FOCUS_SCALE else 1f, tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing))
@@ -1047,17 +1048,17 @@ private fun SceneTag(label: LobbyScene.Label, lobby: LobbyShell, modifier: Modif
                 .height(if (label.whereabouts != null) TAG_TWO_LINE_HEIGHT.dp else 30.dp)
                 .sceneFrost(8.dp, floating = false, layout = false)
                 .clip(shape)
-                .background(OneConfigTheme.current.popupBackground)
+                .background(PolyTheme.current.popupBackground)
                 .border(1.dp, ring, shape)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label.name, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                label.whereabouts?.let { Text(it, Modifier.widthIn(max = TAG_WHEREABOUTS_WIDTH.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+                Text(label.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                label.whereabouts?.let { Text(it, Modifier.widthIn(max = TAG_WHEREABOUTS_WIDTH.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
             }
-            if (label.isLocal) Text("You", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            if (label.isLocal) Text("You", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             label.invite?.let { SceneTagInvite(it) }
         }
     }

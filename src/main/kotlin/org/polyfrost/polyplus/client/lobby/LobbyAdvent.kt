@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3
 //? if > 1.8.9
 import net.minecraft.core.particles.ParticleTypes
 import org.joml.Vector3f
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.events.SlotKey
 import org.polyfrost.polyplus.client.utils.PlusRendererNatives

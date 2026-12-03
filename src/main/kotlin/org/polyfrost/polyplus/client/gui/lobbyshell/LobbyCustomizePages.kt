@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -23,18 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.polyplus.client.gui.widgets.WidgetListEditor
@@ -301,8 +301,8 @@ internal fun WidgetsPage(lobby: LobbyShell, state: CustomizeState) {
 
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, detail: String?, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     Row(
         Modifier
             .fillMaxWidth()
@@ -325,6 +325,6 @@ private fun ChoiceRow(label: String, selected: Boolean, detail: String?, onClick
                 Text(detail, color = theme.textColorSecondary, style = theme.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
-        if (selected) LobbyIcon("check", OneConfigTheme.accent, 16.dp) else Spacer(Modifier.size(16.dp))
+        if (selected) LobbyIcon("check", PolyTheme.accent, 16.dp) else Spacer(Modifier.size(16.dp))
     }
 }

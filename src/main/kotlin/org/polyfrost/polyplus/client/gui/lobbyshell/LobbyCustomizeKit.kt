@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,21 +50,20 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.host.controller.controllerFocusScope
 import org.polyfrost.compose.host.controller.focusEntry
 import org.polyfrost.compose.host.controller.focusWhenShown
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Slider
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleControl
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.Slider
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.ToggleControl
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
@@ -136,8 +136,8 @@ internal fun PanelHeader(title: String, onClose: () -> Unit, onBack: (() -> Unit
         Text(
             title,
             Modifier.weight(1f),
-            color = OneConfigTheme.current.textColor,
-            style = OneConfigTheme.current.typography.titleSmall,
+            color = PolyTheme.current.textColor,
+            style = PolyTheme.current.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -184,7 +184,7 @@ internal fun PanelSection(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (divider) Divider(Modifier.fillMaxWidth().padding(bottom = 6.dp))
         if (title != null || trailing != null) {
@@ -207,7 +207,7 @@ internal fun PanelSection(
 
 @Composable
 internal fun PanelHint(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.fillMaxWidth(), color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+    Text(text, modifier.fillMaxWidth(), color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
 }
 
 @Composable
@@ -219,8 +219,8 @@ internal fun DrillRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     Row(
         modifier
             .fillMaxWidth()
@@ -307,9 +307,9 @@ internal fun <T> Segmented(
     columns: Int = options.size,
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val perRow = columns.coerceAtLeast(1)
-    val itemShape = OneConfigTheme.shape(8.dp)
+    val itemShape = PolyTheme.shape(8.dp)
     val selectedFocus = remember { FocusRequester() }
     Column(
         modifier
@@ -357,8 +357,8 @@ internal fun ResetRow(
     label: String = "Reset to default",
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     Row(
         modifier
             .fillMaxWidth()

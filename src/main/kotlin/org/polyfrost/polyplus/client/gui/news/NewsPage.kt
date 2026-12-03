@@ -1,15 +1,15 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.news
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.components.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -46,9 +46,9 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PageScrim
 import org.polyfrost.polyplus.client.gui.lobbyshell.pageTitleStyle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.relativeDayText
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.Text
 
 private val StatusHeight = 220.dp
 private val ThumbWidth = 72.dp
@@ -107,11 +107,11 @@ private fun NewsStatus(modifier: Modifier) {
 @Composable
 private fun FeaturePanel(post: NewsPost, modifier: Modifier) {
     Column(modifier.panel()) {
-        NewsCover(post, Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, top = 12.dp, end = 12.dp).clip(OneConfigTheme.shape(14.dp)), FeatureCoverHeight)
+        NewsCover(post, Modifier.fillMaxWidth().weight(1f).padding(start = 12.dp, top = 12.dp, end = 12.dp).clip(PolyTheme.shape(14.dp)), FeatureCoverHeight)
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             NewsKicker(listOfNotNull(if (post === NewsFeed.posts.firstOrNull()) "LATEST" else null, relativeDayText(post.published)?.uppercase()).joinToString("  ·  "), false)
-            Text(post.title, style = OneConfigTheme.current.typography.body.copy(fontSize = 28.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (post.summary.isNotEmpty()) Text(post.summary, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(post.title, style = PolyTheme.current.typography.body.copy(fontSize = 28.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (post.summary.isNotEmpty()) Text(post.summary, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Box(Modifier.padding(top = 6.dp)) {
                 TextButton(text = "Read on the blog", icon = LINK_ICON, onClick = { NewsFeed.open(post) }, style = ControlStyle.Primary, size = ControlSize.Large)
             }
@@ -139,15 +139,15 @@ private fun PostRow(post: NewsPost, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .selectableRow(selected, onClick, post.title, OneConfigTheme.shape(12.dp))
+            .selectableRow(selected, onClick, post.title, PolyTheme.shape(12.dp))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        NewsCover(post, Modifier.size(ThumbWidth, ThumbHeight).clip(OneConfigTheme.shape(8.dp)), ThumbHeight)
+        NewsCover(post, Modifier.size(ThumbWidth, ThumbHeight).clip(PolyTheme.shape(8.dp)), ThumbHeight)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(post.title, color = SelectionDefaults.itemContentColor(selected), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            relativeDayText(post.published)?.let { Text(it, color = SelectionDefaults.itemSecondaryColor(selected, rest = OneConfigTheme.current.mutedText), style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+            Text(post.title, color = SelectionDefaults.itemContentColor(selected), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            relativeDayText(post.published)?.let { Text(it, color = SelectionDefaults.itemSecondaryColor(selected, rest = PolyTheme.current.mutedText), style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         }
     }
 }

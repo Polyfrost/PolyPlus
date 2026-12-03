@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -16,12 +16,13 @@ import org.lwjgl.system.windows.User32
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuInput
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuState
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.RadialMenu
+import org.polyfrost.design.ui.components.RadialMenuDefaults
+import org.polyfrost.design.ui.components.RadialMenuInput
+import org.polyfrost.design.ui.components.RadialMenuItem
+import org.polyfrost.design.ui.components.RadialMenuState
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudLayer
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
@@ -73,7 +74,7 @@ fun HudRadialMenu(
         title = title,
         subtitle = subtitle,
         input = session.input,
-        glass = liquidGlassTheme && hudBackdropGlass,
+        glass = polyGlassTheme && hudBackdropGlass,
         surfaceAlpha = WHEEL_SURFACE_ALPHA,
         hubAlpha = WHEEL_HUB_ALPHA,
         sounds = RadialMenuDefaults.silent,

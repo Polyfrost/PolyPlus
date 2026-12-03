@@ -1,14 +1,14 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.menuwardrobe
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.TextButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,9 +44,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
@@ -71,7 +71,7 @@ import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
 import org.polyfrost.polyplus.client.gui.wardrobe.createOutfitFromCurrent
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private const val MOJANG_CAPE_SCALE = 0.68f
 private const val OFFER_COUNT = 2
@@ -153,7 +153,7 @@ internal fun EquippedRail(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             OutlineIconButton("left-arrow", onClick = onBack)
-            Text(title, Modifier.weight(1f), style = OneConfigTheme.current.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(title, Modifier.weight(1f), style = PolyTheme.current.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             IconButton(icon = LobbyIcons.REFRESH, contentDescription = "Refresh", onClick = onRefresh)
         }
         PanelPageColumn(
@@ -183,19 +183,19 @@ internal fun EquippedRail(
 
 @Composable
 private fun SlotRow(slot: RailSlot, active: Boolean, requester: FocusRequester, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val name = slot.name
     Row(
         Modifier
             .fillMaxWidth()
             .height(SlotRowHeight)
             .focusRequester(requester)
-            .selectableRow(active, onClick, "${slot.type.displayName}, ${name ?: "Empty"}", OneConfigTheme.shape(CustomizeKit.RowRadius))
+            .selectableRow(active, onClick, "${slot.type.displayName}, ${name ?: "Empty"}", PolyTheme.shape(CustomizeKit.RowRadius))
             .padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(SlotArtSize).clip(OneConfigTheme.shape(5.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(SlotArtSize).clip(PolyTheme.shape(5.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
             val item = slot.item
             val cape = slot.cape
             when {
@@ -226,7 +226,7 @@ internal fun ItemArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifier, 
                 filterQuality = FilterQuality.None,
             )
         } else {
-            ThemedIcon("assets/polyplus/ico/stars.svg", OneConfigTheme.current.textColorSecondary, 18.dp)
+            ThemedIcon("assets/polyplus/ico/stars.svg", PolyTheme.current.textColorSecondary, 18.dp)
         }
     }
 }
@@ -266,15 +266,15 @@ private fun bundleOffer(items: List<CosmeticUiItem>, live: FeaturedBundle?): Bun
 internal fun SeasonalBundlePanel(items: List<CosmeticUiItem>, onMarketplace: () -> Unit, modifier: Modifier) {
     val live by produceState<FeaturedBundle?>(null) { value = BundleCatalog.featured() }
     val offer = remember(items, live) { bundleOffer(items, live) }
-    val secondary = OneConfigTheme.current.textColorSecondary
+    val secondary = PolyTheme.current.textColorSecondary
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(offer.label, color = secondary, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(offer.label, color = secondary, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(offer.name, Modifier.weight(1f), style = OneConfigTheme.current.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(offer.name, Modifier.weight(1f), style = PolyTheme.current.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 offer.info?.let { PriceLabel(it.basePrice, it.finalPrice, it.discounted) }
             }
-            offer.description?.let { Text(it, color = secondary, style = OneConfigTheme.current.typography.small) }
+            offer.description?.let { Text(it, color = secondary, style = PolyTheme.current.typography.small) }
         }
         for (row in offer.rows) {
             BundleRow(row, Modifier.fillMaxWidth().height(BundleRowHeight))
@@ -285,9 +285,9 @@ internal fun SeasonalBundlePanel(items: List<CosmeticUiItem>, onMarketplace: () 
 
 @Composable
 private fun BundleRow(item: CosmeticUiItem, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
-        modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false).padding(12.dp),
+        modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -295,13 +295,13 @@ private fun BundleRow(item: CosmeticUiItem, modifier: Modifier) {
             Modifier
                 .fillMaxHeight()
                 .aspectRatio(1f)
-                .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(5.dp), glass = false),
+                .themedSurface(SurfaceKind.Field, PolyTheme.shape(5.dp), glass = false),
         ) {
             CosmeticArt(item, item.variants.firstOrNull()?.id, Modifier.fillMaxSize().padding(6.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(item.name, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(item.collection, color = theme.textColorSecondary, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(item.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(item.collection, color = theme.textColorSecondary, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -310,7 +310,7 @@ private fun BundleRow(item: CosmeticUiItem, modifier: Modifier) {
 internal fun CapesOnlyPanel(onTurnOn: () -> Unit, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelTitle("Minecraft capes only")
-        Text("Cosmetics and outfits need online services. Your Minecraft capes still work.", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body)
+        Text("Cosmetics and outfits need online services. Your Minecraft capes still work.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body)
         TextButton(text = "Turn on online services", onClick = onTurnOn, modifier = Modifier.fillMaxWidth(), style = ControlStyle.Primary, size = ControlSize.Large)
     }
 }

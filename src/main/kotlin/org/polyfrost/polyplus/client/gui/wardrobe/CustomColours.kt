@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -39,18 +39,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticRevision
@@ -303,7 +303,7 @@ private fun CustomSwatchStripes(colours: CustomColours) {
     val stripes = colours.palette.customizable.map { slot ->
         shown[slot.id] ?: colours.palette.baseColor(slot, colours.colorway)
     }
-    Box(Modifier.size(width = 13.dp, height = 20.dp).clip(OneConfigTheme.shape(4.dp)).background(OneConfigTheme.current.chipBackground)) {
+    Box(Modifier.size(width = 13.dp, height = 20.dp).clip(PolyTheme.shape(4.dp)).background(PolyTheme.current.chipBackground)) {
         Column(Modifier.fillMaxSize()) {
             for (rgb in stripes) {
                 Box(Modifier.fillMaxWidth().weight(1f).background(opaque(rgb)))
@@ -315,11 +315,11 @@ private fun CustomSwatchStripes(colours: CustomColours) {
 @Composable
 internal fun CustomColoursPanel(colours: CustomColours, onStatus: (String) -> Unit, modifier: Modifier = Modifier) {
     if (!colours.editing) return
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val latestStatus by rememberUpdatedState(onStatus)
     Column(
         modifier = modifier.fillMaxWidth()
-            .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(12.dp), glass = false)
+            .themedSurface(SurfaceKind.Field, PolyTheme.shape(12.dp), glass = false)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -376,11 +376,11 @@ internal fun SaveColoursButton(colours: CustomColours, ready: Boolean, onStatus:
 
 @Composable
 internal fun SlotRow(colours: CustomColours, slot: PaletteSlot) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val locked = !slot.customizable
     val saving = colours.saving
     val rgb = colours.draft[slot.id] ?: colours.palette.baseColor(slot, colours.colorway)
-    val shape = OneConfigTheme.shape(6.dp)
+    val shape = PolyTheme.shape(6.dp)
     Row(
         modifier = Modifier.fillMaxWidth().height(SLOT_ROW_HEIGHT)
             .graphicsLayer { alpha = if (locked || saving) theme.disabledAlpha else 1f },
@@ -394,7 +394,7 @@ internal fun SlotRow(colours: CustomColours, slot: PaletteSlot) {
                     .background(opaque(rgb))
                     .border(1.dp, theme.borderColor, shape)
                     .let {
-                        if (locked) it else it.oneConfigClickable(
+                        if (locked) it else it.control(
                             "Change ${slot.name}",
                             { colours.openSlot = if (colours.openSlot == slot.id) null else slot.id },
                             enabled = !saving,

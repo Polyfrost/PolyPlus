@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.world
 
@@ -12,15 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 
 abstract class WorldDialogShell(shell: ScreenShell) : WorldShellScreen(shell) {
@@ -62,7 +62,7 @@ class DirectJoinShell(shell: ScreenShell, private val draft: DirectJoinDraft) : 
 
 @Composable
 fun ConfirmDialog(spec: DialogSpec, onResult: (Boolean) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     ModalDialog(
         onDismiss = { onResult(false) },
         width = 440.dp,
@@ -83,7 +83,7 @@ fun DirectJoinDialog(draft: DirectJoinDraft) {
     val focus = remember { FocusRequester() }
     val target = address.trim()
     val valid = draft.isValid(target)
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     ModalDialog(
         onDismiss = draft::cancel,
         width = 440.dp,

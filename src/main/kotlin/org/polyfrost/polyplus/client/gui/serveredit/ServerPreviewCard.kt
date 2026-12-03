@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.serveredit
 
@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
@@ -37,10 +37,10 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyServers
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.MotdLines
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
 
 private val BannerHeight = 108.dp
 private val IconSize = 56.dp
@@ -67,7 +67,7 @@ internal fun ServerPreviewCard(name: String, addressValid: Boolean, probe: Serve
     val data = probe.data
     val revision = probe.revision
     val status = previewStatus(data, addressValid)
-    val shape = OneConfigTheme.shape(16.dp)
+    val shape = PolyTheme.shape(16.dp)
     Box(modifier.clip(shape).background(CardSurface).border(1.dp, SocialBorderColor, shape)) {
         Column(Modifier.fillMaxSize()) {
             ServerBanner(data, revision, BannerHeight)
@@ -75,7 +75,7 @@ internal fun ServerPreviewCard(name: String, addressValid: Boolean, probe: Serve
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = IconOverhang + 10.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(name, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(name, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 MetaLine(data, status)
                 if (status == PreviewStatus.Online || status == PreviewStatus.Incompatible) MotdLines(data)
             }
@@ -90,7 +90,7 @@ internal fun ServerPreviewCard(name: String, addressValid: Boolean, probe: Serve
 
 @Composable
 private fun MetaLine(data: ServerData, status: PreviewStatus) {
-    val muted = OneConfigTheme.current.mutedText
+    val muted = PolyTheme.current.mutedText
     val text = when (status) {
         PreviewStatus.Idle -> AnnotatedString("Enter an address to check status")
         PreviewStatus.Checking -> AnnotatedString("Checking status...")
@@ -117,6 +117,6 @@ private fun PreviewText(text: AnnotatedString, color: Color, maxLines: Int) {
         text,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        style = TextStyle(color = color, fontSize = 12.sp, fontFamily = OneConfigTheme.current.fontFamily),
+        style = TextStyle(color = color, fontSize = 12.sp, fontFamily = PolyTheme.current.fontFamily),
     )
 }

@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,31 +38,30 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.minecraft.resources.Identifier
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberGridReorderState
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderAutoScroll
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderOverlay
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderableItem
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.rememberGridReorderState
+import org.polyfrost.design.ui.components.reorderContainer
+import org.polyfrost.design.ui.components.reorderAutoScroll
+import org.polyfrost.design.ui.components.reorderOverlay
+import org.polyfrost.design.ui.components.reorderableItem
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.components.withItemMoved
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
@@ -331,13 +331,13 @@ internal fun ProviderBadge(provider: CapeProvider) {
 
 @Composable
 internal fun CapeCardNote(note: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Text(note, color = theme.textColorSecondary, style = theme.typography.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
 internal fun CapeSummary(polyPlusCape: String?) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val winner = rememberLocalCapeWinner()
     val otherName = rememberModCapeName(CapeProvider.OTHER)
     var ordering by remember { mutableStateOf(false) }
@@ -356,7 +356,7 @@ internal fun CapeSummary(polyPlusCape: String?) {
     }
     Row(
         modifier = Modifier.fillMaxWidth()
-            .themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp))
+            .themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -383,7 +383,7 @@ internal fun CapeSummary(polyPlusCape: String?) {
 
 @Composable
 internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, online: Boolean, onStatus: (String) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val revision = CapeOrder.revision
     val winner = rememberLocalCapeWinner()
     val enabled = CapeOrder.isEnabled(provider)
@@ -444,7 +444,7 @@ internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, onlin
 
 @Composable
 private fun CapeOrderSheet(onDismiss: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val revision = CapeOrder.revision
     val winner = rememberLocalCapeWinner()
     val movable = remember(revision) { CapeOrder.available().filter { it != CapeProvider.POLYPLUS } }
@@ -510,11 +510,11 @@ private fun CapeOrderRow(
     modifier: Modifier = Modifier,
     drag: Modifier = Modifier,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val viewOnly = CapeSources.of(provider)?.tier == CapeTier.VIEW_ONLY
     Row(
         modifier = modifier.then(drag).fillMaxWidth().height(48.dp)
-            .themedSurface(SurfaceKind.Card, OneConfigTheme.shape(10.dp), glass = false)
+            .themedSurface(SurfaceKind.Card, PolyTheme.shape(10.dp), glass = false)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -540,7 +540,7 @@ private fun CapeOrderRow(
 
 @Composable
 internal fun CapeGroupHeading(title: String, note: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         modifier = Modifier.fillMaxWidth().height(28.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -553,7 +553,7 @@ internal fun CapeGroupHeading(title: String, note: String) {
 
 @Composable
 private fun InfoTip(text: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     TooltipBox(text, Modifier.size(16.dp), TooltipPlacement.AboveStart) {
         Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
             Icon(name = "info", contentDescription = null, modifier = Modifier.size(14.dp), tint = theme.textColorSecondary)
@@ -563,14 +563,14 @@ private fun InfoTip(text: String) {
 
 @Composable
 internal fun CapeSectionNote(text: String) {
-    val shape = OneConfigTheme.shape(16.dp)
+    val shape = PolyTheme.shape(16.dp)
     Box(
         modifier = Modifier.fillMaxWidth().height(57.dp)
             .clip(shape)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text(text, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
     }
 }
