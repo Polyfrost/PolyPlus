@@ -172,6 +172,8 @@
     //"client.MixinProgressRenderer",
     "client.MixinRenderTarget",
     "client.MixinScreen",
+    //? if > 1.8.9
+    "client.MixinSoundEngineExecutor",
     "client.MixinScreenWatermark",
     //? if > 1.8.9
     "client.MixinWatermarkMouse",
@@ -511,6 +513,8 @@
     //"compat.soundfix.MixinSoundBufferLibrary",
     //? if = 1.8.9
     //"compat.soundfix.SoundBufferAccessor",
+    //? if = 1.8.9
+    //"compat.soundfix.MixinSoundEngineExecutor",
     //? if sodium && >= 1.21.10 && < 26.1
     //"compat.sodium.MixinSodiumWorldRendererLobby",
     //? if > 1.8.9
