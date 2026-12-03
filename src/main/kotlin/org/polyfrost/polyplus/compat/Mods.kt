@@ -13,6 +13,7 @@ object Mods {
     val guiSlider: Boolean by lazy { loaded("gui_slider") }
     val iris: Boolean by lazy { loaded("iris") }
     val keyframe: Boolean by lazy { loaded("keyframe") }
+    val litematica: Boolean by lazy { loaded("litematica") }
     val notEnoughAnimations: Boolean by lazy { loaded("notenoughanimations") }
     val overflowAnimations: Boolean by lazy { loaded("overflowanimations") }
     val replayMod: Boolean by lazy { loaded("replaymod") }
