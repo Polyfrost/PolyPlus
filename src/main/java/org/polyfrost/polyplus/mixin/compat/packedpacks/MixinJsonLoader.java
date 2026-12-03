@@ -20,7 +20,12 @@ public class MixinJsonLoader {
     private static final Logger polyplus$LOGGER = LogManager.getLogger("PolyPlus/Compat");
 
     @WrapOperation(
-            method = {"loadOrCreate", "loadOrCreateJson"},
+            method = {
+                    "loadOrCreate",
+                    "loadOrCreateJson",
+                    "loadJsonOrDefault",
+                    "loadOrDefault(Ljava/nio/file/Path;Ljava/lang/Class;Ljava/util/function/Supplier;)Ljava/lang/Object;"
+            },
             at = @At(value = "INVOKE", target = "Lcom/google/gson/Gson;fromJson(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;"),
             remap = false,
             require = 0,
