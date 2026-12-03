@@ -2627,7 +2627,6 @@ object LobbyScene {
         loadGeneration++
         live = null
         session = null
-        sceneLevel = null
         driven = null
         labels = emptyList()
         overlayAlpha = 0f
@@ -2657,6 +2656,7 @@ object LobbyScene {
         runCatching { LobbyLights.reset() }
         runCatching { LobbyGift.forget() }
         runCatching { detach(mc) }
+        sceneLevel = null
         runCatching { owner?.finish(LobbyPhase.FAILED) }
         runCatching { LobbyEvents.ended() }
     }
