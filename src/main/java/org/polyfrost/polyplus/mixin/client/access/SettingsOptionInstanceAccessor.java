@@ -17,5 +17,8 @@ public interface SettingsOptionInstanceAccessor {
 
     @Accessor("caption")
     Component polyplus$caption();
+
+    @Accessor("value")
+    void polyplus$setValue(Object value);
 }
 //?}

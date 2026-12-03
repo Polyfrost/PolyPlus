@@ -104,6 +104,7 @@ import org.polyfrost.polyplus.client.features.BlockHighlightDraft
 import org.polyfrost.polyplus.client.features.BlockHighlightPresets
 import org.polyfrost.polyplus.client.features.BlockHighlightStyle
 import org.polyfrost.polyplus.client.features.DefaultModOrder
+import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.gui.preview.BlockHighlightRenderer
@@ -329,11 +330,12 @@ internal fun OnboardingFlow(
     var blurPickedManually by remember { mutableStateOf(false) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     var chosenGuiScale by remember {
+        if (needsSettings && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
         mutableIntStateOf(
             //? if > 1.8.9 {
-            if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceIn(0, maxGuiScale),
+            if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0),
             //?} else {
-            /*Minecraft.getInstance().options.guiScale.coerceIn(0, maxGuiScale),
+            /*Minecraft.getInstance().options.guiScale.coerceAtLeast(0),
             *///?}
         )
     }
