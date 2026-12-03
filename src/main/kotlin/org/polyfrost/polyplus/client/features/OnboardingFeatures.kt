@@ -23,6 +23,8 @@ import org.polyfrost.polyplus.client.gui.isGlassStyle
 import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
 import org.polyfrost.polyplus.compat.Mods
+//? if > 1.8.9
+import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
 import java.util.concurrent.ConcurrentHashMap
 
 object OnboardingFeatures {
@@ -358,7 +360,7 @@ object OnboardingFeatures {
         runCatching {
             val mc = Minecraft.getInstance()
             //? if > 1.8.9 {
-            mc.options.guiScale().set(value.coerceAtLeast(0))
+            (mc.options.guiScale() as Any as SettingsOptionInstanceAccessor).`polyplus$setValue`(value.coerceAtLeast(0))
             //?} else {
             /*mc.options.guiScale = value.coerceAtLeast(0)
             *///?}

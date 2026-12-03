@@ -104,6 +104,7 @@ import org.polyfrost.polyplus.client.features.BlockHighlightDraft
 import org.polyfrost.polyplus.client.features.BlockHighlightPresets
 import org.polyfrost.polyplus.client.features.BlockHighlightStyle
 import org.polyfrost.polyplus.client.features.DefaultModOrder
+import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.gui.preview.BlockHighlightRenderer
@@ -328,14 +329,13 @@ internal fun OnboardingFlow(
     var blurSampleTimedOut by remember { mutableStateOf(false) }
     var blurPickedManually by remember { mutableStateOf(false) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
-    var chosenGuiScale by remember {
-        mutableIntStateOf(
-            //? if > 1.8.9 {
-            if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceIn(0, maxGuiScale),
-            //?} else {
-            /*Minecraft.getInstance().options.guiScale.coerceIn(0, maxGuiScale),
-            *///?}
-        )
+    val chosenGuiScale = remember {
+        if (needsSettings && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
+        //? if > 1.8.9 {
+        if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0)
+        //?} else {
+        /*Minecraft.getInstance().options.guiScale.coerceAtLeast(0)
+        *///?}
     }
     val guiScale = if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, maxGuiScale)
     LaunchedEffect(Unit) {
@@ -522,7 +522,6 @@ internal fun OnboardingFlow(
                 LookAndFeelPage(
                     lightTheme, { lightTheme = it },
                     uiStyle, { uiStyle = it },
-                    guiScale, maxGuiScale, { chosenGuiScale = it },
                 )
             OnboardingStep.Screens -> ScreensPage(screens) { screens = it }
             OnboardingStep.ModOrder -> ModOrderPage(alphabeticalMods) { alphabeticalMods = it }
@@ -740,15 +739,11 @@ private fun LookAndFeelPage(
     onLightTheme: (Boolean) -> Unit,
     uiStyle: Int,
     onUiStyle: (Int) -> Unit,
-    guiScale: Int,
-    maxGuiScale: Int,
-    onGuiScale: (Int) -> Unit,
 ) {
     Header("Let’s configure the", "Look & Feel")
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
-    val scaleHeight = if (Mods.guiSlider) 0f else LABEL_HEIGHT + 32f + SECTION_GAP
-    val total = colorsHeight + SECTION_GAP + styleHeight + scaleHeight
+    val total = colorsHeight + SECTION_GAP + styleHeight
     var y = CONTENT_TOP + ((CONTENT_BOTTOM - CONTENT_TOP) - total) / 2f
     SectionHeader("UI Colors", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
     Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -761,33 +756,6 @@ private fun LookAndFeelPage(
         UiStyleOptions.forEach { option ->
             StyleCard(option, OnboardingFeatures.uiStyleTheme(option.style, lightTheme), uiStyle == option.style) { onUiStyle(option.style) }
         }
-    }
-    y += styleHeight + SECTION_GAP
-    if (!Mods.guiSlider) GuiScaleSection(y, guiScale, maxGuiScale, onGuiScale)
-}
-
-@Composable
-private fun GuiScaleSection(y: Float, guiScale: Int, maxScale: Int, onGuiScale: (Int) -> Unit) {
-    SectionHeader("GUI Scale", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
-    val steps = maxScale.coerceAtLeast(1)
-    fun valueToProgress(v: Int): Float = if (v <= 0) 1f else ((v - 1).toFloat() / steps).coerceIn(0f, 1f)
-    fun indexToValue(index: Int): Int = if (index >= steps) 0 else index + 1
-    Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), verticalAlignment = Alignment.CenterVertically) {
-        var pending by remember { mutableIntStateOf(guiScale) }
-        val shown = if (guiScale <= 0) "Auto" else guiScale.toString()
-        OnboardingSlider(
-            progress = valueToProgress(guiScale),
-            width = 332f,
-            label = "GUI Scale",
-            valueText = { p -> indexToValue((p * steps).roundToInt()).let { if (it <= 0) "Auto" else it.toString() } },
-            keyStep = 1f / steps,
-            onRelease = { OnboardingFeatures.applyGuiScale(pending, persist = false) },
-        ) { p ->
-            pending = indexToValue((p * steps).roundToInt())
-            onGuiScale(pending)
-        }
-        Spacer(Modifier.width(18.dp))
-        ValueBadge(shown, 64.dp, 26.dp, Alignment.CenterStart)
     }
 }
 
@@ -2557,7 +2525,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
         OnboardingStep.Accessibility -> ""
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
-        OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors, UI style and GUI scale."
+        OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors and UI style."
         OnboardingStep.Screens ->
             "Screens. " + ScreenPart.shown.joinToString(", ") { it.title } + "."
         OnboardingStep.ModOrder -> "Mod Sorting. $MOD_ORDER_TEXT"
