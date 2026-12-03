@@ -411,14 +411,17 @@ object CosmeticCatalog {
                 return DefinitionFetch.Failed
             }
             val found = requestedDefinitions(list, chunk.toSet())
-            lock.withLock {
+            val changed = lock.withLock {
                 val listed = publicIds
+                var changed = false
                 for (definition in found) {
                     if (definition.id in listed || localDefinitions.containsKey(definition.id)) continue
                     unlistedDefinitions[definition.id] = definition
-                    cosmeticDefinitions[definition.id] = definition
+                    if (cosmeticDefinitions.put(definition.id, definition) != definition) changed = true
                 }
+                changed
             }
+            if (changed) version++
         }
         return DefinitionFetch.Done
     }
