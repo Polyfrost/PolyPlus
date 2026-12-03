@@ -193,7 +193,7 @@ private fun ClassicGrid(screen: OneClientPauseScreen, layout: ClassicLayout) {
             }
         }
         capture.entry(PauseSlot.QUIT)?.let {
-            ClassicButton(it.label, Modifier.fillMaxWidth(), enabled = it.enabled, tooltip = it.tooltip, danger = true, onClick = it.press)
+            ClassicButton(it.label, Modifier.fillMaxWidth().onGloballyPositioned { c -> screen.quitPositioned(c) }, enabled = it.enabled, tooltip = it.tooltip, danger = true, onClick = it.press)
         }
     }
 }

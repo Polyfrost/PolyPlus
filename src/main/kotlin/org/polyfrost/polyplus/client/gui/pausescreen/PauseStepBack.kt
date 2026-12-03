@@ -180,7 +180,11 @@ private fun StepBackRows(screen: OneClientPauseScreen, rowHeight: Dp) {
     Spacer(Modifier.height(6.dp))
     Divider()
     Spacer(Modifier.height(6.dp))
-    capture.entry(PauseSlot.QUIT)?.let { MenuRow(it.glyph, it.label, height = rowHeight, danger = true, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }
+    capture.entry(PauseSlot.QUIT)?.let {
+        Box(Modifier.onGloballyPositioned { c -> screen.quitPositioned(c) }) {
+            MenuRow(it.glyph, it.label, height = rowHeight, danger = true, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press)
+        }
+    }
 }
 
 @Composable
