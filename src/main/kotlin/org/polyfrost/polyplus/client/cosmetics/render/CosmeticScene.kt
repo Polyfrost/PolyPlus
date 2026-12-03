@@ -1155,7 +1155,7 @@ class CosmeticScene private constructor(
             if (abs(dx) >= LEG_WRAP) walls[xSide] = min(walls[xSide], abs(dx))
             if (abs(dz) >= LEG_WRAP) walls[zSide] = min(walls[zSide], abs(dz))
         }
-        for (i in walls.indices) walls[i] = max(0f, PANTS_CLEARANCE - walls[i])
+        for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) LEG_X else PANTS_CLEARANCE) - walls[i])
         for (i in 0 until vertices) {
             val leg = if (boneX[bones[i]] < 0f) 0 else 4
             val axis = legAxis(leg)
