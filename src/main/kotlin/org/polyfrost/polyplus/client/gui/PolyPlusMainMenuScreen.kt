@@ -805,9 +805,9 @@ private fun ServerRow(
 
 @Composable
 private fun AccountPill(onClick: () -> Unit) {
-    val revision = AccountSwitch.revision
-    val name = remember(revision) { playerName() }
-    val localId = remember(revision) { runCatching { Minecraft.getInstance().user.profileId }.getOrNull() }
+    AccountSwitch.revision
+    val name = playerName()
+    val localId = runCatching { Minecraft.getInstance().user.profileId }.getOrNull()
     val headShape = OneConfigTheme.current.checkBoxShape
     val hover = rememberHoverState()
     val ink = ButtonDefaults.contentColor(ControlStyle.Secondary)
