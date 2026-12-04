@@ -9,7 +9,7 @@
 // Run once and commit the outputs; not part of the Gradle build.
 //   node generate.mjs
 //
-// Curated popular subset (~700). Skin-tone variations are ignored (base emoji only).
+// Every emoji with a Twitter image. Skin-tone variations are ignored (base emoji only).
 
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
@@ -41,38 +41,14 @@ const BADGE_FONT = path.join(OUT_ASSETS, 'font', 'badge.json');
 const FONT_FILE_REF = 'polyplus:emoji/emoji_0.png'; // resolves to textures/emoji/emoji_0.png
 
 // --- atlas / font tuning ---------------------------------------------------
-const CELL = 48;        // source cell size in the atlas (px)
-const COLS = 32;        // atlas columns  (COLS*CELL must stay <= 2048)
+const CELL = 40;        // source cell size in the atlas (px)
+const COLS = 51;        // atlas columns  (COLS*CELL must stay <= 2048)
 const FONT_HEIGHT = 9;  // in-game glyph height on ~8px chat text
 const FONT_ASCENT = 8;
 const PUA_START = 0xF0000; // Supplementary PUA-A; avoids badge font E000/E001
 const LEGACY_PUA_START = 0xF100;
 const LEGACY_PUA_END = 0xF8FF;
 const MAX_ATLAS_PX = 2048;
-
-// Per-category head counts (sorted by sort_order). Flags skipped intentionally.
-const CATEGORY_CAPS = {
-  'Smileys & Emotion': Infinity,
-  'People & Body': 120,
-  'Animals & Nature': 90,
-  'Food & Drink': 90,
-  'Activities': 45,
-  'Travel & Places': 55,
-  'Objects': 80,
-  'Symbols': 100,
-  'Flags': 0,
-  'Component': 0,
-};
-
-// Always include these aliases regardless of category caps.
-const FORCE_INCLUDE = new Set([
-  'sob', 'broken_heart', 'fire', '100', 'tada', 'rocket', 'eyes', 'skull',
-  'joy', 'pray', 'muscle', 'clap', 'wave', 'thumbsup', '+1', 'thumbsdown', '-1',
-  'ok_hand', 'heart', 'star', 'sparkles', 'hankey', 'poop', 'shit',
-  'sweat_smile', 'rofl', 'pleading_face', 'heart_eyes', 'sunglasses', 'wink',
-  'cry', 'rage', 'thinking_face', 'moyai', 'raised_hands', 'point_up', 'fist',
-  'v', 'partying_face', 'melting_face',
-]);
 
 const withImg = data.filter((e) => e.has_img_twitter && e.category !== 'Component');
 const bySortOrder = (a, b) => a.sort_order - b.sort_order;
@@ -87,26 +63,16 @@ const extraAliases = (e) => {
   }
   return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias));
 };
-const aliasesOf = (e) => [...e.short_names, ...extraAliases(e)];
 
-// Select the subset.
-const perCatCount = {};
 const selected = [];
 const seenUnified = new Set();
 for (const e of [...withImg].sort(bySortOrder)) {
-  const forced = aliasesOf(e).some((n) => FORCE_INCLUDE.has(n));
-  const cap = CATEGORY_CAPS[e.category] ?? 0;
-  const used = perCatCount[e.category] ?? 0;
-  if (!forced && used >= cap) continue;
   if (seenUnified.has(e.unified)) continue;
   seenUnified.add(e.unified);
-  perCatCount[e.category] = used + 1;
   selected.push(e);
 }
-selected.sort(bySortOrder);
 
 console.log(`selected ${selected.length} emoji`);
-for (const [c, n] of Object.entries(perCatCount)) console.log(`  ${c}: ${n}`);
 
 const rows = Math.ceil(selected.length / COLS);
 const atlasW = COLS * CELL;

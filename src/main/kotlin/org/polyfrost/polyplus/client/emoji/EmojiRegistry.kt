@@ -22,6 +22,10 @@ object EmojiRegistry {
     private const val SHORTCODE = ":[a-z0-9_+\\-]+:"
     private const val PUA_START = 0xF0000
     private const val PUA_END = 0xFFFFD
+
+    const val ATLAS_CELL = 40
+    const val ATLAS_COLUMNS = 51
+    const val ATLAS_ROWS = 38
     private val JSON = Json { ignoreUnknownKeys = true }
 
     private val shortcodes: Map<String, String> by lazy { loadMap("shortcodes.json") }
@@ -35,9 +39,8 @@ object EmojiRegistry {
     private val EMOJI_SHORTCODE: Pattern by lazy { Pattern.compile(SHORTCODE) }
 
     private val EMOJI: Pattern by lazy {
-        val alts = StringBuilder(SHORTCODE)
-        for (seq in unicode.keys) alts.append('|').append(Pattern.quote(seq))
-        Pattern.compile(alts.toString())
+        val sequences = literalTrie(unicode.keys) ?: return@lazy Pattern.compile(SHORTCODE)
+        Pattern.compile("$SHORTCODE|$sequences")
     }
 
     private val unicodeToShortcode: Map<String, String> by lazy {
@@ -54,16 +57,41 @@ object EmojiRegistry {
         map
     }
 
-    private val UNICODE_SEQ: Pattern? by lazy {
-        if (unicodeToShortcode.isEmpty()) return@lazy null
-        val alts = StringBuilder()
-        var first = true
-        for (seq in unicodeToShortcode.keys) {
-            if (!first) alts.append('|')
-            alts.append(Pattern.quote(seq))
-            first = false
+    private val UNICODE_SEQ: Pattern? by lazy { literalTrie(unicodeToShortcode.keys)?.let(Pattern::compile) }
+
+    private class TrieNode {
+        val children = LinkedHashMap<Int, TrieNode>()
+        var terminal = false
+    }
+
+    private fun literalTrie(sequences: Collection<String>): String? {
+        if (sequences.isEmpty()) return null
+        val root = TrieNode()
+        for (seq in sequences) {
+            var node = root
+            seq.codePoints().forEach { node = node.children.getOrPut(it) { TrieNode() } }
+            node.terminal = true
         }
-        Pattern.compile(alts.toString())
+        val out = StringBuilder("(?=[\\x{80}-\\x{10FFFF}")
+        for (cp in root.children.keys) if (cp < 0x80) out.append("\\x{").append(Integer.toHexString(cp)).append('}')
+        out.append("])")
+        appendTrie(root, out)
+        return out.toString()
+    }
+
+    private fun appendTrie(node: TrieNode, out: StringBuilder) {
+        out.append("(?:")
+        var first = true
+        for ((cp, child) in node.children) {
+            if (!first) out.append('|')
+            first = false
+            out.append("\\x{").append(Integer.toHexString(cp)).append('}')
+            if (child.children.isNotEmpty()) {
+                appendTrie(child, out)
+                if (child.terminal) out.append('?')
+            }
+        }
+        out.append(')')
     }
 
     private fun loadMap(name: String): Map<String, String> {

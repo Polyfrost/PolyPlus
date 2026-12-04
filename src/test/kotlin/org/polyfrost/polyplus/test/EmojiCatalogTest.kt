@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
+import javax.imageio.ImageIO
 
 class EmojiCatalogTest {
 
@@ -21,7 +22,24 @@ class EmojiCatalogTest {
         val indices = EmojiRegistry.catalog.map { EmojiRegistry.atlasIndex(it.glyph) }
         assertTrue(indices.all { it >= 0 }) { "every catalog glyph must live in the atlas" }
         assertEquals(indices.sorted(), indices)
-        assertTrue(indices.last() < 32 * 24) { "atlas is 32x24 cells, saw index ${indices.last()}" }
+        val cells = EmojiRegistry.ATLAS_COLUMNS * EmojiRegistry.ATLAS_ROWS
+        assertTrue(indices.last() < cells) { "atlas holds $cells cells, saw index ${indices.last()}" }
+    }
+
+    @Test
+    fun `atlas texture matches the declared geometry`() {
+        val image = javaClass.getResourceAsStream("/assets/polyplus/textures/emoji/emoji_0.png")!!.use { ImageIO.read(it) }
+        assertEquals(EmojiRegistry.ATLAS_COLUMNS * EmojiRegistry.ATLAS_CELL, image.width)
+        assertEquals(EmojiRegistry.ATLAS_ROWS * EmojiRegistry.ATLAS_CELL, image.height)
+    }
+
+    @Test
+    fun `catalog covers the full emoji set`() {
+        assertTrue(EmojiRegistry.catalog.size > 1800) { "expected every base emoji, got ${EmojiRegistry.catalog.size}" }
+        val rose = EmojiRegistry.resolve("wilted_flower")
+        assertNotNull(rose)
+        assertEquals(rose, EmojiRegistry.segments("\uD83E\uDD40").single().let { (it as EmojiRegistry.Segment.Emoji).glyph })
+        assertEquals(":wilted_flower:", EmojiRegistry.toShortcodes("\uD83E\uDD40", always = true))
     }
 
     @Test
