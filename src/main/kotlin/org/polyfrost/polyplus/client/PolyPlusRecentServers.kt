@@ -111,7 +111,7 @@ object PolyPlusRecentServers {
     @Synchronized
     fun record(name: String?, ip: String?) {
         val address = ip?.trim().orEmpty()
-        if (address.isEmpty()) return
+        if (address.isEmpty() || !PolyPlusConfig.rememberRecentServers) return
         ensureLoaded()
 
         val entry = RecentServer(name?.trim().takeUnless { it.isNullOrEmpty() } ?: address, address, System.currentTimeMillis())
@@ -124,8 +124,17 @@ object PolyPlusRecentServers {
 
     @Synchronized
     fun recent(): List<RecentServer> {
+        if (!PolyPlusConfig.rememberRecentServers) return emptyList()
         ensureLoaded()
         return recents.toList()
+    }
+
+    @Synchronized
+    fun clearRecents() {
+        ensureLoaded()
+        if (recents.isEmpty()) return
+        recents.clear()
+        persist()
     }
 
     @Synchronized
