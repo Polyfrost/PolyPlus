@@ -26,8 +26,27 @@ object LauncherEnvironment {
         }
     }
 
+    private const val TERMS_RECHECK_NANOS = 1_000_000_000L
+
+    private class TermsCheck(val checkedAt: Long, val accepted: Boolean?)
+
+    private val settingsFile: File? by lazy { launcherDir?.let { File(it, "settings.json") } }
+
+    @Volatile
+    private var lastTermsCheck: TermsCheck? = null
+
     fun launcherAcceptedTerms(): Boolean? {
-        val settings = launcherDir?.let { File(it, "settings.json") }?.takeIf { it.isFile } ?: return null
+        val settings = settingsFile ?: return null
+        val now = System.nanoTime()
+        val last = lastTermsCheck
+        if (last != null && now - last.checkedAt < TERMS_RECHECK_NANOS) return last.accepted
+        val accepted = readAcceptedTerms(settings)
+        lastTermsCheck = TermsCheck(now, accepted)
+        return accepted
+    }
+
+    private fun readAcceptedTerms(settings: File): Boolean? {
+        if (!settings.isFile) return null
         val terms = runCatching {
             Json.parseToJsonElement(settings.readText())
                 .jsonObject["accepted_tos_version"]?.jsonPrimitive?.intOrNull
