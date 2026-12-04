@@ -41,8 +41,7 @@ class WebSocketBackoffTest {
         )
     }
 
-    @Test
-    fun `a 5xx upgrade response rejected by the response validator is transient`() {
+    private fun validatorRejection(body: String): Throwable {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/websocket") { exchange ->
             exchange.sendResponseHeaders(525, -1)
@@ -53,7 +52,7 @@ class WebSocketBackoffTest {
             install(WebSockets)
             HttpResponseValidator {
                 validateResponse { response ->
-                    if (response.status.value >= 500) throw ServerResponseException(response, "")
+                    if (response.status.value >= 500) throw ServerResponseException(response, body)
                 }
             }
         }
@@ -62,11 +61,23 @@ class WebSocketBackoffTest {
                 runBlocking { client.webSocket("ws://127.0.0.1:${server.address.port}/websocket") {} }
             }.exceptionOrNull()
             assertTrue(error is ServerResponseException, "expected a ServerResponseException, got $error")
-            assertTrue(PolyConnection.isTransientHandshakeFailure(error!!))
+            return error!!
         } finally {
             client.close()
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `a 5xx upgrade response rejected by the response validator is transient`() {
+        assertTrue(PolyConnection.isTransientHandshakeFailure(validatorRejection("")))
+    }
+
+    @Test
+    fun `a 5xx body mentioning 401 is not an authentication failure`() {
+        val error = validatorRejection("<p>Ray ID: 8e401f2c Unauthorized origin</p>")
+        assertFalse(PolyConnection.isAuthFailure(error))
+        assertTrue(PolyConnection.isTransientHandshakeFailure(error))
     }
 
     @Test
@@ -93,6 +104,7 @@ class WebSocketBackoffTest {
         assertFalse(PolyConnection.isTransientHandshakeFailure(handshakeFailure(404)))
         assertFalse(PolyConnection.isTransientHandshakeFailure(RuntimeException("something else")))
         assertFalse(PolyConnection.isTransientHandshakeFailure(RuntimeException()))
+        assertTrue(PolyConnection.isAuthFailure(handshakeFailure(401)))
     }
 
     @Test

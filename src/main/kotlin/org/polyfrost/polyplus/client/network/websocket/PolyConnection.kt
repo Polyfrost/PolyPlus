@@ -276,8 +276,10 @@ object PolyConnection {
         return reason
     }
 
-    private fun isAuthFailure(error: Throwable): Boolean {
-        return generateSequence(error) { it.cause }.any { cause ->
+    internal fun isAuthFailure(error: Throwable): Boolean {
+        val chain = generateSequence(error) { it.cause }
+        if (chain.any { it is ServerResponseException }) return false
+        return chain.any { cause ->
             val message = cause.message ?: return@any false
             message.contains("401") || message.contains("Unauthorized", ignoreCase = true)
         }
