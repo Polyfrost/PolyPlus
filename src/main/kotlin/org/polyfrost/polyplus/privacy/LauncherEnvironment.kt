@@ -6,6 +6,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object LauncherEnvironment {
     private const val BRAND_PROPERTY = "minecraft.launcher.brand"
@@ -26,32 +28,40 @@ object LauncherEnvironment {
         }
     }
 
-    private const val TERMS_RECHECK_NANOS = 1_000_000_000L
-
-    private class TermsCheck(val checkedAt: Long, val accepted: Boolean?)
+    private const val TERMS_POLL_SECONDS = 2L
 
     private val settingsFile: File? by lazy { launcherDir?.let { File(it, "settings.json") } }
 
     @Volatile
-    private var lastTermsCheck: TermsCheck? = null
+    private var acceptedTerms: Boolean? = null
 
-    fun launcherAcceptedTerms(): Boolean? {
-        val settings = settingsFile ?: return null
-        val now = System.nanoTime()
-        val last = lastTermsCheck
-        if (last != null && now - last.checkedAt < TERMS_RECHECK_NANOS) return last.accepted
-        val accepted = readAcceptedTerms(settings)
-        lastTermsCheck = TermsCheck(now, accepted)
-        return accepted
+    private val termsPolling: Unit by lazy {
+        refreshAcceptedTerms()
+        Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "PolyPlus-LauncherTerms").apply { isDaemon = true }
+        }.scheduleWithFixedDelay(
+            { runCatching { refreshAcceptedTerms() } },
+            TERMS_POLL_SECONDS, TERMS_POLL_SECONDS, TimeUnit.SECONDS,
+        )
+        Unit
     }
 
-    private fun readAcceptedTerms(settings: File): Boolean? {
-        if (!settings.isFile) return null
+    fun launcherAcceptedTerms(): Boolean? {
+        termsPolling
+        return acceptedTerms
+    }
+
+    private fun refreshAcceptedTerms() {
+        val settings = settingsFile ?: return
+        if (!settings.isFile) {
+            acceptedTerms = null
+            return
+        }
         val terms = runCatching {
             Json.parseToJsonElement(settings.readText())
                 .jsonObject["accepted_tos_version"]?.jsonPrimitive?.intOrNull
-        }.getOrNull() ?: return null
-        return terms > 0
+        }.getOrElse { return }
+        acceptedTerms = terms?.let { it > 0 }
     }
 
     private fun override(): String? =
