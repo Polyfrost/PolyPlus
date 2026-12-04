@@ -22,6 +22,10 @@ object EmojiRegistry {
     private const val SHORTCODE = ":[a-z0-9_+\\-]+:"
     private const val PUA_START = 0xF0000
     private const val PUA_END = 0xFFFFD
+
+    const val ATLAS_CELL = 40
+    const val ATLAS_COLUMNS = 51
+    const val ATLAS_ROWS = 38
     private val JSON = Json { ignoreUnknownKeys = true }
 
     private val shortcodes: Map<String, String> by lazy { loadMap("shortcodes.json") }
