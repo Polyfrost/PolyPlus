@@ -10,8 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
@@ -27,11 +25,11 @@ import net.minecraft.core.ClientAsset
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_YAW_DEG
+import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticThumbnail
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticPreviewSource
@@ -87,11 +85,8 @@ private class LruCache<K, V>(private val limit: Int) {
 
 private object Portraits {
     private val cache = LruCache<String, Portrait>(CACHE_LIMIT)
-    private val sprites = LruCache<Int, Portrait>(CACHE_LIMIT)
 
     fun cached(key: String): Portrait? = cache[key]
-
-    fun cachedSprite(id: Int): Portrait? = sprites[id]
 
     suspend fun capture(key: String, source: PlayerPreviewSource, framing: Framing): Portrait? {
         PlayerPreviewRenderer.retain(key)
@@ -111,14 +106,6 @@ private object Portraits {
         } finally {
             PlayerPreviewRenderer.release(key)
         }
-    }
-
-    fun sprite(id: Int): Portrait? {
-        sprites[id]?.let { return it }
-        val file = CosmeticAssetCache.primaryTextureFile(id) ?: return null
-        val sprite = PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap()?.let(::crop) ?: return null
-        sprites[id] = sprite
-        return sprite
     }
 
     private fun crop(image: ImageBitmap): Portrait? {
@@ -180,7 +167,7 @@ internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifi
     }
     val (source, tick) = rememberCosmeticPreviewSource(id, item.type)
     if (item.type == CosmeticType.Aura) {
-        AuraArt(id, tick, modifier)
+        CosmeticThumbnail(source, item.type, "aura-$id-$tick", modifier, checker = false)
         return
     }
     val bare = remember(source) { (source as? PlayerPreviewSource.Override)?.copy(skin = BareSkin.skin) }
@@ -208,46 +195,4 @@ private fun DrawScope.drawFitted(portrait: Portrait) {
         dstOffset = IntOffset(((size.width - width) / 2f).roundToInt(), ((size.height - height) / 2f).roundToInt()),
         dstSize = IntSize(width, height),
     )
-}
-
-private class Scatter(val x: Float, val y: Float, val size: Float, val alpha: Float)
-
-private val AURA_SCATTER = listOf(
-    Scatter(0.5f, 0.52f, 0.44f, 1f),
-    Scatter(0.22f, 0.3f, 0.24f, 0.75f),
-    Scatter(0.8f, 0.26f, 0.2f, 0.65f),
-    Scatter(0.2f, 0.76f, 0.16f, 0.55f),
-    Scatter(0.78f, 0.74f, 0.26f, 0.8f),
-)
-
-@Composable
-private fun AuraArt(id: Int, tick: Int, modifier: Modifier) {
-    val sprite = remember(id, tick) { mutableStateOf(Portraits.cachedSprite(id)) }
-    LaunchedEffect(sprite) {
-        if (sprite.value == null) sprite.value = withContext(Dispatchers.IO) { runCatching { Portraits.sprite(id) }.getOrNull() }
-    }
-    val shown = sprite.value
-    if (shown == null) {
-        Box(modifier)
-        return
-    }
-    Canvas(modifier) {
-        val unit = min(size.width, size.height)
-        val origin = Offset((size.width - unit) / 2f, (size.height - unit) / 2f)
-        for (mote in AURA_SCATTER) {
-            val side = (unit * mote.size).roundToInt()
-            drawImage(
-                shown.image,
-                srcOffset = shown.offset,
-                srcSize = shown.size,
-                dstOffset = IntOffset(
-                    (origin.x + unit * mote.x - side / 2f).roundToInt(),
-                    (origin.y + unit * mote.y - side / 2f).roundToInt(),
-                ),
-                dstSize = IntSize(side, side),
-                alpha = mote.alpha,
-                filterQuality = FilterQuality.None,
-            )
-        }
-    }
 }

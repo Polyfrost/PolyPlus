@@ -34,6 +34,7 @@ object PlayerPreviewOffscreen {
         var maxTextureSize = MAX_DIM
         var cameraTiltDeg = 0f
         var lights: PreviewLights? = null
+        var fadeSkin = false
         var initialYaw = 0f
         var dragYaw = 0f
         var dragPitch = 0f
@@ -120,11 +121,11 @@ object PlayerPreviewOffscreen {
             val target = offscreen.target ?: continue
             runCatching {
                 //? if >= 1.21.8 {
-                val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, e.dragPitch, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights)
+                val drawn = PlayerPreviewRenderer.withSkinFaded(e.fadeSkin) { PlayerPreviewRenderer.renderInto(target, e.source, yaw, e.dragPitch, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights) }
                 //?} elif > 1.8.9 {
-                /*val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights)
+                /*val drawn = PlayerPreviewRenderer.withSkinFaded(e.fadeSkin) { PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights) }
                 *///?} else
-                //val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor)
+                //val drawn = PlayerPreviewRenderer.withSkinFaded(e.fadeSkin) { PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor) }
                 if (!drawn) {
                     e.hasContent = false
                     return@runCatching

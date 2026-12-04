@@ -52,6 +52,7 @@ effecttimerplus
 appleskin
 detailabreconst
 detailab
+ukus-armor-hud
 jade
 evergreenhud.json
 waveycapes
@@ -76,17 +77,21 @@ polyplus-mainmenu.json
 polyplus-lobby.json
 polyplus-party.json
 polyplus-pause.json
+polyplus-screens.json
 polyplus.json
 polyplus-cosmetics.json
 chatblock.json
 chatblock
 voicechat
 bobby
+hold_that_chunk_2
 presencefootsteps
 sciophobia
 sciophobia.json
 shulkerboxtooltip
 polysprint.json
+tiertagger
+tier-tagger
 tooltipscroll
 simplenickhider
 hymod.json
@@ -106,6 +111,7 @@ skyblock-item-list
 skyblockpv
 skyblockpv/config
 skyblocker
+firmament
 skycubed/config
 skyocean/config
 skyhanni
@@ -117,6 +123,7 @@ polydium.json
 skyboxify
 smoothskies
 smoothskies.json
+nuit_interop
 countdown.json
 dynamic_fps
 soundtweaks.json
@@ -146,6 +153,7 @@ debugify
 clean-debug
 obe
 particle_core
+screencapper.json
 screenshotmessageenhancer
 screenshotmessageenhancer.json
 screenshotcompression

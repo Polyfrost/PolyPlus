@@ -399,6 +399,7 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                 maxTextureSize = FALLBACK_TEXTURE_LIMIT,
                 cameraTiltDeg = FALLBACK_TILT,
                 lights = FALLBACK_LIGHTS,
+                fadeSkin = true,
             )
         }
         EquippedRail(

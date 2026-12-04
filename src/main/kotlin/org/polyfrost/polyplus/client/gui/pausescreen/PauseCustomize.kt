@@ -106,7 +106,7 @@ internal fun CustomizeButton(screen: OneClientPauseScreen, modifier: Modifier = 
 
 @Composable
 internal fun BoxScope.CustomizeDismiss(screen: OneClientPauseScreen) {
-    Box(Modifier.matchParentSize().notFocusable().oneConfigClickable(null, screen::closeCustomize, indication = false, pointerIcon = null))
+    Box(Modifier.matchParentSize().notFocusable().oneConfigClickable(null, { if (!screen.customizeLeadsToVanilla) screen.closeCustomize() }, indication = false, pointerIcon = null))
 }
 
 @Composable
@@ -144,7 +144,7 @@ internal fun PauseCustomizePanel(screen: OneClientPauseScreen, modifier: Modifie
                     ConfigOptionRow(prop)
                     if (prop.getID() == STYLE_OPTION && chosen == PauseScreenStyle.VANILLA) {
                         Text(
-                            text = if (screen.fromVanilla) "Close to go back to the vanilla menu." else "Shows the next time you pause.",
+                            text = if (screen.fromVanilla) "Press X to go back to the vanilla menu." else "Shows the next time you pause.",
                             modifier = Modifier.padding(horizontal = ROW_PADDING).padding(bottom = 4.dp),
                             color = theme.textColorSecondary,
                             style = theme.typography.small,

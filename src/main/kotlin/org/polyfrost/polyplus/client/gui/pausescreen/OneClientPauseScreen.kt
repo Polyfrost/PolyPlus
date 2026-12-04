@@ -218,9 +218,13 @@ class OneClientPauseScreen(
         if (customizeOpen) closeCustomize() else customizeOpen = true
     }
 
+    /** Closing the customize panel now swaps to the vanilla pause menu, so a stray click outside it must not */
+    internal val customizeLeadsToVanilla: Boolean
+        get() = fromVanilla && PolyPlusPauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA
+
     internal fun closeCustomize() {
         customizeOpen = false
-        if (fromVanilla && PolyPlusPauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
+        if (customizeLeadsToVanilla) PauseRouter.openClassic(vanilla)
     }
 
     internal fun restyle(next: PauseScreenStyle) {

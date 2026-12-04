@@ -40,7 +40,11 @@ import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
+import net.minecraft.client.model.Model
+import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.texture.UvMapping
 import java.util.OptionalDouble
 //?}
 
@@ -243,6 +247,28 @@ object PlayerPreviewRenderer {
     @JvmStatic
     fun isBuildingLevel(): Boolean = buildingLevel
 
+    private const val FADED_SKIN_ALPHA = 0x66
+
+    @Volatile
+    private var skinFaded = false
+
+    /** True while a wardrobe preview draws, so the skin is drawn see-through and the cosmetics stand out. */
+    @JvmStatic
+    fun isSkinFaded(): Boolean = skinFaded
+
+    @JvmStatic
+    fun fadeSkinTint(tint: Int): Int = ((tint ushr 24) * FADED_SKIN_ALPHA / 255 shl 24) or (tint and 0xFFFFFF)
+
+    fun <T> withSkinFaded(faded: Boolean, block: () -> T): T {
+        val previous = skinFaded
+        skinFaded = faded
+        try {
+            return block()
+        } finally {
+            skinFaded = previous
+        }
+    }
+
     //? if >= 1.21.10 {
     @Volatile
     private var previewCape: Identifier? = null
@@ -404,7 +430,7 @@ object PlayerPreviewRenderer {
     private var passColorView: GpuTextureView? = null
     private var passDepthView: GpuTextureView? = null
 
-    private fun renderFeatures(mc: Minecraft, storage: SubmitNodeStorage) {
+    private fun renderFeatures(mc: Minecraft, storage: SubmitNodeStorage, clearDepth: Boolean = false) {
         val colorView = passColorView ?: return
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
@@ -412,11 +438,34 @@ object PlayerPreviewRenderer {
                 colorView,
                 Optional.empty(),
                 passDepthView,
-                OptionalDouble.empty(),
+                if (clearDepth) OptionalDouble.of(0.0) else OptionalDouble.empty(),
             ).use { pass ->
                 RenderSystem.bindDefaultUniforms(pass)
                 FeatureRenderDispatcher.renderAllFeatures(pass, frame)
             }
+        }
+    }
+
+    /**
+     * Sends the faded body to its own storage. It is drawn first and the depth is cleared after it,
+     * so cosmetics behind the body draw fully on top instead of under the see-through skin.
+     */
+    private class FadedSkinSplitStorage(private val body: Model<*>) : SubmitNodeStorage() {
+        val skin = SubmitNodeStorage()
+
+        override fun <S : Any> submitModel(
+            model: Model<in S>,
+            state: S,
+            poseStack: PoseStack,
+            renderType: RenderType,
+            lightCoords: Int,
+            overlayCoords: Int,
+            tintedColor: Int,
+            uvMapping: UvMapping?,
+            outlineColor: Int,
+        ) {
+            if (model === body) skin.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, uvMapping, outlineColor)
+            else super.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, uvMapping, outlineColor)
         }
     }
     //?}
@@ -613,10 +662,16 @@ object PlayerPreviewRenderer {
             *///?}
         }
         //? if >= 26.3 {
-        val submitStorage = SubmitNodeStorage()
+        val body = (mc.entityRenderDispatcher.getRenderer(state) as? LivingEntityRenderer<*, *, *>)?.model
+        val submitStorage = if (skinFaded && body != null) FadedSkinSplitStorage(body) else SubmitNodeStorage()
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, submitStorage)
         previewPet(source)?.let { submitPreviewPet(it, pose, submitStorage, state.lightCoords, yawDeg) }
-        renderFeatures(mc, submitStorage)
+        if (submitStorage is FadedSkinSplitStorage) {
+            renderFeatures(mc, submitStorage.skin)
+            renderFeatures(mc, submitStorage, clearDepth = true)
+        } else {
+            renderFeatures(mc, submitStorage)
+        }
         //?} elif >= 26.2 {
         /*val features = mc.gameRenderer.featureRenderDispatcher()
         val submitStorage = SubmitNodeStorage()
@@ -1511,6 +1566,20 @@ object PlayerPreviewRenderer {
     internal const val EDGE_FADE_FRACTION = 0.18f
     private const val GRID = 16
     private const val FULL_BRIGHT = 0xF000F0
+    private const val FADED_SKIN_ALPHA = 0.4f
+
+    @Volatile
+    private var skinFaded = false
+
+    fun <T> withSkinFaded(faded: Boolean, block: () -> T): T {
+        val previous = skinFaded
+        skinFaded = faded
+        try {
+            return block()
+        } finally {
+            skinFaded = previous
+        }
+    }
 
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
     private val retainCounts = ConcurrentHashMap<Any, Int>()
@@ -1685,8 +1754,19 @@ object PlayerPreviewRenderer {
             PlayerModelPart.RIGHT_SLEEVE to model.rightSleeve,
             PlayerModelPart.JACKET to model.jacket,
         ).filter { (layer, _) -> shown == null || layer in shown }.map { it.second }
+        // same state vanilla uses for see-through players
+        if (skinFaded) {
+            GlStateManager.color4f(1f, 1f, 1f, FADED_SKIN_ALPHA)
+            GlStateManager.depthMask(false)
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.003921569f)
+        }
         for (part in listOf(model.head, model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg) + layers) {
             part.render(MODEL_SCALE)
+        }
+        if (skinFaded) {
+            GlStateManager.color4f(1f, 1f, 1f, 1f)
+            GlStateManager.depthMask(true)
+            GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f)
         }
 
         capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }?.let { cape ->

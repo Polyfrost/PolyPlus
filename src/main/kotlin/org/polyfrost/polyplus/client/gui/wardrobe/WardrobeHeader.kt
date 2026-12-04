@@ -35,6 +35,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 
 @Composable
 internal fun WardrobeHeader(
@@ -109,6 +110,14 @@ internal fun WardrobeHeader(
                     sound = null,
                 )
             }
+            IconButton(
+                icon = "cog",
+                contentDescription = "Cosmetic settings",
+                onClick = PolyPlusOneConfigIntegration::openCosmeticSettings,
+                style = IconButtonStyle.Framed,
+                tooltipPlacement = TooltipPlacement.AboveStart,
+                sound = null,
+            )
             IconButton(
                 icon = "refresh",
                 contentDescription = "Refresh",

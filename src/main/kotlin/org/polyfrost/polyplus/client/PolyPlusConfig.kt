@@ -299,14 +299,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Chat Emoji",
-        description = "Render :shortcode: and unicode emoji (e.g. :sob:) as Twemoji images in chat, and suggest them as you type.",
+        description = "Show emoji pictures in chat (type :smile:) and suggest them as you type.",
     )
     var showChatEmoji = true
 
     @JvmStatic
     @Switch(
-        title = "Disable Narrator While Muted",
-        description = "Skip the narrator entirely while Master or Voice/Speech volume is 0% to prevent lagspikes.",
+        title = "Mute Narrator When Sound Is Off",
+        description = "Turn off the narrator while Master or Voice/Speech volume is 0%. This stops short freezes.",
     )
     var disableNarratorWhileMuted = true
 
@@ -406,8 +406,8 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "Use Java Sound for Voice",
-        description = "Use Java's own audio for peer-to-peer voice instead of OpenAL. Try this if your microphone or speaker doesn't work.",
+        title = "Fix: Mic or Speaker Not Working",
+        description = "Turn this on if your mic or speaker doesn't work in voice chat.",
         category = "Multiplayer",
         subcategory = "Voice",
     )
@@ -415,7 +415,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "Try EOS Voice on Linux (Experimental)",
+        title = "Use Epic Voice Servers on Linux (Test)",
         description = "Try Epic's voice rooms on Linux. If they fail, voice falls back to peer-to-peer. Changing this needs a restart.",
         category = "Multiplayer",
         subcategory = "Voice",

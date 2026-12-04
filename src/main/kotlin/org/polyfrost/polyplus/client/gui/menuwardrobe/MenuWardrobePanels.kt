@@ -10,18 +10,17 @@ import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
 import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
 import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -30,7 +29,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
@@ -41,8 +39,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
 import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
@@ -76,8 +76,8 @@ import org.polyfrost.oneconfig.api.ui.v1.components.Text
 private const val MOJANG_CAPE_SCALE = 0.68f
 private const val OFFER_COUNT = 2
 internal val RailWidth = 232.dp
-private val SlotRowHeight = 40.dp
-private val SlotArtSize = 30.dp
+private const val SLOT_COLUMNS = 3
+private val SlotTileGap = 6.dp
 private val RailHeaderHeight = 48.dp
 private val BundleRowHeight = 76.dp
 
@@ -159,8 +159,10 @@ internal fun EquippedRail(
             Modifier.weight(1f).onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (event.key) {
-                    Key.DirectionDown -> step(1)
-                    Key.DirectionUp -> step(-1)
+                    Key.DirectionRight -> step(1)
+                    Key.DirectionLeft -> step(-1)
+                    Key.DirectionDown -> step(SLOT_COLUMNS)
+                    Key.DirectionUp -> step(-SLOT_COLUMNS)
                     else -> false
                 }
             },
@@ -168,10 +170,15 @@ internal fun EquippedRail(
             var index = 0
             groups.forEachIndexed { groupIndex, group ->
                 PanelSection(group.title, divider = groupIndex > 0) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (slot in group.slots) {
-                            val requester = requesters[index++]
-                            SlotRow(slot, slot.type == activeType, requester) { onSelect(slot.type) }
+                    Column(verticalArrangement = Arrangement.spacedBy(SlotTileGap)) {
+                        for (row in group.slots.chunked(SLOT_COLUMNS)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(SlotTileGap)) {
+                                for (slot in row) {
+                                    val requester = requesters[index++]
+                                    SlotTile(slot, slot.type == activeType, requester, Modifier.weight(1f)) { onSelect(slot.type) }
+                                }
+                                repeat(SLOT_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
@@ -181,32 +188,38 @@ internal fun EquippedRail(
 }
 
 @Composable
-private fun SlotRow(slot: RailSlot, active: Boolean, requester: FocusRequester, onClick: () -> Unit) {
+private fun SlotTile(slot: RailSlot, active: Boolean, requester: FocusRequester, modifier: Modifier, onClick: () -> Unit) {
     val theme = OneConfigTheme.current
-    val name = slot.name
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(SlotRowHeight)
+    Column(
+        modifier
             .focusRequester(requester)
-            .selectableRow(active, onClick, "${slot.type.displayName}, ${name ?: "Empty"}", OneConfigTheme.shape(CustomizeKit.RowRadius))
-            .padding(horizontal = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .selectableRow(active, onClick, "${slot.type.displayName}, ${slot.name ?: "Empty"}", OneConfigTheme.shape(CustomizeKit.RowRadius))
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(Modifier.size(SlotArtSize).clip(OneConfigTheme.shape(5.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).themedSurface(SurfaceKind.Field, OneConfigTheme.shape(8.dp), glass = false),
+            contentAlignment = Alignment.Center,
+        ) {
             val item = slot.item
             val cape = slot.cape
             when {
-                item != null -> CosmeticArt(item, item.equippedVariantId, Modifier.fillMaxSize().padding(2.dp))
+                item != null -> CosmeticArt(item, item.equippedVariantId, Modifier.fillMaxSize().padding(4.dp))
                 cape != null -> MojangCapeArt(cape, Modifier.fillMaxSize())
                 else -> SlotPlaceholder()
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(slot.type.displayName, color = SelectionDefaults.itemContentColor(active), style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(name ?: "Empty", color = SelectionDefaults.itemSecondaryColor(active), style = theme.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        }
+        Text(
+            slot.type.displayName,
+            Modifier.fillMaxWidth(),
+            color = SelectionDefaults.itemSecondaryColor(active),
+            style = theme.typography.small.copy(fontSize = 11.sp),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+        )
     }
 }
 

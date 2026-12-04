@@ -104,6 +104,7 @@ internal fun PreviewPanel(
             initialYaw = FRONT_YAW_DEG,
             live = true,
             rotation = rotation,
+            fadeSkin = true,
         )
         ResetRotationButton(rotation, onResetRotation)
         Column(

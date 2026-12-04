@@ -234,55 +234,63 @@ internal fun buildWardrobeEntries(
             }
         }
 
-        WardrobeSection.Cosmetics -> for (type in WARDROBE_COSMETIC_TYPES) {
-            val ownedItems = owned(type)
-            val shopItems = shop(type)
-            if (type == CosmeticType.Cape) {
-                entries += WardrobeEntry.Divider(type.displayName, anchor = true)
-                entries += WardrobeEntry.Group(
-                    "minecraft",
-                    "Minecraft capes",
-                    "Everyone sees this cape, including players without PolyPlus.",
-                )
-                when (mojangState) {
-                    MojangCapeState.Idle, MojangCapeState.Loading ->
-                        entries += WardrobeEntry.Note("minecraft", "Loading your Minecraft capes...")
-                    is MojangCapeState.Unavailable ->
-                        entries += WardrobeEntry.Note("minecraft", mojangState.reason)
-                    is MojangCapeState.Loaded -> {
-                        val capes = mojangState.capes.filter { matches(it.name) }
-                        if (capes.isEmpty()) {
-                            entries += WardrobeEntry.Note("minecraft", "You don't own any Minecraft capes.")
-                        } else {
-                            capes.mapTo(entries) { WardrobeEntry.Mojang(it) }
+        WardrobeSection.Cosmetics -> {
+            // capes stay in their own section, where the Minecraft vs PolyPlus cape choice is explained
+            val yours = WARDROBE_COSMETIC_TYPES.filter { it != CosmeticType.Cape }.flatMap(::owned)
+            if (yours.isNotEmpty()) {
+                entries += WardrobeEntry.Divider("Yours", anchor = true)
+                yours.mapTo(entries) { WardrobeEntry.Owned(it) }
+            }
+            for (type in WARDROBE_COSMETIC_TYPES) {
+                val shopItems = shop(type)
+                if (type == CosmeticType.Cape) {
+                    val ownedItems = owned(type)
+                    entries += WardrobeEntry.Divider(type.displayName, anchor = true)
+                    entries += WardrobeEntry.Group(
+                        "minecraft",
+                        "Minecraft capes",
+                        "Everyone sees this cape, including players without PolyPlus.",
+                    )
+                    when (mojangState) {
+                        MojangCapeState.Idle, MojangCapeState.Loading ->
+                            entries += WardrobeEntry.Note("minecraft", "Loading your Minecraft capes...")
+                        is MojangCapeState.Unavailable ->
+                            entries += WardrobeEntry.Note("minecraft", mojangState.reason)
+                        is MojangCapeState.Loaded -> {
+                            val capes = mojangState.capes.filter { matches(it.name) }
+                            if (capes.isEmpty()) {
+                                entries += WardrobeEntry.Note("minecraft", "You don't own any Minecraft capes.")
+                            } else {
+                                capes.mapTo(entries) { WardrobeEntry.Mojang(it) }
+                            }
                         }
                     }
-                }
-                entries += WardrobeEntry.Group(
-                    "polyplus",
-                    "PolyPlus capes",
-                    "Players with PolyPlus see this cape instead of your Minecraft cape.",
-                    forceToggle = polyPlusAvailable,
-                )
-                if (!polyPlusAvailable) {
-                    entries += WardrobeEntry.Note(CONSENT_NOTE_ID, "PolyPlus capes need online services.")
-                } else if (ownedItems.isEmpty() && shopItems.isEmpty()) {
-                    entries += WardrobeEntry.Note(
+                    entries += WardrobeEntry.Group(
                         "polyplus",
-                        when {
-                            CosmeticType.Cape in store.failedTypes -> STORE_FAILED
-                            store.loading -> STORE_LOADING
-                            else -> "No PolyPlus capes found."
-                        },
+                        "PolyPlus capes",
+                        "Players with PolyPlus see this cape instead of your Minecraft cape.",
+                        forceToggle = polyPlusAvailable,
                     )
+                    if (!polyPlusAvailable) {
+                        entries += WardrobeEntry.Note(CONSENT_NOTE_ID, "PolyPlus capes need online services.")
+                    } else if (ownedItems.isEmpty() && shopItems.isEmpty()) {
+                        entries += WardrobeEntry.Note(
+                            "polyplus",
+                            when {
+                                CosmeticType.Cape in store.failedTypes -> STORE_FAILED
+                                store.loading -> STORE_LOADING
+                                else -> "No PolyPlus capes found."
+                            },
+                        )
+                    }
+                    ownedItems.mapTo(entries) { WardrobeEntry.Owned(it) }
+                } else if (shopItems.isEmpty()) {
+                    continue
+                } else {
+                    entries += WardrobeEntry.Divider(type.displayName, anchor = true)
                 }
-            } else if (ownedItems.isEmpty() && shopItems.isEmpty()) {
-                continue
-            } else {
-                entries += WardrobeEntry.Divider(type.displayName, anchor = true)
+                shopItems.mapTo(entries) { WardrobeEntry.Shop(it, type.serializedName) }
             }
-            ownedItems.mapTo(entries) { WardrobeEntry.Owned(it) }
-            shopItems.mapTo(entries) { WardrobeEntry.Shop(it, type.serializedName) }
         }
     }
     return entries

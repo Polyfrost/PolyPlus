@@ -42,7 +42,7 @@ object PolyPlusPauseConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Unfocused",
+        title = "When You Click Outside the Game",
         description = "Picks how the pause screen looks when the game pauses because you clicked out of the window.",
         options = ["Same as above", "Full", "Spotlight", "Compact", "Classic", "Vanilla"],
         subcategory = "Style",

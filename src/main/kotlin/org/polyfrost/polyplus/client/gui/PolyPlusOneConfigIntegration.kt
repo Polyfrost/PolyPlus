@@ -38,18 +38,6 @@ object PolyPlusOneConfigIntegration {
         "waveycapes", "zoomify",
     )
 
-    private val wardrobePage = object : OneConfigPage(
-        "polyplus:wardrobe",
-        PageText.translatable("polyplus.page.wardrobe", "Wardrobe"),
-        "assets/polyplus/ico/stars.svg",
-        PageGroup.PERSONALIZATION,
-    ) {
-        override val order: Int get() = 150
-
-        @Composable
-        override fun Content() = ProvidePopupSounds(false) { PolyPlusCosmeticsScreen() }
-    }
-
     private val oneClientGroup = PageGroup.create(
         "polyplus:oneclient",
         PageText.translatable("polyplus.pagegroup.oneclient", "OneClient"),
@@ -62,9 +50,9 @@ object PolyPlusOneConfigIntegration {
         sectionShown.value = shown
     }
 
-    private class OneClientPageSpec(val slug: String, val file: String, val title: String, val icon: String)
+    private class OneClientPageSpec(val slug: String, val file: String, val title: String, val icon: String, val inSidebar: Boolean = true)
 
-    private class OneClientConfigPage(spec: OneClientPageSpec, override val order: Int, group: PageGroup) : OneConfigPage(
+    private class OneClientConfigPage(private val spec: OneClientPageSpec, override val order: Int, group: PageGroup) : OneConfigPage(
         "polyplus:oneclient/${spec.slug}",
         PageText.translatable("polyplus.page.oneclient.${spec.slug}", spec.title),
         spec.icon,
@@ -72,7 +60,7 @@ object PolyPlusOneConfigIntegration {
     ) {
         private val configId = "${PolyPlusConstants.ID}${spec.file}.json"
 
-        override val showInSidebar: Boolean get() = sectionShown.value
+        override val showInSidebar: Boolean get() = spec.inSidebar && sectionShown.value
 
         @Composable
         override fun Content() = ModConfig(configId)
@@ -80,7 +68,8 @@ object PolyPlusOneConfigIntegration {
 
     private val oneClientPages: List<OneConfigPage> = listOf(
         OneClientPageSpec("general", "", "General", "settings"),
-        OneClientPageSpec("cosmetics", "-cosmetics", "Cosmetics", "assets/polyplus/ico/stars.svg"),
+        // reached from the wardrobe's settings button so cosmetics live in one place
+        OneClientPageSpec("cosmetics", "-cosmetics", "Cosmetic settings", "assets/polyplus/ico/stars.svg", inSidebar = false),
         OneClientPageSpec("lobby", "-lobby", "Lobby", SOCIAL_ASSETS + "minecraft-block.svg"),
         OneClientPageSpec("mainmenu", "-mainmenu", "Main menu", "layers"),
         OneClientPageSpec("party", "-party", "Party", SOCIAL_ASSETS + "users-01.svg"),
@@ -88,7 +77,20 @@ object PolyPlusOneConfigIntegration {
         OneClientPageSpec("screens", "-screens", "Screens", "cog"),
     ).mapIndexed { index, spec -> OneClientConfigPage(spec, index, oneClientGroup) }
 
+    private val wardrobePage = object : OneConfigPage(
+        "polyplus:wardrobe",
+        PageText.translatable("polyplus.page.wardrobe", "Wardrobe"),
+        "assets/polyplus/ico/stars.svg",
+        oneClientGroup,
+    ) {
+        override val order: Int get() = oneClientPages.size
+
+        @Composable
+        override fun Content() = ProvidePopupSounds(false) { PolyPlusCosmeticsScreen() }
+    }
+
     private val generalPage = oneClientPages.first()
+    private val cosmeticSettingsPage = oneClientPages[1]
     private val screensPage = oneClientPages.last()
 
     fun register() {
@@ -111,6 +113,8 @@ object PolyPlusOneConfigIntegration {
             openCosmetics()
         }
     }
+
+    fun openCosmeticSettings() = OneConfigUI.open(cosmeticSettingsPage)
 
     @JvmStatic
     fun openMods() = OneConfigUI.open(MODS_PAGE)

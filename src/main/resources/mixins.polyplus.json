@@ -258,8 +258,7 @@
     "client.cosmetics.MixinAvatarRenderState",
     //? if >= 1.21.4
     "client.cosmetics.MixinCapeLayer",
-    //? if = 1.21.1 || = 1.8.9
-    //"client.cosmetics.MixinLivingEntityRenderer",
+    "client.cosmetics.MixinLivingEntityRenderer",
     "client.cosmetics.MixinPlayerModel",
     //? if > 1.8.9
     "client.lobby.MixinCamera",
