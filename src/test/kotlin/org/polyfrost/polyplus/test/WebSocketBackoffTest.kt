@@ -1,12 +1,21 @@
 package org.polyfrost.polyplus.test
 
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.network.reconnectDelay
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
+import org.polyfrost.polyplus.libs.ktor.client.HttpClient
+import org.polyfrost.polyplus.libs.ktor.client.engine.cio.CIO
+import org.polyfrost.polyplus.libs.ktor.client.plugins.HttpResponseValidator
+import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
+import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.WebSockets
+import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.webSocket
 import java.io.EOFException
 import java.net.ConnectException
+import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.nio.channels.UnresolvedAddressException
@@ -30,6 +39,34 @@ class WebSocketBackoffTest {
                 IllegalStateException("websocket failed", handshakeFailure(500)),
             ),
         )
+    }
+
+    @Test
+    fun `a 5xx upgrade response rejected by the response validator is transient`() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/websocket") { exchange ->
+            exchange.sendResponseHeaders(525, -1)
+            exchange.close()
+        }
+        server.start()
+        val client = HttpClient(CIO) {
+            install(WebSockets)
+            HttpResponseValidator {
+                validateResponse { response ->
+                    if (response.status.value >= 500) throw ServerResponseException(response, "")
+                }
+            }
+        }
+        try {
+            val error = runCatching {
+                runBlocking { client.webSocket("ws://127.0.0.1:${server.address.port}/websocket") {} }
+            }.exceptionOrNull()
+            assertTrue(error is ServerResponseException, "expected a ServerResponseException, got $error")
+            assertTrue(PolyConnection.isTransientHandshakeFailure(error!!))
+        } finally {
+            client.close()
+            server.stop(0)
+        }
     }
 
     @Test
