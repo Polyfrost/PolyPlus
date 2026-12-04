@@ -34,11 +34,19 @@ object EmojiRegistry {
 
     private val EMOJI_SHORTCODE: Pattern by lazy { Pattern.compile(SHORTCODE) }
 
-    private val EMOJI: Pattern by lazy {
-        val alts = StringBuilder(SHORTCODE)
-        for (seq in unicode.keys) alts.append('|').append(Pattern.quote(seq))
-        Pattern.compile(alts.toString())
+    private val unicodeOrder: Map<String, Int> by lazy {
+        val map = HashMap<String, Int>(unicode.size * 2)
+        unicode.keys.forEachIndexed { index, seq -> map[seq] = index }
+        map
     }
+
+    private val unicodeMaxLength: Int by lazy { unicode.keys.maxOfOrNull { it.length } ?: 0 }
+
+    private val unicodeStarts: Set<Char> by lazy { unicode.keys.mapTo(HashSet()) { it[0] } }
+
+    @Volatile private var inputCache: InputCache? = null
+
+    private class InputCache(val text: String, val style: Style, val styled: FormattedCharSequence?)
 
     private val unicodeToShortcode: Map<String, String> by lazy {
         val glyphToAlias = HashMap<String, String>()
@@ -94,6 +102,42 @@ object EmojiRegistry {
         } else {
             unicode[token]
         }
+
+    private fun isShortcodeChar(c: Char): Boolean =
+        c in 'a'..'z' || c in '0'..'9' || c == '_' || c == '+' || c == '-'
+
+    private fun tokenEnd(text: String, start: Int): Int {
+        val first = text[start]
+        if (first == ':') {
+            var end = start + 1
+            while (end < text.length && isShortcodeChar(text[end])) end++
+            if (end > start + 1 && end < text.length && text[end] == ':') return end + 1
+        }
+        if (first !in unicodeStarts) return -1
+        var best = -1
+        var bestOrder = Int.MAX_VALUE
+        for (length in 1..minOf(unicodeMaxLength, text.length - start)) {
+            val order = unicodeOrder[text.substring(start, start + length)] ?: continue
+            if (order < bestOrder) {
+                bestOrder = order
+                best = start + length
+            }
+        }
+        return best
+    }
+
+    private inline fun forEachEmoji(text: String, action: (start: Int, end: Int, glyph: String) -> Unit) {
+        var start = 0
+        while (start < text.length) {
+            val end = tokenEnd(text, start)
+            if (end < 0) {
+                start++
+                continue
+            }
+            glyphFor(text.substring(start, end))?.let { action(start, end, it) }
+            start = end
+        }
+    }
 
     @JvmStatic
     fun completions(prefix: String, limit: Int): List<String> {
@@ -228,8 +272,23 @@ object EmojiRegistry {
     }
 
     @JvmStatic
-    fun styleInput(text: String, base: Style): FormattedCharSequence? =
-        expand(text, base, EMOJI)?.visualOrderText
+    fun styleInput(text: String, base: Style): FormattedCharSequence? {
+        inputCache?.let { if (it.text == text && it.style == base) return it.styled }
+        var root: MutableComponent? = null
+        var last = 0
+        forEachEmoji(text) { start, end, glyph ->
+            val built = root ?: Component.empty().setStyle(base).also { root = it }
+            if (start > last) built.append(Component.literal(text.substring(last, start)).setStyle(base))
+            built.append(EmojiFont.glyph(glyph, base))
+            last = end
+        }
+        val styled = root?.let {
+            if (last < text.length) it.append(Component.literal(text.substring(last)).setStyle(base))
+            it.visualOrderText
+        }
+        inputCache = InputCache(text, base, styled)
+        return styled
+    }
 
     data class EmojiEntry(val glyph: String, val alias: String, val aliases: List<String>)
 
@@ -280,14 +339,12 @@ object EmojiRegistry {
     @JvmStatic
     fun segments(text: String): List<Segment> {
         if (text.isEmpty()) return listOf(Segment.Text(text))
-        val matcher = EMOJI.matcher(text)
         val out = ArrayList<Segment>()
         var last = 0
-        while (matcher.find()) {
-            val glyph = glyphFor(matcher.group()) ?: continue
-            if (matcher.start() > last) out.add(Segment.Text(text.substring(last, matcher.start())))
+        forEachEmoji(text) { start, end, glyph ->
+            if (start > last) out.add(Segment.Text(text.substring(last, start)))
             out.add(Segment.Emoji(glyph))
-            last = matcher.end()
+            last = end
         }
         if (out.isEmpty()) return listOf(Segment.Text(text))
         if (last < text.length) out.add(Segment.Text(text.substring(last)))
