@@ -46,6 +46,7 @@ import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.components.SelectionDefaults
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
+import org.polyfrost.polyplus.compat.Mods
 
 private val TwoColumnWidth = 620.dp
 private val SectionGap = 20.dp
@@ -54,7 +55,10 @@ private const val MAX_QUERY = 64
 internal const val KEYBINDS_TITLE = "Keybinds"
 
 internal object InputSettingsPages : SettingsPageProvider {
-    private val categories = setOf(SettingsCategory.Controls, SettingsCategory.Skin, SettingsCategory.Accessibility, SettingsCategory.Language)
+    private val categories = buildSet {
+        if (!Mods.steamify) add(SettingsCategory.Controls)
+        addAll(listOf(SettingsCategory.Skin, SettingsCategory.Accessibility, SettingsCategory.Language))
+    }
 
     override fun handles(category: SettingsCategory): Boolean = InputSettingsPlatform.available && category in categories
 
