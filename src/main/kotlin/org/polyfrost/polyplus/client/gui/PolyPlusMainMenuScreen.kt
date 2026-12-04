@@ -106,6 +106,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LocalGlassRegistry
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneBlur
 import org.polyfrost.polyplus.client.host.HostWorldManager
+import org.polyfrost.polyplus.client.launcher.AccountSwitch
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.Base64
@@ -576,7 +577,7 @@ private fun RightColumn(modifier: Modifier, screen: Screen, onAccounts: () -> Un
     ) {
         MenuPlayerPreview(Modifier.fillMaxWidth())
         if (!PolyPlusMainMenuConfig.hideMainMenuAltManager) {
-            AccountPill(name = playerName(), onClick = onAccounts)
+            AccountPill(onClick = onAccounts)
         }
         if (!PolyPlusMainMenuConfig.hideMainMenuHostWorld && PrivacyConsent.allowsOnlineServices()) {
             HostWorldButton(screen)
@@ -803,8 +804,10 @@ private fun ServerRow(
 }
 
 @Composable
-private fun AccountPill(name: String, onClick: () -> Unit) {
-    val localId = runCatching { Minecraft.getInstance().user.profileId }.getOrNull()
+private fun AccountPill(onClick: () -> Unit) {
+    val revision = AccountSwitch.revision
+    val name = remember(revision) { playerName() }
+    val localId = remember(revision) { runCatching { Minecraft.getInstance().user.profileId }.getOrNull() }
     val headShape = OneConfigTheme.current.checkBoxShape
     val hover = rememberHoverState()
     val ink = ButtonDefaults.contentColor(ControlStyle.Secondary)
