@@ -46,7 +46,7 @@ object EmojiRegistry {
 
     @Volatile private var inputCache: InputCache? = null
 
-    private class InputCache(val text: String, val style: Style, val styled: FormattedCharSequence?)
+    private class InputCache(val text: String, val style: Style, val styled: MutableComponent?)
 
     private val unicodeToShortcode: Map<String, String> by lazy {
         val glyphToAlias = HashMap<String, String>()
@@ -273,7 +273,7 @@ object EmojiRegistry {
 
     @JvmStatic
     fun styleInput(text: String, base: Style): FormattedCharSequence? {
-        inputCache?.let { if (it.text == text && it.style == base) return it.styled }
+        inputCache?.let { if (it.text == text && it.style == base) return it.styled?.visualOrderText }
         var root: MutableComponent? = null
         var last = 0
         forEachEmoji(text) { start, end, glyph ->
@@ -282,12 +282,11 @@ object EmojiRegistry {
             built.append(EmojiFont.glyph(glyph, base))
             last = end
         }
-        val styled = root?.let {
+        val styled = root?.also {
             if (last < text.length) it.append(Component.literal(text.substring(last)).setStyle(base))
-            it.visualOrderText
         }
         inputCache = InputCache(text, base, styled)
-        return styled
+        return styled?.visualOrderText
     }
 
     data class EmojiEntry(val glyph: String, val alias: String, val aliases: List<String>)
