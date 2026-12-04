@@ -175,7 +175,12 @@ object GroupsRepository {
             .onFailure { LOGGER.error("Failed to load messages for group $groupId", it) }
     }
 
-    fun sendMessage(groupId: Int, content: String, idempotencyKey: String? = null) = PolyPlusClient.SCOPE.launch {
+    fun sendMessage(
+        groupId: Int,
+        content: String,
+        idempotencyKey: String? = null,
+        onFailure: (Throwable) -> Unit = { SocialErrors.emit("Couldn't send message", it) },
+    ) = PolyPlusClient.SCOPE.launch {
         val selfId = ChatIdentity.selfId()
         val tempId = PENDING_ID_BASE + pendingIdCounter.getAndIncrement()
         appendOrReplace(
@@ -190,8 +195,8 @@ object GroupsRepository {
             }
             .onFailure {
                 LOGGER.error("Failed to send message to group $groupId", it)
-                SocialErrors.emit("Couldn't send message", it)
                 removeMessage(groupId, tempId)
+                onFailure(it)
             }
     }
 
@@ -294,7 +299,7 @@ object GroupsRepository {
             }
     }
 
-    private fun upsertGroup(summary: GroupSummary) {
+    internal fun upsertGroup(summary: GroupSummary) {
         groupsPaging.putFirst(summary)
     }
 
@@ -365,7 +370,12 @@ object GroupsRepository {
         if (sender == selfId) return
         if (!NotificationDedup.shouldNotify("group_message:$messageId")) return
 
-        val groupName = groups.value.firstOrNull { it.id == groupId }?.takeIf { it.kind == GroupKind.Group }?.name
+        val group = groups.value.firstOrNull { it.id == groupId }
+        val groupName = when (group?.kind) {
+            GroupKind.Group -> group.name
+            GroupKind.Support -> "Support"
+            else -> null
+        }
         val title = { name: String -> groupName?.let { "[$it] $name" } ?: name }
         // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
         val text = EmojiRegistry.toShortcodes(content, always = true)

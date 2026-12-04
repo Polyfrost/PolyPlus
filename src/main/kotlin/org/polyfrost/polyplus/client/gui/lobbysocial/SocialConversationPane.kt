@@ -40,6 +40,10 @@ import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
+import org.polyfrost.polyplus.client.social.SupportRepository
+import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
+import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import androidx.compose.foundation.layout.size
 import org.polyfrost.oneconfig.api.ui.v1.components.Divider
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 
@@ -111,7 +115,9 @@ private fun ConversationHeader(
             status?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         }
         actions(group)
-        if (thread.group) {
+        if (thread.support) {
+            AttachLogButton(thread.id)
+        } else if (thread.group) {
             GroupMenu(state, group)
         }
         trailing()
@@ -149,9 +155,31 @@ internal fun threadMenuItems(state: SocialPageState, snapshot: SocialSnapshot, t
     if (thread.party) return listOf(open)
     val hide = MenuAction("Hide conversation", { state.source.hide(thread) })
     val group = GroupsRepository.groups.value.firstOrNull { it.id == thread.id }
+    if (thread.support) return listOf(open, hide)
     if (thread.group) return listOf(open, hide) + group?.let { groupMenuItems(state, it) }.orEmpty()
     val person = thread.people.firstOrNull() ?: return listOf(open, hide)
     return listOf(open, hide) + personMenuItems(state, snapshot, person)
+}
+
+@Composable
+private fun AttachLogButton(groupId: Int) {
+    val uploading by SupportRepository.uploading.collectAsState()
+    IconButton(
+        icon = SOCIAL_ASSETS + if (uploading) "loading-02.svg" else "paperclip.svg",
+        contentDescription = if (uploading) "Uploading latest.log" else "Attach latest.log",
+        onClick = {
+            Confirm.ask(
+                "Upload latest.log?",
+                "It goes to mclo.gs and the link is posted here. Anyone with the link can read it. PolyPlus tries to remove tokens and your username first.",
+                "Upload",
+                { SupportRepository.attachLatestLog(groupId) },
+            )
+        },
+        modifier = Modifier.size(34.dp),
+        enabled = !uploading,
+        tint = OneConfigTheme.current.textColor,
+        tooltipPlacement = TooltipPlacement.BelowStart,
+    )
 }
 
 @Composable
