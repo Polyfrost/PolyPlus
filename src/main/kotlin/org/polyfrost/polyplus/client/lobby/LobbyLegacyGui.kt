@@ -8,6 +8,7 @@ import net.minecraft.client.network.ServerAddress
 import net.minecraft.client.options.ServerList
 import net.minecraft.client.options.ServerListEntry
 import net.minecraft.client.resource.language.I18n
+import net.minecraft.nbt.NbtIo
 import net.minecraft.world.WorldSettings
 import net.minecraft.world.storage.WorldSaveInfo
 import org.polyfrost.oneconfig.internal.legacy.chat.Component
@@ -279,7 +280,11 @@ object LobbyLan {
     }
 }
 
-open class LobbyLevelSummary(private val save: WorldSaveInfo?, val levelId: String) : Comparable<LobbyLevelSummary> {
+open class LobbyLevelSummary(
+    private val save: WorldSaveInfo?,
+    val levelId: String,
+    val savedDataVersion: Int = 0,
+) : Comparable<LobbyLevelSummary> {
     class CorruptedLevelSummary(levelId: String) : LobbyLevelSummary(null, levelId)
 
     class SymlinkLevelSummary(levelId: String) : LobbyLevelSummary(null, levelId)
@@ -317,8 +322,14 @@ open class LobbyLevelSummary(private val save: WorldSaveInfo?, val levelId: Stri
         private const val VERSION_NAME = "1.8.9"
         val DATE_FORMAT = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.ROOT)
 
-        fun all(mc: Minecraft): List<LobbyLevelSummary> =
-            mc.worldStorageSource.all.map { LobbyLevelSummary(it, it.saveName) }
+        fun all(mc: Minecraft): List<LobbyLevelSummary> {
+            val saves = mc.gameDir.toPath().resolve("saves")
+            return mc.worldStorageSource.all.map { LobbyLevelSummary(it, it.saveName, savedDataVersion(saves.resolve(it.saveName))) }
+        }
+
+        private fun savedDataVersion(world: Path): Int = runCatching {
+            Files.newInputStream(world.resolve("level.dat")).use(NbtIo::readCompressed).getCompound("Data").getInt("DataVersion")
+        }.getOrDefault(0)
 
         fun date(time: Long): String = DATE_FORMAT.format(Date(time))
     }

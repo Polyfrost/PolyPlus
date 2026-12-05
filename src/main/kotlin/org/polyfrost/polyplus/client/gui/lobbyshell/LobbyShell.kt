@@ -296,7 +296,9 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
 
     fun activeServer(): ServerData? = selectedServer ?: quickServers().firstOrNull()?.data
 
-    fun activeWorld(): LobbyWorld? = worlds.saved.firstOrNull { it.id == selectedWorldId } ?: worlds.saved.firstOrNull { it.playable }
+    fun activeWorld(): LobbyWorld? = worlds.saved.firstOrNull { it.id == selectedWorldId }
+        ?: worlds.saved.firstOrNull { it.playable && it.playedOnCurrentVersion }
+        ?: worlds.saved.firstOrNull { it.playable }
 
     fun activeReplay(): ReplayEntry? =
         if (ReplayLibrary.enabled) ReplayLibrary.find(selectedReplay) ?: ReplayLibrary.entries.firstOrNull { it.playable } ?: ReplayLibrary.entries.firstOrNull() else null
