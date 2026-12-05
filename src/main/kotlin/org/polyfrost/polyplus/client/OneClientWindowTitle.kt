@@ -1,7 +1,11 @@
 package org.polyfrost.polyplus.client
 
 import net.fabricmc.loader.api.FabricLoader
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
+//? if > 1.8.9 {
+import net.minecraft.client.Minecraft
+//?} else {
+/*import org.lwjgl.opengl.Display
+*///?}
 
 object OneClientWindowTitle {
     private const val BRAND = "OneClient"
@@ -9,11 +13,30 @@ object OneClientWindowTitle {
     private const val VERSION_PROPERTY = "minecraft.launcher.version"
 
     private val title: String? by lazy {
-        runCatching { if (LauncherEnvironment.isOneClient) build() else null }.getOrNull()
+        runCatching { build() }.getOrNull()
     }
 
+    @Volatile
+    private var enabled = true
+    private var vanillaTitle: String? = null
+
     @JvmStatic
-    fun apply(vanilla: String): String = title ?: vanilla
+    fun apply(vanilla: String): String {
+        vanillaTitle = vanilla
+        return if (enabled) title ?: vanilla else vanilla
+    }
+
+    fun refresh() {
+        enabled = PolyPlusConfig.oneClientWindowTitle
+        runCatching {
+            //? if > 1.8.9 {
+            Minecraft.getInstance()?.takeIf { it.window != null }?.updateTitle()
+            //?} else {
+            /*val vanilla = vanillaTitle
+            if (vanilla != null && Display.isCreated()) Display.setTitle(apply(vanilla))
+            *///?}
+        }
+    }
 
     private fun build(): String {
         val client = launcherVersion()?.let { "$BRAND $it" } ?: BRAND

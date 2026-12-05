@@ -121,7 +121,6 @@ import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.oneconfig.api.ui.v1.components.Badge
 import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
@@ -250,7 +249,7 @@ internal fun OnboardingFlow(
         OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
-    val watermarkStep = remember { LauncherEnvironment.isOneClient && !PolyPlusConfig.watermarkAsked }
+    val watermarkStep = remember { !PolyPlusConfig.watermarkAsked }
     val screensStep = remember { needsSettings || !PolyPlusScreensConfig.onboardingAsked }
     val hudFirstStep = remember { !PolyPlusConfig.hudFirstAsked && HudFirst.supported }
     var guides by remember { mutableStateOf(owedGuides) }

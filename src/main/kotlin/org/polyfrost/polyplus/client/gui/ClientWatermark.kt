@@ -29,7 +29,6 @@ import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import kotlin.math.abs
 
 //? if > 1.8.9 {
@@ -90,7 +89,7 @@ object ClientWatermark {
 
     @JvmStatic
     fun visibleOn(screen: Screen): Boolean =
-        PolyPlusConfig.watermarkEnabled && LauncherEnvironment.isOneClient && shownOn(screen)
+        PolyPlusConfig.watermarkEnabled && shownOn(screen)
 
     //? if > 1.8.9 {
     private fun shownOn(screen: Screen): Boolean =
