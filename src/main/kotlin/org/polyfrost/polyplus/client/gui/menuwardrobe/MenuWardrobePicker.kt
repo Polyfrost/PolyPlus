@@ -75,12 +75,10 @@ import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
 import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
 import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.colors.ColourSaves
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.CustomizeKit
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
-import org.polyfrost.polyplus.client.gui.lobbyshell.PanelHint
 import org.polyfrost.polyplus.client.gui.lobbyshell.Segmented
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.wardrobe.AuraColorPopup
@@ -93,7 +91,6 @@ import org.polyfrost.polyplus.client.gui.wardrobe.customPieces
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCustomColours
 import org.polyfrost.polyplus.client.gui.wardrobe.useDesignedColours
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
-import org.polyfrost.polyplus.client.gui.wardrobe.ForceCapesToggle
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 
 private const val GRID_COLUMNS = 3
@@ -103,7 +100,7 @@ private val TileGap = 8.dp
 private val TileRadius = 12.dp
 internal val OutlineOnHover = ControlIndication(hoverAlpha = 0f, hoverBorder = true)
 
-internal class PickerEntry(val key: String, val name: String, val equipped: Boolean, val item: CosmeticUiItem?, val cape: MojangCape?)
+internal class PickerEntry(val key: String, val name: String, val equipped: Boolean, val item: CosmeticUiItem?)
 
 internal class AuraChoice(val color: Int?, val onPreview: (Int) -> Unit, val onCommit: (Int?) -> Unit)
 
@@ -121,8 +118,6 @@ internal class PickerModel(
     val onClose: () -> Unit,
     val onMarketplace: (() -> Unit)?,
     val aura: AuraChoice?,
-    val forceToggle: Boolean,
-    val note: String?,
     val status: String? = null,
     val picksToWheel: Boolean = false,
     val onStatus: (String) -> Unit = {},
@@ -131,22 +126,16 @@ internal class PickerModel(
 private enum class PickerFilter(val label: String) {
     All("All"),
     Equipped("Equipped"),
-    PolyPlus("PolyPlus"),
-    Minecraft("Minecraft"),
 }
 
 private enum class ApplyAction { Equip, Unequip, Equipped }
 
-private fun filtersFor(type: CosmeticType): List<PickerFilter> =
-    if (type == CosmeticType.Cape) listOf(PickerFilter.All, PickerFilter.PolyPlus, PickerFilter.Minecraft)
-    else listOf(PickerFilter.All, PickerFilter.Equipped)
+private val PickerFilters = listOf(PickerFilter.All, PickerFilter.Equipped)
 
 private fun PickerEntry.matches(filter: PickerFilter, query: String): Boolean {
     val passes = when (filter) {
         PickerFilter.All -> true
         PickerFilter.Equipped -> equipped
-        PickerFilter.PolyPlus -> item != null
-        PickerFilter.Minecraft -> cape != null
     }
     return passes && (query.isBlank() || name.contains(query.trim(), ignoreCase = true))
 }
@@ -164,12 +153,8 @@ private fun PickerModel.variantItem(): CosmeticUiItem? = (selected ?: target)?.i
 
 @Composable
 private fun EntryArt(entry: PickerEntry, model: PickerModel, animate: Boolean, modifier: Modifier) {
-    val item = entry.item
-    val cape = entry.cape
-    when {
-        item != null -> CosmeticArt(item, model.variantOf(item), modifier, animate)
-        cape != null -> MojangCapeArt(cape, modifier)
-    }
+    val item = entry.item ?: return
+    CosmeticArt(item, model.variantOf(item), modifier, animate)
 }
 
 @Composable
@@ -212,7 +197,6 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
     val grid = remember(model.type) { LazyGridState() }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val filters = filtersFor(model.type)
     val shown = model.entries.filter { it.matches(filter, query) }
 
     LaunchedEffect(model.selected?.key) { model.selected?.key?.let { cursor = it } }
@@ -292,8 +276,7 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
                     placeholder = "Search ${model.type.displayName.lowercase()}",
                     size = ControlSize.Regular,
                 )
-                Segmented(filters, filter, { filter = it }, label = { it.label })
-                model.note?.let { PanelHint(it) }
+                Segmented(PickerFilters, filter, { filter = it }, label = { it.label })
             }
             Box(
                 Modifier
@@ -477,8 +460,8 @@ private fun EmptySlot(model: PickerModel, modifier: Modifier) {
     val name = model.type.displayName.lowercase()
     Box(modifier, contentAlignment = Alignment.Center) {
         EmptyState(
-            title = if (model.type == CosmeticType.Cape) "No capes yet" else "No $name yet",
-            text = model.note ?: "You don't own any $name yet. Find one you like in the Marketplace.",
+            title = "No $name yet",
+            text = "You don't own any $name yet. Find one you like in the Marketplace.",
             action = model.onMarketplace?.let { open ->
                 { TextButton(text = "Open Marketplace", onClick = open, style = ControlStyle.Primary) }
             },
@@ -494,7 +477,7 @@ private fun PickerFooter(model: PickerModel) {
     val colourItem = (model.selected ?: model.target)?.item
     val colourVariant = colourItem?.let(model.variantOf)
     val custom = rememberCustomColours(colourItem?.let { customPieces(it, colourVariant) }, colourItem?.owned == true)
-    if (variantItem == null && custom == null && aura == null && !model.forceToggle && action == null) return
+    if (variantItem == null && custom == null && aura == null && action == null) return
     val targetItem = model.target?.item
     val coloursBusy = (variantItem?.let(::coloursSaving) ?: false) || custom?.saving == true
     val equipBusy = action == ApplyAction.Equip && targetItem != null && coloursSaving(targetItem)
@@ -542,7 +525,6 @@ private fun PickerFooter(model: PickerModel) {
         }
         if (custom != null) CustomColoursPanel(custom, model.onStatus)
         if (aura != null) AuraControl(aura)
-        if (model.forceToggle) ForceCapesToggle()
         val target = model.target
         if (action != null && target != null) {
             TextButton(

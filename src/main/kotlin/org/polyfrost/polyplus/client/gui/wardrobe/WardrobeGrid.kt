@@ -101,6 +101,10 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticSwatches
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.SwatchArt
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeOrder
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeSources
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeTier
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
 import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
@@ -148,8 +152,9 @@ internal fun WardrobeGrid(
     onConsent: () -> Unit = {},
     isWorn: (CosmeticStoreInfo, CosmeticVariantUi) -> Boolean = { _, _ -> false },
     onEquipShop: ((CosmeticStoreInfo, CosmeticVariantUi) -> Unit)? = null,
+    scrollbarGutter: Dp? = null,
 ) {
-    ScrollContainer(state, modifier, scrollbar = false) {
+    ScrollContainer(state, modifier, gutter = scrollbarGutter, scrollbar = scrollbarGutter != null, reserveGutter = true) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = state,
@@ -173,7 +178,68 @@ internal fun WardrobeGrid(
                             Divider(Modifier.weight(1f))
                         },
                     )
-                    is WardrobeEntry.Group -> CapeGroupHeading(entry.title, entry.note, entry.forceToggle)
+                    is WardrobeEntry.Group -> CapeGroupHeading(entry.title, entry.note)
+                    is WardrobeEntry.CapeSummary -> CapeSummary(entry.polyPlusCape)
+                    is WardrobeEntry.CapeGroup -> CapeProviderHeading(entry.provider, entry.hasCape, entry.online, onStatus)
+                    is WardrobeEntry.ModCape -> {
+                        val provider = entry.provider
+                        CapeOrder.revision
+                        val shown = CapeOrder.isEnabled(provider)
+                        val texture = rememberLocalModCape(provider)
+                        val winner = rememberLocalCapeWinner()
+                        val capeSource = CapeSources.of(provider)
+                        val viewOnly = capeSource?.tier == CapeTier.VIEW_ONLY
+                        val editAction = capeSource?.editUrl?.let { CardAction("Change on ${hostOf(it)}", "external-link") }
+                        val edit = { openCapeEditor(provider, onStatus) }
+                        val toggle = { CapeOrder.setEnabled(provider, !shown) }
+                        val showLabel = if (shown) "Hide" else "Show"
+                        WardrobeCard(
+                            name = rememberModCapeName(provider),
+                            detail = { CapeCardNote(modCapeNote(provider, texture)) },
+                            action = if (viewOnly) CardAction("View only", "eye", enabled = false) else CardAction(showLabel, if (shown) "eye-off" else "eye"),
+                            onAction = toggle,
+                            secondaryAction = editAction,
+                            onSecondaryAction = edit,
+                            equipped = shown && winner == provider,
+                            selected = false,
+                            onClick = {},
+                            menu = listOfNotNull(
+                                MenuAction(showLabel, toggle).takeUnless { viewOnly },
+                                editAction?.let { MenuAction(it.label, edit) },
+                            ),
+                        ) { modifier, _ ->
+                            val source = remember(texture) {
+                                texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
+                            }
+                            CosmeticThumbnail(
+                                source,
+                                CosmeticType.Cape,
+                                "mod-cape-${provider.id}-$texture",
+                                modifier,
+                                checker = false,
+                            )
+                        }
+                    }
+                    is WardrobeEntry.SourceCape -> {
+                        val cape = entry.cape
+                        val toggle = { toggleSourceCape(cape, onStatus) }
+                        WardrobeCard(
+                            name = cape.name,
+                            detail = {},
+                            action = equipAction(cape.equipped),
+                            onAction = toggle,
+                            equipped = cape.equipped,
+                            selected = false,
+                            onClick = {},
+                            onDoubleClick = { if (!cape.equipped) toggle() },
+                            menu = listOf(MenuAction(if (cape.equipped) "Unequip" else "Equip", toggle)),
+                        ) { modifier, _ ->
+                            val source = remember(cape.texture) {
+                                cape.texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
+                            }
+                            CosmeticThumbnail(source, CosmeticType.Cape, "source-cape-${cape.provider.id}-${cape.id}", modifier, checker = false)
+                        }
+                    }
                     is WardrobeEntry.Note -> if (entry.id == CONSENT_NOTE_ID) ConsentNote(entry.text, onConsent) else CapeSectionNote(entry.text)
                     is WardrobeEntry.Banner -> WardrobeBanner(entry.text, entry.action, onAction = { OneConfigUI.open("oneconfig:keybinds") })
                     is WardrobeEntry.Owned -> {
@@ -182,14 +248,20 @@ internal fun WardrobeGrid(
                         val artId = item.artId(variantId)
                         val saving = coloursSaving(item)
                         val equipBlocked = saving && (!item.equipped || variantId != item.equippedVariantId)
+                        val cape = item.type == CosmeticType.Cape
                         WardrobeCard(
-                            name = item.name,
-                            detail = { CardDetailText(item.collection) },
+                            name = if (cape) capeName(item, variantId) else item.name,
+                            detail = { if (!cape) CardDetailText(item.collection) },
                             action = if (equipBlocked) CardAction("Saving colors...", "profiles") else equipAction(item.equipped),
                             onAction = { onOwned(item) },
                             equipped = item.equipped,
                             selected = selection == WardrobeSelection.Owned(item.key, item.type),
                             onClick = { onClickOwned(item) },
+                            onDoubleClick = if (cape) {
+                                { if (!equipBlocked && !(item.equipped && variantId == item.equippedVariantId)) onOwned(item) }
+                            } else {
+                                null
+                            },
                             actionEnabled = !equipBlocked,
                             variants = item.variants,
                             selectedVariantId = variantId,
@@ -285,16 +357,17 @@ internal fun WardrobeGrid(
                         val cape = entry.cape
                         WardrobeCard(
                             name = cape.name,
-                            detail = { CardDetailText(MOJANG_CAPE_COLLECTION) },
+                            detail = {},
                             action = equipAction(cape.active),
                             onAction = { onMojang(cape) },
                             equipped = cape.active,
                             selected = selection == WardrobeSelection.Mojang(cape.id),
                             enabled = !mojangBusy,
                             onClick = { onPreviewMojang(cape) },
+                            onDoubleClick = { if (!cape.active) onMojang(cape) },
                             menu = listOf(
                                 MenuAction("Preview", { onPreviewMojang(cape) }),
-                                MenuAction(if (cape.active) "Remove" else "Equip", { onMojang(cape) }),
+                                MenuAction(if (cape.active) "Unequip" else "Equip", { onMojang(cape) }),
                             ),
                         ) { modifier, _ ->
                             val textureVersion = MojangCapeService.textureVersion
@@ -495,6 +568,8 @@ private fun WardrobeCard(
     onNameDoubleClick: (() -> Unit)? = null,
     favorite: Boolean? = null,
     onToggleFavorite: () -> Unit = {},
+    secondaryAction: CardAction? = null,
+    onSecondaryAction: () -> Unit = {},
     thumbnail: @Composable (Modifier, Boolean) -> Unit,
 ) {
     val theme = OneConfigTheme.current
@@ -640,6 +715,22 @@ private fun WardrobeCard(
                 )
             } else {
                 CardStateLabel(action)
+            }
+            if (secondaryAction != null) {
+                Divider()
+                TextButton(
+                    text = secondaryAction.label,
+                    icon = secondaryAction.icon,
+                    onClick = onSecondaryAction,
+                    modifier = Modifier.height(CardStripHeight),
+                    style = ControlStyle.Footer,
+                    enabled = enabled,
+                    fillWidth = true,
+                    labelStyle = CardActionLabel,
+                    glass = false,
+                    sound = null,
+                    shape = RectangleShape,
+                )
             }
         }
         if (badge != null) {

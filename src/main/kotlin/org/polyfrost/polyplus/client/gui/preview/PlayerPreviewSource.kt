@@ -16,6 +16,7 @@ sealed interface PlayerPreviewSource {
         val skin: PreviewSkin? = null,
         val tint: PreviewTint? = null,
         val emote: PreviewEmote? = null,
+        val rawCape: Boolean = false,
     ) : PlayerPreviewSource
 }
 
