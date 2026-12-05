@@ -435,6 +435,11 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
 
     private fun covered(): Boolean = accountsOpen || BackStack.hasOpen || hostWorldId != null || editing != null || deleting != null || directOpen
 
+    fun refreshServers() {
+        servers.refresh()
+        LobbyRealms.refresh(force = true)
+    }
+
     fun calm(): Boolean = !setup && tour == null && !customizeOpen && !covered() && !SocialPageState.dialogOpen && !TextInputFocus.isTyping
 
     fun canHideUi(): Boolean = page == LobbyPage.Home && calm()
