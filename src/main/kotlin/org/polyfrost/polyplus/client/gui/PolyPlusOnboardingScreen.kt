@@ -2815,7 +2815,7 @@ private const val MIN_TEXT_CONTRAST = 4.5f
 private const val FPS_MIDDLE_BLEND = 0.5f
 private const val HUD_BACKGROUND_ALPHA = 0.5f
 private const val TERMS_NOTE =
-    "Declining turns off crash reports, friends, parties, world hosting, featured servers, cosmetics and the Marketplace. You can change this later in Settings."
+    "Declining only turns off Polyfrost's online features: crash reports, friends, parties, world hosting, featured servers, cosmetics and the Marketplace. Minecraft multiplayer still works. You can change this later in Settings."
 private const val MOD_ORDER_TEXT = "Choose how the mods list is sorted. Recommended puts the mods you are most likely to tweak first."
 private const val SPRINT_TEXT = "Turn sprinting into a toggle so you keep running after you let go of the key."
 private const val WATERMARK_TEXT =

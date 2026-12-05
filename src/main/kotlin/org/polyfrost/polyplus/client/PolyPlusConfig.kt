@@ -602,7 +602,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Accept Terms of Service & Privacy Policy",
-        description = "Required for crash reporting and online features (cosmetics, client indicator, etc.). ",
+        description = "Required for crash reports and Polyfrost's online features, like cosmetics and the client indicator. Minecraft multiplayer still works without it.",
         category = "Privacy",
     )
     var acceptedLegalTerms = true

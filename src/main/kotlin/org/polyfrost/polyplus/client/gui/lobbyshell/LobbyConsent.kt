@@ -51,7 +51,7 @@ internal fun ConsentStep(reason: String, modifier: Modifier, onDismiss: () -> Un
     Column(modifier.socialSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelTitle("Turn on online services")
         Text(reason, Modifier, theme.mutedText, theme.typography.body)
-        Text("Declining keeps crash reporting and all online features off.", Modifier, theme.mutedText, theme.typography.small)
+        Text("Declining turns off crash reports and Polyfrost's online features. Minecraft multiplayer still works.", Modifier, theme.mutedText, theme.typography.small)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
                 text = "Terms of Service",
