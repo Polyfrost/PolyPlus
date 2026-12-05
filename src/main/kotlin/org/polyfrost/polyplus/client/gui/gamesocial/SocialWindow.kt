@@ -54,7 +54,7 @@ import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.HostFlowState
 import org.polyfrost.polyplus.client.gui.LocalComposerFocus
 import org.polyfrost.polyplus.client.gui.SocialToastHost
-import org.polyfrost.polyplus.client.gui.SocialOpenAnimation
+import org.polyfrost.polyplus.client.gui.SocialWindowAnimation
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
@@ -238,7 +238,7 @@ private object WindowHost : SocialHost {
 }
 
 @Composable
-internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
+internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: () -> Unit) {
     val state = rememberSocialPageState()
     val availability = rememberAvailability()
     DisposableEffect(window, state) {
@@ -289,7 +289,7 @@ internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
                     .fillMaxSize()
                     .pointerInput(onClose) { detectTapGestures { onClose() } },
             ) {
-                SocialOpenAnimation {
+                SocialWindowAnimation(visible) {
                     val snapshot = state.source.snapshot()
                     if (blocked) {
                         BlockedWindow(window, layout, availability, state, snapshot, onClose)
