@@ -476,6 +476,10 @@
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
     //? if > 1.8.9
+    "compat.capes.MixinCapesPlaceholderEntity",
+    //? if >= 26.1
+    "compat.capes.MixinCapesPlaceholderEntityRenderer",
+    //? if > 1.8.9
     "compat.clothconfig.MixinGsonConfigSerializer",
     //? if > 1.8.9
     "compat.confirmdisconnect.MixinConfirmDisconnectPauseScreen",
