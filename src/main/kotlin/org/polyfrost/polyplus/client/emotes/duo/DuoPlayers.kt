@@ -59,6 +59,14 @@ internal object DuoPlayers {
         /*player.bodyYaw
         *///?}
 
+    fun turnBody(player: AbstractClientPlayer, yaw: Float) {
+        //? if > 1.8.9 {
+        player.yBodyRot = yaw
+        //?} else {
+        /*player.bodyYaw = yaw
+        *///?}
+    }
+
     fun lookYaw(player: AbstractClientPlayer): Float =
         //? if > 1.8.9 {
         player.yRot
