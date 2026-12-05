@@ -17,7 +17,6 @@ import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 import org.polyfrost.polyplus.client.lobby.LobbyTime
 import org.polyfrost.polyplus.client.media.SystemMedia
-import org.polyfrost.polyplus.compat.SparkCompat
 import kotlin.math.roundToInt
 
 object PolyPlusLobbyConfig : Config(
@@ -144,6 +143,9 @@ object PolyPlusLobbyConfig : Config(
     @JvmStatic @Include
     var widgetsMigrated = false
 
+    @JvmStatic @Include
+    var performanceWidgetDefaultApplied = false
+
     @JvmStatic
     @Dropdown(
         title = "Scene Capture",
@@ -174,6 +176,7 @@ object PolyPlusLobbyConfig : Config(
         preload()
         migrateFromSplitConfigs()
         migrateWidgets()
+        hidePerformanceWidgetByDefault()
         LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt()
         addCallback("sceneCaptureLimit") { LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt() }
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
@@ -200,8 +203,15 @@ object PolyPlusLobbyConfig : Config(
 
     private fun migrateWidgets() {
         if (widgetsMigrated) return
-        lobbyWidgets = WidgetMigration.lobby(lobbyWidgets, lobbyMediaWidget, SparkCompat.installed)
+        lobbyWidgets = WidgetMigration.lobby(lobbyWidgets, lobbyMediaWidget)
         widgetsMigrated = true
+        save()
+    }
+
+    private fun hidePerformanceWidgetByDefault() {
+        if (performanceWidgetDefaultApplied) return
+        if (lobbyWidgetOrder.isEmpty()) lobbyWidgets = WidgetMigration.withoutPerformance(lobbyWidgets)
+        performanceWidgetDefaultApplied = true
         save()
     }
 }

@@ -234,14 +234,15 @@ internal object WidgetMigration {
         return join((parse(saved) + parse(panels)).filter { it !in known } + builtIns)
     }
 
-    fun lobby(saved: String, media: Boolean, spark: Boolean): String {
+    fun lobby(saved: String, media: Boolean): String {
         val builtIns = buildList {
             if (media) add(MEDIA)
-            if (spark) add(PERFORMANCE)
         }
         val known = setOf(MEDIA, PERFORMANCE)
         return join(parse(saved).filter { it !in known } + builtIns)
     }
+
+    fun withoutPerformance(saved: String): String = join(parse(saved) - PERFORMANCE)
 }
 
 internal object ShellWidgetGuard {
