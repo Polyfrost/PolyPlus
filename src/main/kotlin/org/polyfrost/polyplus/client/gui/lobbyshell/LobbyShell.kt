@@ -14,7 +14,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 //? if = 1.8.9 {
 /*import net.minecraft.realms.RealmsBridge
-*///?}
+import org.lwjgl.input.Keyboard
+import org.polyfrost.oneconfig.internal.legacy.KeyCodes
+import org.polyfrost.polyplus.PolyPlusEntrypoint
+*///?} else {
+import com.mojang.blaze3d.platform.InputConstants
+//?}
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
@@ -126,6 +131,8 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     var accountsPanel by mutableStateOf<AccountsPanelState?>(null)
     var profileVersion by mutableIntStateOf(0)
         private set
+    var uiHidden by mutableStateOf(false)
+        private set
     private var profileId = ClientPlatform.localPlayerUuid()
 
     fun open() {
@@ -147,6 +154,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         choice = PlayChoice(source, selectedServer, selectedWorldId, selectedReplay)
         customize.close()
         closeAccounts()
+        uiHidden = false
         LobbyFraming.panelInset = 0f
         servers.close()
         SocialChatLink.close()
@@ -187,6 +195,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun show(target: LobbyPage) {
         val shown = if (target.hidden) LobbyPage.Home else target
         if (shown != page) {
+            uiHidden = false
             AnimationActivity.hold(0.6)
             A11y.announce(shown.spokenName + " page")
         }
@@ -424,6 +433,47 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     private fun covered(): Boolean = accountsOpen || BackStack.hasOpen || hostWorldId != null || editing != null || deleting != null || directOpen
 
     fun calm(): Boolean = !setup && tour == null && !customizeOpen && !covered() && !SocialPageState.dialogOpen && !TextInputFocus.isTyping
+
+    fun canHideUi(): Boolean = page == LobbyPage.Home && calm()
+
+    fun hideUi() {
+        if (setup || tour != null) return
+        customize.close()
+        closeAccounts()
+        uiHidden = true
+        A11y.announce(I18n.get("polyplus.mainmenu.interfaceHidden"))
+    }
+
+    fun showUi() {
+        uiHidden = false
+    }
+
+    fun hidesUi(key: Int): Boolean {
+        //? if >= 1.21.11 {
+        val bound = InputConstants.getKey(mc.options.keyToggleGui.saveString())
+        return bound.type == InputConstants.Type.KEYBOARD && bound.value == key
+        //?} elif > 1.8.9 {
+        /*return key == InputConstants.KEY_F1
+        *///?} else {
+        /*return KeyCodes.fromLegacy(legacyHideKey()).value == key
+        *///?}
+    }
+
+    val hideKeyName: String?
+        get() {
+            //? if >= 1.21.11 {
+            val bind = mc.options.keyToggleGui
+            return if (bind.isUnbound) null else bind.translatedKeyMessage.string
+            //?} elif > 1.8.9 {
+            /*return "F1"
+            *///?} else {
+            /*return Keyboard.getKeyName(legacyHideKey())
+            *///?}
+        }
+
+    //? if = 1.8.9 {
+    /*private fun legacyHideKey(): Int = PolyPlusEntrypoint.remap(PolyPlusEntrypoint.hideScreen, Keyboard.KEY_F1)
+    *///?}
 
     fun openSocial(): Boolean {
         tour?.let { current ->

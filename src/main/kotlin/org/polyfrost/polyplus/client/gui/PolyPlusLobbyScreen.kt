@@ -89,6 +89,14 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         if (lobby.setup && StartupAccessibility.handleKey(key, modifiers)) return true
         if (lobby.setup && OnboardingKeyCapture.capture(key)) return true
         if (lobby.skipIntro()) return true
+        if (lobby.uiHidden) {
+            if (key == InputConstants.KEY_ESCAPE || lobby.hidesUi(key)) lobby.showUi()
+            return true
+        }
+        if (lobby.hidesUi(key) && lobby.canHideUi()) {
+            lobby.hideUi()
+            return true
+        }
         if (!lobby.setup && !TextInputFocus.isTyping && opensOneConfig(key, modifiers)) {
             PolyPlusOneConfigIntegration.openSettingsReturning()
             return true

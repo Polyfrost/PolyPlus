@@ -86,6 +86,7 @@ import kotlinx.coroutines.withContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.resources.language.I18n
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
 import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
 import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
@@ -187,6 +188,7 @@ import androidx.compose.ui.text.style.TextOverflow
 
 private const val FROST_MILLIS = 220
 private const val REVEAL_MILLIS = 700
+private const val HIDE_MILLIS = 200
 private const val PLAY_SLIDE_MILLIS = 240
 private const val AVATAR_HOLD_MS = 250L
 
@@ -216,16 +218,17 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
     LaunchedEffect(Unit) { NewsFeed.refresh() }
     val frost = animateFloatAsState(if (lobby.page.frosted && !EventsStage.clear && !(lobby.page == LobbyPage.Events && EventsStage.festive())) 1f else 0f, tween(FROST_MILLIS))
     val reveal = animateFloatAsState(if (lobby.setup) 0f else 1f, tween(REVEAL_MILLIS))
+    val shown = Motion.animateFloatAsState(if (lobby.uiHidden) 0f else 1f, tween(HIDE_MILLIS, easing = FastOutSlowInEasing))
     LaunchedEffect(Unit) {
         launch(Dispatchers.IO) {
             MainMenuRasterAssets.preload()
             Outfit
         }
     }
-    DisposableEffect(feed, frost, reveal) {
+    DisposableEffect(feed, frost, reveal, shown) {
         feed.glass = {
             LobbyGlass.pageFrost = frost.value
-            LobbyGlass.chrome = if (lobby.setup) feed.chrome.floatValue else feed.chrome.floatValue * reveal.value
+            LobbyGlass.chrome = if (lobby.setup) feed.chrome.floatValue else feed.chrome.floatValue * reveal.value * shown.value
         }
         onDispose {
             feed.glass = null
@@ -252,9 +255,10 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
                     Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome }) { LobbySetup(lobby) }
                 }
             } else {
-                Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome * reveal.value }) {
+                Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome * reveal.value * shown.value }) {
                     LobbyChrome(lobby, screen, feed, IntSize(widthPx.roundToInt(), heightPx.roundToInt()), notchPx.roundToInt())
                 }
+                if (lobby.uiHidden) Box(Modifier.fillMaxSize().showUiOnPress(lobby))
                 lobby.tour?.let { tour -> TourLayer(tour, lobby.anchors, lobby::endTour) }
             }
             if (departing) {
@@ -801,6 +805,9 @@ private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
     val theme = themeToggle()
     val entries = buildList<MenuEntry> {
         if (theme != null) add(MenuAction(theme.label, theme.toggle, icon = theme.icon, size = MenuItemSize.Regular))
+        if (lobby.page == LobbyPage.Home) {
+            add(MenuAction(I18n.get("polyplus.mainmenu.hideInterface"), { onClose(); lobby.hideUi() }, icon = "eye-off", shortcutHint = lobby.hideKeyName, size = MenuItemSize.Regular))
+        }
         add(MenuAction("Replay tour", { onClose(); lobby.replayTour() }, icon = SOCIAL_ASSETS + "play-circle.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to OneClient v1 main menu", { onClose(); MainMenuReplacement.switchToPolyPlusMenu() }, icon = SOCIAL_ASSETS + "logo.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to vanilla main menu", { onClose(); MainMenuReplacement.switchToVanilla() }, icon = SOCIAL_ASSETS + "minecraft-block.svg", size = MenuItemSize.Regular))
@@ -837,6 +844,16 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
             }
             event.changes.forEach { it.consume() }
             avatarGesture(lobby, at, notch)
+        }
+    }
+}
+
+private fun Modifier.showUiOnPress(lobby: LobbyShell): Modifier = pointerInput(lobby) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            event.changes.forEach { it.consume() }
+            if (event.type == PointerEventType.Press) lobby.showUi()
         }
     }
 }
