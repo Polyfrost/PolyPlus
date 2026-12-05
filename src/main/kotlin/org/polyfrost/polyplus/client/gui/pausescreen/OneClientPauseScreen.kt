@@ -64,7 +64,7 @@ class OneClientPauseScreen(
     internal var customizeOpen by mutableStateOf(customizing)
     internal var settingsOpen by mutableStateOf(false)
         private set
-    internal var playerPreview by mutableStateOf(style != PauseScreenStyle.STEP_BACK_FLAT || PolyPlusPauseConfig.flatPausePlayerPreview)
+    internal var playerPreview by mutableStateOf(!stepBack || PolyPlusPauseConfig.flatPausePlayerPreview)
     private var decided = false
     internal var resumeBounds = Rect.Zero
     private var resumeArmed = false

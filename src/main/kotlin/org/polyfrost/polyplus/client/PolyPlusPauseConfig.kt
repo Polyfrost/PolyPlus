@@ -61,10 +61,10 @@ object PolyPlusPauseConfig : Config(
     @JvmStatic
     @Switch(
         title = "Player preview",
-        description = "Shows your player beside the menu.",
+        description = "Shows your player beside the menu. In Spotlight, it only shows when the camera can't move to you.",
         subcategory = "Style",
     )
-    var flatPausePlayerPreview = true
+    var flatPausePlayerPreview = false
 
     @JvmStatic
     @Switch(
@@ -149,7 +149,7 @@ object PolyPlusPauseConfig : Config(
         migrateFromSplitConfigs()
         migrateWidgets()
         hideIf("spotlightCameraPan") { pauseScreenStyle != PauseScreenStyle.STEP_BACK }
-        hideIf("flatPausePlayerPreview") { pauseScreenStyle != PauseScreenStyle.STEP_BACK_FLAT }
+        hideIf("flatPausePlayerPreview") { !isStepBack(pauseScreenStyle) && !isStepBack(focusLossPauseStyle.style ?: pauseScreenStyle) }
         hideIf("vanillaPausePlayerPanel") { pauseScreenStyle != PauseScreenStyle.VANILLA }
         hideIf("compactPauseMenuPanel") { pauseScreenStyle != PauseScreenStyle.VANILLA }
         addDependency("compactPauseMenuPanel", "vanillaPausePlayerPanel", true)
