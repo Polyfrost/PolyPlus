@@ -120,7 +120,10 @@ object LobbyCapture {
         val cells: Int
             get() = if (room != null) LobbyRoom.CELLS else LobbySurvey.CELLS
 
-        fun judge(): LobbySceneScore.Verdict = room?.let(LobbySceneScore::judgeRoom) ?: LobbySceneScore.judge(checkNotNull(survey))
+        fun judge(): LobbySceneScore.Verdict {
+            val pinned = source.action != null
+            return room?.let { LobbySceneScore.judgeRoom(it, pinned) } ?: LobbySceneScore.judge(checkNotNull(survey), pinned)
+        }
     }
 
     private class Copying(
@@ -1155,7 +1158,7 @@ object LobbyCapture {
         return Runnable {
             try {
                 val solveStart = Util.getNanos()
-                val stage = LobbyStage.build(LobbyCopyView(job.chunks, minY, height), anchor, job.verdict.profile.interior)
+                val stage = LobbyStage.build(LobbyCopyView(job.chunks, minY, height), anchor, job.verdict.profile.interior, job.source.action != null)
                 val solveMillis = (Util.getNanos() - solveStart) / 1_000_000L
                 if (stage == null) {
                     landed.add(

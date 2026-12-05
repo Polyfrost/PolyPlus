@@ -379,10 +379,11 @@ data class LobbyStage(
             8.5 to 8.0,
         )
 
-        fun build(level: BlockGetter, anchor: BlockPos, interior: Boolean = false): LobbyStage? {
+        fun build(level: BlockGetter, anchor: BlockPos, interior: Boolean = false, pinned: Boolean = false): LobbyStage? {
             val solver = Solver(level, interior)
             val frames = ArrayList<Candidate>()
-            for ((spot, open) in openSpots(solver, anchor)) {
+            val spots = if (pinned) listOfNotNull(solver.surface(anchor, 1, 1)?.let { it to openArea(solver, it) }) else openSpots(solver, anchor)
+            for ((spot, open) in spots) {
                 val drift = hypot((spot.x - anchor.x).toDouble(), (spot.z - anchor.z).toDouble()) * ANCHOR_DISTANCE_COST
                 for (index in 0 until YAW_CANDIDATES) {
                     val heading = index * Math.PI * 2.0 / YAW_CANDIDATES
