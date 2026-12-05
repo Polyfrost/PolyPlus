@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.wardrobe
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +70,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.ControlIndication
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.Divider
 import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
+import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
 import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
 import org.polyfrost.oneconfig.api.ui.v1.components.MoreButton
@@ -103,6 +107,7 @@ import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinLibrary
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
 import org.polyfrost.polyplus.client.gui.lobbyshell.ConsentStep
+import org.polyfrost.polyplus.client.gui.lobbyshell.rememberDoubleClick
 import org.polyfrost.polyplus.client.gui.ppShapeOf
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
@@ -367,12 +372,14 @@ internal fun WardrobeGrid(
                             equipped = entry.active,
                             selected = selection == WardrobeSelection.Outfit(outfit.id),
                             enabled = !OutfitLibrary.busy,
-                            badge = favoriteBadge(outfit.favorite),
                             onClick = { onSelectOutfit(outfit) },
+                            onDoubleClick = { if (!entry.active) wearOutfit(outfit, onStatus) },
+                            onNameDoubleClick = { renaming = true },
+                            favorite = outfit.favorite,
+                            onToggleFavorite = { toggleOutfitFavorite(outfit, onStatus) },
                             menu = listOf(
                                 MenuAction("Wear", { wearOutfit(outfit, onStatus) }, enabled = !entry.active),
                                 MenuAction("Rename", { renaming = true }),
-                                MenuAction(favoriteMenuLabel(outfit.favorite), { toggleOutfitFavorite(outfit, onStatus) }),
                                 MenuAction("Delete", { deleting = true }),
                             ),
                         ) { modifier ->
@@ -480,6 +487,10 @@ private fun WardrobeCard(
     variantsEnabled: Boolean = true,
     onPickVariant: (Int) -> Unit = {},
     menu: List<MenuEntry> = emptyList(),
+    onDoubleClick: (() -> Unit)? = null,
+    onNameDoubleClick: (() -> Unit)? = null,
+    favorite: Boolean? = null,
+    onToggleFavorite: () -> Unit = {},
     thumbnail: @Composable (Modifier) -> Unit,
 ) {
     val theme = OneConfigTheme.current
@@ -487,6 +498,12 @@ private fun WardrobeCard(
     val hovered = hover.hovered
     var menuOpen by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val cardClick = rememberDoubleClick { onDoubleClick?.invoke() }
+    val nameClick = rememberDoubleClick { onNameDoubleClick?.invoke() }
+    val nameTap by rememberUpdatedState<() -> Unit> {
+        onClick()
+        nameClick()
+    }
     val padFocused = focused && Controllers.isActive
     val shape = OneConfigTheme.shape(12.dp)
     val highlight = theme.textColor.copy(alpha = theme.textColor.alpha * theme.hoverOverlayAlpha)
@@ -506,16 +523,27 @@ private fun WardrobeCard(
             .then(if (equipped) Modifier.border(1.dp, OneConfigTheme.accent, shape) else Modifier)
             .onFocusChanged { focused = it.hasFocus }
             .controllerAction(ControllerButton.X, "More", enabled = menu.isNotEmpty()) { menuOpen = true }
-            .controllerAction(ControllerButton.Y, "Next style", enabled = enabled && variants.size > 1) {
-                val at = variants.indexOfFirst { it.id == selectedVariantId }
-                onPickVariant(variants[(at + 1).mod(variants.size)].id)
+            .controllerAction(
+                ControllerButton.Y,
+                if (favorite != null) favoriteMenuLabel(favorite) else "Next style",
+                enabled = enabled && (favorite != null || variants.size > 1),
+            ) {
+                if (favorite != null) {
+                    onToggleFavorite()
+                } else {
+                    val at = variants.indexOfFirst { it.id == selectedVariantId }
+                    onPickVariant(variants[(at + 1).mod(variants.size)].id)
+                }
             }
             .hoverable(hover.interactionSource)
             .cardSelection(selected && !equipped, shape, CardOutline)
             .controlInteraction(hover.interactionSource, shape, if (equipped) NoHoverFill else OutlineOnHover, enabled, focusRing = false, pointerIcon = null)
             .oneConfigClickable(
                 name,
-                onClick,
+                {
+                    onClick()
+                    cardClick()
+                },
                 role = A11yRole.Option,
                 enabled = enabled,
                 selected = selected,
@@ -541,6 +569,20 @@ private fun WardrobeCard(
                             modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
                         )
                     }
+                    if (favorite != null) {
+                        IconButton(
+                            icon = if (favorite) "star-filled" else "star",
+                            contentDescription = favoriteMenuLabel(favorite),
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).hiddenUntilHover(favorite || hovered || padFocused),
+                            enabled = enabled,
+                            size = ControlSize.Compact,
+                            selected = favorite,
+                            tooltipPlacement = TooltipPlacement.BelowEnd,
+                            sound = null,
+                            glass = false,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -549,7 +591,15 @@ private fun WardrobeCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CardLabel(name, color = theme.textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    CardLabel(
+                        name,
+                        color = theme.textColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f).then(
+                            if (onNameDoubleClick != null && enabled) Modifier.pointerInput(Unit) { detectTapGestures { nameTap() } } else Modifier,
+                        ),
+                    )
                     if (menu.isNotEmpty()) {
                         Box(
                             modifier = Modifier.padding(start = 6.dp).size(width = 22.dp, height = 0.dp),
