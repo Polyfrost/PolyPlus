@@ -75,7 +75,7 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Pet Play",
+        title = "Pet Interactions",
         description = "Choose whose pets yours can greet, nap and play with when you stand near each other.",
         options = ["Everyone", "Friends Only", "Off"],
     )
