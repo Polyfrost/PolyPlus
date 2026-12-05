@@ -329,18 +329,16 @@ private fun MessageBubble(
                 }
                 Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = OneConfigTheme.current.typography.body.copy(fontSize = 10.sp))
             }
+            val shape = ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp)
             Box(
                 modifier = Modifier
-                    .clip(ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp))
-                    .background(if (outgoing) OneConfigTheme.accent.copy(alpha = 0.85f) else SocialCardBackground)
-                    .border(
-                        SocialBorderWidth,
-                        if (outgoing) OneConfigTheme.accent else SocialBorderColor,
-                        ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .clip(shape)
+                    .background(if (outgoing) OneConfigTheme.accent.copy(alpha = 0.85f) else SocialCardBackground),
             ) {
-                SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) OneConfigTheme.current.accentTextColor else SocialTextPrimary)
+                Box(Modifier.matchParentSize().border(SocialBorderWidth, if (outgoing) OneConfigTheme.accent else SocialBorderColor, shape))
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) OneConfigTheme.current.accentTextColor else SocialTextPrimary)
+                }
             }
         }
     }
