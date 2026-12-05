@@ -174,7 +174,7 @@ private fun RosterHeader(state: SocialPageState, snapshot: SocialSnapshot, filte
                 icon = SOCIAL_ASSETS + "user-plus-01.svg",
                 onClick = { state.dialog = SocialDialog.AddFriend },
                 modifier = Modifier,
-                style = ControlStyle.Secondary,
+                style = ControlStyle.Primary,
                 enabled = true,
                 size = ControlSize.Large,
             )

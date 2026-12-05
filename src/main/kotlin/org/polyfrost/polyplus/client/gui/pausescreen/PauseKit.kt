@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -485,37 +484,6 @@ internal fun BoxScope.MoreDismiss(screen: OneClientPauseScreen) {
 
 internal val POPUP_EDGE = 20.dp
 private val SIDE_GAP = 14.dp
-private val CARD_ROW = 34.dp
-
-@Composable
-internal fun CardRow(
-    modifier: Modifier = Modifier,
-    tooltip: String? = null,
-    active: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    label: String? = tooltip,
-    content: @Composable RowScope.(lit: Boolean) -> Unit,
-) {
-    val hover = rememberHoverState()
-    val interaction = hover.interactionSource
-    val hovered = hover.hovered
-    val lit = (hovered || active) && onClick != null
-    TooltipBox(tooltip, placement = TooltipPlacement.AboveCenter, delayMillis = 0) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                .height(CARD_ROW)
-                .rowFrame(false, lit, OneConfigTheme.shape(10.dp))
-                .hoverable(interaction)
-                .then(if (onClick != null) Modifier.oneConfigClickable(label, onClick, indication = false, interactionSource = interaction, focusRing = false) else Modifier)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            content(lit)
-        }
-    }
-}
 
 @Composable
 internal fun TabularLabel(

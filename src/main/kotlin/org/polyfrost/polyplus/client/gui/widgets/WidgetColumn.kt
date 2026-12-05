@@ -302,15 +302,16 @@ fun WidgetFrame(
     widget: ShellWidget,
     glass: @Composable Modifier.(Dp) -> Modifier,
     modifier: Modifier = Modifier,
+    radius: Dp = FRAME_RADIUS,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = OneConfigTheme.shape(FRAME_RADIUS)
+    val shape = OneConfigTheme.shape(radius)
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = widget.size.height)
             .clip(shape)
-            .glass(FRAME_RADIUS)
+            .glass(radius)
             .then(if (widget.bleed) Modifier else Modifier.padding(FRAME_PADDING)),
         contentAlignment = Alignment.CenterStart,
         content = content,
@@ -325,6 +326,7 @@ fun WidgetColumn(
     glass: @Composable Modifier.(Dp) -> Modifier,
     scope: WidgetScope,
     modifier: Modifier = Modifier,
+    radius: Dp = FRAME_RADIUS,
 ) {
     val widgets = rememberShellWidgets(surface)
     if (widgets.isEmpty()) return
@@ -345,11 +347,12 @@ fun WidgetColumn(
                     glass,
                     Modifier
                         .layoutId(widget.id)
-                        .lift(list, widget.id, FRAME_RADIUS)
+                        .lift(list, widget.id, radius)
                         .shellWidgetGuard(widget.id)
                         .dragSource(list, widget.id)
                         .contextMenu(entries = { widgetMenu(surface, widget.id, list.shown.filter { it in byId }, scope) })
                         .focusableOnController(),
+                    radius,
                 ) {
                     ShellWidgetGuarded(widget.id) { widget.Content(scope) }
                 }

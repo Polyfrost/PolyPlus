@@ -62,7 +62,7 @@ internal fun DockTile(
             Modifier
                 .fillMaxHeight()
                 .hoverable(hover.interactionSource)
-                .oneConfigClickable(label, onClick, shape = shape)
+                .oneConfigClickable(label, onClick, shape = shape, indication = false)
                 .padding(start = if (first) DOCK_INSET else DOCK_GAP, end = if (last) DOCK_INSET else DOCK_GAP, top = DOCK_INSET, bottom = DOCK_INSET)
                 .width(width),
             contentAlignment = Alignment.Center,

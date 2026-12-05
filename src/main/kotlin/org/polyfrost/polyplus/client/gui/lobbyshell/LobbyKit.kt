@@ -75,6 +75,7 @@ internal object LobbyLayout {
     val UnitHeight = 340.dp
     val PlayHeight = 60.dp
     val BarHeight = 52.dp
+    val PanelRadius = 20.dp
     val BarStart = Margin + ChatWidth + Gap
     val BarEnd = Margin + UnitWidth + Gap
     val PageBottom = Margin + BarHeight + Gap
@@ -134,7 +135,7 @@ private fun Modifier.sceneGlass(shape: Shape, active: Boolean, floating: Boolean
 }
 
 @Composable
-internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
+internal fun Modifier.panel(radius: Dp = LobbyLayout.PanelRadius): Modifier {
     val shape = OneConfigTheme.shape(radius)
     val glass = liquidGlassTheme
     return this
