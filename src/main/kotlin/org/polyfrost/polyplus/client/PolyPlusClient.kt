@@ -44,6 +44,7 @@ import org.polyfrost.polyplus.client.features.ModpackDiff
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaHold
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.launcher.SessionAccounts
@@ -237,6 +238,7 @@ object PolyPlusClient {
         step("player preview") { PlayerPreviewRenderer.initialize() }
         step("vanilla menu button") { VanillaMenuButton.register() }
         step("pause menu panel") { PauseMenuPanel.register() }
+        step("pause media") { PauseMediaHold.initialize() }
 
         step("websocket") {
             PolyConnection.initialize {

@@ -10,6 +10,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.FocusPauseStyle
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseWidgetCorner
 import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
+import org.polyfrost.polyplus.client.media.SystemMedia
 
 object PolyPlusPauseConfig : Config(
     "${PolyPlusConstants.ID}-pause.json",
@@ -123,6 +124,14 @@ object PolyPlusPauseConfig : Config(
     )
     var replacePauseLanButton = true
 
+    @JvmStatic
+    @Switch(
+        title = "Pause media",
+        description = "Pauses music or videos on your computer while the pause menu is open, and plays them again when you go back to the game.",
+        subcategory = "Menu",
+    )
+    var pauseMediaInMenu = false
+
     @JvmStatic @Include
     var pauseRecordingWidget = true
 
@@ -148,6 +157,7 @@ object PolyPlusPauseConfig : Config(
         hideIf("classicOpenAnimation") { !uses(PauseScreenStyle.CLASSIC) }
         hideIf("classicWidgetCorner") { !uses(PauseScreenStyle.CLASSIC) }
         hideIf("compactWidgetCorner") { !uses(PauseScreenStyle.COMPACT) }
+        hideIf("pauseMediaInMenu") { !SystemMedia.supported() }
     }
 
     private fun uses(style: PauseScreenStyle): Boolean = pauseScreenStyle == style || focusLossPauseStyle.style == style
