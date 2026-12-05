@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.nameplate.material
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.plusrenderer.NameplateAsset
 import org.polyfrost.polyplus.client.PolyPlusSentry
+import org.polyfrost.polyplus.compat.Mods
 import org.polyfrost.polyplus.libs.sentry.SentryLevel
 
 class NameplatePrograms internal constructor(
@@ -31,7 +32,7 @@ object NameplateMaterials {
     }
 
     @JvmStatic
-    val backend: NameplateMaterialBackend? = try {
+    val backend: NameplateMaterialBackend? = if (Mods.vulkanMod) null else try {
         NameplateMaterialBackend
     } catch (e: LinkageError) {
         LOGGER.error("Nameplate effects can't use the GPU on this game version", e)
