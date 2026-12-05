@@ -6,6 +6,7 @@ object Mods {
     val cera: Boolean by lazy { loaded("cera") }
     val chatting: Boolean by lazy { loaded("chatting") }
     val distantHorizons: Boolean by lazy { loaded("distanthorizons") }
+    val emotecraft: Boolean by lazy { loaded("emotecraft") }
     val entityModelFeatures: Boolean by lazy { loaded("entity_model_features") }
     val evergreenHud: Boolean by lazy { loaded("evergreenhud") }
     val exploitPreventer: Boolean by lazy { loaded("exploitpreventer") }
