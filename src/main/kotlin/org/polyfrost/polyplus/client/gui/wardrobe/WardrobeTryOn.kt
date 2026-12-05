@@ -183,8 +183,12 @@ private fun read(meta: JsonObject, actions: MutableMap<String, TryAction>, lines
     }
 }
 
-private fun clipNames(meta: JsonObject): Set<String> =
-    objects(meta.array("clips")).mapNotNullTo(HashSet()) { it.string("name")?.substringAfterLast('.')?.lowercase() }
+private fun clipNames(meta: JsonObject): Set<String> {
+    val names = objects(meta.array("clips")).mapNotNull { it.string("name") }
+    val own = meta.string("id")?.let { ".$it." }
+    val mine = names.filter { own != null && own in it }.ifEmpty { names }
+    return mine.mapTo(HashSet()) { it.substringAfterLast('.').lowercase() }
+}
 
 private fun plays(clips: Set<String>, signal: Int): Boolean =
     PET_CLIPS[signal]?.any { it in clips } ?: true
