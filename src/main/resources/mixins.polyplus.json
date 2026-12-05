@@ -49,6 +49,12 @@
     //? if = 1.8.9
     //"client.access.WorldLegacyEditAccessor",
     //? if = 1.8.9
+    //"client.access.WorldLegacyFlatAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetsAccessor",
+    //? if = 1.8.9
     //"client.access.SettingsLegacyOptionsAccessor",
     //? if = 1.8.9
     //"client.access.SettingsLegacyVideoAccessor",
@@ -84,6 +90,8 @@
     "client.access.WorldDirectJoinAccessor",
     //? if > 1.8.9
     "client.access.WorldEditScreenAccessor",
+    //? if > 1.8.9
+    "client.access.WorldFlatScreenAccessor",
     "client.MixinAbstractSelectionList",
     //? if > 1.8.9
     "client.PackFolderRepositorySourceMixin",

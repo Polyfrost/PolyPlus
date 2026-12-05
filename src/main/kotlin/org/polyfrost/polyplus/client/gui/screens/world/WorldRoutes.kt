@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.AlertScreen
 import net.minecraft.client.gui.screens.ConfirmScreen
+import net.minecraft.client.gui.screens.CreateFlatWorldScreen
 import net.minecraft.client.gui.screens.DirectJoinServerScreen
 import net.minecraft.client.gui.screens.GenericMessageScreen
 import net.minecraft.client.gui.screens.TitleScreen
@@ -20,15 +21,18 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 //?} else {
 /*import net.minecraft.client.gui.screen.menu.TitleScreen
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen
 import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
+import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
 import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatAccessor
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.screens.Routed
@@ -43,6 +47,13 @@ object WorldRoutes {
         shells.remove(screen)
         vanilla.add(screen)
         ClientPlatform.setScreen(screen)
+    }
+
+    private fun nest(parent: Screen, screen: Screen, build: (ScreenShell) -> ShellScreen): Routed? {
+        val owner = shells[parent] ?: return null
+        val custom = build(owner.shell)
+        shells[screen] = custom
+        return Routed.show(custom)
     }
 
     //? if > 1.8.9 {
@@ -74,6 +85,9 @@ object WorldRoutes {
             } else null
             EditWorldScreen::class.java -> if (ours) {
                 remember(screen, EditWorldShell(shell ?: ScreenRouter.fallbackShell(), EditWorldDraft26(screen as EditWorldScreen)))
+            } else null
+            CreateFlatWorldScreen::class.java -> if (ours) {
+                nest((screen as WorldFlatScreenAccessor).polyplusParent(), screen) { FlatWorldShell(it, FlatWorldDraft26(screen as CreateFlatWorldScreen)) }
             } else null
             DirectJoinServerScreen::class.java -> shell?.let { directJoin(screen as DirectJoinServerScreen, it) }
             ConfirmScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, confirmSpec(screen as ConfirmScreen))) }
@@ -128,6 +142,9 @@ object WorldRoutes {
         return when (screen.javaClass) {
             CreateWorldScreen::class.java -> remember(screen, CreateWorldShell(shell, WorldDraft189(screen as CreateWorldScreen)))
             EditWorldScreen::class.java -> remember(screen, EditWorldShell(shell, EditWorldDraft189(screen as EditWorldScreen)))
+            CustomizeFlatWorldScreen::class.java -> nest((screen as WorldLegacyFlatAccessor).polyplusParent(), screen) {
+                FlatWorldShell(it, FlatWorldDraft189(screen as CustomizeFlatWorldScreen))
+            }
             else -> null
         }
     }

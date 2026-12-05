@@ -135,6 +135,22 @@ interface EditWorldDraft {
     fun delete()
 }
 
+class FlatLayer(val item: String, val name: String, val height: Int)
+
+class FlatPreset(val name: String, val item: String, val biome: String, val code: String)
+
+interface FlatWorldDraft {
+    val layers: List<FlatLayer>
+    val biome: String
+    val code: String
+    val presets: List<FlatPreset>
+    fun removeLayer(index: Int)
+    fun usePreset(code: String)
+    fun done()
+    fun cancel()
+    fun useVanilla()
+}
+
 interface DirectJoinDraft {
     val lastAddress: String
     fun isValid(address: String): Boolean

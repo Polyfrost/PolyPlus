@@ -7,21 +7,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import net.minecraft.SharedConstants
+import net.minecraft.block.Blocks
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
 import net.minecraft.client.resource.language.I18n
+import net.minecraft.item.Item
+import net.minecraft.item.ItemStack
+import net.minecraft.item.Items
 import net.minecraft.world.WorldData
 import net.minecraft.world.WorldSettings
+import net.minecraft.world.biome.Biome
 import net.minecraft.world.gen.WorldGeneratorType
+import net.minecraft.world.gen.chunk.FlatWorldGeneratorSettings
+import net.minecraft.world.gen.chunk.FlatWorldLayer
 import org.apache.commons.lang3.StringUtils
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.WorldLegacyCreateAccessor
 import org.polyfrost.polyplus.mixin.client.access.WorldLegacyEditAccessor
+import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatAccessor
+import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatPresetAccessor
+import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatPresetsAccessor
 import java.io.File
 import java.util.Random
 
@@ -297,6 +307,79 @@ internal class EditWorldDraft189(screen: EditWorldScreen) : EditWorldDraft {
         storage.flush()
         storage.delete(folder)
         ClientPlatform.setScreen(access.polyplusParent())
+    }
+}
+
+private fun itemId(item: Item?): String = item?.let { Item.REGISTRY.getKey(it)?.toString() } ?: "minecraft:air"
+
+private fun biomeName(id: Int): String = Biome.byId(id)?.name ?: "Unknown"
+
+internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) : FlatWorldDraft {
+    private val parent = (screen as WorldLegacyFlatAccessor).polyplusParent()
+    private val tick = mutableIntStateOf(0)
+    private var settings = FlatWorldGeneratorSettings.of(screen.getGeneratorOptions())
+
+    private inline fun <T> read(block: () -> T): T {
+        tick.intValue
+        return block()
+    }
+
+    override val layers: List<FlatLayer> get() = read { settings.getLayers().asReversed().map(::layer) }
+
+    override val biome: String get() = read { biomeName(settings.getBiome()) }
+
+    override val code: String get() = read { settings.toString() }
+
+    override val presets: List<FlatPreset> by lazy {
+        WorldLegacyFlatPresetsAccessor.polyplusPresets().map { entry ->
+            val preset = entry as WorldLegacyFlatPresetAccessor
+            val parsed = FlatWorldGeneratorSettings.of(preset.polyplusLayers())
+            FlatPreset(preset.polyplusName(), itemId(preset.polyplusItem()), biomeName(parsed.getBiome()), parsed.toString())
+        }
+    }
+
+    private fun layer(layer: FlatWorldLayer): FlatLayer {
+        val state = layer.getBlockState()
+        val block = state.getBlock()
+        val own: Item? = Item.byBlock(block)
+        val item = when {
+            own != null -> own
+            block == Blocks.WATER || block == Blocks.FLOWING_WATER -> Items.WATER_BUCKET
+            block == Blocks.LAVA || block == Blocks.FLOWING_LAVA -> Items.LAVA_BUCKET
+            else -> null
+        }
+        val name = when {
+            block == Blocks.AIR -> "Air"
+            own != null -> own.getName(ItemStack(own, 1, block.getMetadataFromState(state)))
+            else -> block.getName()
+        }
+        return FlatLayer(itemId(item), name, layer.getSize())
+    }
+
+    override fun removeLayer(index: Int) {
+        val list = settings.getLayers()
+        val at = list.size - 1 - index
+        if (at !in list.indices) return
+        list.removeAt(at)
+        settings.processLayers()
+        tick.intValue++
+    }
+
+    override fun usePreset(code: String) {
+        settings = FlatWorldGeneratorSettings.of(code)
+        tick.intValue++
+    }
+
+    override fun done() {
+        parent.generatorOptions = settings.toString()
+        ClientPlatform.setScreen(parent)
+    }
+
+    override fun cancel() = ClientPlatform.setScreen(parent)
+
+    override fun useVanilla() {
+        screen.setGeneratorOptions(settings.toString())
+        WorldRoutes.openVanilla(screen)
     }
 }
 *///?}

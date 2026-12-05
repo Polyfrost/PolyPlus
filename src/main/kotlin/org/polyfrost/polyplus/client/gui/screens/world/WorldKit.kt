@@ -144,6 +144,7 @@ internal fun ChoiceCard(
     icon: String? = null,
     danger: Boolean = false,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val theme = OneConfigTheme.current
     Card(
@@ -158,7 +159,7 @@ internal fun ChoiceCard(
     ) {
         Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else theme.disabledAlpha), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (icon != null) IconChip(icon, danger, selected)
+                if (leading != null) leading() else if (icon != null) IconChip(icon, danger, selected)
                 Text(
                     title,
                     Modifier.weight(1f),
