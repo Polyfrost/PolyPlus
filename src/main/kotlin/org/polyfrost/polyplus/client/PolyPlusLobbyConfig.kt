@@ -8,6 +8,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.gui.widgets.ClockFormat
 import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureFrequency
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureView
@@ -145,6 +146,14 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic @Include
     var performanceWidgetDefaultApplied = false
+
+    @JvmStatic
+    @Dropdown(
+        title = "Clock Format",
+        description = "Show the clock widget in 12-hour or 24-hour time. Automatic uses your system's region format.",
+        options = ["Automatic", "12-hour", "24-hour"],
+    )
+    var clockFormat: ClockFormat = ClockFormat.AUTOMATIC
 
     @JvmStatic
     @Dropdown(
