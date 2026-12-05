@@ -112,6 +112,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.serveredit.DriveServerProbe
+import org.polyfrost.polyplus.client.gui.serveredit.ServerEditDialog
 import org.polyfrost.polyplus.client.gui.serveredit.ServerPreviewCard
 import org.polyfrost.polyplus.client.gui.serveredit.ServerStatusProbe
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
@@ -149,18 +150,37 @@ private const val LIST_ICON = "align-left"
 private val DirectPreviewHeight = 220.dp
 
 @Composable
-internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) {
+internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) =
+    ServersPage(lobby, LobbyLayout.Top, LobbyLayout.PageBottom, LobbyLayout.RightColumnBottom) { lobby.show(LobbyPage.Home) }
+
+@Composable
+internal fun BoxScope.InGameServersPage(lobby: LobbyShell, onBack: () -> Unit) {
+    ServersPage(lobby, LobbyLayout.Margin, LobbyLayout.Margin, LobbyLayout.Margin, onBack)
+    lobby.editing?.let { edit ->
+        ServerEditDialog(
+            server = edit.server,
+            serverIndex = edit.index,
+            onDone = lobby::finishEdit,
+            onDelete = edit.server?.let { lobby::finishDelete },
+            onDismiss = { lobby.editing = null },
+        )
+    }
+    PlayTogetherHooks(lobby)
+}
+
+@Composable
+private fun BoxScope.ServersPage(lobby: LobbyShell, top: Dp, bottom: Dp, friendsBottom: Dp, onBack: () -> Unit) {
     val availability = rememberAvailability()
     val friends = rememberOnlineFriends(availability)
-    LaunchedEffect(Unit) { LobbyRealms.refresh() }
+    LaunchedEffect(Unit) { if (!lobby.inGame) LobbyRealms.refresh() }
     PageScrim()
     ServerBrowser(
         lobby,
-        onBack = { lobby.show(LobbyPage.Home) },
+        onBack = onBack,
         onDirect = { lobby.directOpen = true },
         onDelete = { lobby.deleting = it },
         modifier = Modifier
-            .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, top = LobbyLayout.Top, bottom = LobbyLayout.PageBottom)
+            .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, top = top, bottom = bottom)
             .fillMaxSize(),
     )
     FriendsPanel(
@@ -168,7 +188,7 @@ internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) {
         availability,
         Modifier
             .align(Alignment.TopEnd)
-            .padding(end = LobbyLayout.Margin, top = LobbyLayout.Top, bottom = LobbyLayout.RightColumnBottom)
+            .padding(end = LobbyLayout.Margin, top = top, bottom = friendsBottom)
             .width(LobbyLayout.UnitWidth)
             .fillMaxHeight(),
     )
@@ -349,7 +369,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val layout = if (canReorder) servers.layout(shown) else null
     val needle = query.trim()
-    val realms = if (filter == ServerFilter.All && LobbyRealms.shown()) {
+    val realms = if (filter == ServerFilter.All && !lobby.inGame && LobbyRealms.shown()) {
         LobbyRealms.realms.filter { needle.isEmpty() || it.name.contains(needle, true) || it.owner.contains(needle, true) }
     } else {
         null

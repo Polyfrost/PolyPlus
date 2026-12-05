@@ -221,7 +221,7 @@ private fun RootSize(content: @Composable BoxScope.(widthPx: Float, heightPx: Fl
 }
 
 @Composable
-private fun PageViewport(content: @Composable BoxScope.() -> Unit) {
+internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
         val outer = LocalDensity.current
         val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))

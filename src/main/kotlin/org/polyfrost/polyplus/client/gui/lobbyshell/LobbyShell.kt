@@ -42,6 +42,7 @@ import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
+import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.polyplus.client.utils.AnimationActivity
@@ -94,7 +95,7 @@ internal class ServerEdit(val server: ServerData?, val index: Int = -1) {
 
 private class PlayChoice(val source: PlaySource, val server: ServerData?, val worldId: String?, val replay: Path?)
 
-internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : SocialHost {
+internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val inGame: Boolean = false) : SocialHost {
     private val mc = Minecraft.getInstance()
 
     val servers = LobbyServers(mc)
@@ -338,12 +339,18 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
 
     fun stopHosting() = SocialHosting.stop()
 
-    override fun join(data: ServerData) = depart {
-        //? if > 1.8.9 {
-        ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(data.ip), data, false, null)
-        //?} else {
-        /*ClientPlatform.setScreen(ConnectScreen(screen, mc, data.entry))
-        *///?}
+    override fun join(data: ServerData) {
+        if (inGame) {
+            PartyJoin.server(data)
+            return
+        }
+        depart {
+            //? if > 1.8.9 {
+            ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(data.ip), data, false, null)
+            //?} else {
+            /*ClientPlatform.setScreen(ConnectScreen(screen, mc, data.entry))
+            *///?}
+        }
     }
 
     fun enter(world: LobbyWorld) = depart {

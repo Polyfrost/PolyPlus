@@ -155,7 +155,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
             "menu.options" -> Slotted(PauseSlot.OPTIONS, GROUP_GAME, "cog")
-            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld" ->
+            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld", "betterscreens.server-list" ->
                 Slotted(PauseSlot.WORLD, GROUP_GAME, GLYPH_WORLD)
             "gui.advancements" -> Slotted(PauseSlot.ADVANCEMENTS, GROUP_GAME, "star")
             "gui.stats" -> Slotted(PauseSlot.STATS, GROUP_GAME, "align")
