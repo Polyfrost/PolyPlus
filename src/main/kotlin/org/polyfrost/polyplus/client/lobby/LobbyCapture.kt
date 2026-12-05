@@ -169,6 +169,7 @@ object LobbyCapture {
     private const val NANOS_PER_MILLI = 1_000_000.0
     private const val NANOS_PER_MICRO = 1_000.0
     private const val STEP_NANOS = 300_000L
+    private const val SECTION_TOP = 15
     private const val FIRST_DELAY_TICKS = 200
     private const val SETTLED_TICKS = 60
     private const val RETRY_TICKS = 400
@@ -895,7 +896,7 @@ object LobbyCapture {
         val z = survey.origin.z + cellZ * LobbySurvey.STEP
         if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return
         val ground = groundHeight(level, x, z) - 1
-        val top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1
+        val top = maxOf(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, ground)
         survey.ground[index] = ground
         survey.top[index] = top
         if (ground < survey.minY) {
@@ -914,8 +915,30 @@ object LobbyCapture {
         }
     }
 
+    //? if > 1.8.9 {
+    private fun groundHeight(level: ClientLevel, x: Int, z: Int): Int {
+        val mapped = mappedGround(level, x, z)
+        return if (mapped > level.minY) mapped else scannedGround(level, x, z)
+    }
+
+    private fun scannedGround(level: ClientLevel, x: Int, z: Int): Int {
+        val chunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))
+        val sections = chunk.sections
+        for (index in sections.lastIndex downTo 0) {
+            val section = sections[index]
+            if (section.hasOnlyAir()) continue
+            val bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index))
+            for (y in bottom + SECTION_TOP downTo bottom) {
+                val state = section.getBlockState(x and SECTION_TOP, y and SECTION_TOP, z and SECTION_TOP)
+                if (Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && !state.`is`(BlockTags.LEAVES)) return y + 1
+            }
+        }
+        return level.minY
+    }
+    //?}
+
     //? if >= 1.21.5 {
-    private fun groundHeight(level: ClientLevel, x: Int, z: Int): Int = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
+    private fun mappedGround(level: ClientLevel, x: Int, z: Int): Int = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
     //?} elif = 1.8.9 {
     /*private fun groundHeight(level: ClientLevel, x: Int, z: Int): Int {
         var y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)
@@ -923,7 +946,7 @@ object LobbyCapture {
         return y
     }
     *///?} else {
-    /*private fun groundHeight(level: ClientLevel, x: Int, z: Int): Int {
+    /*private fun mappedGround(level: ClientLevel, x: Int, z: Int): Int {
         val cursor = BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z)
         while (cursor.y > level.minY && level.getBlockState(cursor.setY(cursor.y - 1)).`is`(BlockTags.LEAVES)) continue
         return cursor.y + 1
