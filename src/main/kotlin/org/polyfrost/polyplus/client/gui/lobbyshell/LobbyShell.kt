@@ -453,7 +453,11 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun hidesUi(key: Int): Boolean {
         //? if >= 1.21.11 {
         val bound = InputConstants.getKey(mc.options.keyToggleGui.saveString())
+        //? if >= 26.3 {
         return bound.type == InputConstants.Type.KEYBOARD && bound.value == key
+        //?} else {
+        /*return bound.type == InputConstants.Type.KEYSYM && bound.value == key
+        *///?}
         //?} elif > 1.8.9 {
         /*return key == InputConstants.KEY_F1
         *///?} else {
