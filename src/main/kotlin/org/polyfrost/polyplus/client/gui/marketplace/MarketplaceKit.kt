@@ -50,6 +50,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
 import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
+import org.polyfrost.polyplus.client.gui.wardrobe.RedeemCodePanel
 import org.polyfrost.polyplus.client.gui.wardrobe.StoreColours
 import org.polyfrost.polyplus.client.gui.wardrobe.coloursSaving
 import org.polyfrost.polyplus.client.gui.wardrobe.VariantSwatch
@@ -119,7 +120,8 @@ internal fun MarketBody(state: MarketplaceState, grid: LazyGridState, entries: L
                 size = ControlSize.Large,
             )
             FilterButton(state)
-            TextButton(text = "Cart (${state.cart.size})", icon = CART_ICON, onClick = { state.showCart = !state.showCart }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
+            TextButton(text = "Redeem code", onClick = state::toggleRedeem, modifier = Modifier, style = ControlStyle.Secondary, size = ControlSize.Large)
+            TextButton(text = "Cart (${state.cart.size})", icon = CART_ICON, onClick = state::toggleCart, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
         }
         if (entries.isEmpty()) {
             MarketEmpty(state, Modifier.weight(1f).fillMaxWidth())
@@ -212,6 +214,11 @@ internal fun PreviewColumn(state: MarketplaceState, onWardrobe: () -> Unit, modi
                     onCheckout = state::checkout,
                     framed = false,
                 )
+            }
+        } else if (state.showRedeem) {
+            EscapeCloses { state.showRedeem = false }
+            Box(Modifier.fillMaxSize().panel(16.dp).padding(16.dp)) {
+                RedeemCodePanel(onClose = { state.showRedeem = false }, modifier = Modifier.fillMaxSize(), framed = false)
             }
         } else {
             val variant = state.selectedItem?.let(state::variant)

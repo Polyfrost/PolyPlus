@@ -52,6 +52,7 @@ internal fun WardrobeHeader(
     onToggleHistory: () -> Unit,
     onRefresh: () -> Unit,
     onCart: () -> Unit,
+    onRedeem: () -> Unit,
 ) {
     val theme = OneConfigTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -73,6 +74,7 @@ internal fun WardrobeHeader(
                 )
             }
             if (storeEnabled) {
+                TextButton("Redeem code", onRedeem, sound = null)
                 TextButton("Cart ($cartSize)", "assets/polyplus/ico/shopping-cart/0.svg", onCart, style = ControlStyle.Primary, sound = null)
             }
         }

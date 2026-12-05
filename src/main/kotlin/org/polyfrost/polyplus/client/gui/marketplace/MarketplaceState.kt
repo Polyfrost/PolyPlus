@@ -96,6 +96,7 @@ internal class MarketplaceState {
     var sort by mutableStateOf(WardrobeSort.Popular)
     var notice by mutableStateOf<String?>(null)
     var showCart by mutableStateOf(false)
+    var showRedeem by mutableStateOf(false)
     private var checkoutPending = false
     private var equipPending = false
     private var emote = CosmeticCatalog.selectedEmoteId()
@@ -263,6 +264,7 @@ internal class MarketplaceState {
     fun select(info: CosmeticStoreInfo) {
         notice = null
         showCart = false
+        showRedeem = false
         selection = WardrobeSelection.Shop(info.id)
         fitting.clear()
         previewEmote = null
@@ -273,6 +275,7 @@ internal class MarketplaceState {
         val current = bundle?.takeIf { it.info.id == target.id } ?: return
         notice = null
         showCart = false
+        showRedeem = false
         selection = WardrobeSelection.Bundle(target.id)
         fitting.clear()
         previewEmote = null
@@ -294,6 +297,16 @@ internal class MarketplaceState {
         val slot = CosmeticCatalog.getCosmeticDefinition(variantId)?.preferredSlot() ?: info.type.defaultSlot() ?: return
         if (refit) fitting.filterValues { it.info.id == info.id }.keys.forEach(fitting::remove)
         fitting[slot] = MarketPiece(info, variantId)
+    }
+
+    fun toggleCart() {
+        showCart = !showCart
+        showRedeem = false
+    }
+
+    fun toggleRedeem() {
+        showRedeem = !showRedeem
+        showCart = false
     }
 
     fun inCart(variantId: Int): Boolean = cart.any { it.key == cosmeticCartKey(variantId) }

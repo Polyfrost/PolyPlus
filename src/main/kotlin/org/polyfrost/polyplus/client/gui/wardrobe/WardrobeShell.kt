@@ -86,6 +86,7 @@ internal fun WardrobeShell(
     var previewRequest by remember { mutableIntStateOf(0) }
     var showCart by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showRedeem by remember { mutableStateOf(false) }
     var addingSkin by remember { mutableStateOf(false) }
     var wheelMode by remember { mutableStateOf(false) }
     var wheelSlot by remember { mutableStateOf<Int?>(null) }
@@ -228,7 +229,15 @@ internal fun WardrobeShell(
                         }
                     }
                 },
-                onCart = { showCart = !showCart },
+                onCart = {
+                    showCart = !showCart
+                    showRedeem = false
+                },
+                onRedeem = {
+                    showRedeem = !showRedeem
+                    showCart = false
+                    addingSkin = false
+                },
             )
             if (showHistory) {
                 HistoryScreen(ownedIds = ownedIds, reloadKey = historyReloadKey)
@@ -296,6 +305,7 @@ internal fun WardrobeShell(
                         if (target == WardrobeSection.Skins) {
                             addingSkin = true
                             showCart = false
+                            showRedeem = false
                         }
                     },
                     onSelectOutfit = { outfit ->
@@ -329,6 +339,7 @@ internal fun WardrobeShell(
                             section = WardrobeSection.Emotes
                             showHistory = false
                             showCart = false
+                            showRedeem = false
                             addingSkin = false
                         } else {
                             val back = returnPoint
@@ -357,6 +368,10 @@ internal fun WardrobeShell(
                         onClose = { showCart = false },
                         onRemove = onRemoveFromCart,
                         onCheckout = onCheckout,
+                    )
+                    showRedeem && polyPlusAvailable -> RedeemCodePanel(
+                        onClose = { showRedeem = false },
+                        modifier = Modifier.fillMaxSize(),
                     )
                     addingSkin && polyPlusAvailable -> AddSkinPanel(
                         onClose = { addingSkin = false },
