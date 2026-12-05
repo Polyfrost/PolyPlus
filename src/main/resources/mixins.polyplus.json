@@ -475,6 +475,8 @@
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
     "compat.evergreenhud.MixinEvergreenMediaHud",
+    //? if > 1.8.9
+    "compat.flashback.MixinFlashbackScreens",
     "compat.hotwire.MixinHotwireClientWarning",
     //? if iris {
     "compat.iris.MixinIrisCommonUniforms",
