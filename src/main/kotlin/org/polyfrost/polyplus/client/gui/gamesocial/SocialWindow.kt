@@ -88,6 +88,7 @@ import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
+import org.polyfrost.polyplus.compat.E4mcCompat
 import kotlin.math.max
 import kotlin.math.min
 import org.polyfrost.polyplus.client.gui.usableScale
@@ -137,6 +138,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     var voiceTab by mutableStateOf(VoiceTab.Settings)
     var singlePane by mutableStateOf(false)
     var lanOpen by mutableStateOf(SocialHosting.lanOpen)
+    var publicLink by mutableStateOf(E4mcCompat.link)
     var page: SocialPageState? = null
     private var behindVoice: WindowView? = null
 
@@ -256,6 +258,7 @@ internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
     LaunchedEffect(window) {
         while (true) {
             window.lanOpen = SocialHosting.lanOpen
+            window.publicLink = E4mcCompat.link
             delay(LAN_POLL_MILLIS)
         }
     }
