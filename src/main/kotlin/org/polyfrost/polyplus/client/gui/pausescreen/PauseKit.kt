@@ -99,10 +99,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialToastHost
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.screens.settings.PauseSettingsLayer
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
@@ -179,7 +180,7 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize()) {
                 val narrow = widthPx / scale < COMPACT_WIDTH
-                val away by Motion.animateFloatAsState(if (screen.settingsOpen) 1f else 0f, tween(SETTINGS_MILLIS, easing = FastOutSlowInEasing))
+                val away by animateFloatAsState(if (screen.settingsOpen) 1f else 0f, fadeSpec(tween(SETTINGS_MILLIS, easing = FastOutSlowInEasing)))
                 when {
                     screen.stepBack -> StepBackScreen(screen, narrow, away)
                     screen.classic -> ClassicScreen(screen, narrow, away)

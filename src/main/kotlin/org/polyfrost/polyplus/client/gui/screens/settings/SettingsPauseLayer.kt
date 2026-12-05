@@ -18,6 +18,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
 import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellPanel
@@ -49,7 +50,7 @@ internal fun BoxScope.PauseSettingsLayer(screen: OneClientPauseScreen, progress:
                     .shellModalSize()
                     .graphicsLayer {
                         alpha = progress
-                        translationY = (1f - progress) * EnterLift.toPx()
+                        translationY = motionDistance((1f - progress) * EnterLift.toPx())
                     }
                     .notFocusable()
                     .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},

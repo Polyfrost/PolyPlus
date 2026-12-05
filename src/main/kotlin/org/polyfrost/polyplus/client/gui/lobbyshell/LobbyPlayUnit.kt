@@ -67,7 +67,6 @@ import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
 import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
 import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
@@ -85,6 +84,7 @@ import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.replays.ReplayLibrary
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerFlows
 import org.polyfrost.polyplus.client.gui.replays.ReplayThumb
@@ -152,7 +152,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
                 Modifier.fillMaxWidth().then(if (quick) Modifier.weight(1f) else Modifier.padding(vertical = 16.dp)).padding(horizontal = PanelGutter),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Crossfade(target, animationSpec = Motion.finiteSpec(tween())) { shown ->
+                Crossfade(target, animationSpec = fadeSpec(tween())) { shown ->
                     when (shown) {
                         is ServerData -> ServerHero(lobby, shown)
                         is LobbyWorld -> WorldHero(shown)
@@ -175,7 +175,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
 private fun BoxScope.HeroWash(lobby: LobbyShell, target: Any?) {
     @Suppress("UNUSED_EXPRESSION") lobby.servers.revision
     Box(Modifier.matchParentSize()) {
-        Crossfade(target, Modifier.fillMaxWidth().height(HeroWashHeight), Motion.finiteSpec(tween())) { shown ->
+        Crossfade(target, Modifier.fillMaxWidth().height(HeroWashHeight), fadeSpec(tween())) { shown ->
             when (shown) {
                 is ServerData -> {
                     ServerRevisions.of(shown)

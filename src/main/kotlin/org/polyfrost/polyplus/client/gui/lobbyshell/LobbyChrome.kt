@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.VisibilityThreshold
@@ -140,6 +141,8 @@ import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
 import org.polyfrost.polyplus.client.lobby.LobbyGift
 import org.polyfrost.polyplus.client.social.SocialErrors
@@ -218,7 +221,7 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
     LaunchedEffect(Unit) { NewsFeed.refresh() }
     val frost = animateFloatAsState(if (lobby.page.frosted && !EventsStage.clear && !(lobby.page == LobbyPage.Events && EventsStage.festive())) 1f else 0f, tween(FROST_MILLIS))
     val reveal = animateFloatAsState(if (lobby.setup) 0f else 1f, tween(REVEAL_MILLIS))
-    val shown = Motion.animateFloatAsState(if (lobby.uiHidden) 0f else 1f, tween(HIDE_MILLIS, easing = FastOutSlowInEasing))
+    val shown = animateFloatAsState(if (lobby.uiHidden) 0f else 1f, fadeSpec(tween(HIDE_MILLIS, easing = FastOutSlowInEasing)))
     LaunchedEffect(Unit) {
         launch(Dispatchers.IO) {
             MainMenuRasterAssets.preload()
@@ -413,7 +416,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             }
         }
     }
-    val playAway by Motion.animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing))
+    val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
     if (playAway < 1f) {
         PlayUnit(
             lobby,
@@ -421,7 +424,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .align(Alignment.BottomEnd)
                 .padding(end = LobbyLayout.Margin, bottom = LobbyLayout.Margin)
                 .width(LobbyLayout.UnitWidth)
-                .offset { IntOffset((playAway * (LobbyLayout.UnitWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
+                .offset { IntOffset(motionDistance(playAway * (LobbyLayout.UnitWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
                 .graphicsLayer { alpha = 1f - playAway }
                 .tourAnchor(lobby.anchors, TourAnchor.Play)
                 .a11yRegion(A11yRegion.Play),
@@ -1022,9 +1025,9 @@ private fun SceneTag(label: LobbyScene.Label, lobby: LobbyShell, modifier: Modif
     val hover = lobbyHover(label.name)
     val focused = LobbyScene.focused == label.name
     val speaking = label.name in partySpeakingNames()
-    val ring by Motion.animateColorAsState(
+    val ring by animateColorAsState(
         if (speaking) SocialSuccessColor else if (label.isLocal || focused) OneConfigTheme.accent else SocialBorderColor,
-        tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing),
+        fadeSpec(tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing)),
     )
     val lift by Motion.animateFloatAsState(if (focused) TAG_FOCUS_SCALE else 1f, tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

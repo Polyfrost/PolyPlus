@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens.packs
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -341,8 +342,8 @@ private fun DropGap(drag: PackDragState) {
     val accent = OneConfigTheme.accent
     val height = with(LocalDensity.current) { drag.cardSize.height.toDp() }
     val shape = OneConfigTheme.shape(10.dp)
-    val shown = remember { Animatable(if (Motion.reduced) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!Motion.reduced) shown.animateTo(1f, tween(Motion.fast)) }
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(Motion.fast)) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -578,8 +579,8 @@ private fun Modifier.rowHover(active: Boolean): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val on = hovered && active
-    val fill by Motion.animateColorAsState(if (on) theme.textColor.copy(alpha = theme.hoverOverlayAlpha) else Color.Transparent)
-    val edge by Motion.animateColorAsState(if (on) theme.borderColor else Color.Transparent)
+    val fill by animateColorAsState(if (on) theme.textColor.copy(alpha = theme.hoverOverlayAlpha) else Color.Transparent, tween(Motion.standard))
+    val edge by animateColorAsState(if (on) theme.borderColor else Color.Transparent, tween(Motion.standard))
     val shape = OneConfigTheme.shape(10.dp)
     this
         .hoverable(source)

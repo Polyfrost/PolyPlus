@@ -49,6 +49,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.polyplus.client.gui.MENU_PREVIEW_YAW
 import org.polyfrost.polyplus.client.gui.menuPreviewSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
@@ -116,7 +117,7 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             val scroll = rememberScrollState()
             ScrollContainer(scroll, Modifier.align(Alignment.CenterEnd).padding(end = if (narrow) 28.dp else 72.dp, top = 68.dp).width(if (narrow) 340.dp else 400.dp).graphicsLayer {
                 alpha = 1f - away
-                translationX = away * AWAY_SHIFT.toPx()
+                translationX = motionDistance(away * AWAY_SHIFT.toPx())
             }, scrollbar = false) {
                 Column(Modifier.fillMaxWidth()) {
                     SectionHeader(place.eyebrow, contentPadding = PaddingValues(0.dp))

@@ -46,6 +46,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.lobby.LobbyPacks
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -121,7 +122,7 @@ internal fun SceneBrowser(state: SceneBrowserState, modifier: Modifier = Modifie
 
 @Composable
 private fun SceneTools(state: SceneBrowserState, captures: List<LobbySceneEntry>) {
-    Crossfade(state.selecting, Modifier.fillMaxWidth(), Motion.finiteSpec(tween(SCENE_FADE_MILLIS)), "Scene tools") { selecting ->
+    Crossfade(state.selecting, Modifier.fillMaxWidth(), fadeSpec(tween(SCENE_FADE_MILLIS)), "Scene tools") { selecting ->
         Row(Modifier.fillMaxWidth().height(ToolHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (selecting) SelectionBar(state, captures) else ViewBar(state, captures)
         }

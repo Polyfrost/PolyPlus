@@ -2245,7 +2245,7 @@ private fun GammaPreview(gamma: Float) {
     val dark = remember { loadOnboardingImage(darkPath) }
     val bright = remember { loadOnboardingImage(brightPath) }
     val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
-    val fade by Motion.animateFloatAsState((gamma - OnboardingFeatures.GAMMA_MIN) / span)
+    val fade by animateFloatAsState((gamma - OnboardingFeatures.GAMMA_MIN) / span, tween(Motion.standard))
     PreviewFrame {
         dark?.let { drawCover(it, size.width, size.height) }
         bright?.let { drawCover(it, size.width, size.height, fade) }
@@ -2277,7 +2277,7 @@ private fun FireOverlayPreview(height: Double, opacity: Float) {
     val fire = remember { VanillaTextures.load(VanillaTextures.FIRE) }
     val scene = remember { loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png") }
     val shift by Motion.animateFloatAsState((-height).toFloat())
-    val fade by Motion.animateFloatAsState(opacity / OnboardingFeatures.FIRE_OPACITY_MAX)
+    val fade by animateFloatAsState(opacity / OnboardingFeatures.FIRE_OPACITY_MAX, tween(Motion.standard))
     PreviewFrame {
         scene?.let { drawCover(it, size.width, size.height) }
         drawRect(SceneShade)
@@ -2320,7 +2320,7 @@ private fun HorsePreview(opacity: Float) {
         loadOnboardingImage(MOUNT_ASSETS + MOUNT_SCENE) ?: loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png")
     }
     val horse = remember { loadOnboardingImage(MOUNT_ASSETS + MOUNT_FULL) }
-    val fade by Motion.animateFloatAsState(opacity / OnboardingFeatures.HORSE_OPACITY_MAX)
+    val fade by animateFloatAsState(opacity / OnboardingFeatures.HORSE_OPACITY_MAX, tween(Motion.standard))
     PreviewFrame {
         scene?.let { drawCover(it, size.width, size.height) }
         horse?.let { drawCover(it, size.width, size.height, fade) }

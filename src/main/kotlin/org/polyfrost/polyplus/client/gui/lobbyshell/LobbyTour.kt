@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
 import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
@@ -62,6 +61,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.A11yRegion
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,7 +125,7 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
     LaunchedEffect(Unit) {
         delay(START_DELAY_MILLIS)
         started = true
-        appear.animateTo(1f, Motion.finiteSpec(tween(APPEAR_MILLIS)))
+        appear.animateTo(1f, fadeSpec(tween(APPEAR_MILLIS)))
     }
     val controller = Controllers.isActive
     val blockFocus = remember { FocusRequester() }
@@ -146,7 +146,7 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
         LobbyDarkChrome { Spotlight(hole) }
         key(tour.index) {
             val shown = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { shown.animateTo(1f, Motion.finiteSpec(tween(APPEAR_MILLIS))) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, fadeSpec(tween(APPEAR_MILLIS))) }
             val nextFocus = remember { FocusRequester() }
             var cardFocused by remember { mutableStateOf(false) }
             LaunchedEffect(started, controller, cardFocused) {

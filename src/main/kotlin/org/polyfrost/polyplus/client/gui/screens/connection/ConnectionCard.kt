@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerIcon
@@ -188,11 +190,11 @@ internal class SceneHold(private val owner: Any) {
 
 @Composable
 internal fun HeldSceneFrame(hold: SceneHold, cover: Boolean = false, content: @Composable () -> Unit) {
-    val fade = remember { Animatable(if (Motion.reduced) 1f else hold.start) }
+    val fade = remember { Animatable(hold.start) }
     LaunchedEffect(Unit) {
-        if (fade.value < 1f) fade.animateTo(1f, tween(SETTLE_MILLIS, easing = FastOutSlowInEasing))
+        if (fade.value < 1f) fade.animateTo(1f, fadeSpec(tween(SETTLE_MILLIS, easing = FastOutSlowInEasing)))
     }
-    val covered by Motion.animateFloatAsState(if (cover) 1f else 0f, tween(COVER_MILLIS, easing = FastOutSlowInEasing))
+    val covered by animateFloatAsState(if (cover) 1f else 0f, fadeSpec(tween(COVER_MILLIS, easing = FastOutSlowInEasing)))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()

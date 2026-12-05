@@ -2,6 +2,8 @@
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,7 +54,6 @@ import kotlinx.coroutines.delay
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipChildHover
@@ -61,6 +62,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.media.SystemMedia
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import kotlin.math.abs
 import kotlin.math.sin
 import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
@@ -249,9 +251,9 @@ internal fun rememberTone(track: PauseMediaTrack?): MediaTone {
     val fallback = OneConfigTheme.accent
     val accent = track?.artAccent?.let(::Color) ?: fallback
     val average = track?.artAverage?.let(::Color) ?: accent
-    val animatedAccent by Motion.animateColorAsState(accent, tween(TONE_MILLIS))
-    val animatedAverage by Motion.animateColorAsState(average, tween(TONE_MILLIS))
-    val presence by Motion.animateFloatAsState(if (track != null) 1f else 0f, tween(TONE_MILLIS))
+    val animatedAccent by animateColorAsState(accent, fadeSpec(tween(TONE_MILLIS)))
+    val animatedAverage by animateColorAsState(average, fadeSpec(tween(TONE_MILLIS)))
+    val presence by animateFloatAsState(if (track != null) 1f else 0f, fadeSpec(tween(TONE_MILLIS)))
     return MediaTone(animatedAccent, animatedAverage, presence)
 }
 

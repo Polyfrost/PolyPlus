@@ -49,6 +49,8 @@ object LobbyGrab {
     private const val LOOP_SECONDS = 1.0
     private const val SWING_QUERY = "lobby_swing"
     private const val FLAIL = 1.0
+    private const val CALM_FLAIL = 0.35
+    private const val CALM_SWING = 0.35
     private const val ARM_SWING = 30.0
     private const val ARM_SPREAD = 18.0
     private const val LEG_KICK = 32.0
@@ -84,7 +86,7 @@ object LobbyGrab {
     private var level: ClientLevel? = null
 
     private val dangling by lazy { emote(FLAIL) }
-    private val still by lazy { emote(0.0) }
+    private val calm by lazy { emote(CALM_FLAIL) }
 
     private class Hold(val avatar: LobbyAvatar, val anchor: Vec3) {
         var neckX = 0.0
@@ -170,7 +172,7 @@ object LobbyGrab {
         held = null
         val avatar = hold.avatar
         val controller = controller(avatar)
-        if (Motion.reduced) controller.stop() else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
+        if (Motion.reduced) pose()?.scene?.query(SWING_QUERY, 0f) else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
         val from = avatar.position()
         val rest = avatar.rest.pos
         val away = (from.x - rest.x) * (from.x - rest.x) + (from.z - rest.z) * (from.z - rest.z) > NEAR_HOME * NEAR_HOME
@@ -253,15 +255,13 @@ object LobbyGrab {
     }
 
     private fun step(hold: Hold) {
-        val reduced = Motion.reduced
         val fromU = hold.u
         val fromV = hold.v
-        val follow = if (reduced) 1.0 else 1.0 - exp(-FOLLOW_RATE * TICK_SECONDS)
+        val follow = 1.0 - exp(-FOLLOW_RATE * TICK_SECONDS)
         hold.u += (hold.targetU - hold.u) * follow
         hold.v += (hold.targetV - hold.v) * follow
         hold.lastSwing = hold.swing
-        hold.swing = if (reduced) 0.0 else swing(hold, fromU, fromV)
-        if (reduced) hold.lastSwing = 0.0
+        hold.swing = swing(hold, fromU, fromV) * if (Motion.reduced) CALM_SWING else 1.0
         hold.tickNanos = System.nanoTime()
         val avatar = hold.avatar
         val head = avatar.yHeadRot
@@ -352,7 +352,7 @@ object LobbyGrab {
         controller(hold.avatar).play(emote)
     }
 
-    private fun pose(): Emote? = if (Motion.reduced) still else dangling
+    private fun pose(): Emote? = if (Motion.reduced) calm else dangling
 
     private fun ours(emote: Emote?): Boolean =
         emote != null && (emote.id == DANGLE_ID || emote === LobbyEntrance.fallPose() || LANDINGS.containsValue(emote))

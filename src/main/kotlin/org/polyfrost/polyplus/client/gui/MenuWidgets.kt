@@ -52,7 +52,6 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
 import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
@@ -298,7 +297,7 @@ internal val MenuMutedIcon: Color
 
 private const val MUTED_ICON_ALPHA = 0.7f
 
-internal fun <T> menuFade(): AnimationSpec<T> = Motion.spec(tween())
+internal fun <T> menuFade(): AnimationSpec<T> = fadeSpec(tween())
 
 internal val MenuButtonRadius = 8.dp
 internal val MenuCardRadius = 16.dp

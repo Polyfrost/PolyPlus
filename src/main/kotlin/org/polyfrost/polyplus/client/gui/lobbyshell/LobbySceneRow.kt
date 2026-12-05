@@ -51,6 +51,7 @@ import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -95,7 +96,7 @@ internal fun SceneCard(state: SceneBrowserState, entry: LobbySceneEntry?, canPic
             hover.hovered && !inert -> SocialHoverBorder
             else -> SocialBorderColor
         },
-        Motion.finiteSpec(tween(SCENE_FADE_MILLIS)),
+        fadeSpec(tween(SCENE_FADE_MILLIS)),
     )
     val tint = if (entry == null) Modifier.background(OneConfigTheme.accent.copy(alpha = 0.07f)) else Modifier
     Column(Modifier.fillMaxWidth().clip(shape).background(CardSurface).then(tint).border(1.dp, border, shape)) {

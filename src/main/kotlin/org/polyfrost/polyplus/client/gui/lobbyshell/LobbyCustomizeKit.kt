@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +51,6 @@ import org.polyfrost.compose.host.controller.focusEntry
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.Divider
 import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
@@ -67,6 +67,8 @@ import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
 import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import kotlin.math.roundToInt
 
@@ -96,7 +98,7 @@ internal fun DockedPanel(
     onEscape: () -> Unit = onClose,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val progress by Motion.animateFloatAsState(if (open) 1f else 0f, tween(PANEL_MILLIS, easing = FastOutSlowInEasing))
+    val progress by animateFloatAsState(if (open) 1f else 0f, fadeSpec(tween(PANEL_MILLIS, easing = FastOutSlowInEasing)))
     DisposableEffect(Unit) { onDispose { LobbyFraming.panelInset = 0f } }
     LaunchedEffect(open) { if (!open) LobbyFraming.panelInset = 0f }
     if (!open && progress <= 0f) return
@@ -110,7 +112,7 @@ internal fun DockedPanel(
                 .padding(top = LobbyLayout.Top, end = LobbyLayout.Margin, bottom = LobbyLayout.Margin)
                 .width(CustomizeKit.PanelWidth)
                 .fillMaxHeight()
-                .offset { IntOffset(((1f - progress) * (CustomizeKit.PanelWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
+                .offset { IntOffset(motionDistance((1f - progress) * (CustomizeKit.PanelWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
                 .graphicsLayer { alpha = progress }
                 .onGloballyPositioned {
                     if (open && root.width > 0f) LobbyFraming.panelInset = ((it.size.width + marginPx) / root.width).coerceIn(0f, MAX_INSET)
@@ -149,13 +151,13 @@ internal fun PanelHeader(title: String, onClose: () -> Unit, onBack: (() -> Unit
 @Composable
 internal fun <T> PanelPageSwitch(page: T, forward: Boolean, content: @Composable (T) -> Unit) {
     key(page) {
-        val enter = remember { Animatable(if (Motion.reduced) 1f else 0f) }
-        LaunchedEffect(Unit) { enter.animateTo(1f, tween(PAGE_MILLIS, easing = FastOutSlowInEasing)) }
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, fadeSpec(tween(PAGE_MILLIS, easing = FastOutSlowInEasing))) }
         val direction = if (forward) 1f else -1f
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = enter.value
-                translationX = (1f - enter.value) * direction * PAGE_SHIFT.toPx()
+                translationX = motionDistance((1f - enter.value) * direction * PAGE_SHIFT.toPx())
             },
         ) { content(page) }
     }

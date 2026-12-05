@@ -2,6 +2,8 @@
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -382,28 +384,31 @@ private fun KeyChip(row: KeyBindRow, capturing: Boolean, conflict: Boolean) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val shape = theme.shapes.field
-    val fill by Motion.animateColorAsState(
+    val fill by animateColorAsState(
         when {
             capturing -> accent.copy(alpha = 0.2f)
             conflict -> theme.error.copy(alpha = 0.12f)
             else -> theme.componentBackground
         },
+        tween(Motion.standard),
     )
-    val border by Motion.animateColorAsState(
+    val border by animateColorAsState(
         when {
             capturing -> accent
             conflict -> theme.error
             hovered -> theme.textColor.copy(alpha = 0.25f)
             else -> theme.borderColor
         },
+        tween(Motion.standard),
     )
-    val content by Motion.animateColorAsState(
+    val content by animateColorAsState(
         when {
             capturing -> accent
             conflict -> theme.error
             row.unbound -> theme.textColorSecondary
             else -> theme.textColor
         },
+        tween(Motion.standard),
     )
     if (capturing) {
         DisposableEffect(hovered) {

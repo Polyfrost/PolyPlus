@@ -51,6 +51,8 @@ import org.polyfrost.polyplus.client.events.runningAt
 import org.polyfrost.polyplus.client.events.theme
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.lobbyshell.DockTile
 import org.polyfrost.polyplus.client.gui.lobbyshell.DockTileWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
@@ -134,7 +136,7 @@ internal fun EventTagPill(allowed: Boolean, idle: Boolean = false, onOpen: () ->
     val shown by remember { derivedStateOf { appear.value > 0f } }
     LaunchedEffect(text != null) {
         val target = if (text != null) 1f else 0f
-        if (Motion.reduced) appear.snapTo(target) else appear.animateTo(target, tween(PILL_APPEAR_MS, easing = FastOutSlowInEasing))
+        appear.animateTo(target, fadeSpec(tween(PILL_APPEAR_MS, easing = FastOutSlowInEasing)))
     }
     val shownPill = pill ?: last.value?.takeIf { shown } ?: return
     val copy = shownPill.text
@@ -147,7 +149,7 @@ internal fun EventTagPill(allowed: Boolean, idle: Boolean = false, onOpen: () ->
         Modifier
             .graphicsLayer {
                 alpha = appear.value
-                translationY = (1f - appear.value) * PILL_RISE_DP.dp.toPx()
+                translationY = motionDistance((1f - appear.value) * PILL_RISE_DP.dp.toPx())
             }
             .height(26.dp)
             .sceneFrost(shape, floating = false, layout = false)

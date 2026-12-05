@@ -2,6 +2,8 @@
 
 package org.polyfrost.polyplus.client.gui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +65,7 @@ internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit
     if (!EmojiRegistry.enabled() || EmojiAtlas.bitmap == null) return
 
     var open by remember { mutableStateOf(false) }
-    val background by Motion.animateColorAsState(if (open) OneConfigTheme.accent.asSocialSelected else Color.Transparent)
+    val background by animateColorAsState(if (open) OneConfigTheme.accent.asSocialSelected else Color.Transparent, tween(Motion.standard))
     val buttonGlyph = remember { EmojiRegistry.resolve("smile") }
     val disabledAlpha = OneConfigTheme.current.disabledAlpha
 

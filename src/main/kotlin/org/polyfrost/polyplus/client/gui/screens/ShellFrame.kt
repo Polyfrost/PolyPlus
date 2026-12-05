@@ -3,6 +3,7 @@
 package org.polyfrost.polyplus.client.gui.screens
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +43,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
@@ -63,6 +63,8 @@ import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialWindowScrim
 import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
@@ -245,7 +247,7 @@ private fun ModalViewport(content: @Composable BoxScope.() -> Unit) {
 private fun rememberReveal(): Float {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val reveal by Motion.animateFloatAsState(if (shown) 1f else 0f, tween(REVEAL_MILLIS, easing = FastOutSlowInEasing))
+    val reveal by animateFloatAsState(if (shown) 1f else 0f, fadeSpec(tween(REVEAL_MILLIS, easing = FastOutSlowInEasing)))
     return reveal
 }
 
@@ -254,7 +256,7 @@ private fun BoxScope.PageContent(title: String, onBack: () -> Unit, chrome: Bool
     val reveal = rememberReveal()
     val motion = Modifier.graphicsLayer {
         alpha = reveal
-        if (lift) translationY = (1f - reveal) * REVEAL_LIFT * density
+        if (lift) translationY = motionDistance((1f - reveal) * REVEAL_LIFT * density)
     }
     if (!chrome) {
         Box(Modifier.matchParentSize().then(motion)) { content() }
@@ -297,7 +299,7 @@ private fun BoxScope.ModalContent(title: String, onBack: () -> Unit, shell: Scre
                 .shellModalSize()
                 .graphicsLayer {
                     alpha = reveal
-                    val grow = 1f - MODAL_GROW * (1f - reveal)
+                    val grow = 1f - motionDistance(MODAL_GROW * (1f - reveal))
                     scaleX = grow
                     scaleY = grow
                 }
