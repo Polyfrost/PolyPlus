@@ -161,6 +161,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyAntics
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
 import org.polyfrost.polyplus.client.lobby.LobbyGrab
 import org.polyfrost.polyplus.client.lobby.LobbyHologram
+import org.polyfrost.polyplus.client.lobby.LobbyLights
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
@@ -829,7 +830,11 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
                 EventsStage.openGift(gift.key) { lobby.show(LobbyPage.Events) }
                 continue
             }
-            if (!lobby.calm() || !LobbyGrab.touches(sceneX(at), sceneY(at, notch))) continue
+            if (!lobby.calm()) continue
+            if (!LobbyGrab.touches(sceneX(at), sceneY(at, notch))) {
+                if (LobbyLights.click(sceneX(at), sceneY(at, notch))) event.changes.forEach { it.consume() }
+                continue
+            }
             event.changes.forEach { it.consume() }
             avatarGesture(lobby, at, notch)
         }

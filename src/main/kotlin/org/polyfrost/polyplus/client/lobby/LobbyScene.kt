@@ -2275,6 +2275,7 @@ object LobbyScene {
             (next ?: ArrayList<Label>(scene.avatars.size).also { next = it }) += label
         }
         LobbyGift.sight(projector, eye, look)
+        LobbyLights.sight(scene.level, projector, eye, look, right)
         val published = next ?: emptyList()
         if (published != labels) labels = published
         overlayAlpha = (((time - overlayDelay) / OVERLAY_FADE_SECONDS).toFloat()).coerceIn(0f, 1f) * (1f - departProgress * 4f).coerceIn(0f, 1f)
@@ -2432,6 +2433,7 @@ object LobbyScene {
             *///?}
             syncTime(scene)
             LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
+            LobbyLights.tick(scene.level)
             LobbyCompat.setGameTime(scene.level, if (scene.started) waveTicks().toLong() else 0L)
             ambient(scene)
             for (avatar in scene.avatars) {
@@ -2647,6 +2649,7 @@ object LobbyScene {
         runCatching { LobbyCats.stop() }
         runCatching { LobbyAntics.reset() }
         runCatching { LobbyGrab.reset() }
+        runCatching { LobbyLights.reset() }
         runCatching { LobbyGift.forget() }
         runCatching { detach(mc) }
         runCatching { owner?.finish(LobbyPhase.FAILED) }
@@ -2711,6 +2714,7 @@ object LobbyScene {
         LobbyCats.stop()
         LobbyAntics.reset()
         LobbyGrab.reset()
+        LobbyLights.reset()
         LobbyGift.forget()
         LobbyHologram.reset()
         LobbyFraming.reset()
