@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
@@ -23,11 +23,11 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
@@ -150,24 +150,24 @@ private fun LobbyPerformance() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
             ) {
-                val muted = OneConfigTheme.current.mutedText
+                val muted = PolyTheme.current.mutedText
                 Box(Modifier.size(ROW_GLYPH), contentAlignment = Alignment.Center) {
                     PauseGlyph(asset("loading-02"), if (lit) SocialTextPrimary else muted, ROW_GLYPH)
                 }
                 val profile = view.profile
                 when {
                     ready != null -> {
-                        TabularLabel("${ready.label} ready", 13.sp, OneConfigTheme.accent)
+                        TabularLabel("${ready.label} ready", 13.sp, PolyTheme.accent)
                         Spacer(Modifier.weight(1f))
                         TabularLabel("Click to open", 12.sp, muted, FontWeight.Normal)
                     }
                     profile is SparkProfile.Running -> {
-                        TabularLabel("Profiling", 13.sp, OneConfigTheme.accent)
+                        TabularLabel("Profiling", 13.sp, PolyTheme.accent)
                         Spacer(Modifier.weight(1f))
                         val seconds = ((System.currentTimeMillis() - profile.startedAt) / 1000L).coerceIn(0L, profile.seconds.toLong())
                         TabularLabel(clock(seconds), 12.sp, muted, FontWeight.Normal)
                     }
-                    profile == SparkProfile.Uploading -> TabularLabel("Uploading profile", 13.sp, OneConfigTheme.accent)
+                    profile == SparkProfile.Uploading -> TabularLabel("Uploading profile", 13.sp, PolyTheme.accent)
                     else -> {
                         TabularLabel("${view.fps} FPS", 13.sp)
                         Spacer(Modifier.weight(1f))

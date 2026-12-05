@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.runtime.Composable
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.1 {
@@ -14,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
 import org.polyfrost.compose.host.controller.Controllers
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus

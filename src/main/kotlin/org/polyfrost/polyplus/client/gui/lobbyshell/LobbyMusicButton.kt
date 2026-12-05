@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -31,14 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.components.LinkText
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.components.LinkText
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
@@ -135,7 +135,7 @@ internal fun LobbyMusicButton(lobby: LobbyShell, first: Boolean, last: Boolean) 
                 view = readMusic()
             },
         ) {
-            if (view.silent) LobbyIcon("volume-x", OneConfigTheme.current.mutedText) else LobbyIcon("volume-max")
+            if (view.silent) LobbyIcon("volume-x", PolyTheme.current.mutedText) else LobbyIcon("volume-max")
         }
         if (open) {
             Popup(
@@ -192,14 +192,14 @@ private fun MusicPopover(
     Column(
         modifier
             .width(POPOVER_WIDTH)
-            .popup(OneConfigTheme.shape(POPOVER_RADIUS))
+            .popup(PolyTheme.shape(POPOVER_RADIUS))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Music", style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1)
+            Text("Music", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1)
             Spacer(Modifier.weight(1f))
-            Text(mode, Modifier.padding(start = 12.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(mode, Modifier.padding(start = 12.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         PanelSlider(
             "Lobby music",

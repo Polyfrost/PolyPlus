@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.gamesocial
 
@@ -42,14 +42,15 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.HostFlowState
 import org.polyfrost.polyplus.client.gui.LocalComposerFocus
@@ -451,7 +452,7 @@ private fun DetailPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PanelTitle("Blocked", Modifier.weight(1f))
-                IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { window.blockedOpen = false }, modifier = Modifier.size(34.dp), tint = OneConfigTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
+                IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { window.blockedOpen = false }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             }
             Divider()
             BlockedList(state, snapshot, Modifier.fillMaxWidth().weight(1f))
@@ -466,7 +467,7 @@ private fun DetailPane(
             offlineReason = "Reconnecting".takeIf { reconnecting },
             actions = { group -> HeaderAction(window, state, snapshot, detail.thread, group) },
             trailing = {
-                if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = OneConfigTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
+                if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             },
         )
         else -> OverviewPane(WindowHost, state, snapshot, invites, window::showVoice, modifier)

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -29,21 +29,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.popupMaxHeight
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.popupMaxHeight
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.client.gui.widgets.WidgetListEditor
@@ -106,14 +106,14 @@ internal fun CustomizeButton(screen: OneClientPauseScreen, modifier: Modifier = 
 
 @Composable
 internal fun BoxScope.CustomizeDismiss(screen: OneClientPauseScreen) {
-    Box(Modifier.matchParentSize().notFocusable().oneConfigClickable(null, screen::closeCustomize, indication = false, pointerIcon = null))
+    Box(Modifier.matchParentSize().notFocusable().control(null, screen::closeCustomize, indication = false, pointerIcon = null))
 }
 
 @Composable
 internal fun PauseCustomizePanel(screen: OneClientPauseScreen, modifier: Modifier = Modifier) {
     val close = screen::closeCustomize
     EscapeCloses(close)
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val sections = remember { pauseOptionSections() }
     val initialStyle = remember { PolyPlusPauseConfig.pauseScreenStyle }
     var pickedStyle by remember { mutableStateOf<PauseScreenStyle?>(null) }
@@ -245,7 +245,7 @@ private fun ConfigOptionRow(prop: Property<*>) {
 
 @Composable
 private fun OptionLine(prop: Property<*>, title: String, tooltip: String?, indent: Dp, enabled: Boolean = true) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val disabledAlpha = theme.disabledAlpha
     Row(
         Modifier
@@ -276,12 +276,12 @@ private fun OptionControl(prop: Property<*>, title: String, enabled: Boolean) {
         choices != null -> ChoicePicker(prop, title, choices, enabled)
         isSwitch(prop) -> OptionSwitch(prop, title, enabled)
         else -> {
-            val disabledAlpha = OneConfigTheme.current.disabledAlpha
+            val disabledAlpha = PolyTheme.current.disabledAlpha
             Text(
                 text = rememberValue(prop).value?.toString().orEmpty(),
                 modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else disabledAlpha },
-                color = OneConfigTheme.current.textColorSecondary,
-                style = OneConfigTheme.current.typography.small,
+                color = PolyTheme.current.textColorSecondary,
+                style = PolyTheme.current.typography.small,
             )
         }
     }

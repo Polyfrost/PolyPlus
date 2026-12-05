@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -41,9 +42,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
@@ -269,15 +269,15 @@ private fun ClockCard(reduced: Boolean) {
     val parts = remember(minute, formats) { timeParts(formats, minute) }
     val date = remember(minute.toLocalDate()) { plainSpaces(runCatching { formats.date.format(minute) }.getOrDefault("")) }
     val ofDay = minuteOfDay(minute)
-    val lightTheme = OneConfigTheme.current.isLight
+    val lightTheme = PolyTheme.current.isLight
     val sky = remember(ofDay, lightTheme) { skyAt(ofDay).let { SkyTone(it.head, readable(it.tail, lightTheme)) } }
     val night = nightAmount(ofDay)
     val day = ofDay >= SUNRISE && ofDay < SUNSET
     val progress = if (day) (ofDay - SUNRISE) / (SUNSET - SUNRISE) else ((ofDay - SUNSET).mod(DAY_MINUTES)) / (DAY_MINUTES - (SUNSET - SUNRISE))
     val glyph = if (day) lerp(SUN_LOW, SUN_HIGH, sin(PI * progress).toFloat()) else if (lightTheme) MOON_LIGHT_THEME else MOON_DARK_THEME
     val ink = SocialTextPrimary
-    val muted = OneConfigTheme.current.mutedText
-    Box(Modifier.fillMaxWidth().height(WidgetSize.BLOCK.height).clip(OneConfigTheme.shape(CLOCK_RADIUS))) {
+    val muted = PolyTheme.current.mutedText
+    Box(Modifier.fillMaxWidth().height(WidgetSize.BLOCK.height).clip(PolyTheme.shape(CLOCK_RADIUS))) {
         SkyWash(sky, 1f - night)
         SkyArc(progress, day, glyph, ink, night, Modifier.align(Alignment.TopEnd).padding(top = SKY_TOP, end = SKY_END).size(SKY_WIDTH, SKY_HEIGHT))
         Crossfade(
@@ -312,7 +312,7 @@ private fun TimeLine(parts: TimeParts, ink: Color, muted: Color) {
         Text(
             parts.digits,
             color = ink,
-            style = OneConfigTheme.typography.body.copy(
+            style = PolyTheme.typography.body.copy(
                 fontSize = CLOCK_TIME_TEXT,
                 lineHeight = CLOCK_TIME_LINE,
                 fontWeight = FontWeight.SemiBold,
@@ -338,7 +338,7 @@ private fun ClockText(text: String, size: TextUnit, color: Color, weight: FontWe
         text,
         modifier,
         color = color,
-        style = OneConfigTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
+        style = PolyTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,

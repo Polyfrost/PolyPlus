@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -41,16 +41,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.EventTheme
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.events.SlotKey
@@ -179,7 +179,7 @@ private fun EventsHeader(event: PlayerEvent?, events: List<PlayerEvent>, now: In
                 }
             }
             event?.let {
-                Text("Ends in ${span(now, it.endsAt)}", Modifier.padding(horizontal = 8.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Text("Ends in ${span(now, it.endsAt)}", Modifier.padding(horizontal = 8.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             }
         },
     )
@@ -208,7 +208,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
     Column(modifier.panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PanelTitle(slot.label())
-            Text(detailStatus(slot, status, now), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2)
+            Text(detailStatus(slot, status, now), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2)
         }
         if (slot.requirements.isNotEmpty() && (status == SlotStatus.Claimable || status == SlotStatus.Upcoming)) {
             Box(Modifier.fillMaxWidth().heightIn(max = CHECKLIST_MAX_HEIGHT).verticalScroll(rememberScrollState())) {
@@ -218,8 +218,8 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         Box(Modifier.fillMaxWidth().weight(1f).card(16.dp), contentAlignment = Alignment.Center) {
             if (reward == null || status == SlotStatus.Upcoming) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(LOCK_ICON, null, Modifier.size(20.dp), OneConfigTheme.current.mutedText)
-                    Text("Revealed when it opens", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1)
+                    Icon(LOCK_ICON, null, Modifier.size(20.dp), PolyTheme.current.mutedText)
+                    Text("Revealed when it opens", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1)
                 }
             } else {
                 RewardArt(reward, Modifier.fillMaxSize().padding(8.dp))
@@ -227,7 +227,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         }
         if (reward != null) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(rewardTitle(reward), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(rewardTitle(reward), style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (status != SlotStatus.Claimed) RewardBlurb(reward)
             }
         }
@@ -261,7 +261,7 @@ private fun detailStatus(slot: EventSlot, status: SlotStatus, now: Instant): Str
 
 @Composable
 private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatus, advent: Boolean, onLinkAccount: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val open = status == SlotStatus.Claimable
     val done = requirements.count { it.met }
     val finished = open && done == requirements.size
@@ -303,7 +303,7 @@ private fun LinkDiscordAction(onOpenAccounts: () -> Unit) {
 
 @Composable
 private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLinkAccount: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val met = requirement.met
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

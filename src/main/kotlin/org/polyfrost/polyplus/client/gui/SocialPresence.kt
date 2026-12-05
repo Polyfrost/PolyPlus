@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -22,18 +22,18 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItem
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectOpenStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectValueAlignment
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuItem
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.SelectOpenStyle
+import org.polyfrost.design.ui.components.SelectValueAlignment
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.social.PlayerStatusRepository
 
@@ -45,7 +45,7 @@ internal fun selfStatusLabel(status: PlayerStatus): String = if (status == Playe
 
 @Composable
 internal fun PresenceDot(online: Boolean, size: Dp, modifier: Modifier = Modifier, ring: Color? = null) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val circle = theme.circleShape
     val dot = modifier.size(size).clip(circle).background(if (online) SocialSuccessColor else theme.mutedText)
     Box(if (ring != null) dot.border(2.dp, ring, circle) else dot)
@@ -56,14 +56,14 @@ internal fun CompactStatusPicker() {
     val status by PlayerStatusRepository.status.collectAsState()
     var open by remember { mutableStateOf(false) }
     val angle by Motion.animateFloatAsState(if (open) 0f else CLOSED_CHEVRON_ANGLE)
-    val muted = OneConfigTheme.current.mutedText
+    val muted = PolyTheme.current.mutedText
     Box {
         Row(
-            Modifier.oneConfigClickable("Status, ${selfStatusLabel(status)}", { open = !open }),
+            Modifier.control("Status, ${selfStatusLabel(status)}", { open = !open }),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(selfStatusLabel(status), color = muted, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+            Text(selfStatusLabel(status), color = muted, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             ThemedIcon(SOCIAL_ASSETS + "chevron-up.svg", muted, 12.dp, Modifier.rotate(angle))
         }
         DropdownMenu(

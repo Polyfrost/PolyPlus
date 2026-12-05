@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -16,11 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.statusAt
 import org.polyfrost.polyplus.client.events.theme
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
@@ -35,7 +35,7 @@ private val TITLE_MAX = 260.dp
 
 @Composable
 internal fun WorldHeader(event: PlayerEvent, events: List<PlayerEvent>, now: Instant, onBack: () -> Unit, onPick: (Int) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val total = event.slots.size
     val claimed = event.slots.count { it.statusAt(now) == SlotStatus.Claimed }
     Row(

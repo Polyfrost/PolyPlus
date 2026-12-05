@@ -1,18 +1,19 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
 import androidx.compose.foundation.layout.height
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import androidx.compose.ui.text.style.TextOverflow
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Text
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,15 +43,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.components.fadingEdges
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.components.fadingEdges
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.PanelSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialGroupAvatar
@@ -65,9 +66,9 @@ import org.polyfrost.polyplus.client.party.PlayTogether
 import org.polyfrost.polyplus.client.party.ServerCheck
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.SectionHeader
 
 private const val GROUP_FACE_SCALE = 0.68f
 private const val FADE_HEIGHT = 32
@@ -78,7 +79,7 @@ internal fun ScrollFade(
     modifier: Modifier,
     spacing: Dp = 6.dp,
     maxHeight: Dp = Dp.Unspecified,
-    ink: Color = if (LocalSocialLook.current.surface == SocialSurface.None) PanelSurface else OneConfigTheme.current.pageBackground,
+    ink: Color = if (LocalSocialLook.current.surface == SocialSurface.None) PanelSurface else PolyTheme.current.pageBackground,
     paging: ListPaging? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -133,7 +134,7 @@ internal fun FillWhenEmpty(paging: ListPaging?) {
 @Composable
 internal fun PageLoadingRow() {
     Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
-        Text("Loading more...", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text("Loading more...", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -150,7 +151,7 @@ internal fun listPaging(source: SocialSource, snapshot: SocialSnapshot, fill: Bo
 @Composable
 internal fun PersonHead(person: SocialPerson, size: Dp, modifier: Modifier = Modifier) {
     val dot = size / 4
-    val circle = OneConfigTheme.current.circleShape
+    val circle = PolyTheme.current.circleShape
     val invited = person.pendingInvite && LocalSocialLook.current.narrowLists
     Box(modifier.size(size)) {
         PlayerHead(person.seed, size, Modifier, shape = headShape(size))
@@ -161,8 +162,8 @@ internal fun PersonHead(person: SocialPerson, size: Dp, modifier: Modifier = Mod
                     .offset(x = dot / 3, y = dot / 3)
                     .size(dot)
                     .clip(circle)
-                    .background(if (invited) OneConfigTheme.accent else SocialSuccessColor)
-                    .border(2.dp, OneConfigTheme.current.componentBackground, circle),
+                    .background(if (invited) PolyTheme.accent else SocialSuccessColor)
+                    .border(2.dp, PolyTheme.current.componentBackground, circle),
             )
         }
     }
@@ -178,7 +179,7 @@ internal fun ThreadFace(thread: SocialThread, size: Dp) {
     val first = people.firstOrNull()
     val second = people.getOrNull(1)
     when {
-        first == null -> Box(Modifier.size(size).clip(OneConfigTheme.shape(size / 5)).background(OneConfigTheme.current.componentBackground))
+        first == null -> Box(Modifier.size(size).clip(PolyTheme.shape(size / 5)).background(PolyTheme.current.componentBackground))
         !thread.group -> PersonHead(first, size)
         second == null -> PlayerHead(first.seed, size, Modifier, shape = headShape(size))
         else -> Box(Modifier.size(size)) {
@@ -411,12 +412,12 @@ internal fun FriendDetailPanel(state: SocialPageState, snapshot: SocialSnapshot,
             PersonHead(person, 64.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 PanelTitle(person.name)
-                Text(person.status, color = if (person.online) SocialTextPrimary else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(person.status, color = if (person.online) SocialTextPrimary else PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
             FriendMenu(state, person)
-            IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { state.selected = null }, modifier = Modifier.size(34.dp), tint = OneConfigTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
+            IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { state.selected = null }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
         }
-        person.since?.let { Text("Friends since $it", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+        person.since?.let { Text("Friends since $it", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         TextButton(
             text = "Message",
             icon = SOCIAL_ASSETS + "message-chat-circle.svg",
@@ -433,7 +434,7 @@ internal fun FriendDetailPanel(state: SocialPageState, snapshot: SocialSnapshot,
             groups.forEach { group ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThreadFace(group, 24.dp)
-                    Text(group.title, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(group.title, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
             }
         }

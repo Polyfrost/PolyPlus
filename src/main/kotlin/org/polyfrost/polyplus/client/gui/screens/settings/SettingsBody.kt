@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalFoundationApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
@@ -57,29 +57,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.internal.ui.components.wheelScrollDp
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.internal.components.wheelScrollDp
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -329,7 +329,7 @@ private fun RailGroup(title: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun RailRow(label: String, icon: String, active: Boolean, external: Boolean, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val ink = SelectionDefaults.itemContentColor(active)
     Row(
         Modifier
@@ -460,8 +460,8 @@ internal fun SettingsFocusTarget(focusKey: String, content: @Composable () -> Un
             if (focus.key == focusKey) focus.key = null
         }
     }
-    val theme = OneConfigTheme.current
-    val highlight = if (focused) Modifier.background(OneConfigTheme.accent.copy(alpha = FOCUS_ALPHA), theme.sideBarNavigationEntryShape) else Modifier
+    val theme = PolyTheme.current
+    val highlight = if (focused) Modifier.background(PolyTheme.accent.copy(alpha = FOCUS_ALPHA), theme.sideBarNavigationEntryShape) else Modifier
     Box(Modifier.fillMaxWidth().bringIntoViewRequester(requester).then(highlight)) { content() }
 }
 
@@ -483,7 +483,7 @@ internal fun SettingControl(row: SettingRow, changed: () -> Unit) {
 
 @Composable
 private fun ResetButton(reset: SettingReset, enabled: Boolean, changed: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.alpha(if (reset.atDefault) 0f else 1f)) {
         IconButton(
             "undo",
@@ -529,7 +529,7 @@ private fun SettingKindControl(row: SettingRow, changed: () -> Unit) {
 
 @Composable
 private fun ChoiceRow(row: SettingRow, label: String, kind: SettingKind.Choice, changed: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -553,7 +553,7 @@ private fun ChoiceRow(row: SettingRow, label: String, kind: SettingKind.Choice, 
 
 @Composable
 private fun InlineSegmentRow(row: SettingRow, label: String, kind: SettingKind.Choice, changed: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -576,7 +576,7 @@ private fun InlineSegmentRow(row: SettingRow, label: String, kind: SettingKind.C
 
 @Composable
 private fun SegmentRow(row: SettingRow, label: String, kind: SettingKind.Choice, changed: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, color = theme.textColor, style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         Segmented(

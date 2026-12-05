@@ -1,11 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 
 internal fun <T> fadeSpec(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> = if (Motion.reduced) tween(Motion.standard) else spec
 

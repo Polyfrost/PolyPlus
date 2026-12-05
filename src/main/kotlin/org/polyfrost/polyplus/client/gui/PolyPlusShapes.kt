@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -12,40 +12,40 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ThemeStyle
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.oneconfig.internal.ui.themes.CatppuccinFrappe
 import org.polyfrost.oneconfig.internal.ui.themes.CatppuccinLatte
 import org.polyfrost.oneconfig.internal.ui.themes.CatppuccinMacchiato
 import org.polyfrost.oneconfig.internal.ui.themes.CatppuccinMocha
 import org.polyfrost.oneconfig.internal.ui.themes.NordDark
 import org.polyfrost.oneconfig.internal.ui.themes.NordLight
-import org.polyfrost.oneconfig.internal.ui.themes.UITheme
-import org.polyfrost.oneconfig.internal.ui.themes.palette
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.palette
 
 private const val LIGHT_SUFFIX = " Light"
 private const val DARK_SUFFIX = " Dark"
 
-internal val OneConfigUITheme.isLightTheme: Boolean
+internal val PolyThemeData.isLightTheme: Boolean
     get() = isLight
 
-internal val OneConfigUITheme.isMinecraftStyle: Boolean
+internal val PolyThemeData.isMinecraftStyle: Boolean
     get() = style == ThemeStyle.Pixel
 
-internal val OneConfigUITheme.isGlassStyle: Boolean
+internal val PolyThemeData.isGlassStyle: Boolean
     get() = style == ThemeStyle.Glass
 
-private val OneConfigUITheme.family: String
+private val PolyThemeData.family: String
     get() = (this as? UITheme)?.palette?.group ?: name.removeSuffix(LIGHT_SUFFIX).removeSuffix(DARK_SUFFIX)
 
-private val familyThemes: List<OneConfigUITheme> by lazy {
-    OneConfigTheme.builtIn() + listOf(CatppuccinLatte, CatppuccinMocha, CatppuccinMacchiato, CatppuccinFrappe, NordDark, NordLight)
+private val familyThemes: List<PolyThemeData> by lazy {
+    PolyTheme.builtIn() + listOf(CatppuccinLatte, CatppuccinMocha, CatppuccinMacchiato, CatppuccinFrappe, NordDark, NordLight)
 }
 
-internal fun OneConfigUITheme.familyVariant(light: Boolean): OneConfigUITheme? {
+internal fun PolyThemeData.familyVariant(light: Boolean): PolyThemeData? {
     if (isLightTheme == light) return this
     val family = family
     return familyThemes.firstOrNull { it.family == family && it.isLightTheme == light }
@@ -53,7 +53,7 @@ internal fun OneConfigUITheme.familyVariant(light: Boolean): OneConfigUITheme? {
 
 internal val isMinecraftTheme: Boolean
     @Composable
-    get() = OneConfigTheme.current.isMinecraftStyle
+    get() = PolyTheme.current.isMinecraftStyle
 
 // pixel versions of PolyPlus icons, by file name: OneConfig's where it has one, else PolyPlus's own
 private val PolyPlusPixelIcons = mapOf(
@@ -108,7 +108,7 @@ internal fun registerPolyPlusPixelIcons() {
         for ((name, pixel) in MinecraftIcons) icons["$directory$name.svg"] = pixel
         for ((name, pixel) in PolyPlusPixelIcons) icons["$directory$name.svg"] = "assets/polyplus/mainmenu/minecraft/$pixel.svg"
     }
-    OneConfigTheme.registerPixelIcons(icons)
+    PolyTheme.registerPixelIcons(icons)
 }
 
 @Composable
@@ -123,10 +123,10 @@ internal fun ppShapeOf(
     bottomEnd: Dp = 0.dp,
     bottomStart: Dp = 0.dp,
 ): Shape {
-    val start = OneConfigTheme.shape(topStart) as? CornerBasedShape
-    val end = OneConfigTheme.shape(topEnd) as? CornerBasedShape
-    val endBottom = OneConfigTheme.shape(bottomEnd) as? CornerBasedShape
-    val startBottom = OneConfigTheme.shape(bottomStart) as? CornerBasedShape
+    val start = PolyTheme.shape(topStart) as? CornerBasedShape
+    val end = PolyTheme.shape(topEnd) as? CornerBasedShape
+    val endBottom = PolyTheme.shape(bottomEnd) as? CornerBasedShape
+    val startBottom = PolyTheme.shape(bottomStart) as? CornerBasedShape
     if (start == null || end == null || endBottom == null || startBottom == null) return RectangleShape
     return RoundedCornerShape(start.topStart, end.topEnd, endBottom.bottomEnd, startBottom.bottomStart)
 }

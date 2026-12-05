@@ -1,10 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
 import androidx.compose.ui.graphics.luminance
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.party.PartyScene
 import java.time.LocalTime
@@ -45,7 +45,7 @@ enum class LobbyTime(private val label: String) {
         )
 
         private fun lightTheme(): Boolean {
-            val theme = OneConfigTheme.active ?: return false
+            val theme = PolyTheme.active ?: return false
             return theme.pageBackground.luminance() > LUMINANCE_MIDPOINT && theme.textColor.luminance() < LUMINANCE_MIDPOINT
         }
 

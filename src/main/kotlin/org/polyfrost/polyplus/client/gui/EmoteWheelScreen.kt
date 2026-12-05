@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -15,9 +15,9 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PageDots
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.PageDots
+import org.polyfrost.design.ui.components.RadialMenuItem
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
@@ -317,7 +317,7 @@ private fun EmoteWheelContent(session: WheelSession, lobby: Boolean) {
         title = title,
         subtitle = subtitle,
         below = if (wheelCount > 1) {
-            { PageDots(wheelCount, wheelIndex, framed = true, glass = liquidGlassTheme && hudBackdropGlass) }
+            { PageDots(wheelCount, wheelIndex, framed = true, glass = polyGlassTheme && hudBackdropGlass) }
         } else {
             null
         },
@@ -343,7 +343,7 @@ private fun EmotecraftWheelContent(session: WheelSession) {
         } else {
             "Wheel ${index + 1} of $pages · Scroll for more"
         },
-        below = { PageDots(pages, index, framed = true, glass = liquidGlassTheme && hudBackdropGlass) },
+        below = { PageDots(pages, index, framed = true, glass = polyGlassTheme && hudBackdropGlass) },
     )
 }
 
@@ -393,7 +393,7 @@ private fun PartnerWheelContent(session: WheelSession, pages: PartnerPages) {
             "Click to ask, right click to cancel"
         },
         below = if (pages.count > 1) {
-            { PageDots(pages.count, page, framed = true, glass = liquidGlassTheme && hudBackdropGlass) }
+            { PageDots(pages.count, page, framed = true, glass = polyGlassTheme && hudBackdropGlass) }
         } else {
             null
         },

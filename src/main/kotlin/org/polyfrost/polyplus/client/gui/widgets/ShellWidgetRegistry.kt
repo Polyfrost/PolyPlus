@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.withItemMoved
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.api.pause.PauseWidget
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
@@ -158,7 +158,7 @@ object ShellWidgetRegistry {
         if (shown) add(s, id) else remove(s, id)
     }
 
-    @OptIn(ExperimentalOneConfigUiApi::class)
+    @OptIn(ExperimentalDesignUiApi::class)
     fun reorder(s: WidgetSurface, from: Int, to: Int) {
         ids(s).withItemMoved(from, to)?.let { reorderVisible(s, it) }
     }

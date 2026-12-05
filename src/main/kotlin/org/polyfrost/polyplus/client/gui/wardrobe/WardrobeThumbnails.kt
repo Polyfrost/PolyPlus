@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.PaddingValues
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeColors
+import org.polyfrost.design.ui.components.BadgeColors
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.transparencyCheckerboard
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.transparencyCheckerboard
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
@@ -190,14 +190,14 @@ internal fun BoxScope.OwnershipBadge(owned: Boolean, createdAt: String, modifier
         isNewItem(createdAt) -> "NEW"
         else -> return
     }
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Badge(
         label,
         modifier.align(Alignment.TopStart),
         tone = if (owned) BadgeTone.Success else BadgeTone.Accent,
         style = BadgeStyle.Solid,
-        colors = if (owned) BadgeColors(container = SocialSuccessColor, content = Color.White) else BadgeColors(container = OneConfigTheme.accent, content = theme.accentTextColor),
-        shape = OneConfigTheme.shape(5.dp),
+        colors = if (owned) BadgeColors(container = SocialSuccessColor, content = Color.White) else BadgeColors(container = PolyTheme.accent, content = theme.accentTextColor),
+        shape = PolyTheme.shape(5.dp),
         labelStyle = TextStyle(fontSize = 10.sp),
         contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp),
     )
@@ -228,7 +228,7 @@ internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier, checker: Boo
                 contentDescription = null,
                 filterQuality = FilterQuality.None,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().clip(OneConfigTheme.shape(5.dp)),
+                modifier = Modifier.fillMaxSize().clip(PolyTheme.shape(5.dp)),
             )
         }
     }
@@ -236,10 +236,10 @@ internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier, checker: Boo
 
 @Composable
 private fun CheckerThumbnail(modifier: Modifier) {
-    val shape = OneConfigTheme.shape(5.dp)
+    val shape = PolyTheme.shape(5.dp)
     Box(
         modifier.clip(shape)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .transparencyCheckerboard(9.dp),
     )
 }

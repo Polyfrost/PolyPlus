@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.menuwardrobe
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -27,13 +28,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
@@ -129,8 +129,8 @@ private fun DrawerHeader(state: DrawerState) {
         Text(
             state.page.title,
             Modifier.weight(1f),
-            color = OneConfigTheme.current.textColor,
-            style = OneConfigTheme.current.typography.titleSmall,
+            color = PolyTheme.current.textColor,
+            style = PolyTheme.current.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -160,7 +160,7 @@ internal fun DrawerHomePage(
 
 @Composable
 internal fun DrawerSlotPage(model: PickerModel, wearing: SlotWearing) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(Modifier.fillMaxSize().padding(start = CustomizeKit.Inset, end = CustomizeKit.Inset, bottom = CustomizeKit.Inset)) {
         Row(
             Modifier.fillMaxWidth().height(WEARING_HEIGHT),

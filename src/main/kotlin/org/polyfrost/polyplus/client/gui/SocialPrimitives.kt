@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -14,8 +14,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import java.util.UUID
 
 @Composable
@@ -26,7 +27,7 @@ internal fun SocialAvatar(playerId: String, size: Dp, modifier: Modifier = Modif
         size = size,
         modifier = modifier,
         name = if (uuid == null) playerId else null,
-        shape = OneConfigTheme.shape(size / 4),
+        shape = PolyTheme.shape(size / 4),
         contentDescription = null,
     )
 }
@@ -44,7 +45,7 @@ private fun parsePlayerUuid(id: String): UUID? {
 
 @Composable
 internal fun SocialGroupAvatar(memberIds: List<String>, size: Dp, modifier: Modifier = Modifier, ringColor: Color = SocialCardBackground, grid: Boolean = false) {
-    val shape = OneConfigTheme.shape(size / 4)
+    val shape = PolyTheme.shape(size / 4)
     val shown = memberIds.take(4)
 
     if (shown.size <= 1) {

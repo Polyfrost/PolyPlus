@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -14,11 +14,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 
 private const val ELLIPSIS = "…"
 
@@ -30,7 +30,7 @@ internal fun CardLabel(
     modifier: Modifier = Modifier,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    val style = OneConfigTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight)
+    val style = PolyTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight)
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier) {
         val maxWidth = constraints.maxWidth
