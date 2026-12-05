@@ -675,8 +675,7 @@ object PlayerPreviewRenderer {
         state.showRightPants = true
         previewSkin(source)?.let { state.skin = LocalSkinOverride.withSkin(state.skin, it) }
         state.skin = withPreviewCape(state.skin, source)
-        state.showCape = (source !is PlayerPreviewSource.Override || equipmentByEntityId[player.id]?.get(BodySlot.Backpack) == null) &&
-            CapeResolver.capeOf(state.skin) != null
+        state.showCape = CapeResolver.capeOf(state.skin) != null
         applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
         state.yRot = 0f
@@ -733,7 +732,6 @@ object PlayerPreviewRenderer {
         val state = directState(skin, source)
         if (mc.entityRenderDispatcher.getRenderer(state) == null) return
         state.id = PREVIEW_ENTITY_ID
-        if (source is PlayerPreviewSource.Override && equipment.get(BodySlot.Backpack) != null) state.showCape = false
         if (CapeResolver.capeOf(skin) == null) state.showCape = false
         //? if >= 1.21.8 {
         applyLocalSkinOptions(mc, state, source)
@@ -1725,9 +1723,7 @@ object PlayerPreviewRenderer {
     }
 
     private fun capeFor(mc: Minecraft, source: PlayerPreviewSource): Identifier? = when (source) {
-        is PlayerPreviewSource.Override ->
-            if (source.equipment.get(BodySlot.Backpack) != null) null
-            else source.capeCosmeticId?.let(CosmeticAssetCache::getCapeResource) ?: source.mojangCape
+        is PlayerPreviewSource.Override -> source.capeCosmeticId?.let(CosmeticAssetCache::getCapeResource) ?: source.mojangCape
         PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewCape()
     }
 
