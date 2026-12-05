@@ -38,7 +38,6 @@ import org.polyfrost.polyplus.client.gui.pausescreen.MENU_HINT
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaGlyph
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaMenuHinted
 import org.polyfrost.polyplus.client.gui.pausescreen.PanelWash
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseEvergreenMedia
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.PlayButton
 import org.polyfrost.polyplus.client.gui.pausescreen.SkipButton
@@ -54,7 +53,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.rememberFrame
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberTone
 import org.polyfrost.polyplus.client.gui.pausescreen.vivid
-import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.client.media.SystemMedia
 
 private val CARD_RADIUS = 16.dp
 private val CARD_PADDING_X = 12.dp
@@ -80,7 +79,7 @@ object MediaCardWidget : ShellWidget {
     override val surfaces = setOf(WidgetSurface.LOBBY, WidgetSurface.PAUSE)
     override val bleed = true
 
-    override fun isAvailable(surface: WidgetSurface): Boolean = Mods.evergreenHud && PauseEvergreenMedia.supported()
+    override fun isAvailable(surface: WidgetSurface): Boolean = SystemMedia.supported()
 
     @Composable
     override fun Content(scope: WidgetScope) = MediaCard(scope.reducedMotion)
@@ -114,9 +113,9 @@ private fun MediaCard(reduced: Boolean) {
                 }
                 Spacer(Modifier.height(ROW_GAP))
                 Row(Modifier.fillMaxWidth().height(BOTTOM_ROW), verticalAlignment = Alignment.CenterVertically) {
-                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.canPrevious == true, PauseEvergreenMedia::previous)
+                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.canPrevious == true, SystemMedia::previous)
                     Progress(track, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP))
-                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.canNext == true, PauseEvergreenMedia::next)
+                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.canNext == true, SystemMedia::next)
                 }
             }
         }

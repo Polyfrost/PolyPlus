@@ -16,7 +16,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 import org.polyfrost.polyplus.client.lobby.LobbyTime
-import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.client.media.SystemMedia
 import org.polyfrost.polyplus.compat.SparkCompat
 import kotlin.math.roundToInt
 
@@ -179,7 +179,7 @@ object PolyPlusLobbyConfig : Config(
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
-        hideIf("muteAmbienceDuringMedia") { !Mods.evergreenHud }
+        hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
         inheritMusicVolume()
     }
 

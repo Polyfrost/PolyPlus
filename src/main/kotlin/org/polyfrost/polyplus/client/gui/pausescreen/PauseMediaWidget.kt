@@ -60,6 +60,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
+import org.polyfrost.polyplus.client.media.SystemMedia
 import kotlin.math.abs
 import kotlin.math.sin
 import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
@@ -213,14 +214,14 @@ internal fun MediaMenuHinted(text: String, modifier: Modifier = Modifier, conten
 @Composable
 internal fun rememberMediaTrack(): PauseMediaTrack? {
     DisposableEffect(Unit) {
-        PauseEvergreenMedia.acquire()
-        onDispose { PauseEvergreenMedia.release() }
+        SystemMedia.acquire()
+        onDispose { SystemMedia.release() }
     }
-    var track by remember { mutableStateOf(PauseEvergreenMedia.read()) }
+    var track by remember { mutableStateOf(PauseMedia.read()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(READ_MILLIS)
-            track = PauseEvergreenMedia.read()
+            track = PauseMedia.read()
         }
     }
     return track
@@ -421,7 +422,7 @@ internal fun PlayButton(playing: Boolean, active: Boolean, tone: MediaTone, size
                 }
                 .background(fill, OneConfigTheme.current.circleShape)
                 .hoverable(interaction)
-                .then(if (enabled) Modifier.oneConfigClickable(label, PauseEvergreenMedia::toggle, indication = false, interactionSource = interaction, focusRing = false) else Modifier),
+                .then(if (enabled) Modifier.oneConfigClickable(label, SystemMedia::toggle, indication = false, interactionSource = interaction, focusRing = false) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Glyph(if (playing) MediaGlyph.PAUSE else MediaGlyph.PLAY, ink, iconSize)

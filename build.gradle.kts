@@ -400,11 +400,6 @@ dependencies {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
 
-    optionalProperty("deps.evergreenhud")?.let {
-        modCompileOnly("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-        modLocalRuntime("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-    }
-
     optionalProperty("deps.soundfix")?.let {
         modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
     }
@@ -447,6 +442,7 @@ dependencies {
     }
 
     implementation(include("org.polyfrost:plusrenderer:${property("deps.plusrenderer")}")!!)
+    implementation(include("org.polyfrost:MediaSession:${property("deps.mediasession")}") { isTransitive = false })
     implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
     implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })

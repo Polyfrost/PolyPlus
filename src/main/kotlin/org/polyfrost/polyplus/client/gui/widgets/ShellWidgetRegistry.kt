@@ -17,9 +17,8 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.api.pause.PauseWidget
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseEvergreenMedia
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMedia
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.compat.Mods
 import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
@@ -66,7 +65,7 @@ object ShellWidgetRegistry {
     }
 
     fun registerBuiltIns() {
-        if (Mods.evergreenHud) PauseEvergreenMedia.keepWarmInWorld(MediaCardWidget.id)
+        PauseMedia.keepWarmInWorld(MediaCardWidget.id)
     }
 
     fun isBuiltIn(id: String): Boolean = builtIns.any { it.id == id }
