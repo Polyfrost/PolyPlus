@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ import org.polyfrost.polyplus.client.network.http.responses.PlayerEvent
 import org.polyfrost.polyplus.client.network.http.responses.RequirementProgress
 import org.polyfrost.polyplus.client.network.http.responses.RequirementType
 import org.polyfrost.polyplus.client.network.http.responses.SlotStatus
+import org.polyfrost.polyplus.client.social.DiscordLink
 
 private const val PAGE_TICK_MS = 30_000L
 private const val PROGRESS_POLL_MS = 60_000L
@@ -281,6 +283,25 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
 }
 
 @Composable
+private fun LinkDiscordAction(onOpenAccounts: () -> Unit) {
+    val state by DiscordLink.state.collectAsState()
+    val online = DiscordLink.available()
+    LaunchedEffect(online) { if (online) DiscordLink.refresh() }
+    LaunchedEffect(state.link) { if (state.link != null) EventsRepository.refresh(force = true) }
+    when {
+        state.link != null -> Unit
+        online && !state.loaded -> Unit
+        state.waiting -> TextButton("Cancel", DiscordLink::cancelLink, size = ControlSize.Compact)
+        else -> TextButton(
+            "Link Discord",
+            { if (online) DiscordLink.startLink() else onOpenAccounts() },
+            size = ControlSize.Compact,
+            style = ControlStyle.Primary,
+        )
+    }
+}
+
+@Composable
 private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLinkAccount: () -> Unit) {
     val theme = OneConfigTheme.current
     val met = requirement.met
@@ -303,8 +324,12 @@ private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLi
                 style = theme.typography.body.copy(fontWeight = if (met) FontWeight.Normal else FontWeight.Medium),
                 maxLines = 2,
             )
-            if (open && !met && requirement.type == RequirementType.LinkedAccount) {
-                TextButton("Link", onLinkAccount, size = ControlSize.Compact, style = ControlStyle.Primary)
+            if (!met && requirement.type == RequirementType.LinkedAccount) {
+                if (requirement.provider.equals("discord", ignoreCase = true)) {
+                    LinkDiscordAction(onLinkAccount)
+                } else if (open) {
+                    TextButton("Link", onLinkAccount, size = ControlSize.Compact, style = ControlStyle.Primary)
+                }
             } else requirement.progressText()?.let {
                 Text(it, color = if (met) theme.mutedText else theme.textColor, style = theme.typography.small, maxLines = 1, softWrap = false)
             }
