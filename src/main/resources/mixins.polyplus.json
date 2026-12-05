@@ -182,6 +182,10 @@
     "client.MixinScreen",
     //? if > 1.8.9
     "client.MixinSoundEngineExecutor",
+    //? if > 1.8.9
+    "client.MixinSoundOptionsScreen",
+    //? if = 1.8.9
+    //"client.MixinSoundsScreen",
     "client.MixinScreenWatermark",
     //? if > 1.8.9
     "client.MixinWatermarkMouse",
