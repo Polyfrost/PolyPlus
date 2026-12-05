@@ -84,6 +84,7 @@ import org.polyfrost.polyplus.client.gui.screens.settings.OneClientSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
+import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
 import org.polyfrost.polyplus.compat.WWaypointsCompat
@@ -216,6 +217,7 @@ object PolyPlusClient {
         step("status page") { StatusPage.start() }
         step("oneclient server api") { OneClientServerApi.initialize() }
         step("moments") { Moments.initialize() }
+        step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
         step("wwaypoints compat") { WWaypointsCompat.initialize() }
 

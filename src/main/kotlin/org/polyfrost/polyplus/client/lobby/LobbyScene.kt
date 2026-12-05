@@ -127,6 +127,7 @@ import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.GenderModCompat
 import org.polyfrost.polyplus.compat.LitematicaCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
 import org.polyfrost.polyplus.compat.SparkCompat
@@ -561,15 +562,16 @@ object LobbyScene {
             avatar.pose = Pose.STANDING
             avatar.arriveNow()
         }
-        if (swappedIn) tickSceneEntities(scene.level) else swapped(scene) { tickSceneEntities(scene.level) }
+        if (swappedIn) tickSceneEntities(scene) else swapped(scene) { tickSceneEntities(scene) }
     }
 
-    private fun tickSceneEntities(level: ClientLevel) {
+    private fun tickSceneEntities(scene: Live) {
         //? if > 1.8.9 {
-        LobbyEntities.tick(level)
+        LobbyEntities.tick(scene.level)
         //?} else {
-        /*level.tickEntities()
+        /*scene.level.tickEntities()
         *///?}
+        GenderModCompat.tick(scene.avatars)
     }
 
     private fun pointer(mc: Minecraft): Pair<Double, Double> =
@@ -1559,7 +1561,7 @@ object LobbyScene {
             for (step in 0L until steps) {
                 if (late) recast(mc, scene, due(frame.cast, scene.joined, scene.simTick, target))
                 scene.simTick++
-                tickSceneEntities(scene.level)
+                tickSceneEntities(scene)
                 for (avatar in scene.avatars) {
                     if (avatar.consumeLanded()) land(avatar)
                 }
@@ -2413,7 +2415,7 @@ object LobbyScene {
             if (!inside) mc.gameRenderer.tick()
             //? if > 1.8.9
             stageProps(scene)
-            if (driven == null) tickSceneEntities(scene.level)
+            if (driven == null) tickSceneEntities(scene)
             val local = scene.avatars.firstOrNull { it.isLocal }.takeIf { driven == null }
             LobbyAntics.tick(local)
             LobbyGrab.tick(scene.level, local)

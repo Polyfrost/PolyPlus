@@ -10,6 +10,7 @@ object Mods {
     val evergreenHud: Boolean by lazy { loaded("evergreenhud") }
     val exploitPreventer: Boolean by lazy { loaded("exploitpreventer") }
     val flashback: Boolean by lazy { loaded("flashback") }
+    val genderMod: Boolean by lazy { loaded("female_gender_mod") || loaded("wildfire_gender") || loaded("feminine_gender_mod") }
     val guiSlider: Boolean by lazy { loaded("gui_slider") }
     val iris: Boolean by lazy { loaded("iris") }
     val keyframe: Boolean by lazy { loaded("keyframe") }
