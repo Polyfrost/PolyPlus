@@ -72,6 +72,7 @@ import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.pets.PetAsset
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetPreview
+import org.polyfrost.polyplus.compat.EntityModelFeaturesCompat
 import java.util.UUID
 //?}
 
@@ -543,13 +544,15 @@ object PlayerPreviewRenderer {
             //?}
             try {
                 PolyPlusSentry.handlingLocally {
-                    //? if >= 1.21.10 {
-                    val level = mc.level
-                    if (level != null && mc.cameraEntity != null) renderEntity(mc, level, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    else renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    //?} else {
-                    /*renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    *///?}
+                    EntityModelFeaturesCompat.inMenu {
+                        //? if >= 1.21.10 {
+                        val level = mc.level
+                        if (level != null && mc.cameraEntity != null) renderEntity(mc, level, source, yawDeg, w, h, modelScale, verticalAnchor)
+                        else renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
+                        //?} else {
+                        /*renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
+                        *///?}
+                    }
                 }
                 true
             } catch (t: Throwable) {
