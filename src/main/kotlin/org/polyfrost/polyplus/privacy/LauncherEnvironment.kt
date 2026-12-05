@@ -6,6 +6,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object LauncherEnvironment {
     private const val BRAND_PROPERTY = "minecraft.launcher.brand"
@@ -26,13 +28,40 @@ object LauncherEnvironment {
         }
     }
 
+    private const val TERMS_POLL_SECONDS = 2L
+
+    private val settingsFile: File? by lazy { launcherDir?.let { File(it, "settings.json") } }
+
+    @Volatile
+    private var acceptedTerms: Boolean? = null
+
+    private val termsPolling: Unit by lazy {
+        refreshAcceptedTerms()
+        Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "PolyPlus-LauncherTerms").apply { isDaemon = true }
+        }.scheduleWithFixedDelay(
+            { runCatching { refreshAcceptedTerms() } },
+            TERMS_POLL_SECONDS, TERMS_POLL_SECONDS, TimeUnit.SECONDS,
+        )
+        Unit
+    }
+
     fun launcherAcceptedTerms(): Boolean? {
-        val settings = launcherDir?.let { File(it, "settings.json") }?.takeIf { it.isFile } ?: return null
+        termsPolling
+        return acceptedTerms
+    }
+
+    private fun refreshAcceptedTerms() {
+        val settings = settingsFile ?: return
+        if (!settings.isFile) {
+            acceptedTerms = null
+            return
+        }
         val terms = runCatching {
             Json.parseToJsonElement(settings.readText())
                 .jsonObject["accepted_tos_version"]?.jsonPrimitive?.intOrNull
-        }.getOrNull() ?: return null
-        return terms > 0
+        }.getOrElse { return }
+        acceptedTerms = terms?.let { it > 0 }
     }
 
     private fun override(): String? =
