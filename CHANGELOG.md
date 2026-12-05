@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The emoji picker search row now sits at the bottom, next to the chat input, and the emoji name at the top
+
 ### Fixed
 - The lobby keeps mod data with Lithostitched and other mods that add their own data registries
 - The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components

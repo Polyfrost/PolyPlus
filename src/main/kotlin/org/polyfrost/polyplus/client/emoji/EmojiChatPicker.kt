@@ -217,14 +217,14 @@ class EmojiChatPicker {
             }
         }
 
-        renderSearch(graphics, font)
+        renderSearch(graphics, font, gridY)
         renderScrollbar(graphics, gridY)
-        renderLabel(graphics, font, hoveredEntry ?: entries.getOrNull(selected), gridY)
+        renderLabel(graphics, font, hoveredEntry ?: entries.getOrNull(selected))
     }
 
-    private fun renderSearch(graphics: PickerGraphics, font: Font) {
+    private fun renderSearch(graphics: PickerGraphics, font: Font, gridY: Int) {
         val textX = panelX + PADDING
-        val textY = panelY + PADDING + TEXT_OFFSET
+        val textY = gridY + ROWS * CELL + TEXT_OFFSET
         var cursorX = textX
         if (query.isNotEmpty()) {
             drawString(graphics, font, query, textX, textY, TEXT_COLOR)
@@ -241,8 +241,8 @@ class EmojiChatPicker {
         }
     }
 
-    private fun renderLabel(graphics: PickerGraphics, font: Font, entry: EmojiRegistry.EmojiEntry?, gridY: Int) {
-        val y = gridY + ROWS * CELL + TEXT_OFFSET
+    private fun renderLabel(graphics: PickerGraphics, font: Font, entry: EmojiRegistry.EmojiEntry?) {
+        val y = panelY + PADDING + TEXT_OFFSET
         if (entry == null) {
             drawString(graphics, font, if (query.isEmpty()) EMPTY_LABEL else NO_MATCH, panelX + PADDING, y, MUTED_COLOR)
             return
