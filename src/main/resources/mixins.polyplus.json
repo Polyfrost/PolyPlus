@@ -238,6 +238,8 @@
     "client.access.OnlineServerEntryInvoker",
     //? if > 1.8.9
     "client.access.OptionsAccessor",
+    //? if > 1.8.9
+    "client.access.PlayerSocialManagerAccessor",
     //? if >= 1.21.10
     "client.access.ParticleEngineAccessor",
     //? if = 1.8.9
@@ -250,6 +252,8 @@
     "client.access.RealmsAvailabilityAccessor",
     //? if >= 1.21.5
     "client.access.RealmsClientAccessor",
+    //? if > 1.8.9
+    "client.access.ReportingContextAccessor",
     //? if >= 1.21.5
     "client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
