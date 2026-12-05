@@ -21,6 +21,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 object LobbyGrab {
     private const val NANOS = 1_000_000_000.0
@@ -52,8 +53,16 @@ object LobbyGrab {
     private const val ARM_SPREAD = 18.0
     private const val LEG_KICK = 32.0
     private const val HOP_ARC = 4.0
+    private const val FACEPLANT_CHANCE = 0.1
+    private const val STICK_CHANCE = 0.1
 
     private val DANGLE_ID = Identifier.fromNamespaceAndPath("polyplus", "lobby/dangle")
+
+    private val LANDINGS by lazy {
+        val json = LobbyGrab::class.java.getResourceAsStream("/assets/polyplus/lobby/landing.animation.json")
+            ?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return@lazy emptyMap()
+        EmoteBundles.fromAnimations(json) { Identifier.fromNamespaceAndPath("polyplus", "lobby/${it.substringAfterLast('.')}") }
+    }
 
     private var seen: LobbyAvatar? = null
     private var visible = false
@@ -98,6 +107,7 @@ object LobbyGrab {
     private class Drop(val avatar: LobbyAvatar, val from: Vec3, val to: Vec3, val ticks: Int, val hop: Double, val home: Boolean) {
         var elapsed = 0
         var after = -1
+        var landing: Emote? = null
     }
 
     private fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
@@ -299,6 +309,7 @@ object LobbyGrab {
     private fun fall(falling: Drop) {
         val avatar = falling.avatar
         if (falling.after >= 0) {
+            if (falling.landing != null && controller(avatar).playing === falling.landing) return
             if (++falling.after == SQUASH_TICKS) avatar.pose = Pose.STANDING
             if (falling.after < if (falling.home) SQUASH_TICKS + DAZE_TICKS else SQUASH_TICKS) return
             drop = null
@@ -314,9 +325,16 @@ object LobbyGrab {
         avatar.place(Vec3(Mth.lerp(slide, falling.from.x, rest.x), y, Mth.lerp(slide, falling.from.z, rest.z)), avatar.yBodyRot)
         avatar.yHeadRot = head
         if (progress < 1.0) return
-        controller(avatar).stop()
-        avatar.pose = Pose.CROUCHING
-        falling.after = 0
+        val landing = landing()
+        if (landing == null) {
+            controller(avatar).stop()
+            avatar.pose = Pose.CROUCHING
+            falling.after = 0
+        } else {
+            controller(avatar).play(landing)
+            falling.landing = landing
+            falling.after = SQUASH_TICKS
+        }
         if (falling.home) level?.let { LobbyEntrance.land(it, rest, falling.from.y - rest.y) }
     }
 
@@ -336,7 +354,18 @@ object LobbyGrab {
 
     private fun pose(): Emote? = if (Motion.reduced) still else dangling
 
-    private fun ours(emote: Emote?): Boolean = emote != null && (emote.id == DANGLE_ID || emote === LobbyEntrance.fallPose())
+    private fun ours(emote: Emote?): Boolean =
+        emote != null && (emote.id == DANGLE_ID || emote === LobbyEntrance.fallPose() || LANDINGS.containsValue(emote))
+
+    private fun landing(): Emote? {
+        if (Motion.reduced) return null
+        val roll = Random.nextDouble()
+        return when {
+            roll < FACEPLANT_CHANCE -> LANDINGS["animation.lobby.faceplant"]
+            roll < FACEPLANT_CHANCE + STICK_CHANCE -> LANDINGS["animation.lobby.stick"]
+            else -> null
+        }
+    }
 
     private fun lean(hold: Hold) {
         val emote = controller(hold.avatar).playing?.takeIf { it === pose() } ?: return
