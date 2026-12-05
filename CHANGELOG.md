@@ -5,7 +5,7 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-05
 
 ### Added
 - You can choose the order your capes show in. PolyPlus, Minecraft, OptiFine, MinecraftCapes, Cosmetica, Wynntils and other cape mods each keep their own cape, and the first one in the order with a cape is the one that shows. PolyPlus stays first unless you turn it off, and your elytra uses the same cape
