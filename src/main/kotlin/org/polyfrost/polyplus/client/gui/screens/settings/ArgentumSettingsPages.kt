@@ -60,7 +60,7 @@ internal object ArgentumSettingsPages : SettingsEntryProvider {
         bridge.pages().map { ref ->
             val placement = SettingsPlacement.TabIn(video, previous?.let { SettingsPlacement.After(it) } ?: SettingsPlacement.Replace(video))
             previous = ref.id
-            SettingsEntry(ref.id, ref.label, ref.icon, ref.owner, SettingsGroup.Game, placement, tabLabel = ref.label)
+            SettingsEntry(ref.id, ref.label, ref.icon, ref.owner, SettingsGroup.Game, placement, ref.open, tabLabel = ref.label)
         }
     }
 
