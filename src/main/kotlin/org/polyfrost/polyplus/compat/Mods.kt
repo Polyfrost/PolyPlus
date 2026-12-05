@@ -20,6 +20,7 @@ object Mods {
     val overflowAnimations: Boolean by lazy { loaded("overflowanimations") }
     val replayMod: Boolean by lazy { loaded("replaymod") }
     val soundTweaks: Boolean by lazy { loaded("soundtweaks") }
+    val smoothLoadingScreen: Boolean by lazy { loaded("smoothloadingscreen") }
     val vulkanMod: Boolean by lazy { loaded("vulkanmod") }
     val wwaypoints: Boolean by lazy { loaded("wwaypoints") }
 
