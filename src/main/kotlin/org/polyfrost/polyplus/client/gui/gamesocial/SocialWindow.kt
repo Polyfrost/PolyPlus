@@ -61,6 +61,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbysocial.BlockedList
 import org.polyfrost.polyplus.client.gui.lobbysocial.BlockedMessage
+import org.polyfrost.polyplus.client.gui.lobbysocial.ChatConversation
 import org.polyfrost.polyplus.client.gui.lobbysocial.ConversationPane
 import org.polyfrost.polyplus.client.gui.lobbysocial.FollowSocialChanges
 import org.polyfrost.polyplus.client.gui.lobbysocial.FriendDetailPanel
@@ -88,6 +89,8 @@ import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
+import org.polyfrost.polyplus.client.social.GroupsRepository
+import org.polyfrost.polyplus.client.social.HiddenConversations
 import org.polyfrost.polyplus.compat.E4mcCompat
 import kotlin.math.max
 import kotlin.math.min
@@ -129,6 +132,14 @@ internal class SocialWindowLayout(canvasWidth: Dp, canvasHeight: Dp) {
 internal enum class WindowView { Party, Voice, World }
 
 internal enum class VoiceTab { Settings, Soundboard }
+
+private sealed interface OpenChat {
+    object Party : OpenChat
+
+    class Chat(val conversation: ChatConversation, val identity: String) : OpenChat
+}
+
+private var lastChat: OpenChat? = null
 
 internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     val composer = FocusRequester()
@@ -196,6 +207,32 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
         behindVoice = null
     }
 
+    fun saveOpenChat() {
+        val chat = SocialChatLink.active
+        val partyChat = PartyRepository.party.value?.chatGroupId
+        lastChat = when {
+            (behindVoice ?: view) == WindowView.Party || (chat != null && chat.id == partyChat) -> OpenChat.Party
+            chat != null -> OpenChat.Chat(chat, ChatIdentity.selfId())
+            else -> null
+        }
+    }
+
+    fun restoreOpenChat() {
+        if (view != null || blockedOpen) return
+        when (val last = lastChat) {
+            OpenChat.Party -> if (PartyRepository.party.value != null) showParty()
+            is OpenChat.Chat -> {
+                val id = last.conversation.id
+                val group = GroupsRepository.groups.value.firstOrNull { it.id == id }
+                if (group != null && last.identity == ChatIdentity.selfId() && !HiddenConversations.isHidden(group)) {
+                    GroupsRepository.loadMessages(id)
+                    SocialChatLink.open(last.conversation)
+                }
+            }
+            null -> Unit
+        }
+    }
+
     private fun back(): Boolean {
         if (!singlePane) return false
         val state = page
@@ -245,7 +282,9 @@ internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: 
         window.page = state
         SocialChatLink.close()
         SocialPageState.closeDialog()
+        window.restoreOpenChat()
         onDispose {
+            window.saveOpenChat()
             window.page = null
             SocialChatLink.close()
             PartyJoin.cancel()
