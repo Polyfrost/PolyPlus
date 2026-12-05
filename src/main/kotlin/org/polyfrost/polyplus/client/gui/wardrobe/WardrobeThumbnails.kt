@@ -39,6 +39,8 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.rememberCoverImage
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
@@ -52,14 +54,18 @@ internal fun CosmeticThumbnail(
     modifier: Modifier,
     checker: Boolean = true,
     coverAssetId: Int? = null,
+    emoteId: Int? = null,
+    animate: Boolean = false,
 ) {
     val framing = cosmeticPreviewFraming(type)
     Box(modifier) {
         if (checker) CheckerThumbnail(Modifier.fillMaxSize())
-        if (source == null && coverAssetId != null) {
-            CoverThumbnail(coverAssetId, Modifier.fillMaxSize())
-        }
-        if (source != null) {
+        val emote = emoteId?.takeIf { type == CosmeticType.Emote }
+        if (emote != null) {
+            EmoteThumbnail(emote, animate, Modifier.fillMaxSize())
+        } else if (source == null && coverAssetId != null) {
+            CoverThumbnail(coverAssetId, Modifier.fillMaxSize(), checker = false)
+        } else if (source != null) {
             PlayerPreview(
                 Modifier.fillMaxSize(),
                 source = source,
@@ -73,6 +79,36 @@ internal fun CosmeticThumbnail(
             )
         }
     }
+}
+
+@Composable
+internal fun EmoteThumbnail(emoteId: Int, animate: Boolean, modifier: Modifier) {
+    EnsureEmoteLoaded(emoteId)
+    val loaded = CosmeticAssetCache.installs.let { CosmeticAssetCache.getEmote(emoteId) != null }
+    if (!loaded) {
+        Box(modifier)
+        return
+    }
+    val framing = cosmeticPreviewFraming(CosmeticType.Emote)
+    val source = remember(emoteId, animate) {
+        val emote = if (animate) {
+            PreviewEmote(emoteId, PreviewEmotes.nextPlay(), channel = "card-$emoteId")
+        } else {
+            PreviewEmote(emoteId, still = true)
+        }
+        PlayerPreviewSource.Override(CosmeticEquipment(), emote = emote)
+    }
+    PlayerPreview(
+        modifier,
+        source = source,
+        autoSpin = false,
+        allowDrag = false,
+        modelScale = framing.modelScale,
+        verticalAnchor = framing.verticalAnchor,
+        initialYaw = framing.yawDeg,
+        previewKey = "emote-pose-$emoteId",
+        live = animate,
+    )
 }
 
 private fun needsLivePreview(type: CosmeticType, source: PlayerPreviewSource): Boolean {
@@ -182,10 +218,10 @@ internal fun isNewItem(createdAt: String): Boolean {
 }
 
 @Composable
-internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier) {
+internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier, checker: Boolean = true) {
     val cover = rememberCoverImage(coverAssetId)
     Box(modifier) {
-        CheckerThumbnail(Modifier.fillMaxSize())
+        if (checker) CheckerThumbnail(Modifier.fillMaxSize())
         if (cover != null) {
             Image(
                 bitmap = cover,

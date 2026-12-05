@@ -40,6 +40,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_VIEW_TYPES
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_YAW_DEG
+import org.polyfrost.polyplus.client.gui.wardrobe.EnsureEmoteLoaded
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.OwnershipBadge
 import org.polyfrost.polyplus.client.gui.wardrobe.ResetRotationButton
@@ -97,6 +98,9 @@ internal fun TryOnPreview(state: MarketplaceState, tryInfo: TryInfo, tryOn: Prev
     val rotation = remember { PreviewRotation(targetYaw) }
     val wanted = state.look + state.fitting.mapValues { it.value.variantId }
     val look = rememberLook(wanted, targetYaw)
+    val emote = state.previewEmote
+    EnsureEmoteLoaded(emote?.id)
+    val source = remember(look.source, emote) { (look.source as? PlayerPreviewSource.Override)?.copy(emote = emote) ?: look.source }
     val bonuses = rememberPreviewBonuses(look.ids)
     LaunchedEffect(tryOn, bonuses) { tryOn.bonuses = bonuses }
     LaunchedEffect(targetYaw) {
@@ -130,7 +134,7 @@ internal fun TryOnPreview(state: MarketplaceState, tryInfo: TryInfo, tryOn: Prev
                     .align(Alignment.Center)
                     .offset(x = shift.dp)
                     .requiredSize(frame),
-                source = look.source,
+                source = source,
                 autoSpin = false,
                 modelScale = modelScale,
                 verticalAnchor = if (BodySlot.Hat in wanted) HAT_ANCHOR else BODY_ANCHOR,

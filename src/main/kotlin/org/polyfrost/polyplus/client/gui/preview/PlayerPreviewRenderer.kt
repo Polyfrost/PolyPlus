@@ -79,7 +79,6 @@ import com.mojang.blaze3d.ProjectionType
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalsRenderAccess
-import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 //?}
 
 //? if < 1.21.8 || >= 26.1 {
@@ -196,6 +195,8 @@ import net.minecraft.world.level.biome.MobSpawnSettings
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes
 import net.minecraft.world.level.dimension.DimensionType
 import net.minecraft.world.scores.Scoreboard
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
+import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
 import org.polyfrost.polyplus.mixin.client.access.ClientPacketListenerAccessor
@@ -656,6 +657,7 @@ object PlayerPreviewRenderer {
         player.setXRot(0f); player.xRotO = 0f
         if (mc.entityRenderDispatcher.getRenderer(player) == null) return
         val state = mc.entityRenderDispatcher.extractEntity(player, 1.0f) as? AvatarRenderState ?: return
+        (state as? AvatarEmoteRenderAccess)?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         state.lightCoords = 0xF000F0
         state.nameTag = null
         state.scoreText = null
@@ -724,7 +726,7 @@ object PlayerPreviewRenderer {
         equipmentByEntityId[PREVIEW_ENTITY_ID] = equipment
         bindTint(PREVIEW_ENTITY_ID, source)
 
-        val state = directState(skin)
+        val state = directState(skin, source)
         if (mc.entityRenderDispatcher.getRenderer(state) == null) return
         state.id = PREVIEW_ENTITY_ID
         if (source is PlayerPreviewSource.Override && equipment.get(BodySlot.Backpack) != null) state.showCape = false
@@ -797,9 +799,9 @@ object PlayerPreviewRenderer {
             ?: runCatching { DefaultPlayerSkin.get(LocalAccountSkin.profile()) }.getOrNull()
 
     //? if >= 1.21.10 {
-    private fun directState(skin: PlayerSkin): AvatarRenderState = AvatarRenderState().apply {
+    private fun directState(skin: PlayerSkin, source: PlayerPreviewSource): AvatarRenderState = AvatarRenderState().apply {
         (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
+            ?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         applyModCompat(this)
         this.skin = skin
         mainArm = HumanoidArm.RIGHT
@@ -818,9 +820,9 @@ object PlayerPreviewRenderer {
         ageInTicks = previewTicks()
     }
     //?} else {
-    /*private fun directState(skin: PlayerSkin): AvatarRenderState = AvatarRenderState().apply {
+    /*private fun directState(skin: PlayerSkin, source: PlayerPreviewSource): AvatarRenderState = AvatarRenderState().apply {
         (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
+            ?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         applyModCompat(this)
         this.skin = skin
         showHat = true
@@ -975,8 +977,9 @@ object PlayerPreviewRenderer {
         }
     }
 
-    private class PreviewRemotePlayer(level: ClientLevel, profile: GameProfile) : RemotePlayer(level, profile) {
+    private class PreviewRemotePlayer(level: ClientLevel, profile: GameProfile) : RemotePlayer(level, profile), PlayerEmotesAccess {
         @JvmField var skinOverride: PlayerSkin? = null
+        @JvmField var emote: EmoteController? = null
         @JvmField var localOptions: Boolean = false
         override fun getSkin(): PlayerSkin = skinOverride ?: DefaultPlayerSkin.get(uuid)
         override fun isSpectator(): Boolean = false
@@ -986,6 +989,7 @@ object PlayerPreviewRenderer {
             !localOptions || Minecraft.getInstance().options.isModelPartEnabled(part)
         override fun getMainArm(): HumanoidArm =
             if (localOptions) Minecraft.getInstance().options.mainHand().get() else HumanoidArm.RIGHT
+        override fun `polyplus$emoteController`(): EmoteController = emote ?: EmoteController().also { emote = it }
     }
 
     private var standIn: PreviewStandIn? = null
@@ -1195,9 +1199,9 @@ object PlayerPreviewRenderer {
         return (map[skin.model()] ?: map.values.firstOrNull()) as? PlayerRenderer
     }
 
-    private fun legacyState(skin: PlayerSkin, yawDeg: Float): PlayerRenderState = PlayerRenderState().apply {
+    private fun legacyState(skin: PlayerSkin, yawDeg: Float, source: PlayerPreviewSource): PlayerRenderState = PlayerRenderState().apply {
         (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
+            ?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         applyModCompat(this)
         this.skin = skin
         showHat = true
@@ -1245,7 +1249,7 @@ object PlayerPreviewRenderer {
         }
         equipmentByEntityId[LEGACY_PREVIEW_ENTITY_ID] = equipment
         bindTint(LEGACY_PREVIEW_ENTITY_ID, source)
-        val state = legacyState(skin, yawDeg)
+        val state = legacyState(skin, yawDeg, source)
         if (hidesCape(source)) state.showCape = false
         applyLegacySkinOptions(mc, state, source)
         applyTryOn(state)
@@ -1261,6 +1265,7 @@ object PlayerPreviewRenderer {
             ?: CosmeticAssetCache.getCapeTexture(mc.gameProfile.id)
         player.skinOverride = if (hidesCape(source)) withoutCape(skin) else cape?.let { withCape(skin, it) } ?: skin
         player.localOptions = source == PlayerPreviewSource.LocalLive
+        player.emote = PreviewEmotes.controllerFor(source)
         bindLegacyEquipment(player, source)
         player.setYRot(0f); player.yRotO = 0f
         player.yBodyRot = yawDeg; player.yBodyRotO = yawDeg
@@ -1437,6 +1442,8 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
+import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticRenderer
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
@@ -1467,6 +1474,7 @@ object PlayerPreviewRenderer {
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
     private val retainCounts = ConcurrentHashMap<Any, Int>()
     private val models = HashMap<Boolean, PlayerModel>()
+    private val emoteModels = HashMap<Boolean, PlayerModel>()
     private var target: RenderTarget? = null
 
     fun cached(key: Any): ImageBitmap? = latestByKey[key]
@@ -1597,7 +1605,8 @@ object PlayerPreviewRenderer {
 
     private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
         val (skin, slim) = previewSkin(source)?.let { it.texture to it.slim } ?: localSkin(mc)
-        val model = models.getOrPut(slim) { PlayerModel(0f, slim) }
+        val emote = PreviewEmotes.controllerFor(source)
+        val model = (if (emote.isActive) emoteModels else models).getOrPut(slim) { PlayerModel(0f, slim) }
         val pet = previewPet(source)
         val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
 
@@ -1629,6 +1638,7 @@ object PlayerPreviewRenderer {
         GlStateManager.rotatef(yawDeg, 0f, 1f, 0f)
         GlStateManager.scalef(0.9375f, 0.9375f, 0.9375f)
         GlStateManager.translatef(0f, -1.5078125f, 0f)
+        if (emote.isActive) pose(model, emote)
 
         Model.copyRotation(model.head, model.hat)
         Model.copyRotation(model.leftLeg, model.leftPants)
@@ -1695,6 +1705,25 @@ object PlayerPreviewRenderer {
         GlStateManager.popMatrix()
         Lighting.turnOff()
         GlStateManager.disableColorMaterial()
+    }
+
+    private fun pose(model: PlayerModel, emote: EmoteController) {
+        model.setupAnimation(0f, 0f, 0f, 0f, 0f, MODEL_SCALE, null)
+        emote.applyToModel(
+            model,
+            PlayerRenderContext(
+                ageInTicks = 0f,
+                walkAnimationSpeed = 0f,
+                isCrouching = false,
+                isOnGround = true,
+                isInWater = false,
+                swimAmount = 0f,
+                isInvisible = false,
+            ),
+        )
+        val access = model as PlayerModelRootAccess
+        access.`polyplus$markPosed`()
+        access.`polyplus$root`().transform(MODEL_SCALE)
     }
 
     private fun previewPet(source: PlayerPreviewSource): PetAsset? = when (source) {

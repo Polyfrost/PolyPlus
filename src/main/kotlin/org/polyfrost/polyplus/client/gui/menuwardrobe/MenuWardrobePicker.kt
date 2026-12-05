@@ -163,11 +163,11 @@ private fun PickerModel.applyAction(): ApplyAction? {
 private fun PickerModel.variantItem(): CosmeticUiItem? = (selected ?: target)?.item?.takeIf { it.hasVariants }
 
 @Composable
-private fun EntryArt(entry: PickerEntry, model: PickerModel, modifier: Modifier) {
+private fun EntryArt(entry: PickerEntry, model: PickerModel, animate: Boolean, modifier: Modifier) {
     val item = entry.item
     val cape = entry.cape
     when {
-        item != null -> CosmeticArt(item, model.variantOf(item), modifier)
+        item != null -> CosmeticArt(item, model.variantOf(item), modifier, animate)
         cape != null -> MojangCapeArt(cape, modifier)
     }
 }
@@ -415,7 +415,7 @@ private fun PickerTile(entry: PickerEntry, model: PickerModel, selected: Boolean
                 .aspectRatio(1f)
                 .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(8.dp), glass = false),
         ) {
-            EntryArt(entry, model, Modifier.fillMaxSize().padding(6.dp))
+            EntryArt(entry, model, hover.hovered || selected, Modifier.fillMaxSize().padding(6.dp))
             if (entry.equipped) EquippedCheck(Modifier.align(Alignment.TopEnd).padding(4.dp))
         }
         Text(

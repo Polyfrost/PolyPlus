@@ -46,7 +46,6 @@ private val WHEEL_GRID_ORDER: List<Pair<Int, Int>> = listOf(
 @Composable
 internal fun EmoteWheelEditor(
     selectedSlot: Int?,
-    coverForEmote: (Int) -> Int?,
     onSelectSlot: (Int?) -> Unit,
     modifier: Modifier,
     framed: Boolean = true,
@@ -123,7 +122,6 @@ internal fun EmoteWheelEditor(
                                     slotNumber = slot + 1,
                                     emoteId = slots.getOrNull(slot),
                                     selected = selectedSlot == slot,
-                                    coverForEmote = coverForEmote,
                                     modifier = Modifier.size(cell),
                                     onClick = { onSelectSlot(if (selectedSlot == slot) null else slot) },
                                     onClear = { EmoteWheels.assign(wheelIndex, slot, null) },
@@ -152,7 +150,6 @@ private fun WheelSlotCell(
     slotNumber: Int,
     emoteId: Int?,
     selected: Boolean,
-    coverForEmote: (Int) -> Int?,
     modifier: Modifier,
     onClick: () -> Unit,
     onClear: () -> Unit,
@@ -185,7 +182,8 @@ private fun WheelSlotCell(
                 previewKey = "wheel-$emoteId",
                 modifier = Modifier.fillMaxSize().padding(bottom = 16.dp),
                 checker = false,
-                coverAssetId = coverForEmote(emoteId),
+                emoteId = emoteId,
+                animate = hovered || selected,
             )
             if (name != null) {
                 CardLabel(

@@ -99,7 +99,7 @@ private fun CosmeticArt(id: Int, modifier: Modifier) {
     val view = rememberCosmeticView(id)
     val type = view?.type ?: CosmeticCatalog.getDefinition(id)?.type ?: CosmeticType.Unknown
     val (source, tick) = rememberCosmeticPreviewSource(id, type)
-    CosmeticThumbnail(source, type, "event-$id-$tick", modifier, checker = false, coverAssetId = view?.coverAssetId)
+    CosmeticThumbnail(source, type, "event-$id-$tick", modifier, checker = false, coverAssetId = view?.coverAssetId, emoteId = id)
 }
 
 @Composable

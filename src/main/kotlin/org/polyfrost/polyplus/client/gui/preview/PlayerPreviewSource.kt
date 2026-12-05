@@ -15,8 +15,11 @@ sealed interface PlayerPreviewSource {
         val mojangCape: Identifier? = null,
         val skin: PreviewSkin? = null,
         val tint: PreviewTint? = null,
+        val emote: PreviewEmote? = null,
     ) : PlayerPreviewSource
 }
+
+data class PreviewEmote(val id: Int, val play: Int = 0, val still: Boolean = false, val channel: String = "")
 
 data class PreviewSkin(val texture: Identifier, val slim: Boolean)
 

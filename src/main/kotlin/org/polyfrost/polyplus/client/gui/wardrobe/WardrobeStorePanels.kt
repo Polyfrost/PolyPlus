@@ -47,6 +47,8 @@ import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
@@ -183,7 +185,9 @@ internal fun StoreDetailPanel(
                 EmptyState("Select a cosmetic to preview it.", Modifier.fillMaxSize())
             } else {
                 val (source, _) = rememberCosmeticPreviewSource(variant.id, info.type)
-                val loading = remember { PlayerPreviewSource.Override(CosmeticEquipment()) }
+                val emoteId = variant.id.takeIf { info.type == CosmeticType.Emote }
+                EnsureEmoteLoaded(emoteId)
+                val loading = remember(emoteId) { PlayerPreviewSource.Override(CosmeticEquipment(), emote = emoteId?.let { PreviewEmote(it, PreviewEmotes.nextPlay()) }) }
                 val fades = info.type != CosmeticType.Boots
                 PlayerPreview(
                     Modifier.align(Alignment.Center).fillMaxWidth().height(330.dp),

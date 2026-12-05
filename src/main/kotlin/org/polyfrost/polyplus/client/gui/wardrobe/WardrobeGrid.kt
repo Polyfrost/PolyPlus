@@ -199,7 +199,7 @@ internal fun WardrobeGrid(
                                 MenuAction("Preview", { onPreviewOwned(item) }),
                                 MenuAction(if (item.equipped) "Unequip" else "Equip", { onOwned(item) }, enabled = !equipBlocked),
                             ),
-                        ) { modifier ->
+                        ) { modifier, live ->
                             val (source, loadTick) = if (artId != null) {
                                 rememberCosmeticPreviewSource(artId, item.type)
                             } else {
@@ -212,6 +212,8 @@ internal fun WardrobeGrid(
                                 modifier,
                                 checker = false,
                                 coverAssetId = coverFor(item),
+                                emoteId = artId,
+                                animate = live,
                             )
                         }
                     }
@@ -265,7 +267,7 @@ internal fun WardrobeGrid(
                                     MenuAction("Buy now", { onBuyNow(info, variant) }, enabled = !owned && variant.id !in ownedIds),
                                 )
                             },
-                        ) { modifier ->
+                        ) { modifier, live ->
                             val (source, loadTick) = rememberCosmeticPreviewSource(variant.id, info.type)
                             CosmeticThumbnail(
                                 source,
@@ -274,6 +276,8 @@ internal fun WardrobeGrid(
                                 modifier,
                                 checker = false,
                                 coverAssetId = info.coverAssetId,
+                                emoteId = variant.id,
+                                animate = live,
                             )
                         }
                     }
@@ -292,7 +296,7 @@ internal fun WardrobeGrid(
                                 MenuAction("Preview", { onPreviewMojang(cape) }),
                                 MenuAction(if (cape.active) "Remove" else "Equip", { onMojang(cape) }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             val textureVersion = MojangCapeService.textureVersion
                             val texture = remember(cape.textureHash, textureVersion) { MojangCapeService.texture(cape) }
                             val source = remember(texture) {
@@ -330,7 +334,7 @@ internal fun WardrobeGrid(
                                 MenuAction("View bundle", { onBundle(bundle) }),
                                 MenuAction("Buy now", { onBuyBundle(bundle) }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             CoverThumbnail(bundle.assetId, modifier)
                         }
                     }
@@ -382,7 +386,7 @@ internal fun WardrobeGrid(
                                 MenuAction("Rename", { renaming = true }),
                                 MenuAction("Delete", { deleting = true }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             OutfitThumbnail(outfit, modifier)
                         }
                     }
@@ -431,7 +435,7 @@ internal fun WardrobeGrid(
                                 ),
                                 MenuAction("Delete", { deleting = true }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             SkinThumbnail(skin, modifier)
                         }
                     }
@@ -491,7 +495,7 @@ private fun WardrobeCard(
     onNameDoubleClick: (() -> Unit)? = null,
     favorite: Boolean? = null,
     onToggleFavorite: () -> Unit = {},
-    thumbnail: @Composable (Modifier) -> Unit,
+    thumbnail: @Composable (Modifier, Boolean) -> Unit,
 ) {
     val theme = OneConfigTheme.current
     val hover = rememberHoverState()
@@ -559,7 +563,7 @@ private fun WardrobeCard(
                     modifier = Modifier.fillMaxWidth().height(maxWidth)
                         .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(5.dp), glass = false),
                 ) {
-                    thumbnail(Modifier.fillMaxSize())
+                    thumbnail(Modifier.fillMaxSize(), hovered || padFocused || selected)
                     if ((hovered || padFocused) && variants.size > 1) {
                         VariantSwatches(
                             variants = variants,

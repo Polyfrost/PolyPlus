@@ -56,7 +56,7 @@ private object EmoteClock {
     private const val NANOS_PER_SECOND = 1_000_000_000.0
 }
 
-class EmoteController {
+class EmoteController(private val preview: Boolean = false) {
     var clock: (() -> Long)? = null
 
     private fun now(): Long = clock?.invoke() ?: Util.getMillis()
@@ -195,7 +195,7 @@ class EmoteController {
         val current = emote ?: return
         if (stopping && settle(current)) return
         EmotePoser.feed(model, current.scene)
-        val status = frame(current, if (lobby) PlayerSignals.NEUTRAL else renderContext.signals, 0, renderRoot(current))
+        val status = frame(current, if (lobby || preview) PlayerSignals.NEUTRAL else renderContext.signals, 0, renderRoot(current))
         if (status >= 0) EmotePoser.apply(model, current.scene, current.allowsVanillaPose)
         react(status)
     }

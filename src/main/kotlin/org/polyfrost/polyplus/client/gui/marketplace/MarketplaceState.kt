@@ -12,6 +12,8 @@ import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.wardrobe.CartEntry
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
 import org.polyfrost.polyplus.client.gui.wardrobe.WardrobeEntry
@@ -84,6 +86,8 @@ internal class MarketplaceState {
     var facing by mutableStateOf<CosmeticType?>(null)
         private set
     var selection by mutableStateOf<WardrobeSelection?>(null)
+        private set
+    var previewEmote by mutableStateOf<PreviewEmote?>(null)
         private set
 
     var query by mutableStateOf("")
@@ -261,6 +265,7 @@ internal class MarketplaceState {
         showCart = false
         selection = WardrobeSelection.Shop(info.id)
         fitting.clear()
+        previewEmote = null
         fit(info, variant(info).id)
     }
 
@@ -270,7 +275,9 @@ internal class MarketplaceState {
         showCart = false
         selection = WardrobeSelection.Bundle(target.id)
         fitting.clear()
+        previewEmote = null
         current.pieces.filter { it.info.type != CosmeticType.Emote }.forEach { fit(it.info, it.variantId) }
+        current.pieces.firstOrNull { it.info.type == CosmeticType.Emote }?.let { previewEmote = PreviewEmote(it.variantId, PreviewEmotes.nextPlay()) }
     }
 
     fun pickVariant(infoId: Int, variantId: Int) {
@@ -280,6 +287,10 @@ internal class MarketplaceState {
 
     private fun fit(info: CosmeticStoreInfo, variantId: Int, refit: Boolean = false) {
         facing = info.type
+        if (info.type == CosmeticType.Emote) {
+            previewEmote = PreviewEmote(variantId, PreviewEmotes.nextPlay())
+            return
+        }
         val slot = CosmeticCatalog.getCosmeticDefinition(variantId)?.preferredSlot() ?: info.type.defaultSlot() ?: return
         if (refit) fitting.filterValues { it.info.id == info.id }.keys.forEach(fitting::remove)
         fitting[slot] = MarketPiece(info, variantId)

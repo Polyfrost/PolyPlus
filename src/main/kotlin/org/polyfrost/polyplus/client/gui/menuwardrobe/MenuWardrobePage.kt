@@ -76,6 +76,7 @@ import org.polyfrost.polyplus.client.gui.wardrobe.addEmoteToWheel
 import org.polyfrost.polyplus.client.gui.wardrobe.coloursSaving
 import org.polyfrost.polyplus.client.gui.wardrobe.equip
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticItems
+import org.polyfrost.polyplus.client.gui.wardrobe.rememberEmotePreview
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberOutfitPreview
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberPreviewBonuses
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberSelectionPreview
@@ -191,7 +192,6 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                 SkinLibrary.refreshIfNeeded()
                 OutfitLibrary.refreshIfNeeded()
             }
-            WardrobeView.Wheel -> if (store.byType.isEmpty()) store.load()
             else -> Unit
         }
     }
@@ -211,7 +211,8 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
     val selectedSkin = (selection as? WardrobeSelection.Skin)?.let { pick -> SkinLibrary.skins.firstOrNull { it.id == pick.skinId } }
     val outfitPreview = rememberOutfitPreview(selectedOutfit)
     val skinPreview = rememberSkinPreview(selectedSkin)
-    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview
+    val emotePreview = rememberEmotePreview(triedItem?.takeIf { it.type == CosmeticType.Emote }?.let { selectedVariantId(it, variantPicks) }, 0)
+    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview ?: emotePreview
     val previewOutfit = selectionPreview?.source as? PlayerPreviewSource.Override
 
     SideEffect { LobbyWardrobe.preview = previewOutfit }

@@ -2480,6 +2480,7 @@ object LobbyScene {
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
             ?: ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic)
         wear(scene, avatar, resolved)
+        if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
 
     private fun syncFriendCosmetics(scene: Live, avatar: LobbyAvatar) {

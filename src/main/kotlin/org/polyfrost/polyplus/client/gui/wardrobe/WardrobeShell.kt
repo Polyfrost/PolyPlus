@@ -153,7 +153,11 @@ internal fun WardrobeShell(
     )
     val outfitPreview = rememberOutfitPreview(selectedOutfit)
     val skinPreview = rememberSkinPreview(selectedSkin)
-    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview
+    val emotePreview = rememberEmotePreview(
+        selectedOwned?.takeIf { it.type == CosmeticType.Emote }?.let { selectedVariantId(it, variantPicks) },
+        previewRequest,
+    )
+    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview ?: emotePreview
     val previewRotation = remember { PreviewRotation(FRONT_YAW_DEG) }
     val selectionShowsBack = if (selection == null) {
         null
@@ -361,7 +365,6 @@ internal fun WardrobeShell(
                     )
                     wheelMode -> EmoteWheelEditor(
                         selectedSlot = wheelSlot,
-                        coverForEmote = { id -> coverByVariant[id] },
                         onSelectSlot = { wheelSlot = it },
                         modifier = Modifier.fillMaxSize(),
                     )

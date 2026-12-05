@@ -60,6 +60,8 @@ import org.polyfrost.polyplus.client.cosmetics.sets.BonusPreview
 import org.polyfrost.polyplus.client.cosmetics.sets.DiscoveredBonuses
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.BonusRef
@@ -303,6 +305,29 @@ internal fun rememberSelectionPreview(owned: CosmeticUiItem?, variantId: Int?, m
     }
     if (!previewsOwned && mojang == null) return null
     return SelectionPreview(source, BodySlot.Hat in look, look.values)
+}
+
+@Composable
+internal fun EnsureEmoteLoaded(emoteId: Int?) {
+    val loaded = CosmeticAssetCache.installs.let { emoteId != null && CosmeticAssetCache.getEmote(emoteId) != null }
+    LaunchedEffect(emoteId, loaded, CosmeticCatalog.version) {
+        if (emoteId != null && !loaded) CosmeticAssetCache.ensureEmoteLoaded(emoteId)
+    }
+}
+
+@Composable
+internal fun rememberEmotePreview(emoteId: Int?, play: Int): SelectionPreview? {
+    EnsureEmoteLoaded(emoteId)
+    val base = CosmeticCatalog.localEquipped().equipped
+    val installs = CosmeticAssetCache.installs
+    val textureVersion = MojangCapeService.textureVersion
+    val mojangState = MojangCapeService.state
+    val localMojang = remember(mojangState, textureVersion) { MojangCapeService.localCapeTexture() }
+    val run = remember(emoteId, play) { PreviewEmotes.nextPlay() }
+    val source = remember(base, installs, localMojang, emoteId, run) {
+        emoteId?.let { id -> (outfitPreviewSource(base, localMojang) as? PlayerPreviewSource.Override)?.copy(emote = PreviewEmote(id, run)) }
+    } ?: return null
+    return SelectionPreview(source, BodySlot.Hat in base, base.values)
 }
 
 @Composable
