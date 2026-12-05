@@ -40,6 +40,10 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
 
     override val closeOnEscape: Boolean get() = false
 
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+    //?}
+
     override val blurBackground: Boolean get() = false
 
     override val dimBackground: Boolean get() = false
