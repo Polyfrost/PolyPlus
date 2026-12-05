@@ -44,6 +44,7 @@ interface CapeSource {
     val id: String get() = provider.id
     val name: String get() = provider.displayName
     val editUrl: String? get() = null
+    val editLabel: String? get() = null
 
     suspend fun openEditor(): String? {
         editUrl?.let { ClientPlatform.openUri(it) }

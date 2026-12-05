@@ -19,6 +19,11 @@ import net.minecraft.core.ClientAsset
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.Minecraft
 *///?}
+//? if > 1.8.9 {
+import net.minecraft.client.Options
+import net.minecraft.client.gui.screens.Screen
+import java.lang.reflect.Constructor
+//?}
 
 internal object OtherCapeModsSource : CapeSource {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/OtherCapeMods"))
@@ -53,6 +58,32 @@ internal object OtherCapeModsSource : CapeSource {
     }
 
     override fun available(): Boolean = capes || capeProvider
+
+    //? if > 1.8.9 {
+    private val menuHook = ReflectiveHook(LogManager.getLogger("PolyPlus/Capes"))
+
+    private val capesMenu: Constructor<*>? by lazy {
+        if (!capes) return@lazy null
+        menuHook.attempt("Capes changed, so PolyPlus can't open its cape menu", null) {
+            val menu = Reflect.find("me.cael.capes.menu.SelectorMenu") ?: error("Capes has no cape menu")
+            menu.getConstructor(Screen::class.java, Options::class.java)
+        }
+    }
+
+    override val editLabel: String?
+        get() = if (capesMenu != null && !menuHook.broken) "Change in Capes" else null
+
+    override suspend fun openEditor(): String? {
+        val menu = capesMenu ?: return null
+        ClientPlatform.runOnMain {
+            val parent = ClientPlatform.currentScreen() ?: return@runOnMain
+            menuHook.attempt("Could not open the Capes menu", Unit) {
+                ClientPlatform.setScreen(menu.newInstance(parent, Minecraft.getInstance().options) as Screen)
+            }
+        }
+        return null
+    }
+    //?}
 
     override fun capeFor(target: CapeTarget): CapeLook {
         if (target.below == provider) return CapeLook.Below

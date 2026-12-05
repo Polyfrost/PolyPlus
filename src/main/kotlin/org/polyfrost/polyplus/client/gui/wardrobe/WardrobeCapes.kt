@@ -291,6 +291,14 @@ internal fun modCapeNote(provider: CapeProvider, texture: Identifier?): String =
 
 internal fun hostOf(url: String): String = url.substringAfter("://").substringBefore('/')
 
+internal class CapeEditor(val label: String, val icon: String)
+
+internal fun capeEditor(provider: CapeProvider): CapeEditor? {
+    val source = CapeSources.of(provider) ?: return null
+    source.editLabel?.let { return CapeEditor(it, "settings") }
+    return source.editUrl?.let { CapeEditor("Change on ${hostOf(it)}", "external-link") }
+}
+
 internal fun openCapeEditor(provider: CapeProvider, onStatus: (String) -> Unit) {
     val source = CapeSources.of(provider) ?: return
     PolyPlusClient.SCOPE.launch {
@@ -380,7 +388,7 @@ internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, onlin
     val winner = rememberLocalCapeWinner()
     val enabled = CapeOrder.isEnabled(provider)
     val order = remember(revision) { CapeOrder.order() }
-    val editUrl = CapeSources.of(provider)?.editUrl
+    val editor = capeEditor(provider)
     val status = when {
         !enabled -> "Off in cape order"
         provider == CapeProvider.POLYPLUS -> if (online) "Signed in" else "Online services off"
@@ -426,8 +434,8 @@ internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, onlin
                 )
             }
             Spacer(Modifier.weight(1f))
-            if (editUrl != null) {
-                TextButton("Change on ${hostOf(editUrl)}", "external-link", { openCapeEditor(provider, onStatus) }, size = ControlSize.Compact, sound = null)
+            if (editor != null) {
+                TextButton(editor.label, editor.icon, { openCapeEditor(provider, onStatus) }, size = ControlSize.Compact, sound = null)
             }
         }
         if (hint != null) Text(hint, color = theme.textColorSecondary, style = theme.typography.small)

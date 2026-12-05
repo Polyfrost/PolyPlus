@@ -189,7 +189,7 @@ internal fun WardrobeGrid(
                         val winner = rememberLocalCapeWinner()
                         val capeSource = CapeSources.of(provider)
                         val viewOnly = capeSource?.tier == CapeTier.VIEW_ONLY
-                        val editAction = capeSource?.editUrl?.let { CardAction("Change on ${hostOf(it)}", "external-link") }
+                        val editAction = capeEditor(provider)?.let { CardAction(it.label, it.icon) }
                         val edit = { openCapeEditor(provider, onStatus) }
                         val toggle = { CapeOrder.setEnabled(provider, !shown) }
                         val showLabel = if (shown) "Hide" else "Show"
