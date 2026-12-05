@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.libs.ktor.websocket.Frame
 import org.polyfrost.polyplus.libs.ktor.websocket.readText
 import org.polyfrost.polyplus.libs.coroutines.cancel
 import org.polyfrost.polyplus.libs.coroutines.withTimeoutOrNull
+import net.minecraft.client.resources.language.I18n
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
@@ -90,6 +91,7 @@ object PolyConnection {
     }
 
     fun reconnect() {
+        PolyAuthorization.resumeSignIn()
         close()
         start()
     }
@@ -178,6 +180,13 @@ object PolyConnection {
                 } catch (_: PolyAuthorization.SessionRejectedException) {
                     if (closing || !isActive) break
                     while (isActive && PolyAuthorization.isSessionRejected()) delay(5_000L)
+                    attempt = 0
+                    tokenRefreshed = false
+                    continue
+                } catch (paused: PolyAuthorization.LoginPausedException) {
+                    if (closing || !isActive) break
+                    if (paused.mojang) notifySignInPaused(paused.stopped)
+                    while (isActive && PolyAuthorization.isSignInPaused()) delay(5_000L)
                     attempt = 0
                     tokenRefreshed = false
                     continue
@@ -308,6 +317,16 @@ object PolyConnection {
         runCatching {
             Notifications.error("PolyPlus", "Lost connection to PolyPlus$reason Reconnecting...${StatusPage.disconnectHint()}")
         }.onFailure { LOGGER.error("Failed to show disconnect notification", it) }
+    }
+
+    private fun notifySignInPaused(stopped: Boolean) {
+        if (disconnectNotified && !stopped) return
+        disconnectNotified = true
+        if (disconnectedSinceMs == 0L) disconnectedSinceMs = System.currentTimeMillis()
+        val key = if (stopped) "polyplus.signIn.stopped" else "polyplus.signIn.paused"
+        runCatching {
+            Notifications.error("PolyPlus", I18n.get(key))
+        }.onFailure { LOGGER.error("Failed to show sign-in notification", it) }
     }
 
     internal fun outageIsWorthNotifying(since: Long, now: Long): Boolean {

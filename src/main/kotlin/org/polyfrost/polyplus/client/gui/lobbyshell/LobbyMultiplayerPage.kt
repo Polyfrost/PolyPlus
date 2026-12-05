@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.client.resources.language.I18n
 //? if = 1.8.9
 /*import org.polyfrost.polyplus.client.lobby.LobbyMotd*/
 import net.minecraft.network.chat.Component
@@ -109,6 +110,7 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.lobbysocial.ScrollFade
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInPaused
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.serveredit.DriveServerProbe
@@ -296,6 +298,7 @@ private fun rememberOnlineFriends(availability: SocialAvailability): List<Online
 @Composable
 private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvailability, modifier: Modifier) {
     var consenting by remember { mutableStateOf(false) }
+    val signInPaused = rememberSignInPaused()
     if (availability == SocialAvailability.Declined && consenting) {
         ConsentStep("Seeing which friends are online needs online services.", modifier, { consenting = false }) { consenting = false }
         return
@@ -311,7 +314,11 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 return@Column
             }
             SocialAvailability.SignedOut -> {
-                EmptyState("Not signed in", body, "Friends need a signed-in Minecraft account and a connection to OneClient.") {
+                EmptyState(
+                    if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
+                    body,
+                    if (signInPaused) I18n.get("polyplus.signIn.limited") else "Friends need a signed-in Minecraft account and a connection to OneClient.",
+                ) {
                     TextButton(
                         text = "Try again",
                         icon = LobbyIcons.REFRESH,

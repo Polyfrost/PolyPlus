@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import net.minecraft.client.resources.language.I18n
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
 import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
@@ -30,6 +31,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageScrim
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerColumn
+import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
@@ -59,6 +61,17 @@ internal fun rememberAvailability(): SocialAvailability {
         }
     }
     return availability
+}
+
+@Composable
+internal fun rememberSignInPaused(): Boolean {
+    val paused by produceState(PolyAuthorization.isMojangLimited()) {
+        while (true) {
+            value = PolyAuthorization.isMojangLimited()
+            delay(POLL_MILLIS)
+        }
+    }
+    return paused
 }
 
 @Composable
@@ -93,13 +106,18 @@ internal fun SocialPage(onBack: () -> Unit) {
 
 @Composable
 internal fun BlockedMessage(availability: SocialAvailability, source: SocialSource, onBack: () -> Unit, modifier: Modifier) {
+    val signInPaused = rememberSignInPaused()
     Box(modifier, contentAlignment = Alignment.Center) {
         when (availability) {
             SocialAvailability.Declined -> ConsentStep("Friends, messages and hosted worlds need online services.", Modifier.width(ConsentWidth), onBack) { }
             SocialAvailability.SignedOut -> EmptyState(
-                "Not signed in",
+                if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
                 Modifier.width(ConsentWidth).socialSurface(),
-                text = "Friends, messages and hosted worlds need a signed-in Minecraft account and a connection to OneClient.",
+                text = if (signInPaused) {
+                    I18n.get("polyplus.signIn.limited")
+                } else {
+                    "Friends, messages and hosted worlds need a signed-in Minecraft account and a connection to OneClient."
+                },
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(text = "Back", onClick = onBack, modifier = Modifier, size = ControlSize.Large)
