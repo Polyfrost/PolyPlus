@@ -7,12 +7,13 @@ import net.minecraft.client.gui.screen.Screen
 import net.minecraft.client.resource.language.I18n
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.slf4j.LoggerFactory
+import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
 import kotlin.math.roundToInt
 
-internal class ArgentumPageRef(val id: String, val label: String, val icon: String, val owner: SettingsOwner)
+internal class ArgentumPageRef(val id: String, val label: String, val icon: String, val owner: SettingsOwner, val external: ((Screen?) -> Unit)? = null)
 
 internal class ArgentumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, val run: (Screen?) -> Unit)
 
@@ -84,6 +85,11 @@ internal class ArgentumBridge private constructor() {
         poster
     }.getOrNull()
 
+    private val shaderPackScreen: Constructor<*>? by lazy {
+        if (!FabricLoader.getInstance().isModLoaded(CERA_ID)) return@lazy null
+        runCatching { Class.forName(CERA_SCREEN).getConstructor(Screen::class.java) }.getOrNull()
+    }
+
     private var session: List<Any>? = null
 
     private fun call(method: Method, target: Any?, vararg args: Any?): Any? = method.invoke(target, *args)
@@ -108,6 +114,14 @@ internal class ArgentumBridge private constructor() {
         val path = call(identifierPath, identifier) as String
         val owner = owner(modId)
         ArgentumPageRef(idOf(page), text(call(pageName, page)).ifBlank { owner.name }, iconFor(path), owner)
+    } + listOfNotNull(shaderPacks())
+
+    private fun shaderPacks(): ArgentumPageRef? {
+        val screen = shaderPackScreen ?: return null
+        val label = I18n.translate(CERA_TITLE_KEY).takeIf { it != CERA_TITLE_KEY } ?: "Shader Packs"
+        return ArgentumPageRef(CERA_PAGE, label, "paintbrush", SettingsOwner.mod(CERA_ID)) { parent ->
+            (screen.newInstance(parent) as? Screen)?.let(SettingsRoutes::pass)
+        }
     }
 
     fun groups(id: String): List<ArgentumGroup>? {
@@ -262,6 +276,10 @@ internal class ArgentumBridge private constructor() {
         private const val ARGENTUM_ID = "argentum"
         private const val PAGES_CLASS = "dev.rdh.argentum.impl.gui.ArgentumOptionPages"
         private const val SCREEN_CLASS = "dev.rdh.argentum.impl.gui.VideoOptionsScreen"
+        private const val CERA_ID = "cera"
+        private const val CERA_SCREEN = "dev.rdh.cera.modules.shaders.ShaderPacksScreen"
+        private const val CERA_TITLE_KEY = "cera.options.pages.shader_packs"
+        private const val CERA_PAGE = "argentum:cera/shader_packs"
         private const val IMPACT_KEY = "sodium.options.performance_impact_string"
         private const val RENDERER_RELOAD = "REQUIRES_RENDERER_RELOAD"
         private const val RENDERER_UPDATE = "REQUIRES_RENDERER_UPDATE"
