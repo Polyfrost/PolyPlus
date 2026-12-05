@@ -89,6 +89,8 @@ import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
 import org.polyfrost.polyplus.compat.WWaypointsCompat
+//? if > 1.8.9
+import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
 //? if >= 1.21.11 {
 import org.polyfrost.polyplus.client.gui.panorama.CustomPanorama
@@ -222,6 +224,8 @@ object PolyPlusClient {
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
         step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //? if > 1.8.9
+        step("wavey capes compat") { WaveyCapesCompat.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("early init CosmeticSync") { CosmeticSync.earlyInitialize() }
