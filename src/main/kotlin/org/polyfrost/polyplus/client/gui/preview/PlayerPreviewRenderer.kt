@@ -1697,7 +1697,8 @@ object PlayerPreviewRenderer {
     }
 
     private fun pose(model: PlayerModel, emote: EmoteController) {
-        model.setupAnimation(0f, 0f, 0f, 0f, 0f, MODEL_SCALE, null)
+        val access = model as PlayerModelRootAccess
+        access.`polyplus$resetPose`()
         emote.applyToModel(
             model,
             PlayerRenderContext(
@@ -1710,7 +1711,6 @@ object PlayerPreviewRenderer {
                 isInvisible = false,
             ),
         )
-        val access = model as PlayerModelRootAccess
         access.`polyplus$markPosed`()
         access.`polyplus$root`().transform(MODEL_SCALE)
     }
