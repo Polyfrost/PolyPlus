@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -31,8 +32,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -75,6 +84,10 @@ import kotlinx.coroutines.flow.drop
 private const val CHAT_VISIBILITY_POLL_MILLIS = 250L
 
 private val TimelineBottomSlop = 12.dp
+
+private val ComposerMaxHeight = 120.dp
+
+private const val COMPOSER_MAX_LENGTH = 500
 
 internal val LocalComposerFocus = staticCompositionLocalOf<FocusRequester?> { null }
 
@@ -387,21 +400,35 @@ private fun InviteMessageCard(
 
 @Composable
 internal fun MessageComposer(placeholder: String, disabledReason: String? = null, onSend: (String) -> Unit) {
-    var value by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf(TextFieldValue("")) }
     val disabled = disabledReason != null
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
-    val ready = !disabled && value.isNotBlank()
+    val ready = !disabled && value.text.isNotBlank()
     val trySend = {
-        if (!disabled && value.isNotBlank()) {
-            onSend(EmojiRegistry.toShortcodes(value.trim()))
-            value = ""
+        if (!disabled && value.text.isNotBlank()) {
+            onSend(EmojiRegistry.toShortcodes(value.text.trim()))
+            value = TextFieldValue("")
         }
+    }
+    val insertNewline = {
+        val selection = value.selection
+        if (value.text.length - (selection.max - selection.min) < COMPOSER_MAX_LENGTH) {
+            value = TextFieldValue(value.text.replaceRange(selection.min, selection.max, "\n"), TextRange(selection.min + 1))
+        }
+    }
+    val enterKeys = Modifier.onPreviewKeyEvent { event ->
+        val enter = event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)
+        if (enter && !disabled) {
+            if (event.isShiftPressed) insertNewline() else trySend()
+        }
+        enter
     }
     val emoji: @Composable () -> Unit = {
         EmojiPickerButton { alias ->
             if (!disabled) {
                 val insert = ":$alias:"
-                if (value.length + insert.length <= 500) value += insert
+                val text = value.text + insert
+                if (text.length <= COMPOSER_MAX_LENGTH) value = TextFieldValue(text, TextRange(text.length))
             }
         }
     }
@@ -420,20 +447,20 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
                     .background(SocialControlBackground)
                     .border(SocialBorderWidth, SocialBorderColor, SocialFieldShape)
                     .padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 emoji()
                 TextField(
                     value = value,
                     onValueChange = { if (!disabled) value = it },
-                    modifier = Modifier.weight(1f).height(34.dp).padding(start = 6.dp, end = 12.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 34.dp, max = ComposerMaxHeight).padding(start = 6.dp, end = 12.dp, top = 7.dp, bottom = 7.dp).then(enterKeys),
                     placeholder = fieldPlaceholder,
-                    maxLength = 500,
+                    singleLine = false,
+                    maxLength = COMPOSER_MAX_LENGTH,
                     framed = false,
                     fontSize = 14.sp,
                     focusRequester = focus,
-                    onSubmit = trySend,
                 )
                 IconButton(
                     icon = SOCIAL_ASSETS + "chevron-right.svg",
@@ -449,20 +476,20 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TextField(
                 value = value,
                 onValueChange = { if (!disabled) value = it },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(max = ComposerMaxHeight).then(enterKeys),
                 size = ControlSize.Large,
                 placeholder = fieldPlaceholder,
                 leadingIcon = SOCIAL_ASSETS + "edit-02.svg",
-                maxLength = 500,
+                singleLine = false,
+                maxLength = COMPOSER_MAX_LENGTH,
                 fontSize = 14.sp,
                 focusRequester = focus,
-                onSubmit = trySend,
             )
             emoji()
             val sendShape = IconButtonDefaults.shape(IconButtonStyle.Ghost)

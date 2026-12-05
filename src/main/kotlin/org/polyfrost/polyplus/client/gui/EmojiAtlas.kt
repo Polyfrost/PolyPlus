@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -82,6 +83,12 @@ internal fun SocialEmojiText(
     fontWeight: FontWeight = FontWeight.Normal,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    if (maxLines == Int.MAX_VALUE && text.indexOf('\n') >= 0) {
+        Column(modifier) {
+            text.lines().forEach { SocialEmojiText(it.ifEmpty { " " }, fontSize, Modifier, color, fontWeight) }
+        }
+        return
+    }
     val segments = remember(text) {
         if (EmojiRegistry.enabled()) EmojiRegistry.segments(text) else listOf(EmojiRegistry.Segment.Text(text))
     }
