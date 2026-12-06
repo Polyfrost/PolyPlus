@@ -60,6 +60,7 @@ import org.polyfrost.polyplus.client.network.http.responses.PartyVoiceMode
 import org.polyfrost.polyplus.client.party.PartyAudio
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyPresence
+import org.polyfrost.polyplus.client.party.PlayTogether
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.party.PartyVoice
@@ -479,6 +480,17 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
             TabRow(tabs, policy, { PartyRepository.setInvitePolicy(it) }, style = TabStyle.Chips, size = ChipDefaults.size, fill = false)
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (canBringPartyHere(party)) {
+                MenuItem(
+                    "Bring party here",
+                    {
+                        onClose()
+                        PlayTogether.bringHere()
+                    },
+                    icon = SOCIAL_ASSETS + "users-01.svg",
+                    size = MenuItemSize.Regular,
+                )
+            }
             if (onVoice != null) {
                 MenuItem(
                     "Voice and devices",
@@ -521,6 +533,13 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
             }
         }
     }
+}
+
+private fun canBringPartyHere(party: Party): Boolean {
+    val here = PartyPresence.local.location
+    if (!PartyRepository.isLeader(party) || here.kind != LocationKind.Server) return false
+    if (PlayTogether.active?.let { it.stage != PlayTogether.Stage.DONE } == true) return false
+    return PartyRepository.others(party).any { it.online && it.state?.location?.key != here.key }
 }
 
 @Composable

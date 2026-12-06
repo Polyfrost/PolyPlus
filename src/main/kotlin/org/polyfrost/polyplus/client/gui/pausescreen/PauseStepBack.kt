@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.TabItem
@@ -239,7 +240,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                 }
             }
         }
-        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) }
+        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, placement = Placement.End) }
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }
