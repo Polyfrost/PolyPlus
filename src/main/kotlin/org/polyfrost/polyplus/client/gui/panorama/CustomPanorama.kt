@@ -107,6 +107,7 @@ object CustomPanorama {
         if (pack.cacheKey in failedPacks) return
         if (System.currentTimeMillis() < retryAfterMs) return
         if (!started.compareAndSet(false, true)) return
+        retryAfterMs = 0L
 
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             try {
@@ -124,8 +125,15 @@ object CustomPanorama {
     }
 
     @JvmStatic
-    fun cubeMapTexture(original: Identifier): Identifier =
-        if (cubeMapReady && original == VANILLA_CUBE_MAP_ID && shouldApply()) CUBE_MAP_ID else original
+    fun cubeMapTexture(original: Identifier): Identifier {
+        if (!cubeMapReady) retryIfDue()
+        return if (cubeMapReady && original == VANILLA_CUBE_MAP_ID && shouldApply()) CUBE_MAP_ID else original
+    }
+
+    private fun retryIfDue() {
+        val after = retryAfterMs
+        if (after != 0L && System.currentTimeMillis() >= after) initialize()
+    }
 
     @JvmStatic
     fun overlayTexture(original: Identifier): Identifier =
