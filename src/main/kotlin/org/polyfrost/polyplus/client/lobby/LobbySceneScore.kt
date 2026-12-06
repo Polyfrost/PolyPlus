@@ -260,16 +260,20 @@ object LobbySceneScore {
     fun judge(survey: LobbySurvey): Verdict {
         var best: Verdict? = null
         var worst: Rejection? = null
+        var worstDistance = Int.MAX_VALUE
         var scored: Verdict? = null
         val accepted = ArrayList<Verdict>()
-        val reach = CANDIDATE_REACH
+        val reach = CANDIDATE_REACH / CANDIDATE_STEP * CANDIDATE_STEP
         for (cellX in -reach..reach step CANDIDATE_STEP) {
             for (cellZ in -reach..reach step CANDIDATE_STEP) {
                 val verdict = candidate(survey, cellX, cellZ) ?: continue
                 if (verdict.breakdown != null && verdict.score > (scored?.score ?: Double.NEGATIVE_INFINITY)) scored = verdict
                 if (verdict.rejection != null) {
-                    if (cellX == 0 && cellZ == 0) worst = verdict.rejection
-                    worst = worst ?: verdict.rejection
+                    val distance = abs(cellX) + abs(cellZ)
+                    if (distance < worstDistance) {
+                        worst = verdict.rejection
+                        worstDistance = distance
+                    }
                 } else {
                     accepted += verdict
                     if (verdict.score > (best?.score ?: Double.NEGATIVE_INFINITY)) best = verdict
@@ -305,7 +309,10 @@ object LobbySceneScore {
         if (kind == LobbySurvey.UNLOADED) return null
         val feet = survey.origin.y
         val height = survey.ground[center] + 1
-        if (kind != LobbySurvey.NATURAL && kind != LobbySurvey.BUILT) return Verdict(null, 0.0, reject(survey, cellX, cellZ, kind))
+        if (kind != LobbySurvey.NATURAL && kind != LobbySurvey.BUILT) {
+            if (kind == LobbySurvey.VOID && (cellX != 0 || cellZ != 0)) return null
+            return Verdict(null, 0.0, reject(survey, cellX, cellZ, kind))
+        }
         if (abs(height - feet) > PLAYER_RISE) return null
 
         val stage = stageShape(survey, cellX, cellZ, height)
