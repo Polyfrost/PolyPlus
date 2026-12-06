@@ -32,7 +32,7 @@ object SupportRepository {
     private val REDACTIONS = listOf(
         Regex("""(?<![\w-])eyJ[\w-]{1,8192}\.[\w-]{1,8192}\.[\w-]{1,8192}""") to "<token>",
         Regex("""(?i)(authorization["']?[ \t]{0,8}[:=][ \t]{0,8}).+""") to "$1<redacted>",
-        Regex("""(?i)((?:(?<![\w-])--(?:$SECRET_KEY|xuid|clientId)|bearer)\s{1,8})$SECRET_VALUE""") to "$1<redacted>",
+        Regex("""(?i)((?:(?<![\w-])--(?:$SECRET_KEY|xuid|clientId)|bearer)(?:\s{1,8}|=))$SECRET_VALUE""") to "$1<redacted>",
         Regex("""(?i)((?<![\w-])$SECRET_KEY["']?\s{0,8}[:=]\s{0,8})$SECRET_VALUE""") to "$1<redacted>",
         Regex("""(?<![\w.+-])[\w.+-]{1,64}@(?:[\w-]{1,63}\.){1,8}[A-Za-z]{2,24}\b""") to "<email>",
     )

@@ -157,7 +157,7 @@ internal class LiveSocialSource : SocialSource {
         LaunchedEffect(friends, incoming, outgoing, blocked, groups, invites) {
             PlayerNamesRepository.resolve(
                 friends.map { it.player } + incoming.map { it.player } + outgoing.map { it.player } + blocked.map { it.player } +
-                    groups.flatMap { it.members } + invites.map { it.sender },
+                    groups.flatMap { it.members } + groups.mapNotNull { it.lastMessage?.sender } + invites.map { it.sender },
             )
         }
         LaunchedEffect(groups, hidden) { HiddenConversations.reveal(groups) }

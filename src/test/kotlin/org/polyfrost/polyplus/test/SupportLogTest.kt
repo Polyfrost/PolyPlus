@@ -35,7 +35,7 @@ class SupportLogTest {
             token=opaquevalue1 and {"token":"opaquevalue2"} and {"apiKey": "opaquevalue3"} and client_secret: 'opaquevalue4'
             Loading C:\Users\Jane Doe\AppData\.minecraft and c:/users/jane doe/game and user Jane Doe here
             Contact me at john.doe@example.com
-            args --password hunter2 --session abc123 --api-key "zebra quokka" --clientSecret 'lemur ibis'
+            args --password hunter2 --session abc123 --api-key "zebra quokka" --clientSecret 'lemur ibis' --xuid=xu1d555 --clientId=cl1d777 --xuid xu1d888
             password="walrus narwhal" and secret: 'otter heron' and {"session": "badger stoat"}
             password="seal\" puffin" and {"token": "kiwi\"emu"} and Authorization: Basic dXNlcjpwYXNz and {"Authorization": "Basic Zm9vOmJhcg=="}
             Authorization: Bot mDQ5NjY.bot-tok and Authorization: token gho_pqr789 and Authorization: rawtok456
@@ -47,7 +47,7 @@ class SupportLogTest {
         val out = SupportRepository.redact(log, home = "C:\\Users\\Jane Doe", user = "Jane Doe", player = "Steve")
         listOf("eyJ", "0123456789abcdef", "abcDEF123", "r3fr3sh", "opaquevalue", "Jane", "jane", "john.doe@example.com", "Steve",
             "hunter2", "abc123", "zebra", "quokka", "lemur", "ibis", "walrus", "narwhal", "otter", "heron", "badger", "stoat",
-            "seal", "puffin", "kiwi", "emu", "dXNlcjpwYXNz", "Zm9vOmJhcg", "mDQ5NjY", "bot-tok", "pqr789", "rawtok456", "rawtok789", "more text").forEach {
+            "seal", "puffin", "kiwi", "emu", "dXNlcjpwYXNz", "Zm9vOmJhcg", "mDQ5NjY", "bot-tok", "pqr789", "rawtok456", "rawtok789", "more text", "xu1d555", "cl1d777", "xu1d888").forEach {
             assertTrue(it !in out, "leaked $it in:\n$out")
         }
         assertTrue("Doe" !in out && "doe" !in out, out)
