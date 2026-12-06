@@ -49,6 +49,8 @@ import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.gui.MENU_PREVIEW_YAW
+import org.polyfrost.polyplus.client.gui.A11yRegion
+import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.menuPreviewSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
@@ -60,13 +62,15 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.NavTabRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.navTabBadge
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
-import org.polyfrost.polyplus.client.gui.lobbyshell.partyPopupBeside
+import org.polyfrost.polyplus.client.gui.lobbyshell.rememberPartyPopupBeside
+import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.Wordmark
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.party.PartyRepository
+import org.polyfrost.polyplus.client.party.PlayTogether
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -150,6 +154,9 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             PauseWidgetColumn(screen, toolsWidth, widgetRoom.coerceAtLeast(0.dp))
             PartyBar(screen, Modifier.fillMaxWidth())
         }
+    }
+    if (PlayTogether.active?.leading == true) LobbyDarkChrome {
+        PlayTogetherBanner(Modifier.align(Alignment.TopCenter).padding(top = LobbyLayout.NavbarHeight + LobbyLayout.Gap, start = LobbyLayout.Margin, end = LobbyLayout.Margin).a11yRegion(A11yRegion.Banner))
     }
     if (screen.moreOpen) MoreDismiss(screen)
     if (screen.customizeOpen) {
@@ -241,7 +248,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                 }
             }
         }
-        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, anchor = partyPopupBeside(PartyBarEnd)) }
+        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, anchor = rememberPartyPopupBeside(PartyBarEnd)) }
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }

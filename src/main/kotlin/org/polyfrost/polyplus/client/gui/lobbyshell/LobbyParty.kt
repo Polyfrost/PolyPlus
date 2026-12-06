@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.IntOffset
@@ -104,11 +108,15 @@ private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
 private val PartyPopupGap = 14.dp
 
-internal class PartyPopupAnchor(val placement: Placement, val gap: Dp)
+internal class PartyPopupAnchor(val placement: Placement, val gap: Dp) {
+    val beside get() = placement == Placement.End
+    var end by mutableFloatStateOf(0f)
+}
 
 private val PartyPopupAbove = PartyPopupAnchor(Placement.AboveEnd, PartyPopupGap)
 
-internal fun partyPopupBeside(clearance: Dp) = PartyPopupAnchor(Placement.End, PartyPopupGap + clearance)
+@Composable
+internal fun rememberPartyPopupBeside(clearance: Dp) = remember(clearance) { PartyPopupAnchor(Placement.End, PartyPopupGap + clearance) }
 private const val MAX_INVITE_CARDS = 3
 private val CardStackMargin = 24.dp
 private val CardStackMinHeight = 96.dp
@@ -253,13 +261,13 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
 
 @Composable
 internal fun PartyControls(host: SocialHost, party: Party?, popupClearance: Dp = 0.dp) {
-    Box(Modifier.centerVerticallyExact()) { PartyActions(party, anchor = partyPopupBeside(popupClearance)) }
+    Box(Modifier.centerVerticallyExact()) { PartyActions(party, anchor = rememberPartyPopupBeside(popupClearance)) }
     PartyInviteCards(host)
 }
 
 @Composable
 internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(if (anchor.beside) Modifier.onGloballyPositioned { anchor.end = it.boundsInRoot().right } else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         VoiceButtons(party, anchor = anchor)
         PartyButtons(party, onVoice, anchor)
@@ -347,18 +355,23 @@ internal fun SceneTagInvite(player: String) {
 
 @Composable
 private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, anchor: PartyPopupAnchor) {
-    PartyPopupButton(PartyIcons.MORE, "Party", anchor) { close -> PartyMenu(party, onVoice, close) }
+    PartyPopupButton(PartyIcons.MORE, "Party", anchor) { close -> PartyMenu(party, onVoice, close, bringHere = anchor.beside) }
 }
 
 @Composable
 private fun PartyPopupButton(icon: String, contentDescription: String, anchor: PartyPopupAnchor, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
+    var right by remember { mutableFloatStateOf(0f) }
+    val offset = with(LocalDensity.current) { (anchor.end - right).coerceAtLeast(0f).toDp() }
     AnchoredPopupButton(
         contentDescription,
         { open, toggle, triggerModifier ->
-            NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
+            Box(if (anchor.beside) Modifier.fillMaxHeight() else Modifier, contentAlignment = Alignment.Center) {
+                NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
+            }
         },
+        modifier = if (anchor.beside) Modifier.onGloballyPositioned { right = it.boundsInRoot().right } else Modifier,
         placement = anchor.placement,
-        gap = anchor.gap,
+        gap = if (anchor.beside && right > 0f) anchor.gap + offset else anchor.gap,
         content = content,
     )
 }

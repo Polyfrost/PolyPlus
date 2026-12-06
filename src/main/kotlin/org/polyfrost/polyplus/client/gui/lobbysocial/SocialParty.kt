@@ -451,7 +451,7 @@ private fun PartyMenuHeading(text: String) {
 }
 
 @Composable
-internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () -> Unit) {
+internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () -> Unit, bringHere: Boolean = false) {
     var page by remember { mutableStateOf(PartyMenuPage.Main) }
     val leader = PartyRepository.isLeader(party)
     val wide = page == PartyMenuPage.Voice || page == PartyMenuPage.Soundboard
@@ -480,7 +480,7 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
             TabRow(tabs, policy, { PartyRepository.setInvitePolicy(it) }, style = TabStyle.Chips, size = ChipDefaults.size, fill = false)
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (canBringPartyHere(party)) {
+            if (bringHere && canBringPartyHere(party)) {
                 MenuItem(
                     "Bring party here",
                     {
