@@ -141,7 +141,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @Button(
         title = "First Launch Setup",
-        description = "Go through the first launch setup again to change your theme, toggle sprint, motion blur and mod choices. Anything you don't change stays as it is.",
+        description = "Go through the first launch setup again to change your theme, toggle sprint and mod choices. Anything you don't change stays as it is.",
         text = "Reopen",
     )
     fun reopenOnboarding() {

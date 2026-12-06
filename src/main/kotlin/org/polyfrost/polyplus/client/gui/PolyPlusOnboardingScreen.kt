@@ -168,6 +168,12 @@ class PolyPlusOnboardingScreen(
 ) : OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
     private var firstFrameDrawn = false
 
+    //? if > 1.8.9 {
+    override fun isPauseScreen(): Boolean = revisit
+    //?} else {
+    /*override fun shouldPauseGame(): Boolean = revisit
+    *///?}
+
     // consuming Escape here rather than via shouldCloseOnEsc, since OneConfig hands unhandled keys straight to Screen on 1.8.9
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean =
         StartupAccessibility.handleKey(key, modifiers) || OnboardingKeyCapture.capture(key) || key == InputConstants.KEY_ESCAPE
@@ -247,9 +253,7 @@ internal fun OnboardingFlow(
     val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
     val needsSettings = remember { revisit || !PolyPlusConfig.onboardingCompleted }
     val needsModSettings = remember { OnboardingFeatures.needsModSettingsChoice() }
-    val needsBlurChoice = remember {
-        (revisit && OnboardingFeatures.polyBlurAvailable) || OnboardingFeatures.needsMotionBlurChoice()
-    }
+    val needsBlurChoice = remember { OnboardingFeatures.needsMotionBlurChoice() }
     val owedGuides = remember { OnboardingFeatures.pendingGuides().mapNotNull(ModGuide::of).toSet() }
     val showsModSettings = remember {
         (needsSettings || needsModSettings) && OnboardingFeatures.modsPageAvailable
@@ -341,17 +345,10 @@ internal fun OnboardingFlow(
     fun <T> touch(card: ModCard, old: T, new: T) {
         if (old != new) markTouched(card)
     }
-    var motionBlur by remember {
-        mutableIntStateOf(
-            (OnboardingFeatures.currentMotionBlurStrength().takeIf { revisit } ?: PolyPlusConfig.onboardingMotionBlur)
-                .coerceIn(1, MOTION_BLUR_MAX),
-        )
-    }
-    var blurMode by remember {
-        mutableIntStateOf(if (revisit) OnboardingFeatures.MOTION_BLUR_KEEP else OnboardingFeatures.MOTION_BLUR_UNSET)
-    }
+    var motionBlur by remember { mutableIntStateOf(PolyPlusConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
+    var blurMode by remember { mutableIntStateOf(OnboardingFeatures.MOTION_BLUR_UNSET) }
     var blurSampleTimedOut by remember { mutableStateOf(false) }
-    var blurPickedManually by remember { mutableStateOf(revisit) }
+    var blurPickedManually by remember { mutableStateOf(false) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     val chosenGuiScale = remember {
         if (needsSettings && !revisit && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)

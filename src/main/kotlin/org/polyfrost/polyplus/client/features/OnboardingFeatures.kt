@@ -26,7 +26,6 @@ import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
 import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.roundToInt
 
 object OnboardingFeatures {
     private val logger = LogManager.getLogger("PolyPlus/Onboarding")
@@ -230,7 +229,9 @@ object OnboardingFeatures {
             applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
             PolyPlusConfig.onboardingSprintApplied = true
         }
-        if (applyMotionBlur(PolyPlusConfig.onboardingMotionBlurMode, PolyPlusConfig.onboardingMotionBlur)) {
+        if (!PolyPlusConfig.onboardingPolyBlurApplied &&
+            applyMotionBlur(PolyPlusConfig.onboardingMotionBlurMode, PolyPlusConfig.onboardingMotionBlur)
+        ) {
             PolyPlusConfig.onboardingPolyBlurApplied = true
         }
         applyPendingModOptions(force = true)
@@ -421,11 +422,6 @@ object OnboardingFeatures {
         /*val config = Class.forName(POLYSPRINT_CONFIG)
         config.getMethod("getToggleSprint").invoke(config.getField("INSTANCE").get(null)) as Boolean
         *///?}
-    }.getOrNull()
-
-    fun currentMotionBlurStrength(): Int? = runCatching {
-        val config = Class.forName(POLYBLUR_CONFIG)
-        (config.getMethod("getStrength").invoke(config.getField("INSTANCE").get(null)) as Number).toFloat().roundToInt()
     }.getOrNull()
 
     private fun applyToggleSprint(enabled: Boolean) {
