@@ -82,6 +82,8 @@ object PartyPresence {
         return state.copy(location = location.copy(key = null)).also { cachedOutbound = state to it }
     }
 
+    fun hidesServer(): Boolean = !PolyPlusPartyConfig.partyShareServer && location().kind == LocationKind.Server
+
     fun setShareServer(share: Boolean) {
         if (PolyPlusPartyConfig.partyShareServer == share) return
         PolyPlusPartyConfig.partyShareServer = share

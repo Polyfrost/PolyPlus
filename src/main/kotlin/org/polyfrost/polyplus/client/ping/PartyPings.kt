@@ -13,7 +13,6 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.PolyPlusClient
-import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.http.responses.Party
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
@@ -98,7 +97,7 @@ object PartyPings {
 
     fun sharesPings(): Boolean = refreshContext() != null && canShare()
 
-    private fun canShare(): Boolean = PartyRepository.party.value != null && PolyConnection.isConnected
+    private fun canShare(): Boolean = PartyRepository.party.value != null && PolyConnection.isConnected && !PartyPresence.hidesServer()
 
     fun clear(id: String) {
         val removed = synchronized(lock) {
@@ -274,7 +273,6 @@ object PartyPings {
         if (integrated) return P2PSessionManager.currentSessionId?.let { "p2p:$it" }
         val address = mc.currentServer?.ip?.trim() ?: return null
         if (address == P2PSessionManager.P2P_PLACEHOLDER_IP) return P2PSessionManager.joinedSessionId?.let { "p2p:$it" }
-        if (!PolyPlusPartyConfig.partyShareServer) return null
         return address.takeIf { it.isNotEmpty() }?.let(PartyPresence::serverKey)
     }
 

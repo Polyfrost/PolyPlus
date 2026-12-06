@@ -40,7 +40,7 @@ internal object PartyProximity {
             val gain = when {
                 spot != null && me != null -> distanceGain(me, spot, range, yaw)
                 myKey != null && member.state?.location?.key == myKey -> SILENT
-                myKey != null && member.state?.location?.let { it.kind == LocationKind.Server && it.key == null } == true -> SILENT
+                PartyPresence.local.location.kind == LocationKind.Server && member.state?.location?.let { it.kind == LocationKind.Server && it.key == null } == true -> SILENT
                 else -> NORMAL
             }
             member.player to gain

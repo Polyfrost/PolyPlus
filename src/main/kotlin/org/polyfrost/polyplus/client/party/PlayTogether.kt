@@ -159,7 +159,8 @@ object PlayTogether {
         (current.response == PlayResponse.Busy || (current.offered && current.response == PlayResponse.Cancelled)) &&
             current.stage == Stage.DONE &&
             current.destination.kind == PlayDestinationKind.Server &&
-            current.destination.address != null
+            current.destination.address != null &&
+            !alreadyThere(current)
 
     fun joinLate() {
         val current = active?.takeIf(::canJoinLate) ?: return
@@ -226,7 +227,7 @@ object PlayTogether {
         active = current
         val where = destination.name
         if (alreadyThere(current)) {
-            respond(current, PlayResponse.Joined)
+            respond(current, if (PartyPresence.hidesServer()) PlayResponse.Busy else PlayResponse.Joined)
             current.stage = Stage.DONE
             current.message = "You're already on $where"
             return
@@ -474,7 +475,7 @@ object PlayTogether {
         }
         val destination = current.destination
         if (alreadyThere(current)) {
-            respond(current, PlayResponse.Joined)
+            respond(current, if (PartyPresence.hidesServer()) PlayResponse.Busy else PlayResponse.Joined)
             finish(current, if (current.leading) "Your party is on its way to ${destination.name}" else "You're already on ${destination.name}")
             return
         }
