@@ -327,7 +327,7 @@ object LobbyEntrance {
     private const val LEVEL_MATCH = 0.01
     private const val DROP_HEIGHT = 15
 
-    private const val SAFE_FALL = 3.0
+    const val SAFE_FALL = 3.0
     private const val LANDING_PARTICLES = 150.0
     private const val LANDING_BASE = 0.2
     private const val LANDING_SPAN = 15.0
@@ -382,9 +382,9 @@ object LobbyEntrance {
         return true
     }
 
-    fun landing(level: ClientLevel, feet: Vec3): Double? {
+    fun landing(level: ClientLevel, feet: Vec3, reach: Double = MAX_FALL): Double? {
         if (level.obstacle(feet.x, feet.z, feet.y) != null) return null
-        val ground = level.ground(feet.x, feet.z, feet.y, MAX_FALL) ?: return null
+        val ground = level.ground(feet.x, feet.z, feet.y, maxOf(reach, MAX_FALL)) ?: return null
         val support = LobbyCompat.blockAt(feet.x, ground - SNAP, feet.z)
         if (level.getBlockState(support).getCollisionShape(level, support).isEmpty) return null
         val top = LobbyCompat.blockAt(feet.x, feet.y, feet.z).y

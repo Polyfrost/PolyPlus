@@ -20,6 +20,14 @@ import net.minecraft.world.entity.player.PlayerSkin
 /*import org.polyfrost.oneconfig.internal.legacy.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
+//? if > 1.8.9 {
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.item.ItemStack
+//?} else {
+/*import net.minecraft.item.ItemStack
+*///?}
+//? if >= 1.21.4 && < 26.3
+/*import net.minecraft.core.component.DataComponents*/
 //? if = 1.8.9
 /*import net.minecraft.entity.Entity*/
 //? if > 1.8.9 {
@@ -244,6 +252,40 @@ class LobbyAvatar(
     }
     *///?}
 
+    fun flinch() {
+        //? if > 1.8.9 {
+        hurtDuration = HURT_TICKS
+        hurtTime = HURT_TICKS
+        //?} else {
+        /*animateDamage()
+        *///?}
+    }
+
+    fun mealPose(eating: Boolean) {
+        //? if > 1.8.9 {
+        if (eating) startUsingItem(InteractionHand.MAIN_HAND) else stopUsingItem()
+        setLivingEntityFlag(LIVING_ENTITY_FLAG_IS_USING, eating)
+        //?}
+    }
+
+    fun crumbs(stack: ItemStack) {
+        //? if >= 26.3 {
+        spawnItemParticles(stack, CRUMBS)
+        //?} elif >= 1.21.4 {
+        /*stack.get(DataComponents.CONSUMABLE)?.emitParticlesAndSounds(random, this, stack, CRUMBS)
+        *///?} elif > 1.8.9 {
+        /*triggerItemUseEffects(stack, CRUMBS)
+        *///?}
+    }
+
+    fun hand(stack: ItemStack?) {
+        //? if > 1.8.9 {
+        setItemInHand(InteractionHand.MAIN_HAND, stack?.copy() ?: ItemStack.EMPTY)
+        //?} else {
+        /*inventory.items[inventory.selectedSlot] = stack?.copy()
+        *///?}
+    }
+
     fun halt() {
         motion = null
         landedThisTick = false
@@ -344,6 +386,8 @@ class LobbyAvatar(
         private const val SOLID_SWAP = 0.5
         private const val PROJECTION_SECONDS = 1.5
         private const val SPRINT_STEP = 0.12
+        private const val HURT_TICKS = 10
+        private const val CRUMBS = 5
         //? if = 1.8.9
         /*private const val LEGACY_GRAVITY = 0.08*/
         //? if = 1.8.9

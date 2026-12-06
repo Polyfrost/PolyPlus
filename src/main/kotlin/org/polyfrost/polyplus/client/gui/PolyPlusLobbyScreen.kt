@@ -26,6 +26,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyRoot
 import org.polyfrost.polyplus.client.gui.lobbyshell.StartupAccessibility
 import org.polyfrost.polyplus.client.lobby.LobbyAntics
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.lobby.LobbyHud
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
 //? if > 1.8.9 {
@@ -120,6 +122,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         if (!LobbyScene.showing()) ctx.fill(0, 0, width, height, 0xFF11171C.toInt())
         lobby.feed.pull()
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        if (LobbyScene.showing()) LobbyHud.render(ctx, width, height)
         lobby.feed.push()
         StartupAccessibility.frame()
         LobbyA11y.frame()
@@ -145,6 +148,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         if (!LobbyScene.showing()) ctx.fill(0, 0, width, height, 0xFF11171C.toInt())
         lobby.feed.pull()
         super.render(ctx, mouseX, mouseY, tickDelta)
+        if (LobbyScene.showing()) LobbyHud.render(ctx, width, height)
         lobby.feed.push()
         StartupAccessibility.frame()
         LobbyA11y.frame()
