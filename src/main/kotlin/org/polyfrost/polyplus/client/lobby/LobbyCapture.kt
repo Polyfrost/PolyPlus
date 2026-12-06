@@ -30,6 +30,8 @@ import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.LightLayer
 //? if > 1.8.9
 import net.minecraft.world.level.block.Block
+//? if > 1.8.9
+import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
@@ -895,8 +897,8 @@ object LobbyCapture {
         val x = survey.origin.x + cellX * LobbySurvey.STEP
         val z = survey.origin.z + cellZ * LobbySurvey.STEP
         if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return
-        val ground = groundHeight(level, x, z) - 1
-        val top = maxOf(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, ground)
+        val ground = visible(level, survey, x, groundHeight(level, x, z) - 1, z, cursor, true)
+        val top = maxOf(visible(level, survey, x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z, cursor, false), ground)
         survey.ground[index] = ground
         survey.top[index] = top
         if (ground < survey.minY) {
@@ -930,12 +932,27 @@ object LobbyCapture {
             val bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index))
             for (y in bottom + SECTION_TOP downTo bottom) {
                 val state = section.getBlockState(x and SECTION_TOP, y and SECTION_TOP, z and SECTION_TOP)
-                if (Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && !state.`is`(BlockTags.LEAVES)) return y + 1
+                if (shape(state).let { it == LobbySurvey.SOLID || it == LobbySurvey.INVISIBLE }) return y + 1
             }
         }
         return level.minY
     }
-    //?}
+
+    private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int {
+        if (y < level.minY || shape(level.getBlockState(cursor.set(x, y, z))) != LobbySurvey.INVISIBLE) return y
+        if (ground) survey.hidden++
+        return LobbySurvey.surface(y - 1, level.minY, ground) { shape(level.getBlockState(cursor.set(x, it, z))) }
+    }
+
+    private fun shape(state: BlockState): Int = when {
+        state.isAir -> LobbySurvey.AIR
+        state.renderShape == RenderShape.INVISIBLE && state.fluidState.isEmpty -> LobbySurvey.INVISIBLE
+        Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && !state.`is`(BlockTags.LEAVES) -> LobbySurvey.SOLID
+        else -> LobbySurvey.DECOR
+    }
+    //?} else {
+    /*private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int = y
+    *///?}
 
     //? if >= 1.21.5 {
     private fun mappedGround(level: ClientLevel, x: Int, z: Int): Int = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
@@ -997,6 +1014,7 @@ object LobbyCapture {
         }
         if (rejection != null || anchor == null) {
             report(job.source, job.origin, "rejected ${rejection?.name} (survey ${job.timing.describe()})")
+            job.survey?.takeIf { action != null }?.let { LOBBY_LOGGER.info("Scene check {} at {}: {}", rejection?.name, job.origin.toShortString(), LobbySceneScore.describe(it)) }
             val reason = rejection ?: if (verdict.profile.interior) LobbySceneScore.Rejection.ROOM else LobbySceneScore.Rejection.SMALL
             if (action != null) {
                 val result = LobbySceneScore.report(verdict.breakdown, reason, false, null, false, profile = verdict.profile, realm = verdict.realm)
