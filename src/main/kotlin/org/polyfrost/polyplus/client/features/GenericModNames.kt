@@ -55,6 +55,9 @@ object GenericModNames {
         "HyBridge" to "Hypixel Bridge",
         "HyBedWars" to "Hypixel BedWars",
         "HyChatter" to "Hypixel Chat",
+        "LootBeams" to "Loot Beams",
+        "EffectTimerPlus" to "Effect Timer",
+        "VignetteTweaks" to "Vignette Tweaks",
     )
 
     fun initialize() {
