@@ -78,13 +78,20 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
     Row(
         modifier.height(LobbyLayout.BarHeight).panel().padding(start = (LobbyLayout.BarHeight - BarHeadSize) / 2, end = BarPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BarGap),
     ) {
-        BoxWithConstraints(Modifier.weight(1f, fill = fill)) {
-            val current = party
-            if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
-        }
-        PartyControls(lobby, party)
+        PartyBarLayout(
+            Modifier.weight(1f, fill = fill),
+            BarGap,
+            partyRosterMinWidth(party),
+            roster = {
+                BoxWithConstraints {
+                    val current = party
+                    if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
+                }
+            },
+            controls = { PartyControls(party) },
+        )
+        PartyInviteCards(lobby)
     }
 }
 
