@@ -730,33 +730,6 @@ object PetRenderHook {
     }
     *///?}
 
-    //? if >= 1.21.4 && < 1.21.10 {
-    /*@JvmStatic
-    fun capture(frustum: Frustum) {
-        PetVisibility.frustum = frustum
-    }
-
-    @JvmStatic
-    fun render(level: ClientLevel?, camera: Camera, deltaTracker: DeltaTracker, poseStack: PoseStack, buffers: MultiBufferSource) {
-        if (level == null) return
-        val position = camera.position
-        prepare(level, position.x, position.y, position.z, deltaTracker.getGameTimeDeltaPartialTick(false))
-        draw(poseStack, buffers)
-        LobbyProps.render(level, position.x, position.y, position.z, poseStack, buffers)
-    }
-
-    private fun draw(poseStack: PoseStack, buffers: MultiBufferSource) {
-        val pose = poseStack.last()
-        for (i in drawn.indices) {
-            val pet = drawn[i]
-            pet.scene?.emit(pet.row, pose, buffers.getBuffer(renderType(textures[i])), pet.light, OverlayTexture.NO_OVERLAY)
-            val glow = glows[i] ?: continue
-            pet.scene?.emit(pet.row, pose, buffers.getBuffer(glowType(glow)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
-        }
-        for (sceneIndex in scenes.indices) if (scenes[sceneIndex].hasEffects) CosmeticEffects.drawNow(scenes[sceneIndex].effectSource, poseStack, buffers)
-    }
-    *///?}
-
     //? if = 1.21.1 {
     /*private val identity = PoseStack()
 

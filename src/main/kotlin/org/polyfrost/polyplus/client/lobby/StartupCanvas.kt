@@ -22,9 +22,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 
 //? if >= 1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
-//?} elif >= 1.21.4 {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
+//?}
 
 //? if >= 1.21.11 {
 import net.minecraft.client.renderer.texture.MipmapStrategy
@@ -55,11 +53,7 @@ private fun openArt(path: String) = StartupArt::class.java.getResourceAsStream(p
 private class StartupTexture(id: Identifier, private val path: String) : ReloadableTexture(id) {
     override fun loadContents(resourceManager: ResourceManager): TextureContents {
         val image = openArt(path).use { NativeImage.read(it) }
-        //? if >= 1.21.11 {
         return TextureContents(image, TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0f))
-        //?} else {
-        /*return TextureContents(image, TextureMetadataSection(true, true))
-        *///?}
     }
 }
 //?} elif > 1.8.9 {
@@ -132,8 +126,6 @@ internal class StartupCanvas(private val mc: Minecraft, private val g: StartupGr
         screen.extractRenderStateWithTooltipAndSubtitles(g, 0, 0, partial)
         //?} elif >= 1.21.10 {
         /*screen.renderWithTooltipAndSubtitles(g, 0, 0, partial)
-        *///?} elif >= 1.21.8 {
-        /*screen.renderWithTooltip(g, 0, 0, partial)
         *///?} else {
         /*screen.render(g, 0, 0, partial)
         *///?}
@@ -178,13 +170,7 @@ internal class StartupCanvas(private val mc: Minecraft, private val g: StartupGr
         g.pose().scale(w / texWidth, h / texHeight)
         g.blit(RenderPipelines.GUI_TEXTURED, art.id, 0, 0, 0f, 0f, texWidth, texHeight, texWidth, texHeight, texWidth, texHeight, argb)
         g.pose().popMatrix()
-        //?} elif >= 1.21.4 {
-        /*g.pose().pushPose()
-        g.pose().translate(x, y, OVERLAY_DEPTH)
-        g.pose().scale(w / texWidth, h / texHeight, 1f)
-        g.blit(RenderType::guiTextured, art.id, 0, 0, 0f, 0f, texWidth, texHeight, texWidth, texHeight, texWidth, texHeight, argb)
-        g.pose().popPose()
-        *///?} else {
+        //?} else {
         /*g.setColor(
             (argb shr 16 and 0xFF) / 255f,
             (argb shr 8 and 0xFF) / 255f,

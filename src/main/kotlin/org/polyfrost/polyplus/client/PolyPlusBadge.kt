@@ -34,10 +34,6 @@ import net.minecraft.client.render.platform.GlStateManager
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
 
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
-
 object PolyPlusBadge {
     private val DEBUG_FORCE = java.lang.Boolean.getBoolean("polyplus.badge.debug")
 
@@ -193,17 +189,7 @@ object PolyPlusBadge {
             TEX_W, TEX_H,
             TEX_W, TEX_H,
         )
-        //?} else if >= 1.21.4 {
-        /*graphics.blit(
-            RenderType::guiTextured,
-            BADGE_TEXTURE,
-            bx, by,
-            0f, 0f,
-            BADGE_W, BADGE_H,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
-        )
-        *///?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
         /*graphics.blit(
             BADGE_TEXTURE,
             bx, by,

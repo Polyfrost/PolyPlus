@@ -535,22 +535,15 @@ tasks.withType<ProcessResources>().configureEach {
     val isOrnithe = isOrnithe // required for configuration cache
 
     from(generateTesterFlag)
-    val keptChain = when {
-        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby"
-        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms"
-        else -> "lobby_program"
-    }
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
     includeEmptyDirs = false
     if (oldEffects) {
-        exclude("assets/polyplus/post_effect/**", "$shaders/core/lobby_lightmap.*")
+        exclude("assets/polyplus/post_effect/**")
     } else {
-        (listOf("lobby", "lobby_uniforms", "lobby_program") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it.json", "assets/polyplus/post_effect/${it}_reduced.json") }
         exclude("$shaders/effect/**")
     }
-    if (!stonecutter.eval(mcVersion, "= 1.21.4")) exclude("$shaders/core/*.json", "$shaders/post/*.json")
-    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*", "$shaders/core/lobby_lightmap.*")
+    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*")
     if (isOrnithe) {
         exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain*.json", "assets/polyplus/lobby/scenes/**")
     } else {

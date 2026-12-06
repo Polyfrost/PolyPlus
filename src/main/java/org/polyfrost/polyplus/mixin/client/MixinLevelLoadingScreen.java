@@ -14,11 +14,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 //? if >= 1.21.9 {
 import net.minecraft.client.multiplayer.LevelLoadTracker;
-//? if >= 1.21.11 {
 import net.minecraft.util.Util;
-//?} else {
-/*import net.minecraft.Util;
-*///?}
 //?} else {
 /*import java.util.function.BooleanSupplier;
 *///?}

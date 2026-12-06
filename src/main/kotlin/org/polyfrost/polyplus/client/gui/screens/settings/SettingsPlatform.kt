@@ -223,9 +223,7 @@ internal object SettingsPlatform {
     private const val WARNED_FEATURE = "options.graphics.fabulous"
     *///?}
 
-    //? if >= 1.21.4 && < 1.21.11 {
-    /*private fun inactivityLimit(): OptionInstance<*>? = options.inactivityFpsLimit()
-    *///?} elif < 1.21.4 {
+    //? if < 1.21.4 {
     /*private fun inactivityLimit(): OptionInstance<*>? = null
     *///?}
 

@@ -50,11 +50,6 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer;
 /*import net.minecraft.client.model.PlayerModel;
 *///?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?}
-
 //? if < 1.21.10 {
 /*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -82,11 +77,7 @@ public class MixinAvatarRenderer {
         @SuppressWarnings("unchecked")
         RenderLayerParent<AvatarRenderState, PlayerModel> parent =
             (RenderLayerParent<AvatarRenderState, PlayerModel>) this;
-        //?} elif >= 1.21.4 {
-        /*@SuppressWarnings("unchecked")
-        RenderLayerParent<PlayerRenderState, PlayerModel> parent =
-            (RenderLayerParent<PlayerRenderState, PlayerModel>) this;
-        *///?} else {
+        //?} else {
         /*@SuppressWarnings("unchecked")
         RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent =
             (RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) this;
@@ -106,25 +97,13 @@ public class MixinAvatarRenderer {
 //?}
 
     //? if >= 1.21.4 {
-    //? if >= 1.21.10 {
     @Inject(
         method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
         at = @At("RETURN")
     )
     private void polyplus$bindEmoteState(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
-    //?} else {
-    /*@Inject(
-        method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
-        at = @At("RETURN")
-    )
-    private void polyplus$bindEmoteState(AbstractClientPlayer entity, PlayerRenderState state, float partialTicks, CallbackInfo ci) {
-    *///?}
         PauseAvatar.apply(entity, state);
-        //? if >= 1.21.10 {
         if (entity instanceof LobbyAvatar || PlayerPreviewRenderer.isPreviewEntity(entity)) {
-        //?} else {
-        /*if (entity instanceof LobbyAvatar) {
-        *///?}
             NotEnoughAnimationsCompat.detach(state);
         }
         if (!(state instanceof AvatarEmoteRenderAccess renderAccess)) {
@@ -140,19 +119,11 @@ public class MixinAvatarRenderer {
         }
     }
 
-    //? if >= 1.21.10 {
     @Inject(
         method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
         at = @At("RETURN")
     )
     private void polyplus$extractSignals(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
-    //?} else {
-    /*@Inject(
-        method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
-        at = @At("RETURN")
-    )
-    private void polyplus$extractSignals(AbstractClientPlayer entity, PlayerRenderState state, float partialTicks, CallbackInfo ci) {
-    *///?}
         if (state instanceof PlayerSignalsRenderAccess signalsAccess) {
             PlayerSignals.extract(entity, signalsAccess, partialTicks);
         }
@@ -168,16 +139,7 @@ public class MixinAvatarRenderer {
         LobbyHerobrine.lean(state.id, poseStack);
         LobbyAntics.spin(state.id, poseStack);
     }
-    //?} elif >= 1.21.4 {
-    /*@Inject(
-        method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
-        at = @At("HEAD")
-    )
-    private void polyplus$leanHerobrine(PlayerRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
-        LobbyHerobrine.lean(state.id, poseStack);
-        LobbyAntics.spin(state.id, poseStack);
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@Inject(
         method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
         at = @At("HEAD")
@@ -209,19 +171,7 @@ public class MixinAvatarRenderer {
         PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
         FirstPersonHands.submit(poseStack, collector, light, arm, arm == model.rightArm);
     }
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "renderHand", at = @At("RETURN"))
-    private void polyplus$drawHandCosmetics(
-        CallbackInfo ci,
-        @Local(argsOnly = true) PoseStack poseStack,
-        @Local(argsOnly = true) MultiBufferSource buffers,
-        @Local(argsOnly = true) int light,
-        @Local(argsOnly = true) ModelPart arm
-    ) {
-        PlayerModel model = ((PlayerRenderer) (Object) this).getModel();
-        FirstPersonHands.render(poseStack, buffers, light, arm, arm == model.rightArm);
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@Inject(method = "renderHand", at = @At("RETURN"))
     private void polyplus$drawHandCosmetics(
         CallbackInfo ci,

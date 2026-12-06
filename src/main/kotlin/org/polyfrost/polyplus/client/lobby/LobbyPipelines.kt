@@ -21,16 +21,7 @@ import net.minecraft.client.renderer.BindGroupLayouts
 //?} else {
 /*import com.mojang.blaze3d.shaders.UniformType
 *///?}
-//? if < 1.21.10 {
-/*import com.mojang.blaze3d.platform.DepthTestFunction
-import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.renderer.RenderPipelines
-*///?}
-//? if >= 1.21.8 {
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
-//?} else {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.mixin.client.access.RenderPipelinesAccessor
 import java.util.concurrent.ConcurrentHashMap
@@ -85,21 +76,13 @@ object LobbyPipelines {
         //?} else {
         /*if (translucent) builder.withBlend(BlendFunction.TRANSLUCENT)
         *///?}
-        //? if < 1.21.8 {
-        /*builder.withUniform("GameTime", UniformType.FLOAT).withUniform("LobbyAim", UniformType.FLOAT)
-        *///?}
         cutout?.let { builder.withShaderDefine("ALPHA_CUTOUT", it) }
         return builder.build()
     }
 
     private val solid by lazy { pipeline("solid", false, null, false) }
     private val solidMultiDraw by lazy { pipeline("solid_multidraw", true, null, false) }
-    //? if >= 1.21.11 {
     private val cutout by lazy { pipeline("cutout", false, 0.5f, false) }
-    //?} else {
-    /*private val cutout by lazy { pipeline("cutout", false, 0.1f, false) }
-    private val cutoutMipped by lazy { pipeline("cutout_mipped", false, 0.5f, false) }
-    *///?}
     private val cutoutMultiDraw by lazy { pipeline("cutout_multidraw", true, 0.5f, false) }
     private val translucent by lazy { pipeline("translucent", false, 0.1f, true) }
     private val translucentMultiDraw by lazy { pipeline("translucent_multidraw", true, 0.1f, true) }
@@ -109,8 +92,6 @@ object LobbyPipelines {
     private val terrain by lazy {
         listOf(
             solid,
-            //? if < 1.21.11
-            /*cutoutMipped,*/
             cutout,
             translucent,
             //? if < 26.1
@@ -136,8 +117,6 @@ object LobbyPipelines {
         *///?}
         //? if >= 1.21.8 && < 26.2 {
         /*builder.withUniform("Globals", UniformType.UNIFORM_BUFFER)
-        *///?} elif < 1.21.8 {
-        /*builder.withUniform("GameTime", UniformType.FLOAT)
         *///?}
         builder.build()
     }
@@ -155,55 +134,11 @@ object LobbyPipelines {
 
     fun hologramUsable(): Boolean = usable(hologram)
 
-    //? if < 1.21.10 {
-    /*private val perFaceEntity by lazy {
-        RenderPipeline.builder(RenderPipelinesAccessor.`polyplus$entitySnippet`())
-            .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_entity"))
-            .withVertexShader(Identifier.fromNamespaceAndPath("polyplus", "core/lobby_entity"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath("polyplus", "core/lobby_entity"))
-            .withSampler("Sampler1")
-            .withCull(false)
-            .build()
-    }
-
-    private val lightmap by lazy {
-        RenderPipeline.builder()
-            .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_lightmap"))
-            .withVertexShader(Identifier.withDefaultNamespace("core/blit_screen"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath("polyplus", "core/lobby_lightmap"))
-            //? if >= 1.21.8 {
-            .withUniform("LightmapInfo", UniformType.UNIFORM_BUFFER)
-            //?} else {
-            /^.withUniform("SkyFactor", UniformType.FLOAT)
-            .withUniform("BlockFactor", UniformType.FLOAT)
-            .withUniform("SkyLightColor", UniformType.VEC3)
-            .withUniform("DarknessScale", UniformType.FLOAT)
-            .withUniform("DarkenWorldFactor", UniformType.FLOAT)
-            .withUniform("BrightnessFactor", UniformType.FLOAT)
-            .withUniform("LobbyNight", UniformType.VEC4)
-            ^///?}
-            .withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS)
-            .withDepthWrite(false)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .build()
-    }
-
-    @JvmStatic
-    fun entity(original: RenderPipeline): RenderPipeline =
-        if (original === RenderPipelines.ENTITY_CUTOUT_NO_CULL && (previewing || LobbyScene.terrainActive())) pick(perFaceEntity, original) else original
-
-    @JvmStatic
-    fun lightmap(original: RenderPipeline): RenderPipeline = if (LobbyScene.terrainActive() && LobbySky.mood.realm == LobbyRealm.OVERWORLD) pick(lightmap, original) else original
-    *///?}
-
-    //? if >= 1.21.8 {
     @JvmStatic
     fun select(layer: ChunkSectionLayer, multiDraw: Boolean, original: RenderPipeline): RenderPipeline {
         if (!LobbyScene.terrainActive()) return original
         val lobby = when (layer) {
             ChunkSectionLayer.SOLID -> if (multiDraw) solidMultiDraw else solid
-            //? if < 1.21.11
-            /*ChunkSectionLayer.CUTOUT_MIPPED -> cutoutMipped*/
             ChunkSectionLayer.CUTOUT -> if (multiDraw) cutoutMultiDraw else cutout
             ChunkSectionLayer.TRANSLUCENT -> if (multiDraw) translucentMultiDraw else translucent
             //? if < 26.1
@@ -211,106 +146,8 @@ object LobbyPipelines {
         }
         return pick(lobby, original)
     }
-    //?} else {
-    /*@JvmStatic
-    fun select(layer: RenderType, original: RenderPipeline): RenderPipeline {
-        if (!LobbyScene.terrainActive()) return original
-        val lobby = when (layer) {
-            RenderType.solid() -> solid
-            RenderType.cutoutMipped() -> cutoutMipped
-            RenderType.cutout() -> cutout
-            RenderType.translucent() -> translucent
-            RenderType.tripwire() -> tripwire
-            else -> return original
-        }
-        return pick(lobby, original)
-    }
-    *///?}
 }
-//?} elif >= 1.21.4 {
-/*import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.CoreShaders
-import net.minecraft.client.renderer.ShaderDefines
-import net.minecraft.client.renderer.ShaderProgram
-import net.minecraft.resources.Identifier
-import java.util.concurrent.ConcurrentHashMap
-
-object LobbyPipelines {
-    @Volatile
-    var previewing = false
-
-    private val failed = ConcurrentHashMap.newKeySet<ShaderProgram>()
-    private val errors = ConcurrentHashMap<ShaderProgram, Throwable>()
-
-    @JvmStatic
-    fun ownsProgram(program: ShaderProgram): Boolean = program.configId().namespace == "polyplus"
-
-    private fun usable(program: ShaderProgram): Boolean {
-        if (program in failed) return false
-        if (!RenderSystem.isOnRenderThread()) return true
-        val result = runCatching { Minecraft.getInstance().shaderManager.getProgram(program) != null }
-        if (result.getOrDefault(false)) return true
-        result.exceptionOrNull()?.let { errors[program] = it }
-        if (failed.add(program)) LOBBY_LOGGER.warn("Lobby shader {} failed to compile, falling back to vanilla rendering for it", program.configId(), result.exceptionOrNull())
-        return false
-    }
-
-    private fun pick(lobby: ShaderProgram, original: ShaderProgram?): ShaderProgram? = if (usable(lobby)) lobby else original
-
-    private fun program(name: String, format: VertexFormat) =
-        ShaderProgram(Identifier.fromNamespaceAndPath("polyplus", "core/$name"), format, ShaderDefines.EMPTY)
-
-    private val solid = program("lobby_solid", DefaultVertexFormat.BLOCK)
-    private val cutoutMipped = program("lobby_cutout_mipped", DefaultVertexFormat.BLOCK)
-    private val cutout = program("lobby_cutout", DefaultVertexFormat.BLOCK)
-    private val translucent = program("lobby_translucent", DefaultVertexFormat.BLOCK)
-    private val tripwire = program("lobby_tripwire", DefaultVertexFormat.BLOCK)
-    private val lightmap = program("lobby_lightmap", DefaultVertexFormat.BLIT_SCREEN)
-    private val entity = program("lobby_entity", DefaultVertexFormat.NEW_ENTITY)
-    private val hologram = program("lobby_hologram", DefaultVertexFormat.NEW_ENTITY)
-
-    private val terrain = listOf(solid, cutoutMipped, cutout, translucent, tripwire)
-
-    fun compiled(): Boolean = terrain.all(::usable)
-
-    fun failure(): Pair<String, Throwable?> {
-        val broken = terrain.filter { it in failed }
-        return "lobby shaders ${broken.joinToString { it.configId().toString() }} did not compile" to broken.firstNotNullOfOrNull { errors[it] }
-    }
-
-    fun hologramUsable(): Boolean = usable(hologram)
-
-    @JvmStatic
-    fun hologramState() {
-        if (!LobbyHologram.drawing) return
-        RenderSystem.enableBlend()
-        RenderSystem.defaultBlendFunc()
-        RenderSystem.disableCull()
-        RenderSystem.depthMask(true)
-    }
-
-    @JvmStatic
-    fun shader(original: ShaderProgram?): ShaderProgram? {
-        if (LobbyHologram.drawing && original?.vertexFormat() === DefaultVertexFormat.NEW_ENTITY) return pick(hologram, original)
-        val lobby = LobbyScene.terrainActive()
-        if (original === CoreShaders.RENDERTYPE_ENTITY_CUTOUT_NO_CULL && (lobby || previewing)) return pick(entity, original)
-        if (!lobby) return original
-        val swapped = when {
-            original === CoreShaders.RENDERTYPE_SOLID -> solid
-            original === CoreShaders.RENDERTYPE_CUTOUT_MIPPED -> cutoutMipped
-            original === CoreShaders.RENDERTYPE_CUTOUT -> cutout
-            original === CoreShaders.RENDERTYPE_TRANSLUCENT -> translucent
-            original === CoreShaders.RENDERTYPE_TRIPWIRE -> tripwire
-            original === CoreShaders.LIGHTMAP -> if (LobbySky.mood.realm == LobbyRealm.OVERWORLD) lightmap else return original
-            else -> return original
-        }
-        return pick(swapped, original)
-    }
-}
-*///?} else {
+//?} else {
 /*import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.platform.GlStateManager

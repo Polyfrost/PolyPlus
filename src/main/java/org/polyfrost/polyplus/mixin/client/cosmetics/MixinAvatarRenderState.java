@@ -13,15 +13,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 //?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?}
-
 //? if >= 1.21.10 {
 @Mixin(AvatarRenderState.class)
-//?} elif >= 1.21.4 {
-/*@Mixin(PlayerRenderState.class)
-*///?}
+//?}
 public class MixinAvatarRenderState
     //? if >= 1.21.4
     implements AvatarEmoteRenderAccess, PlayerSignalsRenderAccess

@@ -29,12 +29,6 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         //?} else if >= 1.21.11 {
         /*TESTED.put(SODIUM, "0.8");
         TESTED.put(IRIS, "1.10");
-        *///?} else if >= 1.21.6 {
-        /*TESTED.put(SODIUM, "0.7");
-        TESTED.put(IRIS, "1.9");
-        *///?} else if >= 1.21.4 {
-        /*TESTED.put(SODIUM, "0.6");
-        TESTED.put(IRIS, "1.8");
         *///?} else if > 1.8.9 {
         /*TESTED.put(SODIUM, "0.8");
         TESTED.put(IRIS, "1.8");

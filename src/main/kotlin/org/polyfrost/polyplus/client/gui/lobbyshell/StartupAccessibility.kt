@@ -292,9 +292,7 @@ internal object StartupAccessibility {
     private fun say(text: String, interrupt: Boolean) {
         //? if >= 1.21.10 {
         Narrator.getNarrator().say(text, interrupt, Minecraft.getInstance().options.getFinalSoundSourceVolume(SoundSource.VOICE))
-        //?} elif >= 1.21.5 {
-        /*Narrator.getNarrator().say(text, interrupt, 1f)
-        *///?} else {
+        //?} else {
         /*Narrator.getNarrator().say(text, interrupt)
         *///?}
     }

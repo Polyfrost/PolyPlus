@@ -75,9 +75,7 @@ internal object GeneralOptions {
             GeneralSection(SettingSection("Output", listOfNotNull(row(o.soundDevice()), row(o.directionalAudio()), row(o.showSubtitles())))),
             //? if >= 1.21.11 {
             GeneralSection(SettingSection("Music", listOfNotNull(row(o.musicFrequency()), row(o.musicToast())))),
-            //?} elif >= 1.21.8 {
-            /*GeneralSection(SettingSection("Music", listOfNotNull(row(o.musicFrequency()), row(o.showNowPlayingToast())))),
-            *///?}
+            //?}
         )
     }
 

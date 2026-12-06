@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Needs PolyCompose 3.1.3
 
+### Removed
+- Dropped support for Minecraft 1.21.4–1.21.10
+
 ## [2.6.1] - 2026-12-05
 
 ### Fixed
