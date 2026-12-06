@@ -85,7 +85,7 @@ internal fun ShaderBody(
     }
 
     var query by remember(session) { mutableStateOf("") }
-    var packView by remember(session) { mutableStateOf(ShaderView.List) }
+    var packView by remember(session) { mutableStateOf(ShaderView.Grid) }
     val options = session.optionsScreen
     if (options != null) {
         ShaderOptionsView(
