@@ -30,9 +30,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import org.polyfrost.design.ui.components.ButtonDefaults
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,8 +45,9 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -267,7 +265,7 @@ internal fun PartyControls(party: Party?) {
 
 internal fun partyRosterMinWidth(party: Party?): Dp {
     val heads = RosterTier.Heads
-    return if (party != null && partyCells(party).size > 1) heads.width + heads.gap + OverflowWidth else heads.width
+    return if (party != null && PartyRepository.others(party).isNotEmpty()) heads.width + heads.gap + OverflowWidth else heads.width
 }
 
 @Composable
@@ -296,43 +294,28 @@ internal fun PartyBarLayout(modifier: Modifier, gap: Dp, rosterMin: Dp, roster: 
 internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null) {
     val inVoice = party != null && PartyVoice.ui.collectAsState().value.inVoice
     val joinShown = party != null && !inVoice && PartyVoiceSettings.voiceAvailable()
-    val compactJoin = remember { mutableStateOf(false) }
-    val joinWidth = rememberJoinVoiceWidth()
-    val policy = remember(joinShown, joinWidth) { PartyActionsPolicy(joinShown, joinWidth, compactJoin) }
+    val policy = remember(joinShown) { PartyActionsPolicy(joinShown) }
     Layout({
         Box { if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
-        Box { VoiceButtons(party, compactJoin = compactJoin.value) }
+        Box { VoiceButtons(party) }
+        Box { if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join) }
         Box { PartyButtons(party, onVoice) }
     }, measurePolicy = policy)
 }
 
-@Composable
-private fun rememberJoinVoiceWidth(): Int {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val style = PolyTheme.current.typography.body.copy(fontSize = ButtonDefaults.fontSize(ControlSize.Large), fontWeight = FontWeight.Normal)
-    return remember(measurer, density, style) {
-        val chrome = with(density) { (ButtonDefaults.horizontalPadding(ControlSize.Large) * 2 + ButtonDefaults.iconSize(ControlSize.Large) + ButtonDefaults.contentSpacing).roundToPx() }
-        chrome + measurer.measure(JOIN_VOICE, style, maxLines = 1, softWrap = false, density = density).size.width
-    }
-}
-
-private class PartyActionsPolicy(private val joinShown: Boolean, private val joinWidth: Int, private val compactJoin: MutableState<Boolean>) : MeasurePolicy {
+private class PartyActionsPolicy(private val joinShown: Boolean) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val gap = PartyActionGap.roundToPx()
         val loose = constraints.copy(minWidth = 0)
         val bounded = constraints.hasBoundedWidth
         fun room(used: Int) = if (bounded) (constraints.maxWidth - used).coerceAtLeast(0) else Constraints.Infinity
-        fun spent(placeable: Placeable) = if (placeable.width > 0) placeable.width + gap else 0
-        val buttons = measurables[2].measure(loose)
-        val voiceRoom = room(spent(buttons))
-        val compact = joinShown && joinWidth > voiceRoom
-        val settled = compactJoin.value == compact
-        if (!settled) compactJoin.value = compact
-        val voice = measurables[1].measure(loose)
-        val captionRoom = room(spent(buttons) + if (settled) spent(voice) else 0)
+        val buttons = measurables[3].measure(loose)
+        val buttonsSpent = if (buttons.width > 0) buttons.width + gap else 0
+        val full = measurables[1].measure(loose)
+        val voice = if (joinShown && full.width > room(buttonsSpent)) measurables[2].measure(loose) else full
+        val captionRoom = room(buttonsSpent + if (voice.width > 0) voice.width + gap else 0)
         val caption = if (captionRoom >= CaptionMinWidth.roundToPx()) measurables[0].measure(loose.copy(maxWidth = captionRoom)) else null
-        val row = listOfNotNull(caption, voice.takeIf { settled }, buttons).filter { it.width > 0 }
+        val row = listOfNotNull(caption, voice, buttons).filter { it.width > 0 }
         val width = constraints.constrainWidth(row.sumOf { it.width } + gap * (row.size - 1).coerceAtLeast(0))
         val height = constraints.constrainHeight(row.maxOfOrNull { it.height } ?: 0)
         return layout(width, height) {
@@ -346,8 +329,8 @@ private class PartyActionsPolicy(private val joinShown: Boolean, private val joi
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int {
         val gap = PartyActionGap.roundToPx()
-        val buttons = measurables[2].maxIntrinsicWidth(height)
-        val voice = if (joinShown) NavButtonSize.roundToPx() else measurables[1].maxIntrinsicWidth(height)
+        val buttons = measurables[3].maxIntrinsicWidth(height)
+        val voice = measurables[if (joinShown) 2 else 1].maxIntrinsicWidth(height)
         return listOf(voice, buttons).filter { it > 0 }.let { parts -> parts.sum() + gap * (parts.size - 1).coerceAtLeast(0) }
     }
 }
@@ -358,7 +341,7 @@ internal fun LeaveVoiceButton() {
 }
 
 @Composable
-internal fun VoiceButtons(party: Party?, leave: Boolean = true, compactJoin: Boolean = false) {
+internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
     val voice by PartyVoice.ui.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party != null && voice.inVoice) {
@@ -381,8 +364,7 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true, compactJoin: Boo
             )
             if (leave) LeaveVoiceButton()
         } else if (party != null && PartyVoiceSettings.voiceAvailable()) {
-            if (compactJoin) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join)
-            else TextButton(text = JOIN_VOICE, icon = PartyIcons.MIC, onClick = PartyVoice::join, size = ControlSize.Large, style = ControlStyle.Secondary)
+            TextButton(text = JOIN_VOICE, icon = PartyIcons.MIC, onClick = PartyVoice::join, size = ControlSize.Large, style = ControlStyle.Secondary)
         }
     }
 }
