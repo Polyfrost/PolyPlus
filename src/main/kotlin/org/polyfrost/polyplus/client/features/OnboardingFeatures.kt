@@ -26,6 +26,7 @@ import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
 import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 object OnboardingFeatures {
     private val logger = LogManager.getLogger("PolyPlus/Onboarding")
@@ -412,6 +413,20 @@ object OnboardingFeatures {
         val active = PolyTheme.active ?: return uiStyleTheme(UI_STYLE_POLYFROSTED, light)
         return active.familyVariant(light)
     }
+
+    fun currentToggleSprint(): Boolean? = runCatching {
+        //? if > 1.8.9 {
+        Minecraft.getInstance().options.toggleSprint().get()
+        //?} else {
+        /*val config = Class.forName(POLYSPRINT_CONFIG)
+        config.getMethod("getToggleSprint").invoke(config.getField("INSTANCE").get(null)) as Boolean
+        *///?}
+    }.getOrNull()
+
+    fun currentMotionBlurStrength(): Int? = runCatching {
+        val config = Class.forName(POLYBLUR_CONFIG)
+        (config.getMethod("getStrength").invoke(config.getField("INSTANCE").get(null)) as Number).toFloat().roundToInt()
+    }.getOrNull()
 
     private fun applyToggleSprint(enabled: Boolean) {
         runCatching {
