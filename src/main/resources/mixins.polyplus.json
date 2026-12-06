@@ -175,6 +175,7 @@
     "client.MixinPanorama",
     //? if <26.3
     //"client.MixinPauseScreen",
+    "client.MixinPauseScreenCursor",
     "client.MixinPlayerTabOverlay",
     //? if = 1.8.9
     //"client.MixinProgressRenderer",
@@ -207,6 +208,8 @@
     "client.access.ButtonAccessor",
     //? if > 1.8.9
     "client.access.PauseScreenAccessor",
+    //? if > 1.8.9
+    "client.access.MouseHandlerAccessor",
     //? if > 1.8.9
     "client.access.CameraAccessor",
     //? if > 1.8.9
