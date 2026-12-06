@@ -7,6 +7,7 @@ import org.polyfrost.polyplus.client.lobby.uuid
 import org.polyfrost.polyplus.client.lobby.yRot
 *///?}
 import org.polyfrost.polyplus.client.lobby.LobbyScene
+import org.polyfrost.polyplus.client.network.http.responses.LocationKind
 import org.polyfrost.polyplus.client.network.http.responses.Party
 import org.polyfrost.polyplus.client.network.http.responses.PartyMember
 import org.polyfrost.polyplus.client.network.http.responses.PartyVoiceMode
@@ -39,6 +40,7 @@ internal object PartyProximity {
             val gain = when {
                 spot != null && me != null -> distanceGain(me, spot, range, yaw)
                 myKey != null && member.state?.location?.key == myKey -> SILENT
+                myKey != null && member.state?.location?.let { it.kind == LocationKind.Server && it.key == null } == true -> SILENT
                 else -> NORMAL
             }
             member.player to gain

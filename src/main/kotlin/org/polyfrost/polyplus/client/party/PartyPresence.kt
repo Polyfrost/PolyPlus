@@ -45,6 +45,7 @@ object PartyPresence {
     @Volatile private var cachedServerKey: ServerKey? = null
     @Volatile private var cachedHostedSession: String? = null
     @Volatile private var cachedHostedKey = ""
+    @Volatile private var cachedOutbound: Pair<MemberState, MemberState>? = null
 
     fun tick() {
         val location = location()
@@ -77,7 +78,8 @@ object PartyPresence {
     private fun outbound(state: MemberState): MemberState {
         val location = state.location
         if (location.kind != LocationKind.Server || PolyPlusPartyConfig.partyShareServer || location.key == null) return state
-        return state.copy(location = location.copy(key = null))
+        cachedOutbound?.takeIf { it.first === state }?.let { return it.second }
+        return state.copy(location = location.copy(key = null)).also { cachedOutbound = state to it }
     }
 
     fun setShareServer(share: Boolean) {
