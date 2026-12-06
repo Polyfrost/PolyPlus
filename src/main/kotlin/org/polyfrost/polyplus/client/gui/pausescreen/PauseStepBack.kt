@@ -60,6 +60,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.NavTabRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.navTabBadge
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
+import org.polyfrost.polyplus.client.gui.lobbyshell.partyPopupBeside
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
@@ -77,6 +78,7 @@ private val CLASSIC_ROW = 44.dp
 private val TIGHT_ROW = 38.dp
 private const val FLAT_DIM = 0.45f
 private val TOOLS_GAP = 8.dp
+private val PartyBarEnd = 12.dp
 private const val FLAT_AVATAR_X = 0.35f
 private const val FLAT_AVATAR_SHARE = 0.85f
 private val FLAT_AVATAR_MIN = 120.dp
@@ -221,7 +223,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
     val party by PartyRepository.party.collectAsState()
     Row(
-        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
+        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = PartyBarEnd),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -239,7 +241,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                 }
             }
         }
-        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) }
+        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, anchor = partyPopupBeside(PartyBarEnd)) }
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }
