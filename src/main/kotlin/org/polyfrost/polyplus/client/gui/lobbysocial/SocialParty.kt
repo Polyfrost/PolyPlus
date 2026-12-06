@@ -57,6 +57,7 @@ import org.polyfrost.polyplus.client.network.http.responses.PartyInvite
 import org.polyfrost.polyplus.client.network.http.responses.PartyInvitePolicy
 import org.polyfrost.polyplus.client.network.http.responses.PartyMember
 import org.polyfrost.polyplus.client.network.http.responses.PartyVoiceMode
+import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.party.PartyAudio
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyPresence
@@ -450,6 +451,17 @@ private fun PartyMenuHeading(text: String) {
 }
 
 @Composable
+private fun ShareServerChips() {
+    var share by remember { mutableStateOf(PolyPlusPartyConfig.partyShareServer) }
+    PartyMenuHeading("Show my server")
+    val tabs = listOf(TabItem(true, "Show"), TabItem(false, "Hide"))
+    TabRow(tabs, share, {
+        share = it
+        PartyPresence.setShareServer(it)
+    }, style = TabStyle.Chips, size = ChipDefaults.size, fill = false)
+}
+
+@Composable
 internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () -> Unit) {
     var page by remember { mutableStateOf(PartyMenuPage.Main) }
     val leader = PartyRepository.isLeader(party)
@@ -478,6 +490,7 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
             val policy = if (party.settings.invitePolicy == PartyInvitePolicy.Members) PartyInvitePolicy.Members else PartyInvitePolicy.Leader
             TabRow(tabs, policy, { PartyRepository.setInvitePolicy(it) }, style = TabStyle.Chips, size = ChipDefaults.size, fill = false)
         }
+        ShareServerChips()
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (onVoice != null) {
                 MenuItem(

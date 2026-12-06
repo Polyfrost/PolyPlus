@@ -63,14 +63,28 @@ object PartyPresence {
             lastSentParty = null
             return
         }
-        if (next == lastSent && partyId == lastSentParty) return
+        val outbound = outbound(next)
+        if (outbound == lastSent && partyId == lastSentParty) return
         val now = System.currentTimeMillis()
         if (now - lastSentAt < MIN_INTERVAL_MS || !PolyConnection.isConnected) return
-        if (PolyConnection.sendPacket(ServerboundPacket.SetPartyState(next)).isSuccess) {
-            lastSent = next
+        if (PolyConnection.sendPacket(ServerboundPacket.SetPartyState(outbound)).isSuccess) {
+            lastSent = outbound
             lastSentParty = partyId
             lastSentAt = now
         }
+    }
+
+    private fun outbound(state: MemberState): MemberState {
+        val location = state.location
+        if (location.kind != LocationKind.Server || PolyPlusPartyConfig.partyShareServer || location.key == null) return state
+        return state.copy(location = location.copy(key = null))
+    }
+
+    fun setShareServer(share: Boolean) {
+        if (PolyPlusPartyConfig.partyShareServer == share) return
+        PolyPlusPartyConfig.partyShareServer = share
+        PolyPlusPartyConfig.save()
+        forceSend()
     }
 
     private fun shared(kind: LocationKind, key: String? = null, display: String? = null): MemberLocation {
