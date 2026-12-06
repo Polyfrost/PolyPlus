@@ -152,6 +152,7 @@ object LobbySectionPos {
 
 object LobbyBlocks {
     val AIR: Block = FeatherBlocks.AIR
+    val WATER: Block = FeatherBlocks.WATER
     val LAVA: Block = FeatherBlocks.LAVA
     val FLOWING_LAVA: Block = FeatherBlocks.FLOWING_LAVA
     val SNOW: Block = FeatherBlocks.SNOW_LAYER

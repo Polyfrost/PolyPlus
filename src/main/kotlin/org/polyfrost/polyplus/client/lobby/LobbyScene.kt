@@ -334,6 +334,9 @@ object LobbyScene {
     private const val PARALLAX_FOCUS_SHARE = 0.5
     private const val CULL_MARGIN_DEGREES = 8f
     private const val DRESS_FLAGS = 2 or 16
+    private const val LIFT_PULL_RATE = 9.0
+    private const val LIFT_PULL_EPSILON = 0.001
+    private const val LIFT_HEADROOM = 2.1
     private const val REQUEUE_RADIUS = 34
     private const val TICKS_PER_SECOND = 20.0
     private const val MAX_SIM_TICKS = 2400L
@@ -393,9 +396,10 @@ object LobbyScene {
     private var lensRange = 0.0
     private val parallaxX = LobbyEase()
     private val parallaxY = LobbyEase()
+    private val liftPull = LobbyEase()
     private var heldSlots: List<LobbySlot> = emptyList()
     private val focusEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach)
-    private val cameraEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach, parallaxX, parallaxY)
+    private val cameraEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach, parallaxX, parallaxY, liftPull)
     private var departNanos = 0L
     private var returnNanos = 0L
     private var returnPush = 0.0
@@ -1827,6 +1831,27 @@ object LobbyScene {
         currentFov = CAMERA_FOV
         var plunge = 0.0
 
+        if (still) liftPull.snap(LobbyGrab.pull) else liftPull.step(LobbyGrab.pull, LIFT_PULL_RATE, elapsed)
+        val pivot = LobbyGrab.base
+        if (pivot != null && portrait <= 0.0 && liftPull.value > LIFT_PULL_EPSILON) {
+            val look = LobbyEntrance.view(aim, yaw, pitch, CAMERA_FOV, 1.0).look
+            val camera = aim.subtract(look.scale(distance))
+            val depth = pivot.add(0.0, LobbyGrab.NECK, 0.0).subtract(camera).dot(look)
+            val half = depth * tan(Math.toRadians(CAMERA_FOV / 2.0))
+            val center = camera.y + look.y * depth
+            val top = maxOf(center + half, pivot.y + LobbyGrab.MAX_LIFT + LIFT_HEADROOM)
+            val bottom = center - half
+            if (half > 0.0) {
+                val amount = liftPull.value.coerceIn(0.0, 1.0)
+                aim = aim.add(0.0, ((top + bottom) / 2.0 - center) * amount, 0.0)
+                val wanted = distance + depth * ((top - bottom) / (2.0 * half) - 1.0) * amount
+                val room = LobbyStage.reach(scene.level, aim, aim.subtract(look.scale(wanted + WALL_MARGIN))) - WALL_MARGIN
+                distance = minOf(wanted, maxOf(distance, room))
+            }
+        }
+
+        if (portrait <= 0.0) aim = aim.add(0.0, LobbyGrab.follow(), 0.0)
+
         if (departNanos != 0L) {
             val white = departProgress >= 1f
             val leaving = ((Util.getNanos() - departNanos) / 1_000_000_000.0 / DEPART_SECONDS).coerceIn(0.0, 1.0)
@@ -1911,6 +1936,7 @@ object LobbyScene {
     }
 
     private fun wallClamp(scene: Live, aim: Vec3, look: Vec3, distance: Double, elapsed: Double): Double {
+        if (LobbyGrab.building && wallReach.isFinite()) return minOf(distance, wallReach)
         val reach = LobbyStage.reach(scene.level, aim, aim.subtract(look.scale(distance + WALL_MARGIN))) - WALL_MARGIN
         val limit = reach.coerceAtLeast(MIN_WALL_DISTANCE)
         wallReach = if (limit < wallReach || !wallReach.isFinite()) limit else wallReach + (limit - wallReach) * (elapsed * WALL_RELEASE_RATE).coerceIn(0.0, 1.0)
@@ -2234,8 +2260,27 @@ object LobbyScene {
 
     private val projector = Projector()
 
+    //? if > 1.8.9 {
+    /** How far this frame is between the last two ticks, as the avatars are drawn */
+    fun partial(): Float {
+        //? if >= 1.21.4 {
+        return drivenPartial() ?: Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false)
+        //?} else {
+        /*return drivenPartial() ?: Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false)
+        *///?}
+    }
+    //?}
+
+    private fun drawnAt(avatar: LobbyAvatar): Vec3 {
+        //? if > 1.8.9 {
+        return avatar.getPosition(partial())
+        //?} else {
+        /*return avatar.position()
+        *///?}
+    }
+
     private fun sightAvatar(avatar: LobbyAvatar, right: Vec3, eye: Vec3, yaw: Float) {
-        val feet = avatar.position()
+        val feet = drawnAt(avatar)
         val middle = avatar.bbHeight / 2.0
         projector.project(feet.x, feet.y, feet.z)
         val feetX = projector.x
@@ -2246,6 +2291,15 @@ object LobbyScene {
         projector.project(feet.x + right.x * LobbyAntics.HALF_WIDTH, feet.y + middle, feet.z + right.z * LobbyAntics.HALF_WIDTH)
         if (avatar.arrival == LobbyAvatar.Arrival.LANDED && !LobbyGrab.handling(avatar)) LobbyAntics.sight(avatar, feetX, feetY, headX, headY, projector.x)
         LobbyGrab.sight(avatar, feetX, feetY, headX, headY, projector.x, eye, yaw)
+        val pivot = LobbyGrab.pivot
+        if (!avatar.isLocal || pivot == null) return
+        projector.project(pivot.x, pivot.y + LobbyGrab.NECK, pivot.z)
+        val neckX = projector.x
+        val neckY = projector.y
+        projector.project(pivot.x, pivot.y + LobbyGrab.NECK + 1.0, pivot.z)
+        val upY = projector.y
+        projector.project(pivot.x + right.x * LobbyAntics.HALF_WIDTH, pivot.y + LobbyGrab.NECK, pivot.z + right.z * LobbyAntics.HALF_WIDTH)
+        LobbyGrab.sightPivot(neckX, neckY, upY, projector.x)
     }
 
     private fun sectionsSettled(mc: Minecraft): Boolean = LobbyCompat.sectionsDone(mc)
@@ -2267,7 +2321,7 @@ object LobbyScene {
             if ((avatar.arrival != LobbyAvatar.Arrival.LANDED && !LobbyGrab.homeward(avatar)) || avatar.dismissed || !ahead(eye, look, avatar)) continue
             val sight = (if (driven == null) scene.sight[avatar] else null) ?: survey(scene, eye, avatar)
             if (!sight.clear) continue
-            val feet = avatar.position()
+            val feet = drawnAt(avatar)
             projector.project(feet.x, feet.y + (avatar.bbHeight + HEAD_LABEL_OFFSET), feet.z)
             val screenX = projector.x.toFloat()
             val screenY = projector.y.toFloat()
@@ -2542,7 +2596,7 @@ object LobbyScene {
     }
 
     private fun land(avatar: LobbyAvatar) {
-        if (avatar.pose == Pose.STANDING && !avatar.spectral) LobbyEntrance.wave(avatar)
+        if (avatar.pose == Pose.STANDING && !avatar.spectral && (!avatar.isLocal || !LobbyHealth.hungry)) LobbyEntrance.wave(avatar)
     }
 
     private fun idle(avatar: LobbyAvatar, speaker: LobbyAvatar?, time: Double, elapsed: Double) {

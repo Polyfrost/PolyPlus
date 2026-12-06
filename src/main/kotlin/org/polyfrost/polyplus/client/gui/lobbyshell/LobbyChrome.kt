@@ -165,6 +165,8 @@ import org.polyfrost.polyplus.client.gui.toggleFullscreen
 import org.polyfrost.polyplus.client.lobby.LobbyAntics
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
 import org.polyfrost.polyplus.client.lobby.LobbyGrab
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.lobby.LobbyHud
 import org.polyfrost.polyplus.client.lobby.LobbyHologram
 import org.polyfrost.polyplus.client.lobby.LobbyLights
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -956,7 +958,8 @@ private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize
                     layout(0, 0) {
                         spot.at.longValue
                         val live = spot.label ?: label
-                        placeable.placeWithLayer(live.pixelX(root.width) - placeable.width / 2, live.pixelY(root.height) - placeable.height - notch)
+                        val raised = if (live.isLocal) feed.lift.intValue else 0
+                        placeable.placeWithLayer(live.pixelX(root.width) - placeable.width / 2, live.pixelY(root.height) - placeable.height - notch - raised)
                     }
                 },
             )
@@ -967,6 +970,7 @@ private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize
 internal class LobbyFeed {
     val chrome = mutableFloatStateOf(LobbyScene.overlayAlpha)
     val depart = mutableFloatStateOf(LobbyScene.departProgress)
+    val lift = mutableIntStateOf(0)
     val tags = mutableStateOf(emptyList<LobbyScene.Label>(), SameTags)
     var root = IntSize.Zero
     var glass: (() -> Unit)? = null
@@ -979,6 +983,10 @@ internal class LobbyFeed {
         depart.floatValue = LobbyScene.departProgress
         val labels = LobbyScene.labels
         tags.value = labels
+        //? if > 1.8.9 {
+        val window = Minecraft.getInstance().window
+        lift.intValue = if (root.width > 0) (LobbyHud.lift * root.width / window.guiScaledWidth.coerceAtLeast(1)).toInt() else 0
+        //?}
         place(labels)
         Snapshot.sendApplyNotifications()
     }
