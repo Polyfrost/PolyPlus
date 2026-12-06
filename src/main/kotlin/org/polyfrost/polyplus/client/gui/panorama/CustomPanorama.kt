@@ -107,14 +107,10 @@ object CustomPanorama {
         if (pack.cacheKey in failedPacks) return
         if (System.currentTimeMillis() < retryAfterMs) return
         if (!started.compareAndSet(false, true)) return
-        retryAfterMs = 0L
 
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             try {
-                if (!prepare(pack)) {
-                    failedPacks.add(pack.cacheKey)
-                    LOGGER.warn("Not retrying main menu panorama pack {} again this session", pack.cacheKey)
-                }
+                prepare(pack)
             } catch (t: Throwable) {
                 retryAfterMs = System.currentTimeMillis() + RETRY_DELAY_MS
                 started.set(false)
@@ -125,15 +121,8 @@ object CustomPanorama {
     }
 
     @JvmStatic
-    fun cubeMapTexture(original: Identifier): Identifier {
-        if (!cubeMapReady) retryIfDue()
-        return if (cubeMapReady && original == VANILLA_CUBE_MAP_ID && shouldApply()) CUBE_MAP_ID else original
-    }
-
-    private fun retryIfDue() {
-        val after = retryAfterMs
-        if (after != 0L && System.currentTimeMillis() >= after) initialize()
-    }
+    fun cubeMapTexture(original: Identifier): Identifier =
+        if (cubeMapReady && original == VANILLA_CUBE_MAP_ID && shouldApply()) CUBE_MAP_ID else original
 
     @JvmStatic
     fun overlayTexture(original: Identifier): Identifier =
@@ -173,7 +162,7 @@ object CustomPanorama {
         }
     }
 
-    private suspend fun prepare(pack: PanoramaPack): Boolean {
+    private suspend fun prepare(pack: PanoramaPack) {
         val dir = cacheDir(pack)
         if (!isUnpacked(dir)) {
             LOGGER.info("Downloading main menu panorama pack {}", pack.cacheKey)
@@ -184,7 +173,7 @@ object CustomPanorama {
             }
             unpack(bytes, dir)
         }
-        return register(dir)
+        register(pack, dir)
     }
 
     private fun cacheDir(pack: PanoramaPack): Path =
@@ -221,8 +210,8 @@ object CustomPanorama {
         Files.write(dir.resolve(COMPLETE_MARKER), ByteArray(0))
     }
 
-    private fun register(dir: Path): Boolean {
-        val loaded = ClientPlatform.runOnMainSync {
+    private fun register(pack: PanoramaPack, dir: Path) {
+        ClientPlatform.runOnMain {
             val textureManager = Minecraft.getInstance().textureManager
             runCatching {
                 textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
@@ -240,16 +229,15 @@ object CustomPanorama {
                 overlayReady = false
                 textureManager.release(CUBE_MAP_ID)
                 LOGGER.warn("Discarding unusable main menu panorama pack at {}", dir, it)
-            }.isSuccess
+            }.onSuccess {
+                LOGGER.info("Custom main menu panorama loaded from {}", dir)
+            }.onFailure {
+                purge(dir)
+                failedPacks.add(pack.cacheKey)
+                LOGGER.warn("Not retrying main menu panorama pack {} again this session", pack.cacheKey)
+                started.set(false)
+            }
         }
-
-        if (!loaded) {
-            purge(dir)
-            started.set(false)
-            return false
-        }
-        LOGGER.info("Custom main menu panorama loaded from {}", dir)
-        return true
     }
 
     private fun purge(dir: Path) {
