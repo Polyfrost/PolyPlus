@@ -103,6 +103,12 @@ private val OverflowWidth = 32.dp
 private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
 private val PartyPopupGap = 14.dp
+
+internal class PartyPopupAnchor(val placement: Placement, val gap: Dp)
+
+private val PartyPopupAbove = PartyPopupAnchor(Placement.AboveEnd, PartyPopupGap)
+
+internal fun partyPopupBeside(clearance: Dp) = PartyPopupAnchor(Placement.End, PartyPopupGap + clearance)
 private const val MAX_INVITE_CARDS = 3
 private val CardStackMargin = 24.dp
 private val CardStackMinHeight = 96.dp
@@ -246,17 +252,17 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
 }
 
 @Composable
-internal fun PartyControls(host: SocialHost, party: Party?) {
-    Box(Modifier.centerVerticallyExact()) { PartyActions(party, placement = Placement.End) }
+internal fun PartyControls(host: SocialHost, party: Party?, popupClearance: Dp = 0.dp) {
+    Box(Modifier.centerVerticallyExact()) { PartyActions(party, anchor = partyPopupBeside(popupClearance)) }
     PartyInviteCards(host)
 }
 
 @Composable
-internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, placement: Placement = Placement.AboveEnd) {
+internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        VoiceButtons(party, placement = placement)
-        PartyButtons(party, onVoice, placement)
+        VoiceButtons(party, anchor = anchor)
+        PartyButtons(party, onVoice, anchor)
     }
 }
 
@@ -266,11 +272,11 @@ internal fun LeaveVoiceButton() {
 }
 
 @Composable
-internal fun VoiceButtons(party: Party?, leave: Boolean = true, placement: Placement = Placement.AboveEnd) {
+internal fun VoiceButtons(party: Party?, leave: Boolean = true, anchor: PartyPopupAnchor = PartyPopupAbove) {
     val voice by PartyVoice.ui.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party != null && voice.inVoice) {
-            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked, placement)
+            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked, anchor)
             NavIconButton(
                 icon = if (voice.muted) PartyIcons.MIC_OFF else PartyIcons.MIC,
                 contentDescription = if (voice.muted) "Unmute" else "Mute",
@@ -295,17 +301,17 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true, placement: Place
 }
 
 @Composable
-internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, placement: Placement = Placement.AboveEnd) {
+internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        InviteButton(party, placement)
-        if (party != null) PartyMenuButton(party, onVoice, placement)
+        InviteButton(party, anchor)
+        if (party != null) PartyMenuButton(party, onVoice, anchor)
     }
 }
 
 @Composable
-private fun MicBlockedButton(notice: String, blocked: Boolean, placement: Placement) {
+private fun MicBlockedButton(notice: String, blocked: Boolean, anchor: PartyPopupAnchor) {
     val warning = if (blocked) "Can't talk" else "No sound yet"
-    PartyPopupButton(WARNING, warning, placement, SocialDangerColor) { close ->
+    PartyPopupButton(WARNING, warning, anchor, SocialDangerColor) { close ->
         Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
@@ -318,9 +324,9 @@ private fun MicBlockedButton(notice: String, blocked: Boolean, placement: Placem
 }
 
 @Composable
-internal fun InviteButton(party: Party?, placement: Placement = Placement.AboveEnd) {
+internal fun InviteButton(party: Party?, anchor: PartyPopupAnchor = PartyPopupAbove) {
     if (!PartyRepository.canInvite(party)) return
-    PartyPopupButton(PartyIcons.INVITE, "Invite to party", placement) { InvitePicker(party) }
+    PartyPopupButton(PartyIcons.INVITE, "Invite to party", anchor) { InvitePicker(party) }
 }
 
 @Composable
@@ -340,19 +346,19 @@ internal fun SceneTagInvite(player: String) {
 }
 
 @Composable
-private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, placement: Placement) {
-    PartyPopupButton(PartyIcons.MORE, "Party", placement) { close -> PartyMenu(party, onVoice, close) }
+private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, anchor: PartyPopupAnchor) {
+    PartyPopupButton(PartyIcons.MORE, "Party", anchor) { close -> PartyMenu(party, onVoice, close) }
 }
 
 @Composable
-private fun PartyPopupButton(icon: String, contentDescription: String, placement: Placement, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
+private fun PartyPopupButton(icon: String, contentDescription: String, anchor: PartyPopupAnchor, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
     AnchoredPopupButton(
         contentDescription,
         { open, toggle, triggerModifier ->
             NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
         },
-        placement = placement,
-        gap = PartyPopupGap,
+        placement = anchor.placement,
+        gap = anchor.gap,
         content = content,
     )
 }
