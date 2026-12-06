@@ -47,6 +47,7 @@ internal object PauseMedia {
             info.positionMs,
             info.lengthMs,
             info.sampledAtMs,
+            info.rate,
             info.canPrevious,
             info.canNext,
             info.canToggle,
