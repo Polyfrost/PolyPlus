@@ -57,10 +57,15 @@ internal object ArgentumSettingsPages : SettingsEntryProvider {
         if (!bridge.usable()) return@guard emptyList()
         val video = SettingsCategory.Video.entryId
         var previous: String? = null
-        bridge.pages().map { ref ->
-            val placement = SettingsPlacement.TabIn(video, previous?.let { SettingsPlacement.After(it) } ?: SettingsPlacement.Replace(video))
+        bridge.pages().mapNotNull { ref ->
+            if (ref.id == CERA_SHADER_PACKS_ID && CeraShaderBridge.available) return@mapNotNull null
+            val placement = SettingsPlacement.TabIn(
+                video,
+                previous?.let { SettingsPlacement.After(it) } ?: SettingsPlacement.Replace(video),
+            )
             previous = ref.id
-            SettingsEntry(ref.id, ref.label, ref.icon, ref.owner, SettingsGroup.Game, placement, ref.open, tabLabel = ref.label)
+            val label = if (ref.id == CERA_SHADER_OPTIONS_ID && CeraShaderBridge.available) "Shader quality" else ref.label
+            SettingsEntry(ref.id, label, ref.icon, ref.owner, SettingsGroup.Game, placement, ref.open, tabLabel = label)
         }
     }
 
@@ -92,11 +97,18 @@ internal object ArgentumSettingsPages : SettingsEntryProvider {
 
 private fun argentumGroups(id: String): List<ArgentumGroup>? = ArgentumBridge.guard(null) { bridge ->
     val groups = bridge.groups(id) ?: return@guard null
-    if (bridge.pages().firstOrNull()?.id == id) listOf(fovGroup()) + groups else groups
+    when {
+        bridge.pages().firstOrNull()?.id == id -> listOf(fovGroup()) + groups
+        id == CERA_SHADER_OPTIONS_ID && CeraShaderBridge.available -> listOf(shaderQualityGroup()) + groups
+        else -> groups
+    }
 }
 
 private fun fovGroup(): ArgentumGroup =
     ArgentumGroup(null, listOfNotNull(SettingsLegacyOptions.row(GameOptions.Option.FOV, wide = true)), emptyList())
+
+private fun shaderQualityGroup(): ArgentumGroup =
+    ArgentumGroup(null, CeraShaderBridge.guard(emptyList()) { it.qualityRows() }, emptyList())
 
 @Composable
 private fun ArgentumPage(entry: SettingsEntry, parent: () -> Screen?) {
