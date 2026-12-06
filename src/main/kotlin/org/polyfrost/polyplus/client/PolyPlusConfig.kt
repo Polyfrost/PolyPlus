@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.annotations.Button
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
@@ -22,6 +23,7 @@ import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.ClientWatermark
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
+import org.polyfrost.polyplus.client.gui.PolyPlusOnboardingScreen
 import org.polyfrost.polyplus.client.network.eos.EosRtcSupport
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.party.PartyVoice
@@ -32,6 +34,7 @@ import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.social.SocialOverlay
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -135,6 +138,15 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         description = "Show the OneClient pages in the OneConfig sidebar. These settings stay available from the Mods tab and Minecraft's options.",
     )
     var oneConfigSection = true
+
+    @Button(
+        title = "First Launch Setup",
+        description = "Go through the first launch setup again to change your theme, toggle sprint, motion blur and mod choices. Anything you don't change stays as it is.",
+        text = "Reopen",
+    )
+    fun reopenOnboarding() {
+        ClientPlatform.setScreen(PolyPlusOnboardingScreen(revisit = true, returnTo = ClientPlatform.currentScreen()))
+    }
 
     @JvmStatic @Include
     var vanillaOfferDismissed = false

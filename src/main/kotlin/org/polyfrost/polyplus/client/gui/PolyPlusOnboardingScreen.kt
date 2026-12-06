@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.TitleScreen
+import net.minecraft.client.gui.screens.Screen
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -161,8 +162,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /*import net.minecraft.client.gui.GuiGraphics
 *///?}
 
-class PolyPlusOnboardingScreen :
-    OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
+class PolyPlusOnboardingScreen(
+    private val revisit: Boolean = false,
+    private val returnTo: Screen? = null,
+) : OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
     private var firstFrameDrawn = false
 
     // consuming Escape here rather than via shouldCloseOnEsc, since OneConfig hands unhandled keys straight to Screen on 1.8.9
@@ -221,7 +224,11 @@ class PolyPlusOnboardingScreen :
 
     @Composable
     override fun Content() {
-        ProvidePopupSounds(false) { OnboardingFlow(OnboardingHost.Screen) { ClientPlatform.setScreen(TitleScreen()) } }
+        ProvidePopupSounds(false) {
+            OnboardingFlow(OnboardingHost.Screen, revisit = revisit) {
+                ClientPlatform.setScreen(if (revisit) returnTo else TitleScreen())
+            }
+        }
     }
 }
 
@@ -232,26 +239,29 @@ internal fun OnboardingFlow(
     host: OnboardingHost,
     modifier: Modifier = Modifier,
     withTerms: Boolean = true,
+    revisit: Boolean = false,
     onFinished: () -> Unit,
 ) {
     val lobbyHost = host == OnboardingHost.Lobby
     val accessibilityStep = remember { StartupAccessibility.pending() }
     val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
-    val needsSettings = remember { !PolyPlusConfig.onboardingCompleted }
+    val needsSettings = remember { revisit || !PolyPlusConfig.onboardingCompleted }
     val needsModSettings = remember { OnboardingFeatures.needsModSettingsChoice() }
-    val needsBlurChoice = remember { OnboardingFeatures.needsMotionBlurChoice() }
+    val needsBlurChoice = remember {
+        (revisit && OnboardingFeatures.polyBlurAvailable) || OnboardingFeatures.needsMotionBlurChoice()
+    }
     val owedGuides = remember { OnboardingFeatures.pendingGuides().mapNotNull(ModGuide::of).toSet() }
     val showsModSettings = remember {
         (needsSettings || needsModSettings) && OnboardingFeatures.modsPageAvailable
     }
-    val modReads = remember { ModReads.read(showsModSettings) }
+    val modReads = remember { ModReads.read(showsModSettings, revisit) }
     val offeredCards = remember {
-        OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
+        if (revisit) modReads.cards else OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
-    val watermarkStep = remember { !PolyPlusConfig.watermarkAsked }
+    val watermarkStep = remember { revisit || !PolyPlusConfig.watermarkAsked }
     val screensStep = remember { needsSettings || !PolyPlusScreensConfig.onboardingAsked }
-    val hudFirstStep = remember { !PolyPlusConfig.hudFirstAsked && HudFirst.supported }
+    val hudFirstStep = remember { (revisit || !PolyPlusConfig.hudFirstAsked) && HudFirst.supported }
     var guides by remember { mutableStateOf(owedGuides) }
     val pages = remember(guides) {
         buildList {
@@ -280,21 +290,29 @@ internal fun OnboardingFlow(
     var uiStyle by remember {
         mutableIntStateOf(PolyTheme.active?.let(OnboardingFeatures::uiStyleOf) ?: PolyPlusConfig.onboardingUiStyle)
     }
-    var toggleSprint by remember { mutableStateOf(PolyPlusConfig.onboardingToggleSprint) }
+    var toggleSprint by remember {
+        mutableStateOf(
+            OnboardingFeatures.currentToggleSprint().takeIf { revisit } ?: PolyPlusConfig.onboardingToggleSprint,
+        )
+    }
     var watermark by remember { mutableStateOf(PolyPlusConfig.watermarkEnabled) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
     var screens by remember { mutableStateOf(ScreenPart.shown.associateWith { it.read() }) }
     var alphabeticalMods by remember { mutableStateOf(DefaultModOrder.alphabetical()) }
-    var grassMode by remember { mutableIntStateOf(OnboardingFeatures.BETTER_GRASS_OFF) }
+    var grassMode by remember {
+        mutableIntStateOf(modReads.grass.takeIf { revisit } ?: OnboardingFeatures.BETTER_GRASS_OFF)
+    }
     var fireHeight by remember { mutableStateOf(modReads.fireHeight ?: PolyPlusConfig.onboardingFireOverlayHeight) }
     var fireOpacity by remember {
         mutableStateOf(modReads.fireOpacity ?: PolyPlusConfig.onboardingFireOverlayOpacity)
     }
     var shieldHeight by remember { mutableStateOf(modReads.shield ?: PolyPlusConfig.onboardingShieldHeight) }
     var horseOpacity by remember { mutableStateOf(modReads.horse ?: PolyPlusConfig.onboardingHorseOpacity) }
-    var waveyCapes by remember { mutableStateOf(false) }
-    var skinLayers by remember { mutableStateOf(false) }
-    var dynamicLights by remember { mutableIntStateOf(PolyPlusConfig.onboardingDynamicLightsMode) }
+    var waveyCapes by remember { mutableStateOf(modReads.capes.takeIf { revisit } ?: false) }
+    var skinLayers by remember { mutableStateOf(modReads.layers.takeIf { revisit } ?: false) }
+    var dynamicLights by remember {
+        mutableIntStateOf(modReads.dynamicLights.takeIf { revisit } ?: PolyPlusConfig.onboardingDynamicLightsMode)
+    }
     var gamma by remember {
         mutableStateOf((modReads.gamma ?: PolyPlusConfig.onboardingGamma).clampGamma())
     }
@@ -323,13 +341,20 @@ internal fun OnboardingFlow(
     fun <T> touch(card: ModCard, old: T, new: T) {
         if (old != new) markTouched(card)
     }
-    var motionBlur by remember { mutableIntStateOf(PolyPlusConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
-    var blurMode by remember { mutableIntStateOf(OnboardingFeatures.MOTION_BLUR_UNSET) }
+    var motionBlur by remember {
+        mutableIntStateOf(
+            (OnboardingFeatures.currentMotionBlurStrength().takeIf { revisit } ?: PolyPlusConfig.onboardingMotionBlur)
+                .coerceIn(1, MOTION_BLUR_MAX),
+        )
+    }
+    var blurMode by remember {
+        mutableIntStateOf(if (revisit) OnboardingFeatures.MOTION_BLUR_KEEP else OnboardingFeatures.MOTION_BLUR_UNSET)
+    }
     var blurSampleTimedOut by remember { mutableStateOf(false) }
-    var blurPickedManually by remember { mutableStateOf(false) }
+    var blurPickedManually by remember { mutableStateOf(revisit) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     val chosenGuiScale = remember {
-        if (needsSettings && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
+        if (needsSettings && !revisit && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
         //? if > 1.8.9 {
         if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0)
         //?} else {
@@ -2646,7 +2671,7 @@ private class ModReads(
     }
 
     companion object {
-        fun read(enabled: Boolean): ModReads {
+        fun read(enabled: Boolean, revisit: Boolean = false): ModReads {
             fun <T> ifAvailable(available: Boolean, read: () -> T?): T? =
                 if (enabled && available) read() else null
             return ModReads(
@@ -2680,9 +2705,12 @@ private class ModReads(
                 gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
                     OnboardingFeatures.currentGammaSmooth()
                 },
-                // Always open on the vanilla preset; an existing CBH config is only replaced if the page is edited
+                // First run opens on the vanilla preset; an existing CBH config is only replaced if the page is edited
                 blockHighlight = ifAvailable(BlockHighlightPresets.available) {
-                    runCatching { BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT) }.getOrNull()
+                    runCatching {
+                        if (revisit) BlockHighlightPresets.currentJson()
+                        else BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT)
+                    }.getOrNull()
                 },
                 dynamicLights = ifAvailable(OnboardingFeatures.dynamicLightsAvailable) {
                     OnboardingFeatures.currentDynamicLightsMode()
