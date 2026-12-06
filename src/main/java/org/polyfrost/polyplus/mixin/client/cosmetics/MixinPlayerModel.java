@@ -26,10 +26,6 @@ import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 /*import net.minecraft.client.model.PlayerModel;
 *///?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?}
-
 //? if = 1.21.1 {
 /*import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -83,22 +79,13 @@ public class MixinPlayerModel
     private void polyplus$tiltHerobrine(AvatarRenderState state, CallbackInfo ci) {
         ((PlayerModel) (Object) this).head.zRot += LobbyHerobrine.tilt(state.id);
     }
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
-    private void polyplus$tiltHerobrine(PlayerRenderState state, CallbackInfo ci) {
-        ((PlayerModel) (Object) this).head.zRot += LobbyHerobrine.tilt(state.id);
-    }
-    *///?}
+    //?}
 
     //? if >= 1.21.10 {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("RETURN"))
     private void polyplus$applyEmote(AvatarRenderState state, CallbackInfo ci) {
         PauseAvatar.breathe((PlayerModel) (Object) this, state);
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
-    private void polyplus$applyEmote(PlayerRenderState state, CallbackInfo ci) {
-        PauseAvatar.breathe((PlayerModel) (Object) this, state);
-    *///?} else {
+    //?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
         PauseAvatar.breathe((PlayerModel) (Object) this, entity);

@@ -34,8 +34,6 @@ import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 *///?}
 //? if >= 1.21.11 && < 26.3 {
 /*import net.minecraft.client.renderer.rendertype.RenderType;
-*///?} elif >= 1.21.10 && < 26.3 {
-/*import net.minecraft.client.renderer.RenderType;
 *///?}
 
 @Mixin(DisplayRenderer.TextDisplayRenderer.class)
@@ -91,23 +89,13 @@ public class MixinDisplayTag {
         );
     }
     //?} elif >= 1.21.10 {
-    /*//? if >= 1.21.11 {
-    @WrapWithCondition(
+    /*@WrapWithCondition(
         method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"
         )
     )
-    //?} else {
-    /^@WrapWithCondition(
-        method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"
-        )
-    )
-    ^///?}
     private boolean polyplus$drawDisplayBackground(
         SubmitNodeCollector collector,
         PoseStack poseStack,
@@ -146,86 +134,6 @@ public class MixinDisplayTag {
             (lineX, lineY, line, shadow, lineColor, outline) -> original.call(target, poseStack, lineX, lineY, line, shadow, displayMode, lightCoords, lineColor, backgroundColor, outline)
         );
     }
-    *///?} elif >= 1.21.4 {
-    /*@Inject(
-        method = "renderInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At("HEAD")
-    )
-    private void polyplus$beginDisplayTag(TextDisplayEntityRenderState state, PoseStack poseStack, MultiBufferSource buffers, int lightCoords, float partialTick, CallbackInfo ci) {
-        DisplayTags.begin(state);
-    }
-
-    @Inject(
-        method = "renderInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At("RETURN")
-    )
-    private void polyplus$endDisplayTag(TextDisplayEntityRenderState state, PoseStack poseStack, MultiBufferSource buffers, int lightCoords, float partialTick, CallbackInfo ci) {
-        DisplayTags.end();
-    }
-
-    @ModifyArg(
-        method = "renderInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;setColor(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;"),
-        require = 4,
-        allow = 4
-    )
-    private int polyplus$ownDisplayBackground(int color) {
-        return DisplayTags.backgroundColor(color);
-    }
-
-    //? if >= 1.21.8 {
-    @WrapOperation(
-        method = "renderInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)V"
-        )
-    )
-    private void polyplus$drawDisplayLine(
-        Font font,
-        FormattedCharSequence text,
-        float x,
-        float y,
-        int color,
-        boolean dropShadow,
-        Matrix4f pose,
-        MultiBufferSource buffers,
-        Font.DisplayMode displayMode,
-        int backgroundColor,
-        int lightCoords,
-        Operation<Void> original
-    ) {
-        DisplayTags.drawLine(font, text, x, y, color, dropShadow, pose, buffers, displayMode, lightCoords, (line, lineX, lineY, shadow, lineColor) -> {
-            original.call(font, line, lineX, lineY, lineColor, shadow, pose, buffers, displayMode, backgroundColor, lightCoords);
-            return 0;
-        });
-    }
-    //?} else {
-    /^@WrapOperation(
-        method = "renderInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I"
-        )
-    )
-    private int polyplus$drawDisplayLine(
-        Font font,
-        FormattedCharSequence text,
-        float x,
-        float y,
-        int color,
-        boolean dropShadow,
-        Matrix4f pose,
-        MultiBufferSource buffers,
-        Font.DisplayMode displayMode,
-        int backgroundColor,
-        int lightCoords,
-        Operation<Integer> original
-    ) {
-        return DisplayTags.drawLine(font, text, x, y, color, dropShadow, pose, buffers, displayMode, lightCoords,
-            (line, lineX, lineY, shadow, lineColor) -> original.call(font, line, lineX, lineY, lineColor, shadow, pose, buffers, displayMode, backgroundColor, lightCoords));
-    }
-    ^///?}
     *///?} else {
     /*@ModifyExpressionValue(
         method = "renderInner(Lnet/minecraft/world/entity/Display$TextDisplay;Lnet/minecraft/world/entity/Display$TextDisplay$TextRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",

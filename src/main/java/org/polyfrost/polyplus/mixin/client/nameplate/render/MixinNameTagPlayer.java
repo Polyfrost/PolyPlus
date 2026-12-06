@@ -9,19 +9,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//?} elif >= 1.21.4 {
-/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-import net.minecraft.network.chat.Component;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-*///?} elif > 1.8.9 {
+//?} elif > 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -93,60 +81,7 @@ public class MixinNameTagPlayer {
         }
     }
     *///?}
-    //?} elif >= 1.21.4 {
-    /*@Inject(
-        method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
-        at = @At("RETURN")
-    )
-    private void polyplus$bindNameTag(AbstractClientPlayer player, PlayerRenderState state, float partialTicks, CallbackInfo ci) {
-        NameTags.bind(player, state);
-    }
-
-    @WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            ordinal = 0
-        )
-    )
-    private void polyplus$wrapScoreTag(
-        PlayerRenderer renderer,
-        EntityRenderState state,
-        Component score,
-        PoseStack poseStack,
-        MultiBufferSource buffers,
-        int lightCoords,
-        Operation<Void> original
-    ) {
-        NameTags.renderStateScore(state, () -> original.call(renderer, state, score, poseStack, buffers, lightCoords));
-    }
-
-    @WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            ordinal = 1
-        )
-    )
-    private void polyplus$wrapNameTag(
-        PlayerRenderer renderer,
-        EntityRenderState state,
-        Component name,
-        PoseStack poseStack,
-        MultiBufferSource buffers,
-        int lightCoords,
-        Operation<Void> original
-    ) {
-        boolean started = NameTags.beginStateName(state);
-        try {
-            original.call(renderer, state, name, poseStack, buffers, lightCoords);
-        } finally {
-            NameTags.endName(started);
-        }
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@WrapOperation(
         method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
         at = @At(

@@ -55,19 +55,4 @@ public class MixinRenderSystem {
         return LobbyPipelines.hologram(original);
     }
 }
-*///?} elif < 1.21.5 && > 1.8.9 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.renderer.ShaderProgram;
-import org.polyfrost.polyplus.client.lobby.LobbyPipelines;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-
-@Mixin(RenderSystem.class)
-public class MixinRenderSystem {
-    @ModifyVariable(method = "setShader(Lnet/minecraft/client/renderer/ShaderProgram;)Lnet/minecraft/client/renderer/CompiledShaderProgram;", at = @At("HEAD"), argsOnly = true)
-    private static ShaderProgram polyplus$lobbyShader(ShaderProgram original) {
-        return LobbyPipelines.shader(original);
-    }
-}
 *///?}

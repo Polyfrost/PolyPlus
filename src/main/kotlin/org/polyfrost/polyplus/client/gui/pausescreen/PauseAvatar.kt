@@ -20,9 +20,7 @@ import net.minecraft.client.model.player.PlayerModel
 
 //? if >= 1.21.10 {
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
-//?} elif >= 1.21.4 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState
-*///?}
+//?}
 
 object PauseAvatar {
     private const val HEAD_RATE = 7.0
@@ -163,23 +161,7 @@ object PauseAvatar {
         /*state.attackTime *= 1f - weight
         *///?}
     }
-    //?} elif >= 1.21.4 {
-    /*@JvmStatic
-    fun apply(entity: Any?, state: PlayerRenderState) {
-        if (entity !is LivingEntity || !isLocal(entity)) return
-        marked = state
-        val bodyYaw = bodyNow(state.bodyRot)
-        val realHead = state.bodyRot + state.yRot
-        state.yRot = wrap(headNow(realHead, bodyYaw) - bodyYaw)
-        state.bodyRot = bodyYaw
-        state.xRot = pitchNow(state.xRot)
-        state.ageInTicks = age(state.ageInTicks)
-        state.nameTag = null
-        state.scoreText = null
-        state.walkAnimationSpeed *= 1f - weight
-        state.attackTime *= 1f - weight
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@JvmStatic
     fun beginLegacy(entity: LivingEntity): FloatArray? {
         if (!isLocal(entity)) return null

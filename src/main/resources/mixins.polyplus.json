@@ -244,7 +244,6 @@
     "client.access.ParticleEngineAccessor",
     //? if = 1.8.9
     //"client.access.ParticleAccessor",
-    //? if >= 1.21.8 || < 1.21.5
     "client.access.PostChainAccessor",
     //? if >= 1.21.8 || = 1.21.4
     "client.access.PostPassAccessor",
@@ -323,8 +322,6 @@
     //"client.lobby.MixinClientLevel",
     //? if = 1.8.9
     //"client.lobby.MixinClientWorld",
-    //? if < 1.21.11 && >= 1.21.5
-    //"client.lobby.MixinCompositeRenderType",
     //? if >= 1.21.11
     "client.lobby.MixinRenderTypeHologram",
     //? if < 1.21.5 && > 1.8.9

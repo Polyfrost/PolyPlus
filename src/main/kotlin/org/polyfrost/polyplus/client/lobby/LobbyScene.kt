@@ -40,8 +40,6 @@ import net.minecraft.client.renderer.fog.FogData
 /*import com.mojang.blaze3d.shaders.FogShape
 import net.minecraft.client.renderer.FogRenderer
 *///?}
-//? if >= 1.21.4 && < 1.21.8
-/*import net.minecraft.client.renderer.FogParameters*/
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.systems.RenderSystem*/
 //? if = 1.8.9 {
@@ -1087,7 +1085,6 @@ object LobbyScene {
         )
         *///?} else {
         val cookie = CommonListenerCookie(
-            //? if >= 1.21.10
             LevelLoadTracker(),
             mc.gameProfile,
             //? if >= 26.2 {
@@ -1104,10 +1101,8 @@ object LobbyScene {
             null,
             emptyMap(),
             ServerLinks.EMPTY,
-            //? if >= 1.21.10 {
             emptyMap(),
             false,
-            //?}
         )
         //?}
         val listener = LobbyCompat.quietly { ClientPacketListener(mc, LobbyCompat.offlineConnection(), cookie) }
@@ -2132,13 +2127,7 @@ object LobbyScene {
     }
     *///?}
 
-    //? if >= 1.21.4 && < 1.21.8 {
-    /*@JvmStatic
-    fun shapeFog(fog: FogParameters, mode: FogRenderer.FogMode): FogParameters {
-        val range = terrainFogRange(mode) ?: return fog
-        return FogParameters(range.first, range.second, FogShape.CYLINDER, fog.red(), fog.green(), fog.blue(), fog.alpha())
-    }
-    *///?} elif < 1.21.4 && > 1.8.9 {
+    //? if < 1.21.4 && > 1.8.9 {
     /*@JvmStatic
     fun shapeFog(mode: FogRenderer.FogMode) {
         val range = terrainFogRange(mode) ?: return
@@ -2351,12 +2340,6 @@ object LobbyScene {
         if (!swappedIn) return
         LobbyHologram.extract(scene.avatars, drivenPartial() ?: Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false))
         LobbyHologram.draw(renderer)
-    }
-    *///?} elif >= 1.21.4 {
-    /*@JvmStatic
-    fun drawHolograms(renderer: GameRenderer) {
-        val scene = live ?: return
-        if (swappedIn) LobbyHologram.draw(renderer, scene.avatars, drivenPartial() ?: Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false))
     }
     *///?} elif > 1.8.9 {
     /*@JvmStatic
