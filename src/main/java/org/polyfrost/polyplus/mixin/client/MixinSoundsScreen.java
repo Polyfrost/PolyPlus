@@ -17,12 +17,44 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinSoundsScreen extends Screen {
     @Unique
     private static final int polyplus$SOUNDTWEAKS_BUTTON = 0x504C5555;
+    @Unique
+    private static final int polyplus$DONE_BUTTON = 200;
+    @Unique
+    private static final int polyplus$ROW_HEIGHT = 24;
+
+    @Unique
+    private ButtonWidget polyplus$soundTweaksButton;
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addSoundTweaksButton(CallbackInfo ci) {
+        polyplus$soundTweaksButton = null;
         if (!SoundTweaksCompat.available()) return;
-        int row = 1 + SoundCategory.values().length / 2;
-        this.buttons.add(new ButtonWidget(polyplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, this.height / 6 - 12 + 24 * row, 310, 20, I18n.translate(SoundTweaksCompat.BUTTON_KEY)));
+        polyplus$soundTweaksButton = new ButtonWidget(polyplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, 0, 310, 20, I18n.translate(SoundTweaksCompat.BUTTON_KEY));
+        this.buttons.add(polyplus$soundTweaksButton);
+        polyplus$placeSoundTweaksButton();
+    }
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void polyplus$keepSoundTweaksButtonClear(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+        polyplus$placeSoundTweaksButton();
+    }
+
+    @Unique
+    private void polyplus$placeSoundTweaksButton() {
+        ButtonWidget own = polyplus$soundTweaksButton;
+        if (own == null) return;
+        int y = this.height / 6 - 12 + polyplus$ROW_HEIGHT * (1 + SoundCategory.values().length / 2);
+        ButtonWidget done = null;
+        for (ButtonWidget button : this.buttons) {
+            if (button == own || !button.visible) continue;
+            if (button.id == polyplus$DONE_BUTTON) {
+                done = button;
+            } else {
+                y = Math.max(y, button.y + polyplus$ROW_HEIGHT);
+            }
+        }
+        own.y = y;
+        if (done != null && done.y < y + polyplus$ROW_HEIGHT) done.y = y + polyplus$ROW_HEIGHT;
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"))
