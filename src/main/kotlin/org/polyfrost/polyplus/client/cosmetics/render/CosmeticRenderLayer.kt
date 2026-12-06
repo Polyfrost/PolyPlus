@@ -193,7 +193,7 @@ internal fun hiddenSlotsFor(player: AbstractClientPlayer): Set<BodySlot> {
     if (PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty) {
         hidden += BodySlot.Boots
     }
-    if (CapeResolver.keepsModCape(player.skin)) hidden += BodySlot.Cape
+    if (CapeResolver.hidesPolyPlusCape(player)) hidden += BodySlot.Cape
     return hidden
 }
 
@@ -213,7 +213,7 @@ private fun slotHidden(player: AbstractClientPlayer, uuid: UUID, slot: BodySlot)
     !PolyPlusCosmeticsConfig.isVisible(slot, uuid) -> true
     slot == BodySlot.Hat -> PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty
     slot == BodySlot.Boots -> PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty
-    slot == BodySlot.Cape -> CapeResolver.keepsModCape(player.skin)
+    slot == BodySlot.Cape -> CapeResolver.hidesPolyPlusCape(player)
     else -> false
 }
 //?}
@@ -275,7 +275,7 @@ internal fun hiddenSlotsFor(player: ClientPlayerEntity): Set<BodySlot> {
     if (PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && player.getArmor(FEET) != null) {
         hidden += BodySlot.Boots
     }
-    if (CapeResolver.keepsModCape(player.capeTextureLocation?.namespace)) hidden += BodySlot.Cape
+    if (CapeResolver.hidesPolyPlusCape(player)) hidden += BodySlot.Cape
     return hidden
 }
 
@@ -297,7 +297,7 @@ private fun slotHidden(player: ClientPlayerEntity, uuid: UUID, slot: BodySlot): 
     !PolyPlusCosmeticsConfig.isVisible(slot, uuid) -> true
     slot == BodySlot.Hat -> PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && player.getArmor(HEAD) != null
     slot == BodySlot.Boots -> PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && player.getArmor(FEET) != null
-    slot == BodySlot.Cape -> CapeResolver.keepsModCape(player.capeTextureLocation?.namespace)
+    slot == BodySlot.Cape -> CapeResolver.hidesPolyPlusCape(player)
     else -> false
 }
 

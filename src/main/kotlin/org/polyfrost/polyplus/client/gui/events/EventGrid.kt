@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalLayoutApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -41,17 +41,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneId
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.EventTheme
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.events.SlotKey
@@ -146,21 +146,21 @@ private fun GridSummary(total: Int, slots: List<EventSlot>, theme: EventTheme, n
                 else -> "Each reward stays open for ${windowText(first)} once it opens."
             },
             Modifier.weight(1f),
-            color = OneConfigTheme.current.mutedText,
-            style = OneConfigTheme.current.typography.small,
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.small,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (streak >= 2) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(STREAK_ICON, null, Modifier.size(12.dp), OneConfigTheme.accent)
-                Text(if (advent) "$streak-day streak" else "$streak in a row", style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Icon(STREAK_ICON, null, Modifier.size(12.dp), PolyTheme.accent)
+                Text(if (advent) "$streak-day streak" else "$streak in a row", style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             }
         }
         Text(
             "$claimed of $total ${if (advent) "opened" else "claimed"}",
-            color = OneConfigTheme.current.mutedText,
-            style = OneConfigTheme.current.typography.small,
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.small,
             maxLines = 1,
             softWrap = false,
         )
@@ -171,19 +171,19 @@ private fun GridSummary(total: Int, slots: List<EventSlot>, theme: EventTheme, n
 @Composable
 internal fun TaskLine(nudge: TaskNudge, onSelect: () -> Unit) {
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(8.dp)
+    val shape = PolyTheme.shape(8.dp)
     Row(
         Modifier
             .rowFrame(false, hover.hovered, shape)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(nudge.text, onSelect, shape = shape)
+            .control(nudge.text, onSelect, shape = shape)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(TASK_ICON, null, Modifier.size(14.dp), OneConfigTheme.current.warning)
-        Text(nudge.text, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Icon(ARROW_ICON, null, Modifier.size(12.dp), OneConfigTheme.current.mutedText)
+        Icon(TASK_ICON, null, Modifier.size(14.dp), PolyTheme.current.warning)
+        Text(nudge.text, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Icon(ARROW_ICON, null, Modifier.size(12.dp), PolyTheme.current.mutedText)
     }
 }
 
@@ -229,8 +229,8 @@ private fun SlotTile(event: PlayerEvent, slot: EventSlot, theme: EventTheme, now
     val reveal = state.reveal
     val advent = theme == EventTheme.Advent
     val hover = rememberHoverState()
-    val accent = OneConfigTheme.accent
-    val shape = OneConfigTheme.shape(16.dp)
+    val accent = PolyTheme.accent
+    val shape = PolyTheme.shape(16.dp)
     val breathe = state.breathe
 
     Box(
@@ -242,7 +242,7 @@ private fun SlotTile(event: PlayerEvent, slot: EventSlot, theme: EventTheme, now
                 if (breathe != null) drawOutline(shape.createOutline(this.size, layoutDirection, this), accent, alpha = breathe.value, style = Stroke(2.dp.toPx()))
             }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(tileDescription(slot, status, state.ready, advent, marks.today, now), {
+            .control(tileDescription(slot, status, state.ready, advent, marks.today, now), {
                 onSelect()
                 if (state.ready) EventsRepository.claim(event, slot)
             }, selected = marks.selected, shape = shape),
@@ -258,8 +258,8 @@ private fun SlotTile(event: PlayerEvent, slot: EventSlot, theme: EventTheme, now
                 Text(
                     if (marks.today) TODAY_LABEL else tileLabel(slot, advent),
                     Modifier.align(Alignment.TopStart).padding(10.dp),
-                    color = if (marks.today) accent else OneConfigTheme.current.mutedText,
-                    style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+                    color = if (marks.today) accent else PolyTheme.current.mutedText,
+                    style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     softWrap = false,
@@ -275,7 +275,7 @@ private fun SlotTile(event: PlayerEvent, slot: EventSlot, theme: EventTheme, now
 
 @Composable
 private fun TileFace(slot: EventSlot, state: DoorState, marks: TileMarks, advent: Boolean, now: Instant, width: Dp, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val status = state.status
     val missed = status == SlotStatus.Missed
     val upcoming = status == SlotStatus.Upcoming
@@ -290,7 +290,7 @@ private fun TileFace(slot: EventSlot, state: DoorState, marks: TileMarks, advent
     Box(modifier.graphicsLayer { alpha = if (missed) theme.disabledAlpha else 1f }.padding(10.dp)) {
         when {
             upcoming -> Icon(LOCK_ICON, null, Modifier.align(Alignment.TopEnd).size(14.dp), theme.mutedText)
-            marks.today -> Text(TODAY_LABEL, Modifier.align(Alignment.TopStart), color = OneConfigTheme.accent, style = theme.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+            marks.today -> Text(TODAY_LABEL, Modifier.align(Alignment.TopStart), color = PolyTheme.accent, style = theme.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
         }
         Text(
             tileLabel(slot, advent),

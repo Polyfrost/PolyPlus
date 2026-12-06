@@ -223,21 +223,30 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
         PauseAvatar.breathe((HumanoidModel) (Object) this, entity);
     }
 
+    @Override
+    public void polyplus$resetPose() {
+        polyplus$capturePivots();
+        polyplus$posed = false;
+        for (ModelPart part : polyplus$parts()) polyplus$resetPart(part);
+        polyplus$resetPart(polyplus$root());
+    }
+
+    @Unique
+    private void polyplus$capturePivots() {
+        if (polyplus$pivots != null) return;
+        ModelPart[] parts = polyplus$parts();
+        polyplus$pivots = new float[parts.length * 3];
+        for (int i = 0; i < parts.length; i++) {
+            polyplus$pivots[i * 3] = parts[i].x;
+            polyplus$pivots[i * 3 + 1] = parts[i].y;
+            polyplus$pivots[i * 3 + 2] = parts[i].z;
+        }
+    }
+
     @Inject(method = "setupAnimation", at = @At("HEAD"))
     private void polyplus$resetEmotePose(float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Entity entity, CallbackInfo ci) {
-        ModelPart[] parts = polyplus$parts();
-        if (polyplus$pivots == null) {
-            polyplus$pivots = new float[parts.length * 3];
-            for (int i = 0; i < parts.length; i++) {
-                polyplus$pivots[i * 3] = parts[i].x;
-                polyplus$pivots[i * 3 + 1] = parts[i].y;
-                polyplus$pivots[i * 3 + 2] = parts[i].z;
-            }
-        }
-        if (!polyplus$posed) return;
-        polyplus$posed = false;
-        for (ModelPart part : parts) polyplus$resetPart(part);
-        polyplus$resetPart(polyplus$root());
+        polyplus$capturePivots();
+        if (polyplus$posed) polyplus$resetPose();
     }
 
     @Inject(method = "setupAnimation", at = @At("RETURN"))

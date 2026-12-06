@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -23,13 +23,13 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.compose.minecraft.hud.HudLayer
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import kotlin.math.abs
 
 //? if > 1.8.9 {
@@ -90,7 +90,7 @@ object ClientWatermark {
 
     @JvmStatic
     fun visibleOn(screen: Screen): Boolean =
-        PolyPlusConfig.watermarkEnabled && LauncherEnvironment.isOneClient && shownOn(screen)
+        PolyPlusConfig.watermarkEnabled && shownOn(screen)
 
     //? if > 1.8.9 {
     private fun shownOn(screen: Screen): Boolean =
@@ -264,12 +264,12 @@ object ClientWatermark {
     private fun Content() {
         val current = style ?: return
         val unit = with(LocalDensity.current) { current.unit.toDp() }
-        val color = if (current.accent) OneConfigTheme.accent else Color(current.color)
+        val color = if (current.accent) PolyTheme.accent else Color(current.color)
         val offsetX = if (centeredX(current.position)) 0f else current.offsetX
         val offsetY = if (centeredY(current.position)) 0f else current.offsetY
         Box(Modifier.fillMaxSize().padding(horizontal = unit * offsetX, vertical = unit * offsetY)) {
             Box(Modifier.align(alignment(current.position))) {
-                Mark(OneConfigTheme.current.onMediaShadow.copy(alpha = SHADOW_ALPHA), unit, Modifier.offset(y = unit * SHADOW_OFFSET))
+                Mark(PolyTheme.current.onMediaShadow.copy(alpha = SHADOW_ALPHA), unit, Modifier.offset(y = unit * SHADOW_OFFSET))
                 Mark(color, unit, Modifier)
             }
         }

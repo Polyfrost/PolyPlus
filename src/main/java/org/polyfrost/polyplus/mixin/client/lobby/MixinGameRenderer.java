@@ -110,7 +110,7 @@ public class MixinGameRenderer {
     //? if < 1.21.4 {
     /^@Inject(method = "reloadShaders", at = @At("HEAD"))
     private void polyplus$reloadLobbyChain(CallbackInfo ci) {
-        LobbySky.release();
+        LobbySky.reload();
     }
     ^///?}
     *///?}
@@ -196,7 +196,7 @@ public class MixinGameRenderer {
 
     @Inject(method = "reload", at = @At("HEAD"))
     private void polyplus$reloadLobbyChain(CallbackInfo ci) {
-        LobbySky.release();
+        LobbySky.reload();
     }
 
     @ModifyReturnValue(method = "getFov", at = @At("RETURN"))

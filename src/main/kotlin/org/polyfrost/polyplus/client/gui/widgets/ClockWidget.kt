@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -41,9 +42,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberFrame
@@ -85,6 +86,10 @@ private const val CLOCK_FADE_MILLIS = 180
 private const val CLOCK_DATE_SKELETON = "MMMEd"
 private val WEEKDAY = Regex("([Ec])\\1*[.]?")
 private const val CLOCK_DATE_FALLBACK = "EEEE, d MMM"
+private const val CLOCK_TIME_12 = "h:mm a"
+private const val CLOCK_TIME_24 = "HH:mm"
+private val QUOTED_LITERAL = Regex("'[^']*'")
+private const val CLOCK_FORMAT_SYNC_MILLIS = 300L
 private const val CLOCK_ICON = "clock"
 private const val CLOCK_ICON_FALLBACK = "moon-star"
 
@@ -165,17 +170,25 @@ private fun clockIcon(): String {
     return if (found) path else asset(CLOCK_ICON_FALLBACK)
 }
 
-private class ClockFormats(locale: Locale) {
-    val time: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+private class ClockFormats(locale: Locale, format: ClockFormat) {
+    private val localized: String? = runCatching {
+        DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+    }.getOrNull()
+    private val pattern: String? = when (format) {
+        ClockFormat.AUTOMATIC -> null
+        ClockFormat.TWELVE_HOUR -> localized?.takeIf { 'a' in fields(it) } ?: CLOCK_TIME_12
+        ClockFormat.TWENTY_FOUR_HOUR -> localized?.takeIf { fields(it).any { c -> c == 'H' || c == 'k' } } ?: CLOCK_TIME_24
+    }
+    val time: DateTimeFormatter = pattern?.let { DateTimeFormatter.ofPattern(it, locale) }
+        ?: DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
     val date: DateTimeFormatter = runCatching {
         val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(CLOCK_DATE_SKELETON, IsoChronology.INSTANCE, locale)
         DateTimeFormatter.ofPattern(pattern.replace(WEEKDAY) { it.groupValues[1].repeat(4) }, locale)
     }.getOrElse { DateTimeFormatter.ofPattern(CLOCK_DATE_FALLBACK, locale) }
-    val marker: DateTimeFormatter? = runCatching {
-        val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
-        if ('a' in pattern) DateTimeFormatter.ofPattern("a", locale) else null
-    }.getOrNull()
+    val marker: DateTimeFormatter? = (pattern ?: localized)?.takeIf { 'a' in fields(it) }?.let { DateTimeFormatter.ofPattern("a", locale) }
 }
+
+private fun fields(pattern: String): String = pattern.replace(QUOTED_LITERAL, "")
 
 private class TimeParts(val digits: String, val marker: String, val markerFirst: Boolean)
 
@@ -205,6 +218,18 @@ private fun rememberMinute(): State<LocalDateTime> {
         }
     }
     return minute
+}
+
+@Composable
+private fun rememberClockFormat(): State<ClockFormat> {
+    val format = remember { mutableStateOf(PolyPlusLobbyConfig.clockFormat) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(CLOCK_FORMAT_SYNC_MILLIS)
+            format.value = PolyPlusLobbyConfig.clockFormat
+        }
+    }
+    return format
 }
 
 private fun minuteOfDay(time: LocalDateTime): Float = time.hour * 60f + time.minute
@@ -238,20 +263,21 @@ private fun readable(color: Color, lightTheme: Boolean): Color {
 
 @Composable
 private fun ClockCard(reduced: Boolean) {
-    val formats = remember { ClockFormats(Locale.getDefault(Locale.Category.FORMAT)) }
     val minute = rememberMinute().value
-    val parts = remember(minute) { timeParts(formats, minute) }
+    val format = rememberClockFormat().value
+    val formats = remember(format) { ClockFormats(Locale.getDefault(Locale.Category.FORMAT), format) }
+    val parts = remember(minute, formats) { timeParts(formats, minute) }
     val date = remember(minute.toLocalDate()) { plainSpaces(runCatching { formats.date.format(minute) }.getOrDefault("")) }
     val ofDay = minuteOfDay(minute)
-    val lightTheme = OneConfigTheme.current.isLight
+    val lightTheme = PolyTheme.current.isLight
     val sky = remember(ofDay, lightTheme) { skyAt(ofDay).let { SkyTone(it.head, readable(it.tail, lightTheme)) } }
     val night = nightAmount(ofDay)
     val day = ofDay >= SUNRISE && ofDay < SUNSET
     val progress = if (day) (ofDay - SUNRISE) / (SUNSET - SUNRISE) else ((ofDay - SUNSET).mod(DAY_MINUTES)) / (DAY_MINUTES - (SUNSET - SUNRISE))
     val glyph = if (day) lerp(SUN_LOW, SUN_HIGH, sin(PI * progress).toFloat()) else if (lightTheme) MOON_LIGHT_THEME else MOON_DARK_THEME
     val ink = SocialTextPrimary
-    val muted = OneConfigTheme.current.mutedText
-    Box(Modifier.fillMaxWidth().height(WidgetSize.BLOCK.height).clip(OneConfigTheme.shape(CLOCK_RADIUS))) {
+    val muted = PolyTheme.current.mutedText
+    Box(Modifier.fillMaxWidth().height(WidgetSize.BLOCK.height).clip(PolyTheme.shape(CLOCK_RADIUS))) {
         SkyWash(sky, 1f - night)
         SkyArc(progress, day, glyph, ink, night, Modifier.align(Alignment.TopEnd).padding(top = SKY_TOP, end = SKY_END).size(SKY_WIDTH, SKY_HEIGHT))
         Crossfade(
@@ -286,7 +312,7 @@ private fun TimeLine(parts: TimeParts, ink: Color, muted: Color) {
         Text(
             parts.digits,
             color = ink,
-            style = OneConfigTheme.typography.body.copy(
+            style = PolyTheme.typography.body.copy(
                 fontSize = CLOCK_TIME_TEXT,
                 lineHeight = CLOCK_TIME_LINE,
                 fontWeight = FontWeight.SemiBold,
@@ -312,7 +338,7 @@ private fun ClockText(text: String, size: TextUnit, color: Color, weight: FontWe
         text,
         modifier,
         color = color,
-        style = OneConfigTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
+        style = PolyTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,

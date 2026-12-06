@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
@@ -14,10 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellPanel
@@ -49,7 +50,7 @@ internal fun BoxScope.PauseSettingsLayer(screen: OneClientPauseScreen, progress:
                     .shellModalSize()
                     .graphicsLayer {
                         alpha = progress
-                        translationY = (1f - progress) * EnterLift.toPx()
+                        translationY = motionDistance((1f - progress) * EnterLift.toPx())
                     }
                     .notFocusable()
                     .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},

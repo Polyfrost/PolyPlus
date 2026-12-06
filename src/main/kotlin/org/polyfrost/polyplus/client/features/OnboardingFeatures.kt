@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.features
 
@@ -14,15 +14,17 @@ import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.familyVariant
 import org.polyfrost.polyplus.client.gui.isGlassStyle
 import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
 import org.polyfrost.polyplus.compat.Mods
+//? if > 1.8.9
+import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
 import java.util.concurrent.ConcurrentHashMap
 
 object OnboardingFeatures {
@@ -358,7 +360,7 @@ object OnboardingFeatures {
         runCatching {
             val mc = Minecraft.getInstance()
             //? if > 1.8.9 {
-            mc.options.guiScale().set(value.coerceAtLeast(0))
+            (mc.options.guiScale() as Any as SettingsOptionInstanceAccessor).`polyplus$setValue`(value.coerceAtLeast(0))
             //?} else {
             /*mc.options.guiScale = value.coerceAtLeast(0)
             *///?}
@@ -386,28 +388,28 @@ object OnboardingFeatures {
         *///?}
     }.getOrDefault(4).coerceAtLeast(1)
 
-    fun uiStyleOf(theme: OneConfigUITheme?): Int = when {
+    fun uiStyleOf(theme: PolyThemeData?): Int = when {
         theme == null -> UI_STYLE_POLYFROSTED
         theme.isMinecraftStyle -> UI_STYLE_MINECRAFT
         theme.isGlassStyle -> UI_STYLE_POLYGLASS
         else -> UI_STYLE_POLYFROSTED
     }
 
-    fun uiStyleTheme(style: Int, light: Boolean): OneConfigUITheme = when (style) {
-        UI_STYLE_MINECRAFT -> if (light) OneConfigTheme.MINECRAFT_LIGHT else OneConfigTheme.MINECRAFT_DARK
-        UI_STYLE_POLYGLASS -> if (light) OneConfigTheme.GLASS_LIGHT else OneConfigTheme.GLASS_DARK
-        else -> if (light) OneConfigTheme.POLYFROSTED_LIGHT else OneConfigTheme.POLYFROSTED_DARK
+    fun uiStyleTheme(style: Int, light: Boolean): PolyThemeData = when (style) {
+        UI_STYLE_MINECRAFT -> if (light) PolyTheme.MINECRAFT_LIGHT else PolyTheme.MINECRAFT_DARK
+        UI_STYLE_POLYGLASS -> if (light) PolyTheme.GLASS_LIGHT else PolyTheme.GLASS_DARK
+        else -> if (light) PolyTheme.POLYFROSTED_LIGHT else PolyTheme.POLYFROSTED_DARK
     }
 
     fun applyTheme(light: Boolean, style: Int) {
-        val active = OneConfigTheme.active
+        val active = PolyTheme.active
         if (active != null && uiStyleOf(active) == style && active.isLightTheme == light) return
         val sameFamily = active?.takeIf { uiStyleOf(it) == style }?.familyVariant(light)
-        OneConfigTheme.activate(sameFamily ?: uiStyleTheme(style, light))
+        PolyTheme.activate(sameFamily ?: uiStyleTheme(style, light))
     }
 
-    fun themeVariant(light: Boolean): OneConfigUITheme? {
-        val active = OneConfigTheme.active ?: return uiStyleTheme(UI_STYLE_POLYFROSTED, light)
+    fun themeVariant(light: Boolean): PolyThemeData? {
+        val active = PolyTheme.active ?: return uiStyleTheme(UI_STYLE_POLYFROSTED, light)
         return active.familyVariant(light)
     }
 

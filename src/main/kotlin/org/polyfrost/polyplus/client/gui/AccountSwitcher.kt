@@ -1,5 +1,5 @@
 // OneConfig's public UI API is still marked experimental
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -60,22 +60,23 @@ import net.minecraft.client.Minecraft
 /*import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.lobbyshell.ConsentStep
 import org.polyfrost.polyplus.client.gui.lobbyshell.CustomizeKit
@@ -292,7 +293,7 @@ private fun AccountsHome(state: AccountsPanelState) {
 @Composable
 private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.Account) {
     val actions = state.actions
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val hover = rememberHoverState()
     var confirmRemove by remember { mutableStateOf(false) }
     var confirmByController by remember { mutableStateOf(false) }
@@ -317,7 +318,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
     val revealed = hover.hovered || focused
     val busy = actions.refreshingId == account.id || state.pendingId == account.id
     val idle = actions.idle
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     val kind = if (account.microsoft) "Microsoft" else "Offline"
     val subtitle = when {
         confirmRemove -> "Remove?"
@@ -372,7 +373,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
             )
         }
         when {
-            busy -> Spinner(OneConfigTheme.accent)
+            busy -> Spinner(PolyTheme.accent)
             confirmRemove -> {
                 RowIcon("check", "Remove ${account.username}", SocialDangerText, idle) {
                     closeConfirm()
@@ -392,7 +393,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
                         confirmRemove = true
                     }
                 } else if (account.active) {
-                    LobbyIcon("check", OneConfigTheme.accent, 18.dp)
+                    LobbyIcon("check", PolyTheme.accent, 18.dp)
                 }
             }
         }
@@ -434,11 +435,11 @@ private fun DiscordRow() {
         else -> "Not linked"
     }
     ServiceRow("Discord", subtitle, confirmUnlink || signedOut) {
-        val theme = OneConfigTheme.current
+        val theme = PolyTheme.current
         when {
             signedOut -> TextButton(text = "Retry", onClick = DiscordLink::refresh, size = ControlSize.Compact)
             state.waiting -> TextButton(text = "Cancel", onClick = DiscordLink::cancelLink, size = ControlSize.Compact)
-            state.unlinking -> Spinner(OneConfigTheme.accent)
+            state.unlinking -> Spinner(PolyTheme.accent)
             confirmUnlink && link != null -> {
                 RowIcon("check", "Unlink Discord", SocialDangerText, true) {
                     confirmUnlink = false
@@ -476,7 +477,7 @@ private fun DiscordRow() {
 
 @Composable
 private fun ServiceRow(title: String, subtitle: String, warn: Boolean, enabled: Boolean = true, trailing: @Composable () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -505,7 +506,7 @@ private fun ServiceRow(title: String, subtitle: String, warn: Boolean, enabled: 
 @Composable
 private fun MicrosoftPage(state: AccountsPanelState) {
     val actions = state.actions
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val session = actions.loginSession
     PanelPageColumn {
         when {
@@ -540,7 +541,7 @@ private fun MicrosoftPage(state: AccountsPanelState) {
                 }
                 PanelHint("If the page didn't open, go to this link and enter the code:")
                 SelectionContainer {
-                    Text(session.verificationUri, Modifier.fillMaxWidth(), color = OneConfigTheme.accent, style = theme.typography.small)
+                    Text(session.verificationUri, Modifier.fillMaxWidth(), color = PolyTheme.accent, style = theme.typography.small)
                 }
                 actions.busy?.let { BusyLine(it) }
             }
@@ -616,15 +617,15 @@ private fun DangerText(text: String, secondary: Boolean = false) {
         text,
         Modifier.fillMaxWidth(),
         color = if (secondary) SocialDangerText.copy(alpha = 0.8f) else SocialDangerText,
-        style = OneConfigTheme.current.typography.small,
+        style = PolyTheme.current.typography.small,
     )
 }
 
 @Composable
 private fun BusyLine(text: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Spinner(OneConfigTheme.accent)
-        Text(text, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Spinner(PolyTheme.accent)
+        Text(text, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
     }
 }
 
@@ -635,8 +636,8 @@ private fun SkeletonRow() {
         target = SKELETON_HIGH,
         spec = infiniteRepeatable(tween(SKELETON_MS), RepeatMode.Reverse),
     )
-    val fill = OneConfigTheme.current.textColor.copy(alpha = pulse)
-    val bar = OneConfigTheme.shape(4.dp)
+    val fill = PolyTheme.current.textColor.copy(alpha = pulse)
+    val bar = PolyTheme.shape(4.dp)
     Row(
         Modifier.fillMaxWidth().height(CustomizeKit.RowHeight).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

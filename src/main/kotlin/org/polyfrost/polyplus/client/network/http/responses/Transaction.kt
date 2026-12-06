@@ -10,6 +10,7 @@ enum class TransactionProvider(val serializedName: String, val displayName: Stri
     Paynow("paynow", "PayNow"),
     Ingame("ingame", "In-game"),
     AdminGrant("admin_grant", "Admin grant"),
+    GiftCode("gift_code", "Gift code"),
     Unknown("unknown", "Unknown");
 
     internal object Serializer : KSerializer<TransactionProvider> by ApiEnumSerializer(

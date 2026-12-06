@@ -1,10 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
 import org.polyfrost.compose.host.controller.focusWhenShown
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
@@ -40,13 +40,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.StatusDot
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.StatusDot
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.lobbyshell.InviteButton
@@ -57,8 +58,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 //? if = 1.8.9 {
@@ -92,7 +93,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
     val party by PartyRepository.party.collectAsState()
     val groups by GroupsRepository.groups.collectAsState()
     val invites by PartyRepository.incomingInvites.collectAsState()
-    Box(Modifier.fillMaxSize().notFocusable().oneConfigClickable(null, { if (screen.moreOpen) screen.moreOpen = false else screen.resume() }, indication = false, pointerIcon = null))
+    Box(Modifier.fillMaxSize().notFocusable().control(null, { if (screen.moreOpen) screen.moreOpen = false else screen.resume() }, indication = false, pointerIcon = null))
     Column(
         Modifier
             .align(Alignment.BottomCenter)
@@ -115,7 +116,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             KeyCap("Esc")
-            Text("or click anywhere to resume", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("or click anywhere to resume", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Divider(Modifier.height(14.dp), vertical = true)
             PauseStateLine(state)
         }
@@ -217,8 +218,8 @@ private fun DockRule() {
 
 @Composable
 private fun DockResume(screen: OneClientPauseScreen, where: String, narrow: Boolean) {
-    val shape = OneConfigTheme.shape(12.dp)
-    val ink = OneConfigTheme.current.accentTextColor
+    val shape = PolyTheme.shape(12.dp)
+    val ink = PolyTheme.current.accentTextColor
     Column(
         Modifier
             .padding(horizontal = 4.dp)
@@ -227,13 +228,13 @@ private fun DockResume(screen: OneClientPauseScreen, where: String, narrow: Bool
             .focusWhenShown(true)
             .onGloballyPositioned { screen.resumeBounds = it.boundsInRoot() }
             .clip(shape)
-            .background(OneConfigTheme.accent)
-            .oneConfigClickable("Resume", screen::resume, shape = shape, recipe = ButtonDefaults.Lift),
+            .background(PolyTheme.accent)
+            .control("Resume", screen::resume, shape = shape, recipe = ButtonDefaults.Lift),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
     ) {
-        Text("Resume", color = ink, style = OneConfigTheme.current.typography.title.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(where, color = ink.copy(alpha = 0.8f), style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text("Resume", color = ink, style = PolyTheme.current.typography.title.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(where, color = ink.copy(alpha = 0.8f), style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -269,19 +270,19 @@ private fun DockTile(
     val interaction = hoverState.interactionSource
     val hovered = hoverState.hovered
     val live = enabled && onClick != null
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
     Box(
         Modifier
             .then(if (width != null) Modifier.width(width) else Modifier.widthIn(min = DOCK_ITEM_WIDTH))
             .height(DOCK_ITEM_HEIGHT)
-            .rowFrame(false, hovered && live, OneConfigTheme.shape(12.dp))
+            .rowFrame(false, hovered && live, PolyTheme.shape(12.dp))
             .graphicsLayer { alpha = if (enabled) 1f else disabledAlpha }
             .hoverable(interaction)
-            .then(if (live && onClick != null) Modifier.oneConfigClickable(label, onClick, indication = false, interactionSource = interaction) else Modifier),
+            .then(if (live && onClick != null) Modifier.control(label, onClick, indication = false, interactionSource = interaction) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content(hovered)
-        if (active) Box(Modifier.align(Alignment.BottomCenter).width(18.dp).height(2.dp).background(OneConfigTheme.accent))
+        if (active) Box(Modifier.align(Alignment.BottomCenter).width(18.dp).height(2.dp).background(PolyTheme.accent))
     }
 }
 
@@ -289,6 +290,6 @@ private fun DockTile(
 private fun DockGlyphLabel(label: String, highlighted: Boolean, glyph: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
         glyph()
-        Text(label, color = if (highlighted) SocialTextPrimary else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(label, color = if (highlighted) SocialTextPrimary else PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }

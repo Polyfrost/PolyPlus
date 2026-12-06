@@ -1,19 +1,19 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.singleplayer
 
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.selectableCard
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.minecraft.network.chat.Component
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -59,10 +59,10 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.hostWorldAllowed
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rememberCardClick
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
 
 private const val BANNER_FALLBACK_ALPHA = 0.22f
 private const val TOOLTIP_WIDTH = 240
@@ -71,7 +71,7 @@ private const val CARD_TAGS = 2
 
 private val WorldTone.color: Color
     @Composable get() = when (this) {
-        WorldTone.Neutral -> OneConfigTheme.current.mutedText
+        WorldTone.Neutral -> PolyTheme.current.mutedText
         WorldTone.Warning -> SocialTextPrimary
         WorldTone.Danger -> SocialDangerText
     }
@@ -85,7 +85,7 @@ private fun rememberWorldClick(state: SingleplayerState, world: SingleplayerWorl
 
 @Composable
 private fun WorldBanner(icon: ImageBitmap?, modifier: Modifier) {
-    val fallback = OneConfigTheme.accent.copy(alpha = BANNER_FALLBACK_ALPHA)
+    val fallback = PolyTheme.accent.copy(alpha = BANNER_FALLBACK_ALPHA)
     Box(modifier.background(fallback)) {
         icon?.let {
             Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
@@ -95,15 +95,15 @@ private fun WorldBanner(icon: ImageBitmap?, modifier: Modifier) {
 
 @Composable
 private fun WorldTile(icon: ImageBitmap?, size: Dp) {
-    val shape = OneConfigTheme.shape(if (size > 48.dp) 8.dp else 6.dp)
+    val shape = PolyTheme.shape(if (size > 48.dp) 8.dp else 6.dp)
     Box(
-        Modifier.size(size).clip(shape).background(OneConfigTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape),
+        Modifier.size(size).clip(shape).background(PolyTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (icon != null) {
             Image(icon, null, Modifier.size(size), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
         } else {
-            ThemedIcon(SOCIAL_ASSETS + "minecraft-block.svg", OneConfigTheme.current.mutedText, size / 2)
+            ThemedIcon(SOCIAL_ASSETS + "minecraft-block.svg", PolyTheme.current.mutedText, size / 2)
         }
     }
 }
@@ -124,23 +124,23 @@ private fun WorldTags(world: SingleplayerWorld, lastPlayed: Boolean, modifier: M
 @Composable
 private fun WorldCardText(world: SingleplayerWorld, titleSize: Int = 16) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(world.name, style = OneConfigTheme.current.typography.body.copy(fontSize = titleSize.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(world.meta, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(world.name, style = PolyTheme.current.typography.body.copy(fontSize = titleSize.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(world.meta, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val status = world.status
         if (status != null) {
-            Text(status, color = world.statusTone.color, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(status, color = world.statusTone.color, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         } else if (world.id != world.name) {
-            Text(world.id, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(world.id, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
 
 private fun worldMenuItems(state: SingleplayerState, world: SingleplayerWorld, onHost: (String) -> Unit): List<MenuAction> = listOfNotNull(
-    MenuAction(world.primaryLabel, SOCIAL_ASSETS + "log-in-04.svg", enabled = world.canPlay) { state.flows.play(world) },
-    MenuAction("Host", SOCIAL_ASSETS + "log-in-04.svg", enabled = world.canPlay) { onHost(world.id) }.takeIf { hostWorldAllowed() },
-    MenuAction("Edit", SOCIAL_ASSETS + "edit-02.svg", enabled = world.canEdit) { state.flows.edit(world) },
-    MenuAction("Backup", LobbyIcons.COPY, enabled = world.canBackup) { state.flows.backup(world) },
-    MenuAction("Recreate", LobbyIcons.REFRESH, enabled = world.canRecreate) { state.flows.recreate(world) },
+    MenuAction(world.primaryLabel, icon = SOCIAL_ASSETS + "log-in-04.svg", enabled = world.canPlay, onClick = { state.flows.play(world) }),
+    MenuAction("Host", icon = SOCIAL_ASSETS + "log-in-04.svg", enabled = world.canPlay, onClick = { onHost(world.id) }).takeIf { hostWorldAllowed() },
+    MenuAction("Edit", icon = SOCIAL_ASSETS + "edit-02.svg", enabled = world.canEdit, onClick = { state.flows.edit(world) }),
+    MenuAction("Backup", icon = LobbyIcons.COPY, enabled = world.canBackup, onClick = { state.flows.backup(world) }),
+    MenuAction("Recreate", icon = LobbyIcons.REFRESH, enabled = world.canRecreate, onClick = { state.flows.recreate(world) }),
     MenuAction("Delete", { state.flows.delete(world) }, icon = LobbyIcons.TRASH, enabled = world.canDelete, danger = true, dangerColor = KitDangerColor),
 )
 
@@ -150,7 +150,7 @@ internal fun WorldCard(state: SingleplayerState, world: SingleplayerWorld, onHos
     val tile = 52.dp
     val overhang = 12.dp
     val icon = state.icons[world.id]
-    val shape = OneConfigTheme.shape(16.dp)
+    val shape = PolyTheme.shape(16.dp)
     val click = rememberWorldClick(state, world)
     Box(
         modifier
@@ -195,7 +195,7 @@ internal fun WorldDetailsPanel(state: SingleplayerState, onHost: (String) -> Uni
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PanelTitle(world.name)
-            Text(world.id, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(world.id, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (world.gameMode.isNotEmpty()) DetailRow("Game mode", world.gameMode)
@@ -203,7 +203,7 @@ internal fun WorldDetailsPanel(state: SingleplayerState, onHost: (String) -> Uni
             if (world.version.isNotEmpty()) DetailRow("Version", world.version)
             if (world.gameMode.isNotEmpty()) DetailRow("Cheats", if (world.commands) "On" else "Off")
         }
-        world.status?.let { Text(it, color = world.statusTone.color, style = OneConfigTheme.current.typography.small, maxLines = 4, overflow = TextOverflow.Ellipsis) }
+        world.status?.let { Text(it, color = world.statusTone.color, style = PolyTheme.current.typography.small, maxLines = 4, overflow = TextOverflow.Ellipsis) }
         Spacer(Modifier.weight(1f))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hostWorldAllowed()) ActionButton("Host", SOCIAL_ASSETS + "log-in-04.svg", world.canPlay, null, Modifier.fillMaxWidth()) { onHost(world.id) }

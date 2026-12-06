@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -65,14 +65,15 @@ import org.polyfrost.compose.host.controller.ControllerAxes
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.controllerArrows
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.focusRing
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.focusRing
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.focusableOnController
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
 
@@ -84,7 +85,7 @@ internal fun AuraSwatchRow(
     onCommit: (Int?) -> Unit,
     enabled: Boolean = true,
 ) {
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
     Row(
         modifier = Modifier.graphicsLayer { alpha = if (enabled) 1f else disabledAlpha },
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -108,14 +109,14 @@ internal fun AuraSwatchRow(
         }
         val isCustom = selectedColor != null && selectedColor !in AURA_PRESETS
         AuraDot(
-            color = if (isCustom) Color(selectedColor!!) else OneConfigTheme.current.componentBackground,
+            color = if (isCustom) Color(selectedColor!!) else PolyTheme.current.componentBackground,
             isSelected = isCustom || customOpen,
             label = "Custom aura color",
             onClick = onToggleCustom,
             enabled = enabled,
         ) {
             if (!isCustom) {
-                Text("+", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.body.copy(fontSize = 11.sp))
+                Text("+", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.body.copy(fontSize = 11.sp))
             }
         }
     }
@@ -130,11 +131,11 @@ private fun AuraDot(
     enabled: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
-    val shape = OneConfigTheme.shape(6.dp)
+    val shape = PolyTheme.shape(6.dp)
     Box(
         modifier = Modifier.size(18.dp)
             .clip(shape)
-            .oneConfigClickable(label, onClick, enabled = enabled, selected = isSelected, shape = shape, indication = false, sound = null),
+            .control(label, onClick, enabled = enabled, selected = isSelected, shape = shape, indication = false, sound = null),
         contentAlignment = Alignment.Center,
     ) {
         Checkerboard(Modifier.fillMaxSize())
@@ -142,7 +143,7 @@ private fun AuraDot(
         Box(
             Modifier.fillMaxSize().border(
                 width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) OneConfigTheme.accent else OneConfigTheme.current.borderColor,
+                color = if (isSelected) PolyTheme.accent else PolyTheme.current.borderColor,
                 shape = shape,
             ),
         )
@@ -376,10 +377,10 @@ private fun AuraCustomPopover(
     val brightness = state.brightness
     val alpha = state.alpha
     val current = hsbToColor(hue, saturation, brightness)
-    val theme = OneConfigTheme.current
-    val paneShape = OneConfigTheme.shape(16.dp)
-    val barShape = OneConfigTheme.shape(6.dp)
-    val handleShape = OneConfigTheme.shape(5.dp)
+    val theme = PolyTheme.current
+    val paneShape = PolyTheme.shape(16.dp)
+    val barShape = PolyTheme.shape(6.dp)
+    val handleShape = PolyTheme.shape(5.dp)
     val controlAlpha = if (enabled) 1f else theme.disabledAlpha
 
     Column(

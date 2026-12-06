@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -38,21 +38,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.liquidGlass
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.popupSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.polyGlassSurface
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.components.popupSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.PanelSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.translucentSurfaces
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialWindowShape
 import org.polyfrost.polyplus.client.gui.ThemedIcon
@@ -75,6 +75,7 @@ internal object LobbyLayout {
     val UnitHeight = 340.dp
     val PlayHeight = 60.dp
     val BarHeight = 52.dp
+    val PanelRadius = 20.dp
     val BarStart = Margin + ChatWidth + Gap
     val BarEnd = Margin + UnitWidth + Gap
     val PageBottom = Margin + BarHeight + Gap
@@ -134,12 +135,12 @@ private fun Modifier.sceneGlass(shape: Shape, active: Boolean, floating: Boolean
 }
 
 @Composable
-internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
-    val shape = OneConfigTheme.shape(radius)
-    val glass = liquidGlassTheme
+internal fun Modifier.panel(radius: Dp = LobbyLayout.PanelRadius): Modifier {
+    val shape = PolyTheme.shape(radius)
+    val glass = polyGlassTheme
     return this
         .sceneGlass(shape, !glass, floating = false)
-        .then(if (glass) Modifier.liquidGlass(shape, frosted = true) else Modifier)
+        .then(if (glass) Modifier.polyGlassSurface(shape, frosted = true) else Modifier)
         .clip(shape)
         .background(PanelSurface)
         .border(1.dp, SocialBorderColor, shape)
@@ -147,26 +148,26 @@ internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
 
 @Composable
 internal fun Modifier.sceneBlur(shape: Shape, floating: Boolean = true, layout: Boolean = !floating): Modifier {
-    val active = !liquidGlassTheme && OneConfigTheme.current.translucentSurfaces && LocalRootSize.current != Size.Zero
+    val active = !polyGlassTheme && PolyTheme.current.translucentSurfaces && LocalRootSize.current != Size.Zero
     return sceneGlass(shape, active, floating, layout)
 }
 
 @Composable
 internal fun Modifier.sceneFrost(shape: Shape, floating: Boolean = true, layout: Boolean = !floating): Modifier {
-    val glass = liquidGlassTheme
+    val glass = polyGlassTheme
     val blurred = sceneBlur(shape, floating, layout)
-    return if (glass) liquidGlass(shape, frosted = true) else blurred
+    return if (glass) polyGlassSurface(shape, frosted = true) else blurred
 }
 
 @Composable
-internal fun Modifier.sceneFrost(radius: Dp, floating: Boolean = true, layout: Boolean = !floating): Modifier = sceneFrost(OneConfigTheme.shape(radius), floating, layout)
+internal fun Modifier.sceneFrost(radius: Dp, floating: Boolean = true, layout: Boolean = !floating): Modifier = sceneFrost(PolyTheme.shape(radius), floating, layout)
 
 @Composable
 internal fun Modifier.popup(shape: Shape = SocialWindowShape): Modifier = sceneBlur(shape).popupSurface(shape, blur = false)
 
 @Composable
 internal fun Modifier.card(radius: Dp = 16.dp, selected: Boolean = false): Modifier =
-    themedSurface(SurfaceKind.Card, OneConfigTheme.shape(radius), selected)
+    themedSurface(SurfaceKind.Card, PolyTheme.shape(radius), selected)
 
 @Composable
 internal fun lobbyHover(name: String?): Modifier {
@@ -192,7 +193,7 @@ internal fun LobbyIcon(name: String, tint: Color = SocialTextPrimary, size: Dp =
 }
 
 @Composable
-internal fun headShape(size: Dp): Shape = OneConfigTheme.shape(if (size >= 32.dp) 8.dp else 6.dp)
+internal fun headShape(size: Dp): Shape = PolyTheme.shape(if (size >= 32.dp) 8.dp else 6.dp)
 
 @Composable
 internal fun PlayButton(modifier: Modifier, label: String, sub: String?, onClick: () -> Unit) = PlayButton(modifier, label, sub, true, onClick)
@@ -200,15 +201,15 @@ internal fun PlayButton(modifier: Modifier, label: String, sub: String?, onClick
 @Composable
 internal fun PlayButton(modifier: Modifier, label: String, sub: String?, zoom: Boolean, onClick: () -> Unit) {
     val focus = lobbyHover(if (zoom) ClientPlatform.localPlayerName() else null)
-    val shape = OneConfigTheme.shape(PLAY_RADIUS)
+    val shape = PolyTheme.shape(PLAY_RADIUS)
     Column(
         modifier
             .then(focus)
             .height(LobbyLayout.PlayHeight)
-            .then(if (liquidGlassTheme) Modifier.liquidGlass(shape, frosted = false) else Modifier)
+            .then(if (polyGlassTheme) Modifier.polyGlassSurface(shape, frosted = false) else Modifier)
             .clip(shape)
-            .background(OneConfigTheme.current.accentBrush, shape)
-            .oneConfigClickable(if (sub == null) label else "$label, $sub", onClick, shape = shape, recipe = ButtonDefaults.Lift),
+            .background(PolyTheme.current.accentBrush, shape)
+            .control(if (sub == null) label else "$label, $sub", onClick, shape = shape, recipe = ButtonDefaults.Lift),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
     ) {
@@ -216,13 +217,13 @@ internal fun PlayButton(modifier: Modifier, label: String, sub: String?, zoom: B
         Text(
             label,
             color = ink,
-            style = OneConfigTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
+            style = PolyTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
         sub?.let {
-            Text(it, color = ink.copy(alpha = 0.8f), style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(it, color = ink.copy(alpha = 0.8f), style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }

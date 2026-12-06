@@ -5,7 +5,9 @@ package org.polyfrost.polyplus.mixin.client;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.menu.options.OptionsScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.resource.language.I18n;
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig;
+import org.polyfrost.polyplus.compat.CeraCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,7 +20,10 @@ public abstract class MixinOptionsScreen extends Screen {
     private static final int[] polyplus$REMOVED_BUTTONS = {107, 104};
 
     @Unique
-    private static final int[] polyplus$GRID_BUTTONS = {110, 106, 101, 100, 102, 103, 105, 8675309};
+    private static final int[] polyplus$GRID_BUTTONS = {110, 106, 101, 100, 102, 103, 105, CeraCompat.SHADER_PACKS_BUTTON_ID, 8675309};
+
+    @Unique
+    private static final int polyplus$BROADCAST_BUTTON = 107;
 
     @Unique
     private static final int polyplus$DONE_BUTTON = 200;
@@ -42,6 +47,7 @@ public abstract class MixinOptionsScreen extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$removeDeadSettings(CallbackInfo ci) {
+        polyplus$addShaderPacksButton();
         if (!PolyPlusScreensConfig.getModernOptionsLayout()) return;
         for (int id : polyplus$REMOVED_BUTTONS) {
             for (int i = 0; i < this.buttons.size(); i++) {
@@ -84,6 +90,30 @@ public abstract class MixinOptionsScreen extends Screen {
                 break;
             }
         }
+    }
+
+    @Inject(method = "buttonClicked", at = @At("HEAD"))
+    private void polyplus$openShaderPacks(ButtonWidget button, CallbackInfo ci) {
+        if (button.id != CeraCompat.SHADER_PACKS_BUTTON_ID || !button.active) return;
+        Screen screen = CeraCompat.shaderPacksScreen(this);
+        if (screen != null) this.minecraft.openScreen(screen);
+    }
+
+    @Unique
+    private void polyplus$addShaderPacksButton() {
+        if (!CeraCompat.hasShaderPacks()) return;
+        int x = this.width / 2 + 5;
+        int y = this.height / 6 + 72 - 6;
+        for (int i = 0; i < this.buttons.size(); i++) {
+            ButtonWidget button = this.buttons.get(i);
+            if (button.id == polyplus$BROADCAST_BUTTON) {
+                x = button.x;
+                y = button.y;
+                this.buttons.remove(i);
+                break;
+            }
+        }
+        this.buttons.add(new ButtonWidget(CeraCompat.SHADER_PACKS_BUTTON_ID, x, y, 150, 20, I18n.translate("polyplus.options.shaderPacks")));
     }
 }
 *///?}

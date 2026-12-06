@@ -1,14 +1,15 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
+import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,38 +66,39 @@ import androidx.compose.ui.unit.sp
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.client.resources.language.I18n
 //? if = 1.8.9
 /*import org.polyfrost.polyplus.client.lobby.LobbyMotd*/
 import net.minecraft.network.chat.Component
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderAutoScroll
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderOverlay
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderableItem
-import org.polyfrost.oneconfig.api.ui.v1.theme.legibleOn
-import org.polyfrost.oneconfig.internal.ui.components.wheelScrollDp
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.reorderAutoScroll
+import org.polyfrost.design.ui.components.reorderContainer
+import org.polyfrost.design.ui.components.reorderOverlay
+import org.polyfrost.design.ui.components.reorderableItem
+import org.polyfrost.design.ui.theme.legibleOn
+import org.polyfrost.design.ui.internal.components.wheelScrollDp
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuRadioGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
+import org.polyfrost.design.ui.components.MenuHeading
+import org.polyfrost.design.ui.components.MenuRadioGroup
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.polyplus.client.featured.ServerFolders
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogButtons
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.DialogButtons
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.featured.FeaturedServers
@@ -109,9 +111,11 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.lobbysocial.ScrollFade
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInPaused
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.serveredit.DriveServerProbe
+import org.polyfrost.polyplus.client.gui.serveredit.ServerEditDialog
 import org.polyfrost.polyplus.client.gui.serveredit.ServerPreviewCard
 import org.polyfrost.polyplus.client.gui.serveredit.ServerStatusProbe
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
@@ -120,10 +124,10 @@ import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.Locale
 import java.util.UUID
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.BadgeStyle
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.widthIn
@@ -149,18 +153,37 @@ private const val LIST_ICON = "align-left"
 private val DirectPreviewHeight = 220.dp
 
 @Composable
-internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) {
+internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) =
+    ServersPage(lobby, LobbyLayout.Top, LobbyLayout.PageBottom, LobbyLayout.RightColumnBottom) { lobby.show(LobbyPage.Home) }
+
+@Composable
+internal fun BoxScope.InGameServersPage(lobby: LobbyShell, onBack: () -> Unit) {
+    ServersPage(lobby, LobbyLayout.Margin, LobbyLayout.Margin, LobbyLayout.Margin, onBack)
+    lobby.editing?.let { edit ->
+        ServerEditDialog(
+            server = edit.server,
+            serverIndex = edit.index,
+            onDone = lobby::finishEdit,
+            onDelete = edit.server?.let { lobby::finishDelete },
+            onDismiss = { lobby.editing = null },
+        )
+    }
+    PlayTogetherHooks(lobby)
+}
+
+@Composable
+private fun BoxScope.ServersPage(lobby: LobbyShell, top: Dp, bottom: Dp, friendsBottom: Dp, onBack: () -> Unit) {
     val availability = rememberAvailability()
     val friends = rememberOnlineFriends(availability)
-    LaunchedEffect(Unit) { LobbyRealms.refresh() }
+    LaunchedEffect(Unit) { if (!lobby.inGame) LobbyRealms.refresh() }
     PageScrim()
     ServerBrowser(
         lobby,
-        onBack = { lobby.show(LobbyPage.Home) },
+        onBack = onBack,
         onDirect = { lobby.directOpen = true },
         onDelete = { lobby.deleting = it },
         modifier = Modifier
-            .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, top = LobbyLayout.Top, bottom = LobbyLayout.PageBottom)
+            .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, top = top, bottom = bottom)
             .fillMaxSize(),
     )
     FriendsPanel(
@@ -168,7 +191,7 @@ internal fun BoxScope.MultiplayerPage(lobby: LobbyShell) {
         availability,
         Modifier
             .align(Alignment.TopEnd)
-            .padding(end = LobbyLayout.Margin, top = LobbyLayout.Top, bottom = LobbyLayout.RightColumnBottom)
+            .padding(end = LobbyLayout.Margin, top = top, bottom = friendsBottom)
             .width(LobbyLayout.UnitWidth)
             .fillMaxHeight(),
     )
@@ -276,6 +299,7 @@ private fun rememberOnlineFriends(availability: SocialAvailability): List<Online
 @Composable
 private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvailability, modifier: Modifier) {
     var consenting by remember { mutableStateOf(false) }
+    val signInPaused = rememberSignInPaused()
     if (availability == SocialAvailability.Declined && consenting) {
         ConsentStep("Seeing which friends are online needs online services.", modifier, { consenting = false }) { consenting = false }
         return
@@ -291,7 +315,11 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 return@Column
             }
             SocialAvailability.SignedOut -> {
-                EmptyState("Not signed in", body, "Friends need a signed-in Minecraft account and a connection to OneClient.") {
+                EmptyState(
+                    if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
+                    body,
+                    if (signInPaused) I18n.get("polyplus.signIn.limited") else "Friends need a signed-in Minecraft account and a connection to OneClient.",
+                ) {
                     TextButton(
                         text = "Try again",
                         icon = LobbyIcons.REFRESH,
@@ -324,8 +352,8 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 ) {
                     PlayerHead(playerId = friend.seed, size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(friend.name, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        Text(friend.detail, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(friend.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(friend.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -349,7 +377,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val layout = if (canReorder) servers.layout(shown) else null
     val needle = query.trim()
-    val realms = if (filter == ServerFilter.All && LobbyRealms.shown()) {
+    val realms = if (filter == ServerFilter.All && !lobby.inGame && LobbyRealms.shown()) {
         LobbyRealms.realms.filter { needle.isEmpty() || it.name.contains(needle, true) || it.owner.contains(needle, true) }
     } else {
         null
@@ -560,8 +588,8 @@ internal fun ServerIcon(data: ServerData, revision: Int, size: Dp) {
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     val favicon = rememberFavicon(data.iconBytes)
-    val shape = OneConfigTheme.shape(if (size > 48.dp) 12.dp else 8.dp)
-    val modifier = Modifier.size(size).clip(shape).background(OneConfigTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape)
+    val shape = PolyTheme.shape(if (size > 48.dp) 12.dp else 8.dp)
+    val modifier = Modifier.size(size).clip(shape).background(PolyTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape)
     if (favicon != null) {
         Image(favicon, null, modifier, contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
     } else {
@@ -583,7 +611,7 @@ private fun ServerCard(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
             .cardFrame(selected, hover.hovered)
             .contextMenu { serverMenuItems(lobby, entry, canReorder, onDelete = onDelete, folders = true) }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(data.shownName, onClick, selected = selected.takeIf { it }, shape = OneConfigTheme.shape(16.dp))
+            .control(data.shownName, onClick, selected = selected.takeIf { it }, shape = PolyTheme.shape(16.dp))
             .then(drag),
     ) {
         Row(
@@ -642,7 +670,7 @@ private fun RealmCard(lobby: LobbyShell, realm: RealmEntry, modifier: Modifier) 
             .cardFrame(selected, hover.hovered)
             .contextMenu { realmMenuItems(lobby, realm) }
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(realm.name, onClick, selected = selected.takeIf { it }, shape = OneConfigTheme.shape(16.dp)),
+            .control(realm.name, onClick, selected = selected.takeIf { it }, shape = PolyTheme.shape(16.dp)),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
@@ -660,7 +688,7 @@ private fun RealmCard(lobby: LobbyShell, realm: RealmEntry, modifier: Modifier) 
 private fun RealmText(realm: RealmEntry, pinned: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(realm.name, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(realm.name, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             if (pinned) PinnedMark()
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -668,15 +696,15 @@ private fun RealmText(realm: RealmEntry, pinned: Boolean) {
             val warning = realm.warning
             Text(
                 warning ?: realm.detail,
-                color = if (warning != null) SocialDangerText else OneConfigTheme.current.mutedText,
-                style = OneConfigTheme.current.typography.small,
+                color = if (warning != null) SocialDangerText else PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
         }
         Box(Modifier.fillMaxWidth().height(REALM_MOTD_HEIGHT)) {
-            Text(realm.motd, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(realm.motd, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -762,13 +790,13 @@ private fun ServerText(entry: ServerEntry, revision: Int, pinned: Boolean) {
     val data = entry.data
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(data.shownName, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(data.shownName, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             if (pinned) PinnedMark()
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (data.state() == ServerData.State.INCOMPATIBLE) DangerTag("Incompatible".uppercase())
             PlayerSampleTooltip(data, Modifier.weight(1f, fill = false)) {
-                Text(serverMeta(data), color = if (LobbyServers.failed(data)) SocialDangerText else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(serverMeta(data), color = if (LobbyServers.failed(data)) SocialDangerText else PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         MotdText(entry, revision, reserve = true)
@@ -796,7 +824,7 @@ internal fun MotdText(entry: ServerEntry, revision: Int, modifier: Modifier = Mo
 
 @Composable
 internal fun MotdLines(motd: Component?, modifier: Modifier = Modifier, reserve: Boolean = false) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val muted = theme.mutedText
     val surface = theme.popupBackground.compositeOver(theme.pageSurface)
     val parsed = remember(motd, muted, surface) { motdLines(motd, muted, surface) }
@@ -907,7 +935,7 @@ private fun DirectConnectDialog(lobby: LobbyShell, onDismiss: () -> Unit) {
             focusRequester = focus,
             onSubmit = ::connect,
         )
-        if (invalid) Text("Invalid address", color = SocialDangerText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (invalid) Text("Invalid address", color = SocialDangerText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         ServerPreviewCard(target.ifEmpty { "Server address" }, valid, probe, Modifier.fillMaxWidth().height(DirectPreviewHeight))
         DialogButtons {
             TextButton(text = "Cancel", onClick = onDismiss, size = ControlSize.Large)

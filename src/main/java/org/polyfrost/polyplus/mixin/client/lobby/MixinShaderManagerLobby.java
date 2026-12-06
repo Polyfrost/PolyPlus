@@ -59,7 +59,7 @@ public class MixinShaderManagerLobby {
     @WrapOperation(method = "apply(Lnet/minecraft/client/renderer/ShaderManager$Configs;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
     private Collection<?> polyplus$skipLobbyPreload(Map<?, ?> chains, Operation<Collection<?>> original) {
         return chains.entrySet().stream()
-                .filter(entry -> !LobbySky.INSTANCE.getPOST_EFFECT().equals(entry.getKey()))
+                .filter(entry -> !(entry.getKey() instanceof ResourceLocation id && LobbySky.ownsPostEffect(id)))
                 .map(Map.Entry::getValue)
                 .collect(Collectors.toList());
     }

@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.menuwardrobe
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.EscapeCloses
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +70,7 @@ internal fun LibraryPage(
     when (view) {
         WardrobeView.Outfits -> LibraryFrame { LibraryGrid(WardrobeSection.Outfits, selection, store, actions) }
         WardrobeView.Skins -> LibraryFrame { LibraryGrid(WardrobeSection.Skins, selection, store, actions) }
-        WardrobeView.Wheel -> WheelPane(wheelSlot, wheelPicker, store, refreshKey, actions)
+        WardrobeView.Wheel -> WheelPane(wheelSlot, wheelPicker, refreshKey, actions)
         WardrobeView.History -> LibraryFrame { HistoryScreen(ownedIds, historyKey, framed = false) }
     }
 }
@@ -131,12 +132,11 @@ private fun LibraryGrid(section: WardrobeSection, selection: WardrobeSelection?,
 }
 
 @Composable
-private fun WheelPane(wheelSlot: Int?, picker: PickerModel?, store: WardrobeStoreData, refreshKey: Int, actions: DrawerActions) {
+private fun WheelPane(wheelSlot: Int?, picker: PickerModel?, refreshKey: Int, actions: DrawerActions) {
     val warning = remember(refreshKey) { emoteKeybindWarning() }
-    val covers = remember(store.byType, store.popular, store.newest) { store.coversByVariant() }
     PanelPageColumn {
         warning?.let { WardrobeBanner(it, "View keybinds") { OneConfigUI.open(KEYBINDS_PAGE) } }
-        EmoteWheelEditor(wheelSlot, { covers[it] }, actions.onSelectSlot, Modifier.fillMaxWidth(), framed = false)
+        EmoteWheelEditor(wheelSlot, actions.onSelectSlot, Modifier.fillMaxWidth(), framed = false)
         if (picker != null) {
             PanelSection(if (wheelSlot == null) "Add an emote" else "Pick an emote for this slot") {
                 SlotPicker(picker, Modifier.fillMaxWidth().height(WheelPickerHeight))

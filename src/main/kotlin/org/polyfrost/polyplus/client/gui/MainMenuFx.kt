@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.compose.minecraft.canvas.InlinePolyCanvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -30,7 +31,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import net.minecraft.client.Minecraft
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.GlassRegistry
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
@@ -139,7 +140,7 @@ private fun easedMenuMouse(): Offset {
 internal fun MenuBackdrop(modifier: Modifier, glass: MenuGlass) {
     var time by remember { mutableFloatStateOf(0f) }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val frosted = !OneConfigTheme.current.isMinecraftStyle
+    val frosted = !PolyTheme.current.isMinecraftStyle
     LaunchedEffect(Unit) {
         if (Motion.reduced) return@LaunchedEffect
         while (true) withFrameNanos { time = menuFxTime(it) }

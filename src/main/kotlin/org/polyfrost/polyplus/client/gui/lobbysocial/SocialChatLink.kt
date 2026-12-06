@@ -1,9 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
 import androidx.compose.ui.text.style.TextOverflow
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,13 +22,13 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.Text
 import org.polyfrost.polyplus.client.gui.SocialEmojiText
 import org.polyfrost.polyplus.client.gui.formatCooldown
 import org.polyfrost.polyplus.client.gui.rememberCooldownRemaining
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 
 internal const val CHAT_LINES = 5
 private const val CHIP_TITLE_LENGTH = 12
@@ -71,7 +71,7 @@ internal fun cooldownReason(conversationId: Int): String? {
 internal fun ChatLines(lines: List<ChatLine>, modifier: Modifier) {
     Box(modifier.clipToBounds(), contentAlignment = Alignment.BottomStart) {
         if (lines.isEmpty()) {
-            Text("No messages yet", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("No messages yet", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             return@Box
         }
         Column(
@@ -87,8 +87,8 @@ internal fun ChatLines(lines: List<ChatLine>, modifier: Modifier) {
 private fun ChatLineRow(line: ChatLine) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            Text(line.name, modifier = Modifier.widthIn(max = ChatNameWidth), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(":", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(line.name, modifier = Modifier.widthIn(max = ChatNameWidth), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(":", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         SocialEmojiText(line.text, 14.sp, Modifier.weight(1f))
     }

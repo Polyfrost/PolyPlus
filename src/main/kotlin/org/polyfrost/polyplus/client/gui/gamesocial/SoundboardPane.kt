@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.gamesocial
 
@@ -29,17 +29,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Slider
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Slider
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
@@ -101,7 +102,7 @@ internal fun ColumnScope.SoundboardSettings(control: Dp?) {
         status?.let { VoiceHint(it) }
         (notice ?: problem)?.let { message ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(message, Modifier.weight(1f), color = OneConfigTheme.current.warning, style = OneConfigTheme.current.typography.small)
+                Text(message, Modifier.weight(1f), color = PolyTheme.current.warning, style = PolyTheme.current.typography.small)
                 IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Dismiss", onClick = {
                     notice = null
                     Soundboard.clearProblem()
@@ -214,7 +215,7 @@ private fun SoundRow(sound: Soundboard.Sound, playing: Boolean, compact: Boolean
         Text(
             sound.name,
             Modifier.weight(1f),
-            style = OneConfigTheme.current.typography.body.copy(fontWeight = if (playing) FontWeight.Medium else FontWeight.Normal),
+            style = PolyTheme.current.typography.body.copy(fontWeight = if (playing) FontWeight.Medium else FontWeight.Normal),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -239,7 +240,7 @@ private fun SoundRow(sound: Soundboard.Sound, playing: Boolean, compact: Boolean
             onValueChangeFinished = Soundboard::save,
             contentDescription = "${sound.name} volume",
         )
-        if (!compact) Text("${volume.roundToInt()}%", Modifier.width(40.dp), style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+        if (!compact) Text("${volume.roundToInt()}%", Modifier.width(40.dp), style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
         IconButton(
             icon = LobbyIcons.TRASH,
             contentDescription = "Delete ${sound.name}",
@@ -254,7 +255,7 @@ private fun SoundRow(sound: Soundboard.Sound, playing: Boolean, compact: Boolean
 @Composable
 private fun DeleteSoundRow(sound: Soundboard.Sound, onCancel: () -> Unit, onDelete: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Delete ${sound.name}?", Modifier.weight(1f), style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text("Delete ${sound.name}?", Modifier.weight(1f), style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         TextButton(text = "Cancel", onClick = onCancel)
         TextButton(text = "Delete", onClick = onDelete, style = ControlStyle.Danger)
     }
@@ -266,8 +267,8 @@ private fun MemberSoundRow(player: String, name: String, leaderMuted: Boolean, c
     var volume by remember(player) { mutableStateOf(PartyVoiceSettings.soundVolumeOf(player) * 100f) }
     Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(name, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            if (leaderMuted) Text("Muted by the party leader", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(name, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            if (leaderMuted) Text("Muted by the party leader", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Slider(
             value = volume,
@@ -281,7 +282,7 @@ private fun MemberSoundRow(player: String, name: String, leaderMuted: Boolean, c
             enabled = !muted,
             contentDescription = "Volume of $name's sounds",
         )
-        if (!compact) Text("${volume.roundToInt()}%", Modifier.width(40.dp), style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+        if (!compact) Text("${volume.roundToInt()}%", Modifier.width(40.dp), style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
         IconButton(
             icon = if (muted) SOUNDS_OFF else SOUNDS_ON,
             contentDescription = if (muted) "Unmute $name's sounds" else "Mute $name's sounds",
@@ -309,13 +310,13 @@ internal fun PercentSlider(start: Float, max: Float, modifier: Modifier, descrip
             onValueChangeFinished = { PolyPlusConfig.save() },
             contentDescription = description,
         )
-        Text("${percent.roundToInt()}%", Modifier.width(40.dp), style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+        Text("${percent.roundToInt()}%", Modifier.width(40.dp), style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
     }
 }
 
 @Composable
 internal fun VoiceHint(text: String) {
-    Text(text, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
+    Text(text, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
 }
 
 private fun pickSound(): Path? = TinyFdApi.getInstance().openFileSelector(

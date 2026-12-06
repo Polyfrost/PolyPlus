@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -127,6 +128,8 @@ import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.GenderModCompat
+import org.polyfrost.polyplus.compat.LitematicaCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
 import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.client.utils.Easing
@@ -560,15 +563,16 @@ object LobbyScene {
             avatar.pose = Pose.STANDING
             avatar.arriveNow()
         }
-        if (swappedIn) tickSceneEntities(scene.level) else swapped(scene) { tickSceneEntities(scene.level) }
+        if (swappedIn) tickSceneEntities(scene) else swapped(scene) { tickSceneEntities(scene) }
     }
 
-    private fun tickSceneEntities(level: ClientLevel) {
+    private fun tickSceneEntities(scene: Live) {
         //? if > 1.8.9 {
-        LobbyEntities.tick(level)
+        LobbyEntities.tick(scene.level)
         //?} else {
-        /*level.tickEntities()
+        /*scene.level.tickEntities()
         *///?}
+        GenderModCompat.tick(scene.avatars)
     }
 
     private fun pointer(mc: Minecraft): Pair<Double, Double> =
@@ -1141,6 +1145,7 @@ object LobbyScene {
             63,
         )
         sceneLevel = level
+        LitematicaCompat.prepareRenderer()
         if (!embedded) {
             setReach(mc, VIEW_DISTANCE)
             LobbyCompat.levelSink(mc).setLevel(level)
@@ -1557,7 +1562,7 @@ object LobbyScene {
             for (step in 0L until steps) {
                 if (late) recast(mc, scene, due(frame.cast, scene.joined, scene.simTick, target))
                 scene.simTick++
-                tickSceneEntities(scene.level)
+                tickSceneEntities(scene)
                 for (avatar in scene.avatars) {
                     if (avatar.consumeLanded()) land(avatar)
                 }
@@ -2056,7 +2061,7 @@ object LobbyScene {
             }
             //? if >= 26.3 {
             state.levelRenderState.playerRenderState.hasPlayer = false
-            state.requestedPostEffects.add(LobbySky.POST_EFFECT)
+            if (LobbySky.effects != LobbyEffects.OFF) state.requestedPostEffects.add(LobbySky.postEffect())
             //?}
             shapeFog(scene, state.levelRenderState.cameraRenderState.fogData)
             hideUnrevealedBlockEntities(state.levelRenderState.blockEntityRenderStates)
@@ -2271,6 +2276,7 @@ object LobbyScene {
             (next ?: ArrayList<Label>(scene.avatars.size).also { next = it }) += label
         }
         LobbyGift.sight(projector, eye, look)
+        LobbyLights.sight(scene.level, projector, eye, look, right)
         val published = next ?: emptyList()
         if (published != labels) labels = published
         overlayAlpha = (((time - overlayDelay) / OVERLAY_FADE_SECONDS).toFloat()).coerceIn(0f, 1f) * (1f - departProgress * 4f).coerceIn(0f, 1f)
@@ -2411,7 +2417,7 @@ object LobbyScene {
             if (!inside) mc.gameRenderer.tick()
             //? if > 1.8.9
             stageProps(scene)
-            if (driven == null) tickSceneEntities(scene.level)
+            if (driven == null) tickSceneEntities(scene)
             val local = scene.avatars.firstOrNull { it.isLocal }.takeIf { driven == null }
             LobbyAntics.tick(local)
             LobbyGrab.tick(scene.level, local)
@@ -2428,6 +2434,7 @@ object LobbyScene {
             *///?}
             syncTime(scene)
             LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
+            LobbyLights.tick(scene.level)
             LobbyCompat.setGameTime(scene.level, if (scene.started) waveTicks().toLong() else 0L)
             ambient(scene)
             for (avatar in scene.avatars) {
@@ -2474,6 +2481,7 @@ object LobbyScene {
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
             ?: ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic)
         wear(scene, avatar, resolved)
+        if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
 
     private fun syncFriendCosmetics(scene: Live, avatar: LobbyAvatar) {
@@ -2643,6 +2651,7 @@ object LobbyScene {
         runCatching { LobbyCats.stop() }
         runCatching { LobbyAntics.reset() }
         runCatching { LobbyGrab.reset() }
+        runCatching { LobbyLights.reset() }
         runCatching { LobbyGift.forget() }
         runCatching { detach(mc) }
         runCatching { owner?.finish(LobbyPhase.FAILED) }
@@ -2707,6 +2716,7 @@ object LobbyScene {
         LobbyCats.stop()
         LobbyAntics.reset()
         LobbyGrab.reset()
+        LobbyLights.reset()
         LobbyGift.forget()
         LobbyHologram.reset()
         LobbyFraming.reset()

@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.marketplace
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -27,10 +27,10 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
@@ -40,6 +40,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_VIEW_TYPES
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_YAW_DEG
+import org.polyfrost.polyplus.client.gui.wardrobe.EnsureEmoteLoaded
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.OwnershipBadge
 import org.polyfrost.polyplus.client.gui.wardrobe.ResetRotationButton
@@ -97,6 +98,9 @@ internal fun TryOnPreview(state: MarketplaceState, tryInfo: TryInfo, tryOn: Prev
     val rotation = remember { PreviewRotation(targetYaw) }
     val wanted = state.look + state.fitting.mapValues { it.value.variantId }
     val look = rememberLook(wanted, targetYaw)
+    val emote = state.previewEmote
+    EnsureEmoteLoaded(emote?.id)
+    val source = remember(look.source, emote) { (look.source as? PlayerPreviewSource.Override)?.copy(emote = emote) ?: look.source }
     val bonuses = rememberPreviewBonuses(look.ids)
     LaunchedEffect(tryOn, bonuses) { tryOn.bonuses = bonuses }
     LaunchedEffect(targetYaw) {
@@ -108,7 +112,7 @@ internal fun TryOnPreview(state: MarketplaceState, tryInfo: TryInfo, tryOn: Prev
         }
     }
     BoxWithConstraints(
-        modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp), glass = false),
+        modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp), glass = false),
     ) {
         val reach = if (rotation.userRotated) look.reach.centered() else look.reach
         val modelScale = (maxWidth.value * WIDTH_ROOM / (maxHeight.value * reach.span)).coerceIn(MIN_MODEL_SCALE, MAX_MODEL_SCALE)
@@ -130,7 +134,7 @@ internal fun TryOnPreview(state: MarketplaceState, tryInfo: TryInfo, tryOn: Prev
                     .align(Alignment.Center)
                     .offset(x = shift.dp)
                     .requiredSize(frame),
-                source = look.source,
+                source = source,
                 autoSpin = false,
                 modelScale = modelScale,
                 verticalAnchor = if (BodySlot.Hat in wanted) HAT_ANCHOR else BODY_ANCHOR,

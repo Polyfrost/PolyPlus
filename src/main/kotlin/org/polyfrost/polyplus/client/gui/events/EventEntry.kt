@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -30,15 +30,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.EventTheme
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.events.SlotKey
@@ -51,6 +51,8 @@ import org.polyfrost.polyplus.client.events.runningAt
 import org.polyfrost.polyplus.client.events.theme
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.lobbyshell.DockTile
 import org.polyfrost.polyplus.client.gui.lobbyshell.DockTileWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
@@ -134,35 +136,35 @@ internal fun EventTagPill(allowed: Boolean, idle: Boolean = false, onOpen: () ->
     val shown by remember { derivedStateOf { appear.value > 0f } }
     LaunchedEffect(text != null) {
         val target = if (text != null) 1f else 0f
-        if (Motion.reduced) appear.snapTo(target) else appear.animateTo(target, tween(PILL_APPEAR_MS, easing = FastOutSlowInEasing))
+        appear.animateTo(target, fadeSpec(tween(PILL_APPEAR_MS, easing = FastOutSlowInEasing)))
     }
     val shownPill = pill ?: last.value?.takeIf { shown } ?: return
     val copy = shownPill.text
     val live = shownPill.kind == PillKind.Ready
     val tasks = shownPill.kind == PillKind.Tasks
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     val shape = SocialFieldShape
     val breath by Motion.animateInfiniteFloat(1f, BREATH_LOW, infiniteRepeatable(tween(BREATH_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse), "eventBreath")
     Row(
         Modifier
             .graphicsLayer {
                 alpha = appear.value
-                translationY = (1f - appear.value) * PILL_RISE_DP.dp.toPx()
+                translationY = motionDistance((1f - appear.value) * PILL_RISE_DP.dp.toPx())
             }
             .height(26.dp)
             .sceneFrost(shape, floating = false, layout = false)
             .clip(shape)
-            .background(OneConfigTheme.current.popupBackground)
-            .border(1.dp, if (live) accent else OneConfigTheme.current.borderColor, shape)
-            .oneConfigClickable("$copy. Open events", onOpen, enabled = text != null, shape = shape)
+            .background(PolyTheme.current.popupBackground)
+            .border(1.dp, if (live) accent else PolyTheme.current.borderColor, shape)
+            .control("$copy. Open events", onOpen, enabled = text != null, shape = shape)
             .padding(start = 10.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (live) Box(Modifier.size(6.dp).graphicsLayer { alpha = breath }.background(accent, OneConfigTheme.current.circleShape))
-        if (tasks) Icon(TASK_ICON, null, Modifier.size(12.dp), OneConfigTheme.current.warning)
-        Text(copy, color = if (live || tasks) Color.Unspecified else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Icon(ARROW_ICON, null, Modifier.size(12.dp), OneConfigTheme.current.mutedText)
+        if (live) Box(Modifier.size(6.dp).graphicsLayer { alpha = breath }.background(accent, PolyTheme.current.circleShape))
+        if (tasks) Icon(TASK_ICON, null, Modifier.size(12.dp), PolyTheme.current.warning)
+        Text(copy, color = if (live || tasks) Color.Unspecified else PolyTheme.current.mutedText, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Icon(ARROW_ICON, null, Modifier.size(12.dp), PolyTheme.current.mutedText)
     }
 }
 
@@ -176,7 +178,7 @@ internal fun EventDockTile(first: Boolean, last: Boolean, onOpen: () -> Unit) {
 
 @Composable
 private fun BoxScope.EventDockGlyph(ready: Int) {
-    val tint = if (ready > 0) OneConfigTheme.accent else SocialTextPrimary
+    val tint = if (ready > 0) PolyTheme.accent else SocialTextPrimary
     Icon(if (ready > 0) STAR_READY_ICON else STAR_ICON, null, Modifier.size(18.dp), tint)
     if (ready > 0) {
         Badge(

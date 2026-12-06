@@ -1,10 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -55,23 +55,22 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.selectableCard
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
@@ -85,6 +84,7 @@ import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.replays.ReplayLibrary
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerFlows
 import org.polyfrost.polyplus.client.gui.replays.ReplayThumb
@@ -102,7 +102,7 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.Collections
 import kotlin.math.PI
 import kotlin.math.sin
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private val PanelGutter = 12.dp
 private val HeroIconSize = 96.dp
@@ -152,7 +152,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
                 Modifier.fillMaxWidth().then(if (quick) Modifier.weight(1f) else Modifier.padding(vertical = 16.dp)).padding(horizontal = PanelGutter),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Crossfade(target, animationSpec = Motion.finiteSpec(tween())) { shown ->
+                Crossfade(target, animationSpec = fadeSpec(tween())) { shown ->
                     when (shown) {
                         is ServerData -> ServerHero(lobby, shown)
                         is LobbyWorld -> WorldHero(shown)
@@ -175,7 +175,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
 private fun BoxScope.HeroWash(lobby: LobbyShell, target: Any?) {
     @Suppress("UNUSED_EXPRESSION") lobby.servers.revision
     Box(Modifier.matchParentSize()) {
-        Crossfade(target, Modifier.fillMaxWidth().height(HeroWashHeight), Motion.finiteSpec(tween())) { shown ->
+        Crossfade(target, Modifier.fillMaxWidth().height(HeroWashHeight), fadeSpec(tween())) { shown ->
             when (shown) {
                 is ServerData -> {
                     ServerRevisions.of(shown)
@@ -186,7 +186,7 @@ private fun BoxScope.HeroWash(lobby: LobbyShell, target: Any?) {
                 else -> WashImage(null)
             }
         }
-        val scrim = if (OneConfigTheme.current.isLight) Color.White else Color.Black
+        val scrim = if (PolyTheme.current.isLight) Color.White else Color.Black
         Box(Modifier.fillMaxWidth().height(ScrimHeight).background(Brush.verticalGradient(*scrimStops(scrim))))
     }
 }
@@ -199,7 +199,7 @@ private fun scrimStops(color: Color): Array<Pair<Float, Color>> = Array(SCRIM_ST
 
 @Composable
 private fun WashImage(image: ImageBitmap?) {
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     Box(
         Modifier
             .fillMaxSize()
@@ -333,7 +333,7 @@ private fun HeroLayout(icon: @Composable () -> Unit, trailing: (@Composable () -
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(if (OneConfigTheme.current.shadowEnabled) Modifier.shadow(10.dp, OneConfigTheme.shape(12.dp), ambientColor = OneConfigTheme.current.shadowColor, spotColor = OneConfigTheme.current.shadowColor) else Modifier) { icon() }
+        Box(if (PolyTheme.current.shadowEnabled) Modifier.shadow(10.dp, PolyTheme.shape(12.dp), ambientColor = PolyTheme.current.shadowColor, spotColor = PolyTheme.current.shadowColor) else Modifier) { icon() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), content = text)
         trailing?.invoke()
     }
@@ -341,12 +341,12 @@ private fun HeroLayout(icon: @Composable () -> Unit, trailing: (@Composable () -
 
 @Composable
 private fun HeroName(name: String) {
-    Text(name, style = OneConfigTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(name, style = PolyTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
 private fun HeroDetail(text: String, color: Color = SocialTextPrimary.copy(alpha = HERO_DETAIL_ALPHA)) {
-    Text(text, color = color, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, color = color, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -373,14 +373,14 @@ private fun ServerStatus(data: ServerData, revision: Int) {
             SocialTextPrimary,
             trailing = "${data.ping} ms",
         )
-        else -> StatusLine(OneConfigTheme.current.mutedText, "Checking status...")
+        else -> StatusLine(PolyTheme.current.mutedText, "Checking status...")
     }
 }
 
 @Composable
 private fun StatusLine(dot: Color, text: String, color: Color = SocialTextPrimary.copy(alpha = HERO_DETAIL_ALPHA), trailing: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(8.dp).clip(OneConfigTheme.current.circleShape).background(dot))
+        Box(Modifier.size(8.dp).clip(PolyTheme.current.circleShape).background(dot))
         Box(Modifier.weight(1f, fill = false)) { HeroDetail(text, color) }
         trailing?.let { HeroDetail(it) }
     }
@@ -440,12 +440,12 @@ private fun EmptyHero(lobby: LobbyShell, source: PlaySource) {
 
 @Composable
 private fun EmptyIcon(name: String) {
-    val shape = OneConfigTheme.shape(12.dp)
+    val shape = PolyTheme.shape(12.dp)
     Box(
         Modifier.size(HeroIconSize).clip(shape).background(SocialControlBackground).border(1.dp, SocialBorderColor, shape),
         contentAlignment = Alignment.Center,
     ) {
-        PlayIcon(name, OneConfigTheme.current.mutedText, HeroIconSize * EMPTY_ICON_SCALE)
+        PlayIcon(name, PolyTheme.current.mutedText, HeroIconSize * EMPTY_ICON_SCALE)
     }
 }
 
@@ -483,7 +483,7 @@ private fun PlayRow(lobby: LobbyShell, source: PlaySource) {
 private fun WatchRow(lobby: LobbyShell) {
     val entry = lobby.activeReplay()
     val blocked = entry != null && !entry.playable
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
     Row(Modifier.padding(horizontal = PanelGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TooltipBox(if (blocked) entry?.problem else null, Modifier.weight(1f), TooltipPlacement.AboveCenter, Dp.Unspecified) {
             PlayButton(
@@ -512,12 +512,12 @@ private fun HostTile(icon: String, label: String, onClick: () -> Unit) {
             .height(LobbyLayout.PlayHeight)
             .cardFrame(false, hover.hovered)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(label, onClick),
+            .control(label, onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         PlayIcon(icon, SocialTextPrimary, 18.dp)
-        Text(label, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(label, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -535,9 +535,9 @@ private fun HostingStrip(lobby: LobbyShell) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(OneConfigTheme.current.circleShape).background(SocialSuccessColor))
-        Text("Hosting", style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(lobby.hostedWorldName.orEmpty(), Modifier.weight(1f), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Box(Modifier.size(8.dp).clip(PolyTheme.current.circleShape).background(SocialSuccessColor))
+        Text("Hosting", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(lobby.hostedWorldName.orEmpty(), Modifier.weight(1f), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         val stopIcon = SOCIAL_ASSETS + "x-close.svg"
         TextButton(
             text = "Stop",
@@ -570,9 +570,9 @@ private fun Footer(lobby: LobbyShell, source: PlaySource, quick: Boolean) {
     ) {
         val listed = worlds.isNotEmpty() || rows.isNotEmpty() || replays.isNotEmpty()
         if (!listed) {
-            Text(count, Modifier.weight(1f), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(count, Modifier.weight(1f), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         } else {
-            Text("Recent", Modifier.padding(end = 4.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("Recent", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             worlds.forEach { world ->
                 RecentTile(world.name, lobby.isSelected(world), { lobby.select(world) }, { worldMenuItems(lobby, world) }) { WorldIcon(world, TileSize) }
             }
@@ -586,7 +586,7 @@ private fun Footer(lobby: LobbyShell, source: PlaySource, quick: Boolean) {
             Spacer(Modifier.weight(1f))
         }
         when {
-            lobby.page == page -> if (listed) Text(count, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            lobby.page == page -> if (listed) Text(count, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             listed -> AllButton("All", "$saved") { lobby.show(page) }
             source == PlaySource.Singleplayer -> AllButton("All worlds", null) { lobby.show(page) }
             source == PlaySource.Replays -> AllButton("All replays", null) { lobby.show(page) }
@@ -612,7 +612,7 @@ private fun AllButton(label: String, count: String?, onClick: () -> Unit) {
         modifier = Modifier.height(TileSize),
         contentDescription = if (count == null) label else "$label, $count",
         trailing = {
-            count?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+            count?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
             ThemedIcon("right-arrow", SocialTextPrimary, 14.dp)
         },
     )
@@ -638,13 +638,13 @@ internal fun HostWorldDialog(worldId: String, screen: Screen, onDismiss: () -> U
 
 @Composable
 private fun WorldIcon(world: LobbyWorld, size: Dp) {
-    val shape = OneConfigTheme.shape(if (size > 48.dp) 12.dp else 8.dp)
+    val shape = PolyTheme.shape(if (size > 48.dp) 12.dp else 8.dp)
     val icon = rememberFavicon(world.icon)
-    Box(Modifier.size(size).clip(shape).background(OneConfigTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(shape).background(PolyTheme.current.componentBackground).border(1.dp, SocialBorderColor, shape), contentAlignment = Alignment.Center) {
         if (icon != null) {
             Image(icon, null, Modifier.size(size), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
         } else {
-            PlayIcon("minecraft-block", OneConfigTheme.current.mutedText, size * EMPTY_ICON_SCALE)
+            PlayIcon("minecraft-block", PolyTheme.current.mutedText, size * EMPTY_ICON_SCALE)
         }
     }
 }

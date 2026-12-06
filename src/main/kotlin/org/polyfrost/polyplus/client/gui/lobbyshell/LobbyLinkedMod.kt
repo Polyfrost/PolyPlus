@@ -1,15 +1,15 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.control
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -47,7 +47,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.compat.LinkedModMenus
 import org.polyfrost.polyplus.compat.LinkedModMenus.Entry
 import kotlin.math.roundToInt
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val NOTICE_POLL_MILLIS = 250L
@@ -98,15 +98,15 @@ internal fun LinkedModButton(modifier: Modifier) {
         modifier
             .height(LobbyLayout.BarHeight)
             .panel()
-            .border(1.dp, if (hover.hovered) SocialHoverBorder else Color.Transparent, OneConfigTheme.shape(20.dp))
+            .border(1.dp, if (hover.hovered) SocialHoverBorder else Color.Transparent, PolyTheme.shape(20.dp))
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(LinkedModMenus.displayName ?: LINKED_MOD_CAPTION, { open = !open }, shape = OneConfigTheme.shape(20.dp))
+            .control(LinkedModMenus.displayName ?: LINKED_MOD_CAPTION, { open = !open }, shape = PolyTheme.shape(20.dp))
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LinkedModLogo()
-            Text(LinkedModMenus.displayName ?: LINKED_MOD_CAPTION, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(LinkedModMenus.displayName ?: LINKED_MOD_CAPTION, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         if (open) LobbyUserTheme { LinkedModMenu(entries) { open = false } }
     }
