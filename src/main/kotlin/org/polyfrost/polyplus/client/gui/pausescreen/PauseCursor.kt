@@ -19,7 +19,6 @@ import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 
 //? if >= 26.3 {
 import org.lwjgl.sdl.SDLMouse
-import org.lwjgl.system.MemoryStack
 //?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
 *///?}
@@ -56,12 +55,7 @@ object PauseCursor {
     fun moveTo(target: Offset) {
         //? if >= 26.3 {
         SDLMouse.SDL_WarpMouseInWindow(McWindow.handle(), target.x, target.y)
-        MemoryStack.stackPush().use { stack ->
-            val x = stack.mallocFloat(1)
-            val y = stack.mallocFloat(1)
-            SDLMouse.SDL_GetMouseState(x, y)
-            syncMouseHandler(x.get(0).toDouble(), y.get(0).toDouble())
-        }
+        syncMouseHandler(target.x.toDouble(), target.y.toDouble())
         //?} elif > 1.8.9 {
         /*GLFW.glfwSetCursorPos(McWindow.handle(), target.x.toDouble(), target.y.toDouble())
         val x = DoubleArray(1)

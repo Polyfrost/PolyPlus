@@ -100,6 +100,7 @@ class OneClientPauseScreen(
             decided = true
             staged = stages && PauseStage.enter()
             quitPinned = PauseCursor.claim(vanilla) && !customizeOpen
+            quitStillSince = System.nanoTime()
         }
     }
 
@@ -112,14 +113,17 @@ class OneClientPauseScreen(
         if (!quitPinned) return
         val coords = quitCoords?.takeIf { it.isAttached } ?: return
         val bounds = coords.boundsInRoot()
-        if (bounds.isEmpty) return
+        val now = System.nanoTime()
+        if (bounds.isEmpty) {
+            if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
+            return
+        }
         val last = quitTarget
         if (last != null && (pointerPosition() - last).getDistance() > 1.5f) {
             quitPinned = false
             return
         }
         val target = bounds.center
-        val now = System.nanoTime()
         if (target == last) {
             if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
             return
