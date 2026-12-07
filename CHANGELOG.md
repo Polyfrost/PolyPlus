@@ -7,11 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-07
+
 ### Changed
 - Needs PolyCompose 3.1.3
 
 ### Removed
 - Dropped support for Minecraft 1.21.4–1.21.10
+
+### Fixed
+- Cape glow layers and translucent capes render again
+- Wings keep their authored angle
+- The lobby scene check works on Hypixel lobbies
+- The wardrobe tab row no longer gets cut off by Redeem code
+- Slow startups wait for main thread tasks instead of timing out
+- The lobby wave reveal works with Argentum 1.1 and Celeritas 2.6
+- Party voice stays on peer-to-peer until the EOS room is joined
+- The LootBeams OneConfig card shows the LootBeams icon
 
 ## [2.6.1] - 2026-12-05
 
