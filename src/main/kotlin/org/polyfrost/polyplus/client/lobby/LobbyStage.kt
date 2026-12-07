@@ -9,6 +9,9 @@ import net.minecraft.world.level.BlockGetter
 //? if > 1.8.9
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.block.Blocks
+//? if > 1.8.9
+import net.minecraft.world.level.block.RenderShape
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
@@ -96,7 +99,7 @@ data class LobbyStage(
         }
 
         fun open(pos: BlockPos): Boolean = open.getOrPut(pos.asLong()) {
-            if (interior) (2..INTERIOR_HEADROOM).all { clear(level, pos.above(it)) } else (2..SKY_CHECK).all { level.getBlockState(pos.above(it)).isAir }
+            if (interior) (2..INTERIOR_HEADROOM).all { clear(level, pos.above(it)) } else (2..SKY_CHECK).all { invisible(level.getBlockState(pos.above(it))) }
         }
 
         fun settled(cell: BlockPos, loose: Boolean): Boolean {
@@ -185,7 +188,7 @@ data class LobbyStage(
             if (player == null) {
                 if (!solver.open(cell)) return false
             } else {
-                if (loose && !level.getBlockState(cell.above(2)).isAir) return false
+                if (loose && !invisible(level.getBlockState(cell.above(2)))) return false
                 if (!loose && !solver.open(cell)) return false
                 if (cells.any { planar(it, cell) < PARTY_SPACE } || frame.depthOf(cell) < FRONT_LIMIT) return false
                 if (abs(feet.y - feetOf(level, player).y) > if (loose) LOOSE_RISE else PARTY_RISE) return false
@@ -305,6 +308,8 @@ data class LobbyStage(
         private const val CRANE_SAMPLES = 24
         private const val CRANE_MARGIN = 1.5
         private const val SKY_CHECK = 24
+        //? if = 1.8.9
+        /*private const val LEGACY_INVISIBLE = -1*/
         private const val SKY_RADIUS = 5
         private const val MIN_SKY_SHARE = 0.7
         private const val WALK_REACH = 46.0
@@ -500,11 +505,11 @@ data class LobbyStage(
         private fun clearAir(level: BlockGetter, point: Vec3): Boolean {
             val pos = LobbyCompat.blockAt(point)
             //? if >= 1.21.4 {
-            return Direction.entries.all { !level.getBlockState(pos.relative(it)).isSolidRender } && level.getBlockState(pos).isAir
+            return Direction.entries.all { !level.getBlockState(pos.relative(it)).isSolidRender } && invisible(level.getBlockState(pos))
             //?} elif > 1.8.9 {
-            /*return Direction.entries.all { !level.getBlockState(pos.relative(it)).isSolidRender(level, pos.relative(it)) } && level.getBlockState(pos).isAir
+            /*return Direction.entries.all { !level.getBlockState(pos.relative(it)).isSolidRender(level, pos.relative(it)) } && invisible(level.getBlockState(pos))
             *///?} else {
-            /*return Direction.entries.all { !level.getBlockState(pos.relative(it)).block.isOpaque } && level.getBlockState(pos).isAir
+            /*return Direction.entries.all { !level.getBlockState(pos.relative(it)).block.isOpaque } && invisible(level.getBlockState(pos))
             *///?}
         }
 
@@ -607,7 +612,7 @@ data class LobbyStage(
             fun fits(cell: BlockPos): Boolean {
                 if (frame.depthOf(cell) < line - 0.5) return false
                 if (cells.any { planar(it, cell) < CROWD_SPACE } || lanterns.any { planar(it, cell) < LANTERN_GAP }) return false
-                if (!level.getBlockState(cell.above(2)).isAir || !solver.settled(cell, true)) return false
+                if (!invisible(level.getBlockState(cell.above(2))) || !solver.settled(cell, true)) return false
                 val feet = feetOf(level, cell)
                 val figure = figure(view, feet)
                 if (underInterface(figure) || figures.any(figure::clashes)) return false
@@ -735,14 +740,23 @@ data class LobbyStage(
 
         //? if > 1.8.9 {
         private fun clip(level: BlockGetter, from: Vec3, to: Vec3): BlockHitResult =
-            level.clip(ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()))
+            BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(from, to, ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()), { context, pos ->
+                val state = level.getBlockState(pos)
+                if (invisible(state)) null else level.clipWithInteractionOverride(from, to, pos, context.getBlockShape(state, level, pos), state)
+            }, { BlockHitResult.miss(to, Direction.UP, BlockPos.containing(to)) })
         //?} else {
         /*private fun clip(level: BlockGetter, from: Vec3, to: Vec3): BlockHitResult = LobbyClip.clip(level, from, to)
         *///?}
 
+        //? if > 1.8.9 {
+        fun invisible(state: BlockState): Boolean = state.renderShape == RenderShape.INVISIBLE && state.fluidState.isEmpty && !state.hasBlockEntity()
+        //?} else {
+        /*fun invisible(state: BlockState): Boolean = state.block.renderType == LEGACY_INVISIBLE && !state.block.hasBlockEntity()
+        *///?}
+
         fun canStand(level: BlockGetter, pos: BlockPos): Boolean {
             val below = level.getBlockState(pos.below())
-            if (below.getCollisionShape(level, pos.below()).isEmpty) return false
+            if (invisible(below) || below.getCollisionShape(level, pos.below()).isEmpty) return false
             if (!level.getFluidState(pos.below()).isEmpty) return false
             return listOf(pos, pos.above()).all {
                 level.getBlockState(it).getCollisionShape(level, it).isEmpty && level.getFluidState(it).isEmpty
@@ -750,7 +764,7 @@ data class LobbyStage(
         }
 
         private fun clear(level: BlockGetter, pos: BlockPos): Boolean =
-            level.getBlockState(pos).getCollisionShape(level, pos).isEmpty && level.getFluidState(pos).isEmpty
+            invisible(level.getBlockState(pos)) || level.getBlockState(pos).getCollisionShape(level, pos).isEmpty && level.getFluidState(pos).isEmpty
 
         private fun firmGround(level: BlockGetter, pos: BlockPos): Boolean {
             val below = level.getBlockState(pos.below())

@@ -285,7 +285,9 @@ object LobbyClip {
 
     private fun hit(level: WorldView, x: Int, y: Int, z: Int, from: Vec3d, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
         val pos = BlockPos(x, y, z)
-        val top = collisionTop(level.getBlockState(pos))
+        val state = level.getBlockState(pos)
+        if (LobbyStage.invisible(state)) return null
+        val top = collisionTop(state)
         if (top <= 0.0) return null
         var near = 0.0
         var far = 1.0
