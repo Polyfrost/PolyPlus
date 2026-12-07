@@ -5,11 +5,11 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 object LobbySodiumWave {
-    enum class Flavour(val declarations: String, val fragmentAnchor: String, val color: String) {
+    enum class Flavour(val declarations: String, val fragmentAnchor: String, val color: String, val fallbackAnchor: String? = null) {
         GL("gl", "color *= v_Color;", "color"),
         GL_DIFFUSE("gl", "diffuseColor *= v_Color;", "diffuseColor"),
         PIPELINE("pipeline", "color *= v_Color;", "color"),
-        CELERITAS("gl", "diffuseColor.rgb *= m_color.a;\n#endif", "diffuseColor"),
+        CELERITAS("gl", "diffuseColor.rgb *= m_color.a;\n#endif", "diffuseColor", "diffuseColor *= m_color;"),
     }
 
     private const val ROOT = "/assets/polyplus/shaders/sodium/"
@@ -92,7 +92,9 @@ object LobbySodiumWave {
         val located = flavour == Flavour.PIPELINE && LOCATED_FRAGMENT in text
         val declarations = declarations(flavour, "fragment", located) ?: return miss(flavour, "fragment snippet")
         val call = "    ${flavour.color} = polyplus_lobbyReveal(${flavour.color});"
-        return splice(text, declarations, flavour.fragmentAnchor, call) ?: miss(flavour, "fragment anchor")
+        return splice(text, declarations, flavour.fragmentAnchor, call)
+            ?: flavour.fallbackAnchor?.let { splice(text, declarations, it, call) }
+            ?: miss(flavour, "fragment anchor")
     }
 
     private fun declarations(flavour: Flavour, stage: String, located: Boolean): String? {
