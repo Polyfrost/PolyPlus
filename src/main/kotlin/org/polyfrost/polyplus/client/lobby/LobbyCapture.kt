@@ -172,6 +172,8 @@ object LobbyCapture {
     private const val NANOS_PER_MICRO = 1_000.0
     private const val STEP_NANOS = 300_000L
     private const val SECTION_TOP = 15
+    //? if = 1.8.9
+    /*private const val LEGACY_INVISIBLE = -1*/
     private const val FIRST_DELAY_TICKS = 200
     private const val SETTLED_TICKS = 60
     private const val RETRY_TICKS = 400
@@ -946,12 +948,23 @@ object LobbyCapture {
 
     private fun shape(state: BlockState): Int = when {
         state.isAir -> LobbySurvey.AIR
-        state.renderShape == RenderShape.INVISIBLE && state.fluidState.isEmpty -> LobbySurvey.INVISIBLE
+        state.renderShape == RenderShape.INVISIBLE && state.fluidState.isEmpty && !state.hasBlockEntity() -> LobbySurvey.INVISIBLE
         Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && !state.`is`(BlockTags.LEAVES) -> LobbySurvey.SOLID
         else -> LobbySurvey.DECOR
     }
     //?} else {
-    /*private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int = y
+    /*private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int {
+        if (y < level.minY || shape(level.getBlockState(cursor.set(x, y, z))) != LobbySurvey.INVISIBLE) return y
+        if (ground) survey.hidden++
+        return LobbySurvey.surface(y - 1, level.minY, ground) { shape(level.getBlockState(cursor.set(x, it, z))) }
+    }
+
+    private fun shape(state: BlockState): Int = when {
+        state.isAir -> LobbySurvey.AIR
+        state.block.renderType == LEGACY_INVISIBLE -> LobbySurvey.INVISIBLE
+        (state.block.material.blocksMovement() || state.block.material.isLiquid) && !state.`is`(BlockTags.LEAVES) -> LobbySurvey.SOLID
+        else -> LobbySurvey.DECOR
+    }
     *///?}
 
     //? if >= 1.21.5 {
@@ -964,7 +977,9 @@ object LobbyCapture {
     }
     *///?} else {
     /*private fun mappedGround(level: ClientLevel, x: Int, z: Int): Int {
-        val cursor = BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z)
+        val height = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)
+        if (height <= level.minY) return height
+        val cursor = BlockPos.MutableBlockPos(x, height, z)
         while (cursor.y > level.minY && level.getBlockState(cursor.setY(cursor.y - 1)).`is`(BlockTags.LEAVES)) continue
         return cursor.y + 1
     }
