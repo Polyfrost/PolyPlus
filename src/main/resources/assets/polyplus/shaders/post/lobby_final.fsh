@@ -370,6 +370,10 @@ vec3 firstLightGain(float depth) {
 
 float sceneSoftness = 0.0;
 
+bool dofEnabled() {
+    return Lens.y >= 0.0;
+}
+
 bool reducedEffects() {
     return Params.y > 0.5;
 }
@@ -378,7 +382,7 @@ vec3 scene() {
     vec3 color = textureLod(InSampler, texCoord, 0.0).rgb;
     float depth = textureLod(DepthSampler, texCoord, 0.0).r;
     float blur = 0.0;
-    if (depthKnown() && validDepth(depth)) {
+    if (dofEnabled() && depthKnown() && validDepth(depth)) {
         float z = linearDepth(depth);
         bool sky = skyAt(texCoord, depth, z);
         if (!sky) {

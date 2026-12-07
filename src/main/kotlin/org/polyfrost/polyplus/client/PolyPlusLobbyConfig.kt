@@ -71,6 +71,13 @@ object PolyPlusLobbyConfig : Config(
     var lobbyFog = true
 
     @JvmStatic
+    @Switch(
+        title = "Depth of Field",
+        description = "Blur players and scenery away from the focus point in the lobby background.",
+    )
+    var lobbyDepthOfField = true
+
+    @JvmStatic
     @Dropdown(
         title = "Lobby Effects",
         description = "Turn these down if the lobby lags. Auto uses Reduced on weaker graphics cards.",

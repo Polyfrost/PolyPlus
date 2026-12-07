@@ -86,6 +86,7 @@ object LobbySky {
     private const val DEPTH_OF_FIELD = 0.9f
     private const val PACK_DEPTH_OF_FIELD = 0.35f
     private const val INTERIOR_DEPTH_OF_FIELD = 0.45f
+    private const val DEPTH_OF_FIELD_OFF = -1f
     private const val DEPTH_FORWARD = 1
     private const val DEPTH_REVERSE = 2
     private const val DEPTH_UNKNOWN = 3
@@ -235,7 +236,11 @@ object LobbySky {
         }
         data.putFloat(mood.aurora).putFloat(mood.night).putFloat(mood.exposure).putFloat(mood.golden)
         val lens = if (pack && bridge.packDepthOfField()) DEPTH_OF_FIELD * PACK_DEPTH_OF_FIELD else DEPTH_OF_FIELD
-        val depthOfField = if (mood.interior) lens * INTERIOR_DEPTH_OF_FIELD else lens
+        val depthOfField = when {
+            !PolyPlusLobbyConfig.lobbyDepthOfField -> DEPTH_OF_FIELD_OFF
+            mood.interior -> lens * INTERIOR_DEPTH_OF_FIELD
+            else -> lens
+        }
         data.putFloat(focus).putFloat(depthOfField).putFloat(LobbyReveal.shaderMode(LobbyScene.introProgress())).putFloat(LobbyScene.introProgress())
         val wave = LobbyWaveState.vector()
         data.putFloat(wave.x).putFloat(wave.y).putFloat(wave.z).putFloat(wave.w)

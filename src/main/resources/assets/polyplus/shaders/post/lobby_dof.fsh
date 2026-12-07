@@ -73,6 +73,10 @@ const float PULL_END = 0.7;
 const float PULL_FAR = 2.0;
 const float PULL_APERTURE = 0.3;
 
+bool dofEnabled() {
+    return Lens.y >= 0.0;
+}
+
 bool finiteColor(vec3 color) {
     return all(lessThan(abs(color), vec3(1000000.0)));
 }
@@ -307,6 +311,10 @@ vec4 gather(vec3 center, float centerReach, float centerDepth, float search, flo
 
 void main() {
     vec4 result = vec4(0.0);
+    if (!dofEnabled()) {
+        fragColor = result;
+        return;
+    }
     float depth = textureLod(DepthSampler, texCoord, 0.0).r;
     if (depthKnown() && validDepth(depth)) {
         vec3 center = textureLod(InSampler, texCoord, 0.0).rgb;
