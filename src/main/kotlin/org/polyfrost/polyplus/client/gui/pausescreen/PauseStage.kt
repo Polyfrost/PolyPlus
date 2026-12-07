@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.pausescreen
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.lobby.LobbyEase
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -333,7 +334,7 @@ object PauseStage {
     @JvmStatic
     fun onScreen(screen: Screen?) {
         if (PausePlatform.player() == null) finish()
-        else if (screen == null || screen is DeathScreen || isContainer(screen)) release()
+        else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen) release()
     }
 
     private fun isContainer(screen: Screen): Boolean =
