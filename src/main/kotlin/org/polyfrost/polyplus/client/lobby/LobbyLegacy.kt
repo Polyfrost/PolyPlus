@@ -3,6 +3,8 @@ package org.polyfrost.polyplus.client.lobby
 //? if = 1.8.9 {
 /*import net.minecraft.block.AbstractLeavesBlock
 import net.minecraft.block.AbstractLogBlock
+import net.minecraft.block.AbstractPressurePlateBlock
+import net.minecraft.block.BannerBlock
 import net.minecraft.block.BedBlock
 import net.minecraft.block.Block
 import net.minecraft.block.CactusBlock
@@ -15,6 +17,7 @@ import net.minecraft.block.FenceBlock
 import net.minecraft.block.FenceGateBlock
 import net.minecraft.block.PaneBlock
 import net.minecraft.block.PlanksBlock
+import net.minecraft.block.SignBlock
 import net.minecraft.block.SlabBlock
 import net.minecraft.block.SnowLayerBlock
 import net.minecraft.block.SoulSandBlock
@@ -231,8 +234,10 @@ private fun collisionTop(state: BlockState): Double {
     val block = state.block
     return when {
         !block.material.blocksMovement() && block !is SnowLayerBlock -> 0.0
+        block is SignBlock || block is BannerBlock || block is AbstractPressurePlateBlock -> 0.0
         block is SnowLayerBlock -> (block.getMetadataFromState(state) and 7) / 8.0
-        block is SlabBlock -> if (block.isDouble) 1.0 else 0.5
+        block is SlabBlock -> if (block.isDouble || state.get(SlabBlock.HALF) == SlabBlock.Half.TOP) 1.0 else 0.5
+        block is FenceGateBlock && state.get(FenceGateBlock.OPEN) == true -> 0.0
         block is CarpetBlock -> 0.0625
         block is FarmlandBlock -> 0.9375
         block is SoulSandBlock -> 0.875
