@@ -757,6 +757,8 @@ object LobbyScene {
 
     fun isSceneLevel(level: Level?): Boolean = level != null && level === sceneLevel
 
+    fun loadedEntry(): LobbySceneEntry? = currentEntry?.takeIf { phase == Phase.READY && it.id == currentId }
+
     fun findScene(id: String): LobbySceneEntry? {
         val shown = currentEntry?.takeIf { it.origin == LobbySceneEntry.ORIGIN_PARTY && it.id == currentId }
         val followed = PartyScene.startEntries().filter { it.origin == LobbySceneEntry.ORIGIN_PARTY }
