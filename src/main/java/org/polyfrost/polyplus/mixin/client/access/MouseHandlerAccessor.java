@@ -8,6 +8,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(MouseHandler.class)
 public interface MouseHandlerAccessor {
     @Accessor("xpos")
+    double polyplus$xpos();
+
+    @Accessor("ypos")
+    double polyplus$ypos();
+
+    @Accessor("xpos")
     void polyplus$setXpos(double xpos);
 
     @Accessor("ypos")

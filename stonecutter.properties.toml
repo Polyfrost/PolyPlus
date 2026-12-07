@@ -76,3 +76,13 @@ deps.sodium = "mc26.3r1-0.9.2-beta.2-fabric"
 deps.iris = "1.11.7+26.3-fabric"
 deps.distanthorizons = "3.3.4-26.3"
 deps.wwaypoints = "mgo409Pu"
+
+["26.4-rc-2"]
+mod.mc_compat = ">=26.4-alpha <26.5-alpha"
+mod.mc_releases = "26.4-rc-2"
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.169.2+26.4"
+deps.oneconfig = "1.11.2-SNAPSHOT"
+deps.polycompose = "3.1.5-SNAPSHOT"
+# PolyNametag has no 26.4 build yet, and its API only touches Entity
+deps.polynametag_mc = "26.3"
