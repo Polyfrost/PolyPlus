@@ -256,6 +256,23 @@ class OnboardingFeaturesTest {
     }
 
     @Test
+    fun `a choice made on one version reaches the other version's mod`() {
+        assertTrue(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = true, siblingToggledOff = false))
+        assertTrue(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = false, siblingToggledOff = true))
+        assertFalse(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = false, siblingToggledOff = false))
+        assertFalse(OnboardingFeatures.carriesChoiceOff(currentOn = false, siblingHeld = true, siblingToggledOff = true))
+    }
+
+    @Test
+    fun `every choice mod pairs with the other version's mod of its card`() {
+        for (mod in OnboardingFeatures.ChoiceMod.entries) {
+            assertEquals(mod.card, mod.sibling.card)
+            assertEquals(!mod.legacy, mod.sibling.legacy)
+            assertSame(mod, mod.sibling.sibling)
+        }
+    }
+
+    @Test
     fun `skipped motion blur choice counts as applied without touching PolyBlur`() {
         assertTrue(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_KEEP, 3))
         assertFalse(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_UNSET, 3))

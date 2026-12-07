@@ -136,6 +136,88 @@ object OnboardingFeatures {
     private val ModCard.pending: Boolean
         get() = !settled && PolyPlusConfig.onboardingModSettingsVersion >= introducedIn && available
 
+    internal enum class ChoiceMod(val id: String, val card: ModCard, val legacy: Boolean) {
+        WAVEY_CAPES(WAVEY_ID, ModCard.CAPES, false),
+        LEGACY_WAVEY_CAPES(LEGACY_WAVEY_ID, ModCard.CAPES, true),
+        SKIN_LAYERS(SKIN_LAYERS_ID, ModCard.SKIN_LAYERS, false),
+        LEGACY_SKIN_LAYERS(LEGACY_SKIN_LAYERS_ID, ModCard.SKIN_LAYERS, true);
+
+        val flag: Int get() = 1 shl ordinal
+
+        val sibling: ChoiceMod get() = entries.first { it.card == card && it != this }
+    }
+
+    private val legacyWaveyCapes: Boolean by lazy { classExists(LEGACY_WAVEY_CONFIG) }
+    private val legacySkinLayers: Boolean by lazy { classExists(LEGACY_SKIN_LAYERS_CONFIG) }
+
+    private val ModCard.choiceMod: ChoiceMod?
+        get() = when (this) {
+            ModCard.CAPES -> if (legacyWaveyCapes) ChoiceMod.LEGACY_WAVEY_CAPES else ChoiceMod.WAVEY_CAPES
+            ModCard.SKIN_LAYERS -> if (legacySkinLayers) ChoiceMod.LEGACY_SKIN_LAYERS else ChoiceMod.SKIN_LAYERS
+            else -> null
+        }
+
+    private val ModCard.chosenOff: Boolean
+        get() = when (this) {
+            ModCard.CAPES -> !PolyPlusConfig.onboardingWaveyCapes
+            ModCard.SKIN_LAYERS -> !PolyPlusConfig.onboardingSkinLayers
+            else -> false
+        }
+
+    private val ModCard.choiceUnsynced: Boolean
+        get() {
+            val mod = choiceMod ?: return false
+            return settled && chosenOff && available &&
+                PolyPlusConfig.onboardingModSettingsVersion >= introducedIn &&
+                (PolyPlusConfig.onboardingChoiceHeldMods or PolyPlusConfig.onboardingChoiceSkippedMods) and mod.flag == 0
+        }
+
+    internal fun carriesChoiceOff(currentOn: Boolean, siblingHeld: Boolean, siblingToggledOff: Boolean): Boolean =
+        currentOn && (siblingHeld || siblingToggledOff)
+
+    private fun markChoiceHeld(card: ModCard) {
+        val mod = card.choiceMod ?: return
+        PolyPlusConfig.onboardingChoiceHeldMods = PolyPlusConfig.onboardingChoiceHeldMods or mod.flag
+    }
+
+    private fun recordFreshChoice(card: ModCard, off: Boolean) {
+        val mod = card.choiceMod ?: return
+        val cardFlags = (mod.flag or mod.sibling.flag).inv()
+        PolyPlusConfig.onboardingChoiceHeldMods = PolyPlusConfig.onboardingChoiceHeldMods and cardFlags
+        PolyPlusConfig.onboardingChoiceSkippedMods = PolyPlusConfig.onboardingChoiceSkippedMods and cardFlags
+        if (off) markChoiceHeld(card)
+    }
+
+    private fun syncChoiceOff(card: ModCard): Boolean {
+        val mod = card.choiceMod ?: return false
+        val currentOn = when (card) {
+            ModCard.CAPES -> currentWaveyCapes()
+            ModCard.SKIN_LAYERS -> currentSkinLayers()
+            else -> null
+        } ?: return false
+        val sibling = mod.sibling
+        val carry = carriesChoiceOff(
+            currentOn,
+            siblingHeld = PolyPlusConfig.onboardingChoiceHeldMods and sibling.flag != 0,
+            siblingToggledOff = !sibling.legacy && toggledOffInStore(sibling.id),
+        )
+        if (!carry) {
+            if (currentOn) {
+                PolyPlusConfig.onboardingChoiceSkippedMods = PolyPlusConfig.onboardingChoiceSkippedMods or mod.flag
+            } else {
+                markChoiceHeld(card)
+            }
+            return true
+        }
+        val applied = when (card) {
+            ModCard.CAPES -> applyWaveyCapes(false)
+            ModCard.SKIN_LAYERS -> applySkinLayers(false)
+            else -> false
+        }
+        if (applied) markChoiceHeld(card)
+        return applied
+    }
+
     val guidedCards: List<ModCard> = listOf(
         ModCard.GRASS,
         ModCard.FIRE_OVERLAY,
@@ -283,14 +365,19 @@ object OnboardingFeatures {
         if (ModCard.CAPES.pending) {
             if (applyWaveyCapes(PolyPlusConfig.onboardingWaveyCapes)) {
                 PolyPlusConfig.onboardingWaveyCapesSettled = true
+                recordFreshChoice(ModCard.CAPES, !PolyPlusConfig.onboardingWaveyCapes)
                 changed = true
             }
         }
         if (ModCard.SKIN_LAYERS.pending) {
             if (applySkinLayers(PolyPlusConfig.onboardingSkinLayers)) {
                 PolyPlusConfig.onboardingSkinLayersSettled = true
+                recordFreshChoice(ModCard.SKIN_LAYERS, !PolyPlusConfig.onboardingSkinLayers)
                 changed = true
             }
+        }
+        for (card in choiceCards) {
+            if (card.choiceUnsynced && syncChoiceOff(card)) changed = true
         }
         if (ModCard.GAMMA.pending) {
             if (applyGamma(
@@ -332,8 +419,11 @@ object OnboardingFeatures {
 
     private val modCards = ModCard.entries.toTypedArray()
 
+    private val choiceCards = arrayOf(ModCard.CAPES, ModCard.SKIN_LAYERS)
+
     private fun hasPendingModOptions(): Boolean {
         for (i in modCards.indices) if (modCards[i].pending) return true
+        for (i in choiceCards.indices) if (choiceCards[i].choiceUnsynced) return true
         return false
     }
 
@@ -460,6 +550,10 @@ object OnboardingFeatures {
 
     private fun modToggledOff(modId: String): Boolean = runCatching {
         modToggle(modId)?.let { Class.forName(MOD_TOGGLE).getMethod("isEnabled").invoke(it) } == false
+    }.getOrDefault(false)
+
+    private fun toggledOffInStore(modId: String): Boolean = runCatching {
+        Class.forName(MOD_TOGGLES).getMethod("isEnabled", String::class.java).invoke(null, modId) == false
     }.getOrDefault(false)
 
     private fun setModToggle(modId: String, enabled: Boolean): Boolean = runCatching {
