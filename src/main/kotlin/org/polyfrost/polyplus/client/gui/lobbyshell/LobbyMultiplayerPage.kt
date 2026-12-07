@@ -79,7 +79,6 @@ import org.polyfrost.design.ui.components.reorderContainer
 import org.polyfrost.design.ui.components.reorderOverlay
 import org.polyfrost.design.ui.components.reorderableItem
 import org.polyfrost.design.ui.theme.legibleOn
-import org.polyfrost.design.ui.internal.components.wheelScrollDp
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.items
@@ -114,6 +113,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInPaused
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.gui.rememberFavicon
+import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 import org.polyfrost.polyplus.client.gui.serveredit.DriveServerProbe
 import org.polyfrost.polyplus.client.gui.serveredit.ServerEditDialog
 import org.polyfrost.polyplus.client.gui.serveredit.ServerPreviewCard
@@ -128,17 +128,9 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.BadgeStyle
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private enum class ServerFilter(val label: String) {
     All("All"),
@@ -501,26 +493,6 @@ private fun ServerActions(
             })
             if (sortable) SortMenu(lobby.servers)
             NavIconButton(if (listView) GRID_ICON else LIST_ICON, if (listView) "Show as grid" else "Show as list", { onLayout(!listView) })
-        }
-    }
-}
-
-private fun Modifier.wheelScrollsHorizontally(state: ScrollState): Modifier = pointerInput(state) {
-    var target = 0f
-    coroutineScope {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type != PointerEventType.Scroll) continue
-                val delta = event.wheelScrollDp()
-                if (abs(delta.y) <= abs(delta.x)) continue
-                val forward = delta.y > 0f
-                if (if (forward) !state.canScrollForward else !state.canScrollBackward) continue
-                event.changes.forEach { it.consume() }
-                if (!state.isScrollInProgress || (target > state.value) != forward) target = state.value.toFloat()
-                target = (target + delta.y * density).coerceIn(0f, state.maxValue.toFloat())
-                launch { if (Motion.reduced) state.scrollTo(target.roundToInt()) else state.animateScrollTo(target.roundToInt()) }
-            }
         }
     }
 }
