@@ -64,7 +64,7 @@ internal fun WardrobeHeader(
         ) {
             val sectionScroll = rememberScrollState()
             val tabs = sections.map { TabItem<WardrobeSection?>(it, it.label, it.icon) }
-            ScrollContainer(sectionScroll, Modifier.weight(1f).wheelScrollsHorizontally(sectionScroll), orientation = Orientation.Horizontal, scrollbar = false, fadingEdges = true) {
+            ScrollContainer(sectionScroll, Modifier.weight(1f).wheelScrollsHorizontally(sectionScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                 TabRow(
                     tabs = tabs,
                     selected = if (showingHistory) null else selected,
@@ -87,7 +87,7 @@ internal fun WardrobeHeader(
                 Text("Purchase history", modifier = Modifier.weight(1f), color = theme.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
             } else {
                 val anchorScroll = rememberScrollState()
-                ScrollContainer(anchorScroll, Modifier.weight(1f).wheelScrollsHorizontally(anchorScroll), orientation = Orientation.Horizontal, scrollbar = false, fadingEdges = true) {
+                ScrollContainer(anchorScroll, Modifier.weight(1f).wheelScrollsHorizontally(anchorScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (anchors.size > 1) {
                             for ((label, index) in anchors) {
