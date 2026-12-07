@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -62,6 +63,54 @@ object PolyPlusLobbyConfig : Config(
         description = "Darken the edges of the lobby background.",
     )
     var lobbyVignette = true
+
+    @JvmStatic
+    @Switch(
+        title = "Scene Extras",
+        description = "Add lanterns, holiday decorations and cats to the lobby scene.",
+        subcategory = "Scene Extras",
+    )
+    var sceneExtras = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Lanterns",
+        description = "Lantern posts that light up outdoor scenes at night.",
+        subcategory = "Scene Extras",
+    )
+    var sceneLanterns = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Presents",
+        description = "Presents next to you while an event is running. You can still claim rewards from the Events page.",
+        subcategory = "Scene Extras",
+    )
+    var scenePresents = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Christmas Tree",
+        description = "The Christmas tree during the Advent event.",
+        subcategory = "Scene Extras",
+    )
+    var sceneTree = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Advent Calendar",
+        description = "The calendar in the scene during the Advent event. You can still open doors from the Events page.",
+        subcategory = "Scene Extras",
+    )
+    var sceneAdventCalendar = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Cats",
+        description = "Cats that sometimes play in village scenes.",
+        subcategory = "Scene Extras",
+    )
+    var sceneCats = true
 
     @JvmStatic
     @Dropdown(
@@ -192,8 +241,19 @@ object PolyPlusLobbyConfig : Config(
         hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
         hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
+        for (extra in listOf("sceneLanterns", "scenePresents", "sceneTree", "sceneAdventCalendar", "sceneCats")) hideIf(extra) { !sceneExtras }
         inheritMusicVolume()
     }
+
+    fun showLanterns(): Boolean = sceneExtras && sceneLanterns
+
+    fun showPresents(): Boolean = sceneExtras && scenePresents
+
+    fun showTree(): Boolean = sceneExtras && sceneTree
+
+    fun showAdventCalendar(): Boolean = sceneExtras && sceneAdventCalendar
+
+    fun showCats(): Boolean = sceneExtras && sceneCats
 
     fun inheritMusicVolume() {
         if (lobbyMusicVolumeInherited || OneConfigConfig.INSTANCE?.getTree() == null) return

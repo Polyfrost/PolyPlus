@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.LightBlock
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.events.SlotKey
 import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.io.InputStream
@@ -389,6 +390,10 @@ object LobbyGift {
         var proxy = false
     }
 
+    private data class Extras(val presents: Boolean, val tree: Boolean, val board: Boolean) {
+        fun any(festive: Boolean): Boolean = presents || festive && (tree || board)
+    }
+
     private class Placed(
         val level: ClientLevel,
         val pos: BlockPos,
@@ -402,6 +407,7 @@ object LobbyGift {
         val pile: GiftPile,
         val seed: Long,
         val festive: Boolean,
+        val extras: Extras,
     ) {
         var tree: Prop? = null
         val gifts = ArrayList<Prop>()
@@ -552,7 +558,7 @@ object LobbyGift {
         placed?.takeIf { it.level !== level }?.let { gone -> runCatching { restore(gone) }.onFailure { drop() } }
         val local = avatars.firstOrNull { it.isLocal }
         val current = placed
-        if (!wanted || !allowed || local == null) {
+        if (!wanted || !allowed || local == null || !extras().any(festive)) {
             if (current != null) restore(current)
             return
         }
@@ -566,7 +572,7 @@ object LobbyGift {
                 waited = 0
                 val done = place(level, stage, avatars, local)
                 failedInputs = if (done) null else inputs
-                partialInputs = if (done && festive && LobbyAdvent.footprint() != null && !LobbyAdvent.shown()) inputs else null
+                partialInputs = if (done && boardFootprint() != null && !LobbyAdvent.shown()) inputs else null
             }
             return
         }
@@ -577,7 +583,7 @@ object LobbyGift {
                 return
             }
         }
-        if (current.festive != festive || current.tree?.entity?.removed == true || current.gifts.any { it.entity.removed } || LobbyAdvent.lost()) {
+        if (current.festive != festive || current.extras != extras() || current.tree?.entity?.removed == true || current.gifts.any { it.entity.removed } || LobbyAdvent.lost()) {
             restore(current)
             return
         }
@@ -724,7 +730,11 @@ object LobbyGift {
         }
     }
 
-    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
+    private fun extras(): Extras = Extras(PolyPlusLobbyConfig.showPresents(), PolyPlusLobbyConfig.showTree(), PolyPlusLobbyConfig.showAdventCalendar())
+
+    private fun boardFootprint(): AdventFootprint? = LobbyAdvent.footprint()?.takeIf { festive && extras().board }
+
+    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, extras(), window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
 
     private fun covers(panels: List<GiftBox>): Boolean = placed?.screen?.any { box -> panels.any(box::overlaps) } == true
 
@@ -770,11 +780,13 @@ object LobbyGift {
         val height = models.maxOf { it.shape.height }
         val pieces = ArrayList<GiftPiece>(PILE_SIZES.size + TREE_SCALES.size)
         val owners = HashMap<GiftShape, Model>()
+        val extras = extras()
+        val shownTrees = if (extras.tree) trees else emptyList()
         if (festive) {
-            val board = LobbyAdvent.footprint()
+            val board = boardFootprint()
             if (board != null) {
                 for (scale in BOARD_SCALES) {
-                    for (option in trees) {
+                    for (option in shownTrees) {
                         for (back in booleanArrayOf(true, false)) {
                             for (side in BOARD_SIDES) {
                                 val half = board.half * scale
@@ -788,12 +800,12 @@ object LobbyGift {
                     }
                 }
             }
-            for (option in trees) {
+            for (option in shownTrees) {
                 pieces += GiftPiece(option.shape, GiftArc.plan(option.shape.round, radius, seed), radius, height)
                 owners[option.shape] = option
             }
         }
-        for (size in PILE_SIZES) pieces += GiftPiece(null, GiftArc.plan(null, radius, seed, size), radius, height)
+        if (extras.presents) for (size in PILE_SIZES) pieces += GiftPiece(null, GiftArc.plan(null, radius, seed, size), radius, height)
         val reasons = GiftReasons()
         val figures = listOf(self) + present
         val sees = { x: Double, y: Double, z: Double -> seen(level, camera, Vec3(x, y, z)) }
@@ -801,7 +813,7 @@ object LobbyGift {
         var path = "normal"
         var claim: LobbySlot? = null
         var stray: GiftSlotScene? = null
-        val stand = LobbyAdvent.footprint()?.takeIf { festive }
+        val stand = boardFootprint()
         if (stand != null && scene?.piece?.board == null) {
             val free = (stage.slots + stage.background).filter { it !== local.rest }
             val spots = free.map { GiftSlotSpot(it.pos.x, it.pos.z) }
@@ -863,7 +875,7 @@ object LobbyGift {
         val floor = cell.floor
         val x = cell.x + 0.5
         val z = cell.z + 0.5
-        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive)
+        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive, extras)
         if (piece.tree != null && model != null) {
             val yaw = facing(x, z, camera.x, camera.z)
             spot.tree = Prop(null, model, spawn(level, model, x, floor, z, yaw), x, floor, z, yaw, null, model.shape.half)
@@ -958,7 +970,7 @@ object LobbyGift {
     }
 
     private fun sync(spot: Placed, force: Boolean, initial: Boolean = false) {
-        val now = doors
+        val now = if (spot.extras.presents) doors else emptyList()
         if (!force && now == spot.doors) return
         spot.doors = now
         val change = spot.pile.sync(now)

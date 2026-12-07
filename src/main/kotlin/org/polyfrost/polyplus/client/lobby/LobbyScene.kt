@@ -113,6 +113,7 @@ import org.polyfrost.polyplus.api.lobby.LobbyMode
 import org.polyfrost.polyplus.api.lobby.LobbyPhase
 import org.polyfrost.polyplus.api.lobby.LobbyState
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
@@ -1253,6 +1254,7 @@ object LobbyScene {
 
     private fun hang(level: ClientLevel, stage: LobbyStage, count: Int): MutableList<Pair<BlockPos, BlockState>> {
         val posts = ArrayList<Pair<BlockPos, BlockState>>()
+        if (!PolyPlusLobbyConfig.showLanterns()) return posts
         val post = Blocks.SPRUCE_FENCE.defaultBlockState()
         for (spot in stage.lanterns.take(count)) {
             place(level, spot, post, posts)

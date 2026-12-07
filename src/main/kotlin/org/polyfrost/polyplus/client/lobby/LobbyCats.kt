@@ -19,6 +19,7 @@ import net.minecraft.world.entity.animal.feline.Cat
 //?} else {
 /*import net.minecraft.world.entity.animal.Cat
 *///?}
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -181,7 +182,7 @@ object LobbyCats {
         stop()
         try {
             val forced = java.lang.Boolean.getBoolean(FORCE_PROPERTY)
-            if (!forced && Random.nextDouble() >= CHANCE) return
+            if (!PolyPlusLobbyConfig.showCats() || !forced && Random.nextDouble() >= CHANCE) return
             if (!village(level, LobbyCompat.blockAt(stage.aim), props)) return
             pending = playground(level, stage, props, aspect)
         } catch (error: Throwable) {
