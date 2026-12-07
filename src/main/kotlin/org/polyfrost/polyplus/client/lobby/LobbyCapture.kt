@@ -30,8 +30,6 @@ import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.LightLayer
 //? if > 1.8.9
 import net.minecraft.world.level.block.Block
-//? if > 1.8.9
-import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
@@ -172,8 +170,6 @@ object LobbyCapture {
     private const val NANOS_PER_MICRO = 1_000.0
     private const val STEP_NANOS = 300_000L
     private const val SECTION_TOP = 15
-    //? if = 1.8.9
-    /*private const val LEGACY_INVISIBLE = -1*/
     private const val FIRST_DELAY_TICKS = 200
     private const val SETTLED_TICKS = 60
     private const val RETRY_TICKS = 400
@@ -900,7 +896,8 @@ object LobbyCapture {
         val z = survey.origin.z + cellZ * LobbySurvey.STEP
         if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return
         val ground = visible(level, survey, x, groundHeight(level, x, z) - 1, z, cursor, true)
-        val top = maxOf(visible(level, survey, x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z, cursor, false), ground)
+        val surface = surfaceHeight(level, x, z) - 1
+        val top = maxOf(visible(level, survey, x, surface, z, cursor, false), ground)
         survey.ground[index] = ground
         survey.top[index] = top
         if (ground < survey.minY) {
@@ -910,7 +907,7 @@ object LobbyCapture {
         val state = level.getBlockState(cursor.set(x, ground, z))
         val crown = level.getBlockState(cursor.set(x, top, z))
         survey.block[index] = System.identityHashCode(state.block)
-        survey.lit[index] = state.lightEmission > 0 || crown.lightEmission > 0
+        survey.lit[index] = state.lightEmission > 0 || crown.lightEmission > 0 || level.getBlockState(cursor.set(x, surface, z)).lightEmission > 0
         survey.kind[index] = when {
             state.fluidState.isEmpty.not() && state.`is`(Blocks.LAVA) -> LobbySurvey.LAVA
             state.fluidState.isEmpty.not() -> LobbySurvey.WATER
@@ -922,10 +919,15 @@ object LobbyCapture {
     //? if > 1.8.9 {
     private fun groundHeight(level: ClientLevel, x: Int, z: Int): Int {
         val mapped = mappedGround(level, x, z)
-        return if (mapped > level.minY) mapped else scannedGround(level, x, z)
+        return if (mapped > level.minY) mapped else scanned(level, x, z, true)
     }
 
-    private fun scannedGround(level: ClientLevel, x: Int, z: Int): Int {
+    private fun surfaceHeight(level: ClientLevel, x: Int, z: Int): Int {
+        val mapped = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
+        return if (mapped > level.minY) mapped else scanned(level, x, z, false)
+    }
+
+    private fun scanned(level: ClientLevel, x: Int, z: Int, ground: Boolean): Int {
         val chunk = level.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))
         val sections = chunk.sections
         for (index in sections.lastIndex downTo 0) {
@@ -934,7 +936,8 @@ object LobbyCapture {
             val bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index))
             for (y in bottom + SECTION_TOP downTo bottom) {
                 val state = section.getBlockState(x and SECTION_TOP, y and SECTION_TOP, z and SECTION_TOP)
-                if (shape(state).let { it == LobbySurvey.SOLID || it == LobbySurvey.INVISIBLE }) return y + 1
+                val shape = shape(state)
+                if (if (ground) shape == LobbySurvey.SOLID || shape == LobbySurvey.INVISIBLE else shape != LobbySurvey.AIR) return y + 1
             }
         }
         return level.minY
@@ -948,12 +951,14 @@ object LobbyCapture {
 
     private fun shape(state: BlockState): Int = when {
         state.isAir -> LobbySurvey.AIR
-        state.renderShape == RenderShape.INVISIBLE && state.fluidState.isEmpty && !state.hasBlockEntity() -> LobbySurvey.INVISIBLE
+        LobbyStage.invisible(state) -> LobbySurvey.INVISIBLE
         Heightmap.Types.MOTION_BLOCKING.isOpaque().test(state) && !state.`is`(BlockTags.LEAVES) -> LobbySurvey.SOLID
         else -> LobbySurvey.DECOR
     }
     //?} else {
-    /*private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int {
+    /*private fun surfaceHeight(level: ClientLevel, x: Int, z: Int): Int = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z)
+
+    private fun visible(level: ClientLevel, survey: LobbySurvey, x: Int, y: Int, z: Int, cursor: BlockPos.MutableBlockPos, ground: Boolean): Int {
         if (y < level.minY || shape(level.getBlockState(cursor.set(x, y, z))) != LobbySurvey.INVISIBLE) return y
         if (ground) survey.hidden++
         return LobbySurvey.surface(y - 1, level.minY, ground) { shape(level.getBlockState(cursor.set(x, it, z))) }
@@ -961,7 +966,7 @@ object LobbyCapture {
 
     private fun shape(state: BlockState): Int = when {
         state.isAir -> LobbySurvey.AIR
-        state.block.renderType == LEGACY_INVISIBLE -> LobbySurvey.INVISIBLE
+        LobbyStage.invisible(state) -> LobbySurvey.INVISIBLE
         (state.block.material.blocksMovement() || state.block.material.isLiquid) && !state.`is`(BlockTags.LEAVES) -> LobbySurvey.SOLID
         else -> LobbySurvey.DECOR
     }

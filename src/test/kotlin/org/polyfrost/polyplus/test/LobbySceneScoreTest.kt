@@ -38,6 +38,13 @@ class LobbySceneScoreTest {
         assertEquals(LobbySceneScore.Rejection.VOID, LobbySceneScore.judge(island(6)).rejection)
     }
 
+    @Test
+    fun `flat lobby under a canopy reports the ceiling`() {
+        val survey = island(LobbySurvey.RADIUS)
+        survey.top.fill(70)
+        assertEquals(LobbySceneScore.Rejection.CEILING, LobbySceneScore.judge(survey).rejection)
+    }
+
     private fun builtLobby(seeInvisible: Boolean): LobbySurvey {
         val survey = LobbySurvey(BlockPos(0, 64, 0), 0)
         for (cellX in -LobbySurvey.RADIUS..LobbySurvey.RADIUS) {
