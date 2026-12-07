@@ -44,7 +44,7 @@ import net.minecraft.world.entity.player.PlayerModelType
 *///?}
 
 object ClientPlatform {
-    private const val MAIN_SYNC_TIMEOUT_SECONDS = 30L
+    private const val MAIN_SYNC_PROBE_SECONDS = 5L
     private const val VANILLA_UNLIMITED_FRAMERATE = 260
     private const val MAX_UNLIMITED_FRAMERATE = 10_000
     private const val MINIMIZED_FRAME_LIMIT = 10
@@ -133,11 +133,13 @@ object ClientPlatform {
             }
         }
         // Minecraft#disconnect drops queued tasks, which would otherwise leave this waiting forever
-        if (!latch.await(MAIN_SYNC_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            if (claimed.compareAndSet(false, true)) {
-                throw IllegalStateException("Main thread did not run the task within $MAIN_SYNC_TIMEOUT_SECONDS seconds")
+        while (!latch.await(MAIN_SYNC_PROBE_SECONDS, TimeUnit.SECONDS)) {
+            client.execute {
+                if (claimed.compareAndSet(false, true)) {
+                    error.set(IllegalStateException("Main thread dropped the task before running it"))
+                    latch.countDown()
+                }
             }
-            latch.await()
         }
         error.get()?.let { throw it }
         return result.get()
