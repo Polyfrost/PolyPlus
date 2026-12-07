@@ -17,7 +17,7 @@ Pick a world from the main menu, or use the button that replaces "Open to LAN", 
 
 ### Friends and chat
 
-Open the Social menu with `Shift+P`, or from the lobby.
+Open the Social menu with `Shift+K`, or from the lobby.
 
 - Add friends by username
 - Direct messages and group chats
