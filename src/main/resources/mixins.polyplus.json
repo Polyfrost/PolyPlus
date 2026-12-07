@@ -505,6 +505,7 @@
     "compat.iris.MixinIrisFinalPass",
     "compat.iris.MixinIrisPipelineManager",
     "compat.iris.MixinIrisTransformPatcher",
+    "compat.iris.MixinVoxySamplers",
     "compat.iris.MixinVoxyUniforms",
     //?}
     //? if > 1.8.9
