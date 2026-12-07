@@ -122,7 +122,7 @@ object PauseMenuPanel {
         //?} else {
         /*val singleplayer = Minecraft.getInstance().server != null
         *///?}
-        // MixinPauseScreen already turns the menu's Open to LAN button into Host World; 26.3 moved LAN into World Options
+        // Below 26.3 the menu keeps its own world slot (Host World or Open to LAN); 26.3 moved LAN into World Options
         //? if < 26.3 {
         /*val menuHasWorldSlot = true
         *///?} else {
