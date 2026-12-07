@@ -142,6 +142,7 @@ import org.polyfrost.polyplus.client.gui.SocialToastHost
 import org.polyfrost.design.ui.components.ToastDefaults
 import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
+import org.polyfrost.polyplus.client.gui.WheelOverlay
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
 import org.polyfrost.polyplus.client.gui.fadeSpec
@@ -540,7 +541,8 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
             }
             TabItem(tab.page, tab.label, badge = navTabBadge(dot != null), modifier = modifier, badgeDescription = dot)
         }
-        val step: (Int) -> Unit = { delta ->
+        val step: (Int) -> Unit = step@{ delta ->
+            if (StartupOverlay.active || lobby.skipIntro() || WheelOverlay.isOpenOverLobby) return@step
             val at = visible.indexOfFirst { it.activeOn(lobby.page) }
             val next = when {
                 at >= 0 -> Math.floorMod(at + delta, visible.size)
@@ -549,12 +551,13 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
             }
             if (visible.isNotEmpty()) lobby.show(visible[next].page)
         }
+        val tabsLive = lobby.tour == null && !lobby.uiHidden
         Box(
             Modifier
                 .weight(1f)
                 .a11yRegion(A11yRegion.Nav)
-                .controllerAction(ControllerButton.LEFT_BUMPER, "Previous tab", enabled = lobby.tour == null, requireFocus = false) { step(-1) }
-                .controllerAction(ControllerButton.RIGHT_BUMPER, "Next tab", enabled = lobby.tour == null, requireFocus = false) { step(1) },
+                .controllerAction(ControllerButton.LEFT_BUMPER, "Previous tab", enabled = tabsLive, requireFocus = false) { step(-1) }
+                .controllerAction(ControllerButton.RIGHT_BUMPER, "Next tab", enabled = tabsLive, requireFocus = false) { step(1) },
             contentAlignment = Alignment.Center,
         ) {
             NavTabRow(items, visible.firstOrNull { it.activeOn(lobby.page) }?.page ?: lobby.page, lobby::show)
