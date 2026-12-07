@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(SoundsScreen.class)
+@Mixin(value = SoundsScreen.class, priority = 1100)
 public abstract class MixinSoundsScreen extends Screen {
     @Unique
     private static final int polyplus$SOUNDTWEAKS_BUTTON = 0x504C5555;
@@ -34,11 +34,6 @@ public abstract class MixinSoundsScreen extends Screen {
         polyplus$placeSoundTweaksButton();
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
-    private void polyplus$keepSoundTweaksButtonClear(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
-        polyplus$placeSoundTweaksButton();
-    }
-
     @Unique
     private void polyplus$placeSoundTweaksButton() {
         ButtonWidget own = polyplus$soundTweaksButton;
@@ -49,12 +44,23 @@ public abstract class MixinSoundsScreen extends Screen {
             if (button == own || !button.visible) continue;
             if (button.id == polyplus$DONE_BUTTON) {
                 done = button;
-            } else {
+            } else if (polyplus$sharesColumn(own, button)) {
                 y = Math.max(y, button.y + polyplus$ROW_HEIGHT);
             }
         }
+        if (done != null && done.y >= y + polyplus$ROW_HEIGHT) {
+            own.y = y;
+            return;
+        }
+        int bottom = this.height - polyplus$ROW_HEIGHT;
+        if (y + polyplus$ROW_HEIGHT > bottom) y = Math.max(0, bottom - polyplus$ROW_HEIGHT);
         own.y = y;
-        if (done != null && done.y < y + polyplus$ROW_HEIGHT) done.y = y + polyplus$ROW_HEIGHT;
+        if (done != null) done.y = Math.max(done.y, y + polyplus$ROW_HEIGHT);
+    }
+
+    @Unique
+    private static boolean polyplus$sharesColumn(ButtonWidget own, ButtonWidget other) {
+        return other.x < own.x + own.getWidth() && other.x + other.getWidth() > own.x;
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"))
