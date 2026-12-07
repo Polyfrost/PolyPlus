@@ -64,7 +64,7 @@ sealed interface LobbySpotState {
 
     data class Saving(val progress: Float) : LobbySpotState
 
-    data class Done(val action: LobbySpotAction, val report: LobbySceneScore.Report, val saved: Boolean, val message: String) : LobbySpotState
+    data class Done(val action: LobbySpotAction, val report: LobbySceneScore.Report, val saved: Boolean, val message: String, val warning: String? = null) : LobbySpotState
 }
 
 sealed interface LobbySpotAccess {
@@ -85,6 +85,7 @@ object LobbyCapture {
         val stack: Set<String>,
         val action: LobbySpotAction? = null,
         val address: String? = null,
+        val serverPack: Boolean = false,
     ) {
         @Volatile
         var handOver = false
@@ -189,6 +190,7 @@ object LobbyCapture {
     private const val SERVER_BLOCKS = "This server blocks scene capture"
     private const val SERVER_TURNED_OFF = "You turned off scene capture for this server"
     private const val SERVER_PACK = "Scene capture is off while a server resource pack is in use"
+    private const val SERVER_PACK_WARNING = "The server resource pack won't show in this scene"
 
     @Volatile
     var busy = false
@@ -254,10 +256,8 @@ object LobbyCapture {
         val justSaved = saved
         saved = false
         if (level == null || player == null || LobbyScene.terrainActive()) return
-        if (sessionPacked(mc)) {
-            abandonSession()
-            return
-        }
+        val serverPacked = sessionPacked(mc)
+        if (serverPacked) abandonSession()
         settled++
         if (rest < Int.MAX_VALUE) rest++
         LobbyCaptureGate.tick(player)
@@ -290,7 +290,7 @@ object LobbyCapture {
             startManual(mc, level, player, it)
             return
         }
-        automatic(mc, level, player, screen, pausing, justSaved)
+        if (!serverPacked) automatic(mc, level, player, screen, pausing, justSaved)
     }
 
     private fun automatic(mc: Minecraft, level: ClientLevel, player: LocalPlayer, screen: Any?, pausing: Boolean, justSaved: Boolean) {
@@ -358,10 +358,8 @@ object LobbyCapture {
     }
 
     private fun abandonSession() {
-        progressAction()?.let { spot = LobbySpotState.Blocked(it, SERVER_PACK) }
-        queued = null
-        surveying = null
-        copying = null
+        if (surveying?.source?.action == null) surveying = null
+        if (copying?.source?.action == null) copying = null
         recent = null
         returning = null
         dropHandover()
@@ -564,24 +562,25 @@ object LobbyCapture {
     }
 
     private fun source(mc: Minecraft, action: LobbySpotAction? = null): Source? {
-        if (!LobbySceneStore.captureEnabled || sessionPacked(mc)) return null
+        val serverPack = sessionPacked(mc)
+        if (!LobbySceneStore.captureEnabled || (serverPack && action == null)) return null
         val connection = session.get()
         val stack = LobbyPacks.activeIds().toSet()
         val server = mc.singleplayerServer
         //? if > 1.8.9 {
         if (mc.hasSingleplayerServer() && server != null) {
             val folder = server.getWorldPath(LevelResource.ROOT).normalize().fileName?.toString() ?: server.worldData.levelName
-            return Source("world:$folder", server.worldData.levelName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
+            return Source("world:$folder", server.worldData.levelName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action, serverPack = serverPack)
         }
         //?} else {
         /*if (mc.isIntegratedServerRunning && server != null) {
-            return Source("world:${server.worldSaveName}", server.worldName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
+            return Source("world:${server.worldSaveName}", server.worldName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action, serverPack = serverPack)
         }
         *///?}
         val data = mc.currentServer ?: return null
         val live = if (OneClientServerApi.isConnected) OneClientServerApi.scenePolicy else policy
         if (!LobbySceneStore.serverAllows(data.ip, live)) return null
-        return Source(LobbySceneStore.worldKey(data.ip), data.name, LobbySceneEntry.ORIGIN_SERVER, LobbyPrivacy.SERVER, connection, stack, action, data.ip)
+        return Source(LobbySceneStore.worldKey(data.ip), data.name, LobbySceneEntry.ORIGIN_SERVER, LobbyPrivacy.SERVER, connection, stack, action, data.ip, serverPack)
     }
 
     fun spotAccess(): LobbySpotAccess {
@@ -595,8 +594,6 @@ object LobbyCapture {
         if (live == ServerApiProtocol.ScenePolicy.DENY) return LobbySpotAccess.Blocked(SERVER_BLOCKS)
         if (LobbySceneStore.serverChoice(data.ip) == false) return LobbySpotAccess.Blocked(SERVER_TURNED_OFF)
         if (!LobbySceneStore.serverAllows(data.ip, live)) return LobbySpotAccess.Blocked(SERVER_BLOCKS)
-        val connection = LobbyPacks.connectionOf(mc)
-        if (LobbyPacks.serverPackApplied(mc) || (connection != null && packed.get() === connection)) return LobbySpotAccess.Blocked(SERVER_PACK)
         return LobbySpotAccess.Ready
     }
 
@@ -1058,7 +1055,7 @@ object LobbyCapture {
         }
         if (action == LobbySpotAction.CHECK) {
             val message = if (weaker) "Good spot. Capturing it adds an extra scene." else "Good spot. You can capture it."
-            spot = LobbySpotState.Done(action, LobbySceneScore.report(verdict.breakdown, null, true, weaker, false, realm = verdict.realm), false, message)
+            spot = LobbySpotState.Done(action, LobbySceneScore.report(verdict.breakdown, null, true, weaker, false, realm = verdict.realm), false, message, packWarning(job.source))
             return
         }
         val minSection = maxOf(level.minSectionY, SectionPos.blockToSectionCoord(anchor.y - LobbySnapshot.BELOW_ANCHOR))
@@ -1319,14 +1316,14 @@ object LobbyCapture {
         val entry = entry(source, outcome, data.size.toLong())
         val report = LobbySceneScore.report(job.verdict.breakdown, null, true, job.weaker, false, realm = job.verdict.realm)
         val kept = LobbySceneStore.admit(entry, data) { saved ->
-            action?.let { spot = LobbySpotState.Done(it, report, saved, if (saved) "Saved to your lobby scenes" else "Could not save this scene") }
+            action?.let { spot = LobbySpotState.Done(it, report, saved, if (saved) "Saved to your lobby scenes" else "Could not save this scene", packWarning(source)) }
         }
         if (kept) {
             wait = frequency().ticks(CAPTURED_TICKS)
             if (action == null) rest = 0
             val stored = LobbySceneStore.named(entry)
             recent = stored
-            if (source.connection != null && source.connection === session.get()) sessionScenes += stored
+            if (action == null && source.connection != null && source.connection === session.get()) sessionScenes += stored
             returning?.takeIf { it.world == source.world }?.entry = stored
         }
         if (!kept) action?.let { spot = LobbySpotState.Done(it, report, false, "Could not save this scene") }
@@ -1349,11 +1346,13 @@ object LobbyCapture {
         )
     }
 
+    private fun packWarning(source: Source): String? = if (source.serverPack) SERVER_PACK_WARNING else null
+
     private fun blocked(source: Source): String? {
         val mc = Minecraft.getInstance()
         val connection = source.connection
         val live = connection != null && connection === LobbyPacks.connectionOf(mc)
-        if (connection != null && (connection === packed.get() || (live && LobbyPacks.serverPackApplied(mc)))) return SERVER_PACK
+        if (source.action == null && connection != null && (connection === packed.get() || (live && LobbyPacks.serverPackApplied(mc)))) return SERVER_PACK
         val address = source.address ?: return null
         if (LobbySceneStore.serverChoice(address) == false) return SERVER_TURNED_OFF
         val rule = when {

@@ -358,6 +358,7 @@ private fun Requirements(done: LobbySpotState.Done) {
             }
         }
         notes.forEach { Footnote(it) }
+        done.warning?.let { Text(it, color = PolyTheme.current.warning, style = PolyTheme.current.typography.caption) }
     }
 }
 
