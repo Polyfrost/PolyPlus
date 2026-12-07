@@ -73,8 +73,9 @@ internal object SceneTransfer {
 
     fun cachedBytes(hash: String): Long? {
         if (!validHash(hash)) return null
-        val bytes = cachedSizes.computeIfAbsent(hash) {
-            runCatching { cacheFile(it).takeIf(Files::isRegularFile)?.let(Files::size) }.getOrNull() ?: NOT_CACHED
+        val bytes = cachedSizes[hash] ?: run {
+            val found = runCatching { cacheFile(hash).takeIf(Files::isRegularFile)?.let(Files::size) ?: NOT_CACHED }.getOrNull() ?: return null
+            cachedSizes.putIfAbsent(hash, found) ?: found
         }
         return bytes.takeIf { it != NOT_CACHED }
     }
