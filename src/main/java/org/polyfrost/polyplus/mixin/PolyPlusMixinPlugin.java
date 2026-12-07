@@ -19,6 +19,7 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     private static final String CELERITAS = "org_embeddedt_celeritas_celeritas-common";
 
     private static final Map<String, String[]> TESTED = new HashMap<>();
+    private static final Map<String, String[]> BROKEN = new HashMap<>();
     private static final Map<String, String[]> GATED = new HashMap<>();
     private static final Map<String, Boolean> CHECKED = new ConcurrentHashMap<>();
 
@@ -35,6 +36,7 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         *///?} else {
         /*tested(ARGENTUM, "1.0", "1.1");
         tested(CELERITAS, "2.5", "2.6");
+        broken(ARGENTUM, "1.1.0", "1.1.1");
         *///?}
 
         gate("sodium.MixinDefaultChunkRendererLobby", SODIUM);
@@ -52,6 +54,10 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
 
     private static void tested(String mod, String... versions) {
         TESTED.put(mod, versions);
+    }
+
+    private static void broken(String mod, String... versions) {
+        BROKEN.put(mod, versions);
     }
 
     private static void gate(String mixin, String... mods) {
@@ -79,6 +85,12 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         Optional<ModContainer> mod = FabricLoader.getInstance().getModContainer(modId);
         if (!mod.isPresent()) return true;
         String version = mod.get().getMetadata().getVersion().getFriendlyString();
+        for (String broken : BROKEN.getOrDefault(modId, new String[0])) {
+            if (version.equals(broken)) {
+                LOGGER.warn("Lobby enhancements for {} are disabled: version {} is known to break them, update it", modId, version);
+                return false;
+            }
+        }
         for (String prefix : tested) {
             if (version.startsWith(prefix + ".")) return true;
         }
