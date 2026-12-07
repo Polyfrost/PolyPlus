@@ -35,6 +35,7 @@ import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 
 @Composable
 internal fun WardrobeHeader(
@@ -63,7 +64,7 @@ internal fun WardrobeHeader(
         ) {
             val sectionScroll = rememberScrollState()
             val tabs = sections.map { TabItem<WardrobeSection?>(it, it.label, it.icon) }
-            ScrollContainer(sectionScroll, Modifier.weight(1f), orientation = Orientation.Horizontal, scrollbar = false) {
+            ScrollContainer(sectionScroll, Modifier.weight(1f).wheelScrollsHorizontally(sectionScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                 TabRow(
                     tabs = tabs,
                     selected = if (showingHistory) null else selected,
@@ -74,7 +75,6 @@ internal fun WardrobeHeader(
                 )
             }
             if (storeEnabled) {
-                TextButton("Redeem code", onRedeem, sound = null)
                 TextButton("Cart ($cartSize)", "assets/polyplus/ico/shopping-cart/0.svg", onCart, style = ControlStyle.Primary, sound = null)
             }
         }
@@ -87,7 +87,7 @@ internal fun WardrobeHeader(
                 Text("Purchase history", modifier = Modifier.weight(1f), color = theme.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
             } else {
                 val anchorScroll = rememberScrollState()
-                ScrollContainer(anchorScroll, Modifier.weight(1f), orientation = Orientation.Horizontal, scrollbar = false) {
+                ScrollContainer(anchorScroll, Modifier.weight(1f).wheelScrollsHorizontally(anchorScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (anchors.size > 1) {
                             for ((label, index) in anchors) {
@@ -96,6 +96,9 @@ internal fun WardrobeHeader(
                         }
                     }
                 }
+            }
+            if (storeEnabled) {
+                TextButton("Redeem code", onRedeem, sound = null)
             }
             if (storeEnabled && !showingHistory) {
                 TextButton(sort.label, "align", onCycleSort, sound = null)

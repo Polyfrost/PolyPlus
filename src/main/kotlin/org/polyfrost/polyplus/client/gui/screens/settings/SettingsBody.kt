@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -40,9 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,13 +48,8 @@ import net.minecraft.client.gui.screens.Screen
 //?} else {
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
-import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.ControlSize
@@ -79,7 +70,7 @@ import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.design.ui.internal.components.wheelScrollDp
+import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -224,28 +215,6 @@ private fun CategorySession(node: SettingsNode) {
         val providers = node.providers
         providers.forEach { runCatching { it.opened(node.id) } }
         onDispose { providers.forEach { runCatching { it.closed(node.id) } } }
-    }
-}
-
-// Compose only scrolls a horizontal row from horizontal wheel input, which most mice never send
-private fun Modifier.wheelScrollsHorizontally(state: ScrollState): Modifier = pointerInput(state) {
-    // retargeting keeps the distance of a glide that a newer scroll event interrupts
-    var target = 0f
-    coroutineScope {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type != PointerEventType.Scroll) continue
-                val delta = event.wheelScrollDp()
-                if (abs(delta.y) <= abs(delta.x)) continue
-                val forward = delta.y > 0f
-                if (if (forward) !state.canScrollForward else !state.canScrollBackward) continue
-                event.changes.forEach { it.consume() }
-                if (!state.isScrollInProgress || (target > state.value) != forward) target = state.value.toFloat()
-                target = (target + delta.y * density).coerceIn(0f, state.maxValue.toFloat())
-                launch { if (Motion.reduced) state.scrollTo(target.roundToInt()) else state.animateScrollTo(target.roundToInt()) }
-            }
-        }
     }
 }
 
