@@ -16,6 +16,8 @@ import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralChatAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralMouseAccessor
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.options.GameOptions
+import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.compat.SoundFixSettings
 *///?}
 //? if >= 26.2 {
 import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen
@@ -256,7 +258,10 @@ internal object GeneralOptions {
     fun save() = SettingsLegacyOptions.save()
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
-        SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))
+        SettingsCategory.Sound -> listOfNotNull(
+            GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)),
+            if (Mods.soundFix) section("Output", listOf(SoundFixSettings.subtitlesRow())) else null,
+        )
         SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE)))
         SettingsCategory.Chat -> listOf(
             section(
