@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Needs OneConfig 1.11.1 and PolyCompose 3.1.4
+
 ## [2.6.2] - 2026-12-07
 
 ### Changed
