@@ -544,8 +544,6 @@
     //"compat.soundfix.MixinSoundEngineExecutor",
     //? if sodium && >= 1.21.10 && < 26.1
     //"compat.sodium.MixinSodiumWorldRendererLobby",
-    //? if >= 1.21.8
-    "compat.timechanger.MixinTimeChangerConfigScreen",
     //? if > 1.8.9
     "compat.voicechat.MixinClientManager",
     //? if > 1.8.9
