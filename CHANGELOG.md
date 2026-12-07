@@ -7,12 +7,98 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-07
+
+### Changed
+- Needs PolyCompose 3.1.3
+
+### Removed
+- Dropped support for Minecraft 1.21.4–1.21.10
+
+### Fixed
+- Cape glow layers and translucent capes render again
+- Wings keep their authored angle
+- The lobby scene check works on Hypixel lobbies
+- The wardrobe tab row no longer gets cut off by Redeem code
+- Slow startups wait for main thread tasks instead of timing out
+- The lobby wave reveal works with Argentum 1.1 and Celeritas 2.6
+- Party voice stays on peer-to-peer until the EOS room is joined
+- The LootBeams OneConfig card shows the LootBeams icon
+
+## [2.6.1] - 2026-12-05
+
+### Fixed
+- Emote previews in the wardrobe and Marketplace show up again on 1.8.9
+
+## [2.6.0] - 2026-12-05
+
+### Added
+- You can choose the order your capes show in. PolyPlus, Minecraft, OptiFine, MinecraftCapes, Cosmetica, Wynntils and other cape mods each keep their own cape, and the first one in the order with a cape is the one that shows. PolyPlus stays first unless you turn it off, and your elytra uses the same cape
+- Cosmetica capes appear on the Capes page, and you can equip or unequip them there while signed in to Cosmetica
+- On 1.8.9 with Cera, the Capes page can open OptiFine's cape editor already signed in. Your cape updates when you come back to the game
+- Your Wynntils cape appears on the Capes page
+- Lobby avatars show the Female Gender Mod or Feminine Gender Mod body layer, for friends who use its cloud sync too
+- Favourite an outfit in the wardrobe with the star that shows on hover. Double-click an outfit to wear it, or its name to rename it
+- Redeem gift codes in the wardrobe or the Marketplace. The cosmetics show up in your wardrobe right away
+- Customizing a Superflat world opens a PolyPlus screen with your layers, presets and the preset code on one page
+- With e4mc installed, the World panel shows your world's e4mc address and a button to copy it
+- With Emotecraft installed, its emotes show up in the emote wheel after your own wheels
+- Click a light in the lobby to turn it off or back on
+- Your hide-GUI key (F1 by default) or the More menu hides the lobby interface so only the scene shows. Press Escape or click to bring it back
+- The lobby avatar sometimes faceplants or sticks the landing when you drop it
+- A Clock Format setting to show the clock widget in 12-hour or 24-hour time
+- A Pause media setting that pauses music or videos while the pause menu is open and resumes them when you go back to the game. It's off by default
+- With SoundTweaks installed, the sound settings have a button that opens it so you can set the volume of single sounds
+- On 1.8.9 with Cera installed, Options has a Shader Packs button and Video settings has a Shader Packs tab
+
+### Changed
+- The Capes page has a new layout. It shows which cape is showing and who can see it, and lets you manage each provider's cape and set your cape order
+- Capes from the Capes or Cape Provider mods show where they come from, like "OptiFine cape, through Capes"
+- The media widget and Mute During Media work without EvergreenHUD
+- Emotes face where you're looking instead of where your body points
+- With reduced motion on, animations use short fades instead of cutting, and a held avatar still dangles a little
+- The social menu animates when it closes, like the OneConfig menu
+- With the lobby as your main menu, the server list button in the pause menu opens the OneClient server list
+- The "Last played" world and the lobby's default world are the last world you played on this Minecraft version
+- The lobby's Performance widget is hidden by default. If you already set up your lobby widgets, they stay as they are
+- Spotlight no longer shows a flat player model when the camera can't move to you. The Player preview switch covers Full and Spotlight and is off by default
+- The terms prompt says that declining only turns off Polyfrost's online features and that Minecraft multiplayer still works
+
+### Fixed
+- Switching accounts also updates friends, chat reports and telemetry
+- The Capes mod's cape selector shows the account you switched to, with its skin and cape
+- With WaveyCapes installed, the Capes mod's cape selector shows capes again
+- WaveyCapes shows your PolyPlus cape, or no cape when PolyPlus hides it, instead of a cape from another mod
+- When Mojang rate-limits cape requests, PolyPlus waits before trying again, and the Capes page says why a cape couldn't load
+- PolyPlus's 3D cape stays visible when Wynntils' cosmetics feature is off
+- Female Gender Mod settings you change in-game save after you've been in the lobby
+- Emotes play in the Marketplace and wardrobe previews. Emote cards show the emote on your own skin, play it when you hover or select them, and no longer have a checkerboard background
+- The wardrobe no longer shows a Sleep button for pets that can't sleep, like the Highland Cow
+- Flashback's save dialog shows up after you leave a world with the lobby or PolyPlus menu
+- The lobby no longer shows behind the mod menu after you switch to the OneClient v1 or vanilla main menu
+- The OneClient watermark, its settings and the OneClient window title show even when you don't start the game from the OneClient launcher. You can turn off the window title in the Watermark settings
+- Leaving a world with Smooth Loading Screen installed no longer crashes the game, and its loading screens show instead of PolyPlus's dark background
+- OneConfig no longer shows up twice in the pause screen's More menu
+- Fixed the lobby falling back to the vanilla title screen and pausing Sulkan shaders (#344)
+
+## [2.5.4] - 2026-12-03
+
 ### Added
 - A Lobby Effects setting with Auto, Full, Reduced and Off, in the lobby's Customize panel and in PolyPlus's settings. Auto uses Reduced on weaker graphics cards, and Off turns off the lobby's post-processing
+- On first launch, Minecraft's GUI scale is set to fit your monitor's resolution
 
 ### Changed
 - Reduced lobby effects are lighter on your graphics card. Blur, glow and depth of field render at a lower resolution, and whatever's in focus stays sharp
 - Weaker graphics cards now get depth of field in the lobby
+- Boot cosmetics fit over your skin's pants layer
+- The GUI scale slider is no longer in onboarding
+
+### Fixed
+- The lobby now works with Litematica installed
+- Sodium video settings that open a confirm screen, like Iris shader options, are now saved
+- Answering the world backup prompt twice no longer crashes the game
+- Stopping sounds no longer closes mod files, which broke other mods
+- The memory check no longer stutters the game on launch
 
 ## [2.5.3] - 2026-12-02
 

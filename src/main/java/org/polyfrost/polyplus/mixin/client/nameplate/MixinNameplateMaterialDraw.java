@@ -17,10 +17,8 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 
 //? if >= 26.2 {
 @Mixin(PreparedRenderType.class)
-//?} elif >= 1.21.11 {
+//?} else {
 /*@Mixin(targets = "net.minecraft.client.renderer.rendertype.RenderType")
-*///?} else {
-/*@Mixin(targets = "net.minecraft.client.renderer.RenderType$CompositeRenderType")
 *///?}
 public class MixinNameplateMaterialDraw {
     //? if >= 26.3 {
@@ -41,17 +39,11 @@ public class MixinNameplateMaterialDraw {
         NameplateMaterialBackend.bindPrepared((PreparedRenderType) (Object) this, pass);
         original.call(pass, indexCount, instanceCount, firstIndex, baseVertex, firstInstance);
     }
-    *///?} elif >= 1.21.6 {
+    *///?} else {
     /*@WrapOperation(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;drawIndexed(IIII)V"))
     private void polyplus$bindNameplateMaterial(RenderPass pass, int baseVertex, int firstIndex, int indexCount, int instanceCount, Operation<Void> original) {
         NameplateMaterialBackend.bind(this, pass);
         original.call(pass, baseVertex, firstIndex, indexCount, instanceCount);
-    }
-    *///?} else {
-    /*@WrapOperation(method = "draw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;drawIndexed(II)V"))
-    private void polyplus$bindNameplateMaterial(RenderPass pass, int firstIndex, int indexCount, Operation<Void> original) {
-        NameplateMaterialBackend.bind(this, pass);
-        original.call(pass, firstIndex, indexCount);
     }
     *///?}
 }

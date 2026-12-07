@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -9,10 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
@@ -32,13 +32,13 @@ private val OLD_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy"
 internal class SceneDeletion(val title: String, val text: String, val entries: List<LobbySceneEntry>)
 
 @Composable
-internal fun SceneNote(text: String, color: Color = OneConfigTheme.current.textColorSecondary) {
-    Text(text, Modifier, color, OneConfigTheme.current.typography.small)
+internal fun SceneNote(text: String, color: Color = PolyTheme.current.textColorSecondary) {
+    Text(text, Modifier, color, PolyTheme.current.typography.small)
 }
 
 @Composable
 internal fun FavouriteStar() {
-    ThemedIcon(STAR_FILLED, OneConfigTheme.accent, 12.dp)
+    ThemedIcon(STAR_FILLED, PolyTheme.accent, 12.dp)
 }
 
 @Composable

@@ -11,15 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.withItemMoved
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.api.pause.PauseWidget
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseEvergreenMedia
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMedia
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.compat.Mods
 import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
@@ -66,7 +65,7 @@ object ShellWidgetRegistry {
     }
 
     fun registerBuiltIns() {
-        if (Mods.evergreenHud) PauseEvergreenMedia.keepWarmInWorld(MediaCardWidget.id)
+        PauseMedia.keepWarmInWorld(MediaCardWidget.id)
     }
 
     fun isBuiltIn(id: String): Boolean = builtIns.any { it.id == id }
@@ -159,7 +158,7 @@ object ShellWidgetRegistry {
         if (shown) add(s, id) else remove(s, id)
     }
 
-    @OptIn(ExperimentalOneConfigUiApi::class)
+    @OptIn(ExperimentalDesignUiApi::class)
     fun reorder(s: WidgetSurface, from: Int, to: Int) {
         ids(s).withItemMoved(from, to)?.let { reorderVisible(s, it) }
     }
@@ -235,14 +234,15 @@ internal object WidgetMigration {
         return join((parse(saved) + parse(panels)).filter { it !in known } + builtIns)
     }
 
-    fun lobby(saved: String, media: Boolean, spark: Boolean): String {
+    fun lobby(saved: String, media: Boolean): String {
         val builtIns = buildList {
             if (media) add(MEDIA)
-            if (spark) add(PERFORMANCE)
         }
         val known = setOf(MEDIA, PERFORMANCE)
         return join(parse(saved).filter { it !in known } + builtIns)
     }
+
+    fun withoutPerformance(saved: String): String = join(parse(saved) - PERFORMANCE)
 }
 
 internal object ShellWidgetGuard {

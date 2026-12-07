@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.runtime.Composable
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.1 {
@@ -14,7 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
 import org.polyfrost.compose.host.controller.Controllers
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
@@ -89,6 +90,14 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         if (lobby.setup && StartupAccessibility.handleKey(key, modifiers)) return true
         if (lobby.setup && OnboardingKeyCapture.capture(key)) return true
         if (lobby.skipIntro()) return true
+        if (lobby.uiHidden) {
+            if (key == InputConstants.KEY_ESCAPE || lobby.hidesUi(key)) lobby.showUi()
+            return true
+        }
+        if (lobby.hidesUi(key) && lobby.canHideUi()) {
+            lobby.hideUi()
+            return true
+        }
         if (!lobby.setup && !TextInputFocus.isTyping && opensOneConfig(key, modifiers)) {
             PolyPlusOneConfigIntegration.openSettingsReturning()
             return true

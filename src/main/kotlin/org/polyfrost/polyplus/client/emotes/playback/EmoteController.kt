@@ -56,7 +56,7 @@ private object EmoteClock {
     private const val NANOS_PER_SECOND = 1_000_000_000.0
 }
 
-class EmoteController {
+class EmoteController(private val preview: Boolean = false) {
     var clock: (() -> Long)? = null
 
     private fun now(): Long = clock?.invoke() ?: Util.getMillis()
@@ -180,6 +180,7 @@ class EmoteController {
             else -> {
                 current.scene.standing()
                 val signals = if (lobby) PlayerSignals.NEUTRAL else PlayerSignals.sample(player, 1f)
+                if ((placed ?: role) == null && inWorld(player)) faceHead(player, signals)
                 val events = if (!lobby && EmoteConditions.swinging(player)) PlayerSignals.EVENT_ATTACK_SWING else 0
                 react(frame(current, signals, events, tickRoot(current, player)))
             }
@@ -194,7 +195,7 @@ class EmoteController {
         val current = emote ?: return
         if (stopping && settle(current)) return
         EmotePoser.feed(model, current.scene)
-        val status = frame(current, if (lobby) PlayerSignals.NEUTRAL else renderContext.signals, 0, renderRoot(current))
+        val status = frame(current, if (lobby || preview) PlayerSignals.NEUTRAL else renderContext.signals, 0, renderRoot(current))
         if (status >= 0) EmotePoser.apply(model, current.scene, current.allowsVanillaPose)
         react(status)
     }
@@ -268,6 +269,12 @@ class EmoteController {
     }
 
     private fun inWorld(player: AbstractClientPlayer): Boolean = !lobby && !previewing(player)
+
+    private fun faceHead(player: AbstractClientPlayer, signals: PlayerSignalRecord) {
+        if (signals.flag(PlayerSignals.IS_MOVING) || signals.flag(PlayerSignals.IS_RIDING)) return
+        val body = DuoPlayers.bodyYaw(player)
+        DuoPlayers.turnBody(player, body + DuoPlacement.wrap(DuoPlayers.headYaw(player) - body) * HEAD_FOLLOW)
+    }
 
     //? if > 1.8.9 {
     private fun previewing(player: AbstractClientPlayer): Boolean =
@@ -429,6 +436,7 @@ class EmoteController {
         private const val BLEND_SECONDS = 0.14
         private const val SETTLE_SECONDS = 0.05
         private const val PLAYER_SCALE = 0.9375f
+        private const val HEAD_FOLLOW = 0.5f
         private const val LOBBY_WEARER = 0x4C4F4242594C4FL
         private val NEXT_WEARER = AtomicLong(0x5EED_0000_0000_0000L)
     }

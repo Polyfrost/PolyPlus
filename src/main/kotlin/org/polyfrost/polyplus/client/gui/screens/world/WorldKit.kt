@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.world
 
@@ -35,15 +35,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Card
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.Card
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 
@@ -78,7 +78,7 @@ internal fun SectionSpace() {
 
 @Composable
 internal fun WorldSectionTitle(title: String, subtitle: String? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = theme.textColor, style = theme.typography.headingMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -103,8 +103,8 @@ internal fun WorldBlock(
 
 @Composable
 internal fun WorldTile(image: ImageBitmap?, size: Dp, modifier: Modifier = Modifier, hardcore: Boolean = false) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(WorldKit.TileRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(WorldKit.TileRadius)
     Box(
         modifier
             .size(size)
@@ -123,9 +123,9 @@ internal fun WorldTile(image: ImageBitmap?, size: Dp, modifier: Modifier = Modif
 
 @Composable
 internal fun IconChip(icon: String, danger: Boolean, selected: Boolean, size: Dp = 34.dp) {
-    val theme = OneConfigTheme.current
-    val tone = if (danger) theme.error else OneConfigTheme.accent
-    val shape = OneConfigTheme.shape(10.dp)
+    val theme = PolyTheme.current
+    val tone = if (danger) theme.error else PolyTheme.accent
+    val shape = PolyTheme.shape(10.dp)
     Box(
         Modifier.size(size).clip(shape).background(if (selected) tone.copy(alpha = 0.28f) else theme.textColor.copy(alpha = 0.07f), shape),
         contentAlignment = Alignment.Center,
@@ -144,21 +144,22 @@ internal fun ChoiceCard(
     icon: String? = null,
     danger: Boolean = false,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Card(
         modifier,
         onClick = onClick,
         label = title,
         selected = selected,
         enabled = enabled,
-        shape = OneConfigTheme.shape(WorldKit.CardRadius),
+        shape = PolyTheme.shape(WorldKit.CardRadius),
         role = A11yRole.RadioButton,
         contentPadding = PaddingValues(14.dp),
     ) {
         Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else theme.disabledAlpha), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (icon != null) IconChip(icon, danger, selected)
+                if (leading != null) leading() else if (icon != null) IconChip(icon, danger, selected)
                 Text(
                     title,
                     Modifier.weight(1f),
@@ -168,7 +169,7 @@ internal fun ChoiceCard(
                     overflow = TextOverflow.Ellipsis,
                     softWrap = false,
                 )
-                if (selected) LobbyIcon("check", OneConfigTheme.accent, 16.dp)
+                if (selected) LobbyIcon("check", PolyTheme.accent, 16.dp)
             }
             if (text != null) Text(text, color = theme.textColorSecondary, style = theme.typography.small)
         }
@@ -199,8 +200,8 @@ internal fun ActionGroup(actions: List<WorldAction>) {
 
 @Composable
 private fun ActionRow(action: WorldAction) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(10.dp)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(10.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -229,28 +230,28 @@ private fun ActionRow(action: WorldAction) {
 
 @Composable
 internal fun StepBar(steps: List<String>, current: Int, onSelect: (Int) -> Unit, errors: Set<Int> = emptySet()) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         steps.forEachIndexed { index, label ->
-            if (index > 0) Box(Modifier.weight(1f).height(1.dp).background(if (index <= current) OneConfigTheme.accent else theme.borderColor))
+            if (index > 0) Box(Modifier.weight(1f).height(1.dp).background(if (index <= current) PolyTheme.accent else theme.borderColor))
             val on = index == current
             val error = index in errors
             val done = index < current && !error
             Row(
                 Modifier
-                    .selectableRow(on, { onSelect(index) }, if (error) "Step ${index + 1}, $label, has errors" else "Step ${index + 1}, $label", OneConfigTheme.shape(10.dp), role = A11yRole.Tab)
+                    .selectableRow(on, { onSelect(index) }, if (error) "Step ${index + 1}, $label, has errors" else "Step ${index + 1}, $label", PolyTheme.shape(10.dp), role = A11yRole.Tab)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val circle = OneConfigTheme.shape(12.dp)
+                val circle = PolyTheme.shape(12.dp)
                 val ink = ButtonDefaults.contentColor(ControlStyle.Primary)
                 Box(
                     Modifier
                         .size(24.dp)
                         .clip(circle)
-                        .background(if (error) theme.error else if (on || done) OneConfigTheme.accent else Color.Transparent, circle)
-                        .border(1.dp, if (error) theme.error else if (on || done) OneConfigTheme.accent else theme.borderColor, circle),
+                        .background(if (error) theme.error else if (on || done) PolyTheme.accent else Color.Transparent, circle)
+                        .border(1.dp, if (error) theme.error else if (on || done) PolyTheme.accent else theme.borderColor, circle),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (error) {

@@ -32,7 +32,6 @@ import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.social.SocialOverlay
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -153,6 +152,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Watermark",
     )
     var watermarkEnabled = false
+
+    @JvmStatic
+    @Switch(
+        title = "OneClient Window Title",
+        description = "Show OneClient and your Minecraft version in the game window's title.",
+        subcategory = "Watermark",
+    )
+    var oneClientWindowTitle = true
 
     @JvmStatic
     @Dropdown(
@@ -595,7 +602,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Accept Terms of Service & Privacy Policy",
-        description = "Required for crash reporting and online features (cosmetics, client indicator, etc.). ",
+        description = "Required for crash reports and Polyfrost's online features, like cosmetics and the client indicator. Minecraft multiplayer still works without it.",
         category = "Privacy",
     )
     var acceptedLegalTerms = true
@@ -721,21 +728,22 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     init {
         hideIf("apiUrl") { !PolyPlusConstants.IS_DEV_ENV }
 
-        hideIf("watermarkEnabled") { !LauncherEnvironment.isOneClient }
         for (option in listOf("watermarkPosition", "watermarkScale", "watermarkAccentColor")) {
-            hideIf(option) { !watermarkShown() }
+            hideIf(option) { !watermarkEnabled }
         }
         hideIf("watermarkOffsetX") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_TOP_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_BOTTOM_CENTER
         }
         hideIf("watermarkOffsetY") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_LEFT_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_RIGHT_CENTER
         }
-        hideIf("watermarkColor") { !watermarkShown() || watermarkAccentColor }
+        hideIf("watermarkColor") { !watermarkEnabled || watermarkAccentColor }
+
+        addCallback("oneClientWindowTitle") { OneClientWindowTitle.refresh() }
 
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
@@ -763,8 +771,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
             PolyPlusClient.refresh()
         }
     }
-
-    private fun watermarkShown(): Boolean = LauncherEnvironment.isOneClient && watermarkEnabled
 }
 
 /** Folds the pre-split polyplus.json into one of the configs made out of it. */

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -40,14 +40,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticService
@@ -60,12 +60,14 @@ import org.polyfrost.polyplus.client.cosmetics.sets.BonusPreview
 import org.polyfrost.polyplus.client.cosmetics.sets.DiscoveredBonuses
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.BonusRef
 import org.polyfrost.polyplus.client.network.http.responses.DiscoveredBonus
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private val PREVIEW_HEIGHT = 330.dp
 private const val BODY_MODEL_SCALE = 0.5f
@@ -97,7 +99,7 @@ internal fun PreviewPanel(
     val previewHeightPx = with(LocalDensity.current) { PREVIEW_HEIGHT.roundToPx() }
     val previewShift = if (hasHeader) (headerHeight - (panelHeight - previewHeightPx) / 2).coerceAtLeast(0) else 0
     Box(
-        modifier = modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false)
+        modifier = modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false)
             .onSizeChanged { panelHeight = it.height },
     ) {
         val hasHeadCosmetic = selectionPreview?.hasHeadCosmetic
@@ -126,15 +128,15 @@ internal fun PreviewPanel(
         ) {
             if (title != null) {
                 Column {
-                    Text(title, color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
-                    subtitle?.let { Text(it, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small) }
+                    Text(title, color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+                    subtitle?.let { Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small) }
                 }
             }
             if (status != null) {
-                Text(status, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+                Text(status, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
             }
             if (bonusLine != null) {
-                Text(bonusLine, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+                Text(bonusLine, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
             }
         }
         val custom = rememberCustomColours(selected?.let { customPieces(it, selectedVariantId) }, selected?.owned == true)
@@ -154,11 +156,11 @@ internal fun PreviewPanel(
                 if (variants.isNotEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
-                            .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(12.dp), glass = false)
+                            .themedSurface(SurfaceKind.Field, PolyTheme.shape(12.dp), glass = false)
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(if (custom != null) "Colors" else "Variants", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+                        Text(if (custom != null) "Colors" else "Variants", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
                         VariantChips(variants, selectedVariantId, onSelectVariant, custom = custom, onStatus = onStatus, choosesColours = true)
                     }
                 }
@@ -306,6 +308,29 @@ internal fun rememberSelectionPreview(owned: CosmeticUiItem?, variantId: Int?, m
 }
 
 @Composable
+internal fun EnsureEmoteLoaded(emoteId: Int?) {
+    val loaded = CosmeticAssetCache.installs.let { emoteId != null && CosmeticAssetCache.getEmote(emoteId) != null }
+    LaunchedEffect(emoteId, loaded, CosmeticCatalog.version) {
+        if (emoteId != null && !loaded) CosmeticAssetCache.ensureEmoteLoaded(emoteId)
+    }
+}
+
+@Composable
+internal fun rememberEmotePreview(emoteId: Int?, play: Int): SelectionPreview? {
+    EnsureEmoteLoaded(emoteId)
+    val base = CosmeticCatalog.localEquipped().equipped
+    val installs = CosmeticAssetCache.installs
+    val textureVersion = MojangCapeService.textureVersion
+    val mojangState = MojangCapeService.state
+    val localMojang = remember(mojangState, textureVersion) { MojangCapeService.localCapeTexture() }
+    val run = remember(emoteId, play) { PreviewEmotes.nextPlay() }
+    val source = remember(base, installs, localMojang, emoteId, run) {
+        emoteId?.let { id -> (outfitPreviewSource(base, localMojang) as? PlayerPreviewSource.Override)?.copy(emote = PreviewEmote(id, run)) }
+    } ?: return null
+    return SelectionPreview(source, BodySlot.Hat in base, base.values)
+}
+
+@Composable
 internal fun BoxScope.ResetRotationButton(rotation: PreviewRotation?, onReset: () -> Unit) {
     if (rotation?.userRotated != true) return
     Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) {
@@ -326,7 +351,7 @@ private fun PreviewPill(
     Box(modifier) {
         Row(
             modifier = Modifier
-                .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(PILL_RADIUS), glass = false)
+                .themedSurface(SurfaceKind.Field, PolyTheme.shape(PILL_RADIUS), glass = false)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -360,7 +385,7 @@ internal fun VariantPicker(
     ownedVariantIds: Set<Int> = emptySet(),
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Variant", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text("Variant", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         VariantChips(variants, selectedVariantId, onSelect, ownedVariantIds)
     }
 }
@@ -420,7 +445,7 @@ internal fun customPieces(item: CosmeticUiItem, variantId: Int?): List<Int>? {
 
 @Composable
 private fun VariantChip(variant: CosmeticVariantUi, selected: Boolean, dimmed: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val swatchVersion = CosmeticSwatches.version
     val art = remember(variant.artId, swatchVersion) { CosmeticSwatches.get(variant.artId) }
     val dimAlpha = if (dimmed) theme.disabledAlpha else 1f
@@ -433,7 +458,7 @@ private fun VariantChip(variant: CosmeticVariantUi, selected: Boolean, dimmed: B
         size = ControlSize.Compact,
         sound = null,
         leading = {
-            Box(Modifier.size(width = 13.dp, height = 20.dp).clip(OneConfigTheme.shape(4.dp)).background(theme.chipBackground)) {
+            Box(Modifier.size(width = 13.dp, height = 20.dp).clip(PolyTheme.shape(4.dp)).background(theme.chipBackground)) {
                 when (art) {
                     is SwatchArt.Picture -> Image(
                         bitmap = art.bitmap,

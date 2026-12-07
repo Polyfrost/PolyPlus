@@ -1,20 +1,20 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import org.polyfrost.oneconfig.api.ui.v1.components.ToastStyle
+import org.polyfrost.design.ui.components.ToastStyle
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ToastHost
-import org.polyfrost.oneconfig.api.ui.v1.components.Toasts
+import org.polyfrost.design.ui.components.StatusTone
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ToastHost
+import org.polyfrost.design.ui.components.Toasts
 import org.polyfrost.polyplus.client.social.SocialErrors
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -50,11 +50,11 @@ internal fun SocialToastHost(modifier: Modifier = Modifier, alignment: Alignment
     LaunchedEffect(token) {
         launch {
             SocialErrors.events.collect { message ->
-                if (shownHosts.lastOrNull() === token) Toasts.show(message, NotificationType.ERROR, SOCIAL_TOAST_MILLIS, ToastStyle(icon = SOCIAL_ASSETS + "x-close.svg", iconColor = SocialDangerColor, borderColor = SocialDangerColor))
+                if (shownHosts.lastOrNull() === token) Toasts.show(message, StatusTone.Danger, SOCIAL_TOAST_MILLIS, ToastStyle(icon = SOCIAL_ASSETS + "x-close.svg", iconColor = SocialDangerColor, borderColor = SocialDangerColor))
             }
         }
         SocialNotices.events.collect { message ->
-            if (shownHosts.lastOrNull() === token) Toasts.show(message, NotificationType.SUCCESS, SOCIAL_TOAST_MILLIS, ToastStyle(icon = SOCIAL_ASSETS + "check-circle.svg", iconColor = successInk))
+            if (shownHosts.lastOrNull() === token) Toasts.show(message, StatusTone.Success, SOCIAL_TOAST_MILLIS, ToastStyle(icon = SOCIAL_ASSETS + "check-circle.svg", iconColor = successInk))
         }
     }
 

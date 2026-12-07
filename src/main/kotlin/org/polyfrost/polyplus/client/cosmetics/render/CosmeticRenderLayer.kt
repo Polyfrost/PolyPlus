@@ -28,10 +28,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.Minecraft
 //?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState
-*///?}
-
 //? if < 1.21.10 {
 /*import net.minecraft.client.renderer.MultiBufferSource
 *///?}
@@ -64,31 +60,7 @@ class CosmeticRenderLayer(renderer: RenderLayerParent<AvatarRenderState, PlayerM
         }
     }
 }
-//?} elif >= 1.21.4 {
-/*class CosmeticRenderLayer(renderer: RenderLayerParent<PlayerRenderState, PlayerModel>) :
-    RenderLayer<PlayerRenderState, PlayerModel>(renderer) {
-
-    override fun render(
-        poseStack: PoseStack,
-        bufferSource: MultiBufferSource,
-        lightCoords: Int,
-        state: PlayerRenderState,
-        yRot: Float,
-        xRot: Float,
-    ) {
-        val player = playerFor(state.id)
-        PreviewTryOn.withLobby(PreviewTryOn.lobbyTryOn(player)) {
-            val previewEquipment = PlayerPreviewRenderer.previewEquipment(state.id)
-            val preview = previewEquipment != null
-            val equipment = previewEquipment ?: cosmeticEquipmentOf(player) ?: return
-            val wearer = if (preview) CosmeticWearers.previewWearerId(state.id) else if (player != null) CosmeticWearers.wearerId(player.uuid) else return
-            if (!preview) CosmeticEquips.seen(wearer)
-            if (equipment.equipped().isEmpty() && !BonusEffects.active(player?.uuid, preview)) return
-            CosmeticRenderer.render(poseStack, bufferSource, lightCoords, state, parentModel, equipment, resolveParticleColor(state.id, preview, player), resolveChestplateEquipped(player), hiddenSlotsFor(player, equipment), wearer, preview)
-        }
-    }
-}
-*///?} else {
+//?} else {
 /*class CosmeticRenderLayer(renderer: RenderLayerParent<AbstractClientPlayer, PlayerModel>) :
     RenderLayer<AbstractClientPlayer, PlayerModel>(renderer) {
 
@@ -152,19 +124,7 @@ private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.ja
 }
 *///?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*internal fun collectCosmetics(poseStack: PoseStack, state: PlayerRenderState, model: PlayerModel) {
-    if (isPreview(state.id)) return
-    val player = playerFor(state.id)
-    PreviewTryOn.withLobby(PreviewTryOn.lobbyTryOn(player)) {
-        val equipment = cosmeticEquipmentOf(player) ?: return
-        val wearer = CosmeticWearers.wearerId(player!!.uuid)
-        CosmeticEquips.seen(wearer)
-        if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, false)) return
-        CosmeticRenderer.collect(poseStack, state, model, equipment, resolveParticleColor(state.id, false, player), resolveChestplateEquipped(player), hiddenSlotsFor(player, equipment), wearer)
-    }
-}
-*///?} elif = 1.21.1 {
+//? if = 1.21.1 {
 /*internal fun collectCosmetics(
     poseStack: PoseStack,
     player: AbstractClientPlayer,
@@ -193,7 +153,7 @@ internal fun hiddenSlotsFor(player: AbstractClientPlayer): Set<BodySlot> {
     if (PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty) {
         hidden += BodySlot.Boots
     }
-    if (CapeResolver.keepsModCape(player.skin)) hidden += BodySlot.Cape
+    if (CapeResolver.hidesPolyPlusCape(player)) hidden += BodySlot.Cape
     return hidden
 }
 
@@ -213,7 +173,7 @@ private fun slotHidden(player: AbstractClientPlayer, uuid: UUID, slot: BodySlot)
     !PolyPlusCosmeticsConfig.isVisible(slot, uuid) -> true
     slot == BodySlot.Hat -> PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty
     slot == BodySlot.Boots -> PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && !player.getItemBySlot(EquipmentSlot.FEET).isEmpty
-    slot == BodySlot.Cape -> CapeResolver.keepsModCape(player.skin)
+    slot == BodySlot.Cape -> CapeResolver.hidesPolyPlusCape(player)
     else -> false
 }
 //?}
@@ -275,7 +235,7 @@ internal fun hiddenSlotsFor(player: ClientPlayerEntity): Set<BodySlot> {
     if (PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && player.getArmor(FEET) != null) {
         hidden += BodySlot.Boots
     }
-    if (CapeResolver.keepsModCape(player.capeTextureLocation?.namespace)) hidden += BodySlot.Cape
+    if (CapeResolver.hidesPolyPlusCape(player)) hidden += BodySlot.Cape
     return hidden
 }
 
@@ -297,7 +257,7 @@ private fun slotHidden(player: ClientPlayerEntity, uuid: UUID, slot: BodySlot): 
     !PolyPlusCosmeticsConfig.isVisible(slot, uuid) -> true
     slot == BodySlot.Hat -> PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && player.getArmor(HEAD) != null
     slot == BodySlot.Boots -> PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && player.getArmor(FEET) != null
-    slot == BodySlot.Cape -> CapeResolver.keepsModCape(player.capeTextureLocation?.namespace)
+    slot == BodySlot.Cape -> CapeResolver.hidesPolyPlusCape(player)
     else -> false
 }
 

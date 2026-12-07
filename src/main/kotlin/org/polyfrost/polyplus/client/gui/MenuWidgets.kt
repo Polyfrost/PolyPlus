@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.tween
@@ -50,19 +51,17 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.StatusDot
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.StatusDot
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.PolyPlusConfig
@@ -110,13 +109,13 @@ internal const val ASSETS = "assets/polyplus/mainmenu/"
 private const val ONBOARDING_ASSETS = "assets/polyplus/onboarding/"
 
 internal val PanelBackground: Color
-    @Composable get() = OneConfigTheme.current.componentBackground
+    @Composable get() = PolyTheme.current.componentBackground
 private val ServerIconBackground: Color
     @Composable get() = SocialTextPrimary.copy(alpha = 0.2f)
 
 internal val PanelShape: Shape
     @Composable
-    get() = OneConfigTheme.shape(9.dp)
+    get() = PolyTheme.shape(9.dp)
 
 internal val Outfit: FontFamily by lazy {
     runCatching {
@@ -233,22 +232,22 @@ internal class ThemeToggle(val icon: String, val label: String, val toggle: () -
 
 @Composable
 internal fun themeToggle(): ThemeToggle? {
-    val light = (OneConfigTheme.active ?: OneConfigTheme.current).isLightTheme
+    val light = (PolyTheme.active ?: PolyTheme.current).isLightTheme
     val target = OnboardingFeatures.themeVariant(!light) ?: return null
     return ThemeToggle(
         icon = if (light) ONBOARDING_ASSETS + "sun.svg" else ASSETS + "moon-star.svg",
         label = if (light) "Switch to dark theme" else "Switch to light theme",
         toggle = {
             PolyPlusConfig.onboardingLightTheme = !light
-            OneConfigTheme.activate(target)
+            PolyTheme.activate(target)
             PolyPlusConfig.save()
         },
     )
 }
 
 @Composable
-internal fun FooterBrandText(platform: String, fontSize: TextUnit = 13.sp, primary: Color = OneConfigTheme.current.onMedia, secondary: Color = SocialTextSecondary) {
-    val bodyFont = OneConfigTheme.current.fontFamily
+internal fun FooterBrandText(platform: String, fontSize: TextUnit = 13.sp, primary: Color = PolyTheme.current.onMedia, secondary: Color = SocialTextSecondary) {
+    val bodyFont = PolyTheme.current.fontFamily
 
     BasicText(
         text = buildAnnotatedString {
@@ -283,14 +282,14 @@ internal fun CopyrightText(
     val hover = rememberHoverState()
     val link = Modifier
         .hoverable(hover.interactionSource)
-        .oneConfigClickable(COPYRIGHT_TEXT, { ClientPlatform.setScreen(CreditsAndAttributionScreen(screen)) }, role = A11yRole.Link, indication = false)
+        .control(COPYRIGHT_TEXT, { ClientPlatform.setScreen(CreditsAndAttributionScreen(screen)) }, role = A11yRole.Link, indication = false)
         .pointerHoverIcon(PointerIcon.Hand)
     val underline = if (hover.hovered) TextDecoration.Underline else null
     //?} else {
     /*val link: Modifier = Modifier
     val underline: TextDecoration? = null
     *///?}
-    Text(COPYRIGHT_TEXT, modifier = modifier.then(link), color = color, style = OneConfigTheme.current.typography.body.copy(fontSize = fontSize, textDecoration = underline), maxLines = maxLines, softWrap = maxLines != 1, textAlign = textAlign)
+    Text(COPYRIGHT_TEXT, modifier = modifier.then(link), color = color, style = PolyTheme.current.typography.body.copy(fontSize = fontSize, textDecoration = underline), maxLines = maxLines, softWrap = maxLines != 1, textAlign = textAlign)
 }
 
 internal val MenuMutedIcon: Color
@@ -298,14 +297,14 @@ internal val MenuMutedIcon: Color
 
 private const val MUTED_ICON_ALPHA = 0.7f
 
-internal fun <T> menuFade(): AnimationSpec<T> = Motion.spec(tween())
+internal fun <T> menuFade(): AnimationSpec<T> = fadeSpec(tween())
 
 internal val MenuButtonRadius = 8.dp
 internal val MenuCardRadius = 16.dp
 
 @Composable
 internal fun Modifier.menuFrost(shape: Shape, radius: Dp, background: Color, hovered: Boolean): Modifier {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val border by animateColorAsState(if (hovered) theme.textColorSecondary else theme.borderColor, menuFade())
     return this
         .sceneFrost(shape)
@@ -325,7 +324,7 @@ internal fun Modifier.menuListRow(
 ): Modifier =
     menuFrost(shape, MenuButtonRadius, background, hovered)
         .hoverable(interaction)
-        .oneConfigClickable(label, onClick, shape = shape, indication = false, interactionSource = interaction)
+        .control(label, onClick, shape = shape, indication = false, interactionSource = interaction)
 
 internal val MenuButtonLabel = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium)
 

@@ -117,8 +117,8 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
         val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
-        val mirrored = shown.filter(::mirrorable)
-        uncaptured = shown.count { !mirrored.contains(it) && it !is AbstractStringWidget }
+        val mirrored = shown.filter(::mirrorable).distinctBy(::stackKey)
+        uncaptured = shown.count { !mirrorable(it) && it !is AbstractStringWidget }
         val resolved = mirrored.map { it to slotOf(it) }.toMutableList()
         if (resolved.none { it.second.slot == PauseSlot.QUIT }) {
             val bottom = resolved.filter { it.first.width >= WIDE_BUTTON }.maxByOrNull { it.first.y }
@@ -147,6 +147,16 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     private fun mirrorable(widget: AbstractWidget): Boolean =
         widget !is AbstractStringWidget && widget !is AbstractSliderButton && widget !is EditBox
 
+    private fun stackKey(widget: AbstractWidget): List<Any?> = listOf(
+        widget.javaClass,
+        (widget as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`().javaClass },
+        widget.message,
+        widget.x,
+        widget.y,
+        widget.width,
+        widget.height,
+    )
+
     private class Slotted(val slot: PauseSlot, val group: String, val glyph: String)
 
     private fun slotOf(widget: AbstractWidget): Slotted {
@@ -155,7 +165,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
             "menu.options" -> Slotted(PauseSlot.OPTIONS, GROUP_GAME, "cog")
-            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld" ->
+            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld", "betterscreens.server-list" ->
                 Slotted(PauseSlot.WORLD, GROUP_GAME, GLYPH_WORLD)
             "gui.advancements" -> Slotted(PauseSlot.ADVANCEMENTS, GROUP_GAME, "star")
             "gui.stats" -> Slotted(PauseSlot.STATS, GROUP_GAME, "align")

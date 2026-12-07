@@ -13,9 +13,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 //?} else {
 /*import net.minecraft.client.renderer.MultiBufferSource
 *///?}
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState
-*///?}
 //? if = 1.21.1 {
 /*import net.minecraft.client.player.AbstractClientPlayer
 *///?}
@@ -54,20 +51,7 @@ class LobbyHerobrineLayer(renderer: RenderLayerParent<AvatarRenderState, PlayerM
         /*submitNodeCollector.order(1).submitModel(parentModel, state, poseStack, renderType(), lightCoords, OverlayTexture.NO_OVERLAY, glow(eyes), null, state.outlineColor, null)
         *///?}
     }
-//?} elif >= 1.21.4 {
-/*class LobbyHerobrineLayer(renderer: RenderLayerParent<PlayerRenderState, PlayerModel>) : EyesLayer<PlayerRenderState, PlayerModel>(renderer) {
-    override fun render(
-        poseStack: PoseStack,
-        bufferSource: MultiBufferSource,
-        lightCoords: Int,
-        state: PlayerRenderState,
-        yRot: Float,
-        xRot: Float,
-    ) {
-        if (!LobbyHerobrine.shows(state.id)) return
-        draw(poseStack, bufferSource, lightCoords, state.isInvisible)
-    }
-*///?} else {
+//?} else {
 /*class LobbyHerobrineLayer(renderer: RenderLayerParent<AbstractClientPlayer, PlayerModel>) : EyesLayer<AbstractClientPlayer, PlayerModel>(renderer) {
     override fun render(
         poseStack: PoseStack,

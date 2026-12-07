@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -22,22 +22,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.CardSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlIndication
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableCard
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.CardSelectionStyle
+import org.polyfrost.design.ui.components.ControlIndication
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.selectableCard
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.emotes.EmoteWheels
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private val WHEEL_GRID_ORDER: List<Pair<Int, Int>> = listOf(
     0 to 1, 0 to 2, 1 to 2, 2 to 2, 2 to 1, 2 to 0, 1 to 0, 0 to 0,
@@ -46,18 +46,17 @@ private val WHEEL_GRID_ORDER: List<Pair<Int, Int>> = listOf(
 @Composable
 internal fun EmoteWheelEditor(
     selectedSlot: Int?,
-    coverForEmote: (Int) -> Int?,
     onSelectSlot: (Int?) -> Unit,
     modifier: Modifier,
     framed: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val wheelIndex = EmoteWheels.activeIndex
     val wheelCount = EmoteWheels.wheelCount
     val slots = EmoteWheels.slots(wheelIndex)
 
     Column(
-        modifier = modifier.then(if (framed) Modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp)).padding(16.dp) else Modifier),
+        modifier = modifier.then(if (framed) Modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp)).padding(16.dp) else Modifier),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -78,7 +77,7 @@ internal fun EmoteWheelEditor(
                 "Wheel ${wheelIndex + 1} of $wheelCount",
                 modifier = Modifier.weight(1f),
                 color = theme.textColor,
-                style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
+                style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
                 textAlign = TextAlign.Center,
             )
             IconButton(
@@ -123,7 +122,6 @@ internal fun EmoteWheelEditor(
                                     slotNumber = slot + 1,
                                     emoteId = slots.getOrNull(slot),
                                     selected = selectedSlot == slot,
-                                    coverForEmote = coverForEmote,
                                     modifier = Modifier.size(cell),
                                     onClick = { onSelectSlot(if (selectedSlot == slot) null else slot) },
                                     onClear = { EmoteWheels.assign(wheelIndex, slot, null) },
@@ -142,7 +140,7 @@ internal fun EmoteWheelEditor(
                 "Click an emote to put it in the selected slot."
             },
             color = theme.textColorSecondary,
-            style = OneConfigTheme.current.typography.small,
+            style = PolyTheme.current.typography.small,
         )
     }
 }
@@ -152,16 +150,15 @@ private fun WheelSlotCell(
     slotNumber: Int,
     emoteId: Int?,
     selected: Boolean,
-    coverForEmote: (Int) -> Int?,
     modifier: Modifier,
     onClick: () -> Unit,
     onClear: () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val hover = rememberHoverState()
     val hovered = hover.hovered
     val name = emoteId?.let { CosmeticCatalog.getEmoteDefinition(it)?.name }
-    val shape = OneConfigTheme.shape(8.dp)
+    val shape = PolyTheme.shape(8.dp)
     Box(
         modifier = modifier
             .themedSurface(SurfaceKind.Field, shape, glass = false)
@@ -185,7 +182,8 @@ private fun WheelSlotCell(
                 previewKey = "wheel-$emoteId",
                 modifier = Modifier.fillMaxSize().padding(bottom = 16.dp),
                 checker = false,
-                coverAssetId = coverForEmote(emoteId),
+                emoteId = emoteId,
+                animate = hovered || selected,
             )
             if (name != null) {
                 CardLabel(
@@ -212,7 +210,7 @@ private fun WheelSlotCell(
                 "Empty",
                 modifier = Modifier.align(Alignment.Center),
                 color = theme.textColorSecondary,
-                style = OneConfigTheme.current.typography.body.copy(fontSize = 10.sp),
+                style = PolyTheme.current.typography.body.copy(fontSize = 10.sp),
             )
         }
     }

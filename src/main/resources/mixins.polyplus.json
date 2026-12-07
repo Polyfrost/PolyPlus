@@ -49,6 +49,12 @@
     //? if = 1.8.9
     //"client.access.WorldLegacyEditAccessor",
     //? if = 1.8.9
+    //"client.access.WorldLegacyFlatAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetsAccessor",
+    //? if = 1.8.9
     //"client.access.SettingsLegacyOptionsAccessor",
     //? if = 1.8.9
     //"client.access.SettingsLegacyVideoAccessor",
@@ -84,6 +90,8 @@
     "client.access.WorldDirectJoinAccessor",
     //? if > 1.8.9
     "client.access.WorldEditScreenAccessor",
+    //? if > 1.8.9
+    "client.access.WorldFlatScreenAccessor",
     "client.MixinAbstractSelectionList",
     //? if > 1.8.9
     "client.PackFolderRepositorySourceMixin",
@@ -125,6 +133,8 @@
     "client.MixinLevelLoadingScreen",
     "client.MixinGameRendererShellScene",
     "client.MixinMinecraftWorldLoad",
+    //? if > 1.8.9
+    "client.MixinBackupConfirmScreen",
     //? if < 1.21.9 && > 1.8.9
     //"client.MixinLevelLoadingProgress",
     //? if = 1.8.9
@@ -170,6 +180,12 @@
     //"client.MixinProgressRenderer",
     "client.MixinRenderTarget",
     "client.MixinScreen",
+    //? if > 1.8.9
+    "client.MixinSoundEngineExecutor",
+    //? if > 1.8.9
+    "client.MixinSoundOptionsScreen",
+    //? if = 1.8.9
+    //"client.MixinSoundsScreen",
     "client.MixinScreenWatermark",
     //? if > 1.8.9
     "client.MixinWatermarkMouse",
@@ -222,11 +238,12 @@
     "client.access.OnlineServerEntryInvoker",
     //? if > 1.8.9
     "client.access.OptionsAccessor",
+    //? if > 1.8.9
+    "client.access.PlayerSocialManagerAccessor",
     //? if >= 1.21.10
     "client.access.ParticleEngineAccessor",
     //? if = 1.8.9
     //"client.access.ParticleAccessor",
-    //? if >= 1.21.8 || < 1.21.5
     "client.access.PostChainAccessor",
     //? if >= 1.21.8 || = 1.21.4
     "client.access.PostPassAccessor",
@@ -234,6 +251,8 @@
     "client.access.RealmsAvailabilityAccessor",
     //? if >= 1.21.5
     "client.access.RealmsClientAccessor",
+    //? if > 1.8.9
+    "client.access.ReportingContextAccessor",
     //? if >= 1.21.5
     "client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
@@ -260,8 +279,10 @@
     "client.cosmetics.MixinAvatarRenderState",
     //? if >= 1.21.10
     "client.cosmetics.MixinCustomGeometryPose",
-    //? if >= 1.21.4
+    //? if > 1.8.9
     "client.cosmetics.MixinCapeLayer",
+    //? if = 1.8.9
+    //"client.cosmetics.MixinLegacyCapeLayer",
     //? if >= 1.21.4
     "client.cosmetics.MixinWearerJumpSync",
     "client.cosmetics.MixinCosmeticEffectsRender",
@@ -297,12 +318,12 @@
     "client.lobby.MixinChunkSectionLayer",
     //? if >= 26.1
     "client.lobby.MixinLevelChunkLobby",
+    //? if > 1.8.9
+    "client.lobby.MixinBlockLightEngineLobby",
     //? if < 1.21.11 && > 1.8.9
     //"client.lobby.MixinClientLevel",
     //? if = 1.8.9
     //"client.lobby.MixinClientWorld",
-    //? if < 1.21.11 && >= 1.21.5
-    //"client.lobby.MixinCompositeRenderType",
     //? if >= 1.21.11
     "client.lobby.MixinRenderTypeHologram",
     //? if < 1.21.5 && > 1.8.9
@@ -454,6 +475,10 @@
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
     //? if > 1.8.9
+    "compat.capes.MixinCapesPlaceholderEntity",
+    //? if >= 26.1
+    "compat.capes.MixinCapesPlaceholderEntityRenderer",
+    //? if > 1.8.9
     "compat.clothconfig.MixinGsonConfigSerializer",
     //? if > 1.8.9
     "compat.confirmdisconnect.MixinConfirmDisconnectPauseScreen",
@@ -471,6 +496,8 @@
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
     "compat.evergreenhud.MixinEvergreenMediaHud",
+    //? if > 1.8.9
+    "compat.flashback.MixinFlashbackScreens",
     "compat.hotwire.MixinHotwireClientWarning",
     //? if iris {
     "compat.iris.MixinIrisCommonUniforms",
@@ -494,6 +521,10 @@
     //? if > 1.8.9
     "compat.polytone.MixinPolytoneFabric",
     //? if >= 26.2
+    "compat.smoothloadingscreen.GuiRendererDrawAccessor",
+    //? if >= 26.2
+    "compat.smoothloadingscreen.MixinGuiRendererEmptyScissor",
+    //? if >= 26.2
     "compat.sodium.MixinDefaultChunkRendererLobby",
     //? if > 1.8.9
     "compat.sodium.MixinRenderSectionManager",
@@ -509,6 +540,8 @@
     //"compat.soundfix.MixinSoundBufferLibrary",
     //? if = 1.8.9
     //"compat.soundfix.SoundBufferAccessor",
+    //? if = 1.8.9
+    //"compat.soundfix.MixinSoundEngineExecutor",
     //? if sodium && >= 1.21.10 && < 26.1
     //"compat.sodium.MixinSodiumWorldRendererLobby",
     //? if > 1.8.9

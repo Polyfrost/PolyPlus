@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -31,23 +32,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonDefaults
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import org.polyfrost.polyplus.client.gui.lobbysocial.LocalSocialLook
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialTimeline
@@ -75,6 +84,10 @@ import kotlinx.coroutines.flow.drop
 private const val CHAT_VISIBILITY_POLL_MILLIS = 250L
 
 private val TimelineBottomSlop = 12.dp
+
+private val ComposerMaxHeight = 120.dp
+
+private const val COMPOSER_MAX_LENGTH = 500
 
 internal val LocalComposerFocus = staticCompositionLocalOf<FocusRequester?> { null }
 
@@ -107,7 +120,7 @@ internal fun formatCooldown(totalSeconds: Long): String {
 
 @Composable
 internal fun WorldInviteBanner(invite: SessionInvite) {
-    val warning = OneConfigTheme.current.warning
+    val warning = PolyTheme.current.warning
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,8 +134,8 @@ internal fun WorldInviteBanner(invite: SessionInvite) {
     ) {
         SocialAvatar(invite.sender, 32.dp)
         Column(Modifier.weight(1f)) {
-            Text("${PlayerNamesRepository.displayName(invite.sender)} invited you to their world", style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
-            Text("Session invite", color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption)
+            Text("${PlayerNamesRepository.displayName(invite.sender)} invited you to their world", style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+            Text("Session invite", color = SocialTextSecondary, style = PolyTheme.current.typography.caption)
         }
         TextButton(text = "Decline", onClick = { SessionsRepository.decline(invite) }, modifier = Modifier.height(34.dp))
         TextButton(
@@ -147,7 +160,7 @@ internal fun MessageTimeline(
 ) {
     if (messages.isEmpty()) {
         Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("No messages yet. Say hello!", color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+            Text("No messages yet. Say hello!", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
         }
         return
     }
@@ -230,7 +243,7 @@ private fun DateSeparator(date: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Divider(Modifier.weight(1f))
-        Text(date, color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption)
+        Text(date, color = SocialTextSecondary, style = PolyTheme.current.typography.caption)
         Divider(Modifier.weight(1f))
     }
 }
@@ -238,7 +251,7 @@ private fun DateSeparator(date: String) {
 @Composable
 private fun DayLabel(sentAt: String) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Text(dayLabelFor(sentAt), color = SocialTextSecondary, style = OneConfigTheme.current.typography.small)
+        Text(dayLabelFor(sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.small)
     }
 }
 
@@ -250,7 +263,7 @@ private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites
         return
     }
     val pending = GroupsRepository.isPending(message.id)
-    val pendingAlpha = OneConfigTheme.current.disabledAlpha
+    val pendingAlpha = PolyTheme.current.disabledAlpha
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -265,8 +278,8 @@ private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (showSender) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(PlayerNamesRepository.displayName(message.sender), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
-                    Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = OneConfigTheme.current.typography.small)
+                    Text(PlayerNamesRepository.displayName(message.sender), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+                    Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.small)
                 }
             }
             SocialEmojiText(message.content, fontSize = 16.sp, color = SocialTextPrimary)
@@ -289,7 +302,7 @@ private fun MessageBubble(
     }
 
     val pending = GroupsRepository.isPending(message.id)
-    val pendingAlpha = OneConfigTheme.current.disabledAlpha
+    val pendingAlpha = PolyTheme.current.disabledAlpha
     Row(
         modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = if (pending) pendingAlpha else 1f },
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
@@ -309,25 +322,23 @@ private fun MessageBubble(
                 if (showSenderGutter && showSender) {
                     Text(
                         PlayerNamesRepository.displayName(message.sender),
-                        style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.SemiBold),
+                        style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         softWrap = false,
                     )
                 }
-                Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = OneConfigTheme.current.typography.body.copy(fontSize = 10.sp))
+                Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.body.copy(fontSize = 10.sp))
             }
+            val shape = ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp)
             Box(
                 modifier = Modifier
-                    .clip(ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp))
-                    .background(if (outgoing) OneConfigTheme.accent.copy(alpha = 0.85f) else SocialCardBackground)
-                    .border(
-                        SocialBorderWidth,
-                        if (outgoing) OneConfigTheme.accent else SocialBorderColor,
-                        ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp),
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .clip(shape)
+                    .background(if (outgoing) PolyTheme.accent.copy(alpha = 0.85f) else SocialCardBackground),
             ) {
-                SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) OneConfigTheme.current.accentTextColor else SocialTextPrimary)
+                Box(Modifier.matchParentSize().border(SocialBorderWidth, if (outgoing) PolyTheme.accent else SocialBorderColor, shape))
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) PolyTheme.current.accentTextColor else SocialTextPrimary)
+                }
             }
         }
     }
@@ -341,7 +352,7 @@ private fun InviteMessageCard(
     incomingInvites: List<SessionInvite>,
 ) {
     val live = incomingInvites.firstOrNull { it.id == invite.id }
-    val warning = OneConfigTheme.current.warning
+    val warning = PolyTheme.current.warning
 
     Row(
         modifier = Modifier
@@ -358,7 +369,7 @@ private fun InviteMessageCard(
         Column(Modifier.weight(1f)) {
             Text(
                 if (outgoing) "You invited them to your world" else "${PlayerNamesRepository.displayName(message.sender)} invited you to their world",
-                style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal),
+                style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal),
             )
             Text(
                 when (invite.status) {
@@ -368,7 +379,7 @@ private fun InviteMessageCard(
                     else -> "Session invite"
                 },
                 color = SocialTextSecondary,
-                style = OneConfigTheme.current.typography.caption,
+                style = PolyTheme.current.typography.caption,
             )
         }
         if (!outgoing && live != null) {
@@ -387,21 +398,35 @@ private fun InviteMessageCard(
 
 @Composable
 internal fun MessageComposer(placeholder: String, disabledReason: String? = null, onSend: (String) -> Unit) {
-    var value by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf(TextFieldValue("")) }
     val disabled = disabledReason != null
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
-    val ready = !disabled && value.isNotBlank()
+    val ready = !disabled && value.text.isNotBlank()
     val trySend = {
-        if (!disabled && value.isNotBlank()) {
-            onSend(EmojiRegistry.toShortcodes(value.trim()))
-            value = ""
+        if (!disabled && value.text.isNotBlank()) {
+            onSend(EmojiRegistry.toShortcodes(value.text.trim()))
+            value = TextFieldValue("")
         }
+    }
+    val insertNewline = {
+        val selection = value.selection
+        if (value.text.length - (selection.max - selection.min) < COMPOSER_MAX_LENGTH) {
+            value = TextFieldValue(value.text.replaceRange(selection.min, selection.max, "\n"), TextRange(selection.min + 1))
+        }
+    }
+    val enterKeys = Modifier.onPreviewKeyEvent { event ->
+        val enter = event.type == KeyEventType.KeyDown && (event.key == Key.Enter || event.key == Key.NumPadEnter)
+        if (enter && !disabled) {
+            if (event.isShiftPressed) insertNewline() else trySend()
+        }
+        enter
     }
     val emoji: @Composable () -> Unit = {
         EmojiPickerButton { alias ->
             if (!disabled) {
                 val insert = ":$alias:"
-                if (value.length + insert.length <= 500) value += insert
+                val text = value.text + insert
+                if (text.length <= COMPOSER_MAX_LENGTH) value = TextFieldValue(text, TextRange(text.length))
             }
         }
     }
@@ -409,7 +434,7 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
     val fieldPlaceholder = if (disabled) "Message unavailable" else placeholder
     Column(Modifier.fillMaxWidth()) {
         if (disabledReason != null) {
-            Text(disabledReason, modifier = Modifier.padding(horizontal = if (flat) 24.dp else 12.dp, vertical = 4.dp), color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption)
+            Text(disabledReason, modifier = Modifier.padding(horizontal = if (flat) 24.dp else 12.dp, vertical = 4.dp), color = SocialTextSecondary, style = PolyTheme.current.typography.caption)
         }
         if (flat) {
             Row(
@@ -420,20 +445,20 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
                     .background(SocialControlBackground)
                     .border(SocialBorderWidth, SocialBorderColor, SocialFieldShape)
                     .padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 emoji()
                 TextField(
                     value = value,
                     onValueChange = { if (!disabled) value = it },
-                    modifier = Modifier.weight(1f).height(34.dp).padding(start = 6.dp, end = 12.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 34.dp, max = ComposerMaxHeight).padding(start = 6.dp, end = 12.dp, top = 7.dp, bottom = 7.dp).then(enterKeys),
                     placeholder = fieldPlaceholder,
-                    maxLength = 500,
+                    singleLine = false,
+                    maxLength = COMPOSER_MAX_LENGTH,
                     framed = false,
                     fontSize = 14.sp,
                     focusRequester = focus,
-                    onSubmit = trySend,
                 )
                 IconButton(
                     icon = SOCIAL_ASSETS + "chevron-right.svg",
@@ -449,20 +474,20 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TextField(
                 value = value,
                 onValueChange = { if (!disabled) value = it },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(max = ComposerMaxHeight).then(enterKeys),
                 size = ControlSize.Large,
                 placeholder = fieldPlaceholder,
                 leadingIcon = SOCIAL_ASSETS + "edit-02.svg",
-                maxLength = 500,
+                singleLine = false,
+                maxLength = COMPOSER_MAX_LENGTH,
                 fontSize = 14.sp,
                 focusRequester = focus,
-                onSubmit = trySend,
             )
             emoji()
             val sendShape = IconButtonDefaults.shape(IconButtonStyle.Ghost)
@@ -470,9 +495,9 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
                 icon = SOCIAL_ASSETS + "chevron-right.svg",
                 contentDescription = "Send",
                 onClick = trySend,
-                modifier = if (ready) Modifier.clip(sendShape).background(OneConfigTheme.accent.asSocialSelected) else Modifier,
+                modifier = if (ready) Modifier.clip(sendShape).background(PolyTheme.accent.asSocialSelected) else Modifier,
                 tooltipPlacement = TooltipPlacement.BelowStart,
-                tint = if (ready) OneConfigTheme.accent else SocialTextSecondary,
+                tint = if (ready) PolyTheme.accent else SocialTextSecondary,
                 shape = sendShape,
                 frameSize = 34.dp,
             )

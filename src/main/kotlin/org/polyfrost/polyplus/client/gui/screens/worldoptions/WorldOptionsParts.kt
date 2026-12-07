@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.worldoptions
 
@@ -16,17 +16,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelPageColumn
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelToggle
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
@@ -60,7 +60,7 @@ private fun OptionItemRow(item: OptionsItem) {
 
 @Composable
 private fun ActionRow(item: OptionsItem.Action) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     TooltipBox(item.hint, placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -83,7 +83,7 @@ private fun NumberRow(
     invalid: Boolean,
     onChange: (String) -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     TooltipBox(hint, placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -106,7 +106,7 @@ private fun NumberRow(
 
 @Composable
 private fun InfoRow(item: OptionsItem.Info) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(item.label, color = theme.textColor, style = theme.typography.body)
         item.lines.forEach { Text(it, color = theme.textColorSecondary, style = theme.typography.small) }
@@ -126,7 +126,7 @@ internal fun RulesPage(session: WorldOptionsSession, modifier: Modifier = Modifi
         val groups = session.ruleGroups()
         PanelPageColumn(Modifier.weight(1f)) {
             if (groups.isEmpty()) {
-                val theme = OneConfigTheme.current
+                val theme = PolyTheme.current
                 Text("No game rules match your search.", color = theme.textColorSecondary, style = theme.typography.body)
             }
             groups.forEach { group -> key(group.title) { RuleCard(session, group) } }

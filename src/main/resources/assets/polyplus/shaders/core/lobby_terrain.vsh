@@ -35,8 +35,6 @@ layout(location = 5) out float waveFront;
 /*#moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:globals.glsl>
 #moj_import <minecraft:projection.glsl>
-*///?} elif >= 1.21.4 {
-/*#moj_import <minecraft:fog.glsl>
 *///?} else {
 /*#moj_import <fog.glsl>
 *///?}
@@ -50,8 +48,6 @@ uniform float LobbyAim;
 *///?}
 //? if >= 1.21.11 && < 26.3 {
 /*#moj_import <minecraft:chunksection.glsl>
-*///?} elif < 1.21.11 && >= 1.21.8 {
-/*#moj_import <minecraft:dynamictransforms.glsl>
 *///?}
 //? if >= 26.1 && < 26.3 {
 /*#moj_import <minecraft:sample_lightmap.glsl>

@@ -6,13 +6,14 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screen.Screen
 import net.minecraft.client.resource.language.I18n
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.compat.CeraCompat
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
 import kotlin.math.roundToInt
 
-internal class ArgentumPageRef(val id: String, val label: String, val icon: String, val owner: SettingsOwner)
+internal class ArgentumPageRef(val id: String, val label: String, val icon: String, val owner: SettingsOwner, val open: ((Screen?) -> Unit)? = null)
 
 internal class ArgentumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, val run: (Screen?) -> Unit)
 
@@ -108,6 +109,13 @@ internal class ArgentumBridge private constructor() {
         val path = call(identifierPath, identifier) as String
         val owner = owner(modId)
         ArgentumPageRef(idOf(page), text(call(pageName, page)).ifBlank { owner.name }, iconFor(path), owner)
+    } + listOfNotNull(shaderPacks())
+
+    private fun shaderPacks(): ArgentumPageRef? {
+        if (!CeraCompat.hasShaderPacks()) return null
+        return ArgentumPageRef(SHADER_PACKS_PAGE, I18n.translate(SHADER_PACKS_KEY), "paintbrush", SettingsOwner.mod(CERA_ID)) { parent ->
+            CeraCompat.shaderPacksScreen(parent)?.let(SettingsRoutes::pass)
+        }
     }
 
     fun groups(id: String): List<ArgentumGroup>? {
@@ -260,6 +268,9 @@ internal class ArgentumBridge private constructor() {
 
     companion object {
         private const val ARGENTUM_ID = "argentum"
+        private const val CERA_ID = "cera"
+        private const val SHADER_PACKS_PAGE = "argentum:cera/shader_packs"
+        private const val SHADER_PACKS_KEY = "cera.options.pages.shader_packs"
         private const val PAGES_CLASS = "dev.rdh.argentum.impl.gui.ArgentumOptionPages"
         private const val SCREEN_CLASS = "dev.rdh.argentum.impl.gui.VideoOptionsScreen"
         private const val IMPACT_KEY = "sodium.options.performance_impact_string"

@@ -1,9 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import net.minecraft.client.Minecraft
 //? if >= 1.21.10
 import net.minecraft.core.ClientAsset
@@ -16,8 +16,11 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.cosmetics.runtime.AttachedCosmetic
+import org.polyfrost.polyplus.client.emotes.Emote
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
 import org.polyfrost.polyplus.client.pets.PetArchetype
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetManager
@@ -75,6 +78,8 @@ object LobbyWardrobe {
     private var petReach = 0.0
     private var petTop = 0.0
     private var lean = 0.0
+    private var shownEmote: PreviewEmote? = null
+    private var playedEmote: Emote? = null
 
     val amount: Double
         get() = progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0)
@@ -96,6 +101,8 @@ object LobbyWardrobe {
         petReach = 0.0
         petTop = 0.0
         lean = 0.0
+        shownEmote = null
+        playedEmote = null
     }
 
     fun pose(shot: LobbyShot, feet: Vec3, worn: List<AttachedCosmetic>, fov: Float, elapsed: Double, time: Double): Pose {
@@ -150,6 +157,26 @@ object LobbyWardrobe {
         val yaw = avatar.rest.yaw + Mth.wrapDegrees(facing - avatar.rest.yaw) * blend
         val toCamera = (-Mth.wrapDegrees(turn) * HEAD_FOLLOW).coerceIn(-HEAD_LIMIT, HEAD_LIMIT)
         avatar.face(yaw, (toCamera + sin(time * 0.43).toFloat() * HEAD_SWAY) * blend)
+    }
+
+    fun syncEmote(avatar: LobbyAvatar) {
+        val controller = (avatar as PlayerEmotesAccess).`polyplus$emoteController`()
+        val wanted = preview?.emote
+        val emote = wanted?.let { CosmeticAssetCache.getEmote(it.id) }
+        if (emote == null) {
+            val played = playedEmote
+            if (played != null && controller.playing === played && controller.networkedEmoteId == null) controller.stop()
+            shownEmote = null
+            playedEmote = null
+            return
+        }
+        if (controller.networkedEmoteId != null) return
+        val playing = controller.playing
+        if (wanted != shownEmote || playing == null || (playing !== emote && !controller.isBlendingOut)) {
+            controller.play(emote)
+            shownEmote = wanted
+            playedEmote = emote
+        }
     }
 
     fun stagePet(owner: UUID, pet: Int?, shot: LobbyShot, feet: Vec3) {

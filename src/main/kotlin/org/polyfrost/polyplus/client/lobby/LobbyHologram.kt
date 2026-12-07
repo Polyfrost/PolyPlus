@@ -153,11 +153,7 @@ object LobbyHologram {
         val dispatcher = mc.entityRenderDispatcher
         val buffers = mc.renderBuffers().bufferSource()
         dispatcher.setRenderShadow(false)
-        //? if >= 1.21.4 {
-        dispatcher.render(entity, 0.0, 0.0, 0.0, partialTicks, pose, buffers, light)
-        //?} else {
-        /^dispatcher.render(entity, 0.0, 0.0, 0.0, entity.yRot, partialTicks, pose, buffers, light)
-        ^///?}
+        dispatcher.render(entity, 0.0, 0.0, 0.0, entity.yRot, partialTicks, pose, buffers, light)
         buffers.endBatch()
         dispatcher.setRenderShadow(true)
     }

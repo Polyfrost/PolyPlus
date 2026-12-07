@@ -26,10 +26,6 @@ import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 /*import net.minecraft.client.model.PlayerModel;
 *///?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?}
-
 //? if = 1.21.1 {
 /*import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -83,22 +79,13 @@ public class MixinPlayerModel
     private void polyplus$tiltHerobrine(AvatarRenderState state, CallbackInfo ci) {
         ((PlayerModel) (Object) this).head.zRot += LobbyHerobrine.tilt(state.id);
     }
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
-    private void polyplus$tiltHerobrine(PlayerRenderState state, CallbackInfo ci) {
-        ((PlayerModel) (Object) this).head.zRot += LobbyHerobrine.tilt(state.id);
-    }
-    *///?}
+    //?}
 
     //? if >= 1.21.10 {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("RETURN"))
     private void polyplus$applyEmote(AvatarRenderState state, CallbackInfo ci) {
         PauseAvatar.breathe((PlayerModel) (Object) this, state);
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
-    private void polyplus$applyEmote(PlayerRenderState state, CallbackInfo ci) {
-        PauseAvatar.breathe((PlayerModel) (Object) this, state);
-    *///?} else {
+    //?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
         PauseAvatar.breathe((PlayerModel) (Object) this, entity);
@@ -223,21 +210,30 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
         PauseAvatar.breathe((HumanoidModel) (Object) this, entity);
     }
 
+    @Override
+    public void polyplus$resetPose() {
+        polyplus$capturePivots();
+        polyplus$posed = false;
+        for (ModelPart part : polyplus$parts()) polyplus$resetPart(part);
+        polyplus$resetPart(polyplus$root());
+    }
+
+    @Unique
+    private void polyplus$capturePivots() {
+        if (polyplus$pivots != null) return;
+        ModelPart[] parts = polyplus$parts();
+        polyplus$pivots = new float[parts.length * 3];
+        for (int i = 0; i < parts.length; i++) {
+            polyplus$pivots[i * 3] = parts[i].x;
+            polyplus$pivots[i * 3 + 1] = parts[i].y;
+            polyplus$pivots[i * 3 + 2] = parts[i].z;
+        }
+    }
+
     @Inject(method = "setupAnimation", at = @At("HEAD"))
     private void polyplus$resetEmotePose(float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Entity entity, CallbackInfo ci) {
-        ModelPart[] parts = polyplus$parts();
-        if (polyplus$pivots == null) {
-            polyplus$pivots = new float[parts.length * 3];
-            for (int i = 0; i < parts.length; i++) {
-                polyplus$pivots[i * 3] = parts[i].x;
-                polyplus$pivots[i * 3 + 1] = parts[i].y;
-                polyplus$pivots[i * 3 + 2] = parts[i].z;
-            }
-        }
-        if (!polyplus$posed) return;
-        polyplus$posed = false;
-        for (ModelPart part : parts) polyplus$resetPart(part);
-        polyplus$resetPart(polyplus$root());
+        polyplus$capturePivots();
+        if (polyplus$posed) polyplus$resetPose();
     }
 
     @Inject(method = "setupAnimation", at = @At("RETURN"))

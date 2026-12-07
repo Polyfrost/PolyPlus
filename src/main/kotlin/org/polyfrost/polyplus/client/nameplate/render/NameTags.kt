@@ -59,9 +59,6 @@ import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companio
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companion.OP_Y1
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companion.RUN_IMAGE
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companion.RUN_RECT
-//? if >= 1.21.4 {
-import net.minecraft.client.renderer.entity.state.EntityRenderState
-//?}
 import org.polyfrost.polyplus.client.nameplate.material.NameplateMaterialBackend as MaterialDraws
 *///?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation
@@ -519,11 +516,7 @@ object NameTags {
         if (failedBundles.add(bundle)) LOGGER.error("Nameplate {} failed to draw and is off until it reloads", bundle.key, e)
     }
     //?} elif > 1.8.9 {
-    /*//? if >= 1.21.8 {
-    private const val HIDDEN_ALPHA = 0
-    //?} else {
-    /^private const val HIDDEN_ALPHA = 4
-    ^///?}
+    /*private const val HIDDEN_ALPHA = 4
 
     private const val VANILLA_BACKGROUND_OPACITY = 0.25f
     private const val LAYER_STEP = 0.0001f
@@ -565,12 +558,7 @@ object NameTags {
     @JvmStatic
     fun beginStateName(state: Any): Boolean {
         val bound = (state as? NameTagState)?.`polyplus$nameTag`()
-        //? if >= 1.21.4 {
-        val render = state as? EntityRenderState
-        return beginName(bound, PlayerSignals.of(state), render?.distanceToCameraSq ?: 0.0)
-        //?} else {
-        /^return beginName(bound, null, 0.0)
-        ^///?}
+        return beginName(bound, null, 0.0)
     }
 
     @JvmStatic
@@ -615,11 +603,7 @@ object NameTags {
     @JvmStatic
     fun beginEntityName(entity: Entity): Boolean {
         val player = entity as? AbstractClientPlayer ?: return false
-        //? if = 1.21.1 {
-        /^val signals = PlayerSignals.sample(player)
-        ^///?} else {
-        val signals: PlayerSignalRecord? = null
-        //?}
+        val signals = PlayerSignals.sample(player)
         val distance = Minecraft.getInstance().entityRenderDispatcher.distanceToSqr(entity)
         return beginName(binding(player), signals, distance)
     }

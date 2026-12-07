@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.gamesocial
 
@@ -42,25 +42,27 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.HostFlowState
 import org.polyfrost.polyplus.client.gui.LocalComposerFocus
 import org.polyfrost.polyplus.client.gui.SocialToastHost
-import org.polyfrost.polyplus.client.gui.SocialOpenAnimation
+import org.polyfrost.polyplus.client.gui.SocialWindowAnimation
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbysocial.BlockedList
 import org.polyfrost.polyplus.client.gui.lobbysocial.BlockedMessage
+import org.polyfrost.polyplus.client.gui.lobbysocial.ChatConversation
 import org.polyfrost.polyplus.client.gui.lobbysocial.ConversationPane
 import org.polyfrost.polyplus.client.gui.lobbysocial.FollowSocialChanges
 import org.polyfrost.polyplus.client.gui.lobbysocial.FriendDetailPanel
@@ -88,6 +90,9 @@ import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
+import org.polyfrost.polyplus.client.social.GroupsRepository
+import org.polyfrost.polyplus.client.social.HiddenConversations
+import org.polyfrost.polyplus.compat.E4mcCompat
 import kotlin.math.max
 import kotlin.math.min
 import org.polyfrost.polyplus.client.gui.usableScale
@@ -129,6 +134,14 @@ internal enum class WindowView { Party, Voice, World }
 
 internal enum class VoiceTab { Settings, Soundboard }
 
+private sealed interface OpenChat {
+    object Party : OpenChat
+
+    class Chat(val conversation: ChatConversation, val identity: String) : OpenChat
+}
+
+private var lastChat: OpenChat? = null
+
 internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     val composer = FocusRequester()
     val hostFlow = HostFlowState(hostingCurrent = true, preselected = false, inline = true)
@@ -137,6 +150,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     var voiceTab by mutableStateOf(VoiceTab.Settings)
     var singlePane by mutableStateOf(false)
     var lanOpen by mutableStateOf(SocialHosting.lanOpen)
+    var publicLink by mutableStateOf(E4mcCompat.link)
     var page: SocialPageState? = null
     private var behindVoice: WindowView? = null
 
@@ -194,6 +208,32 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
         behindVoice = null
     }
 
+    fun saveOpenChat() {
+        val chat = SocialChatLink.active
+        val partyChat = PartyRepository.party.value?.chatGroupId
+        lastChat = when {
+            (behindVoice ?: view) == WindowView.Party || (chat != null && chat.id == partyChat) -> OpenChat.Party
+            chat != null -> OpenChat.Chat(chat, ChatIdentity.selfId())
+            else -> null
+        }
+    }
+
+    fun restoreOpenChat() {
+        if (view != null || blockedOpen) return
+        when (val last = lastChat) {
+            OpenChat.Party -> if (PartyRepository.party.value != null) showParty()
+            is OpenChat.Chat -> {
+                val id = last.conversation.id
+                val group = GroupsRepository.groups.value.firstOrNull { it.id == id }
+                if (group != null && last.identity == ChatIdentity.selfId() && !HiddenConversations.isHidden(group)) {
+                    GroupsRepository.loadMessages(id)
+                    SocialChatLink.open(last.conversation)
+                }
+            }
+            null -> Unit
+        }
+    }
+
     private fun back(): Boolean {
         if (!singlePane) return false
         val state = page
@@ -236,14 +276,16 @@ private object WindowHost : SocialHost {
 }
 
 @Composable
-internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
+internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: () -> Unit) {
     val state = rememberSocialPageState()
     val availability = rememberAvailability()
     DisposableEffect(window, state) {
         window.page = state
         SocialChatLink.close()
         SocialPageState.closeDialog()
+        window.restoreOpenChat()
         onDispose {
+            window.saveOpenChat()
             window.page = null
             SocialChatLink.close()
             PartyJoin.cancel()
@@ -256,6 +298,7 @@ internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
     LaunchedEffect(window) {
         while (true) {
             window.lanOpen = SocialHosting.lanOpen
+            window.publicLink = E4mcCompat.link
             delay(LAN_POLL_MILLIS)
         }
     }
@@ -286,7 +329,7 @@ internal fun SocialWindow(window: SocialWindowState, onClose: () -> Unit) {
                     .fillMaxSize()
                     .pointerInput(onClose) { detectTapGestures { onClose() } },
             ) {
-                SocialOpenAnimation {
+                SocialWindowAnimation(visible) {
                     val snapshot = state.source.snapshot()
                     if (blocked) {
                         BlockedWindow(window, layout, availability, state, snapshot, onClose)
@@ -409,7 +452,7 @@ private fun DetailPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PanelTitle("Blocked", Modifier.weight(1f))
-                IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { window.blockedOpen = false }, modifier = Modifier.size(34.dp), tint = OneConfigTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
+                IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { window.blockedOpen = false }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             }
             Divider()
             BlockedList(state, snapshot, Modifier.fillMaxWidth().weight(1f))
@@ -424,7 +467,7 @@ private fun DetailPane(
             offlineReason = "Reconnecting".takeIf { reconnecting },
             actions = { group -> HeaderAction(window, state, snapshot, detail.thread, group) },
             trailing = {
-                if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = OneConfigTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
+                if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             },
         )
         else -> OverviewPane(WindowHost, state, snapshot, invites, window::showVoice, modifier)

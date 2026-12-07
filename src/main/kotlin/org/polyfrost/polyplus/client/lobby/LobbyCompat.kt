@@ -75,11 +75,7 @@ class LobbyContainers(private val factory: PalettedContainerFactory) {
 
     fun emptySection() = LevelChunkSection(biomes)
 
-    //? if >= 1.21.4 {
-    /^private fun plains(): Holder<Biome> = biomes.getOrThrow(Biomes.PLAINS)
-    ^///?} else {
-    /^private fun plains(): Holder<Biome> = biomes.getHolderOrThrow(Biomes.PLAINS)
-    ^///?}
+    private fun plains(): Holder<Biome> = biomes.getHolderOrThrow(Biomes.PLAINS)
 }
 *///?}
 
@@ -194,10 +190,6 @@ object LobbyCompat {
     /*private fun biomeRegistry(level: ClientLevel): Registry<Biome> = level.registryAccess().registryOrThrow(Registries.BIOME)
 
     fun copySection(section: LevelChunkSection) = LevelChunkSection(section.states.copy(), section.biomes)
-    *///?} elif < 1.21.10 {
-    /*private fun biomeRegistry(level: ClientLevel): Registry<Biome> = level.registryAccess().lookupOrThrow(Registries.BIOME)
-
-    fun copySection(section: LevelChunkSection): LevelChunkSection = section.copy()
     *///?} else {
     fun copySection(section: LevelChunkSection): LevelChunkSection = section.copy()
     //?}
@@ -285,11 +277,7 @@ object LobbyCompat {
     fun project(renderer: GameRenderer, point: Vec3, fov: Float): Vec3 {
         val view = Matrix4f().rotation(camera(renderer).rotation().conjugate(Quaternionf()))
         val offset = point.subtract(cameraPosition(renderer))
-        //? if >= 1.21.4 {
-        /^return Vec3(renderer.getProjectionMatrix(fov).mul(view).transformProject(offset.toVector3f()))
-        ^///?} else {
-        /^return Vec3(renderer.getProjectionMatrix(fov.toDouble()).mul(view).transformProject(offset.toVector3f()))
-        ^///?}
+        return Vec3(renderer.getProjectionMatrix(fov.toDouble()).mul(view).transformProject(offset.toVector3f()))
     }
     *///?}
 

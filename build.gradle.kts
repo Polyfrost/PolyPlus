@@ -182,6 +182,7 @@ if (isOrnithe) {
             "**/mixin/client/MixinGameNarrator.java",
             "**/mixin/client/access/HolderReferenceInvoker.java",
             "**/mixin/client/MixinGuiMessage.java",
+            "**/mixin/client/MixinSoundEngineExecutor.java",
             "**/client/network/p2p/EosVoicechat*.kt",
             "**/mixin/compat/animatium/**",
             "**/mixin/compat/essential/**",
@@ -399,11 +400,6 @@ dependencies {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
 
-    optionalProperty("deps.evergreenhud")?.let {
-        modCompileOnly("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-        modLocalRuntime("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-    }
-
     optionalProperty("deps.soundfix")?.let {
         modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
     }
@@ -446,6 +442,7 @@ dependencies {
     }
 
     implementation(include("org.polyfrost:plusrenderer:${property("deps.plusrenderer")}")!!)
+    implementation(include("org.polyfrost:MediaSession:${property("deps.mediasession")}") { isTransitive = false })
     implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
     implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })
@@ -538,22 +535,15 @@ tasks.withType<ProcessResources>().configureEach {
     val isOrnithe = isOrnithe // required for configuration cache
 
     from(generateTesterFlag)
-    val keptChain = when {
-        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby"
-        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms"
-        else -> "lobby_program"
-    }
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
     includeEmptyDirs = false
     if (oldEffects) {
-        exclude("assets/polyplus/post_effect/**", "$shaders/core/lobby_lightmap.*")
+        exclude("assets/polyplus/post_effect/**")
     } else {
-        (listOf("lobby", "lobby_uniforms", "lobby_program") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it.json", "assets/polyplus/post_effect/${it}_reduced.json") }
         exclude("$shaders/effect/**")
     }
-    if (!stonecutter.eval(mcVersion, "= 1.21.4")) exclude("$shaders/core/*.json", "$shaders/post/*.json")
-    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*", "$shaders/core/lobby_lightmap.*")
+    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*")
     if (isOrnithe) {
         exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain*.json", "assets/polyplus/lobby/scenes/**")
     } else {

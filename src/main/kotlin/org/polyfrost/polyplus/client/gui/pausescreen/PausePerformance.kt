@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -45,13 +45,13 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.widgets.WidgetScope
@@ -67,8 +67,8 @@ import org.polyfrost.polyplus.compat.SparkStats
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.Text
 
 private const val PERF_TICK_MILLIS = 500L
 private const val PERF_PULSE_NANOS = 1_600_000_000.0
@@ -163,7 +163,7 @@ internal fun PerformanceWidget(scope: WidgetScope) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val muted = OneConfigTheme.current.mutedText
+                val muted = PolyTheme.current.mutedText
                 when (val profile = view.profile) {
                     is SparkProfile.Running -> {
                         Box(Modifier.size(GAUGE_SIZE), contentAlignment = Alignment.Center) { ProfilingDot() }
@@ -196,7 +196,7 @@ private fun sideStat(view: PerfView): Pair<String, String>? {
 private fun StatLines(top: String, bottom: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp), horizontalAlignment = if (align == TextAlign.End) Alignment.End else Alignment.Start) {
         ChipText(top, SocialTextPrimary, FontWeight.Medium, align = align, size = MAIN_TEXT)
-        ChipText(bottom, OneConfigTheme.current.mutedText, FontWeight.Normal, align = align, size = DETAIL_TEXT)
+        ChipText(bottom, PolyTheme.current.mutedText, FontWeight.Normal, align = align, size = DETAIL_TEXT)
     }
 }
 
@@ -259,7 +259,7 @@ private fun ChipText(text: String, color: Color, weight: FontWeight, modifier: M
     BasicText(
         text,
         modifier,
-        style = chipStyle(OneConfigTheme.current.fontFamily, weight, color, size, align),
+        style = chipStyle(PolyTheme.current.fontFamily, weight, color, size, align),
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Clip,
@@ -273,8 +273,8 @@ private fun PerfPanel(view: PerfView) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Performance", Modifier.weight(1f), style = OneConfigTheme.current.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text("spark", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("Performance", Modifier.weight(1f), style = PolyTheme.current.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("spark", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         PanelSection("Frame") {
             PanelStat("FPS", view.fps.toString())
@@ -284,7 +284,7 @@ private fun PerfPanel(view: PerfView) {
             PanelSection("Server") {
                 val server = view.stats?.server
                 if (view.worldPaused) {
-                    Text("Paused while this menu is open", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text("Paused while this menu is open", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 } else {
                     PanelStat("TPS, 10s", server?.tps10s?.let(::one) ?: "--")
                     PanelStat("TPS, 1m", server?.tps1m?.let(::one) ?: "--")
@@ -302,7 +302,7 @@ private fun PerfPanel(view: PerfView) {
             }
         }
         Divider()
-        Text(if (view.profiling) "spark is profiling. Click for options." else "Click for spark tools", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(if (view.profiling) "spark is profiling. Click for options." else "Click for spark tools", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -310,7 +310,7 @@ private fun PerfPanel(view: PerfView) {
 private fun PanelSection(title: String, rows: @Composable ColumnScope.() -> Unit) {
     Divider()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(title, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         rows()
     }
 }
@@ -318,53 +318,53 @@ private fun PanelSection(title: String, rows: @Composable ColumnScope.() -> Unit
 @Composable
 private fun PanelStat(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(label, Modifier.weight(1f), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         ChipText(value, SocialTextPrimary, FontWeight.Medium, align = TextAlign.End)
     }
 }
 
 private fun profileItem(closeHost: () -> Unit, seconds: Int, label: String, view: PerfView, refresh: () -> Unit) =
-    MenuAction(label, asset("play-circle"), enabled = view.available) {
+    MenuAction(label, icon = asset("play-circle"), enabled = view.available, onClick = {
         if (SparkCompat.startProfile(seconds)) {
             closeHost()
         } else {
             SocialErrors.emit("spark couldn't start the profiler.")
         }
         refresh()
-    }
+    })
 
 private fun menuItems(closeHost: () -> Unit, view: PerfView, refresh: () -> Unit): List<MenuAction> {
     val items = mutableListOf<MenuAction>()
     if (view.profiling) {
-        items += MenuAction("Stop and upload now", asset("check-circle"), enabled = view.profile != SparkProfile.Uploading) {
+        items += MenuAction("Stop and upload now", icon = asset("check-circle"), enabled = view.profile != SparkProfile.Uploading, onClick = {
             if (!SparkCompat.stopProfile()) SocialErrors.emit("spark couldn't stop the profiler.")
             refresh()
-        }
+        })
     } else {
         items += profileItem(closeHost, SparkCompat.SHORT_PROFILE_SECONDS, "Profile 30 seconds", view, refresh)
         items += profileItem(closeHost, SparkCompat.LONG_PROFILE_SECONDS, "Profile 2 minutes", view, refresh)
     }
     val health = SparkCompat.healthRunning
-    items += MenuAction(if (health) "Making health report" else "Health report", asset("globe-01"), enabled = view.available && !health) {
+    items += MenuAction(if (health) "Making health report" else "Health report", icon = asset("globe-01"), enabled = view.available && !health, onClick = {
         if (SparkCompat.healthReport()) {
             SocialNotices.emit("Making a health report")
         } else {
             SocialErrors.emit("spark couldn't make a health report.")
         }
-    }
-    items += MenuAction("Copy stats", asset("copy-01")) {
+    })
+    items += MenuAction("Copy stats", icon = asset("copy-01"), onClick = {
         SparkCompat.copy(snapshot(view))
         SocialNotices.emit("Stats copied")
-    }
+    })
     SparkCompat.lastProfileUrl?.let { url ->
-        items += MenuAction("Copy last profile link", asset("copy-01")) {
+        items += MenuAction("Copy last profile link", icon = asset("copy-01"), onClick = {
             SparkCompat.copy(url)
             SocialNotices.emit("Profile link copied")
-        }
-        items += MenuAction("Open last profile", asset("link-external-01")) { ClientPlatform.openUri(url) }
+        })
+        items += MenuAction("Open last profile", icon = asset("link-external-01"), onClick = { ClientPlatform.openUri(url) })
     }
     SparkCompat.lastHealthUrl?.let { url ->
-        items += MenuAction("Open last health report", asset("link-external-01")) { ClientPlatform.openUri(url) }
+        items += MenuAction("Open last health report", icon = asset("link-external-01"), onClick = { ClientPlatform.openUri(url) })
     }
     return items
 }
@@ -377,6 +377,6 @@ private fun ProfilingDot() {
         Modifier
             .size(DOT_SIZE)
             .graphicsLayer { alpha = if (reduced) 1f else (0.7f + 0.3f * cos(frame / PERF_PULSE_NANOS * 2.0 * Math.PI)).toFloat() }
-            .background(OneConfigTheme.accent, OneConfigTheme.current.circleShape),
+            .background(PolyTheme.accent, PolyTheme.current.circleShape),
     )
 }

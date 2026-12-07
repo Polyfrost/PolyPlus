@@ -26,10 +26,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 //?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState
-*///?}
-
 //? if < 1.21.10 && > 1.8.9 {
 /*import net.minecraft.client.renderer.MultiBufferSource
 *///?}
@@ -130,59 +126,7 @@ object CosmeticRenderer {
             }
         }
     }
-    //?} elif >= 1.21.4 {
-    /*fun render(
-        poseStack: PoseStack,
-        bufferSource: MultiBufferSource,
-        lightCoords: Int,
-        state: PlayerRenderState,
-        playerModel: PlayerModel,
-        equipment: CosmeticEquipment,
-        particleColor: Int?,
-        chestplateEquipped: Boolean,
-        hiddenSlots: Set<BodySlot>,
-        wearer: Long,
-        preview: Boolean,
-    ) {
-        val renderContext = PlayerRenderContext.from(state)
-        val tracked = track(wearer, state.id, if (preview) 0.0 else state.distanceToCameraSq, preview)
-        val events = renderContext.signals.events(PlayerSignals.READER_COSMETICS)
-        if (renderContext.isInvisible) return
-        layerRoot(poseStack, preview)
-        if (preview) PreviewEffects.place(tracked, poseStack.last().pose(), root)
-        val overlay = LivingEntityRenderer.getOverlayCoords(state, 0f)
-        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, hiddenSlots)
-        for (at in 0 until draws.size) {
-            val draw = draws[at]
-            if (!draw.model) continue
-            val buffer = bufferSource.getBuffer(BedrockAttachedModelRenderer.renderType(draw.texture, draw.translucent))
-            draw.scene.emit(draw.frame, draw.row, poseStack.last(), buffer, lightCoords, overlay, draw.color)
-        }
-        if (preview) {
-            for (source in previewSources(tracked, draws)) {
-                CosmeticEffects.drawPreview(source, tracked.previewModel, poseStack, bufferSource)
-            }
-        }
-    }
-
-    fun collect(
-        poseStack: PoseStack,
-        state: PlayerRenderState,
-        playerModel: PlayerModel,
-        equipment: CosmeticEquipment,
-        particleColor: Int?,
-        chestplateEquipped: Boolean,
-        hiddenSlots: Set<BodySlot>,
-        wearer: Long,
-    ) {
-        val renderContext = PlayerRenderContext.from(state)
-        val tracked = track(wearer, state.id, state.distanceToCameraSq, false)
-        val events = renderContext.signals.events(PlayerSignals.READER_COSMETICS)
-        if (renderContext.isInvisible) return
-        layerRoot(poseStack, false)
-        draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, hiddenSlots, collect = true)
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*fun render(
         poseStack: PoseStack,
         bufferSource: MultiBufferSource,

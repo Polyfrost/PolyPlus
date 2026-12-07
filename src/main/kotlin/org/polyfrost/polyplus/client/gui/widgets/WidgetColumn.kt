@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
@@ -48,19 +48,19 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleControl
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.ToggleControl
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.UiSound
+import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.polyplus.client.gui.focusableOnController
-import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.playUiSound
+import org.polyfrost.design.ui.components.withItemMoved
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
@@ -278,10 +278,10 @@ private suspend fun AwaitPointerEventScope.awaitSlop(pointer: PointerId, origin:
 
 @Composable
 private fun Modifier.lift(list: ReorderList, id: String, radius: Dp): Modifier {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val elevation by animateDpAsState(if (list.lifted(id)) LIFT_ELEVATION else 0.dp)
     if (!theme.shadowEnabled || elevation <= 0.dp) return this
-    return shadow(elevation, OneConfigTheme.shape(radius), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
+    return shadow(elevation, PolyTheme.shape(radius), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
 }
 
 private fun widgetMenu(surface: WidgetSurface, id: String, shown: List<String>, scope: WidgetScope): List<MenuEntry> = buildList {
@@ -302,15 +302,16 @@ fun WidgetFrame(
     widget: ShellWidget,
     glass: @Composable Modifier.(Dp) -> Modifier,
     modifier: Modifier = Modifier,
+    radius: Dp = FRAME_RADIUS,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val shape = OneConfigTheme.shape(FRAME_RADIUS)
+    val shape = PolyTheme.shape(radius)
     Box(
         modifier
             .fillMaxWidth()
             .heightIn(min = widget.size.height)
             .clip(shape)
-            .glass(FRAME_RADIUS)
+            .glass(radius)
             .then(if (widget.bleed) Modifier else Modifier.padding(FRAME_PADDING)),
         contentAlignment = Alignment.CenterStart,
         content = content,
@@ -325,6 +326,7 @@ fun WidgetColumn(
     glass: @Composable Modifier.(Dp) -> Modifier,
     scope: WidgetScope,
     modifier: Modifier = Modifier,
+    radius: Dp = FRAME_RADIUS,
 ) {
     val widgets = rememberShellWidgets(surface)
     if (widgets.isEmpty()) return
@@ -345,11 +347,12 @@ fun WidgetColumn(
                     glass,
                     Modifier
                         .layoutId(widget.id)
-                        .lift(list, widget.id, FRAME_RADIUS)
+                        .lift(list, widget.id, radius)
                         .shellWidgetGuard(widget.id)
                         .dragSource(list, widget.id)
                         .contextMenu(entries = { widgetMenu(surface, widget.id, list.shown.filter { it in byId }, scope) })
                         .focusableOnController(),
+                    radius,
                 ) {
                     ShellWidgetGuarded(widget.id) { widget.Content(scope) }
                 }
@@ -373,13 +376,13 @@ fun WidgetListEditor(surface: WidgetSurface, modifier: Modifier = Modifier) {
 
 @Composable
 private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, list: ReorderList, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val muted = theme.mutedText
     val lifted = list.lifted(widget.id)
     Row(
         modifier
             .lift(list, widget.id, EDITOR_RADIUS)
-            .then(if (lifted) Modifier.background(theme.componentBackground, OneConfigTheme.shape(EDITOR_RADIUS)) else Modifier)
+            .then(if (lifted) Modifier.background(theme.componentBackground, PolyTheme.shape(EDITOR_RADIUS)) else Modifier)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {

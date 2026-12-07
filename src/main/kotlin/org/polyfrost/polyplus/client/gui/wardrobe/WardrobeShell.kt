@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -29,11 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.page.currentPageSearchQuery
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeState
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeOrder
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinLibrary
 import org.polyfrost.polyplus.client.cosmetics.sets.DiscoveredBonuses
@@ -86,6 +89,7 @@ internal fun WardrobeShell(
     var previewRequest by remember { mutableIntStateOf(0) }
     var showCart by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showRedeem by remember { mutableStateOf(false) }
     var addingSkin by remember { mutableStateOf(false) }
     var wheelMode by remember { mutableStateOf(false) }
     var wheelSlot by remember { mutableStateOf<Int?>(null) }
@@ -116,8 +120,10 @@ internal fun WardrobeShell(
     val outfitKey = listOf(OutfitLibrary.outfits, OutfitLibrary.activeOutfitId, OutfitLibrary.state, OutfitLibrary.limit)
     val skinKey = listOf(SkinLibrary.skins, SkinLibrary.state, SkinLibrary.wornSkinId(), SkinLibrary.limit)
     val discovered by DiscoveredBonuses.bonuses.collectAsState()
-    val entries = remember(section, items, ownedIds, store.byType, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered) {
-        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered)
+    val capeOrder = CapeOrder.revision
+    val otherCape = rememberLocalModCape(CapeProvider.OTHER) != null
+    val entries = remember(section, items, ownedIds, store.byType, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered, capeOrder, otherCape) {
+        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered, otherCape)
     }
     val coverByVariant = remember(store.byType, store.popular, store.newest) { store.coversByVariant() }
     val anchors = remember(entries) {
@@ -142,7 +148,7 @@ internal fun WardrobeShell(
     val selectedBundle = (selection as? WardrobeSelection.Bundle)?.let { sel -> store.bundles.firstOrNull { it.id == sel.bundleId } }
     val selectedOutfit = (selection as? WardrobeSelection.Outfit)?.let { sel -> OutfitLibrary.outfits.firstOrNull { it.id == sel.outfitId } }
     val selectedSkin = (selection as? WardrobeSelection.Skin)?.let { sel -> SkinLibrary.skins.firstOrNull { it.id == sel.skinId } }
-    val previewHeading = selectedMojang?.let { it.name to MOJANG_CAPE_COLLECTION }
+    val previewHeading = selectedMojang?.let { it.name to CapeProvider.MOJANG.displayName }
         ?: selectedOutfit?.let { it.name to "Outfit" }
         ?: selectedSkin?.let { it.name to "${it.model.label} skin" }
     val itemPreview = rememberSelectionPreview(
@@ -153,7 +159,11 @@ internal fun WardrobeShell(
     )
     val outfitPreview = rememberOutfitPreview(selectedOutfit)
     val skinPreview = rememberSkinPreview(selectedSkin)
-    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview
+    val emotePreview = rememberEmotePreview(
+        selectedOwned?.takeIf { it.type == CosmeticType.Emote }?.let { selectedVariantId(it, variantPicks) },
+        previewRequest,
+    )
+    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview ?: emotePreview
     val previewRotation = remember { PreviewRotation(FRONT_YAW_DEG) }
     val selectionShowsBack = if (selection == null) {
         null
@@ -224,7 +234,15 @@ internal fun WardrobeShell(
                         }
                     }
                 },
-                onCart = { showCart = !showCart },
+                onCart = {
+                    showCart = !showCart
+                    showRedeem = false
+                },
+                onRedeem = {
+                    showRedeem = !showRedeem
+                    showCart = false
+                    addingSkin = false
+                },
             )
             if (showHistory) {
                 HistoryScreen(ownedIds = ownedIds, reloadKey = historyReloadKey)
@@ -292,6 +310,7 @@ internal fun WardrobeShell(
                         if (target == WardrobeSection.Skins) {
                             addingSkin = true
                             showCart = false
+                            showRedeem = false
                         }
                     },
                     onSelectOutfit = { outfit ->
@@ -325,6 +344,7 @@ internal fun WardrobeShell(
                             section = WardrobeSection.Emotes
                             showHistory = false
                             showCart = false
+                            showRedeem = false
                             addingSkin = false
                         } else {
                             val back = returnPoint
@@ -354,6 +374,10 @@ internal fun WardrobeShell(
                         onRemove = onRemoveFromCart,
                         onCheckout = onCheckout,
                     )
+                    showRedeem && polyPlusAvailable -> RedeemCodePanel(
+                        onClose = { showRedeem = false },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     addingSkin && polyPlusAvailable -> AddSkinPanel(
                         onClose = { addingSkin = false },
                         onStatus = onStatus,
@@ -361,7 +385,6 @@ internal fun WardrobeShell(
                     )
                     wheelMode -> EmoteWheelEditor(
                         selectedSlot = wheelSlot,
-                        coverForEmote = { id -> coverByVariant[id] },
                         onSelectSlot = { wheelSlot = it },
                         modifier = Modifier.fillMaxSize(),
                     )

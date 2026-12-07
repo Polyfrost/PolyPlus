@@ -101,11 +101,7 @@ object DisplayTags {
     private var state: TextDisplayEntityRenderState? = null
     private var entry: NameTagPending? = null
     //?} else {
-    /*//? if >= 1.21.8 {
-    private const val HIDDEN_ALPHA = 0
-    //?} else {
-    /^private const val HIDDEN_ALPHA = 4
-    ^///?}
+    /*private const val HIDDEN_ALPHA = 4
 
     private val tag = NameplateDrawTag()
     private val list = NameplateDrawList()
@@ -221,14 +217,7 @@ object DisplayTags {
         return entry
     }
     //?} else {
-    /*//? if >= 1.21.4 {
-    @JvmStatic
-    fun begin(state: TextDisplayEntityRenderState) {
-        val bound = (state as? DisplayTagState)?.`polyplus$displayTag`()
-        start(bound, state.cachedInfo, state.textRenderState?.flags() ?: 0)
-    }
-    //?} else {
-    /^@JvmStatic
+    /*@JvmStatic
     fun begin(
         display: Display.TextDisplay,
         info: Display.TextDisplay.CachedInfo,
@@ -240,7 +229,6 @@ object DisplayTags {
         start(bound, info, state.flags())
         return info
     }
-    ^///?}
 
     @JvmStatic
     fun end() {
