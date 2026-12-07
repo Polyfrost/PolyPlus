@@ -788,7 +788,8 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 }
 
 internal fun moveOffOldSocialsDefault(bind: OneConfigKeybind): Boolean {
-    val onOldDefault = bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
+    val onOldDefault = !bind.hasUnresolvedInputs &&
+        bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
         bind.mouseBtns?.isNotEmpty() != true &&
         bind.mods == KeyModifiers.SHIFT &&
         bind.durationNanos == 0L

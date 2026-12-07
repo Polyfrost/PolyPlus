@@ -60,4 +60,12 @@ class SocialsKeybindMigrationTest {
         assertUntouched(null, intArrayOf(InputConstants.MOUSE_BUTTON_MIDDLE), KeyModifiers.NONE)
         assertUntouched(null, null, KeyModifiers.NONE)
     }
+
+    @Test
+    fun `a bind with inputs this version cannot resolve is left alone`() {
+        val bind = bind(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT)
+        bind.unresolvedKeyInputs = listOf("key.keyboard.f25")
+        assertFalse(moveOffOldSocialsDefault(bind))
+        assertArrayEquals(intArrayOf(InputConstants.KEY_GRAVE), bind.keyCodes)
+    }
 }
