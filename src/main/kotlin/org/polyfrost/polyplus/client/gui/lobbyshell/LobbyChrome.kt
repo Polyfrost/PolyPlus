@@ -3,6 +3,8 @@
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.compose.host.controller.controllerAction
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
@@ -538,7 +540,23 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
             }
             TabItem(tab.page, tab.label, badge = navTabBadge(dot != null), modifier = modifier, badgeDescription = dot)
         }
-        Box(Modifier.weight(1f).a11yRegion(A11yRegion.Nav), contentAlignment = Alignment.Center) {
+        val step: (Int) -> Unit = { delta ->
+            val at = visible.indexOfFirst { it.activeOn(lobby.page) }
+            val next = when {
+                at >= 0 -> Math.floorMod(at + delta, visible.size)
+                delta > 0 -> 0
+                else -> visible.lastIndex
+            }
+            if (visible.isNotEmpty()) lobby.show(visible[next].page)
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .a11yRegion(A11yRegion.Nav)
+                .controllerAction(ControllerButton.LEFT_BUMPER, "Previous tab", enabled = lobby.tour == null, requireFocus = false) { step(-1) }
+                .controllerAction(ControllerButton.RIGHT_BUMPER, "Next tab", enabled = lobby.tour == null, requireFocus = false) { step(1) },
+            contentAlignment = Alignment.Center,
+        ) {
             NavTabRow(items, visible.firstOrNull { it.activeOn(lobby.page) }?.page ?: lobby.page, lobby::show)
         }
         Box(Modifier.width(NAV_SIDE.dp), contentAlignment = Alignment.CenterEnd) {
