@@ -238,7 +238,7 @@ object PartyVoice {
     fun onSettingsChanged(restartAudio: Boolean = false) {
         if (EchoReference.enabled != PolyPlusConfig.voiceEchoCancellation) {
             EchoReference.setEnabled(PolyPlusConfig.voiceEchoCancellation)
-            if (active == VoiceTransport.Rtc) stopTransport()
+            if (active == VoiceTransport.Rtc) stopTransport() else if (RtcVoice.running) RtcVoice.stop()
             PartyPresence.forceSend()
         }
         if (active == VoiceTransport.P2p) P2PSessionManager.setVoiceRelay(PolyPlusConfig.voiceHideIp)
@@ -477,20 +477,35 @@ object PartyVoice {
     }
 
     private fun startTransport(transport: VoiceTransport, party: Party) {
+        // Peer-to-peer keeps carrying audio until the EOS room is joined, so a failed RTC attempt doesn't drop the call.
+        if (transport == VoiceTransport.Rtc && active == VoiceTransport.P2p) {
+            RtcVoice.start(party.id, ::onRtcEnded)
+            return
+        }
         stopTransport()
         active = transport
         LOGGER.info("Party voice transport is now {}", transport.serializedName)
         when (transport) {
-            VoiceTransport.Rtc -> RtcVoice.start(party.id) { outcome ->
-                LOGGER.warn("EOS party voice ended; moving to peer-to-peer voice")
-                markRtcFailed(outcome !is RtcVoice.Outcome.WrongTransport)
-                PartyPresence.forceSend()
-            }
+            VoiceTransport.Rtc -> RtcVoice.start(party.id, ::onRtcEnded)
             else -> {
                 P2PSessionManager.setVoiceRelay(PolyPlusConfig.voiceHideIp)
                 PartyMesh.start(party.id)
             }
         }
+    }
+
+    private fun onRtcEnded(outcome: RtcVoice.Outcome) {
+        val reason = (outcome as? RtcVoice.Outcome.Failed)?.reason ?: outcome.javaClass.simpleName
+        LOGGER.warn("EOS party voice ended ({}); moving to peer-to-peer voice", reason)
+        markRtcFailed(outcome !is RtcVoice.Outcome.WrongTransport)
+        PartyPresence.forceSend()
+    }
+
+    private fun promoteRtc() {
+        PartyMesh.stop()
+        P2PSessionManager.setVoiceRelay(false)
+        active = VoiceTransport.Rtc
+        LOGGER.info("Party voice transport is now {}", VoiceTransport.Rtc.serializedName)
     }
 
     fun tick() {
@@ -512,7 +527,11 @@ object PartyVoice {
             return
         }
         val desired = desiredTransport(party)
-        if (desired != active) startTransport(desired, party)
+        when {
+            desired == VoiceTransport.Rtc && active == VoiceTransport.P2p && RtcVoice.joined -> promoteRtc()
+            desired != active -> startTransport(desired, party)
+            active == VoiceTransport.P2p && RtcVoice.running -> RtcVoice.stop()
+        }
         selfHardMuted = PartyRepository.self(party)?.voiceHardMuted == true
         mixPeers(party)
         publish()
@@ -562,9 +581,9 @@ object PartyVoice {
         VoiceLinks.tick(active, linked)
         if (active == VoiceTransport.Rtc) EchoReference.checkTap(linked.isNotEmpty())
         VoiceAnnouncer.update(talkers.associate { it.player to PlayerNamesRepository.nameOr(it.player) })
+        RtcVoice.setDeafened(deafened)
         val speaking = when (active) {
             VoiceTransport.Rtc -> {
-                RtcVoice.setDeafened(deafened)
                 RtcVoice.apply(mix, outputGain)
                 RtcVoice.speaking()
             }
