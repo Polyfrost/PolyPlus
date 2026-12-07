@@ -54,6 +54,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.utils.HashManager
+import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -134,6 +135,15 @@ object CosmeticAssetCache {
     }
 
     fun getCapeResource(id: Int): Identifier? = capes[id]?.asResource()
+
+    /** The loaded cape behind [texture], as a skin or render type names it. */
+    @JvmStatic
+    fun capeForTexture(texture: Identifier): CachedCape? {
+        if (texture.namespace != PolyPlusConstants.ID) return null
+        val path = texture.path.removePrefix("textures/")
+        if (!path.startsWith("cape/")) return null
+        return capes[path.substring(5).removeSuffix(".png").toIntOrNull() ?: return null]
+    }
 
     fun isCapeLoaded(id: Int): Boolean = capes.containsKey(id)
 
@@ -271,7 +281,8 @@ object CosmeticAssetCache {
     private const val CAPE_SHEET_EXTENSION = "sheet"
     private const val CAPE_TEXTURE = "cape.png"
     private const val MANIFEST = "manifest.json"
-    private val CAPE_HELPER_SUFFIXES = listOf(".idx.png", "_glow.png", ".glow.png", "_emissive.png", ".emissive.png")
+    private val CAPE_GLOW_SUFFIXES = listOf("_glow.png", ".glow.png", "_emissive.png", ".emissive.png")
+    private val CAPE_HELPER_SUFFIXES = CAPE_GLOW_SUFFIXES + ".idx.png"
     private const val APPLE_DOUBLE_PREFIX = "._"
 
     private const val MIB = 1024L * 1024
@@ -818,6 +829,8 @@ object CosmeticAssetCache {
         }
 
         val source = sheet?.takeIf { frames > 1 } ?: image
+        val glow = capeGlow(files, png, image.width, image.height, id)
+        val translucent = hasPartialAlpha(source)
         installOnMain(stamp, ticket) {
             //? if >= 1.21.1 || = 1.8.9 {
             dropAttached(id)
@@ -829,10 +842,36 @@ object CosmeticAssetCache {
                     source,
                     frames,
                     if (frames > 1 && sheetFile != null) capeMillisPerFrameFromName(sheetFile.name) else DEFAULT_MILLIS_PER_FRAME,
+                    translucent,
+                    glow,
                 ),
             )?.release()
         }
         return true
+    }
+
+    /** The glow named after [cape], else one not named after any other texture in the bundle. */
+    private fun capeGlow(files: List<File>, cape: File, width: Int, height: Int, id: Int): BufferedImage? {
+        val glows = files.mapNotNull { file -> glowStem(file)?.let { file to it } }
+        val textures = files.mapTo(HashSet()) { it.nameWithoutExtension.lowercase() }
+        val capeStem = cape.nameWithoutExtension.lowercase()
+        val file = (glows.firstOrNull { it.second == capeStem } ?: glows.firstOrNull { it.second !in textures })?.first
+            ?: return null
+        val glow = runCatching { ImageIO.read(file) }.getOrNull()
+        if (glow == null || glow.width != width || glow.height != height) {
+            LOGGER.warn("Ignoring cape glow {} for cosmetic {}: it must decode to the {}x{} cape size", file, id, width, height)
+            return null
+        }
+        //? if > 1.8.9 && < 1.21.5 {
+        /*return premultipliedOpaque(glow)
+        *///?} else {
+        return glow
+        //?}
+    }
+
+    private fun glowStem(file: File): String? {
+        val name = file.name.lowercase()
+        return CAPE_GLOW_SUFFIXES.firstOrNull(name::endsWith)?.let(name::removeSuffix)
     }
 
     private fun capeTexture(files: List<File>): File? {

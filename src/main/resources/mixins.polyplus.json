@@ -279,8 +279,10 @@
     "client.cosmetics.MixinAvatarRenderState",
     //? if >= 1.21.10
     "client.cosmetics.MixinCustomGeometryPose",
-    //? if >= 1.21.4
+    //? if > 1.8.9
     "client.cosmetics.MixinCapeLayer",
+    //? if = 1.8.9
+    //"client.cosmetics.MixinLegacyCapeLayer",
     //? if >= 1.21.4
     "client.cosmetics.MixinWearerJumpSync",
     "client.cosmetics.MixinCosmeticEffectsRender",

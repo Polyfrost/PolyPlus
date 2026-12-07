@@ -11,6 +11,8 @@ import org.polyfrost.polyplus.client.cosmetics.capeFrameIndex
 import org.polyfrost.polyplus.client.cosmetics.capeFrameOffset
 import org.polyfrost.polyplus.client.cosmetics.capeMillisPerFrameFromName
 import org.polyfrost.polyplus.client.cosmetics.capeFrameWithinBudget
+import org.polyfrost.polyplus.client.cosmetics.hasPartialAlpha
+import org.polyfrost.polyplus.client.cosmetics.premultipliedOpaque
 import org.polyfrost.polyplus.client.utils.copyFrameInto
 import java.awt.image.BufferedImage
 
@@ -174,6 +176,28 @@ class CapeFrameCountTest {
         assertFalse(capeFrameWithinBudget(1024, 513), "one row past the budget")
         assertFalse(capeFrameWithinBudget(4096, 2048), "too big to re-upload every frame")
         assertTrue(capeFrameWithinBudget(64, 65536 / 2048), "2048 frames of a vanilla cape is fine")
+    }
+
+    @Test
+    fun `only partial alpha makes a cape translucent`() {
+        val cutout = BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB)
+        cutout.setRGB(0, 0, 0xFFFFFFFF.toInt())
+        assertFalse(hasPartialAlpha(cutout), "fully clear and fully opaque pixels are a cutout")
+        assertFalse(hasPartialAlpha(BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB)), "an image without alpha is opaque")
+        cutout.setRGB(3, 3, 0x80FFFFFF.toInt())
+        assertTrue(hasPartialAlpha(cutout))
+    }
+
+    @Test
+    fun `a glow folds its alpha into the colour`() {
+        val glow = BufferedImage(3, 1, BufferedImage.TYPE_INT_ARGB)
+        glow.setRGB(0, 0, 0x00FFFFFF)
+        glow.setRGB(1, 0, 0x80FF8040.toInt())
+        glow.setRGB(2, 0, 0xFF102030.toInt())
+        val out = premultipliedOpaque(glow)
+        assertEquals(0xFF000000.toInt(), out.getRGB(0, 0), "a clear pixel adds nothing")
+        assertEquals(0xFF804020.toInt(), out.getRGB(1, 0))
+        assertEquals(0xFF102030.toInt(), out.getRGB(2, 0))
     }
 
     private fun pixel(x: Int, y: Int): Int = 0xFF000000.toInt() or (0x113300 * (y + 1)) or (x + 1)
