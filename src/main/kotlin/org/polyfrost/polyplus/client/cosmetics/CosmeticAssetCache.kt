@@ -54,11 +54,8 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.utils.HashManager
-<<<<<<< HEAD
 import org.polyfrost.polyplus.privacy.PrivacyConsent
-=======
 import java.awt.image.BufferedImage
->>>>>>> origin/main
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
