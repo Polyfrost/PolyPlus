@@ -22,40 +22,37 @@ public abstract class MixinSoundsScreen extends Screen {
     @Unique
     private static final int polyplus$ROW_HEIGHT = 24;
 
-    @Unique
-    private ButtonWidget polyplus$soundTweaksButton;
-
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addSoundTweaksButton(CallbackInfo ci) {
-        polyplus$soundTweaksButton = null;
         if (!SoundTweaksCompat.available()) return;
-        polyplus$soundTweaksButton = new ButtonWidget(polyplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, 0, 310, 20, I18n.translate(SoundTweaksCompat.BUTTON_KEY));
-        this.buttons.add(polyplus$soundTweaksButton);
-        polyplus$placeSoundTweaksButton();
+        ButtonWidget own = new ButtonWidget(polyplus$SOUNDTWEAKS_BUTTON, this.width / 2 - 155, 0, 310, 20, I18n.translate(SoundTweaksCompat.BUTTON_KEY));
+        polyplus$place(own);
+        this.buttons.add(own);
     }
 
     @Unique
-    private void polyplus$placeSoundTweaksButton() {
-        ButtonWidget own = polyplus$soundTweaksButton;
-        if (own == null) return;
+    private void polyplus$place(ButtonWidget own) {
         int y = this.height / 6 - 12 + polyplus$ROW_HEIGHT * (1 + SoundCategory.values().length / 2);
         ButtonWidget done = null;
         for (ButtonWidget button : this.buttons) {
-            if (button == own || !button.visible) continue;
+            if (!button.visible) continue;
             if (button.id == polyplus$DONE_BUTTON) {
                 done = button;
             } else if (polyplus$sharesColumn(own, button)) {
                 y = Math.max(y, button.y + polyplus$ROW_HEIGHT);
             }
         }
-        if (done != null && done.y >= y + polyplus$ROW_HEIGHT) {
-            own.y = y;
+        own.y = y;
+        if (done == null) return;
+        int doneY = Math.max(done.y, y + polyplus$ROW_HEIGHT);
+        if (doneY + 20 <= this.height) {
+            done.y = doneY;
             return;
         }
-        int bottom = this.height - polyplus$ROW_HEIGHT;
-        if (y + polyplus$ROW_HEIGHT > bottom) y = Math.max(0, bottom - polyplus$ROW_HEIGHT);
-        own.y = y;
-        if (done != null) done.y = Math.max(done.y, y + polyplus$ROW_HEIGHT);
+        own.setWidth(150);
+        done.x = this.width / 2 + 5;
+        done.setWidth(150);
+        done.y = y;
     }
 
     @Unique
