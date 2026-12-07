@@ -124,11 +124,11 @@ object PauseMenuPanel {
         *///?}
         // MixinPauseScreen already turns the menu's Open to LAN button into Host World; 26.3 moved LAN into World Options
         //? if < 26.3 {
-        /*val menuHostsWorld = PolyPlusPauseConfig.replacePauseLanButton
+        /*val menuHasWorldSlot = true
         *///?} else {
-        val menuHostsWorld = false
+        val menuHasWorldSlot = false
         //?}
-        val hostWorld = social && singleplayer && !menuHostsWorld
+        val hostWorld = social && singleplayer && !menuHasWorldSlot
         if (PolyPlusPauseConfig.compactPauseMenuPanel) return compactLayout(screenHeight, menuLeft, menuRight, lastRow, social, hostWorld)
         val rightRoom = screenWidth - menuRight - MENU_GAP
         val rightWidth = minOf(WIDTH, rightRoom - MIN_EDGE_MARGIN)

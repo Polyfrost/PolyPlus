@@ -259,9 +259,7 @@ class OneClientPauseScreen(
     internal val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
 
     internal val canHost: Boolean
-        get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD)?.label != hostLabel
-
-    private val hostLabel: String get() = PauseWorldAccess.hostLabel
+        get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD) == null
 
     @Composable
     override fun Content() {
