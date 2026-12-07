@@ -26,7 +26,7 @@ public class MixinFogRenderer {
 
     @Inject(method = "setupFog(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/FogRenderer$FogMode;FZF)V", at = @At("RETURN"))
     private static void polyplus$shapeLobbyFog(Camera camera, FogRenderer.FogMode mode, float far, boolean thick, float partialTick, CallbackInfo ci) {
-        LobbyScene.shapeFog(mode);
+        LobbyScene.shapeFog(mode, far);
     }
 
     @Inject(method = "setupColor", at = @At("RETURN"))

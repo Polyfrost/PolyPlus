@@ -111,6 +111,7 @@ import org.polyfrost.polyplus.api.lobby.LobbyMode
 import org.polyfrost.polyplus.api.lobby.LobbyPhase
 import org.polyfrost.polyplus.api.lobby.LobbyState
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
@@ -2129,10 +2130,16 @@ object LobbyScene {
 
     //? if < 1.21.4 && > 1.8.9 {
     /*@JvmStatic
-    fun shapeFog(mode: FogRenderer.FogMode) {
-        val range = terrainFogRange(mode) ?: return
-        RenderSystem.setShaderFogStart(range.first)
-        RenderSystem.setShaderFogEnd(range.second)
+    fun shapeFog(mode: FogRenderer.FogMode, far: Float) {
+        val scene = live ?: return
+        if (!swappedIn || mode != FogRenderer.FogMode.FOG_TERRAIN) return
+        if (PolyPlusLobbyConfig.lobbyFog) {
+            RenderSystem.setShaderFogStart(fogStart(scene))
+            RenderSystem.setShaderFogEnd(fogEnd(scene))
+        } else {
+            RenderSystem.setShaderFogStart(far - Mth.clamp(far / 10f, 4f, 64f))
+            RenderSystem.setShaderFogEnd(far)
+        }
         RenderSystem.setShaderFogShape(FogShape.CYLINDER)
     }
     *///?}
@@ -2141,14 +2148,18 @@ object LobbyScene {
     /*@JvmStatic
     fun terrainFogStart(): Float {
         val scene = live ?: return 0f
+        if (!PolyPlusLobbyConfig.lobbyFog) return legacyFar() * 0.75f
         return currentDistance + if (scene.mood.realm == LobbyRealm.NETHER) NETHER_FOG_START else Mth.lerp(scene.mood.night, DAY_FOG_START, FOG_START_MARGIN)
     }
 
     @JvmStatic
     fun terrainFogEnd(): Float {
         val scene = live ?: return 0f
+        if (!PolyPlusLobbyConfig.lobbyFog) return legacyFar()
         return currentDistance + if (scene.mood.realm == LobbyRealm.NETHER) NETHER_FOG_END else Mth.lerp(scene.mood.night, DAY_FOG_END, FOG_END_MARGIN)
     }
+
+    private fun legacyFar(): Float = Minecraft.getInstance().options.viewDistance * 16f
 
     @JvmStatic
     fun aimDistance(): Float = currentDistance
@@ -2166,18 +2177,13 @@ object LobbyScene {
     private fun shapeFog(scene: Live, fog: FogData) {
         fog.environmentalStart = Float.MAX_VALUE
         fog.environmentalEnd = currentDistance
+        if (!PolyPlusLobbyConfig.lobbyFog) return
         fog.renderDistanceStart = fogStart(scene)
         fog.renderDistanceEnd = fogEnd(scene)
     }
     //?} elif > 1.8.9 {
     /*@JvmStatic
     fun aimDistance(): Float = currentDistance
-
-    private fun terrainFogRange(mode: FogRenderer.FogMode): Pair<Float, Float>? {
-        val scene = live ?: return null
-        if (!swappedIn || mode != FogRenderer.FogMode.FOG_TERRAIN) return null
-        return fogStart(scene) to fogEnd(scene)
-    }
     *///?}
 
     internal class Projector {

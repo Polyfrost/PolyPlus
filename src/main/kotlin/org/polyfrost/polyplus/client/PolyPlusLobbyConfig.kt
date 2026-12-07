@@ -64,6 +64,13 @@ object PolyPlusLobbyConfig : Config(
     var lobbyVignette = true
 
     @JvmStatic
+    @Switch(
+        title = "Distance Fog",
+        description = "Fade far-away terrain into the sky in the lobby background.",
+    )
+    var lobbyFog = true
+
+    @JvmStatic
     @Dropdown(
         title = "Lobby Effects",
         description = "Turn these down if the lobby lags. Auto uses Reduced on weaker graphics cards.",
