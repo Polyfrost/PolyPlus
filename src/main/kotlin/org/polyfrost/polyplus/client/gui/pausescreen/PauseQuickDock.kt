@@ -153,7 +153,11 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
                 if (screen.moreOpen) MorePopup(screen, rememberRiseAnchor(centered = true), routes = true)
             }
             DockRule()
-            screen.capture.entry(PauseSlot.QUIT)?.let { DockItem(it.glyph, if (it.relabelled) it.label else if (PauseWorldAccess.singleplayer) "Quit" else "Leave", danger = true, enabled = it.enabled, onClick = it.press) }
+            screen.capture.entry(PauseSlot.QUIT)?.let {
+                Box(Modifier.onGloballyPositioned { c -> screen.quitPositioned(c) }) {
+                    DockItem(it.glyph, if (it.relabelled) it.label else if (PauseWorldAccess.singleplayer) "Quit" else "Leave", danger = true, enabled = it.enabled, onClick = it.press)
+                }
+            }
         }
     }
     ToolsCard(screen, narrow, reveal, rise)
