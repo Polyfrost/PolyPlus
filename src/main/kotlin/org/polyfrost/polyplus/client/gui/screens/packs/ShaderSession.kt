@@ -106,7 +106,8 @@ internal class ShaderSession {
     private var packNames by mutableStateOf<List<String>>(emptyList())
     private var optionsRoot by mutableStateOf<ShaderConfigScreen?>(null)
     private var previousOptionsRoot: ShaderConfigScreen? = null
-    private var closed = false
+    var closed = false
+        private set
 
     var activeName by mutableStateOf(SHADERS_OFF)
         private set

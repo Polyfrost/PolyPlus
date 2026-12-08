@@ -6,6 +6,7 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
@@ -23,7 +24,7 @@ internal class ShaderPackShellScreen(
     shell: ScreenShell,
     parent: Screen?,
 ) : ShellScreen(shell, parent) {
-    private val session = ShaderSession()
+    private var session = ShaderSession()
     override val title: String get() = "Shaders"
 
     override val closeOnEscape: Boolean get() = false
@@ -48,6 +49,10 @@ internal class ShaderPackShellScreen(
 
     @Composable
     override fun Body() {
+        val session = remember {
+            if (session.closed) session = ShaderSession()
+            session
+        }
         DisposableEffect(session) {
             onDispose { session.close() }
         }
