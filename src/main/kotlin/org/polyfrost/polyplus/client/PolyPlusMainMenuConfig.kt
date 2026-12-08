@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.gui.MainMenuBackground
 import org.polyfrost.polyplus.client.gui.MenuPanorama
+import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 //? if >= 1.21.11 {
@@ -191,6 +192,10 @@ object PolyPlusMainMenuConfig : Config(
 
         addDependency("mainMenuBackground", "Main Menu") {
             if (mainMenu == MainMenuChoice.POLYPLUS) Display.SHOWN else Display.DISABLED
+        }
+
+        addCallback("mainMenu") {
+            if (mainMenu != MainMenuChoice.LOBBY) LobbyScene.stop()
         }
 
         addDependency("customPanorama", "Custom Panorama is unavailable") {

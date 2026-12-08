@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
@@ -9,8 +9,8 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.entity.Pose
 //? if = 1.8.9
 /*import net.minecraft.resource.Identifier*/
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.utils.Easing
 //? if > 1.8.9 {

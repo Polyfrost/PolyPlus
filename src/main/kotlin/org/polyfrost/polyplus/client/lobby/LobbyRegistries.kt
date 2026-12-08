@@ -13,6 +13,8 @@ import net.minecraft.core.RegistryAccess
 import net.minecraft.core.registries.Registries
 //? if >= 26.1
 import net.minecraft.core.registries.BuiltInRegistries
+//? if >= 26.1
+import net.minecraft.world.item.Items
 import net.minecraft.resources.RegistryDataLoader
 import net.minecraft.server.RegistryLayer
 import net.minecraft.server.packs.PackResources
@@ -43,6 +45,14 @@ class LobbyRegistries private constructor(
     }
 
     companion object {
+        //? if >= 26.1 {
+        @JvmStatic
+        fun componentsBound(): Boolean = Items.AIR.builtInRegistryHolder().areComponentsBound()
+        //?} else {
+        /*@JvmStatic
+        fun componentsBound(): Boolean = true
+        *///?}
+
         @Volatile
         private var vanillaOnly = false
 

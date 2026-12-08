@@ -115,7 +115,6 @@ repositories {
         filter { groups.forEach(::includeGroup) }
     }
 
-    mavenLocal()
     mavenCentral()
     google()
     maven("https://repo.polyfrost.org/releases")
@@ -137,8 +136,9 @@ repositories {
     strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
     strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
     strictMaven("https://maven.bawnorton.com/releases", "Bawnorton", "com.github.bawnorton.mixinsquared")
-    strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat")
+    strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat", "de.maxhenkel.rnnoise4j")
     strictMaven("https://maven.taumc.org/releases", "TauMC", "org.embeddedt.celeritas")
+    mavenLocal()
 }
 
 val flkProvidedVersions: Map<String, String> = run {
@@ -182,6 +182,7 @@ if (isOrnithe) {
             "**/mixin/client/MixinGameNarrator.java",
             "**/mixin/client/access/HolderReferenceInvoker.java",
             "**/mixin/client/MixinGuiMessage.java",
+            "**/mixin/client/MixinSoundEngineExecutor.java",
             "**/client/network/p2p/EosVoicechat*.kt",
             "**/mixin/compat/animatium/**",
             "**/mixin/compat/essential/**",
@@ -216,6 +217,10 @@ if (optionalProperty("deps.iris") == null) {
 val javaVersion = when {
     isOrnithe || stonecutter.current.parsed >= "26.1" -> 25
     else -> 21
+}
+
+sourceSets.main {
+    java.exclude(if (isOrnithe) "**/client/party/LwjglRenderTap.java" else "**/client/party/FfmRenderTap.java")
 }
 
 configure<KotlinJvmExtension> {
@@ -402,9 +407,8 @@ dependencies {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
 
-    optionalProperty("deps.evergreenhud")?.let {
-        modCompileOnly("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-        modLocalRuntime("maven.modrinth:evergreenhud:$it") { isTransitive = false }
+    optionalProperty("deps.soundfix")?.let {
+        modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
     }
 
     optionalProperty("deps.iris")?.let {
@@ -413,6 +417,10 @@ dependencies {
 
     optionalProperty("deps.distanthorizons")?.let {
         modCompileOnly("maven.modrinth:distanthorizons:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.polynametag")?.let {
+        modCompileOnly("org.polyfrost:polynametag-$mcVersion:$it") { isTransitive = false }
     }
 
     compileOnly("maven.modrinth:debugify:26.2.0.0") { isTransitive = false }
@@ -440,8 +448,12 @@ dependencies {
         testCompileOnly("$module:$version")
     }
 
+    implementation(include("org.polyfrost:plusrenderer:${property("deps.plusrenderer")}")!!)
+    implementation(include("org.polyfrost:MediaSession:${property("deps.mediasession")}") { isTransitive = false })
     implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
+    implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })
+    implementation(include("fr.delthas:javamp3:1.0.1") { isTransitive = false })
 
     implementation(include("com.moulberry:mixinconstraints:1.1.0")!!)
 
@@ -530,24 +542,17 @@ tasks.withType<ProcessResources>().configureEach {
     val isOrnithe = isOrnithe // required for configuration cache
 
     from(generateTesterFlag)
-    val keptChain = when {
-        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby.json"
-        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms.json"
-        else -> "lobby_program.json"
-    }
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
     includeEmptyDirs = false
     if (oldEffects) {
-        exclude("assets/polyplus/post_effect/**", "$shaders/core/lobby_lightmap.*")
+        exclude("assets/polyplus/post_effect/**")
     } else {
-        (listOf("lobby.json", "lobby_uniforms.json", "lobby_program.json") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it") }
         exclude("$shaders/effect/**")
     }
-    if (!stonecutter.eval(mcVersion, "= 1.21.4")) exclude("$shaders/core/*.json", "$shaders/post/*.json")
-    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*", "$shaders/core/lobby_lightmap.*")
+    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*")
     if (isOrnithe) {
-        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain.json", "assets/polyplus/lobby/scenes/**")
+        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain*.json", "assets/polyplus/lobby/scenes/**")
     } else {
         exclude("$shaders/legacy/**", "assets/polyplus/lobby/scenes_legacy/**", "assets/minecraft/font/default.json")
     }
@@ -561,7 +566,7 @@ tasks.withType<ProcessResources>().configureEach {
         }
     }
     if (oldEffects) {
-        filesMatching(listOf("$shaders/effect/lobby_chain.json", "$shaders/legacy/lobby_chain.json")) { path = "$shaders/post/lobby_chain.json" }
+        filesMatching(listOf("$shaders/effect/lobby_chain*.json", "$shaders/legacy/lobby_chain*.json")) { path = "$shaders/post/$name" }
         filesMatching("$shaders/effect/core/*") { path = "$shaders/core/$name" }
         filesMatching(listOf("$shaders/effect/program/*", "$shaders/post/*")) { path = "assets/minecraft/shaders/program/polyplus_$name" }
     }
@@ -581,6 +586,7 @@ tasks.withType<ProcessResources>().configureEach {
         if (isOrnithe) filter { line ->
             line.replace("\"fabric-api\": \"*\"", "\"osl-keybinds\": \"*\"")
                 .replace("\"java\": \">=21\"", "\"java\": \">=25\"")
+                .replace("\"controlify\": \"*\"", "")
         }
         expand(
             mapOf(

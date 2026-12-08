@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
@@ -16,10 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 
@@ -35,7 +35,7 @@ internal fun SettingsPageHeader(
     owner: SettingsOwner = LocalSettingsOwner.current,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             OwnerEyebrow(owner)
@@ -48,7 +48,7 @@ internal fun SettingsPageHeader(
 
 @Composable
 internal fun OwnerEyebrow(owner: SettingsOwner) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         owner.icon?.let { icon ->
             if (owner.tinted) {

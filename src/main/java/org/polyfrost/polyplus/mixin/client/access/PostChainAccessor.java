@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.mixin.client.access;
 
-//? if >= 1.21.8 || < 1.21.5 {
 import java.util.List;
 //? if > 1.8.9 {
 import net.minecraft.client.renderer.PostChain;
@@ -17,4 +16,3 @@ public interface PostChainAccessor {
     @Accessor("passes")
     List<PostPass> polyplus$passes();
 }
-//?}

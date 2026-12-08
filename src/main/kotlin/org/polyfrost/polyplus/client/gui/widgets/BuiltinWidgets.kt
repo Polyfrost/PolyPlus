@@ -1,8 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,20 +23,21 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
-import org.polyfrost.polyplus.client.gui.pausescreen.CardRow
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseGlyph
 import org.polyfrost.polyplus.client.gui.pausescreen.PerformanceWidget
 import org.polyfrost.polyplus.client.gui.pausescreen.RecordingWidget
 import org.polyfrost.polyplus.client.gui.pausescreen.SceneWidget
 import org.polyfrost.polyplus.client.gui.pausescreen.TabularLabel
+import org.polyfrost.polyplus.client.gui.pausescreen.WIDGET_INSET
+import org.polyfrost.polyplus.client.gui.pausescreen.WidgetFace
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
 import org.polyfrost.polyplus.client.gui.pausescreen.performanceShown
 import org.polyfrost.polyplus.client.gui.pausescreen.recordingShown
@@ -48,15 +51,8 @@ import org.polyfrost.polyplus.compat.SparkProfile
 import kotlin.math.roundToInt
 
 private const val SPARK_TICK_MILLIS = 500L
-private val ROW_INSET = 6.dp
 private val ROW_GLYPH = 16.dp
-
-@Composable
-private fun LegacyRow(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET), contentAlignment = Alignment.CenterStart) {
-        content()
-    }
-}
+private val ROW_GAP = 8.dp
 
 internal object PerformanceShellWidget : ShellWidget {
     override val id = WidgetMigration.PERFORMANCE
@@ -73,7 +69,7 @@ internal object PerformanceShellWidget : ShellWidget {
         if (scope.surface == WidgetSurface.PAUSE) {
             PerformanceWidget(scope)
         } else {
-            LegacyRow { LobbyPerformance() }
+            LobbyPerformance()
         }
     }
 }
@@ -148,29 +144,35 @@ private fun LobbyPerformance() {
         }
     }
     Box {
-        CardRow(label = if (ready != null) "Open ${ready.label.lowercase()}" else "spark tools", active = menu, onClick = press) { lit ->
-            val muted = OneConfigTheme.current.mutedText
-            Box(Modifier.size(ROW_GLYPH), contentAlignment = Alignment.Center) {
-                PauseGlyph(asset("loading-02"), if (lit) SocialTextPrimary else muted, ROW_GLYPH)
-            }
-            val profile = view.profile
-            when {
-                ready != null -> {
-                    TabularLabel("${ready.label} ready", 13.sp, OneConfigTheme.accent)
-                    Spacer(Modifier.weight(1f))
-                    TabularLabel("Click to open", 12.sp, muted, FontWeight.Normal)
+        WidgetFace(WidgetSize.ROW.height, label = if (ready != null) "Open ${ready.label.lowercase()}" else "spark tools", active = menu, onClick = press) { lit ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = WIDGET_INSET),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
+            ) {
+                val muted = PolyTheme.current.mutedText
+                Box(Modifier.size(ROW_GLYPH), contentAlignment = Alignment.Center) {
+                    PauseGlyph(asset("loading-02"), if (lit) SocialTextPrimary else muted, ROW_GLYPH)
                 }
-                profile is SparkProfile.Running -> {
-                    TabularLabel("Profiling", 13.sp, OneConfigTheme.accent)
-                    Spacer(Modifier.weight(1f))
-                    val seconds = ((System.currentTimeMillis() - profile.startedAt) / 1000L).coerceIn(0L, profile.seconds.toLong())
-                    TabularLabel(clock(seconds), 12.sp, muted, FontWeight.Normal)
-                }
-                profile == SparkProfile.Uploading -> TabularLabel("Uploading profile", 13.sp, OneConfigTheme.accent)
-                else -> {
-                    TabularLabel("${view.fps} FPS", 13.sp)
-                    Spacer(Modifier.weight(1f))
-                    TabularLabel(if (view.fps > 0) "${millis(1000.0 / view.fps)} ms" else "-- ms", 12.sp, muted, FontWeight.Normal)
+                val profile = view.profile
+                when {
+                    ready != null -> {
+                        TabularLabel("${ready.label} ready", 13.sp, PolyTheme.accent)
+                        Spacer(Modifier.weight(1f))
+                        TabularLabel("Click to open", 12.sp, muted, FontWeight.Normal)
+                    }
+                    profile is SparkProfile.Running -> {
+                        TabularLabel("Profiling", 13.sp, PolyTheme.accent)
+                        Spacer(Modifier.weight(1f))
+                        val seconds = ((System.currentTimeMillis() - profile.startedAt) / 1000L).coerceIn(0L, profile.seconds.toLong())
+                        TabularLabel(clock(seconds), 12.sp, muted, FontWeight.Normal)
+                    }
+                    profile == SparkProfile.Uploading -> TabularLabel("Uploading profile", 13.sp, PolyTheme.accent)
+                    else -> {
+                        TabularLabel("${view.fps} FPS", 13.sp)
+                        Spacer(Modifier.weight(1f))
+                        TabularLabel(if (view.fps > 0) "${millis(1000.0 / view.fps)} ms" else "-- ms", 12.sp, muted, FontWeight.Normal)
+                    }
                 }
             }
         }

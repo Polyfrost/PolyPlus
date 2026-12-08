@@ -1,10 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
 import androidx.compose.ui.text.style.TextOverflow
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,11 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.Text
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
 import org.polyfrost.polyplus.client.gui.MessageComposer
 import org.polyfrost.polyplus.client.gui.MessageTimeline
@@ -33,15 +33,15 @@ import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.WorldInviteBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
+import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.theme.PolyTheme
 
 private const val INVITE_PENDING = "pending"
 
@@ -108,7 +108,7 @@ private fun ConversationHeader(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PanelTitle(thread.title)
             val status = subtitle ?: thread.people.firstOrNull()?.takeIf { !thread.group && it.presenceKnown }?.status
-            status?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+            status?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         }
         actions(group)
         if (thread.group) {

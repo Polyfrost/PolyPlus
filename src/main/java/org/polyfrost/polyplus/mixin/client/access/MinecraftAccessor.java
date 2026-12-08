@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client.access;
 import com.mojang.authlib.minecraft.UserApiService;
 import net.minecraft.client.User;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
+import net.minecraft.client.telemetry.ClientTelemetryManager;
 //?} else {
 /*import com.mojang.authlib.properties.PropertyMap;
 import net.minecraft.client.Session;
@@ -26,6 +27,11 @@ import com.mojang.authlib.services.ProfileResult;
 
 //? if >= 1.21.10
 import net.minecraft.client.particle.ParticleEngine;
+
+//? if >= 26.2 {
+import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler;
+//?}
 
 //? if < 1.21.8 && > 1.8.9 {
 /*import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -61,6 +67,23 @@ public interface MinecraftAccessor {
     @Mutable
     @Accessor("profileKeyPairManager")
     void polyplus$setProfileKeyPairManager(ProfileKeyPairManager profileKeyPairManager);
+
+    @Mutable
+    @Accessor("telemetryManager")
+    void polyplus$setTelemetryManager(ClientTelemetryManager telemetryManager);
+
+    //? if >= 26.2 {
+    @Mutable
+    @Accessor("playerSocialManager")
+    void polyplus$setPlayerSocialManager(PlayerSocialManager playerSocialManager);
+
+    @Accessor("remoteFriendListUpdateHandler")
+    RemoteFriendListUpdateHandler polyplus$getRemoteFriendListUpdateHandler();
+
+    @Mutable
+    @Accessor("remoteFriendListUpdateHandler")
+    void polyplus$setRemoteFriendListUpdateHandler(RemoteFriendListUpdateHandler handler);
+    //?}
 
     //?} else {
     /*@Mutable

@@ -169,6 +169,10 @@ public abstract class MixinChatScreen {
         *///?}
         int mouseX, int mouseY, float delta, CallbackInfo ci
     ) {
+        // Vanilla draws chat lines in this same stratum, and text renders after all fills in a stratum,
+        // so without this the chat text shows on top of the picker panel and suggestion list.
+        //? if >= 1.21.6
+        graphics.nextStratum();
         Font font = Minecraft.getInstance().font;
         if (input != null && EmojiRegistry.enabled()) {
             polyplus$picker.layout(input.getX(), input.getY(), input.getWidth());

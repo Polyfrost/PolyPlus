@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -7,15 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.gui.screens.TitleScreen
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSources
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.ModCardIcons
 import org.polyfrost.oneconfig.api.ui.v1.ModSortModes
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusConfig
@@ -27,15 +28,16 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 object PolyPlusOneConfigIntegration {
     private const val MODS_PAGE = "oneconfig:mods"
     private const val BRAND_LOGO = "assets/polyplus/brand/oneclient.svg"
+    private const val BRAND_ICON = "/assets/polyplus/mainmenu/logo.svg"
     private const val MOD_ICONS = "assets/polyplus/modicons/"
     private const val ONECLIENT_GROUP_ORDER = 150
 
     private val modIcons = setOf(
         "betterhurtcam", "betternightvision", "betterscreens", "blur", "confirmdisconnect", "countdown", "crosshairtweaks",
-        "custom-block-highlight", "droppeditemtweaks", "fastquit", "fovchanger", "freelook", "gammautils", "itemphysiclite",
-        "lambdynlights", "mountopacity", "numericalenchantments", "overlaytweaks", "polydium", "rendertweaks", "sciophobia",
-        "scrolltweaks", "shaketweaks", "shieldstatus", "simplenickhider", "smoothskies", "tipper", "tooltipscroll",
-        "waveycapes", "zoomify",
+        "custom-block-highlight", "droppeditemtweaks", "fastquit", "fovchanger", "freelook", "gammautils", "hotwire",
+        "itemphysiclite", "lambdynlights", "lootbeams", "mountopacity", "numericalenchantments", "overlaytweaks", "polydium",
+        "rendertweaks", "sciophobia", "scrolltweaks", "shaketweaks", "shieldstatus", "simplenickhider", "smoothskies", "tipper",
+        "tooltipscroll", "waveycapes", "zoomify",
     )
 
     private val wardrobePage = object : OneConfigPage(
@@ -97,7 +99,11 @@ object PolyPlusOneConfigIntegration {
         ModCardIcons.register { modId, defaultIcon -> modCardIcon(modId, defaultIcon) }
         ModSortModes.register(DefaultModOrder.recommendedMode)
         ChangelogSources.register(ModpackChangelog)
-        OneConfigTheme.overrideLogo(BRAND_LOGO)
+        PolyTheme.overrideLogo(BRAND_LOGO)
+        // Newer than the OneConfig we compile against; it brands the HUD editor's centre mark
+        runCatching {
+            PolyTheme::class.java.getMethod("overrideBrandIcon", String::class.java).invoke(null, BRAND_ICON)
+        }
     }
 
     @JvmStatic
@@ -138,6 +144,7 @@ object PolyPlusOneConfigIntegration {
             "tntcountdown" -> "countdown"
             "itemphysicliteconfig.mixins", "oitemphysic" -> "itemphysiclite"
             "hypixelautotip" -> "tipper"
+            "lootbeams-oneconfig" -> "lootbeams"
             else -> base
         }
         if (id.startsWith("polyplus")) return MOD_ICONS + "polyplus.svg"

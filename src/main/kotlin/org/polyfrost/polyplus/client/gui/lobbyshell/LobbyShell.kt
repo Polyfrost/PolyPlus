@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -14,18 +14,25 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 //? if = 1.8.9 {
 /*import net.minecraft.realms.RealmsBridge
-*///?}
+import org.lwjgl.input.Keyboard
+import org.polyfrost.oneconfig.internal.legacy.KeyCodes
+import org.polyfrost.polyplus.PolyPlusEntrypoint
+*///?} else {
+import com.mojang.blaze3d.platform.InputConstants
+//?}
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.client.resources.language.I18n
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.compose.host.BackStack
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
+import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.featured.ServerFolders
 import org.polyfrost.polyplus.client.featured.normalizeServerAddress
@@ -41,6 +48,7 @@ import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
+import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.polyplus.client.utils.AnimationActivity
@@ -55,6 +63,7 @@ internal enum class LobbyPage(val frosted: Boolean) {
     Replays(true),
     Marketplace(true),
     Social(true),
+    Events(true),
     Stats(true),
     News(true),
     Settings(true),
@@ -68,6 +77,7 @@ internal enum class LobbyPage(val frosted: Boolean) {
             Wardrobe -> PolyPlusMainMenuConfig.hideMainMenuCosmetics
             Social -> PolyPlusMainMenuConfig.hideMainMenuSocial
             Replays -> !ReplayLibrary.enabled
+            Events -> EventsRepository.running().isEmpty()
             else -> false
         }
 }
@@ -91,7 +101,7 @@ internal class ServerEdit(val server: ServerData?, val index: Int = -1) {
 
 private class PlayChoice(val source: PlaySource, val server: ServerData?, val worldId: String?, val replay: Path?)
 
-internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : SocialHost {
+internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val inGame: Boolean = false) : SocialHost {
     private val mc = Minecraft.getInstance()
 
     val servers = LobbyServers(mc)
@@ -122,6 +132,8 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     var accountsPanel by mutableStateOf<AccountsPanelState?>(null)
     var profileVersion by mutableIntStateOf(0)
         private set
+    var uiHidden by mutableStateOf(false)
+        private set
     private var profileId = ClientPlatform.localPlayerUuid()
 
     fun open() {
@@ -136,19 +148,24 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
         if (ReplayLibrary.enabled) ReplayLibrary.reload()
         show(page)
         feed.pull()
+        EventsRepository.refresh()
     }
 
     fun close() {
         choice = PlayChoice(source, selectedServer, selectedWorldId, selectedReplay)
         customize.close()
         closeAccounts()
+        uiHidden = false
         LobbyFraming.panelInset = 0f
         servers.close()
         SocialChatLink.close()
         HostWorldManager.worldOpener = { it() }
     }
 
-    fun tick() = servers.tick()
+    fun tick() {
+        servers.tick()
+        EventsRepository.refresh()
+    }
 
     fun finishSetup() {
         setup = false
@@ -179,6 +196,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     fun show(target: LobbyPage) {
         val shown = if (target.hidden) LobbyPage.Home else target
         if (shown != page) {
+            uiHidden = false
             AnimationActivity.hold(0.6)
             A11y.announce(shown.spokenName + " page")
         }
@@ -221,7 +239,9 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
         if (id != profileId) {
             profileId = id
             profileVersion++
-            if (page == LobbyPage.Wardrobe) show(LobbyPage.Home)
+            EventsRepository.reset()
+            EventsRepository.refresh()
+            if (page == LobbyPage.Wardrobe || page == LobbyPage.Events) show(LobbyPage.Home)
             LobbyScene.reload()
         }
     }
@@ -277,7 +297,9 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
 
     fun activeServer(): ServerData? = selectedServer ?: quickServers().firstOrNull()?.data
 
-    fun activeWorld(): LobbyWorld? = worlds.saved.firstOrNull { it.id == selectedWorldId } ?: worlds.saved.firstOrNull { it.playable }
+    fun activeWorld(): LobbyWorld? = worlds.saved.firstOrNull { it.id == selectedWorldId }
+        ?: worlds.saved.firstOrNull { it.playable && it.playedOnCurrentVersion }
+        ?: worlds.saved.firstOrNull { it.playable }
 
     fun activeReplay(): ReplayEntry? =
         if (ReplayLibrary.enabled) ReplayLibrary.find(selectedReplay) ?: ReplayLibrary.entries.firstOrNull { it.playable } ?: ReplayLibrary.entries.firstOrNull() else null
@@ -329,12 +351,18 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
 
     fun stopHosting() = SocialHosting.stop()
 
-    override fun join(data: ServerData) = depart {
-        //? if > 1.8.9 {
-        ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(data.ip), data, false, null)
-        //?} else {
-        /*ClientPlatform.setScreen(ConnectScreen(screen, mc, data.entry))
-        *///?}
+    override fun join(data: ServerData) {
+        if (inGame) {
+            PartyJoin.server(data)
+            return
+        }
+        depart {
+            //? if > 1.8.9 {
+            ConnectScreen.startConnecting(screen, mc, ServerAddress.parseString(data.ip), data, false, null)
+            //?} else {
+            /*ClientPlatform.setScreen(ConnectScreen(screen, mc, data.entry))
+            *///?}
+        }
     }
 
     fun enter(world: LobbyWorld) = depart {
@@ -409,6 +437,51 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
 
     fun calm(): Boolean = !setup && tour == null && !customizeOpen && !covered() && !SocialPageState.dialogOpen && !TextInputFocus.isTyping
 
+    fun canHideUi(): Boolean = page == LobbyPage.Home && calm()
+
+    fun hideUi() {
+        if (setup || tour != null) return
+        customize.close()
+        closeAccounts()
+        uiHidden = true
+        A11y.announce(I18n.get("polyplus.mainmenu.interfaceHidden"))
+    }
+
+    fun showUi() {
+        uiHidden = false
+    }
+
+    fun hidesUi(key: Int): Boolean {
+        //? if >= 1.21.11 {
+        val bound = InputConstants.getKey(mc.options.keyToggleGui.saveString())
+        //? if >= 26.3 {
+        return bound.type == InputConstants.Type.KEYBOARD && bound.value == key
+        //?} else {
+        /*return bound.type == InputConstants.Type.KEYSYM && bound.value == key
+        *///?}
+        //?} elif > 1.8.9 {
+        /*return key == InputConstants.KEY_F1
+        *///?} else {
+        /*return KeyCodes.fromLegacy(legacyHideKey()).value == key
+        *///?}
+    }
+
+    val hideKeyName: String?
+        get() {
+            //? if >= 1.21.11 {
+            val bind = mc.options.keyToggleGui
+            return if (bind.isUnbound) null else bind.translatedKeyMessage.string
+            //?} elif > 1.8.9 {
+            /*return "F1"
+            *///?} else {
+            /*return Keyboard.getKeyName(legacyHideKey())
+            *///?}
+        }
+
+    //? if = 1.8.9 {
+    /*private fun legacyHideKey(): Int = PolyPlusEntrypoint.remap(PolyPlusEntrypoint.hideScreen, Keyboard.KEY_F1)
+    *///?}
+
     fun openSocial(): Boolean {
         tour?.let { current ->
             if (TextInputFocus.isTyping) return false
@@ -449,6 +522,6 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage) : So
     }
 
     private companion object {
-        var choice = PlayChoice(PlaySource.Multiplayer, null, null, null)
+        var choice = PlayChoice(PlaySource.entries.firstOrNull { it.name == PolyPlusLobbyConfig.playSource } ?: PlaySource.Multiplayer, null, null, null)
     }
 }

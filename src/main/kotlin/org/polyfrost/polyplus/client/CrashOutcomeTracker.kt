@@ -36,7 +36,7 @@ object CrashOutcomeTracker {
 
     val handlerMods: String by lazy {
         val loader = FabricLoader.getInstance()
-        listOf("crashpatch", "notenoughcrashes")
+        listOf("crashpatch", "notenoughcrashes", "hotwire")
             .filter(loader::isModLoaded)
             .joinToString(",")
             .ifEmpty { "none" }

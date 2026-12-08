@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.packs
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -73,30 +74,30 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextPromptDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextPromptDialog
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 private val PackIconSize = 36.dp
 private val PackRowHeight = 52.dp
@@ -233,8 +234,8 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
 private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empty: String, view: PackView, modifier: Modifier) {
     val session = view.session
     val drag = view.drag
-    val theme = OneConfigTheme.current
-    val accent = OneConfigTheme.accent
+    val theme = PolyTheme.current
+    val accent = PolyTheme.accent
     val scroll = rememberScrollState()
     val items = lines.mapNotNull { (it as? PackLine.Item)?.item }
     val visible = items.map { it.id }
@@ -270,7 +271,7 @@ private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empt
                 IconButton("x-circle", "Turn off every pack shown", { session.transfer(side, items.filter { it.canUnselect }.map { it.id }) }, size = ControlSize.Compact, enabled = items.any { it.canUnselect })
             }
         }
-        val shape = OneConfigTheme.shape(14.dp)
+        val shape = PolyTheme.shape(14.dp)
         Box(
             Modifier
                 .weight(1f)
@@ -304,7 +305,7 @@ private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empt
 
 @Composable
 private fun Breadcrumbs(path: String, view: PackView, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val parts = if (path.isEmpty()) emptyList() else path.split('/')
     val crumbs = listOf("" to "Available") + parts.indices.map { i -> parts.take(i + 1).joinToString("/") to parts[i] }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -317,8 +318,8 @@ private fun Breadcrumbs(path: String, view: PackView, modifier: Modifier) {
             Box(
                 Modifier
                     .then(if (last) Modifier.weight(1f, fill = false) else Modifier)
-                    .clip(OneConfigTheme.shape(6.dp))
-                    .then(if (targeted) Modifier.background(OneConfigTheme.accent.copy(alpha = 0.22f)) else Modifier)
+                    .clip(PolyTheme.shape(6.dp))
+                    .then(if (targeted) Modifier.background(PolyTheme.accent.copy(alpha = 0.22f)) else Modifier)
                     .onGloballyPositioned { if (!last) view.drag.folderSpot(key, crumb, it) else view.drag.forgetFolder(key) }
                     .clickable(enabled = !last) { view.session.folder = crumb }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -338,11 +339,11 @@ private fun Breadcrumbs(path: String, view: PackView, modifier: Modifier) {
 
 @Composable
 private fun DropGap(drag: PackDragState) {
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     val height = with(LocalDensity.current) { drag.cardSize.height.toDp() }
-    val shape = OneConfigTheme.shape(10.dp)
-    val shown = remember { Animatable(if (Motion.reduced) 1f else 0f) }
-    LaunchedEffect(Unit) { if (!Motion.reduced) shown.animateTo(1f, tween(Motion.fast)) }
+    val shape = PolyTheme.shape(10.dp)
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(Motion.fast)) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -371,12 +372,12 @@ private fun handleDrop(view: PackView) {
 private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movable: (String) -> Boolean, view: PackView) {
     val session = view.session
     val drag = view.drag
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     val picked = item.id in session.picked
     val hidden = drag.hidden(item.id)
     val landing = drag.landingHides(item.id)
     DisposableEffect(side, item.id) { onDispose { drag.forget(side, item.id) } }
-    val shape = OneConfigTheme.shape(10.dp)
+    val shape = PolyTheme.shape(10.dp)
     Box(
         Modifier
             .fillMaxWidth()
@@ -419,7 +420,7 @@ private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movab
 @Composable
 private fun PackCard(item: PackItem, side: PackSide, visible: List<String>, view: PackView, interactive: Boolean) {
     val session = view.session
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = PackRowHeight).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -544,13 +545,13 @@ private fun folderMenu(folder: PackFolder, view: PackView): List<MenuEntry> {
 private fun PackFolderRow(folder: PackFolder, side: PackSide, view: PackView) {
     val session = view.session
     val drag = view.drag
-    val accent = OneConfigTheme.accent
+    val accent = PolyTheme.accent
     val ids = folder.packs.filter { it.canSelect }.map { it.id }
     val key = "folder:${folder.path}"
     val targeted = drag.folderTargeted(folder.path)
     val hidden = drag.payload?.folder?.path == folder.path
     DisposableEffect(key) { onDispose { drag.forgetFolder(key) } }
-    val shape = OneConfigTheme.shape(10.dp)
+    val shape = PolyTheme.shape(10.dp)
     Box(
         Modifier
             .fillMaxWidth()
@@ -574,13 +575,13 @@ private fun PackFolderRow(folder: PackFolder, side: PackSide, view: PackView) {
 }
 
 private fun Modifier.rowHover(active: Boolean): Modifier = composed {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val on = hovered && active
-    val fill by Motion.animateColorAsState(if (on) theme.textColor.copy(alpha = theme.hoverOverlayAlpha) else Color.Transparent)
-    val edge by Motion.animateColorAsState(if (on) theme.borderColor else Color.Transparent)
-    val shape = OneConfigTheme.shape(10.dp)
+    val fill by animateColorAsState(if (on) theme.textColor.copy(alpha = theme.hoverOverlayAlpha) else Color.Transparent, tween(Motion.standard))
+    val edge by animateColorAsState(if (on) theme.borderColor else Color.Transparent, tween(Motion.standard))
+    val shape = PolyTheme.shape(10.dp)
     this
         .hoverable(source)
         .pointerHoverIcon(PointerIcon.Hand)
@@ -591,7 +592,7 @@ private fun Modifier.rowHover(active: Boolean): Modifier = composed {
 @Composable
 private fun FolderCard(folder: PackFolder, view: PackView, interactive: Boolean) {
     val session = view.session
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     var open by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = PackRowHeight).padding(horizontal = 6.dp, vertical = 6.dp),
@@ -643,8 +644,8 @@ private fun FolderIcon(folder: PackFolder, session: PackSession) {
 
 @Composable
 private fun IconFrame(bitmap: ImageBitmap?, fallback: String, kitIcon: Boolean) {
-    val theme = OneConfigTheme.current
-    Box(Modifier.size(PackIconSize).clip(OneConfigTheme.shape(8.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
+    val theme = PolyTheme.current
+    Box(Modifier.size(PackIconSize).clip(PolyTheme.shape(8.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
         if (bitmap != null) {
             Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None)
         } else if (kitIcon) {
@@ -664,7 +665,7 @@ private fun PackGhost(view: PackView, origin: Offset) {
     val item = payload?.item ?: landing?.item
     val folder = payload?.folder ?: landing?.folder
     val count = payload?.count ?: landing?.count ?: 1
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val density = LocalDensity.current
     val position = remember { Animatable(drag.cardTopLeft, Offset.VectorConverter) }
     val lift = remember { Animatable(if (Motion.reduced) 1f else 0f) }
@@ -711,7 +712,7 @@ private fun PackGhost(view: PackView, origin: Offset) {
         else -> landing?.from ?: position.value
     }
     val width = with(density) { drag.cardSize.width.toDp() }
-    val shape = OneConfigTheme.shape(10.dp)
+    val shape = PolyTheme.shape(10.dp)
     Box(
         Modifier
             .offset { (at - origin).round() }

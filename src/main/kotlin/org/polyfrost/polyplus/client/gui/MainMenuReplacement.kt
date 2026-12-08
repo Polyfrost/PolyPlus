@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.onboardingPending
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
+import org.polyfrost.polyplus.client.gui.screens.servers.ServersShellScreen
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -26,6 +27,9 @@ object MainMenuReplacement {
         val chosen = PolyPlusMainMenuConfig.mainMenu
         return if (chosen == MainMenuChoice.LOBBY && lobbyFailed) MainMenuChoice.VANILLA else chosen
     }
+
+    @JvmStatic
+    fun lobbyUnavailable(): Boolean = lobbyFailed
 
     @JvmStatic
     fun enabled(): Boolean = choice() == MainMenuChoice.LOBBY
@@ -79,7 +83,8 @@ object MainMenuReplacement {
     }
 
     fun fallBackToVanilla() {
-        LOBBY_LOGGER.warn("The lobby can't run, using the vanilla title screen until the next launch")
+        val (reason, cause) = runCatching { LobbyScene.failure() }.getOrElse { "unknown" to it }
+        LOBBY_LOGGER.error("The lobby can't run because {}, using the vanilla title screen until the next launch", reason, cause)
         lobbyFailed = true
         LobbyScene.stop()
         ClientPlatform.setScreen(
@@ -120,7 +125,10 @@ object MainMenuReplacement {
             screen.showPage(LobbyPage.Home)
             return screen
         }
-        if (inWorld) return screen
+        if (inWorld) {
+            if (screen?.javaClass != JoinMultiplayerScreen::class.java || keepsVanillaServerList()) return screen
+            return ServersShellScreen(ClientPlatform.currentScreen())
+        }
         //? if > 1.8.9 {
         if (left && screen is RealmsMainScreen) {
             playing = false

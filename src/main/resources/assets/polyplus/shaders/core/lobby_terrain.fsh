@@ -38,8 +38,6 @@ uniform float GameTime;
 *///?}
 //? if >= 1.21.11 && < 26.3 {
 /*#moj_import <minecraft:chunksection.glsl>
-*///?} elif < 1.21.11 && >= 1.21.8 {
-/*#moj_import <minecraft:dynamictransforms.glsl>
 *///?}
 //? if < 26.3 {
 /*

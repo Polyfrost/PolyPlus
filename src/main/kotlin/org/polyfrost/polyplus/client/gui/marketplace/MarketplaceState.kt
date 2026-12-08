@@ -12,6 +12,8 @@ import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.wardrobe.CartEntry
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
 import org.polyfrost.polyplus.client.gui.wardrobe.WardrobeEntry
@@ -21,10 +23,14 @@ import org.polyfrost.polyplus.client.gui.wardrobe.cartName
 import org.polyfrost.polyplus.client.gui.wardrobe.checkoutFailureMessage
 import org.polyfrost.polyplus.client.gui.wardrobe.checkoutSuccessMessage
 import org.polyfrost.polyplus.client.gui.wardrobe.cosmeticCartKey
+import org.polyfrost.polyplus.client.gui.wardrobe.cosmeticItems
+import org.polyfrost.polyplus.client.gui.wardrobe.equip
 import org.polyfrost.polyplus.client.gui.wardrobe.fullyOwned
+import org.polyfrost.polyplus.client.gui.wardrobe.ownerOf
 import org.polyfrost.polyplus.client.gui.wardrobe.selectedStoreVariant
 import org.polyfrost.polyplus.client.gui.wardrobe.sortedFor
 import org.polyfrost.polyplus.client.gui.wardrobe.toCartEntry
+import org.polyfrost.polyplus.client.gui.wardrobe.unequip
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
@@ -73,11 +79,15 @@ internal class MarketplaceState {
         private set
     var look by mutableStateOf(CosmeticCatalog.localEquipped().equipped)
         private set
+    var locker by mutableStateOf(cosmeticItems())
+        private set
     var bundle by mutableStateOf(MarketplaceCatalog.bundle)
         private set
     var facing by mutableStateOf<CosmeticType?>(null)
         private set
     var selection by mutableStateOf<WardrobeSelection?>(null)
+        private set
+    var previewEmote by mutableStateOf<PreviewEmote?>(null)
         private set
 
     var query by mutableStateOf("")
@@ -86,7 +96,10 @@ internal class MarketplaceState {
     var sort by mutableStateOf(WardrobeSort.Popular)
     var notice by mutableStateOf<String?>(null)
     var showCart by mutableStateOf(false)
+    var showRedeem by mutableStateOf(false)
     private var checkoutPending = false
+    private var equipPending = false
+    private var emote = CosmeticCatalog.selectedEmoteId()
 
     init {
         pruneOwned()
@@ -175,10 +188,40 @@ internal class MarketplaceState {
 
     fun syncPlayer() {
         val owned = CosmeticCatalog.ownedIds()
+        val worn = CosmeticCatalog.localEquipped().equipped
+        val wornEmote = CosmeticCatalog.selectedEmoteId()
+        val changed = owned != ownedIds || worn != look || wornEmote != emote
         if (owned != ownedIds) ownedIds = owned
         pruneOwned()
-        val worn = CosmeticCatalog.localEquipped().equipped
         if (worn != look) look = worn
+        emote = wornEmote
+        if (changed) locker = cosmeticItems()
+    }
+
+    fun isWorn(info: CosmeticStoreInfo, variant: CosmeticVariantUi): Boolean {
+        val item = locker.ownerOf(variant.id) ?: return false
+        return item.equipped && item.equippedCosmeticId in sameLabelIds(info, variant)
+    }
+
+    private fun sameLabelIds(info: CosmeticStoreInfo, variant: CosmeticVariantUi): Set<Int> =
+        info.variantList.filter { (it.variantName ?: info.name) == variant.name }.mapTo(HashSet()) { it.id } + variant.id
+
+    fun toggleEquip(info: CosmeticStoreInfo, variant: CosmeticVariantUi) {
+        if (equipPending) return
+        val item = locker.ownerOf(variant.id)
+        if (item == null) {
+            notice = "${info.name} isn't in your locker yet. Try again in a moment."
+            return
+        }
+        equipPending = true
+        val worn = isWorn(info, variant)
+        notice = if (worn) "Unequipping ${item.name}..." else "Equipping ${item.name}..."
+        val done: (String) -> Unit = { message ->
+            equipPending = false
+            notice = message
+            syncPlayer()
+        }
+        if (worn) unequip(item, variant.id, done) else equip(item, variant.id, done)
     }
 
     private fun pruneOwned() {
@@ -221,8 +264,10 @@ internal class MarketplaceState {
     fun select(info: CosmeticStoreInfo) {
         notice = null
         showCart = false
+        showRedeem = false
         selection = WardrobeSelection.Shop(info.id)
         fitting.clear()
+        previewEmote = null
         fit(info, variant(info).id)
     }
 
@@ -230,19 +275,38 @@ internal class MarketplaceState {
         val current = bundle?.takeIf { it.info.id == target.id } ?: return
         notice = null
         showCart = false
+        showRedeem = false
         selection = WardrobeSelection.Bundle(target.id)
         fitting.clear()
+        previewEmote = null
         current.pieces.filter { it.info.type != CosmeticType.Emote }.forEach { fit(it.info, it.variantId) }
+        current.pieces.firstOrNull { it.info.type == CosmeticType.Emote }?.let { previewEmote = PreviewEmote(it.variantId, PreviewEmotes.nextPlay()) }
     }
 
     fun pickVariant(infoId: Int, variantId: Int) {
         variantPicks[infoId] = variantId
-        selectedItem?.takeIf { it.id == infoId }?.let { fit(it, variantId) }
+        selectedItem?.takeIf { it.id == infoId }?.let { fit(it, variantId, refit = true) }
     }
 
-    private fun fit(info: CosmeticStoreInfo, variantId: Int) {
+    private fun fit(info: CosmeticStoreInfo, variantId: Int, refit: Boolean = false) {
         facing = info.type
-        info.type.defaultSlot()?.let { fitting[it] = MarketPiece(info, variantId) }
+        if (info.type == CosmeticType.Emote) {
+            previewEmote = PreviewEmote(variantId, PreviewEmotes.nextPlay())
+            return
+        }
+        val slot = CosmeticCatalog.getCosmeticDefinition(variantId)?.preferredSlot() ?: info.type.defaultSlot() ?: return
+        if (refit) fitting.filterValues { it.info.id == info.id }.keys.forEach(fitting::remove)
+        fitting[slot] = MarketPiece(info, variantId)
+    }
+
+    fun toggleCart() {
+        showCart = !showCart
+        showRedeem = false
+    }
+
+    fun toggleRedeem() {
+        showRedeem = !showRedeem
+        showCart = false
     }
 
     fun inCart(variantId: Int): Boolean = cart.any { it.key == cosmeticCartKey(variantId) }
@@ -265,6 +329,7 @@ internal class MarketplaceState {
     fun buy(info: CosmeticStoreInfo, variant: CosmeticVariantUi) {
         if (checkoutPending) return
         val label = info.cartName(variant)
+        variantPicks[info.id] = variant.id
         checkoutPending = true
         notice = "Opening checkout..."
         PolyPlusClient.SCOPE.launch {

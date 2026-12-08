@@ -1,9 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
 import androidx.compose.ui.text.style.TextOverflow
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,16 +23,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SelfStatusPicker
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.lobbyshell.leftColumn
@@ -43,13 +43,13 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerColumn
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rightColumn
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.ChipDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.ChipDefaults
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
 
 internal const val SEARCH_MAX_LENGTH = 64
 
@@ -87,7 +87,7 @@ private fun ThreadsColumn(state: SocialPageState, snapshot: SocialSnapshot, modi
                 contentDescription = "New group",
                 onClick = { state.dialog = SocialDialog.NewGroup },
                 modifier = Modifier.size(34.dp),
-                tint = OneConfigTheme.current.textColor,
+                tint = PolyTheme.current.textColor,
                 tooltipPlacement = TooltipPlacement.BelowStart,
             )
         }
@@ -106,7 +106,7 @@ private fun ThreadsColumn(state: SocialPageState, snapshot: SocialSnapshot, modi
             list.tabs(snapshot).forEach { entry ->
                 Box {
                     Chip(label = entry.name, selected = entry == filter, onClick = { list.chosen = entry })
-                    if (list.badged(entry, snapshot)) Box(Modifier.align(Alignment.TopEnd).size(6.dp).clip(OneConfigTheme.current.circleShape).background(OneConfigTheme.accent))
+                    if (list.badged(entry, snapshot)) Box(Modifier.align(Alignment.TopEnd).size(6.dp).clip(PolyTheme.current.circleShape).background(PolyTheme.accent))
                 }
             }
         }
@@ -122,7 +122,7 @@ internal fun ToggleIconButton(icon: String, active: Boolean, tooltip: String, on
         onClick = onClick,
         modifier = Modifier.size(34.dp),
         selected = active,
-        tint = if (active) OneConfigTheme.current.accentTextColor else SocialTextPrimary,
+        tint = if (active) PolyTheme.current.accentTextColor else SocialTextPrimary,
         tooltipPlacement = TooltipPlacement.BelowStart,
     )
 }
@@ -174,7 +174,7 @@ private fun RosterHeader(state: SocialPageState, snapshot: SocialSnapshot, filte
                 icon = SOCIAL_ASSETS + "user-plus-01.svg",
                 onClick = { state.dialog = SocialDialog.AddFriend },
                 modifier = Modifier,
-                style = ControlStyle.Secondary,
+                style = ControlStyle.Primary,
                 enabled = true,
                 size = ControlSize.Large,
             )
@@ -188,7 +188,7 @@ private fun InboxList(state: SocialPageState, snapshot: SocialSnapshot, modifier
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PanelTitle("Invites and requests")
-            if (snapshot.waiting > 0) Text("${snapshot.countLabel(snapshot.waiting, SocialList.Incoming)} new", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            if (snapshot.waiting > 0) Text("${snapshot.countLabel(snapshot.waiting, SocialList.Incoming)} new", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         val paging = listPaging(state.source, snapshot, true, SocialList.Incoming, SocialList.Outgoing)
         if (items.isEmpty()) {

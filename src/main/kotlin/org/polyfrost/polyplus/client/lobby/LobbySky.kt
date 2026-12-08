@@ -24,11 +24,6 @@ import net.minecraft.client.render.PostChain
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.compat.CeraCompat
 *///?}
-//? if < 1.21.8 && >= 1.21.5 {
-/*import com.mojang.blaze3d.systems.RenderPass
-*///?} elif = 1.21.4 {
-/*import net.minecraft.client.renderer.CompiledShaderProgram
-*///?}
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.platform.GlUtil*/
 //? if < 1.21.8 {
@@ -55,7 +50,6 @@ import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.shader.DepthModel
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridge
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridges
-//? if >= 1.21.8 || < 1.21.5
 import org.polyfrost.polyplus.mixin.client.access.PostChainAccessor
 //? if >= 1.21.8 || = 1.21.4
 import org.polyfrost.polyplus.mixin.client.access.PostPassAccessor
@@ -64,15 +58,14 @@ import kotlin.math.tan
 object LobbySky {
     //? if >= 1.21.8 {
     val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby")
-    //?} elif >= 1.21.5 {
-    /*val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_uniforms")
-    *///?} elif >= 1.21.4 {
-    /*val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_program")
-    *///?}
+    private val REDUCED_POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_reduced")
+    //?}
 
     //? if >= 1.21.4 {
     @JvmStatic
-    fun ownsPostEffect(id: Identifier): Boolean = id == POST_EFFECT
+    fun ownsPostEffect(id: Identifier): Boolean = id == POST_EFFECT || id == REDUCED_POST_EFFECT
+
+    fun postEffect(): Identifier = if (effects == LobbyEffects.REDUCED) REDUCED_POST_EFFECT else POST_EFFECT
     //?}
 
     //? if < 1.21.8 {
@@ -122,21 +115,27 @@ object LobbySky {
 
     private val STRONG_INTEL = listOf("arc", "(dg2", "(bmg", "(lnl")
 
-    private val reducedEffects: Boolean by lazy {
+    private val weakGpu: Boolean by lazy {
         val gpu = runCatching { gpuName() }.getOrNull().orEmpty().lowercase()
         val weak = ("intel" in gpu && STRONG_INTEL.none { it in gpu }) || WEAK_GPUS.any { it in gpu }
         if (weak) LOBBY_LOGGER.info("Using reduced lobby effects on {}", gpu)
         weak
     }
 
+    val effects: LobbyEffects
+        get() = when (val chosen = PolyPlusLobbyConfig.lobbyEffects) {
+            LobbyEffects.AUTO -> if (weakGpu) LobbyEffects.REDUCED else LobbyEffects.FULL
+            else -> chosen
+        }
+
     //? if >= 26.2 {
-    private fun gpuName(): String = RenderSystem.getDevice().deviceInfo.name()
+    internal fun gpuName(): String = RenderSystem.getDevice().deviceInfo.name()
     //?} elif >= 1.21.5 {
-    /*private fun gpuName(): String = RenderSystem.getDevice().renderer
+    /*internal fun gpuName(): String = RenderSystem.getDevice().renderer
     *///?} elif > 1.8.9 {
-    /*private fun gpuName(): String = GlUtil.getRenderer()
+    /*internal fun gpuName(): String = GlUtil.getRenderer()
     *///?} else {
-    /*private fun gpuName(): String = GL11.glGetString(GL11.GL_RENDERER).orEmpty()
+    /*internal fun gpuName(): String = GL11.glGetString(GL11.GL_RENDERER).orEmpty()
     *///?}
 
     private val untinted: Boolean get() = mood.interior || mood.realm != LobbyRealm.OVERWORLD
@@ -227,7 +226,7 @@ object LobbySky {
         val bridge = LobbyShaderBridges.current
         val pack = bridge.packActive()
         val model = if (pack) bridge.depthModel() else NATIVE_DEPTH
-        val quality = if (reducedEffects) 1f else 0f
+        val quality = if (effects == LobbyEffects.REDUCED) 1f else 0f
         val vignette = if (PolyPlusLobbyConfig.lobbyVignette) 1f else 0f
         if (model == NATIVE_DEPTH || model == DepthModel.UNKNOWN) {
             data.putFloat(vignette).putFloat(quality).putFloat(NEAR).putFloat(depthFar)
@@ -247,7 +246,8 @@ object LobbySky {
         }
         data.flip()
         //? if >= 1.21.8 {
-        val chain = mc.shaderManager.getPostChain(POST_EFFECT, LevelTargetBundle.MAIN_TARGETS) ?: return
+        if (effects == LobbyEffects.OFF) return
+        val chain = mc.shaderManager.getPostChain(postEffect(), LevelTargetBundle.MAIN_TARGETS) ?: return
         val device = RenderSystem.getDevice()
         for (pass in (chain as PostChainAccessor).`polyplus$passes`()) {
             val uniforms = (pass as PostPassAccessor).`polyplus$customUniforms`()
@@ -302,7 +302,10 @@ object LobbySky {
 
     //? if < 1.21.4 {
     /*private var chain: PostChain? = null
-    private var chainFailed = false
+    private var chainEffects = LobbyEffects.FULL
+    private val failedChains = mutableSetOf<LobbyEffects>()
+    //? if = 1.8.9
+    /*private val LINEAR_TARGETS = listOf("sky", "lobby_out")*/
 
     @JvmStatic
     fun release() {
@@ -310,12 +313,19 @@ object LobbySky {
         chain = null
     }
 
-    private fun loadChain(renderer: GameRenderer): PostChain? {
-        if (chainFailed) return null
+    @JvmStatic
+    fun reload() {
+        release()
+        failedChains.clear()
+    }
+
+    private fun loadChain(renderer: GameRenderer, level: LobbyEffects): PostChain? {
+        if (level in failedChains) return null
         val mc = Minecraft.getInstance()
-        return runCatching { PostChain(mc.textureManager, mc.resourceManager, LobbyCompat.mainTarget(renderer), Identifier.fromNamespaceAndPath("polyplus", "shaders/post/lobby_chain.json")) }
+        val file = if (level == LobbyEffects.REDUCED) "shaders/post/lobby_chain_reduced.json" else "shaders/post/lobby_chain.json"
+        return runCatching { PostChain(mc.textureManager, mc.resourceManager, LobbyCompat.mainTarget(renderer), Identifier.fromNamespaceAndPath("polyplus", file)) }
             .onFailure {
-                chainFailed = true
+                failedChains += level
                 LOBBY_LOGGER.warn("Lobby post effects disabled, the shader chain failed to load", it)
             }
             .getOrNull()
@@ -323,9 +333,16 @@ object LobbySky {
 
     fun process(renderer: GameRenderer) {
         val target = LobbyCompat.mainTarget(renderer)
-        val loaded = chain ?: (loadChain(renderer) ?: return target.bindWrite(true)).also {
+        val level = effects
+        if (level == LobbyEffects.OFF) {
+            release()
+            return target.bindWrite(true)
+        }
+        if (chainEffects != level) release()
+        val loaded = chain ?: (loadChain(renderer, level) ?: return target.bindWrite(true)).also {
             it.resize(target.width, target.height)
             chain = it
+            chainEffects = level
             sized = target.width to target.height
             //? if = 1.8.9
             /*(it as PostChainAccessor).`polyplus$passes`().forEach { pass -> pass.addAuxAsset("DepthSampler", depthTexture, target.width, target.height) }*/
@@ -337,8 +354,10 @@ object LobbySky {
         glass.clear()
         LobbyGlass.write(glass)
         glass.flip()
-        //? if = 1.8.9
-        /*if (!depthFresh) data.putFloat(FLAGS_DEPTH_AT, DEPTH_UNKNOWN.toFloat())*/
+        //? if = 1.8.9 {
+        /*if (!depthFresh) data.putFloat(FLAGS_DEPTH_AT, DEPTH_UNKNOWN.toFloat())
+        LINEAR_TARGETS.forEach { loaded.getTempTarget(it)?.setFilterMode(GL11.GL_LINEAR) }
+        *///?}
         val dof = loaded.getTempTarget("dof")
         for (pass in (loaded as PostChainAccessor).`polyplus$passes`()) {
             setAll(pass.effect, SKY_NAMES, data)
@@ -366,6 +385,7 @@ object LobbySky {
     //? if = 1.8.9 {
     /*@JvmStatic
     fun captureDepth() {
+        if (effects == LobbyEffects.OFF) return
         val target = Minecraft.getInstance().renderTarget
         val width = target.width
         val height = target.height
@@ -393,32 +413,12 @@ object LobbySky {
     }
     *///?} elif < 26.3 {
     /*fun process(renderer: GameRenderer, resources: GraphicsResourceAllocator) {
-        val chain = Minecraft.getInstance().shaderManager.getPostChain(POST_EFFECT, LevelTargetBundle.MAIN_TARGETS) ?: return
-        //? if >= 1.21.8 {
+        if (effects == LobbyEffects.OFF) return
+        val chain = Minecraft.getInstance().shaderManager.getPostChain(postEffect(), LevelTargetBundle.MAIN_TARGETS) ?: return
         val target = LobbyCompat.mainTarget(renderer)
         // VulkanMod on 26.1 leaves the main target without a depth view, which the chain's depth inputs require
         if (target.depthTextureView == null) return
         chain.process(target, resources)
-        //?} elif >= 1.21.5 {
-        /^glass.clear()
-        LobbyGlass.write(glass)
-        glass.flip()
-        chain.process(LobbyCompat.mainTarget(renderer), resources) { pass ->
-            setAll(pass, SKY_NAMES, data)
-            setAll(pass, GLASS_NAMES, glass)
-        }
-        ^///?} else {
-        /^glass.clear()
-        LobbyGlass.write(glass)
-        glass.flip()
-        for (pass in (chain as PostChainAccessor).`polyplus$passes`()) {
-            val shader = (pass as PostPassAccessor).`polyplus$shader`()
-            setAll(shader, SKY_NAMES, data)
-            setAll(shader, GLASS_NAMES, glass)
-        }
-        chain.process(LobbyCompat.mainTarget(renderer), resources)
-        LobbyCompat.mainTarget(renderer).bindWrite(true)
-        ^///?}
     }
     *///?}
 
@@ -463,35 +463,6 @@ object LobbySky {
             }
         }
         CeraCompat.applyLightmap(level, pixels, flicker, tickDelta, gamma)
-    }
-    *///?}
-
-    //? if = 1.21.4 {
-    /*private fun setAll(shader: CompiledShaderProgram, names: List<String>, source: ByteBuffer) {
-        names.forEachIndexed { index, name ->
-            val at = index * 4 * Float.SIZE_BYTES
-            shader.getUniform(name)?.set(source.getFloat(at), source.getFloat(at + 4), source.getFloat(at + 8), source.getFloat(at + 12))
-        }
-    }
-
-    @JvmStatic
-    fun nightUniform(shader: CompiledShaderProgram): CompiledShaderProgram {
-        shader.getUniform("LobbyNight")?.set(NIGHT_LIGHT.x, NIGHT_LIGHT.y, NIGHT_LIGHT.z, MOONLIGHT * mood.night)
-        return shader
-    }
-    *///?}
-
-    //? if < 1.21.8 && >= 1.21.5 {
-    /*private fun setAll(pass: RenderPass, names: List<String>, source: ByteBuffer) {
-        names.forEachIndexed { index, name ->
-            val at = index * 4 * Float.SIZE_BYTES
-            pass.setUniform(name, source.getFloat(at), source.getFloat(at + 4), source.getFloat(at + 8), source.getFloat(at + 12))
-        }
-    }
-
-    @JvmStatic
-    fun nightUniform(pass: RenderPass) {
-        pass.setUniform("LobbyNight", NIGHT_LIGHT.x, NIGHT_LIGHT.y, NIGHT_LIGHT.z, MOONLIGHT * mood.night)
     }
     *///?}
 

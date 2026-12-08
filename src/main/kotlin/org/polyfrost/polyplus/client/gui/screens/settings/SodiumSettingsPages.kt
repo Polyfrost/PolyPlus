@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
@@ -27,21 +27,21 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.lobbyshell.DrillRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.compat.Mods
 //?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 //? if > 1.8.9 {
 private val SodiumTwoColumnWidth = 620.dp
@@ -82,7 +82,14 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun closed(categoryId: String) {
-        SodiumBridge.guard(Unit) { it.apply() }
+        val mc = Minecraft.getInstance()
+        val apply = Runnable { SodiumBridge.guard(Unit) { it.apply() } }
+        if (!mc.isRunning) return apply.run()
+        //? if >= 1.21.4 {
+        mc.schedule(apply)
+        //?} else {
+        /*mc.tell(apply)
+        *///?}
     }
 
     private fun tabLabel(ref: SodiumPageRef): String {

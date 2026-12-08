@@ -26,6 +26,8 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticLoadProgress
 import org.polyfrost.polyplus.client.cosmetics.CosmeticService
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
+import org.polyfrost.polyplus.client.cosmetics.moments.Moments
+import org.polyfrost.polyplus.client.cosmetics.sets.DiscoveredBonuses
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.features.AdaptiveBlurDefaults
 import org.polyfrost.polyplus.client.features.AdvancedModCards
@@ -34,12 +36,15 @@ import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.features.PylonRawInput
 import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.GenericModNames
+import org.polyfrost.polyplus.client.features.AfkProfiler
 import org.polyfrost.polyplus.client.features.JvmAdvisor
+import org.polyfrost.polyplus.client.features.PerfTelemetry
 import org.polyfrost.polyplus.client.features.StartupTimeNotice
 import org.polyfrost.polyplus.client.features.ModpackDiff
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaHold
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.launcher.SessionAccounts
@@ -50,8 +55,7 @@ import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.network.websocket.ServerboundPacket
-//? if > 1.8.9
-import org.polyfrost.polyplus.client.pets.PetEntities
+import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.privacy.PrivacyGate
 import org.polyfrost.polyplus.client.privacy.RichTextPrivacy
@@ -81,9 +85,12 @@ import org.polyfrost.polyplus.client.gui.screens.settings.OneClientSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
+import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
 import org.polyfrost.polyplus.compat.WWaypointsCompat
+//? if > 1.8.9
+import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
 //? if >= 1.21.11 {
 import org.polyfrost.polyplus.client.gui.panorama.CustomPanorama
@@ -174,11 +181,13 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
         step("screens config preload") { PolyPlusScreensConfig.preload() }
         step("startup sounds") { StartupSounds.prepare() }
         step("cosmetics config preload") { PolyPlusCosmeticsConfig.preload() }
         step("pylon raw input") { PylonRawInput.initialize() }
+        step("controller actions") { PolyPlusControllers.initialize() }
         step("privacy enforcement") { PrivacyEnforcement.syncConfig() }
         step("legal documents") {
             if (PrivacyConsent.state() == PrivacyConsent.State.ACCEPTED && !PrivacyConsent.managedByLauncher) {
@@ -201,6 +210,8 @@ object PolyPlusClient {
         /*step("lobby shaders") { LobbyPipelines.register() }*/
         step("adaptive blur") { AdaptiveBlurDefaults.initialize() }
         step("jvm advisor") { JvmAdvisor.initialize() }
+        step("performance telemetry") { PerfTelemetry.initialize() }
+        step("afk profiler") { AfkProfiler.initialize() }
         step("startup time notice") { StartupTimeNotice.register() }
         step("modpack diff") { ModpackDiff.logAsync() }
         step("bad mods") { BadMods.checkAsync() }
@@ -209,8 +220,12 @@ object PolyPlusClient {
         step("featured servers") { FeaturedServers.warmUp() }
         step("status page") { StatusPage.start() }
         step("oneclient server api") { OneClientServerApi.initialize() }
+        step("moments") { Moments.initialize() }
+        step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
         step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //? if > 1.8.9
+        step("wavey capes compat") { WaveyCapesCompat.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("early init CosmeticSync") { CosmeticSync.earlyInitialize() }
@@ -222,12 +237,13 @@ object PolyPlusClient {
         step("early init P2PSessionManager") { P2PSessionManager.earlyInitialize() }
         step("parties") { Parties.initialize() }
 
-        //? if >= 1.21.1
-        step("pet entities") { PetEntities.register() }
+        //? if >= 1.21.1 || = 1.8.9
+        step("pets") { PetManager.register() }
         //? if = 1.21.1 || >= 1.21.8
         step("player preview") { PlayerPreviewRenderer.initialize() }
         step("vanilla menu button") { VanillaMenuButton.register() }
         step("pause menu panel") { PauseMenuPanel.register() }
+        step("pause media") { PauseMediaHold.initialize() }
 
         step("websocket") {
             PolyConnection.initialize {
@@ -235,6 +251,7 @@ object PolyPlusClient {
 
                 SCOPE.launch {
                     PolyConnection.sendPacket(ServerboundPacket.GetActiveCosmetics(ClientPlatform.localPlayerUuid().toString()))
+                    CosmeticSync.syncPetPreferences()
                     //? if >= 1.21.1 || = 1.8.9
                     CosmeticSync.resubscribeVisiblePlayers()
                     if (Minecraft.getInstance().player != null) {
@@ -273,6 +290,7 @@ object PolyPlusClient {
                 CosmeticCatalog.reset()
                 CosmeticAssetCache.reset()
             }
+            runCatching { DiscoveredBonuses.syncAccount() }
 
             runCatching { PolyConnection.reconnect() }
             runCatching { P2PSessionManager.reconnect() }
@@ -317,7 +335,7 @@ object PolyPlusClient {
         try {
             runSuspendCatching { CosmeticCatalog.refreshCatalog() }
                 .onFailure { LOGGER.error("Cosmetic catalog refresh failed", it) }
-            runSuspendCatching { CosmeticCatalog.refreshPlayer() }
+            runSuspendCatching { CosmeticCatalog.refreshPlayer().getOrThrow() }
                 .onFailure { LOGGER.error("Player cosmetics refresh failed", it) }
             //? if >= 1.21.1 {
             runSuspendCatching { CosmeticService.syncLocalActive() }
@@ -326,6 +344,7 @@ object PolyPlusClient {
             /*CosmeticCatalog.applyRemoteEquipped(ClientPlatform.localPlayerUuid(), CosmeticCatalog.localEquipped().equipped)
             runCatching { CosmeticSync.applyLocalActiveFromCatalog() }
                 .onFailure { LOGGER.error("Local active cosmetics apply failed", it) }
+            CosmeticService.syncLocalPalettes()
             *///?}
         } finally {
             CosmeticLoadProgress.onMetadataComplete()

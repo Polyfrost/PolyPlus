@@ -9,15 +9,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.polyfrost.polyplus.client.gui.screens.connection.TerrainCard;
+import org.polyfrost.polyplus.compat.Mods;
 import org.spongepowered.asm.mixin.Unique;
 
 //? if >= 1.21.9 {
 import net.minecraft.client.multiplayer.LevelLoadTracker;
-//? if >= 1.21.11 {
 import net.minecraft.util.Util;
-//?} else {
-/*import net.minecraft.Util;
-*///?}
 //?} else {
 /*import java.util.function.BooleanSupplier;
 *///?}
@@ -125,10 +122,11 @@ public abstract class MixinLevelLoadingScreen {
         *///?}
         int mouseX, int mouseY, float tickDelta, CallbackInfo ci
     ) {
+        if (!MainMenuReplacement.enabled() || Mods.INSTANCE.getSmoothLoadingScreen()) return;
         //? if >= 1.21.9 {
-        if (!MainMenuReplacement.enabled() || reason != LevelLoadingScreen.Reason.OTHER) return;
+        if (reason != LevelLoadingScreen.Reason.OTHER) return;
         //?} else {
-        /*if (!MainMenuReplacement.enabled() || reason != ReceivingLevelScreen.Reason.OTHER) return;
+        /*if (reason != ReceivingLevelScreen.Reason.OTHER) return;
         *///?}
         Screen self = (Screen) (Object) this;
         graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);

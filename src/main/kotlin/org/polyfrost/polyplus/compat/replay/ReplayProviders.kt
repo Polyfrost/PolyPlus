@@ -53,7 +53,7 @@ interface ReplayProvider {
 }
 
 object ReplayProviders {
-    val all: List<ReplayProvider> by lazy { listOf(FlashbackReplays, ReplayModReplays) }
+    val all: List<ReplayProvider> by lazy { listOf(FlashbackReplays, KeyframeReplays, ReplayModReplays) }
 
     val available: List<ReplayProvider> get() = all.filter { runCatching { it.available }.getOrDefault(false) }
 

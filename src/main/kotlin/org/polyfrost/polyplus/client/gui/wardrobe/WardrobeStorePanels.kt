@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,22 +29,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
+import org.polyfrost.polyplus.client.cosmetics.colors.ColourSaves
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
@@ -50,16 +56,16 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 
 @Composable
 internal fun PriceLabel(basePrice: Float?, finalPrice: Float?, discounted: Boolean) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     when {
-        finalPrice == null -> Text("—", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.body)
-        finalPrice <= 0f -> Text("FREE", color = SocialSuccessText, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+        finalPrice == null -> Text("—", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.body)
+        finalPrice <= 0f -> Text("FREE", color = SocialSuccessText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
         discounted && basePrice != null -> {
-            Text(money(basePrice), color = SocialDangerText, style = OneConfigTheme.current.typography.body.copy(fontSize = 10.sp, textDecoration = TextDecoration.LineThrough))
+            Text(money(basePrice), color = SocialDangerText, style = PolyTheme.current.typography.body.copy(fontSize = 10.sp, textDecoration = TextDecoration.LineThrough))
             Spacer(Modifier.width(4.dp))
-            Text(money(finalPrice), color = SocialSuccessText, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+            Text(money(finalPrice), color = SocialSuccessText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
         }
-        else -> Text(money(finalPrice), color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+        else -> Text(money(finalPrice), color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
     }
 }
 
@@ -99,14 +105,14 @@ private fun CartPanel(
         val total = items.sumOf { (it.finalPrice ?: it.basePrice ?: 0f).toDouble() }.toFloat()
         val discount = (subtotal - total).coerceAtLeast(0f)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RowTotals("Subtotal", money(subtotal), OneConfigTheme.current.textColor)
+            RowTotals("Subtotal", money(subtotal), PolyTheme.current.textColor)
             if (discount > 0f) {
                 RowTotals("Discounts", "-${money(discount)}", SocialSuccessText)
             }
-            RowTotals("Total", if (total <= 0f) "FREE" else money(total), OneConfigTheme.current.textColor, large = true)
+            RowTotals("Total", if (total <= 0f) "FREE" else money(total), PolyTheme.current.textColor, large = true)
         }
         if (status != null) {
-            Text(status, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(status, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         TextButton(
             text = "Checkout ${items.size} item${if (items.size == 1) "" else "s"}",
@@ -123,7 +129,7 @@ private fun CartPanel(
 private fun CartRow(item: CartEntry, onRemove: () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth().height(81.dp)
-            .themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false),
+            .themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false),
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 42.dp),
@@ -132,13 +138,13 @@ private fun CartRow(item: CartEntry, onRemove: () -> Unit) {
         ) {
             CoverThumbnail(item.coverAssetId, Modifier.size(58.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(item.name, color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(item.name, color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PriceLabel(item)
-                    if (item.discounted) Text("SAVE ${item.discountRate}%", color = SocialSuccessText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                    if (item.discounted) Text("SAVE ${item.discountRate}%", color = SocialSuccessText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -149,8 +155,8 @@ private fun CartRow(item: CartEntry, onRemove: () -> Unit) {
 @Composable
 private fun RowTotals(label: String, value: String, color: Color, large: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontSize = if (large) 16.sp else 12.sp, fontWeight = if (large) FontWeight.Medium else FontWeight.Normal))
-        Text(value, color = color, style = OneConfigTheme.current.typography.body.copy(fontSize = if (large) 18.sp else 12.sp, fontWeight = if (large) FontWeight.Medium else FontWeight.Normal))
+        Text(label, modifier = Modifier.weight(1f), color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontSize = if (large) 16.sp else 12.sp, fontWeight = if (large) FontWeight.Medium else FontWeight.Normal))
+        Text(value, color = color, style = PolyTheme.current.typography.body.copy(fontSize = if (large) 18.sp else 12.sp, fontWeight = if (large) FontWeight.Medium else FontWeight.Normal))
     }
 }
 
@@ -168,19 +174,24 @@ internal fun StoreDetailPanel(
     rotation: PreviewRotation? = null,
     onResetRotation: () -> Unit = {},
 ) {
+    val tryInfo = rememberTryInfo(variant?.pieces)
+    val tryOn = rememberTryOn(variant?.id)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(
             modifier = Modifier.fillMaxWidth().height(330.dp)
-                .themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false),
+                .themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false),
         ) {
             if (info == null || variant == null) {
                 EmptyState("Select a cosmetic to preview it.", Modifier.fillMaxSize())
             } else {
                 val (source, _) = rememberCosmeticPreviewSource(variant.id, info.type)
+                val emoteId = variant.id.takeIf { info.type == CosmeticType.Emote }
+                EnsureEmoteLoaded(emoteId)
+                val loading = remember(emoteId) { PlayerPreviewSource.Override(CosmeticEquipment(), emote = emoteId?.let { PreviewEmote(it, PreviewEmotes.nextPlay()) }) }
                 val fades = info.type != CosmeticType.Boots
                 PlayerPreview(
                     Modifier.align(Alignment.Center).fillMaxWidth().height(330.dp),
-                    source = source ?: PlayerPreviewSource.LocalLive,
+                    source = source ?: loading,
                     autoSpin = false,
                     bottomFadeFraction = if (fades) STORE_PREVIEW_FADE_FRACTION else 0f,
                     verticalAnchor = when (info.type) {
@@ -192,15 +203,17 @@ internal fun StoreDetailPanel(
                     previewKey = "store-detail-${variant.id}",
                     live = true,
                     rotation = rotation,
+                    tryOn = tryOn,
                 )
                 OwnershipBadge(variant.id in ownedIds, info.createdAt, Modifier.padding(12.dp))
                 ResetRotationButton(rotation, onResetRotation)
+                TryOnBar(tryInfo, tryOn, Modifier.align(Alignment.BottomCenter).padding(12.dp))
             }
         }
 
         Box(
             modifier = Modifier.weight(1f).fillMaxWidth()
-                .themedSurface(SurfaceKind.Card, OneConfigTheme.shape(12.dp), glass = false),
+                .themedSurface(SurfaceKind.Card, PolyTheme.shape(12.dp), glass = false),
         ) {
             if (info == null || variant == null) {
                 EmptyState("Browse the store to buy individual cosmetics.", Modifier.fillMaxSize())
@@ -210,8 +223,8 @@ internal fun StoreDetailPanel(
                     val scroll = rememberScrollState()
                     ScrollContainer(scroll, Modifier.weight(1f, fill = false), scrollbar = false) {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(info.type.displayName, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
-                            Text(info.name, color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
+                            Text(info.type.displayName, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
+                            Text(info.name, color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
                             Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(info) }
                             if (variants.size > 1) {
                                 VariantPicker(
@@ -221,6 +234,8 @@ internal fun StoreDetailPanel(
                                     ownedVariantIds = ownedIds,
                                 )
                             }
+                            StoreColours(variant, variant.id in ownedIds)
+                            TryOnLines(tryInfo)
                             if (info.tags.all.isNotEmpty()) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     for (tag in info.tags.all.take(4)) {
@@ -229,18 +244,18 @@ internal fun StoreDetailPanel(
                                 }
                             }
                             info.description?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+                                Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
                             }
                         }
                     }
                     if (status != null) {
-                        Text(status, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+                        Text(status, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
                     }
                     if (variant.id in ownedIds) {
                         Text(
                             "You already own this cosmetic.",
-                            color = OneConfigTheme.current.textColorSecondary,
-                            style = OneConfigTheme.current.typography.small,
+                            color = PolyTheme.current.textColorSecondary,
+                            style = PolyTheme.current.typography.small,
                         )
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,6 +280,45 @@ internal fun StoreDetailPanel(
     }
 }
 
+@Composable
+internal fun StoreColours(variant: CosmeticVariantUi, owned: Boolean) {
+    val colours = rememberCustomColours(variant.pieces, owned = true) ?: return
+    val theme = PolyTheme.current
+    val message = ColourSaves.noteFor(colours.ids)
+    if (!colours.editing) {
+        message?.let { Text(it, color = theme.textColorSecondary, style = theme.typography.small) }
+        TextButton(
+            if (colours.saving) "Saving..." else "Try your own colors",
+            onClick = {
+                ColourSaves.note(colours.ids, null)
+                colours.open()
+            },
+            size = ControlSize.Compact,
+            sound = null,
+            enabled = !colours.saving,
+        )
+        return
+    }
+    val ready = colours.ready
+    LaunchedEffect(ready) { colours.refreshDraft() }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .themedSurface(SurfaceKind.Field, PolyTheme.shape(12.dp), glass = false)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("Your colors", color = theme.textColorSecondary, style = theme.typography.small)
+        SlotList(colours)
+        if (!owned) Text("Buy it to keep your colors.", color = theme.textColorSecondary, style = theme.typography.small)
+        message?.let { Text(it, color = theme.textColorSecondary, style = theme.typography.small) }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (owned) SaveColoursButton(colours, ready) {}
+            TextButton(text = "Close", onClick = { colours.close() }, size = ControlSize.Compact, sound = null)
+            TextButton(text = "Start over", onClick = { colours.resetDraft() }, size = ControlSize.Compact, sound = null, enabled = !colours.saving)
+        }
+    }
+}
+
 internal fun money(amount: Float, currency: String? = null): String {
     val formatted = String.format(Locale.ROOT, "%.2f", amount)
     return if (currency == null || currency.equals("usd", ignoreCase = true)) "$$formatted" else "$formatted ${currency.uppercase()}"
@@ -280,11 +334,11 @@ internal fun WardrobeCartPane(
     framed: Boolean = true,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().then(if (framed) Modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp)) else Modifier).padding(12.dp),
+        modifier = Modifier.fillMaxSize().then(if (framed) Modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp)) else Modifier).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Cart", Modifier.weight(1f), OneConfigTheme.current.textColor, OneConfigTheme.current.typography.title)
+            Text("Cart", Modifier.weight(1f), PolyTheme.current.textColor, PolyTheme.current.typography.title)
             IconButton(icon = "close", contentDescription = "Close", onClick = onClose)
         }
         CartPanel(items = cart, status = status, modifier = Modifier.weight(1f).fillMaxWidth(), onRemove = onRemove, onCheckout = onCheckout)
@@ -294,19 +348,19 @@ internal fun WardrobeCartPane(
 @Composable
 internal fun BundleDetailPanel(bundle: BundleInfo, status: String?, onBuy: () -> Unit, modifier: Modifier) {
     Column(
-        modifier = modifier.themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp)).padding(16.dp),
+        modifier = modifier.themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CoverThumbnail(bundle.assetId, Modifier.fillMaxWidth().height(200.dp))
-        Text("Bundle", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
-        Text(bundle.name, color = OneConfigTheme.current.textColor, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
+        Text("Bundle", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
+        Text(bundle.name, color = PolyTheme.current.textColor, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
         Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(bundle.basePrice, bundle.finalPrice, bundle.discounted) }
         bundle.description?.takeIf { it.isNotBlank() }?.let {
-            Text(it, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+            Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         }
         Spacer(Modifier.weight(1f))
         if (status != null) {
-            Text(status, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+            Text(status, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         }
         TextButton("Buy now", "assets/polyplus/ico/shopping-bag.svg", onBuy, style = ControlStyle.Primary, sound = null)
     }

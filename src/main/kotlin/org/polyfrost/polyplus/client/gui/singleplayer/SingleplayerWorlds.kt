@@ -78,6 +78,11 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     /*private val dataVersion = LobbyCompat.dataVersion()
     *///?}
     private val currentDataVersion = LobbyCompat.dataVersion()
+    //? if > 1.8.9 {
+    val playedOnCurrentVersion = !broken && dataVersion == currentDataVersion
+    //?} else {
+    /*val playedOnCurrentVersion = !broken && summary.savedDataVersion == 0
+    *///?}
 
     val canPlay = summary.primaryActionActive()
     val canEdit = summary.canEdit()
@@ -186,10 +191,13 @@ internal class SingleplayerState {
     var filter by mutableStateOf(WorldFilter.All)
 
     val featured: SingleplayerWorld?
-        get() = worlds.firstOrNull { it.canPlay && !it.broken && it.lastPlayed > 0L } ?: worlds.firstOrNull { it.canPlay && !it.broken } ?: worlds.firstOrNull()
+        get() = lastPlayedWorld
+            ?: worlds.firstOrNull { it.canPlay && !it.broken && it.lastPlayed > 0L }
+            ?: worlds.firstOrNull { it.canPlay && !it.broken }
+            ?: worlds.firstOrNull()
 
     val lastPlayedWorld: SingleplayerWorld?
-        get() = worlds.firstOrNull { it.canPlay && !it.broken && it.lastPlayed > 0L }
+        get() = worlds.firstOrNull { it.canPlay && it.playedOnCurrentVersion && it.lastPlayed > 0L }
 
     val selected: SingleplayerWorld?
         get() = worlds.firstOrNull { it.id == selectedId } ?: featured

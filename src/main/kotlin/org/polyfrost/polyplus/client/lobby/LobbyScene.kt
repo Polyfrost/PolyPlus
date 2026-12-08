@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,8 +40,6 @@ import net.minecraft.client.renderer.fog.FogData
 /*import com.mojang.blaze3d.shaders.FogShape
 import net.minecraft.client.renderer.FogRenderer
 *///?}
-//? if >= 1.21.4 && < 1.21.8
-/*import net.minecraft.client.renderer.FogParameters*/
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.systems.RenderSystem*/
 //? if = 1.8.9 {
@@ -64,6 +63,8 @@ import net.minecraft.nbt.NbtOps
 //? if > 1.8.9
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData
 import net.minecraft.resources.Identifier
+//? if > 1.8.9
+import net.minecraft.resources.ResourceKey
 //? if > 1.8.9
 import net.minecraft.server.ServerLinks
 //? if > 1.8.9
@@ -122,8 +123,11 @@ import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.party.PartyScene
+import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.GenderModCompat
+import org.polyfrost.polyplus.compat.LitematicaCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
 import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.client.utils.Easing
@@ -387,6 +391,7 @@ object LobbyScene {
     private var lensRange = 0.0
     private val parallaxX = LobbyEase()
     private val parallaxY = LobbyEase()
+    private var heldSlots: List<LobbySlot> = emptyList()
     private val focusEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach)
     private val cameraEases = arrayOf(focusBlend, focusAimX, focusAimY, focusAimZ, focusReach, parallaxX, parallaxY)
     private var departNanos = 0L
@@ -425,11 +430,18 @@ object LobbyScene {
     private var leftAt = 0.0
     private var abandoning = false
     private var loadingTicks = 0
+    private var lastSceneError: Throwable? = null
+    private var failureReason: String? = null
+    private var failureCause: Throwable? = null
 
     @JvmStatic
     fun showing(): Boolean = shown() != null
 
     fun revealStarted(): Boolean = live?.started == true
+
+    fun emoteAvatar(uuid: UUID): LobbyAvatar? = live?.avatars?.firstOrNull { it.uuid == uuid && emoteReady(it) }
+
+    private fun emoteReady(avatar: LobbyAvatar): Boolean = avatar.arrival == LobbyAvatar.Arrival.LANDED && !avatar.vanished
 
     fun startupReveal(seconds: Double) {
         overlayDelay = seconds
@@ -471,6 +483,10 @@ object LobbyScene {
 
     fun wornTextures(): Set<Identifier> = live?.avatars.orEmpty().flatMapTo(HashSet()) { avatar ->
         (avatar as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`().equipped().map { it.cosmetic.texture }
+    }
+
+    fun wornCosmetics(): List<AttachedCosmetic> = live?.avatars.orEmpty().flatMap { avatar ->
+        (avatar as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`().equipped().map { it.cosmetic }
     }
 
     fun tick(): Long {
@@ -540,19 +556,21 @@ object LobbyScene {
         scene.startNanos = minOf(scene.startNanos, Util.getNanos() - (OPENING_SECONDS * 1_000_000_000.0).toLong())
         LOBBY_LOGGER.debug("Intro skipped")
         for (avatar in scene.avatars) {
-            (avatar as PlayerEmotesAccess).`polyplus$emoteController`().stop()
+            val controller = (avatar as PlayerEmotesAccess).`polyplus$emoteController`()
+            if (controller.networkedEmoteId == null) controller.stop()
             avatar.pose = Pose.STANDING
             avatar.arriveNow()
         }
-        if (swappedIn) tickSceneEntities(scene.level) else swapped(scene) { tickSceneEntities(scene.level) }
+        if (swappedIn) tickSceneEntities(scene) else swapped(scene) { tickSceneEntities(scene) }
     }
 
-    private fun tickSceneEntities(level: ClientLevel) {
+    private fun tickSceneEntities(scene: Live) {
         //? if > 1.8.9 {
-        LobbyEntities.tick(level)
+        LobbyEntities.tick(scene.level)
         //?} else {
-        /*level.tickEntities()
+        /*scene.level.tickEntities()
         *///?}
+        GenderModCompat.tick(scene.avatars)
     }
 
     private fun pointer(mc: Minecraft): Pair<Double, Double> =
@@ -721,6 +739,15 @@ object LobbyScene {
         //?}
     }
 
+    fun failure(): Pair<String, Throwable?> {
+        if (phase == Phase.FAILED) return (failureReason ?: "the scene failed") to failureCause
+        //? if = 1.8.9 {
+        /*return "the terrain shader is unavailable" to LobbyLegacyRender.failure
+        *///?} else {
+        return LobbyPipelines.failure()
+        //?}
+    }
+
     fun apiPhase(): LobbyPhase = when (phase) {
         Phase.IDLE -> LobbyPhase.IDLE
         Phase.LOADING -> LobbyPhase.LOADING
@@ -842,6 +869,8 @@ object LobbyScene {
     private fun setReach(mc: Minecraft, reach: Int) = setRenderReach(mc, reach)
     *///?}
 
+    private fun seasonalSnow(mood: LobbyMood): Boolean = LobbySeason.snow && !mood.interior && mood.realm == LobbyRealm.OVERWORLD
+
     fun particlesAllowed(): Boolean {
         if (!embedded) return true
         //? if >= 1.21.10 {
@@ -874,9 +903,13 @@ object LobbyScene {
         loadingTicks = 0
         val entry = attempts.removeFirstOrNull()
         if (entry == null) {
+            val sceneError = lastSceneError
+            lastSceneError = null
             if (switching) {
                 switching = false
             } else {
+                failureReason = "no scene could be loaded"
+                failureCause = sceneError
                 phase = Phase.FAILED
                 session?.finish(LobbyPhase.FAILED)
             }
@@ -911,6 +944,7 @@ object LobbyScene {
 
     private fun fail(entry: LobbySceneEntry, error: Throwable) {
         LOBBY_LOGGER.warn("Scene {} did not load", entry.id, error)
+        lastSceneError = error
         tryNext()
     }
 
@@ -1051,7 +1085,6 @@ object LobbyScene {
         )
         *///?} else {
         val cookie = CommonListenerCookie(
-            //? if >= 1.21.10
             LevelLoadTracker(),
             mc.gameProfile,
             //? if >= 26.2 {
@@ -1068,10 +1101,8 @@ object LobbyScene {
             null,
             emptyMap(),
             ServerLinks.EMPTY,
-            //? if >= 1.21.10 {
             emptyMap(),
             false,
-            //?}
         )
         //?}
         val listener = LobbyCompat.quietly { ClientPacketListener(mc, LobbyCompat.offlineConnection(), cookie) }
@@ -1109,6 +1140,7 @@ object LobbyScene {
             63,
         )
         sceneLevel = level
+        LitematicaCompat.prepareRenderer()
         if (!embedded) {
             setReach(mc, VIEW_DISTANCE)
             LobbyCompat.levelSink(mc).setLevel(level)
@@ -1254,7 +1286,9 @@ object LobbyScene {
         val factory = LobbyCompat.containers(level)
         val biomeLookup = level.registryAccess().lookupOrThrow(Registries.BIOME)
         val blockLookup = level.registryAccess().lookupOrThrow(Registries.BLOCK)
+        val blockEntityTypes = level.registryAccess().lookupOrThrow(Registries.BLOCK_ENTITY_TYPE)
         val native = LobbySnapshot.native(root)
+        val blockEntitiesSafe = LobbyRegistries.componentsBound()
         val filled = HashMap<ChunkPos, Int>()
         cache.updateViewCenter(center.x, center.z)
         root.getListOrEmpty("chunks").compounds().forEach { tag ->
@@ -1280,10 +1314,12 @@ object LobbyScene {
                 block?.let { lightEngine.queueSectionData(LightLayer.BLOCK, lightPos, it) }
                 sky?.let { lightEngine.queueSectionData(LightLayer.SKY, lightPos, it) }
             }
-            tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
+            if (blockEntitiesSafe) tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
                 val blockPos = LobbyCompat.blockEntityPos(pos, blockEntity)
                 if (level.isOutsideBuildHeight(blockPos)) return@forEach
                 val state = chunk.getBlockState(blockPos)
+                val type = Identifier.tryParse(blockEntity.getStringOr("id", ""))?.let { blockEntityTypes.get(ResourceKey.create(Registries.BLOCK_ENTITY_TYPE, it)).orElse(null) }
+                if (type?.value()?.isValid(state) != true) return@forEach
                 BlockEntity.loadStatic(blockPos, state, blockEntity, level.registryAccess())?.let(chunk::addAndRegisterBlockEntity)
             }
         }
@@ -1367,7 +1403,7 @@ object LobbyScene {
 
     private fun subscribe(avatars: List<LobbyAvatar>) {
         if (driven == null || !PrivacyConsent.allowsOnlineServices()) return
-        val ids = avatars.filterNot { it.isLocal }.map { it.uuid.toString() }
+        val ids = avatars.map { it.uuid.toString() }
         if (ids.isNotEmpty()) CosmeticSync.subscribeFriends(ids)
     }
 
@@ -1398,6 +1434,11 @@ object LobbyScene {
     private fun syncFriends(mc: Minecraft, scene: Live) {
         if (driven != null) return
         LobbyFriends.tick()
+        val held = LobbyGift.reserved
+        if (held !== heldSlots) {
+            heldSlots = held
+            scene.friendTicks = FRIEND_SYNC_TICKS
+        }
         if (!scene.started || ++scene.friendTicks < FRIEND_SYNC_TICKS) return
         scene.friendTicks = 0
         recast(mc, scene, LobbyFriends.cast())
@@ -1406,18 +1447,25 @@ object LobbyScene {
     private fun recast(mc: Minecraft, scene: Live, cast: LobbyCast) {
         for (friend in cast.party + cast.background) {
             val avatar = scene.avatars.firstOrNull { it.uuid == friend.uuid } ?: continue
-            if (avatar.project(friend.whereabouts)) (avatar as PlayerEmotesAccess).`polyplus$emoteController`().stop()
+            if (!avatar.project(friend.whereabouts)) continue
+            val controller = (avatar as PlayerEmotesAccess).`polyplus$emoteController`()
+            if (controller.networkedEmoteId == null) controller.stop()
         }
         val party = cast.party.mapTo(HashSet()) { it.uuid }
         val background = cast.background.mapTo(HashSet()) { it.uuid }
+        val held = LobbyGift.reserved
         for (avatar in scene.avatars.filterNot { it.isLocal }) {
             val wanted = when (avatar.uuid) {
                 in party -> scene.stage.slots
                 in background -> scene.stage.background
                 else -> null
             }
+            if (held.any { it === avatar.rest }) {
+                if (avatar.projection > 0.0) avatar.dismiss() else leave(scene, avatar)
+                continue
+            }
             if (wanted != null && wanted.any { it === avatar.rest }) continue
-            val slot = wanted?.firstOrNull { free -> scene.avatars.none { it.rest === free } }
+            val slot = wanted?.firstOrNull { free -> held.none { it === free } && scene.avatars.none { it.rest === free } }
             if (slot == null) {
                 if (avatar.projection > 0.0) avatar.dismiss() else leave(scene, avatar)
             } else {
@@ -1509,7 +1557,7 @@ object LobbyScene {
             for (step in 0L until steps) {
                 if (late) recast(mc, scene, due(frame.cast, scene.joined, scene.simTick, target))
                 scene.simTick++
-                tickSceneEntities(scene.level)
+                tickSceneEntities(scene)
                 for (avatar in scene.avatars) {
                     if (avatar.consumeLanded()) land(avatar)
                 }
@@ -1576,7 +1624,8 @@ object LobbyScene {
     }
 
     private fun arrive(scene: Live, friends: List<LobbyFriend>, slots: List<LobbySlot>): List<LobbyAvatar> {
-        val free = slots.filter { slot -> scene.avatars.none { it.rest === slot } }
+        val held = LobbyGift.reserved
+        val free = slots.filter { slot -> held.none { it === slot } && scene.avatars.none { it.rest === slot } }
         return friends.filter { friend -> scene.avatars.none { it.uuid == friend.uuid } }.zip(free).map { (friend, slot) ->
             friendAvatar(scene.level, friend, slot).also {
                 enter(scene.level, scene.listener, it, scene.nextAvatarId++)
@@ -1884,21 +1933,34 @@ object LobbyScene {
 
     private fun settleFocus(mc: Minecraft, scene: Live, elapsed: Double) {
         if (still()) {
-            for (ease in focusEases) ease.snap(0.0)
+            val stage = scene.stage
+            val board = LobbyAdvent.shot(restingView(mc, stage, CRANE_SECONDS))?.takeIf { finite(it.aim) && finite(it.subject) && it.distance.isFinite() }
+            if (board == null) {
+                for (ease in focusEases) ease.snap(0.0)
+                return
+            }
+            focusBlend.snap(1.0)
+            focusAimX.snap(board.aim.x - stage.aim.x)
+            focusAimY.snap(board.aim.y - stage.aim.y)
+            focusAimZ.snap(board.aim.z - stage.aim.z)
+            focusReach.snap(board.distance - stage.distance)
+            focusSubject = board.subject
             return
         }
         val stage = scene.stage
         val avatar = selected
         val leaving = departNanos != 0L
-        val shot = avatar?.takeIf { finite(it.position()) }
+        val shot = (avatar?.takeIf { finite(it.position()) }
             ?.let { LobbyFraming.shot(restingView(mc, stage, CRANE_SECONDS), it.position(), it.bbHeight.toDouble(), leaving) }
+            ?: if (avatar == null && !leaving) LobbyAdvent.shot(restingView(mc, stage, CRANE_SECONDS)) else null)
             ?.takeIf { finite(it.aim) && finite(it.subject) && it.distance.isFinite() }
+        val framing = avatar != null || shot != null
         val rate = when {
             leaving -> FOCUS_DEPART_RATE
-            avatar != null -> FOCUS_RATE
+            framing -> FOCUS_RATE
             else -> FOCUS_RETURN_RATE
         }
-        focusBlend.step(if (avatar != null) 1.0 else 0.0, rate, elapsed)
+        focusBlend.step(if (framing) 1.0 else 0.0, rate, elapsed)
         focusAimX.step(shot?.let { it.aim.x - stage.aim.x } ?: 0.0, rate, elapsed)
         focusAimY.step(shot?.let { it.aim.y - stage.aim.y } ?: 0.0, rate, elapsed)
         focusAimZ.step(shot?.let { it.aim.z - stage.aim.z } ?: 0.0, rate, elapsed)
@@ -1994,7 +2056,7 @@ object LobbyScene {
             }
             //? if >= 26.3 {
             state.levelRenderState.playerRenderState.hasPlayer = false
-            state.requestedPostEffects.add(LobbySky.POST_EFFECT)
+            if (LobbySky.effects != LobbyEffects.OFF) state.requestedPostEffects.add(LobbySky.postEffect())
             //?}
             shapeFog(scene, state.levelRenderState.cameraRenderState.fogData)
             hideUnrevealedBlockEntities(state.levelRenderState.blockEntityRenderStates)
@@ -2065,13 +2127,7 @@ object LobbyScene {
     }
     *///?}
 
-    //? if >= 1.21.4 && < 1.21.8 {
-    /*@JvmStatic
-    fun shapeFog(fog: FogParameters, mode: FogRenderer.FogMode): FogParameters {
-        val range = terrainFogRange(mode) ?: return fog
-        return FogParameters(range.first, range.second, FogShape.CYLINDER, fog.red(), fog.green(), fog.blue(), fog.alpha())
-    }
-    *///?} elif < 1.21.4 && > 1.8.9 {
+    //? if < 1.21.4 && > 1.8.9 {
     /*@JvmStatic
     fun shapeFog(mode: FogRenderer.FogMode) {
         val range = terrainFogRange(mode) ?: return
@@ -2124,7 +2180,7 @@ object LobbyScene {
     }
     *///?}
 
-    private class Projector {
+    internal class Projector {
         var x = 0.0
         var y = 0.0
         //? if >= 26.2 {
@@ -2208,6 +2264,8 @@ object LobbyScene {
             val label = Label(avatar.displayName, screenX, screenY, avatar.isLocal, sight.invite, avatar.whereabouts)
             (next ?: ArrayList<Label>(scene.avatars.size).also { next = it }) += label
         }
+        LobbyGift.sight(projector, eye, look)
+        LobbyLights.sight(scene.level, projector, eye, look, right)
         val published = next ?: emptyList()
         if (published != labels) labels = published
         overlayAlpha = (((time - overlayDelay) / OVERLAY_FADE_SECONDS).toFloat()).coerceIn(0f, 1f) * (1f - departProgress * 4f).coerceIn(0f, 1f)
@@ -2283,12 +2341,6 @@ object LobbyScene {
         LobbyHologram.extract(scene.avatars, drivenPartial() ?: Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false))
         LobbyHologram.draw(renderer)
     }
-    *///?} elif >= 1.21.4 {
-    /*@JvmStatic
-    fun drawHolograms(renderer: GameRenderer) {
-        val scene = live ?: return
-        if (swappedIn) LobbyHologram.draw(renderer, scene.avatars, drivenPartial() ?: Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false))
-    }
     *///?} elif > 1.8.9 {
     /*@JvmStatic
     fun drawHolograms(renderer: GameRenderer) {
@@ -2330,6 +2382,7 @@ object LobbyScene {
     private fun watchLoading() {
         if ((phase != Phase.LOADING && !switching) || embedded || ++loadingTicks < STALL_TICKS) return
         LOBBY_LOGGER.error("Lobby scene did not load within {} ticks, trying the next one", STALL_TICKS)
+        lastSceneError = IllegalStateException("Scene did not load within $STALL_TICKS ticks")
         loadGeneration++
         tryNext()
     }
@@ -2347,7 +2400,7 @@ object LobbyScene {
             if (!inside) mc.gameRenderer.tick()
             //? if > 1.8.9
             stageProps(scene)
-            if (driven == null) tickSceneEntities(scene.level)
+            if (driven == null) tickSceneEntities(scene)
             val local = scene.avatars.firstOrNull { it.isLocal }.takeIf { driven == null }
             LobbyAntics.tick(local)
             LobbyGrab.tick(scene.level, local)
@@ -2363,8 +2416,13 @@ object LobbyScene {
             if (!inside) mc.worldRenderer.tick()
             *///?}
             syncTime(scene)
+            LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
+            LobbyLights.tick(scene.level)
             LobbyCompat.setGameTime(scene.level, if (scene.started) waveTicks().toLong() else 0L)
             ambient(scene)
+            for (avatar in scene.avatars) {
+                if (emoteReady(avatar)) CosmeticSync.syncEmote(avatar)
+            }
             syncLocalCosmetics(scene)
             syncFriends(mc, scene)
             for (avatar in scene.avatars) {
@@ -2402,10 +2460,11 @@ object LobbyScene {
         val ids = CosmeticCatalog.localEquipped().ids()
         requestCosmetics(scene, ids)
         val avatar = scene.avatars.firstOrNull { it.isLocal } ?: return
-        if (!embedded) syncLocalPet(avatar)
+        if (!embedded) syncLocalPet(scene, avatar)
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
             ?: ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic)
         wear(scene, avatar, resolved)
+        if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
 
     private fun syncFriendCosmetics(scene: Live, avatar: LobbyAvatar) {
@@ -2428,20 +2487,23 @@ object LobbyScene {
         scene.worn[avatar.uuid] = cosmetics
     }
 
-    private fun syncLocalPet(avatar: LobbyAvatar) {
-        val pet = CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]?.takeIf { CosmeticAssetCache.getPetDefinition(it) != null }
+    private fun syncLocalPet(scene: Live, avatar: LobbyAvatar) {
+        val preview = LobbyWardrobe.preview
+        val shown = if (preview != null) preview.pet?.id else CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
+        val pet = shown?.takeIf { PetAssets.has(it) }
         if (pet != null) {
             PetManager.ensurePet(avatar.uuid, pet)
         } else if (PetManager.currentPetCosmeticId(avatar.uuid) != null) {
             PetManager.despawn(avatar.uuid)
         }
+        LobbyWardrobe.stagePet(avatar.uuid, pet, scene.portrait, avatar.rest.pos)
     }
 
     private fun ambient(scene: Live) {
         if (!scene.started) return
         val level = scene.level
         val aim = scene.stage.anchor
-        if (scene.mood.snow && particlesAllowed()) {
+        if ((scene.mood.snow || seasonalSnow(scene.mood)) && particlesAllowed()) {
             repeat(SNOW_ATTEMPTS) {
                 if (Random.nextDouble() < SNOW_CHANCE) {
                     val x = aim.x + Random.nextDouble(-SNOW_BOX, SNOW_BOX)
@@ -2459,6 +2521,7 @@ object LobbyScene {
         for (avatar in scene.avatars) {
             if (avatar.consumeLanded()) land(avatar)
         }
+        LobbyCelebration.tick(level, scene.avatars.firstOrNull { it.isLocal }, particlesAllowed())
     }
 
     private fun land(avatar: LobbyAvatar) {
@@ -2485,6 +2548,7 @@ object LobbyScene {
         } else if (!steered) {
             gaze.aim(rest + gaze.wanderYaw, gaze.wanderPitch, rest + gaze.wanderYaw * IDLE_BODY_SHARE)
         }
+        if (avatar.isLocal) LobbyGift.steer(avatar)
         gaze.greet(if (spectral) 0f else gaze.greeting(time))
         gaze.drive(avatar, elapsed)
     }
@@ -2525,6 +2589,8 @@ object LobbyScene {
                 LOBBY_LOGGER.error("Lobby scene cleanup failed", cleanup)
                 scrap()
             }
+            failureReason = "the scene failed during $stage"
+            failureCause = error
             phase = Phase.FAILED
         } finally {
             abandoning = false
@@ -2568,6 +2634,8 @@ object LobbyScene {
         runCatching { LobbyCats.stop() }
         runCatching { LobbyAntics.reset() }
         runCatching { LobbyGrab.reset() }
+        runCatching { LobbyLights.reset() }
+        runCatching { LobbyGift.forget() }
         runCatching { detach(mc) }
         runCatching { owner?.finish(LobbyPhase.FAILED) }
         runCatching { LobbyEvents.ended() }
@@ -2631,6 +2699,8 @@ object LobbyScene {
         LobbyCats.stop()
         LobbyAntics.reset()
         LobbyGrab.reset()
+        LobbyLights.reset()
+        LobbyGift.forget()
         LobbyHologram.reset()
         LobbyFraming.reset()
         if (!inside) scene.avatars.firstOrNull { it.isLocal }?.let { PetManager.despawn(it.uuid) }

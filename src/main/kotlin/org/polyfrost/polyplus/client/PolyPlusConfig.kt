@@ -18,17 +18,20 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
+import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.ClientWatermark
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 import org.polyfrost.polyplus.client.network.eos.EosRtcSupport
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.party.PartyVoice
+import org.polyfrost.polyplus.client.party.VoiceAnnouncer
 import org.polyfrost.polyplus.client.party.VoiceInputMode
+import org.polyfrost.polyplus.client.party.soundboard.Soundboard
+import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.social.SocialOverlay
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -93,6 +96,13 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Share Performance Stats",
+        description = "Send your in-game FPS stats, basic hardware info (CPU, GPU, RAM), video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
+    )
+    var performanceTelemetry = true
+
+    @JvmStatic
+    @Switch(
         title = "Problematic Mod Warnings",
         description = "Warn on startup when an installed mod is on OneClient's list of mods known to cause crashes or conflicts.",
     )
@@ -132,6 +142,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic @Include
     var watermarkAsked = false
 
+    @JvmStatic @Include
+    var hudFirstAsked = false
+
     @JvmStatic
     @Switch(
         title = "OneClient Watermark",
@@ -139,6 +152,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Watermark",
     )
     var watermarkEnabled = false
+
+    @JvmStatic
+    @Switch(
+        title = "OneClient Window Title",
+        description = "Show OneClient and your Minecraft version in the game window's title.",
+        subcategory = "Watermark",
+    )
+    var oneClientWindowTitle = true
 
     @JvmStatic
     @Dropdown(
@@ -338,8 +359,8 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Dropdown(
         title = "Input Mode",
-        description = "Send your voice when you speak, or only while you hold a key.",
-        options = ["Voice activity", "Push to talk"],
+        description = "Send your voice when you speak, only while you hold a key, or whenever you speak except while you hold a key.",
+        options = ["Voice activity", "Push to talk", "Push to mute"],
         category = "Multiplayer",
         subcategory = "Voice",
     )
@@ -355,6 +376,26 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         PartyVoice.onPushToTalk(state)
         true
     }
+
+    @Keybind(
+        title = "Push to Mute",
+        description = "Hold to mute yourself when Input Mode is Push to mute.",
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voicePushToMuteKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
+        PartyVoice.onPushToMute(state)
+        true
+    }
+
+    @JvmStatic
+    @Switch(
+        title = "Automatic Sensitivity",
+        description = "Let noise suppression tell your voice apart from other sounds instead of using a fixed threshold.",
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceAutoSensitivity = true
 
     @JvmStatic
     @Slider(
@@ -431,6 +472,118 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var voiceHideIp = true
 
+    @JvmStatic
+    @Switch(
+        title = "Noise Suppression",
+        description = "Filter out fans, typing and other background noise before your party hears you.",
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceNoiseSuppression = true
+
+    @JvmStatic
+    @Slider(
+        title = "Noise Suppression Strength",
+        description = "How much background noise to remove, in percent. Lower it if your voice sounds robotic.",
+        min = 0f,
+        max = 100f,
+        step = 5f,
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceNoiseStrength = 100f
+
+    @JvmStatic
+    @Switch(
+        title = "Echo Cancellation",
+        description = "Stop your party from hearing themselves through your speakers.",
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceEchoCancellation = false
+
+    @JvmStatic
+    @Switch(
+        title = "Read Out Voice Joins",
+        description = "Say out loud when someone joins or leaves party voice.",
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceAnnounceJoins = false
+
+    @JvmStatic
+    @Slider(
+        title = "Soundboard Volume",
+        description = "How loud your soundboard sounds are for your party, in percent.",
+        min = 0f,
+        max = 200f,
+        step = 5f,
+        category = "Multiplayer",
+        subcategory = "Soundboard",
+    )
+    var voiceSoundboardVolume = 100f
+
+    @JvmStatic
+    @Slider(
+        title = "Hear My Sounds",
+        description = "How loud you hear your own soundboard sounds, in percent. Set it to 0 to stay silent on your end.",
+        min = 0f,
+        max = 100f,
+        step = 5f,
+        category = "Multiplayer",
+        subcategory = "Soundboard",
+    )
+    var voiceSoundboardMonitor = 60f
+
+    @JvmStatic
+    @Slider(
+        title = "Other People's Sounds",
+        description = "How loud your party's soundboard sounds are for you, in percent.",
+        min = 0f,
+        max = 200f,
+        step = 5f,
+        category = "Multiplayer",
+        subcategory = "Soundboard",
+    )
+    var voiceSoundboardOthers = 100f
+
+    @Keybind(
+        title = "Soundboard",
+        description = "Hold to open the soundboard wheel, then let go to play the sound you picked.",
+        category = "Multiplayer",
+        subcategory = "Soundboard",
+    )
+    var soundboardWheelKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
+        SoundboardKeybind.onKeybindState(state)
+        true
+    }
+
+    @Keybind(
+        title = "Stop Sounds",
+        description = "Stop every soundboard sound you're playing.",
+        category = "Multiplayer",
+        subcategory = "Soundboard",
+    )
+    var stopSoundsKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
+        if (state) Soundboard.stopAll()
+        true
+    }
+
+    @JvmStatic @Include
+    var voiceSoundVolumes = ""
+
+    @JvmStatic @Include
+    var voiceSoundFavorites = ""
+
+    @JvmStatic @Include
+    var voiceSensitivityMigrated = false
+
+    @JvmStatic @Include
+    var voiceSoundMemberVolumes = ""
+
+    @JvmStatic @Include
+    var voiceSoundMemberMutes = ""
+
     @JvmStatic @Include
     var voiceInputDevice = ""
 
@@ -449,7 +602,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Accept Terms of Service & Privacy Policy",
-        description = "Required for crash reporting and online features (cosmetics, client indicator, etc.). ",
+        description = "Required for crash reports and Polyfrost's online features, like cosmetics and the client indicator. Minecraft multiplayer still works without it.",
         category = "Privacy",
     )
     var acceptedLegalTerms = true
@@ -473,6 +626,36 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var emoteWheelKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         EmoteWheelKeybind.onKeybindState(state)
+        true
+    }
+
+    @Keybind(
+        title = "Stop Emote",
+        subcategory = "Keybinds",
+        description = "Stop the emote you're doing, or cancel a duo emote request",
+    )
+    var stopEmoteKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
+        DuoEmotes.onStopKey(state)
+        true
+    }
+
+    @Keybind(
+        title = "Accept Duo Emote",
+        subcategory = "Keybinds",
+        description = "Join a duo emote someone asked you to do",
+    )
+    var acceptDuoEmoteKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_Y), null, KeyModifiers.NONE, 0L) { state ->
+        DuoEmotes.onAcceptKey(state)
+        true
+    }
+
+    @Keybind(
+        title = "Decline Duo Emote",
+        subcategory = "Keybinds",
+        description = "Say no to a duo emote someone asked you to do",
+    )
+    var declineDuoEmoteKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_N), null, KeyModifiers.NONE, 0L) { state ->
+        DuoEmotes.onDeclineKey(state)
         true
     }
 
@@ -545,21 +728,22 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     init {
         hideIf("apiUrl") { !PolyPlusConstants.IS_DEV_ENV }
 
-        hideIf("watermarkEnabled") { !LauncherEnvironment.isOneClient }
         for (option in listOf("watermarkPosition", "watermarkScale", "watermarkAccentColor")) {
-            hideIf(option) { !watermarkShown() }
+            hideIf(option) { !watermarkEnabled }
         }
         hideIf("watermarkOffsetX") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_TOP_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_BOTTOM_CENTER
         }
         hideIf("watermarkOffsetY") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_LEFT_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_RIGHT_CENTER
         }
-        hideIf("watermarkColor") { !watermarkShown() || watermarkAccentColor }
+        hideIf("watermarkColor") { !watermarkEnabled || watermarkAccentColor }
+
+        addCallback("oneClientWindowTitle") { OneClientWindowTitle.refresh() }
 
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
@@ -571,8 +755,11 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         }
 
         hideIf("voiceLinuxRtc") { !EosRtcSupport.isLinux }
+        hideIf("voiceAnnounceJoins") { !VoiceAnnouncer.SUPPORTED }
 
         addCallback("voiceJavaSound") { PartyVoice.onSettingsChanged(restartAudio = true) }
+
+        addCallback("voiceEchoCancellation") { PartyVoice.onSettingsChanged() }
 
         for (option in listOf("voiceInputVolume", "voiceOutputVolume", "voiceProximityRange", "voiceHideIp", "voiceInputMode")) {
             addCallback(option) { PartyVoice.onSettingsChanged() }
@@ -584,8 +771,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
             PolyPlusClient.refresh()
         }
     }
-
-    private fun watermarkShown(): Boolean = LauncherEnvironment.isOneClient && watermarkEnabled
 }
 
 /** Folds the pre-split polyplus.json into one of the configs made out of it. */

@@ -33,6 +33,7 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
+import org.polyfrost.polyplus.client.gui.wardrobe.EmoteThumbnail
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticPreviewSource
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
@@ -60,7 +61,7 @@ private object BareSkin {
         //?} elif > 1.8.9 {
         /*val texture = DynamicTexture(NativeImage(SKIN_SIZE, SKIN_SIZE, true))
         *///?} else {
-        /*val texture = DynamicTexture(SKIN_SIZE, SKIN_SIZE)
+        /*val texture = DynamicTexture(SKIN_SIZE, SKIN_SIZE).apply { upload() }
         *///?}
         //? if >= 1.21.10 {
         Minecraft.getInstance().textureManager.register(ClientAsset.ResourceTexture(id).texturePath(), texture)
@@ -172,10 +173,14 @@ private fun framing(type: CosmeticType): Framing = when (type) {
 internal fun bareSkin(): PreviewSkin = BareSkin.skin
 
 @Composable
-internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifier) {
+internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifier, animate: Boolean = false) {
     val id = item.artId(variantId) ?: item.variants.firstOrNull()?.id
-    if (id == null || item.type == CosmeticType.Emote) {
+    if (id == null) {
         ItemArt(item, variantId, modifier)
+        return
+    }
+    if (item.type == CosmeticType.Emote) {
+        EmoteThumbnail(id, animate, modifier)
         return
     }
     val (source, tick) = rememberCosmeticPreviewSource(id, item.type)

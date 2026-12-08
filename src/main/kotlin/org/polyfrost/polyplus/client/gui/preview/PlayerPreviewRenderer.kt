@@ -12,12 +12,13 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.DefaultPlayerSkin
 import org.polyfrost.compose.render.PolyBitmap
 import org.joml.Quaternionf
+import org.polyfrost.polyplus.client.cosmetics.CapeResolver
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeLook
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
-import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.Easing
@@ -55,13 +56,8 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer
 import net.minecraft.client.renderer.state.level.CameraRenderState
 //?}
 
-//? if >= 1.21.11 {
-import net.minecraft.client.renderer.rendertype.RenderTypes
-//?}
-
 //? if >= 1.21.10 {
 import net.minecraft.client.model.HumanoidModel
-import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.core.ClientAsset
 import net.minecraft.world.entity.HumanoidArm
@@ -70,29 +66,27 @@ import net.minecraft.world.entity.player.PlayerSkin
 //?}
 
 //? if >= 1.21.8 {
-import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.PolyPlusSentry
-import org.polyfrost.polyplus.client.bedrock.model.BedrockStandaloneModel
-import org.polyfrost.polyplus.client.bedrock.playback.AnimationSampler
-import org.polyfrost.polyplus.client.bedrock.playback.BedrockAnimationPlayback
-import org.polyfrost.polyplus.client.bedrock.playback.BoneTransform
-import org.polyfrost.polyplus.client.cosmetics.PetDefinition
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
+import org.polyfrost.polyplus.client.pets.PetAsset
+import org.polyfrost.polyplus.client.pets.PetAssets
+import org.polyfrost.polyplus.client.pets.PetPreview
+import org.polyfrost.polyplus.compat.EntityModelFeaturesCompat
 import java.util.UUID
 //?}
 
 //? if >= 1.21.4 {
 import com.mojang.blaze3d.ProjectionType
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState
 import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess
-import org.polyfrost.polyplus.client.emotes.playback.EmoteController
+import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalsRenderAccess
 //?}
 
 //? if < 1.21.8 || >= 26.1 {
 import org.joml.Matrix4f
 //?}
 
-//? if = 1.21.1 || >= 1.21.8 {
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.AbstractClientPlayer
@@ -103,11 +97,8 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import java.util.Collections
 import kotlinx.coroutines.launch
-//?}
 
-//? if = 1.21.1 || >= 1.21.10 {
 import net.minecraft.world.phys.Vec3
-//?}
 
 //? if = 1.21.1 || >= 26.3 {
 import java.util.Optional
@@ -130,45 +121,19 @@ import com.mojang.blaze3d.textures.GpuTexture
 /*import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer
 *///?}
 
-//? if >= 1.21.8 && < 1.21.11 {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
-
-//? if = 1.21.8 {
-/*import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.entity.state.PlayerRenderState as AvatarRenderState
-import net.minecraft.world.entity.player.PlayerModelPart as SkinLayer
-*///?}
-
 //? if < 1.21.10 {
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
 
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.entity.player.PlayerRenderer
-import net.minecraft.client.renderer.entity.state.PlayerRenderState
-import net.minecraft.resources.Identifier
-import net.minecraft.world.entity.player.PlayerModelPart
-import org.polyfrost.polyplus.mixin.client.cosmetics.EntityRenderDispatcherAccessor
-*///?}
-
 //? if < 1.21.8 {
 /*import net.minecraft.world.entity.HumanoidArm
+import org.polyfrost.polyplus.client.pets.PetPreview
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
-*///?}
-
-//? if = 1.21.5 {
-/*import com.mojang.blaze3d.buffers.BufferType
-import com.mojang.blaze3d.buffers.BufferUsage
 *///?}
 
 //? if < 1.21.5 {
 /*import com.mojang.blaze3d.platform.NativeImage
 import org.polyfrost.compose.minecraft.render.RenderTargetFbo
-*///?}
-
-//? if = 1.21.4 {
-/*import net.minecraft.util.ARGB
 *///?}
 
 //? if = 1.21.1 {
@@ -205,6 +170,8 @@ import net.minecraft.world.level.biome.MobSpawnSettings
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes
 import net.minecraft.world.level.dimension.DimensionType
 import net.minecraft.world.scores.Scoreboard
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
+import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
 import org.polyfrost.polyplus.mixin.client.access.ClientPacketListenerAccessor
@@ -223,7 +190,9 @@ object PlayerPreviewRenderer {
     private val tintByEntityId = ConcurrentHashMap<Int, PreviewTint>()
 
     @JvmStatic
-    fun previewEquipment(entityId: Int): CosmeticEquipment? = equipmentByEntityId[entityId]
+    fun previewEquipment(entityId: Int): CosmeticEquipment? = if (equipmentByEntityId.isEmpty()) null else equipmentByEntityId[entityId]
+
+    fun heldCosmetics() = equipmentByEntityId.values.flatMap { equipment -> equipment.equipped().map { it.cosmetic } }
 
     @Volatile
     private var renderingPreview = false
@@ -278,6 +247,18 @@ object PlayerPreviewRenderer {
 
     fun release(key: Any) {
         if (retainCounts.computeIfPresent(key) { _, n -> (n - 1).takeIf { it > 0 } } == null) latestByKey.remove(key)
+        dropHoldersIfIdle()
+    }
+
+    @JvmStatic
+    fun dropHoldersIfIdle() {
+        if (retainCounts.isNotEmpty() || PlayerPreviewOffscreen.hasEntries()) return
+        equipmentByEntityId.clear()
+        tintByEntityId.clear()
+        //? if >= 1.21.8 {
+        cachedLocalEquipment = null
+        cachedLocalKey = null
+        //?}
     }
 
     private inline fun publish(key: Any, bitmap: () -> ImageBitmap) {
@@ -305,6 +286,7 @@ object PlayerPreviewRenderer {
         ClientPlatform.runOnMain {
             runCatching { renderAndReadback(source, yawDeg, pitchDeg, w, h, modelScale, verticalAnchor, key) }
                 .onFailure { LOG.error("[preview] capture failed", it) }
+            dropHoldersIfIdle()
         }
         return latestByKey[key]
         //?} else {
@@ -313,12 +295,12 @@ object PlayerPreviewRenderer {
         ClientPlatform.runOnMain {
             runCatching { renderLegacy(source, yawDeg, w, h, modelScale, verticalAnchor, key) }
                 .onFailure { LEGACY_LOG.error("[preview] legacy capture failed", it) }
+            dropHoldersIfIdle()
         }
         return latestByKey[key]
         *///?}
     }
 
-    //? if = 1.21.1 || >= 1.21.8 {
     fun initialize() {
         // the preview avatar pins the whole ClientLevel it was built in, so let go of it once that level is replaced
         eventHandler<TickEvent.End> {
@@ -332,7 +314,6 @@ object PlayerPreviewRenderer {
             *///?}
         }
     }
-    //?}
 
     internal const val EDGE_FADE_FRACTION = 0.18f
 
@@ -464,20 +445,7 @@ object PlayerPreviewRenderer {
         readback(colorTex, w, h, key)
     }
 
-    //? if < 1.21.10 {
-    /*fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
-        LobbyPipelines.previewing = true
-        try {
-            return drawInto(fbo, source, yawDeg, pitchDeg, w, h, modelScale, verticalAnchor, cameraTiltDeg, lights)
-        } finally {
-            LobbyPipelines.previewing = false
-        }
-    }
-
-    private fun drawInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float, lights: PreviewLights?): Boolean {
-    *///?} else {
     fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
-    //?}
         val mc = Minecraft.getInstance()
         poseTiltDeg = cameraTiltDeg
         poseLights = lights
@@ -528,29 +496,23 @@ object PlayerPreviewRenderer {
         modelViewStack.identity()
         //?}
         return try {
-            //? if >= 1.21.10 {
-            previewCape = capeOverride(source)?.let { ClientAsset.ResourceTexture(it).texturePath() }
+            previewCape = previewCapeTexture(mc, source)
             renderingPreview = true
-            //?}
             try {
                 PolyPlusSentry.handlingLocally {
-                    //? if >= 1.21.10 {
-                    val level = mc.level
-                    if (level != null && mc.cameraEntity != null) renderEntity(mc, level, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    else renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    //?} else {
-                    /*renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
-                    *///?}
+                    EntityModelFeaturesCompat.inMenu {
+                        val level = mc.level
+                        if (level != null && mc.cameraEntity != null) renderEntity(mc, level, source, yawDeg, w, h, modelScale, verticalAnchor)
+                        else renderDirect(mc, source, yawDeg, w, h, modelScale, verticalAnchor)
+                    }
                 }
                 true
             } catch (t: Throwable) {
                 logSkippedFrame(t)
                 false
             } finally {
-                //? if >= 1.21.10 {
                 renderingPreview = false
                 previewCape = null
-                //?}
             }
         } finally {
             //? if >= 26.2 {
@@ -572,14 +534,16 @@ object PlayerPreviewRenderer {
         }
     }
 
-    private fun previewPose(w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bbH: Float): PoseStack {
-        val scale = h * modelScale
+    private fun previewPose(w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bbH: Float, source: PlayerPreviewSource): PoseStack {
+        val pet = previewPet(source)
+        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
         val pose = PoseStack()
         pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (poseTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(poseTiltDeg.toDouble()).toFloat()))
         pose.rotateBy(Quaternionf().rotateZ(Math.PI.toFloat()))
+        pose.translate(PetPreview.pairShift(pet), 0f, 0f)
         return pose
     }
 
@@ -603,7 +567,6 @@ object PlayerPreviewRenderer {
         *///?}
     }
 
-    //? if >= 1.21.10 {
     private fun submitPreviewFrame(mc: Minecraft, state: AvatarRenderState, source: PlayerPreviewSource, pose: PoseStack, yawDeg: Float) {
         val camera = CameraRenderState().apply {
             orientation = Quaternionf().rotateY(Math.PI.toFloat())
@@ -615,25 +578,23 @@ object PlayerPreviewRenderer {
         //? if >= 26.3 {
         val submitStorage = SubmitNodeStorage()
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, submitStorage)
-        previewPet(source)?.let { submitPreviewPet(it, pose, submitStorage, state.lightCoords, yawDeg) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
         renderFeatures(mc, submitStorage)
         //?} elif >= 26.2 {
         /*val features = mc.gameRenderer.featureRenderDispatcher()
         val submitStorage = SubmitNodeStorage()
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, submitStorage)
-        previewPet(source)?.let { submitPreviewPet(it, pose, submitStorage, state.lightCoords, yawDeg) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
         features.renderAllFeatures(submitStorage)
         *///?} else {
         /*val features = mc.gameRenderer.featureRenderDispatcher
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, features.submitNodeStorage)
-        previewPet(source)?.let { submitPreviewPet(it, pose, features.submitNodeStorage, state.lightCoords, yawDeg) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, features.submitNodeStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
         features.renderAllFeatures()
         mc.renderBuffers().bufferSource().endBatch()
         *///?}
     }
-    //?}
 
-    //? if >= 1.21.10 {
     private fun renderEntity(mc: Minecraft, level: ClientLevel, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
         val player = dummy(mc, level) ?: run {
             LOG.debug("[preview] skipping frame: preview avatar not built yet")
@@ -647,7 +608,10 @@ object PlayerPreviewRenderer {
         player.setXRot(0f); player.xRotO = 0f
         if (mc.entityRenderDispatcher.getRenderer(player) == null) return
         val state = mc.entityRenderDispatcher.extractEntity(player, 1.0f) as? AvatarRenderState ?: return
+        (state as? AvatarEmoteRenderAccess)?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         state.lightCoords = 0xF000F0
+        state.nameTag = null
+        state.scoreText = null
         state.ageInTicks = previewTicks()
         // the dummy's skin customisation data is never synced, which hides every outer layer; match directState
         state.showHat = true
@@ -656,11 +620,10 @@ object PlayerPreviewRenderer {
         state.showRightSleeve = true
         state.showLeftPants = true
         state.showRightPants = true
-        state.showCape = (source !is PlayerPreviewSource.Override || equipmentByEntityId[player.id]?.get(BodySlot.Backpack) == null) &&
-            !hidesCape(source)
-        applyLocalSkinOptions(mc, state, source)
         previewSkin(source)?.let { state.skin = LocalSkinOverride.withSkin(state.skin, it) }
-        capeOverride(source)?.let { state.skin = withCape(state.skin, it) }
+        state.skin = withPreviewCape(state.skin, source)
+        state.showCape = CapeResolver.capeOf(state.skin) != null
+        applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
         state.yRot = 0f
         state.xRot = 0f
@@ -668,12 +631,12 @@ object PlayerPreviewRenderer {
         state.boundingBoxWidth /= state.scale
         state.boundingBoxHeight = bbH
         state.scale = 1f
+        applyTryOn(state)
 
-        val pose = previewPose(w, h, modelScale, verticalAnchor, bbH)
+        val pose = previewPose(w, h, modelScale, verticalAnchor, bbH, source)
         setupUiLighting(mc)
         submitPreviewFrame(mc, state, source, pose, yawDeg)
     }
-    //?}
 
     //? if >= 1.21.8 {
     private fun applyLocalSkinOptions(mc: Minecraft, state: AvatarRenderState, source: PlayerPreviewSource) {
@@ -686,9 +649,7 @@ object PlayerPreviewRenderer {
         state.showLeftPants = options.isModelPartEnabled(SkinLayer.LEFT_PANTS_LEG)
         state.showRightPants = options.isModelPartEnabled(SkinLayer.RIGHT_PANTS_LEG)
         state.showCape = state.showCape && options.isModelPartEnabled(SkinLayer.CAPE)
-        //? if >= 1.21.10 {
         state.mainArm = options.mainHand().get()
-        //?}
     }
     //?}
 
@@ -704,7 +665,7 @@ object PlayerPreviewRenderer {
     private fun renderDirectState(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
         val accountSkin = localSkin(mc) ?: return
         val baseSkin = previewSkin(source)?.let { LocalSkinOverride.withSkin(accountSkin, it) } ?: accountSkin
-        val skin = capeOverride(source)?.let { withCape(baseSkin, it) } ?: baseSkin
+        val skin = withPreviewCape(baseSkin, source)
         val equipment = when (source) {
             is PlayerPreviewSource.Override -> source.equipment
             PlayerPreviewSource.LocalLive -> localEquipment()
@@ -712,11 +673,10 @@ object PlayerPreviewRenderer {
         equipmentByEntityId[PREVIEW_ENTITY_ID] = equipment
         bindTint(PREVIEW_ENTITY_ID, source)
 
-        val state = directState(skin)
+        val state = directState(skin, source)
         if (mc.entityRenderDispatcher.getRenderer(state) == null) return
         state.id = PREVIEW_ENTITY_ID
-        if (source is PlayerPreviewSource.Override && equipment.get(BodySlot.Backpack) != null) state.showCape = false
-        if (hidesCape(source)) state.showCape = false
+        if (CapeResolver.capeOf(skin) == null) state.showCape = false
         //? if >= 1.21.8 {
         applyLocalSkinOptions(mc, state, source)
         //?}
@@ -724,132 +684,31 @@ object PlayerPreviewRenderer {
         state.boundingBoxWidth = PLAYER_BB_WIDTH
         state.boundingBoxHeight = PLAYER_BB_HEIGHT
         state.scale = 1f
+        applyTryOn(state)
         val bbH = PLAYER_BB_HEIGHT
 
-        val pose = previewPose(w, h, modelScale, verticalAnchor, bbH)
+        val pose = previewPose(w, h, modelScale, verticalAnchor, bbH, source)
         setupUiLighting(mc)
-        //? if >= 1.21.10 {
         submitPreviewFrame(mc, state, source, pose, yawDeg)
-        //?} else {
-        /*val bufferSource = mc.renderBuffers().bufferSource()
-        // render draws a ground shadow that dereferences mc.level and NPEs off-world
-        mc.entityRenderDispatcher.setRenderShadow(false)
-        try {
-            mc.entityRenderDispatcher.render(state, 0.0, 0.0, 0.0, pose, bufferSource, 0xF000F0)
-            renderPreviewPetLegacy(previewPet(source), pose, bufferSource, yawDeg)
-            bufferSource.endBatch()
-        } finally {
-            mc.entityRenderDispatcher.setRenderShadow(true)
-        }
-        *///?}
     }
 
-    private fun previewPet(source: PlayerPreviewSource): PetDefinition? = when (source) {
+    private fun previewPet(source: PlayerPreviewSource): PetAsset? = when (source) {
         is PlayerPreviewSource.Override -> source.pet
         PlayerPreviewSource.LocalLive ->
             CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
-                ?.let { CosmeticAssetCache.getPetDefinition(it) }
+                ?.let { PetAssets.get(it) }
     }
-
-    private val previewPetModelCache =
-        ConcurrentHashMap<Int, BedrockStandaloneModel>()
-
-    private fun idlePetPose(definition: PetDefinition): Map<String, BoneTransform> {
-        val animationName = definition.stateMap["idle"] ?: definition.stateMap.values.firstOrNull()
-        val animation = animationName?.let { definition.animations[it] } ?: return emptyMap()
-        val timeTicks = BedrockAnimationPlayback.resolveTimeTicks(
-            animation,
-            (System.nanoTime() / 50_000_000L).toFloat(),
-        )
-        return AnimationSampler.sample(animation, timeTicks, null, mutableMapOf())
-    }
-
-    private const val PREVIEW_PET_SIDE_OFFSET = -0.65
-
-    private const val PREVIEW_TICKS_PER_TEXTURE_FRAME = 4
-
-    private fun previewTextureFrame(definition: PetDefinition): Pair<Float, Float> {
-        val frameCount = definition.textureFrameCount
-        if (frameCount <= 1) return 1f to 0f
-        val ticks = System.nanoTime() / 50_000_000L
-        val frame = (ticks / PREVIEW_TICKS_PER_TEXTURE_FRAME) % frameCount
-        return (1f / frameCount) to (frame.toFloat() / frameCount)
-    }
-
-    //? if >= 1.21.10 {
-    private fun submitPreviewPet(
-        definition: PetDefinition,
-        poseStack: PoseStack,
-        submitNodeCollector: SubmitNodeCollector,
-        lightCoords: Int,
-        yawDeg: Float,
-    ) {
-        val model = previewPetModelCache.getOrPut(definition.id) {
-            BedrockStandaloneModel.build(definition.geometry)
-        }
-        val pose = idlePetPose(definition)
-        model.resetPose()
-        if (pose.isNotEmpty()) model.applyPose(pose, 1f)
-
-        //? if >= 26.1 {
-        val renderType = RenderTypes.entityCutout(definition.texture)
-        //?} elif >= 1.21.11 {
-        /*val renderType = RenderTypes.entityCutoutNoCull(definition.texture)
-        *///?} else {
-        /*val renderType = RenderType.entityCutoutNoCull(definition.texture)
-        *///?}
-
-        poseStack.pushPose()
-        poseStack.translate(PREVIEW_PET_SIDE_OFFSET, 0.0, 0.0)
-        poseStack.scale(-definition.scale, -definition.scale, definition.scale)
-        poseStack.rotateBy(Quaternionf().rotateY(Math.toRadians((180f + yawDeg).toDouble()).toFloat()))
-        val (vScale, vOffset) = previewTextureFrame(definition)
-        submitNodeCollector.submitCustomGeometry(poseStack, renderType) { basePose, buffer ->
-            val localStack = PoseStack()
-            localStack.last().set(basePose)
-            for (root in model.roots) {
-                root.render(localStack, buffer, lightCoords, OverlayTexture.NO_OVERLAY, vScale = vScale, vOffset = vOffset)
-            }
-        }
-        poseStack.popPose()
-    }
-    //?} else {
-    /*private fun renderPreviewPetLegacy(
-        definition: PetDefinition?,
-        poseStack: PoseStack,
-        bufferSource: MultiBufferSource,
-        yawDeg: Float,
-    ) {
-        if (definition == null) return
-        val model = previewPetModelCache.getOrPut(definition.id) {
-            BedrockStandaloneModel.build(definition.geometry)
-        }
-        val pose = idlePetPose(definition)
-        model.resetPose()
-        if (pose.isNotEmpty()) model.applyPose(pose, 1f)
-
-        val buffer = bufferSource.getBuffer(RenderType.entityCutoutNoCull(definition.texture))
-        poseStack.pushPose()
-        poseStack.translate(PREVIEW_PET_SIDE_OFFSET, 0.0, 0.0)
-        poseStack.scale(-definition.scale, -definition.scale, definition.scale)
-        poseStack.rotateBy(Quaternionf().rotateY(Math.toRadians((180f + yawDeg).toDouble()).toFloat()))
-        val (vScale, vOffset) = previewTextureFrame(definition)
-        for (root in model.roots) {
-            root.render(poseStack, buffer, 0xF000F0, OverlayTexture.NO_OVERLAY, vScale = vScale, vOffset = vOffset)
-        }
-        poseStack.popPose()
-    }
-    *///?}
 
     private val loadAttempted = Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
 
     private var cachedLocalEquipment: CosmeticEquipment? = null
-    private var cachedLocalKey: List<String>? = null
+    private var cachedLocalKey: List<Any>? = null
 
     private fun localEquipment(): CosmeticEquipment {
-        val ids = CosmeticCatalog.localEquipped().ids()
-        val resolved = ids.map { id -> CosmeticAssetCache.getAttachedCosmetic(id) }
-        val key = ids.mapIndexed { i, id -> if (resolved[i] != null) "$id" else "$id:pending" }
+        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
+        val ids = worn.map { it.value }
+        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
+        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
         cachedLocalEquipment?.let { if (cachedLocalKey == key) return it }
 
         val equipment = CosmeticEquipment()
@@ -872,10 +731,9 @@ object PlayerPreviewRenderer {
         runCatching { LocalAccountSkin.skin() }.getOrNull()
             ?: runCatching { DefaultPlayerSkin.get(LocalAccountSkin.profile()) }.getOrNull()
 
-    //? if >= 1.21.10 {
-    private fun directState(skin: PlayerSkin): AvatarRenderState = AvatarRenderState().apply {
+    private fun directState(skin: PlayerSkin, source: PlayerPreviewSource): AvatarRenderState = AvatarRenderState().apply {
         (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
+            ?.`polyplus$bindEmoteController`(PreviewEmotes.controllerFor(source))
         applyModCompat(this)
         this.skin = skin
         mainArm = HumanoidArm.RIGHT
@@ -893,24 +751,6 @@ object PlayerPreviewRenderer {
         xRot = 0f
         ageInTicks = previewTicks()
     }
-    //?} else {
-    /*private fun directState(skin: PlayerSkin): AvatarRenderState = AvatarRenderState().apply {
-        (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
-        applyModCompat(this)
-        this.skin = skin
-        showHat = true
-        showJacket = true
-        showLeftSleeve = true
-        showRightSleeve = true
-        showLeftPants = true
-        showRightPants = true
-        showCape = true
-        yRot = 0f
-        xRot = 0f
-        ageInTicks = previewTicks()
-    }
-    *///?}
 
     private const val PREVIEW_ENTITY_ID = Int.MIN_VALUE + 1
 
@@ -944,13 +784,8 @@ object PlayerPreviewRenderer {
         //?} else {
         /*val pixelSize = colorTex.format.pixelSize()
         *///?}
-        //? if >= 1.21.11 {
         val size = w.toLong() * h.toLong() * pixelSize
         val offset = 0L
-        //?} else {
-        /*val size = w * h * pixelSize
-        val offset = 0
-        *///?}
         val buffer = device.createBuffer({ "polyplus_preview_readback" }, GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST, size)
         device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
             runCatching {
@@ -970,24 +805,24 @@ object PlayerPreviewRenderer {
     }
     //?}
 
-    private fun capeOverride(source: PlayerPreviewSource): Identifier? = when (source) {
-        is PlayerPreviewSource.Override ->
-            source.capeCosmeticId?.let {
-                CosmeticAssetCache.getCapeResource(it)
-            } ?: source.mojangCape
-        PlayerPreviewSource.LocalLive ->
-            CosmeticCatalog.localEquipped().cape?.let {
-                CosmeticAssetCache.getCapeResource(it)
-            } ?: MojangCapeService.localCapeTexture()?.takeIf { mojangCapeChosen() }
+    private fun capeOverride(source: PlayerPreviewSource.Override): Identifier? =
+        if (source.capeCosmeticId?.let(CosmeticAssetCache::isEngineCape) == true) null
+        else source.capeCosmeticId?.let(CosmeticAssetCache::getCapeResource) ?: source.mojangCape
+
+    private fun withPreviewCape(skin: PlayerSkin, source: PlayerPreviewSource): PlayerSkin = when (source) {
+        is PlayerPreviewSource.Override -> capeOverride(source)?.let {
+            if (source.rawCape) CapeResolver.build(skin, CapeLook.Texture(it, raw = true), null) else withCape(skin, it)
+        } ?: withoutCape(skin)
+        PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewSkin(skin)
     }
 
-    private fun hidesCape(source: PlayerPreviewSource): Boolean = when (source) {
-        is PlayerPreviewSource.Override -> source.capeCosmeticId == null && source.mojangCape == null
-        PlayerPreviewSource.LocalLive ->
-            CosmeticCatalog.localEquipped().cape == null && MojangCapeService.localCapeHidden() && mojangCapeChosen()
-    }
+    private fun withoutCape(skin: PlayerSkin): PlayerSkin =
+        if (CapeResolver.capeOf(skin) == null) skin else CapeResolver.rebuilt(skin, null, CapeResolver.elytraOf(skin))
 
-    private fun mojangCapeChosen(): Boolean = MojangCapeService.overridesLocalCape(ClientPlatform.localPlayerUuid())
+    //? if >= 1.21.10 {
+    private fun previewCapeTexture(mc: Minecraft, source: PlayerPreviewSource): Identifier? =
+        localSkin(mc)?.let { CapeResolver.capeOf(withPreviewCape(it, source))?.texturePath() }
+    //?}
 
     //? if >= 1.21.10 {
     private fun withCape(skin: PlayerSkin, cape: Identifier): PlayerSkin =
@@ -997,29 +832,40 @@ object PlayerPreviewRenderer {
         PlayerSkin(skin.texture(), skin.textureUrl(), cape, skin.elytraTexture(), skin.model(), skin.secure())
     *///?}
 
+    //? if >= 1.21.4 {
+    private fun applyTryOn(state: HumanoidRenderState) {
+        PreviewTryOn.yaw = state.bodyRot
+        (state as? PlayerSignalsRenderAccess)?.`polyplus$setSignals`(PreviewTryOn.previewSignals())
+        val tryOn = PreviewTryOn.current ?: return
+        if (tryOn.crouching()) state.isCrouching = true
+        val legs = tryOn.walkSpeed()
+        if (legs > 0f) {
+            state.walkAnimationSpeed = legs
+            state.walkAnimationPos = previewTicks() * legs * WALK_CYCLE_PER_TICK
+        }
+    }
+
+    private const val WALK_CYCLE_PER_TICK = 0.6f
+    //?}
+
     //? if < 1.21.8 {
     /*private val LEGACY_LOG = LoggerFactory.getLogger("polyplus/preview")
     private const val LEGACY_MAX_DIM = 512
     private const val LEGACY_PREVIEW_ENTITY_ID = Int.MIN_VALUE + 1
     private var legacyTarget: TextureTarget? = null
-    //? if < 1.21.4 {
-    /*private var legacyDummy: PreviewRemotePlayer? = null
-    *///?}
+    private var legacyDummy: PreviewRemotePlayer? = null
+
+    @JvmStatic
+    fun isPreviewEntity(entity: Any?): Boolean = entity != null && entity === legacyDummy
 
     private fun ensureLegacyTarget(w: Int, h: Int): TextureTarget {
         val existing = legacyTarget
         if (existing != null && existing.width == w && existing.height == h) return existing
         existing?.destroyBuffers()
-        //? if = 1.21.5 {
-        return TextureTarget("polyplus_player_preview", w, h, true).also { legacyTarget = it }
-        //?} elif = 1.21.4 {
-        /*return TextureTarget(w, h, true).also { legacyTarget = it }
-        *///?} else
-        //return TextureTarget(w, h, true, Minecraft.ON_OSX).also { legacyTarget = it }
+        return TextureTarget(w, h, true, Minecraft.ON_OSX).also { legacyTarget = it }
     }
 
-    //? if < 1.21.4 {
-    /*// Rebuild when the backing level changes (live world <-> standalone preview level) so
+    // Rebuild when the backing level changes (live world <-> standalone preview level) so
     private fun legacyDummy(mc: Minecraft, level: ClientLevel): PreviewRemotePlayer? {
         legacyDummy?.let { if (it.level() === level) return it }
         return runCatching { PreviewRemotePlayer(level, mc.gameProfile) }.getOrNull()?.also {
@@ -1028,8 +874,9 @@ object PlayerPreviewRenderer {
         }
     }
 
-    private class PreviewRemotePlayer(level: ClientLevel, profile: GameProfile) : RemotePlayer(level, profile) {
+    private class PreviewRemotePlayer(level: ClientLevel, profile: GameProfile) : RemotePlayer(level, profile), PlayerEmotesAccess {
         @JvmField var skinOverride: PlayerSkin? = null
+        @JvmField var emote: EmoteController? = null
         @JvmField var localOptions: Boolean = false
         override fun getSkin(): PlayerSkin = skinOverride ?: DefaultPlayerSkin.get(uuid)
         override fun isSpectator(): Boolean = false
@@ -1039,6 +886,7 @@ object PlayerPreviewRenderer {
             !localOptions || Minecraft.getInstance().options.isModelPartEnabled(part)
         override fun getMainArm(): HumanoidArm =
             if (localOptions) Minecraft.getInstance().options.mainHand().get() else HumanoidArm.RIGHT
+        override fun `polyplus$emoteController`(): EmoteController = emote ?: EmoteController().also { emote = it }
     }
 
     private var standIn: PreviewStandIn? = null
@@ -1083,9 +931,6 @@ object PlayerPreviewRenderer {
         override fun isCreative(): Boolean = false
         override fun getPlayerInfo(): PlayerInfo? = null
     }
-
-    private fun withoutCape(skin: PlayerSkin): PlayerSkin =
-        PlayerSkin(skin.texture(), skin.textureUrl(), null, skin.elytraTexture(), skin.model(), skin.secure())
 
     private object PreviewWorld {
         var cached: ClientLevel? = null
@@ -1211,12 +1056,13 @@ object PlayerPreviewRenderer {
         Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
 
     private var cachedLegacyEquipment: CosmeticEquipment? = null
-    private var cachedLegacyKey: List<String>? = null
+    private var cachedLegacyKey: List<Any>? = null
 
     private fun legacyLocalEquipment(): CosmeticEquipment {
-        val ids = CosmeticCatalog.localEquipped().ids()
-        val resolved = ids.map { id -> CosmeticAssetCache.getAttachedCosmetic(id) }
-        val key = ids.mapIndexed { i, id -> if (resolved[i] != null) "$id" else "$id:pending" }
+        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
+        val ids = worn.map { it.value }
+        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
+        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
         cachedLegacyEquipment?.let { if (cachedLegacyKey == key) return it }
 
         val equipment = CosmeticEquipment()
@@ -1234,84 +1080,18 @@ object PlayerPreviewRenderer {
         cachedLegacyKey = key
         return equipment
     }
-    *///?}
-
-    //? if >= 1.21.4 {
-    private fun legacySkin(mc: Minecraft): PlayerSkin? =
-        runCatching { LocalAccountSkin.skin() }.getOrNull()
-            ?: runCatching { DefaultPlayerSkin.get(LocalAccountSkin.profile()) }.getOrNull()
-
-    private fun legacyPlayerRenderer(mc: Minecraft, skin: PlayerSkin): PlayerRenderer? {
-        val map = (mc.entityRenderDispatcher as EntityRenderDispatcherAccessor)
-            .`polyplus$playerRenderers`()
-        return (map[skin.model()] ?: map.values.firstOrNull()) as? PlayerRenderer
-    }
-
-    private fun legacyState(skin: PlayerSkin, yawDeg: Float): PlayerRenderState = PlayerRenderState().apply {
-        (this as? AvatarEmoteRenderAccess)
-            ?.`polyplus$bindEmoteController`(EmoteController())
-        applyModCompat(this)
-        this.skin = skin
-        showHat = true
-        showJacket = true
-        showLeftSleeve = true
-        showRightSleeve = true
-        showLeftPants = true
-        showRightPants = true
-        showCape = true
-        id = LEGACY_PREVIEW_ENTITY_ID
-        bodyRot = yawDeg
-        yRot = 0f
-        xRot = 0f
-        scale = 1f
-        boundingBoxWidth = 0.6f
-        boundingBoxHeight = 1.8f
-        ageInTicks = previewTicks()
-    }
-
-    private fun applyLegacySkinOptions(mc: Minecraft, state: PlayerRenderState, source: PlayerPreviewSource) {
-        if (source != PlayerPreviewSource.LocalLive) return
-        val options = mc.options
-        state.showHat = options.isModelPartEnabled(PlayerModelPart.HAT)
-        state.showJacket = options.isModelPartEnabled(PlayerModelPart.JACKET)
-        state.showLeftSleeve = options.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE)
-        state.showRightSleeve = options.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE)
-        state.showLeftPants = options.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG)
-        state.showRightPants = options.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG)
-        state.showCape = state.showCape && options.isModelPartEnabled(PlayerModelPart.CAPE)
-        state.mainArm = options.mainHand().get()
-    }
-    //?}
 
     fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
         val mc = Minecraft.getInstance()
 
-        //? if >= 1.21.4 {
-        val accountSkin = legacySkin(mc) ?: return false
-        val baseSkin = previewSkin(source)?.let { LocalSkinOverride.withSkin(accountSkin, it) } ?: accountSkin
-        val skin = capeOverride(source)?.let { withCape(baseSkin, it) } ?: baseSkin
-        val equipment = when (source) {
-            is PlayerPreviewSource.Override -> source.equipment
-            PlayerPreviewSource.LocalLive ->
-                (mc.player as? PlayerCosmeticsAccess)?.`polyplus$cosmeticEquipment`() ?: CosmeticEquipment()
-        }
-        equipmentByEntityId[LEGACY_PREVIEW_ENTITY_ID] = equipment
-        bindTint(LEGACY_PREVIEW_ENTITY_ID, source)
-        val state = legacyState(skin, yawDeg)
-        if (hidesCape(source)) state.showCape = false
-        applyLegacySkinOptions(mc, state, source)
-        val renderer = legacyPlayerRenderer(mc, skin) ?: return false
-        //?}
-        //? if < 1.21.4 {
-        /*// 1.21.1 has no render states: it must render a real entity, which needs a client
+        // 1.21.1 has no render states: it must render a real entity, which needs a client
         val level = mc.level ?: PreviewWorld.level() ?: return false
         val accountSkin = runCatching { LocalAccountSkin.skin() }.getOrNull() ?: DefaultPlayerSkin.get(LocalAccountSkin.profile())
         val skin = previewSkin(source)?.let { LocalSkinOverride.withSkin(accountSkin, it) } ?: accountSkin
         val player = legacyDummy(mc, level) ?: return false
-        val cape = capeOverride(source)
-            ?: CosmeticAssetCache.getCapeTexture(mc.gameProfile.id)
-        player.skinOverride = if (hidesCape(source)) withoutCape(skin) else cape?.let { withCape(skin, it) } ?: skin
+        player.skinOverride = withPreviewCape(skin, source)
         player.localOptions = source == PlayerPreviewSource.LocalLive
+        player.emote = PreviewEmotes.controllerFor(source)
         bindLegacyEquipment(player, source)
         player.setYRot(0f); player.yRotO = 0f
         player.yBodyRot = yawDeg; player.yBodyRotO = yawDeg
@@ -1321,51 +1101,34 @@ object PlayerPreviewRenderer {
         player.xo = 0.0; player.yo = 0.0; player.zo = 0.0
         player.xCloak = 0.0; player.yCloak = 0.0; player.zCloak = 0.0
         player.xCloakO = 0.0; player.yCloakO = 0.0; player.zCloakO = 0.0
-        *///?}
+        PreviewTryOn.yaw = yawDeg
 
-        //? if < 1.21.5 {
-        /*// live previews render right before the buffer swap, which presents nothing on macOS unless framebuffer 0 is still bound
+        // live previews render right before the buffer swap, which presents nothing on macOS unless framebuffer 0 is still bound
         val boundTarget = RenderTargetFbo.saveBoundTarget()
-        *///?}
-        //? if >= 1.21.5 {
-        val colorTex = fbo.colorTexture ?: return false
-        val depthTex = fbo.depthTexture ?: return false
-        RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(colorTex, 0, depthTex, 1.0)
-        //?} elif = 1.21.4 {
-        /*fbo.setClearColor(0f, 0f, 0f, 0f)
-        fbo.clear()
-        fbo.bindWrite(true)
-        *///?} else {
-        /*fbo.setClearColor(0f, 0f, 0f, 0f)
+        fbo.setClearColor(0f, 0f, 0f, 0f)
         fbo.clear(Minecraft.ON_OSX)
         fbo.bindWrite(true)
-        *///?}
 
         RenderSystem.backupProjectionMatrix()
         val ortho = Matrix4f().setOrtho(0f, w.toFloat(), h.toFloat(), 0f, -1000f, 1000f)
-        //? if >= 1.21.4 {
-        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC)
-        //?}
-        //? if < 1.21.4 {
-        /*RenderSystem.setProjectionMatrix(ortho, VertexSorting.ORTHOGRAPHIC_Z)
-        *///?}
+        RenderSystem.setProjectionMatrix(ortho, VertexSorting.ORTHOGRAPHIC_Z)
 
         val bbH = 1.8f
-        val scale = h * modelScale
+        val pet = PetPreview.equipped(source)
+        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
         val pose = PoseStack()
         pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (cameraTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(cameraTiltDeg.toDouble()).toFloat()))
         pose.rotateBy(Quaternionf().rotateZ(Math.PI.toFloat()))
+        pose.translate(PetPreview.pairShift(pet), 0f, 0f)
 
         Lighting.setupForEntityInInventory()
         lights?.let { RenderSystem.setShaderLights(Vector3f(it.key), Vector3f(it.fill)) }
         val dispatcher = mc.entityRenderDispatcher
-        //? if < 1.21.4 {
-        /*val prevCamera = dispatcher.camera
+        val prevCamera = dispatcher.camera
         val standInSwapped = swapInStandIn(mc, level)
-        *///?}
         val realMainTarget = mc.mainRenderTarget
         try {
             LobbyPipelines.previewing = true
@@ -1373,31 +1136,22 @@ object PlayerPreviewRenderer {
             val bufferSource = mc.renderBuffers().bufferSource()
             (mc as MinecraftAccessor)
                 .`polyplus$setMainRenderTarget`(fbo)
-            //? if >= 1.21.4 {
-            renderer.render(state, pose, bufferSource, 0xF000F0)
-            //?}
-            //? if < 1.21.4 {
-            /*// Always swap in the far-away stand-in camera (not only off-world): in a live
+            // Always swap in the far-away stand-in camera (not only off-world): in a live
             dispatcher.camera = PreviewWorld.camera()
             dispatcher.overrideCameraOrientation(Quaternionf().rotateY(Math.PI.toFloat()))
             dispatcher.getRenderer(player)?.render(player, 0f, 1f, pose, bufferSource, 0xF000F0)
-            *///?}
-            //? if < 1.21.5
-            //fbo.bindWrite(true)
+            PetPreview.renderEquipped(source, pose, bufferSource, yawDeg)
+            fbo.bindWrite(true)
             bufferSource.endBatch()
         } finally {
             LobbyPipelines.previewing = false
             (mc as MinecraftAccessor)
                 .`polyplus$setMainRenderTarget`(realMainTarget)
             dispatcher.setRenderShadow(true)
-            //? if < 1.21.4 {
-            /*dispatcher.camera = prevCamera
+            dispatcher.camera = prevCamera
             if (standInSwapped) mc.player = null
-            *///?}
             RenderSystem.restoreProjectionMatrix()
-            //? if < 1.21.5 {
-            /*RenderTargetFbo.restoreBoundTarget(boundTarget)
-            *///?}
+            RenderTargetFbo.restoreBoundTarget(boundTarget)
         }
 
         return true
@@ -1410,20 +1164,7 @@ object PlayerPreviewRenderer {
     }
 
     private fun readbackLegacy(fbo: TextureTarget, w: Int, h: Int, key: Any) {
-        //? if >= 1.21.5 {
-        val colorTex = fbo.colorTexture ?: return
-        val pixelSize = colorTex.format.pixelSize()
-        val device = RenderSystem.getDevice()
-        val buffer = device.createBuffer({ "polyplus_preview_readback" }, BufferType.PIXEL_PACK, BufferUsage.STATIC_READ, w * h * pixelSize)
-        val encoder = device.createCommandEncoder()
-        encoder.copyTextureToBuffer(colorTex, buffer, 0, {
-            runCatching {
-                encoder.readBuffer(buffer).use { view -> publish(key) { toImageBitmap(view.data(), w, h, pixelSize) } }
-            }.onFailure { LEGACY_LOG.error("[preview] readback failed", it) }
-            buffer.close()
-        }, 0)
-        //?} else {
-        /*fbo.bindRead()
+        fbo.bindRead()
         val img = NativeImage(w, h, false)
         img.downloadTexture(0, false)
         fbo.unbindRead()
@@ -1434,10 +1175,7 @@ object PlayerPreviewRenderer {
                 val outRow = h - 1 - y
                 val dstRow = outRow * w
                 for (x in 0 until w) {
-                    //? if >= 1.21.4 {
-                    val px = ARGB.toABGR(img.getPixel(x, y))
-                    //?} else
-                    //val px = img.getPixelRGBA(x, y)
+                    val px = img.getPixelRGBA(x, y)
                     val di = (dstRow + x) * 4
                     val f = fade[x]
                     out[di] = px.toByte()
@@ -1450,7 +1188,6 @@ object PlayerPreviewRenderer {
         } finally {
             img.close()
         }
-        *///?}
     }
     *///?}
 }
@@ -1472,12 +1209,9 @@ import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL30
 import org.joml.Quaternionf
-import org.polyfrost.polyplus.client.bedrock.model.BedrockStandaloneModel
-import org.polyfrost.polyplus.client.bedrock.playback.AnimationSampler
-import org.polyfrost.polyplus.client.bedrock.playback.BedrockAnimationPlayback
-import org.polyfrost.polyplus.client.bedrock.playback.BoneTransform
-import org.polyfrost.polyplus.client.cosmetics.PetDefinition
-import org.polyfrost.polyplus.client.render.VertexConsumer
+import org.polyfrost.polyplus.client.pets.PetAsset
+import org.polyfrost.polyplus.client.pets.PetAssets
+import org.polyfrost.polyplus.client.pets.PetPreview
 import org.polyfrost.polyplus.client.utils.Easing
 import org.polyfrost.polyplus.client.utils.rotateBy
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
@@ -1486,17 +1220,17 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
-import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
+import org.polyfrost.polyplus.client.cosmetics.CapeResolver
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
+import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticRenderer
+import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
+import org.polyfrost.polyplus.client.cosmetics.sets.BonusEffects
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.render.PlayerRenderContext
 import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.PolyPlusConstants
-import net.minecraft.client.render.texture.HttpImageProcessor
-import net.minecraft.client.render.texture.HttpTexture
-import java.awt.image.BufferedImage
 import kotlinx.coroutines.launch
 import java.util.Collections
 import java.util.UUID
@@ -1515,6 +1249,7 @@ object PlayerPreviewRenderer {
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
     private val retainCounts = ConcurrentHashMap<Any, Int>()
     private val models = HashMap<Boolean, PlayerModel>()
+    private val emoteModels = HashMap<Boolean, PlayerModel>()
     private var target: RenderTarget? = null
 
     fun cached(key: Any): ImageBitmap? = latestByKey[key]
@@ -1525,6 +1260,15 @@ object PlayerPreviewRenderer {
 
     fun release(key: Any) {
         if (retainCounts.computeIfPresent(key) { _, n -> (n - 1).takeIf { it > 0 } } == null) latestByKey.remove(key)
+        dropHoldersIfIdle()
+    }
+
+    @JvmStatic
+    fun dropHoldersIfIdle() {
+        if (retainCounts.isNotEmpty() || PlayerPreviewOffscreen.hasEntries()) return
+        drawnEquipment = null
+        cachedLocalEquipment = null
+        cachedLocalKey = null
     }
 
     fun capture(
@@ -1548,6 +1292,7 @@ object PlayerPreviewRenderer {
                 latestByKey[key] = bmp
                 if (!retainCounts.containsKey(key)) latestByKey.remove(key, bmp)
             }.onFailure { LOG.error("[preview] capture failed", it) }
+            dropHoldersIfIdle()
         }
         return latestByKey[key]
     }
@@ -1635,8 +1380,10 @@ object PlayerPreviewRenderer {
 
     private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
         val (skin, slim) = previewSkin(source)?.let { it.texture to it.slim } ?: localSkin(mc)
-        val model = models.getOrPut(slim) { PlayerModel(0f, slim) }
-        val scale = h * modelScale
+        val emote = PreviewEmotes.controllerFor(source)
+        val model = (if (emote.isActive) emoteModels else models).getOrPut(slim) { PlayerModel(0f, slim) }
+        val pet = previewPet(source)
+        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
 
         GlStateManager.activeTexture(GLX.GL_TEXTURE1)
         GlStateManager.disableTexture()
@@ -1653,6 +1400,7 @@ object PlayerPreviewRenderer {
         GlStateManager.pushMatrix()
         GlStateManager.translatef(w / 2f, h * verticalAnchor + scale * PLAYER_BB_HEIGHT / 2f, 50f)
         GlStateManager.scalef(-scale, scale, scale)
+        GlStateManager.translatef(PetPreview.pairShift(pet), 0f, 0f)
         GlStateManager.pushMatrix()
         GlStateManager.rotatef(180f, 0f, 0f, 1f)
         GlStateManager.rotatef(135f, 0f, 1f, 0f)
@@ -1660,10 +1408,12 @@ object PlayerPreviewRenderer {
         GlStateManager.popMatrix()
         GlStateManager.enableRescaleNormal()
         GlStateManager.disableCull()
-        previewPet(source)?.let { drawPreviewPet(it, yawDeg) }
+        PreviewTryOn.yaw = yawDeg
+        pet?.let { PetPreview.draw(it, yawDeg) }
         GlStateManager.rotatef(yawDeg, 0f, 1f, 0f)
         GlStateManager.scalef(0.9375f, 0.9375f, 0.9375f)
         GlStateManager.translatef(0f, -1.5078125f, 0f)
+        if (emote.isActive) pose(model, emote)
 
         Model.copyRotation(model.head, model.hat)
         Model.copyRotation(model.leftLeg, model.leftPants)
@@ -1701,7 +1451,7 @@ object PlayerPreviewRenderer {
         GlStateManager.disableBlend()
 
         val equipment = equipmentFor(source)
-        if (equipment.equipped().isNotEmpty()) {
+        if (equipment.equipped().isNotEmpty() || BonusEffects.active(null, true)) {
             val renderContext = PlayerRenderContext(
                 ageInTicks = mc.player?.ticks?.toFloat() ?: 0f,
                 walkAnimationSpeed = 0f,
@@ -1710,6 +1460,7 @@ object PlayerPreviewRenderer {
                 isInWater = false,
                 swimAmount = 0f,
                 isInvisible = false,
+                signals = PreviewTryOn.previewSignals(),
             )
             CosmeticRenderer.render(
                 PoseStack(),
@@ -1720,6 +1471,7 @@ object PlayerPreviewRenderer {
                 particleColor(source),
                 false,
                 emptySet(),
+                CosmeticWearers.previewWearer(),
             )
         }
 
@@ -1730,83 +1482,55 @@ object PlayerPreviewRenderer {
         GlStateManager.disableColorMaterial()
     }
 
-    private fun previewPet(source: PlayerPreviewSource): PetDefinition? = when (source) {
+    private fun pose(model: PlayerModel, emote: EmoteController) {
+        val access = model as PlayerModelRootAccess
+        access.`polyplus$resetPose`()
+        emote.applyToModel(
+            model,
+            PlayerRenderContext(
+                ageInTicks = 0f,
+                walkAnimationSpeed = 0f,
+                isCrouching = false,
+                isOnGround = true,
+                isInWater = false,
+                swimAmount = 0f,
+                isInvisible = false,
+            ),
+        )
+        access.`polyplus$markPosed`()
+        access.`polyplus$root`().transform(MODEL_SCALE)
+    }
+
+    private fun previewPet(source: PlayerPreviewSource): PetAsset? = when (source) {
         is PlayerPreviewSource.Override -> source.pet
         PlayerPreviewSource.LocalLive ->
             CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
-                ?.let { CosmeticAssetCache.getPetDefinition(it) }
-    }
-
-    private val previewPetModelCache = ConcurrentHashMap<Int, BedrockStandaloneModel>()
-
-    private fun idlePetPose(definition: PetDefinition): Map<String, BoneTransform> {
-        val animationName = definition.stateMap["idle"] ?: definition.stateMap.values.firstOrNull()
-        val animation = animationName?.let { definition.animations[it] } ?: return emptyMap()
-        val timeTicks = BedrockAnimationPlayback.resolveTimeTicks(
-            animation,
-            (System.nanoTime() / 50_000_000L).toFloat(),
-        )
-        return AnimationSampler.sample(animation, timeTicks, null, mutableMapOf())
-    }
-
-    private const val PREVIEW_PET_SIDE_OFFSET = -0.65f
-
-    private const val PREVIEW_TICKS_PER_TEXTURE_FRAME = 4
-
-    private fun previewTextureFrame(definition: PetDefinition): Pair<Float, Float> {
-        val frameCount = definition.textureFrameCount
-        if (frameCount <= 1) return 1f to 0f
-        val ticks = System.nanoTime() / 50_000_000L
-        val frame = (ticks / PREVIEW_TICKS_PER_TEXTURE_FRAME) % frameCount
-        return (1f / frameCount) to (frame.toFloat() / frameCount)
-    }
-
-    private fun drawPreviewPet(definition: PetDefinition, yawDeg: Float) {
-        val model = previewPetModelCache.getOrPut(definition.id) {
-            BedrockStandaloneModel.build(definition.geometry)
-        }
-        val pose = idlePetPose(definition)
-        model.resetPose()
-        if (pose.isNotEmpty()) model.applyPose(pose, 1f)
-
-        val poseStack = PoseStack()
-        poseStack.translate(PREVIEW_PET_SIDE_OFFSET, 0f, 0f)
-        poseStack.scale(-definition.scale, definition.scale, -definition.scale)
-        poseStack.rotateBy(Quaternionf().rotateY(Math.toRadians((180f + yawDeg).toDouble()).toFloat()))
-        val (vScale, vOffset) = previewTextureFrame(definition)
-        VertexConsumer.draw(definition.texture, false) { buffer ->
-            for (root in model.roots) {
-                root.render(poseStack, buffer, FULL_BRIGHT, 0, vScale = vScale, vOffset = vOffset)
-            }
-        }
+                ?.let { PetAssets.get(it) }
     }
 
     private fun capeFor(mc: Minecraft, source: PlayerPreviewSource): Identifier? = when (source) {
-        is PlayerPreviewSource.Override ->
-            if (source.equipment.get(BodySlot.Backpack) != null) null
-            else source.capeCosmeticId?.let(CosmeticAssetCache::getCapeResource) ?: source.mojangCape
-        PlayerPreviewSource.LocalLive ->
-            CosmeticCatalog.localEquipped().cape?.let(CosmeticAssetCache::getCapeResource)
-                ?: if (!MojangCapeService.overridesLocalCape(ClientPlatform.localPlayerUuid())) playerCape(mc)
-                else MojangCapeService.localCapeTexture()
-                    ?: if (MojangCapeService.localCapeHidden()) null else playerCape(mc)
+        is PlayerPreviewSource.Override -> source.capeCosmeticId?.let(CosmeticAssetCache::getCapeResource) ?: source.mojangCape
+        PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewCape()
     }
 
-    private fun playerCape(mc: Minecraft): Identifier? = mc.player?.capeTextureLocation ?: optifineCape(mc) ?: accountCape(mc)
+    private var drawnEquipment: CosmeticEquipment? = null
+
+    fun heldCosmetics() = drawnEquipment?.equipped()?.map { it.cosmetic }.orEmpty()
 
     private fun equipmentFor(source: PlayerPreviewSource): CosmeticEquipment = when (source) {
         is PlayerPreviewSource.Override -> source.equipment
         PlayerPreviewSource.LocalLive -> localEquipment()
-    }
+    }.also { drawnEquipment = it }
 
     private val loadAttempted = Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
     private var cachedLocalEquipment: CosmeticEquipment? = null
-    private var cachedLocalKey: List<String>? = null
+    private var cachedLocalKey: List<Any>? = null
 
     private fun localEquipment(): CosmeticEquipment {
-        val ids = CosmeticCatalog.localEquipped().ids()
-        val resolved = ids.map { id -> CosmeticAssetCache.getAttachedCosmetic(id) }
-        val key = ids.mapIndexed { i, id -> if (resolved[i] != null) "$id" else "$id:pending" }
+        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
+        val ids = worn.map { it.value }
+        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
+        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
         cachedLocalEquipment?.let { if (cachedLocalKey == key) return it }
 
         val equipment = CosmeticEquipment()
@@ -1842,46 +1566,6 @@ object PlayerPreviewRenderer {
         val tint = (source as? PlayerPreviewSource.Override)?.tint
         return if (tint != null) tint.particleColor else CosmeticCatalog.getParticleColor(ClientPlatform.localPlayerUuid())
     }
-
-    private fun accountCape(mc: Minecraft): Identifier? = LocalAccountSkin.textures()?.cape
-
-    private val OPTIFINE_USERNAME = Regex("[A-Za-z0-9_]+")
-    private val optifineCapesRequested = ConcurrentHashMap.newKeySet<String>()
-    private val optifineCapesLoaded = ConcurrentHashMap.newKeySet<String>()
-
-    private fun optifineCape(mc: Minecraft): Identifier? {
-        if (!ceraOptifineCapes()) return null
-        val name = mc.session.username
-        if (!name.matches(OPTIFINE_USERNAME)) return null
-        val location = Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "optifine_cape/${name.lowercase()}")
-        if (optifineCapesRequested.add(name)) {
-            mc.textureManager.register(location, HttpTexture(null, "https://optifine.net/capes/$name.png", null, object : HttpImageProcessor {
-                override fun process(image: BufferedImage): BufferedImage {
-                    var width = 64
-                    var height = 32
-                    while (width < image.width || height < image.height) {
-                        width *= 2
-                        height *= 2
-                    }
-                    return BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB).apply {
-                        graphics.apply { drawImage(image, 0, 0, null); dispose() }
-                    }
-                }
-
-                override fun onTextureDownloaded() {
-                    optifineCapesLoaded.add(name)
-                }
-            }))
-        }
-        return location.takeIf { name in optifineCapesLoaded }
-    }
-
-    private val ceraConfig by lazy { runCatching { Class.forName("dev.rdh.cera.Cera").getField("CONFIG") }.getOrNull() }
-
-    private fun ceraOptifineCapes(): Boolean = runCatching {
-        val config = ceraConfig?.get(null) ?: return false
-        config.javaClass.getField("optifineCosmetics").getBoolean(config)
-    }.getOrDefault(false)
 
     private fun readback(fbo: RenderTarget, w: Int, h: Int): ImageBitmap {
         val data = BufferUtils.createByteBuffer(w * h * 4)

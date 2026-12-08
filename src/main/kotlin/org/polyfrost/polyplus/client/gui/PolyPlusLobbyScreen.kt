@@ -1,8 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
+import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.runtime.Composable
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.1 {
@@ -12,11 +14,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 *///?} else {
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.internal.OneConfigConfig
+import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyShell
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyRoot
@@ -39,6 +43,8 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     override val blurBackground: Boolean get() = false
 
     override val dimBackground: Boolean get() = false
+
+    override val controllerGuide: ControllerGuide get() = ControllerGuide.BottomCenter
 
     override fun init() {
         lobby.open()
@@ -64,16 +70,34 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     private var keyNavigated = false
 
     override fun handleMouseClicked(button: Int): Boolean {
+        if (WheelOverlay.isOpenOverLobby) {
+            WheelOverlay.consumeButton(button, true)
+            return true
+        }
+        if (emoteWheelReady() && EmoteWheelKeybind.claimsButton(button)) return true
         keyNavigated = false
         return StartupOverlay.active || lobby.skipIntro()
     }
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
-        if (key in navigationKeys) keyNavigated = true
+        if (WheelOverlay.isOpenOverLobby) {
+            if (key == InputConstants.KEY_ESCAPE) WheelOverlay.consumeEscape()
+            return key !in wheelKeys
+        }
+        if (emoteWheelReady() && EmoteWheelKeybind.claimsKey(key, modifiers)) return true
+        if (key in navigationKeys || Controllers.isDispatching) keyNavigated = true
         LobbyAntics.key(key, lobby.calm())
         if (lobby.setup && StartupAccessibility.handleKey(key, modifiers)) return true
         if (lobby.setup && OnboardingKeyCapture.capture(key)) return true
         if (lobby.skipIntro()) return true
+        if (lobby.uiHidden) {
+            if (key == InputConstants.KEY_ESCAPE || lobby.hidesUi(key)) lobby.showUi()
+            return true
+        }
+        if (lobby.hidesUi(key) && lobby.canHideUi()) {
+            lobby.hideUi()
+            return true
+        }
         if (!lobby.setup && !TextInputFocus.isTyping && opensOneConfig(key, modifiers)) {
             PolyPlusOneConfigIntegration.openSettingsReturning()
             return true
@@ -85,7 +109,8 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
             *///?}
         }
         val enter = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER
-        if (enter && (lobby.tour != null || !keyNavigated || !LobbyA11y.keyboardFocused()) && lobby.openSocial()) return true
+        val keyboardOnly = !Controllers.isDispatching && (!keyNavigated || !LobbyA11y.keyboardFocused())
+        if (enter && (lobby.tour != null || keyboardOnly) && lobby.openSocial()) return true
         return super.handleKeyPressed(key, modifiers)
     }
 
@@ -133,9 +158,13 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     @Composable
     override fun Content() {
         ProvidePopupSounds(false) { LobbyRoot(lobby, this) }
+        WheelOverlay.LobbyLayer()
     }
 
     internal fun showPage(page: LobbyPage) = lobby.show(page)
+
+    internal fun emoteWheelReady(): Boolean =
+        LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm()
 
     private fun opensOneConfig(key: Int, modifiers: Int): Boolean {
         val bind = OneConfigConfig.oneConfigKeybind
@@ -147,6 +176,15 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         const val MODIFIER_MASK = 0xF
         val navigationKeys = intArrayOf(
             InputConstants.KEY_TAB, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT,
+        )
+
+        val wheelKeys = navigationKeys + intArrayOf(
+            InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE,
+            InputConstants.KEY_0, InputConstants.KEY_1, InputConstants.KEY_2, InputConstants.KEY_3, InputConstants.KEY_4,
+            InputConstants.KEY_5, InputConstants.KEY_6, InputConstants.KEY_7, InputConstants.KEY_8, InputConstants.KEY_9,
+            InputConstants.KEY_NUMPAD0, InputConstants.KEY_NUMPAD1, InputConstants.KEY_NUMPAD2, InputConstants.KEY_NUMPAD3,
+            InputConstants.KEY_NUMPAD4, InputConstants.KEY_NUMPAD5, InputConstants.KEY_NUMPAD6, InputConstants.KEY_NUMPAD7,
+            InputConstants.KEY_NUMPAD8, InputConstants.KEY_NUMPAD9,
         )
     }
 }

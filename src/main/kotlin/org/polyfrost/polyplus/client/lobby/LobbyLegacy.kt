@@ -285,7 +285,9 @@ object LobbyClip {
 
     private fun hit(level: WorldView, x: Int, y: Int, z: Int, from: Vec3d, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
         val pos = BlockPos(x, y, z)
-        val top = collisionTop(level.getBlockState(pos))
+        val state = level.getBlockState(pos)
+        if (LobbyStage.invisible(state)) return null
+        val top = collisionTop(state)
         if (top <= 0.0) return null
         var near = 0.0
         var far = 1.0
@@ -461,6 +463,8 @@ fun ClientWorld.getHeight(type: LobbyHeightmap.Types, x: Int, z: Int): Int {
 }
 
 object LobbyCompat {
+    private const val SPARK_SIZE = 0.5f
+
     private const val LEGACY_DATA_VERSION = 47
     private const val SNOW_LIFE = 0.015
 
@@ -541,6 +545,16 @@ object LobbyCompat {
 
     fun snowflake(engine: ParticleManager, x: Double, y: Double, z: Double) {
         engine.addParticle(ParticleType.SNOW_SHOVEL.id, x, y, z, SNOW_LIFE, -0.035, 0.01)
+    }
+
+    fun cheer(engine: ParticleManager, spark: Boolean, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
+        val type = if (spark) ParticleType.FIREWORKS_SPARK else ParticleType.VILLAGER_HAPPY
+        val particle = engine.addParticle(type.id, x, y, z, vx, vy, vz)
+        if (spark) particle?.multiplySize(SPARK_SIZE)
+    }
+
+    fun glyph(engine: ParticleManager, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
+        engine.addParticle(ParticleType.ENCHANTMENT_TABLE.id, x, y, z, vx, vy, vz)
     }
 
     fun offlineConnection(): Connection {
