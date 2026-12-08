@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.nameplate;
 //? if >= 1.21.5 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.moulberry.mixinconstraints.annotations.IfModAbsent;
 import org.polyfrost.polyplus.client.nameplate.material.NameplateMaterialBackend;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,6 +16,7 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 //?}
 
+@IfModAbsent("vulkanmod")
 //? if >= 26.2 {
 @Mixin(PreparedRenderType.class)
 //?} else {
