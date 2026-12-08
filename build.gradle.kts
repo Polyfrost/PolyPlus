@@ -69,6 +69,7 @@ stonecutter constants {
     put("sodium_config", optionalProperty("deps.sodium") != null && stonecutter.current.parsed >= "1.21.11")
     put("wwaypoints", optionalProperty("deps.wwaypoints") != null)
     put("iris", optionalProperty("deps.iris") != null)
+    put("resourcify", optionalProperty("deps.resourcify") != null)
     put("dh", optionalProperty("deps.distanthorizons") != null)
 }
 
@@ -202,6 +203,14 @@ if (isOrnithe) {
 if (optionalProperty("deps.iris") == null) {
     sourceSets.main {
         val excluded = listOf("**/compat/iris/**")
+        java.exclude(excluded)
+        kotlin.exclude(excluded)
+    }
+}
+
+if (optionalProperty("deps.resourcify") == null) {
+    sourceSets.main {
+        val excluded = listOf("**/compat/resourcify/**")
         java.exclude(excluded)
         kotlin.exclude(excluded)
     }
@@ -406,6 +415,10 @@ dependencies {
 
     optionalProperty("deps.iris")?.let {
         modCompileOnly("maven.modrinth:iris:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.resourcify")?.let {
+        modCompileOnly("maven.modrinth:resourcify:$it") { isTransitive = false }
     }
 
     optionalProperty("deps.distanthorizons")?.let {

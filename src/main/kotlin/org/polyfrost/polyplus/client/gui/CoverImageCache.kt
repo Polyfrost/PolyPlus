@@ -96,5 +96,6 @@ object RemoteImageCache {
 @Composable
 fun rememberRemoteImage(url: String?): ImageBitmap? =
     produceState(url?.let { RemoteImageCache.cached(it) }, url) {
+        value = url?.let { RemoteImageCache.cached(it) }
         if (url != null && value == null) value = RemoteImageCache.get(url)
     }.value
