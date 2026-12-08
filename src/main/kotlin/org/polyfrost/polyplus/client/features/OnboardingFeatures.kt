@@ -169,8 +169,11 @@ object OnboardingFeatures {
             val mod = choiceMod ?: return false
             return settled && chosenOff && available &&
                 PolyPlusConfig.onboardingModSettingsVersion >= introducedIn &&
-                (PolyPlusConfig.onboardingChoiceAppliedMods or PolyPlusConfig.onboardingChoiceDeclinedMods) and mod.flag == 0
+                choiceSyncPending(mod, PolyPlusConfig.onboardingChoiceAppliedMods, PolyPlusConfig.onboardingChoiceDeclinedMods)
         }
+
+    internal fun choiceSyncPending(mod: ChoiceMod, applied: Int, declined: Int): Boolean =
+        applied and mod.flag == 0 && (declined and mod.flag == 0 || applied and mod.sibling.flag != 0)
 
     internal fun carriesChoiceOff(currentOn: Boolean, siblingHeld: Boolean, siblingToggledOff: Boolean): Boolean =
         currentOn && (siblingHeld || siblingToggledOff)
@@ -188,6 +191,15 @@ object OnboardingFeatures {
         if (off) markChoiceHeld(card)
     }
 
+    fun declineUnofferedChoices(offered: List<ModCard>) {
+        for (card in choiceCards) {
+            val mod = card.choiceMod ?: continue
+            if (card in offered || card.settled) continue
+            PolyPlusConfig.onboardingChoiceDeclinedMods =
+                PolyPlusConfig.onboardingChoiceDeclinedMods or mod.flag or mod.sibling.flag
+        }
+    }
+
     private fun syncChoiceOff(card: ModCard): Boolean {
         val mod = card.choiceMod ?: return false
         val currentOn = when (card) {
@@ -199,7 +211,7 @@ object OnboardingFeatures {
         val carry = carriesChoiceOff(
             currentOn,
             siblingHeld = PolyPlusConfig.onboardingChoiceAppliedMods and sibling.flag != 0,
-            siblingToggledOff = !sibling.legacy && toggledOffInStore(sibling.id),
+            siblingToggledOff = toggledOffInStore(sibling.id),
         )
         if (!carry) {
             if (currentOn) {
@@ -710,8 +722,8 @@ object OnboardingFeatures {
     fun currentWaveyCapes(): Boolean? = runCatching {
         legacyWaveyMovementOption()?.let {
             if (modToggledOff(LEGACY_WAVEY_ID)) return false
-            legacyWaveyEnabledOption()?.let { option -> return option.javaClass.getMethod("get").invoke(option) as Boolean }
-            return@runCatching legacyWaveyMovement(it) != CAPE_MOVEMENT_VANILLA
+            val enabled = legacyWaveyEnabledOption()?.let { option -> option.javaClass.getMethod("get").invoke(option) as Boolean }
+            return@runCatching legacyWaveyWaving(enabled, legacyWaveyMovement(it))
         }
         if (modToggledOff(WAVEY_ID)) return false
         val movement = waveyConfig().let { it.javaClass.getField(CAPE_MOVEMENT).get(it) } as Enum<*>
@@ -721,9 +733,12 @@ object OnboardingFeatures {
     fun applyWaveyCapes(enabled: Boolean): Boolean = runCatching {
         legacyWaveyMovementOption()?.let { option ->
             if (setModToggle(LEGACY_WAVEY_ID, enabled) && !enabled) return true
-            legacyWaveyEnabledOption()?.let { it.javaClass.getMethod("set", Any::class.java).invoke(it, enabled) }
-            waveyCapeMovementWrite(enabled, legacyWaveyMovement(option))
-                ?.let { option.javaClass.getMethod("setByName", String::class.java).invoke(option, it) }
+            val enabledOption = legacyWaveyEnabledOption()
+            enabledOption?.let { it.javaClass.getMethod("set", Any::class.java).invoke(it, enabled) }
+            if (enabled || enabledOption == null) {
+                waveyCapeMovementWrite(enabled, legacyWaveyMovement(option))
+                    ?.let { option.javaClass.getMethod("setByName", String::class.java).invoke(option, it) }
+            }
             val config = loadWithoutInit(LEGACY_WAVEY_CONFIG).getField("INSTANCE").get(null)
             Class.forName(OSL_CONFIG_MANAGER).getMethod("save", Class.forName(OSL_CONFIG)).invoke(null, config)
             return@runCatching true
@@ -737,6 +752,9 @@ object OnboardingFeatures {
     }.onFailure {
         logModApplyFailure("wavey-capes", "Could not apply the WaveyCapes preference", it)
     }.getOrDefault(false)
+
+    internal fun legacyWaveyWaving(enabled: Boolean?, movement: String): Boolean =
+        enabled != false && movement != CAPE_MOVEMENT_VANILLA
 
     internal fun waveyCapeMovementWrite(enabled: Boolean, movement: String?): String? = when {
         !enabled -> CAPE_MOVEMENT_VANILLA
@@ -974,7 +992,7 @@ object OnboardingFeatures {
     internal const val POLYBLUR_CONFIG = "org.polyfrost.polyblur.client.PolyBlurConfig"
 
     private const val MOD_TOGGLES = "org.polyfrost.oneconfig.api.ui.v1.ModToggles"
-    private const val MOD_TOGGLE = "org.polyfrost.oneconfig.api.ui.v1.ModToggle"
+    private const val MOD_TOGGLE = "org.polyfrost.oneconfig.api.toggle.v1.ModToggle"
     private const val LBG_ID = "lambdabettergrass"
     private const val WAVEY_ID = "waveycapes"
     private const val SKIN_LAYERS_ID = "skinlayers3d"

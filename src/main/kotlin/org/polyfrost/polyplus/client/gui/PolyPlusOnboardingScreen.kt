@@ -391,6 +391,7 @@ internal fun OnboardingFlow(
             if (dynamicLights != modReads.dynamicLights) touched += ModCard.DYNAMIC_LIGHTS
             if (ModCard.BLOCK_HIGHLIGHT in touched) PolyPlusConfig.onboardingBlockHighlightConfig = blockHighlight
             val available = OnboardingFeatures.availableCards
+            OnboardingFeatures.declineUnofferedChoices(offeredCards)
             fun settled(card: ModCard, current: Boolean) =
                 OnboardingFeatures.settledAfterRun(
                     card, offeredCards, available, touched, current, startedAtVersion,
