@@ -537,8 +537,10 @@
     //"compat.sodium.MixinShaderChunkRendererLobby",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderLoaderLobby",
-    //? if sodium && >= 26.2
+    //? if sodium && >= 26.2 && < 26.4-alpha
     "compat.sodium.MixinShaderChunkRendererPipelineLobby",
+    //? if sodium && >= 26.4-alpha
+    //"compat.sodium.MixinSodiumTerrainPipelinesLobby",
     //? if sodium
     "compat.sodium.MixinSodiumConfigBuilder",
     //? if = 1.8.9

@@ -41,6 +41,7 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         gate("sodium.MixinShaderChunkRendererLobby", SODIUM);
         gate("sodium.MixinShaderChunkRendererPipelineLobby", SODIUM);
         gate("sodium.MixinShaderLoaderLobby", SODIUM);
+        gate("sodium.MixinSodiumTerrainPipelinesLobby", SODIUM);
         gate("sodium.MixinSodiumWorldRendererLobby", SODIUM);
         gate("iris.MixinIrisDHCompat", IRIS);
         gate("iris.MixinIrisPipelineManager", IRIS);

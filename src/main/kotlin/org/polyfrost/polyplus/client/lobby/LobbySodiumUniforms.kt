@@ -27,7 +27,7 @@ object LobbySodiumUniforms {
     private const val BYTES = 4 * Float.SIZE_BYTES
 
     private val data = MemoryUtil.memAlloc(BYTES)
-    private val CHUNK_FADE = Regex("""\bfadeFactor\s*=\s*([^;]*);""")
+    private val CHUNK_FADE = Regex("""\b((?:v_)?fadeFactor)\s*=\s*([^;]*);""")
 
     @JvmField
     val LAYOUT: BindGroupLayout = BindGroupLayout.builder().withUniform(BLOCK, UniformType.UNIFORM_BUFFER).build()
@@ -59,7 +59,7 @@ object LobbySodiumUniforms {
     fun patch(source: String?, type: ShaderType): String? = when {
         source == null -> null
         type == ShaderType.VERTEX -> LobbySodiumWave.patchVertex(source, LobbySodiumWave.Flavour.PIPELINE)
-            ?.replace(CHUNK_FADE, "fadeFactor = u_PolyLobbyWave.x >= 0.0 ? 1.0 : (\$1);")
+            ?.replace(CHUNK_FADE, "\$1 = u_PolyLobbyWave.x >= 0.0 ? 1.0 : (\$2);")
         else -> LobbySodiumWave.patchFragment(source, LobbySodiumWave.Flavour.PIPELINE)
     }
 
