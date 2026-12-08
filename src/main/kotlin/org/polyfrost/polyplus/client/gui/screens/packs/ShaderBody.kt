@@ -51,7 +51,6 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.Text
@@ -200,13 +199,11 @@ private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Mo
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ShaderPackIcon(item, iconSize)
-            TooltipBox(item.title) {
-                Text(
-                    item.label,
-                    style = if (iconSize < 100.dp) theme.typography.caption.copy(fontSize = theme.typography.caption.fontSize * if (iconSize < 50.dp) 0.68f else 0.9f) else theme.typography.body, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                )
-            }
+            Text(
+                item.label,
+                style = if (iconSize < 100.dp) theme.typography.caption.copy(fontSize = theme.typography.caption.fontSize * if (iconSize < 50.dp) 0.68f else 0.9f) else theme.typography.body, maxLines = 3,
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            )
         }
     } else {
         Row(
