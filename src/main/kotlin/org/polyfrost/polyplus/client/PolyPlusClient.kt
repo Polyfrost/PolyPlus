@@ -181,6 +181,7 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
         step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
         step("screens config preload") { PolyPlusScreensConfig.preload() }
