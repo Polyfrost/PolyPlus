@@ -832,7 +832,8 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
             val at = event.changes.firstOrNull()?.position ?: continue
             when (event.type) {
                 PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) {
-                    if (LobbyGift.hover(sceneX(at), sceneY(at, notch)) == null) LobbyAdvent.hover(sceneX(at), sceneY(at, notch)) else LobbyAdvent.leave()
+                    val gift = LobbyGift.hover(sceneX(at), sceneY(at, notch))
+                    if (gift?.gift == true) LobbyAdvent.leave() else if (LobbyAdvent.hover(sceneX(at), sceneY(at, notch)) != null) LobbyGift.leave()
                 } else {
                     LobbyGift.leave()
                     LobbyAdvent.leave()
@@ -843,17 +844,13 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
                 }
             }
             if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
-            val gift = if (lobby.calm()) LobbyGift.hit(sceneX(at), sceneY(at, notch)) else null
-            if (gift != null) {
-                event.changes.forEach { it.consume() }
-                EventsStage.openGift(gift.key) { lobby.show(LobbyPage.Events) }
-                continue
-            }
             if (!lobby.calm()) continue
-            val door = LobbyAdvent.hit(sceneX(at), sceneY(at, notch))
-            if (door != null) {
+            val gift = LobbyGift.hit(sceneX(at), sceneY(at, notch))
+            val door = if (gift?.gift == true) null else LobbyAdvent.hit(sceneX(at), sceneY(at, notch))
+            if (door != null || gift != null) {
                 event.changes.forEach { it.consume() }
-                EventsStage.openGift(door) { lobby.show(LobbyPage.Events) }
+                LobbyAdvent.leave()
+                EventsStage.openGift(door ?: gift?.key) { lobby.show(LobbyPage.Events) }
                 continue
             }
             if (!LobbyGrab.touches(sceneX(at), sceneY(at, notch))) {

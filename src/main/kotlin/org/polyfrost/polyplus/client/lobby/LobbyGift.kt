@@ -468,7 +468,7 @@ object LobbyGift {
 
     internal fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
 
-    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key) }
+    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key, it.gift) }
 
     internal fun hover(x: Double, y: Double): GiftHit? {
         val over = target(x, y)
@@ -476,7 +476,7 @@ object LobbyGift {
             pointed = over
             if (over is Prop && over.seat != null) peek(over)
         }
-        val hit = over?.let { GiftHit(it.key) }
+        val hit = over?.let { GiftHit(it.key, it.gift) }
         if (hit != hovered) hovered = hit
         return hit
     }
