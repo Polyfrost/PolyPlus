@@ -190,6 +190,7 @@ private fun ScenePanel(spot: LobbySpotState) {
                     Column(Modifier.graphicsLayer { alpha = if (stale) STALE_ALPHA else 1f }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         shown.report.breakdown?.let { Categories(it) }
                         Requirements(shown)
+                        shown.warning?.let { Text(it, color = PolyTheme.current.warning, style = PolyTheme.current.typography.caption) }
                     }
                 }
             }
@@ -358,7 +359,6 @@ private fun Requirements(done: LobbySpotState.Done) {
             }
         }
         notes.forEach { Footnote(it) }
-        done.warning?.let { Text(it, color = PolyTheme.current.warning, style = PolyTheme.current.typography.caption) }
     }
 }
 

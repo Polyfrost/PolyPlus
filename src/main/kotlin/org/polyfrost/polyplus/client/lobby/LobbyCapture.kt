@@ -190,7 +190,7 @@ object LobbyCapture {
     private const val SERVER_BLOCKS = "This server blocks scene capture"
     private const val SERVER_TURNED_OFF = "You turned off scene capture for this server"
     private const val SERVER_PACK = "Scene capture is off while a server resource pack is in use"
-    private const val SERVER_PACK_WARNING = "The server resource pack won't show in this scene"
+    private const val SERVER_PACK_WARNING = "The resource pack won't show in this scene"
 
     @Volatile
     var busy = false
@@ -360,9 +360,9 @@ object LobbyCapture {
     private fun abandonSession() {
         if (surveying?.source?.action == null) surveying = null
         if (copying?.source?.action == null) copying = null
-        recent = null
+        recent = recent?.takeUnless { it in sessionScenes }
         returning = null
-        dropHandover()
+        if (handover?.first?.manual != true) dropHandover()
         sessionScenes.forEach(LobbySceneStore::delete)
         sessionScenes.clear()
     }
@@ -435,9 +435,14 @@ object LobbyCapture {
         val player = mc.player ?: return
         if (level !== trackedLevel || settled < SETTLED_TICKS || LobbyScene.terrainActive()) return
         settled = 0
-        val source = source(mc)
-        returning = source?.let { Return(it.world, recent?.takeIf { r -> r.world == it.world }) }
-        if (source != null) LobbySceneStore.recordLeave(source.world)
+        val allowed = source(mc, LobbySpotAction.CAPTURE)
+        if (allowed == null) {
+            returning = null
+            return
+        }
+        val source = allowed.takeUnless { it.serverPack }
+        returning = Return(allowed.world, recent?.takeIf { it.world == allowed.world })
+        LobbySceneStore.recordLeave(allowed.world)
         inFlight?.takeIf { source != null || it.action != null }?.let {
             it.handOver = true
             it.left = level
@@ -1342,7 +1347,8 @@ object LobbyCapture {
         )
     }
 
-    private fun packWarning(source: Source): String? = if (source.serverPack) SERVER_PACK_WARNING else null
+    private fun packWarning(source: Source): String? =
+        if (source.serverPack || (source.connection != null && source.connection === packed.get())) SERVER_PACK_WARNING else null
 
     private fun blocked(source: Source): String? {
         val mc = Minecraft.getInstance()
