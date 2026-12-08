@@ -26,6 +26,52 @@ class SupportLogTest {
     }
 
     @Test
+    fun fitsEncodedUploadLimit() {
+        val line = "/".repeat(1023)
+        val text = (1..SupportRepository.MAX_LOG_BYTES / 1024).joinToString("\n") { line }
+        val fitted = SupportRepository.fitUpload(text)
+        assertTrue(SupportRepository.formEncodedSize(text) > SupportRepository.MAX_UPLOAD_BYTES)
+        assertTrue(SupportRepository.formEncodedSize(fitted) <= SupportRepository.MAX_UPLOAD_BYTES)
+        assertTrue(fitted.lines().all { it == line })
+        assertEquals("a b\nc", SupportRepository.fitUpload("a b\nc"))
+    }
+
+    @Test
+    fun skipsOversizedLine() {
+        val huge = "/".repeat(4 * 1024 * 1024)
+        assertEquals("first\nlast", SupportRepository.fitUpload("first\n$huge\nlast"))
+        assertEquals("first", SupportRepository.fitUpload("first\n$huge"))
+    }
+
+    @Test
+    fun redactsRestOfLineAfterSecretKey() {
+        val log = listOf(
+            "password=\"" + "a".repeat(1100) + " leaked1\" after",
+            "token='open leaked2",
+            "password=,topsecret1",
+            "password=part,topsecret2",
+            "{\"secret\": \"a\\\"b\", \"x\": \"topsecret3\"}",
+            "--session one two topsecret4",
+            "token:",
+            "next line",
+        ).joinToString("\n")
+        val out = SupportRepository.redact(log, home = null, user = null, player = null)
+        assertEquals(
+            listOf(
+                "password=<redacted>",
+                "token=<redacted>",
+                "password=<redacted>",
+                "password=<redacted>",
+                "{\"secret\": <redacted>",
+                "--session <redacted>",
+                "token:<redacted>",
+                "next line",
+            ).joinToString("\n"),
+            out,
+        )
+    }
+
+    @Test
     fun redactsSecrets() {
         val log = """
             [main/INFO]: Launching with --username Steve --accessToken eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl --uuid abc
@@ -51,7 +97,7 @@ class SupportLogTest {
             assertTrue(it !in out, "leaked $it in:\n$out")
         }
         assertTrue("Doe" !in out && "doe" !in out, out)
-        assertTrue("--password <redacted> --session <redacted>" in out && "password=<redacted> and" in out, out)
+        assertTrue("args --password <redacted>\n" in out && "\npassword=<redacted>\n" in out, out)
         assertTrue("--username <player>" in out && "Foo@1a2b3c4d" in out && "sodium@0.5.8" in out && "1.21.11.2" in out, out)
         assertTrue("Authorization: <redacted>\n" in out && "{\"Authorization\": <redacted>" in out && "Using basic rendering" in out, out)
     }
@@ -73,7 +119,7 @@ class SupportLogTest {
     }
 
     @Test
-    fun redactsUnclosedQuotesQuickly() {
+    fun redactsRepeatedKeysQuickly() {
         val text = "password=\"".repeat(400_000) + "\n" + "token='a \"".repeat(400_000) + "\n" +
             "--session \"" + "x ".repeat(1_000_000) + "\n" + "-".repeat(2_000_000) + "\n" + "--tokentoken".repeat(200_000) + "\n" +
             "password=\"\\\"".repeat(400_000)

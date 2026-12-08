@@ -18,22 +18,20 @@ import java.io.RandomAccessFile
 object SupportRepository {
     private val LOGGER = LogManager.getLogger()
 
-    // mclo.gs rejects logs over 10 MiB or 25k lines, so the tail is kept with headroom for multi-byte chars
+    // mclo.gs rejects logs over 10 MiB or 25k lines
     internal const val MAX_LOG_BYTES = 8L * 1024 * 1024
     internal const val MAX_LOG_LINES = 25_000
+    internal const val MAX_UPLOAD_BYTES = 10L * 1024 * 1024 - 64
 
     private const val SECRET_KEY = """[\w-]{0,32}(?:token|secret|password|passwd|api[_-]?key|session)[\w-]{0,32}"""
-    // A closed quote takes the whole value, spaces included. The scan stops at the next quote or line end,
-    // so failed scans never overlap and the pass stays linear.
-    private const val SECRET_VALUE = """("(?:[^"\\\r\n]|\\.){0,1024}"|'(?:[^'\\\r\n]|\\.){0,1024}'|["']?[^\s"',;}]+)"""
 
     // Best-effort only: mclo.gs scrubs IPs and some tokens server-side, but the upload itself leaves the machine.
     // Matches start only at token starts with bounded quantifiers, so an 8 MiB log can't backtrack quadratically.
     private val REDACTIONS = listOf(
         Regex("""(?<![\w-])eyJ[\w-]{1,8192}\.[\w-]{1,8192}\.[\w-]{1,8192}""") to "<token>",
         Regex("""(?i)(authorization["']?[ \t]{0,8}[:=][ \t]{0,8}).+""") to "$1<redacted>",
-        Regex("""(?i)((?:(?<![\w-])--(?:$SECRET_KEY|xuid|clientId)|bearer)(?:\s{1,8}|=))$SECRET_VALUE""") to "$1<redacted>",
-        Regex("""(?i)((?<![\w-])$SECRET_KEY["']?\s{0,8}[:=]\s{0,8})$SECRET_VALUE""") to "$1<redacted>",
+        Regex("""(?i)((?:(?<![\w-])--(?:$SECRET_KEY|xuid|clientId)|bearer)(?:[ \t]{1,8}|=)).*""") to "$1<redacted>",
+        Regex("""(?i)((?<![\w-])$SECRET_KEY["']?[ \t]{0,8}[:=][ \t]{0,8}).*""") to "$1<redacted>",
         Regex("""(?<![\w.+-])[\w.+-]{1,64}@(?:[\w-]{1,63}\.){1,8}[A-Za-z]{2,24}\b""") to "<email>",
     )
 
@@ -87,7 +85,7 @@ object SupportRepository {
         val start = (length - MAX_LOG_BYTES).coerceAtLeast(0)
         raf.seek(start)
         val bytes = ByteArray((length - start).toInt()).also(raf::readFully)
-        redact(trim(String(bytes, Charsets.UTF_8), partialFirstLine = start > 0))
+        fitUpload(redact(trim(String(bytes, Charsets.UTF_8), partialFirstLine = start > 0)))
     }
 
     internal fun redact(
@@ -111,5 +109,17 @@ object SupportRepository {
     internal fun trim(text: String, partialFirstLine: Boolean = false): String {
         val lines = text.lines().let { if (partialFirstLine) it.drop(1) else it }
         return lines.takeLast(MAX_LOG_LINES).joinToString("\n")
+    }
+
+    internal fun fitUpload(text: String): String {
+        val lines = text.lines().filter { formEncodedSize(it) + 3 <= MAX_UPLOAD_BYTES }
+        var size = 0L
+        val keep = lines.asReversed().takeWhile { size += formEncodedSize(it) + 3; size <= MAX_UPLOAD_BYTES }.size
+        return lines.takeLast(keep).joinToString("\n")
+    }
+
+    internal fun formEncodedSize(text: String): Long = text.toByteArray(Charsets.UTF_8).sumOf { b ->
+        val c = b.toInt().toChar()
+        if (b >= 0 && (c.isLetterOrDigit() || c in "*-._ ")) 1L else 3L
     }
 }
