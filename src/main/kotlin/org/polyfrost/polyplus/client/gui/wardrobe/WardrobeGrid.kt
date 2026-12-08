@@ -1,10 +1,12 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,57 +63,63 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.CardSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlIndication
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MoreButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionRingTone
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.CardSelectionStyle
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.ControlIndication
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MoreButton
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SelectionRingTone
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.UiSound
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.cardSelection
-import org.polyfrost.oneconfig.api.ui.v1.components.controlInteraction
-import org.polyfrost.oneconfig.api.ui.v1.components.hiddenUntilHover
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.popupSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableSwatch
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.cardSelection
+import org.polyfrost.design.ui.components.controlInteraction
+import org.polyfrost.design.ui.components.hiddenUntilHover
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.popupSurface
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.selectableSwatch
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSwatches
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.SwatchArt
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeOrder
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeSources
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeTier
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
 import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinLibrary
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
 import org.polyfrost.polyplus.client.gui.lobbyshell.ConsentStep
+import org.polyfrost.polyplus.client.gui.lobbyshell.rememberDoubleClick
 import org.polyfrost.polyplus.client.gui.ppShapeOf
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticGroupKey
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 @Composable
 internal fun WardrobeGrid(
@@ -143,8 +153,9 @@ internal fun WardrobeGrid(
     onConsent: () -> Unit = {},
     isWorn: (CosmeticStoreInfo, CosmeticVariantUi) -> Boolean = { _, _ -> false },
     onEquipShop: ((CosmeticStoreInfo, CosmeticVariantUi) -> Unit)? = null,
+    scrollbarGutter: Dp? = null,
 ) {
-    ScrollContainer(state, modifier, scrollbar = false) {
+    ScrollContainer(state, modifier, gutter = scrollbarGutter, scrollbar = scrollbarGutter != null, reserveGutter = true) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = state,
@@ -168,7 +179,68 @@ internal fun WardrobeGrid(
                             Divider(Modifier.weight(1f))
                         },
                     )
-                    is WardrobeEntry.Group -> CapeGroupHeading(entry.title, entry.note, entry.forceToggle)
+                    is WardrobeEntry.Group -> CapeGroupHeading(entry.title, entry.note)
+                    is WardrobeEntry.CapeSummary -> CapeSummary(entry.polyPlusCape)
+                    is WardrobeEntry.CapeGroup -> CapeProviderHeading(entry.provider, entry.hasCape, entry.online, onStatus)
+                    is WardrobeEntry.ModCape -> {
+                        val provider = entry.provider
+                        CapeOrder.revision
+                        val shown = CapeOrder.isEnabled(provider)
+                        val texture = rememberLocalModCape(provider)
+                        val winner = rememberLocalCapeWinner()
+                        val capeSource = CapeSources.of(provider)
+                        val viewOnly = capeSource?.tier == CapeTier.VIEW_ONLY
+                        val editAction = capeEditor(provider)?.let { CardAction(it.label, it.icon) }
+                        val edit = { openCapeEditor(provider, onStatus) }
+                        val toggle = { CapeOrder.setEnabled(provider, !shown) }
+                        val showLabel = if (shown) "Hide" else "Show"
+                        WardrobeCard(
+                            name = rememberModCapeName(provider),
+                            detail = { CapeCardNote(modCapeNote(provider, texture)) },
+                            action = if (viewOnly) CardAction("View only", "eye", enabled = false) else CardAction(showLabel, if (shown) "eye-off" else "eye"),
+                            onAction = toggle,
+                            secondaryAction = editAction,
+                            onSecondaryAction = edit,
+                            equipped = shown && winner == provider,
+                            selected = false,
+                            onClick = {},
+                            menu = listOfNotNull(
+                                MenuAction(showLabel, toggle).takeUnless { viewOnly },
+                                editAction?.let { MenuAction(it.label, edit) },
+                            ),
+                        ) { modifier, _ ->
+                            val source = remember(texture) {
+                                texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
+                            }
+                            CosmeticThumbnail(
+                                source,
+                                CosmeticType.Cape,
+                                "mod-cape-${provider.id}-$texture",
+                                modifier,
+                                checker = false,
+                            )
+                        }
+                    }
+                    is WardrobeEntry.SourceCape -> {
+                        val cape = entry.cape
+                        val toggle = { toggleSourceCape(cape, onStatus) }
+                        WardrobeCard(
+                            name = cape.name,
+                            detail = {},
+                            action = equipAction(cape.equipped),
+                            onAction = toggle,
+                            equipped = cape.equipped,
+                            selected = false,
+                            onClick = {},
+                            onDoubleClick = { if (!cape.equipped) toggle() },
+                            menu = listOf(MenuAction(if (cape.equipped) "Unequip" else "Equip", toggle)),
+                        ) { modifier, _ ->
+                            val source = remember(cape.texture) {
+                                cape.texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
+                            }
+                            CosmeticThumbnail(source, CosmeticType.Cape, "source-cape-${cape.provider.id}-${cape.id}", modifier, checker = false)
+                        }
+                    }
                     is WardrobeEntry.Note -> if (entry.id == CONSENT_NOTE_ID) ConsentNote(entry.text, onConsent) else CapeSectionNote(entry.text)
                     is WardrobeEntry.Banner -> WardrobeBanner(entry.text, entry.action, onAction = { OneConfigUI.open("oneconfig:keybinds") })
                     is WardrobeEntry.Owned -> {
@@ -177,14 +249,20 @@ internal fun WardrobeGrid(
                         val artId = item.artId(variantId)
                         val saving = coloursSaving(item)
                         val equipBlocked = saving && (!item.equipped || variantId != item.equippedVariantId)
+                        val cape = item.type == CosmeticType.Cape
                         WardrobeCard(
-                            name = item.name,
-                            detail = { CardDetailText(item.collection) },
+                            name = if (cape) capeName(item, variantId) else item.name,
+                            detail = { if (!cape) CardDetailText(item.collection) },
                             action = if (equipBlocked) CardAction("Saving colors...", "profiles") else equipAction(item.equipped),
                             onAction = { onOwned(item) },
                             equipped = item.equipped,
                             selected = selection == WardrobeSelection.Owned(item.key, item.type),
                             onClick = { onClickOwned(item) },
+                            onDoubleClick = if (cape) {
+                                { if (!equipBlocked && !(item.equipped && variantId == item.equippedVariantId)) onOwned(item) }
+                            } else {
+                                null
+                            },
                             actionEnabled = !equipBlocked,
                             variants = item.variants,
                             selectedVariantId = variantId,
@@ -194,7 +272,7 @@ internal fun WardrobeGrid(
                                 MenuAction("Preview", { onPreviewOwned(item) }),
                                 MenuAction(if (item.equipped) "Unequip" else "Equip", { onOwned(item) }, enabled = !equipBlocked),
                             ),
-                        ) { modifier ->
+                        ) { modifier, live ->
                             val (source, loadTick) = if (artId != null) {
                                 rememberCosmeticPreviewSource(artId, item.type)
                             } else {
@@ -207,6 +285,8 @@ internal fun WardrobeGrid(
                                 modifier,
                                 checker = false,
                                 coverAssetId = coverFor(item),
+                                emoteId = artId,
+                                animate = live,
                             )
                         }
                     }
@@ -224,7 +304,7 @@ internal fun WardrobeGrid(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     PriceLabel(info)
                                     if (variants.size > 1) {
-                                        Text("${variants.size} bundled", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.caption)
+                                        Text("${variants.size} bundled", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.caption)
                                     }
                                 }
                             },
@@ -260,7 +340,7 @@ internal fun WardrobeGrid(
                                     MenuAction("Buy now", { onBuyNow(info, variant) }, enabled = !owned && variant.id !in ownedIds),
                                 )
                             },
-                        ) { modifier ->
+                        ) { modifier, live ->
                             val (source, loadTick) = rememberCosmeticPreviewSource(variant.id, info.type)
                             CosmeticThumbnail(
                                 source,
@@ -269,6 +349,8 @@ internal fun WardrobeGrid(
                                 modifier,
                                 checker = false,
                                 coverAssetId = info.coverAssetId,
+                                emoteId = variant.id,
+                                animate = live,
                             )
                         }
                     }
@@ -276,18 +358,19 @@ internal fun WardrobeGrid(
                         val cape = entry.cape
                         WardrobeCard(
                             name = cape.name,
-                            detail = { CardDetailText(MOJANG_CAPE_COLLECTION) },
+                            detail = {},
                             action = equipAction(cape.active),
                             onAction = { onMojang(cape) },
                             equipped = cape.active,
                             selected = selection == WardrobeSelection.Mojang(cape.id),
                             enabled = !mojangBusy,
                             onClick = { onPreviewMojang(cape) },
+                            onDoubleClick = { if (!cape.active) onMojang(cape) },
                             menu = listOf(
                                 MenuAction("Preview", { onPreviewMojang(cape) }),
-                                MenuAction(if (cape.active) "Remove" else "Equip", { onMojang(cape) }),
+                                MenuAction(if (cape.active) "Unequip" else "Equip", { onMojang(cape) }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             val textureVersion = MojangCapeService.textureVersion
                             val texture = remember(cape.textureHash, textureVersion) { MojangCapeService.texture(cape) }
                             val source = remember(texture) {
@@ -325,7 +408,7 @@ internal fun WardrobeGrid(
                                 MenuAction("View bundle", { onBundle(bundle) }),
                                 MenuAction("Buy now", { onBuyBundle(bundle) }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             CoverThumbnail(bundle.assetId, modifier)
                         }
                     }
@@ -367,15 +450,17 @@ internal fun WardrobeGrid(
                             equipped = entry.active,
                             selected = selection == WardrobeSelection.Outfit(outfit.id),
                             enabled = !OutfitLibrary.busy,
-                            badge = favoriteBadge(outfit.favorite),
                             onClick = { onSelectOutfit(outfit) },
+                            onDoubleClick = { if (!entry.active) wearOutfit(outfit, onStatus) },
+                            onNameDoubleClick = { renaming = true },
+                            favorite = outfit.favorite,
+                            onToggleFavorite = { toggleOutfitFavorite(outfit, onStatus) },
                             menu = listOf(
                                 MenuAction("Wear", { wearOutfit(outfit, onStatus) }, enabled = !entry.active),
                                 MenuAction("Rename", { renaming = true }),
-                                MenuAction(favoriteMenuLabel(outfit.favorite), { toggleOutfitFavorite(outfit, onStatus) }),
                                 MenuAction("Delete", { deleting = true }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             OutfitThumbnail(outfit, modifier)
                         }
                     }
@@ -424,7 +509,7 @@ internal fun WardrobeGrid(
                                 ),
                                 MenuAction("Delete", { deleting = true }),
                             ),
-                        ) { modifier ->
+                        ) { modifier, _ ->
                             SkinThumbnail(skin, modifier)
                         }
                     }
@@ -460,7 +545,7 @@ private fun cosmeticCountLabel(count: Int): String = when (count) {
 
 @Composable
 private fun CardDetailText(text: String) {
-    CardLabel(text, color = OneConfigTheme.current.textColorSecondary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+    CardLabel(text, color = PolyTheme.current.textColorSecondary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -480,15 +565,27 @@ private fun WardrobeCard(
     variantsEnabled: Boolean = true,
     onPickVariant: (Int) -> Unit = {},
     menu: List<MenuEntry> = emptyList(),
-    thumbnail: @Composable (Modifier) -> Unit,
+    onDoubleClick: (() -> Unit)? = null,
+    onNameDoubleClick: (() -> Unit)? = null,
+    favorite: Boolean? = null,
+    onToggleFavorite: () -> Unit = {},
+    secondaryAction: CardAction? = null,
+    onSecondaryAction: () -> Unit = {},
+    thumbnail: @Composable (Modifier, Boolean) -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val hover = rememberHoverState()
     val hovered = hover.hovered
     var menuOpen by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val cardClick = rememberDoubleClick { onDoubleClick?.invoke() }
+    val nameClick = rememberDoubleClick { onNameDoubleClick?.invoke() }
+    val nameTap by rememberUpdatedState<() -> Unit> {
+        onClick()
+        nameClick()
+    }
     val padFocused = focused && Controllers.isActive
-    val shape = OneConfigTheme.shape(12.dp)
+    val shape = PolyTheme.shape(12.dp)
     val highlight = theme.textColor.copy(alpha = theme.textColor.alpha * theme.hoverOverlayAlpha)
     Box(
         modifier = Modifier.fillMaxWidth()
@@ -503,19 +600,30 @@ private fun WardrobeCard(
                     ),
                 )
             }
-            .then(if (equipped) Modifier.border(1.dp, OneConfigTheme.accent, shape) else Modifier)
+            .then(if (equipped) Modifier.border(1.dp, PolyTheme.accent, shape) else Modifier)
             .onFocusChanged { focused = it.hasFocus }
             .controllerAction(ControllerButton.X, "More", enabled = menu.isNotEmpty()) { menuOpen = true }
-            .controllerAction(ControllerButton.Y, "Next style", enabled = enabled && variants.size > 1) {
-                val at = variants.indexOfFirst { it.id == selectedVariantId }
-                onPickVariant(variants[(at + 1).mod(variants.size)].id)
+            .controllerAction(
+                ControllerButton.Y,
+                if (favorite != null) favoriteMenuLabel(favorite) else "Next style",
+                enabled = enabled && (favorite != null || variants.size > 1),
+            ) {
+                if (favorite != null) {
+                    onToggleFavorite()
+                } else {
+                    val at = variants.indexOfFirst { it.id == selectedVariantId }
+                    onPickVariant(variants[(at + 1).mod(variants.size)].id)
+                }
             }
             .hoverable(hover.interactionSource)
             .cardSelection(selected && !equipped, shape, CardOutline)
             .controlInteraction(hover.interactionSource, shape, if (equipped) NoHoverFill else OutlineOnHover, enabled, focusRing = false, pointerIcon = null)
-            .oneConfigClickable(
+            .control(
                 name,
-                onClick,
+                {
+                    onClick()
+                    cardClick()
+                },
                 role = A11yRole.Option,
                 enabled = enabled,
                 selected = selected,
@@ -529,9 +637,9 @@ private fun WardrobeCard(
             BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(maxWidth)
-                        .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(5.dp), glass = false),
+                        .themedSurface(SurfaceKind.Field, PolyTheme.shape(5.dp), glass = false),
                 ) {
-                    thumbnail(Modifier.fillMaxSize())
+                    thumbnail(Modifier.fillMaxSize(), hovered || padFocused || selected)
                     if ((hovered || padFocused) && variants.size > 1) {
                         VariantSwatches(
                             variants = variants,
@@ -539,6 +647,20 @@ private fun WardrobeCard(
                             onPick = onPickVariant,
                             enabled = variantsEnabled,
                             modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
+                        )
+                    }
+                    if (favorite != null) {
+                        IconButton(
+                            icon = if (favorite) "star-filled" else "star",
+                            contentDescription = favoriteMenuLabel(favorite),
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).hiddenUntilHover(favorite || hovered || padFocused),
+                            enabled = enabled,
+                            size = ControlSize.Compact,
+                            selected = favorite,
+                            tooltipPlacement = TooltipPlacement.BelowEnd,
+                            sound = null,
+                            glass = false,
                         )
                     }
                 }
@@ -549,14 +671,22 @@ private fun WardrobeCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    CardLabel(name, color = theme.textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    CardLabel(
+                        name,
+                        color = theme.textColor,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f).then(
+                            if (onNameDoubleClick != null && enabled) Modifier.pointerInput(Unit) { detectTapGestures { nameTap() } } else Modifier,
+                        ),
+                    )
                     if (menu.isNotEmpty()) {
                         Box(
                             modifier = Modifier.padding(start = 6.dp).size(width = 22.dp, height = 0.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             MoreButton(
-                                entries = if (enabled) menu else menu.map { entry -> if (entry is MenuAction) MenuAction(entry.labelText, entry.onClick, enabled = false) else entry },
+                                entries = if (enabled) menu else menu.map { entry -> if (entry is MenuAction) MenuAction(entry.labelUiText, entry.onClick, enabled = false) else entry },
                                 expanded = menuOpen,
                                 onExpandedChange = { menuOpen = it },
                                 modifier = Modifier.requiredSize(ControlSize.Compact.height).hiddenUntilHover(hovered || menuOpen || padFocused),
@@ -587,6 +717,22 @@ private fun WardrobeCard(
             } else {
                 CardStateLabel(action)
             }
+            if (secondaryAction != null) {
+                Divider()
+                TextButton(
+                    text = secondaryAction.label,
+                    icon = secondaryAction.icon,
+                    onClick = onSecondaryAction,
+                    modifier = Modifier.height(CardStripHeight),
+                    style = ControlStyle.Footer,
+                    enabled = enabled,
+                    fillWidth = true,
+                    labelStyle = CardActionLabel,
+                    glass = false,
+                    sound = null,
+                    shape = RectangleShape,
+                )
+            }
         }
         if (badge != null) {
             CardBadgeTab(badge, Modifier.align(Alignment.TopCenter))
@@ -616,7 +762,7 @@ private fun VariantSwatches(
 
 @Composable
 internal fun VariantSwatch(variant: CosmeticVariantUi, artId: Int, selected: Boolean, width: Dp, sound: UiSound?, enabled: Boolean = true, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val swatchVersion = CosmeticSwatches.version
     val art = remember(artId, swatchVersion) { CosmeticSwatches.get(artId) }
     val shape = theme.shapes.small
@@ -647,7 +793,7 @@ internal fun VariantSwatch(variant: CosmeticVariantUi, artId: Int, selected: Boo
 
 @Composable
 private fun CardStateLabel(action: CardAction) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val color = theme.textColor
     Column(Modifier.fillMaxWidth().background(theme.chipBackground)) {
         Divider()
@@ -664,7 +810,7 @@ private fun CardStateLabel(action: CardAction) {
 
 @Composable
 private fun RenamePopup(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     var value by remember { mutableStateOf(current) }
     val focusRequester = remember { FocusRequester() }
     val save: () -> Unit = {
@@ -719,7 +865,7 @@ private val NoHoverFill = ControlIndication(hoverAlpha = 0f)
 
 @Composable
 private fun CardBadgeTab(badge: CardBadge, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val favourite = badge.label.isEmpty()
     val color = when (badge.style) {
         CardBadgeStyle.New -> Color.White
@@ -734,7 +880,7 @@ private fun CardBadgeTab(badge: CardBadge, modifier: Modifier) {
                 when (badge.style) {
                     CardBadgeStyle.New -> CARD_SUCCESS
                     CardBadgeStyle.Sale -> CARD_NEUTRAL_CHIP
-                    CardBadgeStyle.Accent -> OneConfigTheme.accent
+                    CardBadgeStyle.Accent -> PolyTheme.accent
                 },
             )
             .padding(horizontal = 10.dp),
@@ -758,14 +904,14 @@ private val CARD_SALE_TEXT = Color(0xFF101114)
 
 @Composable
 internal fun WardrobeBanner(text: String, action: String, onAction: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
-        modifier = Modifier.fillMaxWidth().themedSurface(SurfaceKind.Card, OneConfigTheme.shape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().themedSurface(SurfaceKind.Card, PolyTheme.shape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(name = "alert-circle", contentDescription = null, modifier = Modifier.size(16.dp), tint = theme.warning)
-        Text(text, modifier = Modifier.weight(1f), color = theme.textColor, style = OneConfigTheme.current.typography.small)
+        Text(text, modifier = Modifier.weight(1f), color = theme.textColor, style = PolyTheme.current.typography.small)
         TextButton(action, "keyboard", onAction, sound = null)
     }
 }
@@ -777,7 +923,7 @@ private fun LibraryIntro(note: String, action: String?, onAction: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(note, modifier = Modifier.weight(1f), color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text(note, modifier = Modifier.weight(1f), color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         if (action != null) {
             TextButton(action, "plus", onAction, sound = null)
         }
@@ -794,16 +940,16 @@ private fun ConsentNote(text: String, onConsent: () -> Unit) {
         }
         return
     }
-    val shape = OneConfigTheme.shape(16.dp)
+    val shape = PolyTheme.shape(16.dp)
     Row(
         modifier = Modifier.fillMaxWidth().height(57.dp)
             .clip(shape)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text, Modifier.weight(1f), color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text(text, Modifier.weight(1f), color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         TextButton(text = "Turn on online services", onClick = { open = true }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
     }
 }

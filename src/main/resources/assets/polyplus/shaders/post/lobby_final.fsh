@@ -123,10 +123,6 @@ float noise(vec2 pixel) {
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
 
-bool reducedEffects() {
-    return Params.y > 0.5;
-}
-
 int flagMode() {
     return int(Flags.w + 0.5);
 }
@@ -372,11 +368,17 @@ vec3 firstLightGain(float depth) {
     return mix(LIGHT_DARK, vec3(1.0), lit) * (1.0 + LIGHT_WARMTH * (LIGHT_FLARE * flare));
 }
 
+float sceneSoftness = 0.0;
+
+bool reducedEffects() {
+    return Params.y > 0.5;
+}
+
 vec3 scene() {
     vec3 color = textureLod(InSampler, texCoord, 0.0).rgb;
     float depth = textureLod(DepthSampler, texCoord, 0.0).r;
     float blur = 0.0;
-    if (!reducedEffects() && depthKnown() && validDepth(depth)) {
+    if (depthKnown() && validDepth(depth)) {
         float z = linearDepth(depth);
         bool sky = skyAt(texCoord, depth, z);
         if (!sky) {
@@ -386,6 +388,7 @@ vec3 scene() {
         float own = sky ? 1.0 - Mood.y : smoothstep(OWN_FROM * texel, OWN_TO * texel, blur * dofRadius());
         vec4 dof = depthOfField(sky ? FAR_DEPTH : z, own);
         color = color * (1.0 - dof.a) + dof.rgb;
+        sceneSoftness = clamp(dof.a, 0.0, 1.0);
     }
     if (revealMode() == 2) {
         color *= firstLightGain(depth);
@@ -420,5 +423,6 @@ void main() {
     }
     vec2 pixel = gl_FragCoord.xy;
     color += (vec3(noise(pixel), noise(pixel + vec2(19.0, 47.0)), noise(pixel + vec2(71.0, 13.0))) + vec3(noise(pixel + vec2(37.0, 89.0))) - 1.0) * DITHER;
-    fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    float sharpness = reducedEffects() ? (1.0 - sceneSoftness) * (1.0 - clamp(frost, 0.0, 1.0)) : 1.0;
+    fragColor = vec4(clamp(color, 0.0, 1.0), sharpness);
 }

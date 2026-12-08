@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -19,10 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
@@ -41,8 +41,8 @@ internal fun ClosingCard(frame: CardFlowFrame, onPlay: () -> Unit) {
             Text(
                 CLOSING_TEXT,
                 modifier = Modifier.width((frame.width - TEXT_MARGIN * 2f).dp),
-                color = OneConfigTheme.current.mutedText,
-                style = OneConfigTheme.current.typography.body,
+                color = PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.body,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(PLAY_GAP.dp))

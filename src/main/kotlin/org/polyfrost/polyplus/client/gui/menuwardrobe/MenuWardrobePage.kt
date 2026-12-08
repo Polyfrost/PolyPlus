@@ -1,10 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.menuwardrobe
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Badge
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewLights
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_VIEW_TYPES
+import org.polyfrost.polyplus.client.gui.wardrobe.CapesPage
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticsLoadingScreen
 import org.polyfrost.polyplus.client.gui.wardrobe.TryOnBar
@@ -76,6 +78,7 @@ import org.polyfrost.polyplus.client.gui.wardrobe.addEmoteToWheel
 import org.polyfrost.polyplus.client.gui.wardrobe.coloursSaving
 import org.polyfrost.polyplus.client.gui.wardrobe.equip
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticItems
+import org.polyfrost.polyplus.client.gui.wardrobe.rememberEmotePreview
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberOutfitPreview
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberPreviewBonuses
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberSelectionPreview
@@ -84,7 +87,6 @@ import org.polyfrost.polyplus.client.gui.wardrobe.rememberTryInfo
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberTryOn
 import org.polyfrost.polyplus.client.gui.wardrobe.selectAuraColor
 import org.polyfrost.polyplus.client.gui.wardrobe.selectedVariantId
-import org.polyfrost.polyplus.client.gui.wardrobe.toggleMojangCape
 import org.polyfrost.polyplus.client.gui.wardrobe.unequip
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
@@ -110,17 +112,20 @@ private const val SHADOW_HEIGHT = 0.05f
 private val SideScrim = Color(0xFF0B1013)
 private val FrameTop = 76.dp
 private val FrameStart = LobbyLayout.Margin + RailWidth + LobbyLayout.Gap
-private val FrameEnd = LobbyLayout.Margin + CustomizeKit.PanelWidth + LobbyLayout.Gap
+private val CapesDrawerWidth = 560.dp
+private const val MAX_DRAWER_SHARE = 0.4f
 private val FrameBottom = LobbyLayout.PageBottom
 private val DrawerBottom = LobbyLayout.PageBottom
 private val OutfitRowHeight = 46.dp
 private val LoadingHeight = 220.dp
 private val TryBarWidth = 360.dp
 
-private fun wardrobeFrame(width: Float, height: Float) = LobbyWardrobe.Frame(
+private fun frameEnd(drawerWidth: Dp) = LobbyLayout.Margin + drawerWidth + LobbyLayout.Gap
+
+private fun wardrobeFrame(width: Float, height: Float, drawerWidth: Dp) = LobbyWardrobe.Frame(
     FrameStart.value / width,
     FrameTop.value / height,
-    1f - FrameEnd.value / width,
+    1f - frameEnd(drawerWidth).value / width,
     1f - FrameBottom.value / height,
 )
 
@@ -130,12 +135,6 @@ private fun sideScrim() = Brush.horizontalGradient(
     0.7f to Color.Transparent,
     1f to SideScrim.copy(alpha = 0.62f),
 )
-
-private fun capeNote(state: MojangCapeState): String? = when (state) {
-    MojangCapeState.Idle, MojangCapeState.Loading -> "Loading your Minecraft capes..."
-    is MojangCapeState.Unavailable -> state.reason
-    is MojangCapeState.Loaded -> "You don't own any Minecraft capes.".takeIf { state.capes.isEmpty() }
-}
 
 @Composable
 internal fun WardrobePage(onBack: () -> Unit, onMarketplace: () -> Unit) {
@@ -191,7 +190,6 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                 SkinLibrary.refreshIfNeeded()
                 OutfitLibrary.refreshIfNeeded()
             }
-            WardrobeView.Wheel -> if (store.byType.isEmpty()) store.load()
             else -> Unit
         }
     }
@@ -205,13 +203,14 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
     val itemPreview = rememberSelectionPreview(
         owned = triedItem,
         variantId = triedItem?.let { selectedVariantId(it, variantPicks) },
-        mojang = hovered?.cape ?: selectedCape.takeIf { hovered == null },
+        mojang = selectedCape.takeIf { hovered == null },
     )
     val selectedOutfit = (selection as? WardrobeSelection.Outfit)?.let { pick -> OutfitLibrary.outfits.firstOrNull { it.id == pick.outfitId } }
     val selectedSkin = (selection as? WardrobeSelection.Skin)?.let { pick -> SkinLibrary.skins.firstOrNull { it.id == pick.skinId } }
     val outfitPreview = rememberOutfitPreview(selectedOutfit)
     val skinPreview = rememberSkinPreview(selectedSkin)
-    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview
+    val emotePreview = rememberEmotePreview(triedItem?.takeIf { it.type == CosmeticType.Emote }?.let { selectedVariantId(it, variantPicks) }, 0)
+    val selectionPreview = outfitPreview ?: skinPreview ?: itemPreview ?: emotePreview
     val previewOutfit = selectionPreview?.source as? PlayerPreviewSource.Override
 
     SideEffect { LobbyWardrobe.preview = previewOutfit }
@@ -295,11 +294,9 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
 
     fun pickerModel(type: CosmeticType): PickerModel {
         val wheelPicking = view == WardrobeView.Wheel && type == CosmeticType.Emote
-        val capes = if (type == CosmeticType.Cape) mojangCapes else emptyList()
-        val entries = capes.map { PickerEntry("cape-${it.id}", it.name, it.active, null, it) } +
-            items.filter { it.type == type && it.owned }.map { PickerEntry("item-${it.key.tag}", it.name, it.equipped, it, null) }
-        val chosen = (entries.firstOrNull { it.item != null && it.item.key == selectedItem?.key && it.item.type == selectedItem.type }
-            ?: entries.firstOrNull { it.cape?.id == selectedCape?.id && it.cape != null }).takeUnless { wheelPicking }
+        val entries = items.filter { it.type == type && it.owned }.map { PickerEntry("item-${it.key.tag}", it.name, it.equipped, it) }
+        val chosen = entries.firstOrNull { it.item != null && it.item.key == selectedItem?.key && it.item.type == selectedItem.type }
+            .takeUnless { wheelPicking }
         val target = (chosen ?: entries.firstOrNull { it.equipped }).takeUnless { wheelPicking }
         val targetItem = target?.item
         return PickerModel(
@@ -324,16 +321,11 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                     wheelSlot = null
                 } else {
                     selected = item?.let { it.type to it.key }
-                    selectedCape = entry.cape
                 }
             },
             onPickVariant = ::pickVariant,
             onApply = {
                 targetItem?.let(::toggle)
-                target?.cape?.let { cape ->
-                    selectedCape = null
-                    toggleMojangCape(cape) { status = it }
-                }
             },
             onClose = drawer::back,
             onMarketplace = onMarketplace.takeIf { online },
@@ -347,8 +339,6 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                     if (selectAuraColor(color) { status = it }) auraColor = color
                 },
             ).takeIf { type == CosmeticType.Aura && entries.isNotEmpty() },
-            forceToggle = online && type == CosmeticType.Cape,
-            note = capeNote(mojangState).takeIf { type == CosmeticType.Cape },
             status = status,
             picksToWheel = wheelPicking,
             onStatus = { status = it },
@@ -382,19 +372,12 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
     fun wearing(type: CosmeticType): SlotWearing {
         val slot = groups.asSequence().flatMap { it.slots }.firstOrNull { it.type == type }
         val item = slot?.item
-        val cape = slot?.cape
         val action: (() -> Unit)? = when {
             item != null -> {
                 {
                     selected = null
                     status = "Unequipping ${item.name}..."
                     unequip(item, item.equippedVariantId, ::completed)
-                }
-            }
-            cape != null -> {
-                {
-                    selectedCape = null
-                    toggleMojangCape(cape) { status = it }
                 }
             }
             else -> null
@@ -405,12 +388,18 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value
         val height = maxHeight.value
-        LaunchedEffect(width, height) {
-            LobbyWardrobe.frame = wardrobeFrame(width, height)
+        val drawerTarget = if (drawer.slotType == CosmeticType.Cape) {
+            CapesDrawerWidth.coerceAtMost(maxWidth * MAX_DRAWER_SHARE).coerceAtLeast(CustomizeKit.PanelWidth)
+        } else {
+            CustomizeKit.PanelWidth
+        }
+        val drawerWidth by Motion.animateDpAsState(drawerTarget)
+        LaunchedEffect(width, height, drawerTarget) {
+            LobbyWardrobe.frame = wardrobeFrame(width, height, drawerTarget)
         }
         Box(Modifier.fillMaxSize().background(sideScrim()))
         val freeArea = Modifier
-            .padding(start = FrameStart, end = FrameEnd, top = FrameTop, bottom = FrameBottom)
+            .padding(start = FrameStart, end = frameEnd(drawerWidth), top = FrameTop, bottom = FrameBottom)
             .fillMaxSize()
         if (liveScene) {
             Box(
@@ -475,7 +464,7 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = LobbyLayout.Margin, top = LobbyLayout.Top, bottom = DrawerBottom)
-                .width(CustomizeKit.PanelWidth)
+                .width(drawerWidth)
                 .fillMaxHeight(),
         ) { page ->
             when (page) {
@@ -504,7 +493,31 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                     },
                     libraries = online,
                 )
-                is DrawerPage.Slot -> DrawerSlotPage(pickerModel(page.type), wearing(page.type))
+                is DrawerPage.Slot -> if (page.type == CosmeticType.Cape) {
+                    CapesPage(
+                        items = items,
+                        online = online,
+                        selection = selectedCape?.let { WardrobeSelection.Mojang(it.id) }
+                            ?: selected?.let { (type, key) -> WardrobeSelection.Owned(key, type) },
+                        variantPicks = variantPicks,
+                        status = status,
+                        modifier = Modifier.fillMaxSize().padding(start = CustomizeKit.Inset, bottom = CustomizeKit.Inset),
+                        onConsent = onAccepted,
+                        onEquip = ::toggle,
+                        onSelectItem = { item ->
+                            selected = item.type to item.key
+                            selectedCape = null
+                        },
+                        onSelectVariant = { key, variantId -> items.firstOrNull { it.key == key }?.let { pickVariant(it, variantId) } },
+                        onSelectMojang = { cape ->
+                            selectedCape = cape
+                            selected = null
+                        },
+                        onStatus = { status = it },
+                    )
+                } else {
+                    DrawerSlotPage(pickerModel(page.type), wearing(page.type))
+                }
                 is DrawerPage.Library -> LibraryPage(
                     view = page.view,
                     selection = selection,
@@ -526,7 +539,7 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
         if (shownStatus != null || shownTryInfo.actions.isNotEmpty()) {
             Box(
                 Modifier
-                    .padding(start = FrameStart, end = FrameEnd, bottom = FrameBottom + LobbyLayout.Gap)
+                    .padding(start = FrameStart, end = frameEnd(drawerWidth), bottom = FrameBottom + LobbyLayout.Gap)
                     .fillMaxSize(),
                 contentAlignment = Alignment.BottomCenter,
             ) {

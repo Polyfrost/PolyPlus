@@ -10,6 +10,8 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.onboardingPending
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
+import org.polyfrost.polyplus.client.gui.screens.servers.ServersShellScreen
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -112,7 +114,10 @@ object MainMenuReplacement {
             screen.showPage(LobbyPage.Home)
             return screen
         }
-        if (inWorld) return screen
+        if (inWorld) {
+            if (screen?.javaClass != JoinMultiplayerScreen::class.java || keepsVanillaServerList()) return screen
+            return ServersShellScreen(ClientPlatform.currentScreen())
+        }
         //? if > 1.8.9 {
         if (left && screen is RealmsMainScreen) {
             playing = false

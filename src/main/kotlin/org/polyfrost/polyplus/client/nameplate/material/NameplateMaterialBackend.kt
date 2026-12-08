@@ -88,19 +88,10 @@ import org.polyfrost.polyplus.mixin.client.nameplate.NameplateGlPipelinesAccesso
 import com.mojang.blaze3d.opengl.GlProgram
 import com.mojang.blaze3d.opengl.GlRenderPipeline
 import java.util.IdentityHashMap
-//? if >= 1.21.11 {
 import com.mojang.blaze3d.shaders.ShaderSource
 import com.mojang.blaze3d.textures.FilterMode
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
-//?} else {
-/^import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
-import java.util.function.BiFunction
-^///?}
-//? if < 1.21.6 {
-/^import net.minecraft.util.TriState
-^///?}
 //? if >= 26.2 {
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.pipeline.BindGroupLayout
@@ -117,7 +108,6 @@ import java.util.Optional
 //?} else {
 /^import com.mojang.blaze3d.platform.DepthTestFunction
 ^///?}
-//? if >= 1.21.6 {
 import com.mojang.blaze3d.buffers.GpuBuffer
 import com.mojang.blaze3d.buffers.GpuBufferSlice
 import com.mojang.blaze3d.shaders.UniformType
@@ -126,22 +116,10 @@ import org.lwjgl.system.MemoryUtil
 import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-//?} else {
-/^import com.mojang.blaze3d.opengl.GlStateManager
-import com.mojang.blaze3d.shaders.UniformType
-import org.lwjgl.opengl.GL20
-import org.lwjgl.system.MemoryUtil
-import java.nio.FloatBuffer
-import java.nio.IntBuffer
-^///?}
-//? if >= 1.21.10 {
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector
 import net.minecraft.client.renderer.SubmitNodeCollector
 import org.polyfrost.polyplus.client.cosmetics.render.PooledGeometry
-//?} else {
-/^import net.minecraft.client.renderer.MultiBufferSource
-^///?}
 *///?} elif > 1.8.9 {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import com.mojang.blaze3d.shaders.AbstractUniform
@@ -149,17 +127,11 @@ import com.mojang.blaze3d.vertex.VertexFormat
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.RenderType
 import org.lwjgl.opengl.GL11
-//? if >= 1.21.4 {
-import com.mojang.blaze3d.shaders.CompiledShader
-import net.minecraft.client.renderer.CompiledShaderProgram
-import net.minecraft.client.renderer.ShaderProgramConfig
-//?} else {
-/^import net.minecraft.client.renderer.ShaderInstance
+import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceProvider
 import java.io.ByteArrayInputStream
 import java.util.Optional
-^///?}
 *///?}
 
 object NameplateMaterialBackend : NameplatePackTarget {
@@ -233,15 +205,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
         var colorUsed = 0
         var depthUsed = 0
         var texturesLoaded = false
-        //? if < 1.21.6 {
-        /*val locations = IntArray(shader.loose.size) { -2 }
-        *///?}
     }
-    //?} elif >= 1.21.4 {
-    /*class Program(val shader: NameplateShader, val instance: CompiledShaderProgram) {
-        val targets = arrayOfNulls<AbstractUniform>(shader.loose.size)
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*class Program(val shader: NameplateShader, val instance: ShaderInstance) {
         val targets = arrayOfNulls<AbstractUniform>(shader.loose.size)
     }
@@ -361,10 +326,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     /*private var uniformOffset = 0
     *///?}
     private var staging: ByteBuffer = MemoryUtil.memAlloc(4096).order(ByteOrder.nativeOrder())
-    //?} elif >= 1.21.5 {
-    /*private val floats: FloatBuffer = MemoryUtil.memAllocFloat(4)
-    private val ints: IntBuffer = MemoryUtil.memAllocInt(4)
-    *///?}
+    //?}
     //? if >= 26.3 {
     private var additive: RenderType? = null
     private var lastSlot: Slot? = null
@@ -439,7 +401,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
     }
 
     val additiveImages: RenderType by lazy {
-        //? if >= 1.21.11 {
         RenderType.create(
             "polyplus_nameplate_additive_images",
             //? if >= 26.2 {
@@ -448,23 +409,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
             /^RenderSetup.builder(additivePipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup(),
             ^///?}
         )
-        //?} else {
-        /^RenderType.create(
-            "polyplus_nameplate_additive_images",
-            BUFFER_SIZE,
-            false,
-            false,
-            additivePipeline,
-            RenderType.CompositeState.builder()
-                //? if >= 1.21.6 {
-                .setTextureState(RenderStateShard.TextureStateShard(NameplateAtlas.ID, false))
-                //?} else {
-                /^.setTextureState(RenderStateShard.TextureStateShard(NameplateAtlas.ID, TriState.FALSE, false))
-                ^///?}
-                .setLightmapState(RenderStateShard.LIGHTMAP)
-                .createCompositeState(false),
-        )
-        ^///?}
     }
     *///?} elif > 1.8.9 {
     /*val additiveImages: RenderType = object : RenderType(
@@ -532,30 +476,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
         }
         *///?} elif > 1.8.9 {
         /*val name = NAME_PREFIX + shader.key.lowercase()
-        //? if >= 1.21.4 {
-        val vertex = CompiledShader.compile(Identifier.fromNamespaceAndPath("polyplus", "$name.vsh"), CompiledShader.Type.VERTEX, shader.vertex)
-        val fragment = try {
-            CompiledShader.compile(Identifier.fromNamespaceAndPath("polyplus", "$name.fsh"), CompiledShader.Type.FRAGMENT, shader.fragment)
-        } catch (e: Exception) {
-            vertex.close()
-            throw e
-        }
-        val program = try {
-            CompiledShaderProgram.link(vertex, fragment, DefaultVertexFormat.PARTICLE)
-        } finally {
-            vertex.close()
-            fragment.close()
-        }
-        try {
-            program.setupUniforms(uniformConfigs(shader), shader.samplers.map { ShaderProgramConfig.Sampler(it.name) } + ShaderProgramConfig.Sampler("Sampler2"))
-        } catch (e: RuntimeException) {
-            program.close()
-            throw e
-        }
-        owned.add(program)
-        return Program(shader, program)
-        //?} else {
-        /^val files = HashMap<String, ByteArray>()
+        val files = HashMap<String, ByteArray>()
         files["shaders/core/$name.json"] = config(name, shader).toByteArray()
         files["shaders/core/$name.vsh"] = shader.vertex.toByteArray()
         files["shaders/core/$name.fsh"] = shader.fragment.toByteArray()
@@ -566,7 +487,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
             else Optional.of(Resource(pack) { ByteArrayInputStream(bytes) })
         }
         return Program(shader, ShaderInstance(provider, name, DefaultVertexFormat.PARTICLE).also(owned::add))
-        ^///?}
         *///?} else {
         /*val vertex = stage(GL20.GL_VERTEX_SHADER, shader.vertex)
         val fragment = try {
@@ -648,18 +568,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
             .withUniform("Fog", UniformType.UNIFORM_BUFFER)
             .withUniform(MATERIAL_BLOCK, UniformType.UNIFORM_BUFFER)
         if (shader.readsScreen) builder.withUniform("Globals", UniformType.UNIFORM_BUFFER)
-        *///?} elif < 1.21.6 {
-        /*builder.withUniform("ModelViewMat", UniformType.MATRIX4X4)
-            .withUniform("ProjMat", UniformType.MATRIX4X4)
-            .withUniform("ColorModulator", UniformType.VEC4)
-            .withUniform("FogStart", UniformType.FLOAT)
-            .withUniform("FogEnd", UniformType.FLOAT)
-            .withUniform("FogColor", UniformType.VEC4)
-            .withUniform("FogShape", UniformType.INT)
-        if (shader.readsScreen) builder.withUniform(NameplateShader.SCREEN_SIZE, UniformType.VEC2)
-        *///?}
-        //? if >= 1.21.8 && < 1.21.11 {
-        /*if (shader.readsScreen) builder.withShaderDefine("NAMEPLATE_SCREEN_FIRST")
         *///?}
         //? if >= 26.1 {
         if (depthOnly) {
@@ -741,11 +649,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     }
     //?} elif >= 1.21.5 {
     /*private fun precompile(pipeline: RenderPipeline, shader: NameplateShader): CompiledRenderPipeline {
-        //? if >= 1.21.11 {
         val source = ShaderSource { _, type -> if (type == ShaderType.VERTEX) shader.vertex else shader.fragment }
-        //?} else {
-        /^val source = BiFunction<Identifier, ShaderType, String> { _, type -> if (type == ShaderType.VERTEX) shader.vertex else shader.fragment }
-        ^///?}
         val compiled = RenderSystem.getDevice().precompilePipeline(pipeline, source)
         check(compiled.isValid) { "Nameplate effect pipeline ${pipeline.location} did not compile" }
         return compiled
@@ -796,24 +700,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
             }
         }
     }
-    *///?} elif >= 1.21.4 {
-    /*private fun uniformConfigs(shader: NameplateShader): List<ShaderProgramConfig.Uniform> {
-        val out = ArrayList<ShaderProgramConfig.Uniform>()
-        out += ShaderProgramConfig.Uniform("ModelViewMat", "matrix4x4", 16, IDENTITY)
-        out += ShaderProgramConfig.Uniform("ProjMat", "matrix4x4", 16, IDENTITY)
-        out += ShaderProgramConfig.Uniform("ColorModulator", "float", 4, listOf(1f, 1f, 1f, 1f))
-        out += ShaderProgramConfig.Uniform("FogStart", "float", 1, listOf(0f))
-        out += ShaderProgramConfig.Uniform("FogEnd", "float", 1, listOf(1f))
-        out += ShaderProgramConfig.Uniform("FogColor", "float", 4, listOf(0f, 0f, 0f, 0f))
-        out += ShaderProgramConfig.Uniform("FogShape", "int", 1, listOf(0f))
-        if (shader.readsScreen) out += ShaderProgramConfig.Uniform(NameplateShader.SCREEN_SIZE, "float", 2, listOf(1f, 1f))
-        for (uniform in shader.loose) {
-            out += ShaderProgramConfig.Uniform(uniform.name, if (uniform.ints) "int" else "float", 4, listOf(0f, 0f, 0f, 0f))
-        }
-        return out
-    }
-
-    private val IDENTITY: List<Float> = listOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
     *///?} elif > 1.8.9 {
     /*private fun config(name: String, shader: NameplateShader): String {
         val identity = "[1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1.0]"
@@ -1049,10 +935,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
         //? if = 26.2 {
         /*prepared.clear()
         *///?}
-        //? if >= 1.21.6 {
         uniformBuffer = 0
         uniformOffset = 0
-        //?}
         //?} else {
         /*for (i in 0 until used) {
             slots[i].program = null
@@ -1067,9 +951,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private fun clear(slot: Slot) {
         slot.program = null
         slot.programs = null
-        //? if >= 1.21.6 {
         slot.uniforms = null
-        //?}
         //? if >= 26.3 {
         slot.count = 0
         //?}
@@ -1120,13 +1002,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
 
     private fun bind(slot: Slot, pass: RenderPass) {
         val program = slot.program ?: return
-        //? if >= 1.21.6 {
         val uniforms = slot.uniforms ?: return
         pass.setUniform(MATERIAL_BLOCK, uniforms)
         if (NameplateShaderPacks.fogOff()) pass.setUniform("Fog", (Minecraft.getInstance().gameRenderer as GameRendererAccessor).`polyplus$fogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
-        //?} else {
-        /^looseUniforms(program, slot.words)
-        ^///?}
         val manager = Minecraft.getInstance().textureManager
         for (sampler in program.shader.samplers) {
             val id = when (sampler.kind) {
@@ -1136,36 +1014,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
                 else -> null
             } ?: continue
             val texture = manager.getTexture(id)
-            //? if >= 1.21.11 {
             pass.bindTexture(sampler.name, texture.textureView, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST))
-            //?} elif >= 1.21.6 {
-            /^pass.bindSampler(sampler.name, texture.textureView)
-            ^///?} else {
-            /^pass.bindSampler(sampler.name, texture.texture)
-            ^///?}
-        }
-    }
-    *///?}
-
-    //? if >= 1.21.5 && < 1.21.6 {
-    /*private fun looseUniforms(program: Program, words: IntArray) {
-        val id = (program.compiled as? GlRenderPipeline)?.program()?.programId ?: return
-        GlStateManager._glUseProgram(id)
-        val loose = program.shader.loose
-        for (i in loose.indices) {
-            if (program.locations[i] == -2) program.locations[i] = GlStateManager._glGetUniformLocation(id, loose[i].name)
-            val location = program.locations[i]
-            if (location < 0) continue
-            val w = loose[i].word
-            if (loose[i].ints) {
-                ints.clear()
-                ints.put(words[w]).put(words[w + 1]).put(words[w + 2]).put(words[w + 3]).flip()
-                GL20.glUniform4iv(location, ints)
-            } else {
-                floats.clear()
-                floats.put(Float.fromBits(words[w])).put(Float.fromBits(words[w + 1])).put(Float.fromBits(words[w + 2])).put(Float.fromBits(words[w + 3])).flip()
-                GlStateManager._glUniform4(location, floats)
-            }
         }
     }
     *///?}
@@ -1194,21 +1043,10 @@ object NameplateMaterialBackend : NameplatePackTarget {
         if (used == types.size) {
             val pipeline = (if (depthOnly) program.depth else program.color) ?: program.color
             val name = TYPE_PREFIX + pipeline.location.path.replace('/', '_') + "_" + used
-            //? if >= 1.21.11 {
             //? if >= 26.2 {
             val type = RenderType.create(name, RenderSetup.builder(pipeline).useLightmap().createRenderSetup())
             //?} else {
             /^val type = RenderType.create(name, RenderSetup.builder(pipeline).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup())
-            ^///?}
-            //?} else {
-            /^val type: RenderType = RenderType.create(
-                name,
-                BUFFER_SIZE,
-                false,
-                false,
-                pipeline,
-                RenderType.CompositeState.builder().setLightmapState(RenderStateShard.LIGHTMAP).createCompositeState(false),
-            )
             ^///?}
             types += type
             slots[type] = Slot()
@@ -1263,12 +1101,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
         slot.programs = programs
         val at = list.materialWord(index, MATERIAL_UNIFORM_AT)
         val words = list.materialWord(index, MATERIAL_UNIFORM_WORDS)
-        //? if >= 1.21.6 {
         slot.uniforms = upload(list.materialWords, at, words)
-        //?} else {
-        /^if (slot.words.size < words) slot.words = IntArray(words)
-        System.arraycopy(list.materialWords, at, slot.words, 0, words)
-        ^///?}
         return type
     }
     *///?}
@@ -1301,21 +1134,14 @@ object NameplateMaterialBackend : NameplatePackTarget {
             offset = 0
         }
         if (uniformBuffer == uniformBuffers.size) {
-            //? if >= 1.21.11 {
             uniformBuffers += device.createBuffer({ "PolyPlus nameplate effects" }, GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_COPY_DST, maxOf(UNIFORM_CHUNK, bytes).toLong())
-            //?} else {
-            /*uniformBuffers += device.createBuffer({ "PolyPlus nameplate effects" }, GpuBuffer.USAGE_UNIFORM or GpuBuffer.USAGE_COPY_DST, maxOf(UNIFORM_CHUNK, bytes))
-            *///?}
             offset = 0
         }
         //? if >= 26.3 {
         val slice = uniformBuffers[uniformBuffer].slice(offset, bytes.toLong())
-        //?} elif >= 1.21.11 {
+        //?} else {
         /*val buffer = uniformBuffers[uniformBuffer]
         val slice = buffer.slice(offset.toLong(), bytes.toLong())
-        *///?} else {
-        /*val buffer = uniformBuffers[uniformBuffer]
-        val slice = buffer.slice(offset, bytes)
         *///?}
         device.createCommandEncoder().writeToBuffer(slice, staging)
         uniformOffset = offset + bytes
@@ -1340,25 +1166,6 @@ object NameplateMaterialBackend : NameplatePackTarget {
         if (prepass) prepare(list, index, true)?.let { submit(collector.order(depthOrder), pose, it, list, index, x, y, z, light, a) }
         val type = prepare(list, index, false) ?: return
         submit(collector.order(order), pose, type, list, index, x, y, z, light, a)
-    }
-    *///?} elif >= 1.21.5 {
-    /*fun submit(buffers: MultiBufferSource, pose: Matrix4f, list: NameplateDrawList, index: Int, x: Float, y: Float, z: Float, light: Int, alpha: Float) {
-        val a = opacity(list, index, alpha)
-        if (a == 0) return
-        val prepass = a == 255 && shaderOf(list, index)?.depthPrepass == true
-        if (prepass) prepare(list, index, true)?.let { emit(buffers.getBuffer(it), pose, list, index, x, y, z, light, a) }
-        val type = prepare(list, index, false) ?: return
-        emit(buffers.getBuffer(type), pose, list, index, x, y, z, light, a)
-    }
-
-    private fun emit(buffer: VertexConsumer, pose: Matrix4f, list: NameplateDrawList, index: Int, x: Float, y: Float, z: Float, light: Int, alpha: Int) {
-        sink.buffer = buffer
-        sink.pose = pose
-        sink.z = z
-        sink.light = light
-        sink.color = (alpha shl 24) or 0xFFFFFF
-        NameplateMaterialQuads.emit(list, index, x, y, sink)
-        sink.buffer = null
     }
     *///?} elif > 1.8.9 {
     /*fun submit(buffers: MultiBufferSource, pose: Matrix4f, list: NameplateDrawList, index: Int, x: Float, y: Float, z: Float, light: Int, alpha: Float) {
@@ -1412,11 +1219,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private fun setup(slot: Slot) {
         val program = slot.program ?: return
         val instance = program.instance
-        //? if >= 1.21.4 {
-        RenderSystem.setShader(instance)
-        //?} else {
-        /^RenderSystem.setShader { instance }
-        ^///?}
+        RenderSystem.setShader { instance }
         Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer()
         val programs = slot.programs
         for (sampler in program.shader.samplers) RenderSystem.setShaderTexture(sampler.unit, textureId(programs, sampler))

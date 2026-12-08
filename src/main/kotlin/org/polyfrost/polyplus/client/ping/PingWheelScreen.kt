@@ -1,12 +1,12 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.ping
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.RadialMenuItem
 import org.polyfrost.polyplus.client.gui.HudRadialMenu
 import org.polyfrost.polyplus.client.gui.WheelOverlay
 import org.polyfrost.polyplus.client.gui.WheelSession

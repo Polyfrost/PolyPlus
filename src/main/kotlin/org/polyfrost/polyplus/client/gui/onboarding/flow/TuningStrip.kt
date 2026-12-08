@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -25,16 +25,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.features.BlockHighlightPresets
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.OnboardingSlider
@@ -111,8 +111,8 @@ private fun TuneSlider(label: String, width: Float, value: Float, min: Float, ma
         Text(
             label,
             modifier = Modifier.width(LABEL_WIDTH.dp),
-            color = OneConfigTheme.current.mutedText,
-            style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             softWrap = false,
         )
@@ -127,7 +127,7 @@ private fun TuneSlider(label: String, width: Float, value: Float, min: Float, ma
         Text(
             format(value),
             modifier = Modifier.width(VALUE_WIDTH.dp),
-            style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+            style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
             textAlign = TextAlign.End,
             maxLines = 1,
             softWrap = false,
@@ -168,25 +168,25 @@ private fun OutlineControls(tuning: LiveTuning, width: Float) {
 private fun PresetButton(name: String, label: String, selected: Boolean, width: Float, onClick: () -> Unit) {
     val hover = rememberHoverState()
     val colors = remember(name) { outlinePresetColors(name).take(MAX_PRESET_COLORS) }
-    val ink = if (selected) ButtonDefaults.contentColor(ControlStyle.Primary) else OneConfigTheme.current.textColor
+    val ink = if (selected) ButtonDefaults.contentColor(ControlStyle.Primary) else PolyTheme.current.textColor
     Row(
         Modifier
             .size(width.dp, TUNING_ROW_HEIGHT.dp)
             .rowFrame(selected, hover.hovered)
-            .oneConfigClickable("Outline style: $label", onClick, A11yRole.Option, selected = selected, interactionSource = hover.interactionSource)
+            .control("Outline style: $label", onClick, A11yRole.Option, selected = selected, interactionSource = hover.interactionSource)
             .padding(horizontal = PRESET_PADDING.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PRESET_GAP.dp, Alignment.CenterHorizontally),
     ) {
         if (colors.isNotEmpty()) {
-            Row(Modifier.clip(OneConfigTheme.shape(STRIP_RADIUS.dp)).border(1.dp, SocialBorderColor, OneConfigTheme.shape(STRIP_RADIUS.dp))) {
+            Row(Modifier.clip(PolyTheme.shape(STRIP_RADIUS.dp)).border(1.dp, SocialBorderColor, PolyTheme.shape(STRIP_RADIUS.dp))) {
                 colors.forEach { Box(Modifier.size(STRIP_STEP.dp, STRIP_HEIGHT.dp).background(Color(it))) }
             }
         }
         Text(
             label,
             color = ink,
-            style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+            style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             softWrap = false,
         )
@@ -195,14 +195,14 @@ private fun PresetButton(name: String, label: String, selected: Boolean, width: 
 
 @Composable
 private fun Swatch(argb: Int, name: String, selected: Boolean, onClick: () -> Unit) {
-    val outer = OneConfigTheme.shape(SWATCH_RADIUS.dp)
-    val inner = OneConfigTheme.shape((SWATCH_RADIUS - SWATCH_INSET).dp)
+    val outer = PolyTheme.shape(SWATCH_RADIUS.dp)
+    val inner = PolyTheme.shape((SWATCH_RADIUS - SWATCH_INSET).dp)
     Box(
         Modifier
             .size(SWATCH_SIZE.dp)
             .clip(outer)
-            .border(if (selected) SWATCH_RING.dp else 1.dp, if (selected) OneConfigTheme.accent else SocialBorderColor, outer)
-            .oneConfigClickable("Outline colour: $name", onClick, A11yRole.Option, selected = selected, shape = outer, indication = false)
+            .border(if (selected) SWATCH_RING.dp else 1.dp, if (selected) PolyTheme.accent else SocialBorderColor, outer)
+            .control("Outline colour: $name", onClick, A11yRole.Option, selected = selected, shape = outer, indication = false)
             .padding(if (selected) SWATCH_INSET.dp else 0.dp),
     ) {
         Box(Modifier.fillMaxSize().clip(inner).background(Color(argb)))

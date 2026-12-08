@@ -1,11 +1,12 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -42,12 +43,12 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.PopupPositionProvider
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
+import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.controllerAction
 import org.polyfrost.compose.host.controller.focusWhenShown
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
+import org.polyfrost.design.ui.components.EscapeCloses
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -55,13 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
@@ -94,7 +95,7 @@ import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.PartyVoiceSettings
 import org.polyfrost.polyplus.client.gui.lobbysocial.memberMenuItems
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private val EntryHead = 30.dp
@@ -126,7 +127,7 @@ internal fun PartyRoster(host: SocialHost, party: Party, width: Dp) {
     val shown = if (tier.span(cells.size) <= width) cells else cells.take(((width - OverflowWidth + tier.gap) / slot).toInt().coerceAtLeast(1))
     Row(Modifier.centerVerticallyExact(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(tier.gap)) {
         shown.forEach { cell -> key(cell.id) { PartyEntry(host, party, cell, tier) } }
-        if (shown.size < cells.size) Text("+${cells.size - shown.size}", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (shown.size < cells.size) Text("+${cells.size - shown.size}", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -169,12 +170,12 @@ private fun InviteSeat(party: Party, modifier: Modifier) {
                     .rowFrame(false, hover.hovered, SocialFieldShape)
                     .border(1.dp, SocialBorderColor, SocialFieldShape)
                     .hoverable(hover.interactionSource)
-                    .oneConfigClickable("Invite to party", toggle),
+                    .control("Invite to party", toggle),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                ThemedIcon(PartyIcons.INVITE, OneConfigTheme.current.mutedText, 16.dp)
-                Text("Invite", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                ThemedIcon(PartyIcons.INVITE, PolyTheme.current.mutedText, 16.dp)
+                Text("Invite", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         },
         modifier,
@@ -195,19 +196,19 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
                 modifier
                     .then(triggerModifier)
                     .height(IntrinsicSize.Max)
-                    .rowFrame(false, hover.hovered, OneConfigTheme.shape(8.dp))
+                    .rowFrame(false, hover.hovered, PolyTheme.shape(8.dp))
                     .contextMenu { memberMenuItems(host, party, cell) }
                     .hoverable(hover.interactionSource)
                     .then(socialHover(cell.name))
-                    .oneConfigClickable(label, toggle, shape = OneConfigTheme.shape(8.dp)),
+                    .control(label, toggle, shape = PolyTheme.shape(8.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
             ) {
                 EntryHead(cell, Modifier.centerVerticallyExact())
                 if (tier != RosterTier.Heads) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(cell.name, color = if (cell.speaking) SocialSuccessText else SocialTextPrimary, style = OneConfigTheme.current.typography.body.copy(fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        if (!compact) Text(if (cell.leader) "Leader · ${cell.detail}" else cell.detail, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(cell.name, color = if (cell.speaking) SocialSuccessText else SocialTextPrimary, style = PolyTheme.current.typography.body.copy(fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        if (!compact) Text(if (cell.leader) "Leader · ${cell.detail}" else cell.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -227,8 +228,8 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
                     .align(Alignment.BottomEnd)
                     .offset(x = 4.dp, y = 4.dp)
                     .size(16.dp)
-                    .clip(OneConfigTheme.shape(5.dp))
-                    .background(OneConfigTheme.current.popupBackground),
+                    .clip(PolyTheme.shape(5.dp))
+                    .background(PolyTheme.current.popupBackground),
                 contentAlignment = Alignment.Center,
             ) {
                 LobbyIcon("microphone-off-01", SocialDangerText, 11.dp)
@@ -238,7 +239,7 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
                 cell.self || cell.member?.online == true,
                 10.dp,
                 Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp),
-                ring = OneConfigTheme.current.componentBackground,
+                ring = PolyTheme.current.componentBackground,
             )
         }
     }
@@ -253,7 +254,7 @@ internal fun PartyControls(host: SocialHost, party: Party?) {
 @Composable
 internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         VoiceButtons(party)
         PartyButtons(party, onVoice)
     }
@@ -306,8 +307,8 @@ private fun MicBlockedButton(notice: String, blocked: Boolean) {
     val warning = if (blocked) "Can't talk" else "No sound yet"
     PartyPopupButton(WARNING, warning, SocialDangerColor) { close ->
         Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(notice, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
+            Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
             TextButton(text = "Try again", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
                 close()
                 PartyVoice.retryMic()
@@ -331,7 +332,7 @@ internal fun SceneTagInvite(player: String) {
     if (outgoing.any { PartyRepository.samePlayer(it.recipient, player) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ThemedIcon("check-circle", SocialSuccessColor, 14.dp)
-            Text("Invited", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("Invited", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     } else {
         NavIconButton(PartyIcons.INVITE, "Invite to party", { PartyRepository.invite(player) }, frameSize = TagInviteSize)

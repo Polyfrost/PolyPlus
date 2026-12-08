@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -38,16 +38,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
@@ -177,7 +177,7 @@ private fun ScreenTileView(tile: ScreenTile, width: Float, aspect: Float, onZoom
         Box(Modifier.size(width.dp, previewHeight.dp)) {
             ScreenMiniature(tile.part, tile.ours, tile.look, Modifier.matchParentSize().cardFrame(selected = false, hovered = hovered))
             // On top of the picture, which swallows its own clicks
-            Box(Modifier.matchParentSize().hoverable(hover).oneConfigClickable("See ${tile.label} full size", onZoom))
+            Box(Modifier.matchParentSize().hoverable(hover).control("See ${tile.label} full size", onZoom))
             if (hovered) {
                 PreviewCornerButton(
                     "maximize-02",
@@ -192,7 +192,7 @@ private fun ScreenTileView(tile: ScreenTile, width: Float, aspect: Float, onZoom
             Text(
                 tile.label,
                 Modifier.weight(1f),
-                style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
+                style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 softWrap = false,
             )
@@ -323,8 +323,8 @@ private fun NameNotch(tile: ScreenTile, modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(NOTCH_GAP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(tile.label, color = Color.White, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
-        Text(which, color = Color.White.copy(alpha = NOTCH_MUTED), style = OneConfigTheme.current.typography.body, maxLines = 1, softWrap = false)
+        Text(tile.label, color = Color.White, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
+        Text(which, color = Color.White.copy(alpha = NOTCH_MUTED), style = PolyTheme.current.typography.body, maxLines = 1, softWrap = false)
     }
 }
 

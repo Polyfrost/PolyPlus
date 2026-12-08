@@ -18,29 +18,23 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     private static final String ARGENTUM = "argentum";
     private static final String CELERITAS = "org_embeddedt_celeritas_celeritas-common";
 
-    private static final Map<String, String> TESTED = new HashMap<>();
+    private static final Map<String, String[]> TESTED = new HashMap<>();
     private static final Map<String, String[]> GATED = new HashMap<>();
     private static final Map<String, Boolean> CHECKED = new ConcurrentHashMap<>();
 
     static {
         //? if >= 26.1 {
-        TESTED.put(SODIUM, "0.9");
-        TESTED.put(IRIS, "1.11");
+        tested(SODIUM, "0.9");
+        tested(IRIS, "1.11");
         //?} else if >= 1.21.11 {
-        /*TESTED.put(SODIUM, "0.8");
-        TESTED.put(IRIS, "1.10");
-        *///?} else if >= 1.21.6 {
-        /*TESTED.put(SODIUM, "0.7");
-        TESTED.put(IRIS, "1.9");
-        *///?} else if >= 1.21.4 {
-        /*TESTED.put(SODIUM, "0.6");
-        TESTED.put(IRIS, "1.8");
+        /*tested(SODIUM, "0.8");
+        tested(IRIS, "1.10");
         *///?} else if > 1.8.9 {
-        /*TESTED.put(SODIUM, "0.8");
-        TESTED.put(IRIS, "1.8");
+        /*tested(SODIUM, "0.8");
+        tested(IRIS, "1.8");
         *///?} else {
-        /*TESTED.put(ARGENTUM, "1.0");
-        TESTED.put(CELERITAS, "2.5");
+        /*tested(ARGENTUM, "1.0", "1.1");
+        tested(CELERITAS, "2.5", "2.6");
         *///?}
 
         gate("sodium.MixinDefaultChunkRendererLobby", SODIUM);
@@ -54,6 +48,10 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         gate("argentum.MixinCeleritasBlockEntityLobby", ARGENTUM, CELERITAS);
         gate("argentum.MixinCeleritasShaderChunkRendererLobby", ARGENTUM, CELERITAS);
         gate("argentum.MixinCeleritasShaderLoaderLobby", ARGENTUM, CELERITAS);
+    }
+
+    private static void tested(String mod, String... versions) {
+        TESTED.put(mod, versions);
     }
 
     private static void gate(String mixin, String... mods) {
@@ -76,13 +74,15 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     }
 
     private static boolean check(String modId) {
-        String tested = TESTED.get(modId);
+        String[] tested = TESTED.get(modId);
         if (tested == null) return true;
         Optional<ModContainer> mod = FabricLoader.getInstance().getModContainer(modId);
         if (!mod.isPresent()) return true;
         String version = mod.get().getMetadata().getVersion().getFriendlyString();
-        if (version.startsWith(tested + ".")) return true;
-        LOGGER.warn("Lobby enhancements for {} are disabled: version {} is outside the tested {}.x range", modId, version, tested);
+        for (String prefix : tested) {
+            if (version.startsWith(prefix + ".")) return true;
+        }
+        LOGGER.warn("Lobby enhancements for {} are disabled: version {} is outside the tested {}.x range", modId, version, String.join(".x/", tested));
         return false;
     }
 }

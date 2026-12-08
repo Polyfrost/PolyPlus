@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -19,16 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ProvideOneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ThemeStyle
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.theme.PolyThemeData
+import org.polyfrost.design.ui.theme.ProvidePolyTheme
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.familyVariant
 import org.polyfrost.polyplus.client.gui.lobbyshell.onboardingSceneFrost
 
-internal data class OnboardingLook(val light: Boolean, val style: Int, val theme: OneConfigUITheme) {
+internal data class OnboardingLook(val light: Boolean, val style: Int, val theme: PolyThemeData) {
     val sceneFrost: Float
         get() = if (theme.style != ThemeStyle.Glass && theme.pageBackground.alpha < 1f) 1f else 0f
 }
@@ -48,7 +49,7 @@ internal fun OnboardingLookTransition(
 
     Box(if (lobbyHost) modifier.onboardingSceneFrost { frost.value } else modifier) {
         if (transition == null) {
-            ProvideOneConfigTheme(theme = look.theme) {
+            ProvidePolyTheme(theme = look.theme) {
                 Box(surface(Modifier.matchParentSize()))
                 content()
             }
@@ -65,7 +66,7 @@ internal fun OnboardingLookTransition(
                 (fadeIn(tween(Motion.standard)) togetherWith exit).using(null)
             },
         ) { rendered ->
-            ProvideOneConfigTheme(theme = rendered.theme) { Box(surface(Modifier.fillMaxSize())) }
+            ProvidePolyTheme(theme = rendered.theme) { Box(surface(Modifier.fillMaxSize())) }
         }
 
         // Keep one set of controls. Switch their contrast once the panel is closer to the new palette.
@@ -78,7 +79,7 @@ internal fun OnboardingLookTransition(
         }
         // Start OneConfig's provider and controls on the same palette, without a second color tween.
         key(foreground) {
-            ProvideOneConfigTheme(theme = foreground, content = content)
+            ProvidePolyTheme(theme = foreground, content = content)
         }
     }
 }

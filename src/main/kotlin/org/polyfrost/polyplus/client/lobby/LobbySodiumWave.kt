@@ -5,11 +5,11 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 object LobbySodiumWave {
-    enum class Flavour(val declarations: String, val fragmentAnchor: String, val color: String) {
+    enum class Flavour(val declarations: String, val fragmentAnchor: String, val color: String, val fallbackAnchor: String? = null) {
         GL("gl", "color *= v_Color;", "color"),
         GL_DIFFUSE("gl", "diffuseColor *= v_Color;", "diffuseColor"),
         PIPELINE("pipeline", "color *= v_Color;", "color"),
-        CELERITAS("gl", "diffuseColor.rgb *= m_color.a;\n#endif", "diffuseColor"),
+        CELERITAS("gl", "diffuseColor.rgb *= m_color.a;\n#endif", "diffuseColor", "diffuseColor *= m_color;"),
     }
 
     private const val ROOT = "/assets/polyplus/shaders/sodium/"
@@ -21,6 +21,7 @@ object LobbySodiumWave {
     private const val LOCATED_FRAGMENT = "layout(location = 0) in vec4 v_Color;"
     private const val IRIS_API = "net.irisshaders.iris.api.v0.IrisApi"
     private const val VITRAIL_PACKS = "dev.vitrail.render.PackChoice"
+    private const val SULKAN_RUNTIME = "com.sulkan.shaders.runtime.ShaderRuntime"
 
     private val snippets = ConcurrentHashMap<String, String>()
     private val reported = ConcurrentHashMap.newKeySet<String>()
@@ -39,10 +40,14 @@ object LobbySodiumWave {
         runCatching { Class.forName(VITRAIL_PACKS).getMethod("session") }.getOrNull()
     }
 
+    private val sulkanShaders: Method? by lazy {
+        runCatching { Class.forName(SULKAN_RUNTIME).getMethod("shadersEnabled") }.getOrNull()
+    }
+
     @JvmStatic
     fun active(): Boolean = LobbyWaveState.active() && !broken && !packInUse()
 
-    private fun packInUse(): Boolean = irisPackInUse() || vitrailPackInUse()
+    private fun packInUse(): Boolean = irisPackInUse() || vitrailPackInUse() || sulkanPackInUse()
 
     private fun irisPackInUse(): Boolean {
         val (api, query) = irisPack ?: return false
@@ -52,6 +57,11 @@ object LobbySodiumWave {
     private fun vitrailPackInUse(): Boolean {
         val query = vitrailSession ?: return false
         return runCatching { (query.invoke(null) as Optional<*>).isPresent }.getOrDefault(false)
+    }
+
+    private fun sulkanPackInUse(): Boolean {
+        val query = sulkanShaders ?: return false
+        return runCatching { query.invoke(null) == true }.getOrDefault(false)
     }
 
     @JvmStatic
@@ -82,7 +92,9 @@ object LobbySodiumWave {
         val located = flavour == Flavour.PIPELINE && LOCATED_FRAGMENT in text
         val declarations = declarations(flavour, "fragment", located) ?: return miss(flavour, "fragment snippet")
         val call = "    ${flavour.color} = polyplus_lobbyReveal(${flavour.color});"
-        return splice(text, declarations, flavour.fragmentAnchor, call) ?: miss(flavour, "fragment anchor")
+        return splice(text, declarations, flavour.fragmentAnchor, call)
+            ?: flavour.fallbackAnchor?.let { splice(text, declarations, it, call) }
+            ?: miss(flavour, "fragment anchor")
     }
 
     private fun declarations(flavour: Flavour, stage: String, located: Boolean): String? {

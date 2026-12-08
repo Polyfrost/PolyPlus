@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -43,7 +44,6 @@ object PetManager {
     fun register() {
         if (registered) return
         registered = true
-        PetAssets.ensureNativesDir()
         eventHandler<TickEvent.End> {
             PetClock.tick()
             PetAssets.releaseRetired()
@@ -60,7 +60,7 @@ object PetManager {
     fun ensurePet(owner: UUID, cosmeticId: Int) = ClientPlatform.runOnMain {
         val current = pets[owner]
         if (current?.cosmeticId == cosmeticId) return@runOnMain
-        PetAssets.ensureNativesDir()
+        if (!PlusRendererNatives.available) return@runOnMain
         val pet = Pet(owner, cosmeticId)
         pets[owner] = pet
         if (current != null) ordered.remove(current)

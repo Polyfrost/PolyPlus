@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.control
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 
@@ -91,7 +91,7 @@ internal fun PreviewCornerButton(icon: String, label: String, modifier: Modifier
             .size(size.dp)
             .clip(shape)
             .background(Color.Black.copy(alpha = BUTTON_DIM))
-            .oneConfigClickable(label, onClick, shape = shape),
+            .control(label, onClick, shape = shape),
         contentAlignment = Alignment.Center,
     ) {
         ThemedIcon(SOCIAL_ASSETS + "$icon.svg", Color.White, (size * ICON_SHARE).dp)

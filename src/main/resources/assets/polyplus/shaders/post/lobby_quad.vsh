@@ -25,15 +25,6 @@ void main() {
     gl_Position = pos;
     texCoord = uv;
 }
-*///?} elif >= 1.21.5 {
-/*in vec4 Position;
-
-out vec2 texCoord;
-
-void main() {
-    gl_Position = vec4(Position.xy * 2.0 - 1.0, 0.2, 1.0);
-    texCoord = Position.xy;
-}
 *///?} elif > 1.8.9 {
 /*in vec4 Position;
 

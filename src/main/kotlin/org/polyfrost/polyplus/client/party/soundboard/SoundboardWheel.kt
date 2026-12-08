@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.party.soundboard
 
@@ -11,14 +11,14 @@ import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PageDots
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.PageDots
+import org.polyfrost.design.ui.components.RadialMenuItem
 import org.polyfrost.polyplus.client.gui.HudRadialMenu
 import org.polyfrost.polyplus.client.gui.WheelOverlay
 import org.polyfrost.polyplus.client.gui.WheelSession
 import org.polyfrost.polyplus.client.gui.hudBackdropGlass
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
 import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
@@ -111,7 +111,7 @@ object SoundboardKeybind {
             title = "Soundboard",
             subtitle = subtitle,
             below = if (total > 1) {
-                { PageDots(total, page, framed = true, glass = liquidGlassTheme && hudBackdropGlass) }
+                { PageDots(total, page, framed = true, glass = polyGlassTheme && hudBackdropGlass) }
             } else {
                 null
             },

@@ -329,8 +329,6 @@ internal object RenderBlocksFabric {
 //?} elif > 1.8.9 {
 /*import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.renderer.RenderType
-import net.minecraft.core.BlockPos
-import net.minecraft.world.level.BlockAndTintGetter
 
 internal object RenderBlocksFabric {
     fun tesselate(

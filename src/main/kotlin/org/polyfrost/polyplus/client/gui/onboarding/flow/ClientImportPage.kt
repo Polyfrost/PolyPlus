@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -45,14 +45,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.Checkbox
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.Checkbox
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.features.ClientImport
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
@@ -78,7 +78,7 @@ internal fun ClientImportPage(
     width: Float,
     height: Float,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val handoff = handoffs.getOrNull(picked)
     if (handoff == null) {
         Text(
@@ -132,7 +132,7 @@ internal fun ClientImportPage(
  */
 @Composable
 private fun ClientCards(handoffs: List<ClientImport.Handoff>, width: Float, height: Float, onPick: (Int) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val cardWidth = (width - CARDS_X * 2f - CARD_GAP * (handoffs.size - 1)) / handoffs.size
     // Centred in what the heading and the bottom buttons leave
     val cardHeight = CARD_H.coerceAtMost(height - CARDS_BOTTOM_ROOM - CARDS_TOP)
@@ -169,14 +169,14 @@ private fun ClientCardFrame(
             .size(width.dp, height.dp)
             .cardFrame(selected = false, hovered = hovered)
             .hoverable(hover)
-            .oneConfigClickable("Bring your setup from ${client.source}", { onPick(index) }),
+            .control("Bring your setup from ${client.source}", { onPick(index) }),
     ) { content() }
 }
 
 /** The client's own logo, bare on the card; a client without one shows its initial */
 @Composable
 private fun ClientLogo(client: ClientImport.Handoff) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val bytes = remember(client.sourceId) {
         CLIENT_LOGOS[client.sourceId]?.let { name ->
             runCatching { ClientImportState::class.java.getResourceAsStream("/$CLIENT_LOGO_DIR$name")?.use { it.readBytes() } }.getOrNull()
@@ -202,7 +202,7 @@ private fun profileCount(client: ClientImport.Handoff): String =
 
 @Composable
 private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportState, width: Float, huds: ImportedHudCache) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val focused = handoff.profiles.firstOrNull { it.name == state.focused } ?: handoff.profiles.first()
     val opensFirst = handoff.opensFirst(state.chosen)
 
@@ -328,7 +328,7 @@ internal class ClientImportState(handoff: ClientImport.Handoff) {
  */
 @Composable
 private fun HudScreen(profile: ClientImport.Profile, done: Boolean, width: Float, huds: ImportedHudCache, onClick: (() -> Unit)?) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val accent = theme.accentTextColor
     val shape = RoundedCornerShape(10.dp)
     val height = width * 9f / 16f
@@ -446,7 +446,7 @@ private fun HudElement(box: ClientImport.HudBox, done: Boolean, accent: Color, s
             Text(
                 box.label,
                 color = Color.White,
-                style = OneConfigTheme.current.typography.caption.copy(fontSize = 8.sp),
+                style = PolyTheme.current.typography.caption.copy(fontSize = 8.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 textAlign = TextAlign.Center,
@@ -473,7 +473,7 @@ private fun ProfileRow(
     onCheck: () -> Unit,
     onFocus: () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier

@@ -28,6 +28,7 @@ import java.io.File
 import java.lang.ref.Cleaner
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 //? if > 1.8.9 {
@@ -208,6 +209,7 @@ class CosmeticScene private constructor(
                 renderer.skinRuns(),
                 renderer.skinBoneCount(),
             )
+            if (slot == BodySlot.Boots) fitOverPants(skin)
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             outputStride = output[Renderer.LAYOUT_STRIDE]
@@ -1137,6 +1139,41 @@ class CosmeticScene private constructor(
     }
     *///?}
 
+    private fun fitOverPants(skin: CosmeticSkin) {
+        val positions = skin.positions
+        val bones = skin.bones
+        val vertices = positions.size / 3
+        val boneX = FloatArray(skin.boneCount)
+        for (i in 0 until vertices) boneX[bones[i]] += positions[i * 3]
+        val walls = FloatArray(8) { Float.MAX_VALUE }
+        for (i in 0 until vertices) {
+            val leg = if (boneX[bones[i]] < 0f) 0 else 4
+            val dx = positions[i * 3] - legAxis(leg)
+            val dz = positions[i * 3 + 2]
+            val xSide = if (dx < 0f) leg else leg + 1
+            val zSide = if (dz < 0f) leg + 2 else leg + 3
+            if (abs(dx) >= LEG_WRAP) walls[xSide] = min(walls[xSide], abs(dx))
+            if (abs(dz) >= LEG_WRAP) walls[zSide] = min(walls[zSide], abs(dz))
+        }
+        for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) LEG_X else PANTS_CLEARANCE) - walls[i])
+        for (i in 0 until vertices) {
+            val leg = if (boneX[bones[i]] < 0f) 0 else 4
+            val axis = legAxis(leg)
+            val dx = positions[i * 3] - axis
+            val dz = positions[i * 3 + 2]
+            positions[i * 3] = axis + pushOut(dx, walls[if (dx < 0f) leg else leg + 1])
+            positions[i * 3 + 2] = pushOut(dz, walls[if (dz < 0f) leg + 2 else leg + 3])
+        }
+    }
+
+    private fun pushOut(offset: Float, shift: Float): Float {
+        val distance = abs(offset)
+        val moved = if (distance >= LEG_WRAP) distance + shift else distance * (LEG_WRAP + shift) / LEG_WRAP
+        return if (offset < 0f) -moved else moved
+    }
+
+    private fun legAxis(side: Int): Float = if (side == 0) -LEG_X else LEG_X
+
     private fun emissive(base: Int, level: Int): Int {
         if (level == 0) return base
         val block = maxOf((base shr 4) and 0xF, level)
@@ -1164,6 +1201,8 @@ class CosmeticScene private constructor(
         const val ARM_Y = 2f
         const val LEG_X = 1.9f
         const val LEG_Y = 12f
+        const val LEG_WRAP = 1.5f
+        const val PANTS_CLEARANCE = 2.4f
         val CLEANER: Cleaner = Cleaner.create()
 
         fun closer(renderer: Renderer, asset: CosmeticAsset?): Runnable = Runnable {

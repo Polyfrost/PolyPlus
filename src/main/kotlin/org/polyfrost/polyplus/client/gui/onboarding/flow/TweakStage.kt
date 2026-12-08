@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -19,12 +19,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.cardFrame
 import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweak
 import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweakPreview
@@ -49,7 +49,7 @@ internal fun TweakStage(state: TweakStageState, frame: CardFlowFrame, motion: Ca
             .offset(CARD_INSET.dp, CARD_TOP.dp)
             .size(stageWidth.dp, stageHeight.dp)
             .graphicsLayer { alpha = (motion.shown() * (1f - motion.gone())).coerceIn(0f, 1f) }
-            .clip(OneConfigTheme.shape(CARD_RADIUS.dp)),
+            .clip(PolyTheme.shape(CARD_RADIUS.dp)),
     ) {
         val order = if (picked == false) listOf(true, false) else listOf(false, true)
         order.forEach { ours ->
@@ -100,7 +100,7 @@ private fun TweakSide(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .oneConfigClickable(name, onClick, A11yRole.Button, interactionSource = hover.interactionSource),
+                .control(name, onClick, A11yRole.Button, interactionSource = hover.interactionSource),
         ) {
             LiveTweakPreview(tweak, ours, Modifier.fillMaxSize())
         }
@@ -113,8 +113,8 @@ private fun TweakSide(
         ) {
             Text(
                 name,
-                modifier = Modifier.oneConfigClickable(null, onClick, indication = false),
-                style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium),
+                modifier = Modifier.control(null, onClick, indication = false),
+                style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,

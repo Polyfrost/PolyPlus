@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
-import androidx.compose.runtime.staticCompositionLocalOf
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import androidx.compose.runtime.staticCompositionLocalOf
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
 
 internal val LocalScreenFit = staticCompositionLocalOf { 1f }

@@ -33,6 +33,7 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import org.polyfrost.polyplus.client.gui.wardrobe.BACK_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
+import org.polyfrost.polyplus.client.gui.wardrobe.EmoteThumbnail
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticPreviewSource
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
@@ -172,10 +173,14 @@ private fun framing(type: CosmeticType): Framing = when (type) {
 internal fun bareSkin(): PreviewSkin = BareSkin.skin
 
 @Composable
-internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifier) {
+internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifier, animate: Boolean = false) {
     val id = item.artId(variantId) ?: item.variants.firstOrNull()?.id
-    if (id == null || item.type == CosmeticType.Emote) {
+    if (id == null) {
         ItemArt(item, variantId, modifier)
+        return
+    }
+    if (item.type == CosmeticType.Emote) {
+        EmoteThumbnail(id, animate, modifier)
         return
     }
     val (source, tick) = rememberCosmeticPreviewSource(id, item.type)

@@ -1,8 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.preview
 
 //? if > 1.8.9 {
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import com.mojang.blaze3d.pipeline.RenderTarget
 //?} else {
 /*import net.minecraft.client.render.pipeline.RenderTarget
@@ -16,7 +17,7 @@ import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.backend.RecordingCanvas
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.platform.isOneConfigComposeScreen
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer

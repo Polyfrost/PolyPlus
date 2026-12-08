@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -31,20 +32,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Card
-import org.polyfrost.oneconfig.api.ui.v1.components.CardBorder
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleControl
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Card
+import org.polyfrost.design.ui.components.CardBorder
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.ToggleControl
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
@@ -203,7 +204,7 @@ private fun Group(
     onExpand: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val turn by Motion.animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     Card(Modifier.width(LIST_WIDTH.dp), hoverGlow = false, border = CardBorder.Solid) {
         Column {
@@ -213,7 +214,7 @@ private fun Group(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .oneConfigClickable(
+                        .control(
                             if (open) "Hide $title options" else "Show $title options",
                             onExpand,
                             indication = false,
@@ -249,7 +250,7 @@ private fun Group(
 
 @Composable
 private fun Caption(text: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Text(text, color = theme.textColorSecondary, style = theme.typography.small)
 }
 
@@ -273,7 +274,7 @@ private fun SoundSwitch(label: String, on: Boolean, enabled: Boolean, onChange: 
 
 @Composable
 private fun VolumeRow(title: String, volume: Float, enabled: Boolean, onRelease: () -> Unit, onChange: (Float) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.width(BODY_WIDTH.dp).height(ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Volume", Modifier.width(VOLUME_LABEL_WIDTH.dp), color = theme.textColor, style = theme.typography.label)
         if (!enabled) {
@@ -298,7 +299,7 @@ private fun VolumeRow(title: String, volume: Float, enabled: Boolean, onRelease:
 /** Stands in for a volume slider when the game's own setting controls it, keeping the row's label in place */
 @Composable
 private fun Note(text: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.width(BODY_WIDTH.dp).height(ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Volume", Modifier.width(VOLUME_LABEL_WIDTH.dp), color = theme.textColor, style = theme.typography.label)
         Text(text, color = theme.textColorSecondary, style = theme.typography.label)

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
@@ -39,14 +39,14 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.flow.first
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.liquidGlass
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.polyGlassSurface
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.isLightTheme
 
 private const val STRIDE = 204f
@@ -149,7 +149,7 @@ internal fun GlassModePicker(
     lightIcon: String,
     onSelect: (Boolean) -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val track = if (theme.isLightTheme) Color(0x54E5E7EB) else Color(0x6030333B)
     val tint = if (theme.isLightTheme) Color(0x52FFFFFF) else Color(0x5E565E6B)
     val center = (pill.left + pill.right) * 0.5f
@@ -193,7 +193,7 @@ internal fun GlassModePicker(
         Box(
             Modifier.offset(left.dp, ((26f - height) * 0.5f).dp)
                 .width((right - left).coerceAtLeast(1f).dp).height(height.dp)
-                .liquidGlass(CircleShape, frosted = true)
+                .polyGlassSurface(CircleShape, frosted = true)
                 .background(tint, CircleShape),
         )
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -203,7 +203,7 @@ internal fun GlassModePicker(
                 val ink = if (selected) theme.textColor else theme.textColorSecondary
                 Row(
                     Modifier.weight(1f).height(26.dp)
-                        .oneConfigClickable(
+                        .control(
                             label, { onSelect(isLight) }, A11yRole.Option,
                             selected = selected, shape = CircleShape, indication = false,
                         ),

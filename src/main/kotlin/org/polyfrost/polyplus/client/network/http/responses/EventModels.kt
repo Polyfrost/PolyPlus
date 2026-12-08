@@ -116,6 +116,9 @@ data class EventGrant(
 )
 
 @Serializable
+data class RedeemGiftCodeRequest(val code: String)
+
+@Serializable
 data class RequirementProgress(
     val type: RequirementType = RequirementType.Unknown,
     val target: Long = 0,

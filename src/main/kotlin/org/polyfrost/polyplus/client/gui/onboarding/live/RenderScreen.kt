@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
 import org.polyfrost.compose.backend.drawPoly
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
@@ -96,7 +96,7 @@ internal fun RenderScreenPreview(
         if (note && oursIsCompose(kind)) {
             Text(
                 "Showing vanilla. Ours can't be captured yet.",
-                style = OneConfigTheme.current.typography.caption,
+                style = PolyTheme.current.typography.caption,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(NOTE_PADDING.dp),
             )
         }

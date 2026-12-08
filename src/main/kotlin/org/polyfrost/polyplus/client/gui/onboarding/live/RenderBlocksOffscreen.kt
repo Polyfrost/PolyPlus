@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
@@ -19,7 +19,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 *///?}
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.polyplus.client.utils.ClientPlatform

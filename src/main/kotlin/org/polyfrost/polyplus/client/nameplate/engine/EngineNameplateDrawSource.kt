@@ -30,6 +30,7 @@ import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawSource
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawTag
 import org.polyfrost.polyplus.client.utils.CosmeticClock
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.polyfrost.polyplus.libs.sentry.SentryLevel
 import java.nio.ByteBuffer
 import java.security.MessageDigest
@@ -858,6 +859,10 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
     private fun nameplates(): Nameplates? {
         plates?.let { return it }
         if (platesFailed) return null
+        if (!PlusRendererNatives.available) {
+            platesFailed = true
+            return null
+        }
         return try {
             Nameplates().also { plates = it }
         } catch (e: Throwable) {
@@ -1000,6 +1005,10 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
     private fun parse(bundle: NameplateBundle, generation: Int) {
         var asset: NameplateAsset? = null
         var meta: Meta? = null
+        if (!PlusRendererNatives.available) {
+            parsed.add(Parsed(bundle, generation, null, null))
+            return
+        }
         try {
             val bytes = bundle.readBytes()
             val identity = ByteBuffer.wrap(MessageDigest.getInstance("SHA-256").digest(bytes), 0, Long.SIZE_BYTES).long

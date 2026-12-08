@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 import org.polyfrost.polyplus.client.gui.MenuPanorama;
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
+import org.polyfrost.polyplus.compat.Mods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -45,7 +46,7 @@ public class MixinScreen {
         int mouseX, int mouseY, float tickDelta, CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
-        if (!MainMenuReplacement.enabled() || MainMenuReplacement.drawingVanillaPreview || Minecraft.getInstance().level != null) return;
+        if (!MainMenuReplacement.enabled() || MainMenuReplacement.drawingVanillaPreview || Mods.INSTANCE.getSmoothLoadingScreen() || Minecraft.getInstance().level != null) return;
         if (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
             ci.cancel();
@@ -157,20 +158,10 @@ public class MixinScreen {
 }
 //?} else {
 /*import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.gui.screens.DisconnectedScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen;
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig;
-import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
-import org.polyfrost.polyplus.client.gui.MenuPanorama;
-import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
 import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class MixinScreen {

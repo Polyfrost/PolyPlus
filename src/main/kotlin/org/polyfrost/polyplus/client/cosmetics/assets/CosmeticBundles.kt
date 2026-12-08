@@ -6,10 +6,10 @@ import com.google.gson.JsonParser
 import org.polyfrost.plusrenderer.CosmeticAsset
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.cosmetics.CosmeticRevision
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
@@ -39,7 +39,6 @@ internal object CosmeticBundles {
     private const val MANIFEST = "manifest.json"
     private const val SKIPPED_PREFIX = "._"
     private const val IDENTITY_HEX = 16
-    private const val NATIVES_PROPERTY = "plusrenderer.natives.dir"
 
     class Parsed(val asset: CosmeticAsset, val meta: JsonObject)
 
@@ -51,9 +50,7 @@ internal object CosmeticBundles {
 
     fun parseWorn(id: Int, hash: String?, dir: Path): Worn {
         if (!Files.isRegularFile(dir.resolve(MANIFEST))) return Worn.Legacy
-        if (System.getProperty(NATIVES_PROPERTY) == null) {
-            System.setProperty(NATIVES_PROPERTY, File("${PolyPlusConstants.NAME}/natives").absolutePath)
-        }
+        if (!PlusRendererNatives.available) return Worn.Rejected
         val bytes = try {
             zip(dir)
         } catch (ex: Exception) {

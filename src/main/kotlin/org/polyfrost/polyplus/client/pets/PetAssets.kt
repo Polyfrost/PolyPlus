@@ -8,10 +8,10 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticRevision
 import org.polyfrost.polyplus.client.cosmetics.RetiredTextures
 import org.polyfrost.polyplus.client.cosmetics.colors.CosmeticPalettes
 import org.polyfrost.polyplus.client.cosmetics.assets.detectVerticalTextureFrameCount
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.io.File
 import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
@@ -87,7 +87,7 @@ object PetAssets {
         variants: List<String> = emptyList(),
         variantKey: String? = null,
     ): PetAsset? {
-        ensureNativesDir()
+        if (!PlusRendererNatives.available) return null
         var skin: ColourSkin? = null
         var files: List<Pair<String, Path>> = emptyList()
         val bytes = try {
@@ -218,12 +218,6 @@ object PetAssets {
         }
         if (evicted) revision.incrementAndGet()
         return evicted
-    }
-
-    internal fun ensureNativesDir() {
-        if (System.getProperty(NATIVES_PROPERTY) == null) {
-            System.setProperty(NATIVES_PROPERTY, File("${PolyPlusConstants.NAME}/natives").absolutePath)
-        }
     }
 
     private fun retire(asset: PetAsset) {
@@ -487,7 +481,6 @@ object PetAssets {
     private fun JsonObject.int(key: String): Int =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 0
 
-    private const val NATIVES_PROPERTY = "plusrenderer.natives.dir"
     private const val DEFAULT_LEASH_RADIUS = 3f
     private const val MIN_SCALE = 0.01f
     private const val MAX_SCALE = 8f

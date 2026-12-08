@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusGroup
 import androidx.compose.animation.core.tween
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
@@ -40,10 +41,10 @@ import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
-import org.polyfrost.oneconfig.api.ui.v1.theme.ProvideOneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.design.ui.theme.ProvidePolyTheme
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.gui.ClientWatermark
 import org.polyfrost.polyplus.client.gui.MainMenuPreview
@@ -99,7 +100,7 @@ internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, look: ScreenLook,
                 onEnter = { cancelFocusChange() }
             }
             .focusGroup()
-            .clip(OneConfigTheme.shape(MINIATURE_RADIUS.dp)),
+            .clip(PolyTheme.shape(MINIATURE_RADIUS.dp)),
     ) {
         // Both looks stay composed and the switch only fades between them: rebuilding a picture on every flip
         // left tiles blank for a few frames while their screens were captured again
@@ -174,7 +175,7 @@ private fun VirtualScreen(modifier: Modifier, content: @Composable () -> Unit) {
         val virtual = remember(root, fit) { Density(usableScale(root * fit), 1f) }
         Box(Modifier.align(Alignment.Center).size(with(outer) { (windowWidth * fit).toDp() }, with(outer) { (windowHeight * fit).toDp() })) {
             CompositionLocalProvider(LocalDensity provides virtual, LocalScreenFit provides fit) {
-                ProvideOneConfigTheme {
+                ProvidePolyTheme {
                     Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { content() }
                 }
             }

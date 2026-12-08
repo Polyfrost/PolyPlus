@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
@@ -22,10 +22,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.minecraft.client.Minecraft
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 
 /**
@@ -34,7 +34,7 @@ import org.polyfrost.polyplus.client.gui.SocialTextSecondary
  */
 @Composable
 internal fun SprintPreview(ours: Boolean, modifier: Modifier) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val key = remember { sprintKeyName() }
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -82,12 +82,12 @@ internal fun SprintPreview(ours: Boolean, modifier: Modifier) {
 
 @Composable
 private fun SprintState(on: Boolean) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(PILL_RADIUS.dp)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(PILL_RADIUS.dp)
     Row(
         Modifier
             .clip(shape)
-            .background(if (on) OneConfigTheme.accent.copy(alpha = PILL_ON_ALPHA) else theme.componentBackground, shape)
+            .background(if (on) PolyTheme.accent.copy(alpha = PILL_ON_ALPHA) else theme.componentBackground, shape)
             .padding(horizontal = PILL_PAD_X.dp, vertical = PILL_PAD_Y.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PILL_GAP.dp),
@@ -95,8 +95,8 @@ private fun SprintState(on: Boolean) {
         Box(
             Modifier
                 .size(DOT_SIZE.dp)
-                .clip(OneConfigTheme.shape(DOT_SIZE.dp))
-                .background(if (on) OneConfigTheme.accent else theme.textColorSecondary),
+                .clip(PolyTheme.shape(DOT_SIZE.dp))
+                .background(if (on) PolyTheme.accent else theme.textColorSecondary),
         )
         Text(
             if (on) "Toggle" else "Hold",

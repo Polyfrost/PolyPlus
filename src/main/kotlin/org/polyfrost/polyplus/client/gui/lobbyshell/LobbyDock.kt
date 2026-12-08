@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.design.ui.components.rememberHoverState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.events.EventDockTile
 
@@ -56,13 +56,13 @@ internal fun DockTile(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(TILE_RADIUS)
+    val shape = PolyTheme.shape(TILE_RADIUS)
     TooltipBox(if (tooltip && !active) label else null, Modifier.fillMaxHeight(), TooltipPlacement.AboveCenter) {
         Box(
             Modifier
                 .fillMaxHeight()
                 .hoverable(hover.interactionSource)
-                .oneConfigClickable(label, onClick, shape = shape)
+                .control(label, onClick, shape = shape, indication = false)
                 .padding(start = if (first) DOCK_INSET else DOCK_GAP, end = if (last) DOCK_INSET else DOCK_GAP, top = DOCK_INSET, bottom = DOCK_INSET)
                 .width(width),
             contentAlignment = Alignment.Center,

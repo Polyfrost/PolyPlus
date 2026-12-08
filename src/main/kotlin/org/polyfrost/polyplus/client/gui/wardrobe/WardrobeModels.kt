@@ -4,6 +4,8 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.cosmetics.CosmeticService
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
+import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
+import org.polyfrost.polyplus.client.cosmetics.capes.OwnedCape
 import org.polyfrost.polyplus.client.cosmetics.colors.ColorSaveException
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
@@ -127,8 +129,6 @@ internal data class CosmeticUiItem(
     fun artId(variantId: Int?): Int? = variant(variantId)?.artId ?: variantId
 }
 
-internal const val MOJANG_CAPE_COLLECTION = "Minecraft cape"
-
 internal fun selectedVariantId(item: CosmeticUiItem, picks: Map<CosmeticGroupKey, Int>): Int? =
     picks[item.key]?.takeIf { id -> item.variants.any { it.id == id } } ?: item.equippedVariantId ?: item.variants.firstOrNull()?.id
 
@@ -157,7 +157,7 @@ internal sealed interface WardrobeEntry {
         override val fullSpan: Boolean get() = true
     }
 
-    data class Group(val id: String, val title: String, val note: String, val forceToggle: Boolean = false) : WardrobeEntry {
+    data class Group(val id: String, val title: String, val note: String) : WardrobeEntry {
         override val key: String get() = "group-$id"
         override val fullSpan: Boolean get() = true
     }
@@ -182,6 +182,24 @@ internal sealed interface WardrobeEntry {
 
     data class Mojang(val cape: MojangCape) : WardrobeEntry {
         override val key: String get() = "mojang-${cape.id}"
+    }
+
+    data class CapeSummary(val polyPlusCape: String?) : WardrobeEntry {
+        override val key: String get() = "cape-summary"
+        override val fullSpan: Boolean get() = true
+    }
+
+    data class CapeGroup(val provider: CapeProvider, val hasCape: Boolean, val online: Boolean) : WardrobeEntry {
+        override val key: String get() = "cape-group-${provider.id}"
+        override val fullSpan: Boolean get() = true
+    }
+
+    data class ModCape(val provider: CapeProvider) : WardrobeEntry {
+        override val key: String get() = "cape-mod-${provider.id}"
+    }
+
+    data class SourceCape(val cape: OwnedCape) : WardrobeEntry {
+        override val key: String get() = "cape-${cape.provider.id}-${cape.id}"
     }
 
     data class Bundle(val bundle: BundleInfo) : WardrobeEntry {

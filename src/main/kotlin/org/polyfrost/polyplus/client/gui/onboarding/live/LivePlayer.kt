@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
@@ -22,10 +22,10 @@ import net.minecraft.client.Minecraft
 //? if = 1.8.9 {
 /*import org.lwjgl.input.Keyboard
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 
@@ -58,7 +58,7 @@ internal fun LivePlayerPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifi
 private fun SprintHint(actor: LivePlayerActor, ours: Boolean, modifier: Modifier) {
     val down = actor.keyDownState
     val sprinting = actor.sprintingState
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     //? if > 1.8.9 {
     val label = remember { runCatching { Minecraft.getInstance().options.keySprint.translatedKeyMessage.string }.getOrDefault("Ctrl") }
     //?} else {

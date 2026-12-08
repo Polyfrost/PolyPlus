@@ -1,8 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens
 
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,17 +44,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.MenuBackdrop
 import org.polyfrost.polyplus.client.gui.MenuGlass
@@ -63,7 +64,9 @@ import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialWindowScrim
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
@@ -181,8 +184,8 @@ private fun SwitchHint() {
         Text(
             SWITCH_HINT_TEXT,
             Modifier.weight(1f),
-            color = OneConfigTheme.current.mutedText,
-            style = OneConfigTheme.current.typography.small,
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.small,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -200,14 +203,14 @@ private fun SwitchHint() {
 
 @Composable
 private fun Modifier.shellSurface(shell: ScreenShell): Modifier {
-    val shape = OneConfigTheme.shape(ShellModal.Radius)
+    val shape = PolyTheme.shape(ShellModal.Radius)
     return when (shell) {
         ScreenShell.Lobby -> panel(ShellModal.Radius)
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
                 .clip(shape)
-                .background(if (liquidGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
+                .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
         ScreenShell.InGame -> pauseGlass(ShellModal.Radius).clip(shape)
@@ -226,7 +229,7 @@ private fun RootSize(content: @Composable BoxScope.(widthPx: Float, heightPx: Fl
 }
 
 @Composable
-private fun PageViewport(content: @Composable BoxScope.() -> Unit) {
+internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
         val outer = LocalDensity.current
         val fit = LocalScreenFit.current
@@ -251,7 +254,7 @@ private fun ModalViewport(content: @Composable BoxScope.() -> Unit) {
 private fun rememberReveal(): Float {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val reveal by Motion.animateFloatAsState(if (shown) 1f else 0f, tween(REVEAL_MILLIS, easing = FastOutSlowInEasing))
+    val reveal by animateFloatAsState(if (shown) 1f else 0f, fadeSpec(tween(REVEAL_MILLIS, easing = FastOutSlowInEasing)))
     return reveal
 }
 
@@ -260,7 +263,7 @@ private fun BoxScope.PageContent(title: String, onBack: () -> Unit, chrome: Bool
     val reveal = rememberReveal()
     val motion = Modifier.graphicsLayer {
         alpha = reveal
-        if (lift) translationY = (1f - reveal) * REVEAL_LIFT * density
+        if (lift) translationY = motionDistance((1f - reveal) * REVEAL_LIFT * density)
     }
     if (!chrome) {
         Box(Modifier.matchParentSize().then(motion)) { content() }
@@ -303,7 +306,7 @@ private fun BoxScope.ModalContent(title: String, onBack: () -> Unit, shell: Scre
                 .shellModalSize()
                 .graphicsLayer {
                     alpha = reveal
-                    val grow = 1f - MODAL_GROW * (1f - reveal)
+                    val grow = 1f - motionDistance(MODAL_GROW * (1f - reveal))
                     scaleX = grow
                     scaleY = grow
                 }
@@ -324,7 +327,7 @@ private fun NavRow(modifier: Modifier) {
         Box(Modifier.weight(1f)) { Wordmark() }
         Text(
             ClientPlatform.localPlayerName(),
-            style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
+            style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -336,7 +339,7 @@ private fun NavRow(modifier: Modifier) {
 @Composable
 private fun BoxScope.Shade() {
     LobbyDarkChrome {
-        val ink = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -372,7 +375,7 @@ private fun BoxScope.MenuFrame(title: String, onBack: () -> Unit, chrome: Boolea
 @Composable
 private fun BoxScope.InGameFrame(title: String, onBack: () -> Unit, chrome: Boolean, content: @Composable () -> Unit) {
     LobbyDarkChrome {
-        val ink = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         Box(Modifier.matchParentSize().background(ink.copy(alpha = WORLD_DIM)))
         Shade()
         Box(Modifier.fillMaxSize()) { ModalContent(title, onBack, ScreenShell.InGame, chrome, content) }

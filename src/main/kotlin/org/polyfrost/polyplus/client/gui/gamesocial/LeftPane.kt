@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.gamesocial
 
@@ -27,20 +27,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.CompactStatusPicker
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialControlBackground
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
 import org.polyfrost.polyplus.client.gui.SocialGroupAvatar
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
@@ -82,17 +82,17 @@ import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.PlayerStatusRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.liquidGlass
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.polyGlassSurface
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
 
 private val Inset = 8.dp
 private val ChipHeight = 34.dp
@@ -171,9 +171,9 @@ internal fun SelfHeader(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Inset)) {
         PersonHead(self, 40.dp)
         Column(Modifier.weight(1f).padding(start = 2.dp)) {
-            Text(name, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(name, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             if (reconnecting) {
-                Text("Reconnecting", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text("Reconnecting", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             } else {
                 CompactStatusPicker()
             }
@@ -185,7 +185,7 @@ internal fun SelfHeader(
             contentDescription = "Close",
             onClick = onClose,
             modifier = Modifier.size(34.dp),
-            tint = OneConfigTheme.current.textColor,
+            tint = PolyTheme.current.textColor,
             tooltipPlacement = TooltipPlacement.BelowStart,
         )
     }
@@ -215,11 +215,11 @@ private fun PinnedChip(
     onClick: (() -> Unit)? = null,
     face: @Composable () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         modifier
             .height(ChipHeight)
-            .then(if (liquidGlassTheme) Modifier.liquidGlass(SocialFieldShape, frosted = false) else Modifier)
+            .then(if (polyGlassTheme) Modifier.polyGlassSurface(SocialFieldShape, frosted = false) else Modifier)
             .clip(SocialFieldShape)
             .background(SocialControlBackground)
             .then(if (onClick != null) Modifier.socialSelectableRow(selected, onClick, listOfNotNull(title, detail).joinToString(", "), shape = SocialFieldShape) else Modifier)
@@ -229,11 +229,11 @@ private fun PinnedChip(
     ) {
         face()
         val filled = socialRowFilled(selected)
-        Text(title, color = SelectionDefaults.itemContentColor(filled, ItemSelectionStyle.Accent), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        detail?.let { Text(it, modifier = Modifier.weight(1f), color = SelectionDefaults.itemSecondaryColor(filled, ItemSelectionStyle.Accent, theme.mutedText), style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+        Text(title, color = SelectionDefaults.itemContentColor(filled, ItemSelectionStyle.Accent), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        detail?.let { Text(it, modifier = Modifier.weight(1f), color = SelectionDefaults.itemSecondaryColor(filled, ItemSelectionStyle.Accent, theme.mutedText), style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         if (unread) {
             val dot = Modifier.size(Inset).clip(theme.circleShape)
-            Box(if (filled) dot.background(SelectionDefaults.itemContentColor(true, ItemSelectionStyle.Accent)) else dot.background(OneConfigTheme.accent))
+            Box(if (filled) dot.background(SelectionDefaults.itemContentColor(true, ItemSelectionStyle.Accent)) else dot.background(PolyTheme.accent))
         }
     }
 }
@@ -260,7 +260,7 @@ private fun PartyChip(window: SocialWindowState, snapshot: SocialSnapshot, modif
             onClick = { if (party == null) picking = !picking else window.showParty() },
             face = {
                 if (party == null) {
-                    ThemedIcon(SOCIAL_ASSETS + "users-01.svg", OneConfigTheme.current.mutedText, 16.dp)
+                    ThemedIcon(SOCIAL_ASSETS + "users-01.svg", PolyTheme.current.mutedText, 16.dp)
                 } else {
                     SocialGroupAvatar(party.members.map { it.player }, ChipFace, ringColor = Color.Transparent, grid = true)
                 }
@@ -291,7 +291,7 @@ private fun WorldChip(window: SocialWindowState, snapshot: SocialSnapshot, modif
         modifier = modifier,
         selected = window.view == WindowView.World,
         onClick = { window.showWorld() },
-        face = { ThemedIcon(SOCIAL_ASSETS + "globe-01.svg", OneConfigTheme.current.mutedText, 16.dp) },
+        face = { ThemedIcon(SOCIAL_ASSETS + "globe-01.svg", PolyTheme.current.mutedText, 16.dp) },
     )
 }
 
