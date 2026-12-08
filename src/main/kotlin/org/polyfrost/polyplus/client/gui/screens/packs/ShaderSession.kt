@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.packs
 
-//? if = 1.8.9 {
-/*import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,8 +8,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.google.gson.JsonParser
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.polyplus.client.gui.screens.settings.CeraShaderBridge
+import org.polyfrost.polyplus.client.gui.screens.settings.SHADERS_OFF
 import org.polyfrost.polyplus.client.gui.screens.settings.ShaderConfigScreen
+import org.polyfrost.polyplus.client.gui.screens.settings.Shaders
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.net.HttpURLConnection
 import java.net.URI
@@ -21,7 +21,11 @@ import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
+private val ShaderNameWordBreak = Regex("(?<=[a-z])(?=[A-Z])")
+
 internal data class ShaderItem(val id: String, val title: String, val file: Path? = null) {
+    val label: String get() = title.removeSuffix(".zip").replace('_', ' ').replace(ShaderNameWordBreak, " ")
+
     fun loadIcon(): ImageBitmap? {
         val path = file ?: return null
         val names = listOf("pack.png", "icon.png", "shaderpack.png")
@@ -87,14 +91,14 @@ internal sealed interface ShaderDialog {
 }
 
 internal class ShaderSession {
-    private val dir = CeraShaderBridge.guard(null) { it.shaderPacksDir() }
+    private val dir = Shaders.guard(null) { it.shaderPacksDir() }
     private val watcher = dir?.let(::PackTreeWatcher)
     private var packNames by mutableStateOf<List<String>>(emptyList())
     private var optionsRoot by mutableStateOf<ShaderConfigScreen?>(null)
     private var previousOptionsRoot: ShaderConfigScreen? = null
     private var closed = false
 
-    var activeName by mutableStateOf(CeraShaderBridge.DISABLED_NAME)
+    var activeName by mutableStateOf(SHADERS_OFF)
         private set
 
     var dialog by mutableStateOf<ShaderDialog?>(null)
@@ -112,9 +116,9 @@ internal class ShaderSession {
         tick()
     }
 
-    fun items(): List<ShaderItem> = listOf(ShaderItem(CeraShaderBridge.DISABLED_NAME, "Shaders off")) +
+    fun items(): List<ShaderItem> = listOf(ShaderItem(SHADERS_OFF, "Shaders off")) +
         packNames.map { name ->
-            if (CeraShaderBridge.guard(false) { it.isReferencePack(name) }) {
+            if (Shaders.guard(false) { it.isReferencePack(name) }) {
                 ShaderItem(name, "Built-in")
             } else {
                 val file = dir?.resolve(name)?.takeIf { Files.exists(it, LinkOption.NOFOLLOW_LINKS) }
@@ -128,8 +132,18 @@ internal class ShaderSession {
             closePackOptions()
             previousOptionsRoot = optionsRoot ?: previousOptionsRoot
             optionsRoot = null
-            CeraShaderBridge.guard(Unit) { it.setShaderPack(name) }
-            activeName = CeraShaderBridge.guard(activeName) { it.currentPackName() }
+            Shaders.guard(Unit) { it.setShaderPack(name) }
+            activeName = Shaders.guard(activeName) { it.currentPackName() }
+            if (Shaders.guard(false) { it.loadFailed() }) dialog = ShaderDialog.Notice("Couldn't load shader pack", name)
+        }
+    }
+
+    fun drop(files: List<Path>) {
+        ClientPlatform.runOnMain {
+            if (closed || files.isEmpty()) return@runOnMain
+            val failed = Shaders.guard(files) { it.install(files) }
+            refresh()
+            if (failed.isNotEmpty()) dialog = ShaderDialog.Notice("Couldn't add shader pack", PackSession.names(failed))
         }
     }
 
@@ -165,7 +179,7 @@ internal class ShaderSession {
         dialog = null
         val file = item.file ?: return
         if (!accepted || closed) return
-        if (item.id == activeName) select(CeraShaderBridge.DISABLED_NAME)
+        if (item.id == activeName) select(SHADERS_OFF)
         remove(listOf(file), PackFiles.trashSupported)
     }
 
@@ -178,9 +192,9 @@ internal class ShaderSession {
         ClientPlatform.runOnMain {
             if (closed) return@runOnMain
             if (watcher?.poll() == true) refresh()
-            CeraShaderBridge.guard(Unit) { bridge ->
+            Shaders.guard(Unit) { bridge ->
                 activeName = bridge.currentPackName()
-                val root = if (activeName == CeraShaderBridge.DISABLED_NAME) null else bridge.rootOptionsScreen()
+                val root = if (activeName == SHADERS_OFF) null else bridge.rootOptionsScreen()
                 if (previousOptionsRoot?.sameRoot(root) == true) return@guard
                 previousOptionsRoot = null
                 val current = optionsRoot
@@ -200,7 +214,7 @@ internal class ShaderSession {
     }
 
     private fun refresh() {
-        CeraShaderBridge.guard(Unit) { bridge ->
+        Shaders.guard(Unit) { bridge ->
             bridge.refresh()
             packNames = bridge.packNames()
         }
@@ -218,4 +232,3 @@ internal class ShaderSession {
         }
     }
 }
-*///?}

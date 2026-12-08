@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
+import org.polyfrost.polyplus.client.gui.screens.settings.Shaders
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.gui.screen.menu.resourcepacks.ResourcePacksScreen
 import org.polyfrost.polyplus.client.gui.screens.settings.CeraShaderBridge
@@ -31,6 +32,10 @@ import org.polyfrost.polyplus.client.gui.screens.settings.SettingsPageProvider
 object PackRoutes {
     //? if > 1.8.9 {
     fun route(screen: Screen, origin: ScreenShell?): Routed? {
+        if (screen.javaClass.name == Shaders.SHADER_PACKS_SCREEN && Shaders.available) {
+            val exit = Shaders.guard(null) { it.parentOf(screen) } ?: ClientPlatform.currentScreen()
+            return Routed.show(ShaderPackShellScreen(origin ?: ScreenRouter.fallbackShell(), exit))
+        }
         if (screen !is PackSelectionScreen) return null
         if (screen.javaClass != PackSelectionScreen::class.java && screen.javaClass.name != PACK_MANAGER_SCREEN) return null
         val current = ClientPlatform.currentScreen()

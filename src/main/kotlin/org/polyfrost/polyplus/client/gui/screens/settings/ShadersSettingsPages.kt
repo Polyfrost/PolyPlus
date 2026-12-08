@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
-//? if = 1.8.9 {
-/*import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -9,17 +8,21 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import net.minecraft.client.gui.screen.Screen
+//? if > 1.8.9 {
+import net.minecraft.client.gui.screens.Screen
+//?} else {
+/*import net.minecraft.client.gui.screen.Screen
+*///?}
 import org.polyfrost.polyplus.client.gui.screens.packs.ShaderBody
 import org.polyfrost.polyplus.client.gui.screens.packs.ShaderSession
 import org.polyfrost.polyplus.compat.Mods
 
 internal object ShadersSettingsPages : SettingsEntryProvider {
     fun register() {
-        if (Mods.cera) SettingsPages.register(this)
+        if (Mods.loaded(SHADER_MOD)) SettingsPages.register(this)
     }
 
-    override fun entries(): List<SettingsEntry> = if (CeraShaderBridge.available) {
+    override fun entries(): List<SettingsEntry> = if (Shaders.available) {
         listOf(shaderSettingsEntry)
     } else {
         emptyList()
@@ -42,17 +45,18 @@ internal object ShadersSettingsPages : SettingsEntryProvider {
         }
     }
 }
-*///?} else {
-internal object ShadersSettingsPages {
-    fun register() {}
-}
-//?}
+
+//? if > 1.8.9 {
+private const val SHADER_MOD = "iris"
+//?} else {
+/*private const val SHADER_MOD = "cera"
+*///?}
 
 internal val shaderSettingsEntry = SettingsEntry(
     id = SHADERS_ENTRY_ID,
     label = "Shaders",
     icon = "paintbrush",
-    owner = SettingsOwner.mod("cera"),
+    owner = SettingsOwner.mod(SHADER_MOD),
     group = SettingsGroup.Game,
     placement = SettingsPlacement.After(SettingsCategory.Packs.entryId),
 )

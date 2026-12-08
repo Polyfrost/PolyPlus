@@ -4,8 +4,7 @@ package org.polyfrost.polyplus.client.gui.screens.packs
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
-//? if = 1.8.9 {
-/*import androidx.compose.foundation.Image
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -60,11 +60,16 @@ import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
-import org.polyfrost.polyplus.client.gui.screens.settings.CeraShaderBridge
+import org.polyfrost.polyplus.client.gui.screens.settings.SHADERS_OFF
 import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
 private val ShaderPackScrollbarGutter = 12.dp
+private val ShaderPackGap = 8.dp
+private val ShaderCellMinWidth = 88.dp
+private val ShaderCellMaxWidth = 188.dp
+private val ShaderIconMaxSize = 124.dp
+private const val SHADER_COLUMNS = 4
 
 private enum class ShaderView(val label: String, val icon: String) {
     List("List view", "align-left"),
@@ -82,6 +87,11 @@ internal fun ShaderBody(
             delay(50)
             session.tick()
         }
+    }
+
+    DisposableEffect(session) {
+        PackDrops.shaders = session
+        onDispose { if (PackDrops.shaders === session) PackDrops.shaders = null }
     }
 
     var query by remember(session) { mutableStateOf("") }
@@ -113,7 +123,7 @@ private fun ShaderPackList(
 ) {
     val theme = PolyTheme.current
     val filter = query.trim()
-    val items = session.items().filter { it.title.contains(filter, ignoreCase = true) }
+    val items = session.items().filter { it.title.contains(filter, ignoreCase = true) || it.label.contains(filter, ignoreCase = true) }
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().padding(end = ShaderPackScrollbarGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SearchField(query, onQuery, Modifier.weight(1f), placeholder = "Search shader packs", size = ControlSize.Regular)
@@ -123,7 +133,10 @@ private fun ShaderPackList(
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val grid = view == ShaderView.Grid
-            val columns = if (grid) ((maxWidth - ShaderPackScrollbarGutter + 10.dp) / 188.dp).toInt().coerceAtLeast(1) else 1
+            val width = maxWidth - ShaderPackScrollbarGutter
+            val cell = ((width - ShaderPackGap * (SHADER_COLUMNS - 1)) / SHADER_COLUMNS).coerceIn(ShaderCellMinWidth, ShaderCellMaxWidth)
+            val columns = if (grid) ((width + ShaderPackGap) / (cell + ShaderPackGap) + 0.01f).toInt().coerceAtLeast(1) else 1
+            val iconSize = minOf((width - ShaderPackGap * (columns - 1)) / columns - 20.dp, ShaderIconMaxSize)
             if (items.isEmpty()) {
                 Text("No matching shader packs", Modifier.align(Alignment.Center), color = theme.mutedText)
             } else {
@@ -131,10 +144,10 @@ private fun ShaderPackList(
                 ScrollContainer(scroll, Modifier.fillMaxSize(), gutter = ShaderPackScrollbarGutter, fadingEdges = true) {
                     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (grid) 10.dp else 4.dp)) {
                         items.chunked(columns).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ShaderPackGap)) {
                                 row.forEach { item ->
                                     key(item.id) {
-                                        ShaderPackRow(item, session, Modifier.weight(1f), grid)
+                                        ShaderPackRow(item, session, Modifier.weight(1f), grid, iconSize)
                                     }
                                 }
                                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -159,7 +172,7 @@ private fun ShaderPackList(
 }
 
 @Composable
-private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Modifier, grid: Boolean) {
+private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Modifier, grid: Boolean, iconSize: Dp) {
     val theme = PolyTheme.current
     val accent = PolyTheme.accent
     val selected = item.id == session.activeName
@@ -182,14 +195,15 @@ private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Mo
             .selectable(selected = selected, role = Role.RadioButton) { session.select(item.id) }
     if (grid) {
         Column(
-            tile.height(198.dp).padding(10.dp),
+            tile.height(iconSize + if (iconSize < 100.dp) 92.dp else 74.dp).padding(horizontal = 2.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ShaderPackIcon(item, 124.dp)
+            ShaderPackIcon(item, iconSize)
             TooltipBox(item.title) {
                 Text(
-                    item.title, style = theme.typography.body, maxLines = 2,
+                    item.label,
+                    style = if (iconSize < 100.dp) theme.typography.caption.copy(fontSize = theme.typography.caption.fontSize * 0.9f) else theme.typography.body, maxLines = 3,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
@@ -218,7 +232,7 @@ private fun ShaderPackIcon(item: ShaderItem, size: Dp) {
         if (image != null) {
             Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None)
         } else {
-            val fallback = if (item.id == CeraShaderBridge.DISABLED_NAME) "close" else "paintbrush"
+            val fallback = if (item.id == SHADERS_OFF) "close" else "paintbrush"
             Icon(fallback, null, Modifier.size(size * 0.55f), theme.textColorSecondary)
         }
     }
@@ -239,4 +253,3 @@ private fun ShaderDialogs(session: ShaderSession) {
         null -> Unit
     }
 }
-*///?}

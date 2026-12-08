@@ -4,13 +4,17 @@ package org.polyfrost.polyplus.client.gui.screens.packs
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
-//? if = 1.8.9 {
-/*import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import net.minecraft.client.gui.screen.Screen
+//? if > 1.8.9 {
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.gui.screens.Screen
+//?} else {
+/*import net.minecraft.client.gui.screen.Screen
+import org.polyfrost.oneconfig.internal.legacy.InputConstants
+*///?}
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.TextButton
-import org.polyfrost.oneconfig.internal.legacy.InputConstants
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -52,4 +56,3 @@ internal class ShaderPackShellScreen(
         }
     }
 }
-*///?}

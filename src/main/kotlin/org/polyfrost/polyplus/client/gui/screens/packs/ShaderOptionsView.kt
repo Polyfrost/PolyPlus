@@ -2,10 +2,10 @@
 
 package org.polyfrost.polyplus.client.gui.screens.packs
 
+import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
-//? if = 1.8.9 {
-/*import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -59,6 +59,8 @@ import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
 private val OptionsTwoColumnWidth = 720.dp
+private val OptionsCompactWidth = 560.dp
+private val OptionsCompactHeight = 480.dp
 private val OptionRowMinHeight = 62.dp
 private val OptionsScrollbarGutter = 12.dp
 private val OptionLabelGap = 4.dp
@@ -111,101 +113,122 @@ internal fun ShaderOptionsView(
     val theme = PolyTheme.current
     var help by remember(current, filter) { mutableStateOf<ShaderConfigEntry?>(null) }
 
-    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton("left-arrow", "Back", handleBack, size = ControlSize.Regular)
-            Text(
-                stripFormatting(current.title),
-                Modifier.weight(1f),
-                color = theme.textColor,
-                style = theme.typography.title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                softWrap = false,
+    val actions: @Composable () -> Unit = {
+        val status = if (saveFailed) "Couldn't save shader options." else if (modified) "Unsaved changes" else null
+        if (status != null) {
+            Text(status, color = theme.textColorSecondary, style = theme.typography.small, maxLines = 1)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(OptionControlGap), verticalAlignment = Alignment.CenterVertically) {
+            TextButton("Discard", {
+                runCatching { root.cancel() }
+                onChanged()
+            }, style = ControlStyle.Secondary, size = ControlSize.Regular, enabled = modified)
+            TextButton("Reset all", { confirmReset = true }, style = ControlStyle.Secondary, size = ControlSize.Regular)
+            TextButton(
+                "Apply",
+                saveOptions,
+                style = ControlStyle.Primary,
+                size = ControlSize.Regular,
+                enabled = modified,
             )
-            val status = if (saveFailed) "Couldn't save shader options." else if (modified) "Unsaved changes" else null
-            if (status != null) {
-                Text(status, color = theme.textColorSecondary, style = theme.typography.small, maxLines = 1)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(OptionControlGap), verticalAlignment = Alignment.CenterVertically) {
-                TextButton("Discard", {
-                    runCatching { root.cancel() }
-                    onChanged()
-                }, style = ControlStyle.Secondary, size = ControlSize.Regular, enabled = modified)
-                TextButton("Reset all", { confirmReset = true }, style = ControlStyle.Secondary, size = ControlSize.Regular)
-                TextButton(
-                    "Apply",
-                    saveOptions,
-                    style = ControlStyle.Primary,
-                    size = ControlSize.Regular,
-                    enabled = modified,
-                )
-            }
         }
+    }
 
-        Row(Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Search shader options", size = ControlSize.Regular)
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val effectiveColumns = if (filter.isEmpty() && maxWidth >= OptionsTwoColumnWidth) {
-                current.columnsHint.coerceIn(1, 2)
-            } else 1
-            if (entries.isEmpty()) {
-                val message = when {
-                    result.isFailure -> "Couldn't load shader options"
-                    filter.isNotEmpty() -> "No matching shader options"
-                    else -> "No options on this screen"
-                }
-                EmptyState(message, Modifier.fillMaxSize(), icon = "settings")
-            } else {
-                val scroll = key(current, filter) { rememberScrollState() }
-                ScrollContainer(scroll, Modifier.fillMaxSize(), gutter = OptionsScrollbarGutter, fadingEdges = true) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        entries.chunked(effectiveColumns).forEach { line ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                line.forEach { result ->
-                                    val hover = remember { MutableInteractionSource() }
-                                    val hovered by hover.collectIsHoveredAsState()
-                                    LaunchedEffect(hovered, result.entry) {
-                                        if (hovered) {
-                                            help = result.entry
-                                        } else if (help?.raw === result.entry.raw) {
-                                            help = null
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val compact = maxWidth < OptionsCompactWidth || maxHeight < OptionsCompactHeight
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton("left-arrow", "Back", handleBack, size = ControlSize.Regular)
+                Text(
+                    stripFormatting(current.title),
+                    Modifier.weight(1f),
+                    color = theme.textColor,
+                    style = theme.typography.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                )
+                if (!compact) actions()
+            }
+
+            Row(Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SearchField(query, { query = it }, Modifier.weight(1f), placeholder = "Search shader options", size = ControlSize.Regular)
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val effectiveColumns = if (filter.isEmpty() && maxWidth >= OptionsTwoColumnWidth) {
+                    current.columnsHint.coerceIn(1, 2)
+                } else 1
+                if (entries.isEmpty()) {
+                    val message = when {
+                        result.isFailure -> "Couldn't load shader options"
+                        filter.isNotEmpty() -> "No matching shader options"
+                        else -> "No options on this screen"
+                    }
+                    EmptyState(message, Modifier.fillMaxSize(), icon = "settings")
+                } else {
+                    val scroll = key(current, filter) { rememberScrollState() }
+                    ScrollContainer(scroll, Modifier.fillMaxSize(), gutter = OptionsScrollbarGutter, fadingEdges = true) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            entries.chunked(effectiveColumns).forEach { line ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    line.forEach { result ->
+                                        val hover = remember { MutableInteractionSource() }
+                                        val hovered by hover.collectIsHoveredAsState()
+                                        LaunchedEffect(hovered, result.entry) {
+                                            if (hovered) {
+                                                help = result.entry
+                                            } else if (help?.raw === result.entry.raw) {
+                                                help = null
+                                            }
                                         }
-                                    }
-                                    Box(
-                                        Modifier.weight(1f).card(10.dp).hoverable(hover).heightIn(min = OptionRowMinHeight)
-                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        key(result.entry.raw, result.path.map { it.identity }) {
-                                            ShaderOptionValue(result.entry, result.path, { screen ->
-                                                if (filter.isNotEmpty()) {
-                                                    stack.clear()
-                                                    stack.add(root)
-                                                    stack.addAll(result.path)
-                                                    query = ""
+                                        val tooltip = if (compact) shaderOptionTooltip(result.entry.description) else null
+                                        val row: @Composable () -> Unit = {
+                                            Box(
+                                                Modifier.fillMaxWidth().card(10.dp).hoverable(hover).heightIn(min = OptionRowMinHeight)
+                                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                key(result.entry.raw, result.path.map { it.identity }) {
+                                                    ShaderOptionValue(result.entry, result.path, { screen ->
+                                                        if (filter.isNotEmpty()) {
+                                                            stack.clear()
+                                                            stack.add(root)
+                                                            stack.addAll(result.path)
+                                                            query = ""
+                                                        }
+                                                        stack.add(screen)
+                                                    }, onChanged)
                                                 }
-                                                stack.add(screen)
-                                            }, onChanged)
+                                            }
+                                        }
+                                        Box(Modifier.weight(1f)) {
+                                            if (tooltip != null) TooltipBox(tooltip) { row() } else row()
                                         }
                                     }
+                                    repeat(effectiveColumns - line.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                                repeat(effectiveColumns - line.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
                 }
             }
+            if (compact) {
+                Row(
+                    Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter),
+                    horizontalArrangement = Arrangement.spacedBy(OptionControlGap, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { actions() }
+            } else {
+                ShaderOptionHelp(help, Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter))
+            }
         }
-        ShaderOptionHelp(help, Modifier.fillMaxWidth().padding(end = OptionsScrollbarGutter))
     }
 
     if (confirmReset) {
@@ -287,7 +310,7 @@ private fun ShaderOptionLabel(
             stripFormatting(entry.name),
             color = if (entry is ShaderConfigEntry.Switch && entry.isProfile) PolyTheme.accent else theme.textColor,
             style = theme.typography.body,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -301,7 +324,7 @@ private fun ShaderOptionRow(
     content: @Composable () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(ControlSize.Regular.height).padding(horizontal = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = ControlSize.Regular.height).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OptionControlGap),
     ) {
@@ -428,4 +451,3 @@ private fun shaderOptionTooltip(description: List<String>): String? = buildStrin
 }.ifBlank { null }
 
 private fun stripFormatting(text: String): String = text.replace(FormattingRegex, "")
-*///?}

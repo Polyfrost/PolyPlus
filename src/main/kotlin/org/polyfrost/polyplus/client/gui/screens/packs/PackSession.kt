@@ -1632,7 +1632,13 @@ internal object PackDeleteNotice {
 internal object PackDrops {
     var active: PackSession? = null
 
+    var shaders: ShaderSession? = null
+
     fun drop(files: List<Path>): Boolean {
+        shaders?.let {
+            it.drop(files)
+            return true
+        }
         val session = active ?: return false
         session.drop(files)
         return true

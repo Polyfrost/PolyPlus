@@ -19,114 +19,7 @@ internal const val CERA_SHADER_OPTIONS_ID = "argentum:cera/shader_options"
 internal const val CERA_SHADER_PACKS_ID = "argentum:cera/shader_packs"
 
 //? if = 1.8.9 {
-/*internal sealed interface ShaderConfigEntry {
-    val name: String
-    val description: List<String>
-    val raw: Any
-
-    sealed interface MutableEntry : ShaderConfigEntry {
-        val isDefault: Boolean
-        val isModified: Boolean
-        fun resetToDefault()
-    }
-
-    class SubScreen(
-        override val name: String,
-        override val description: List<String>,
-        override val raw: Any,
-        val screen: ShaderConfigScreen,
-    ) : ShaderConfigEntry
-
-    class Fixed(
-        override val name: String,
-        val valueText: String,
-        override val description: List<String>,
-        override val raw: Any,
-    ) : ShaderConfigEntry
-
-    class Switch(
-        override val name: String,
-        val valueText: String,
-        override val description: List<String>,
-        override val raw: Any,
-        override val isDefault: Boolean,
-        override val isModified: Boolean,
-        val isProfile: Boolean,
-        val choices: Choices?,
-        private val onNext: () -> Unit,
-        private val onPrev: () -> Unit,
-        private val onReset: () -> Unit,
-    ) : MutableEntry {
-        fun next() = ClientPlatform.runOnMainSync(onNext)
-        fun prev() = ClientPlatform.runOnMainSync(onPrev)
-        override fun resetToDefault() = ClientPlatform.runOnMainSync(onReset)
-    }
-
-    class Choices(val labels: List<String>, val selected: Int, private val onSelect: (Int) -> Unit) {
-        fun select(index: Int) = ClientPlatform.runOnMainSync {
-            if (index in labels.indices && index != selected) onSelect(index)
-        }
-    }
-
-    class Toggle(
-        override val name: String,
-        override val description: List<String>,
-        override val raw: Any,
-        override val isDefault: Boolean,
-        override val isModified: Boolean,
-        val checked: Boolean,
-        private val onSet: (Boolean) -> Unit,
-        private val onReset: () -> Unit,
-    ) : MutableEntry {
-        fun set(value: Boolean) = ClientPlatform.runOnMainSync { onSet(value) }
-        override fun resetToDefault() = ClientPlatform.runOnMainSync(onReset)
-    }
-
-    class Slider(
-        override val name: String,
-        val valueText: String,
-        override val description: List<String>,
-        override val raw: Any,
-        override val isDefault: Boolean,
-        override val isModified: Boolean,
-        val progress: Float,
-        private val onSet: (Float) -> Float,
-        private val onReset: () -> Unit,
-    ) : MutableEntry {
-        fun set(value: Float): Float = ClientPlatform.runOnMainSync { onSet(value) }
-        override fun resetToDefault() = ClientPlatform.runOnMainSync(onReset)
-    }
-}
-
-internal class ShaderConfigScreen(
-    val title: String,
-    val columnsHint: Int,
-    private val raw: Any,
-    private val isRoot: Boolean,
-    private val bridge: CeraShaderBridge,
-) {
-    internal val identity: Any get() = raw
-
-    fun sameRoot(other: ShaderConfigScreen?): Boolean = raw === other?.raw
-
-    fun entries(): List<ShaderConfigEntry> = ClientPlatform.runOnMainSync { bridge.readEntries(raw) }
-
-    fun save() {
-        if (isRoot) ClientPlatform.runOnMainSync { bridge.saveRootScreen(raw) }
-    }
-
-    fun fullReset() {
-        if (isRoot) ClientPlatform.runOnMainSync { bridge.fullResetRootScreen(raw) }
-    }
-
-    fun cancel() {
-        if (isRoot) ClientPlatform.runOnMainSync { bridge.cancelRootScreen(raw) }
-    }
-
-    fun isModified(): Boolean = isRoot && ClientPlatform.runOnMainSync { bridge.isRootModified(raw) }
-}
-
-internal class CeraShaderBridge private constructor() {
+/*internal class CeraShaderBridge private constructor() : ShaderBackend {
     private val getShaderEngine: Method = Minecraft::class.java.getMethod("cera\$getShaderEngine")
     private val engineClass = Class.forName("dev.rdh.cera.modules.shaders.CeraShaderEngine")
     private val shaderPacksMethod: Method = engineClass.getMethod("shaderPacks")
@@ -194,28 +87,28 @@ internal class CeraShaderBridge private constructor() {
 
     private fun manager(): Any? = engine()?.let { shaderPacksMethod.invoke(it) }
 
-    fun shaderPacksDir(): Path? = manager()?.let { getShaderPacksDir.invoke(it) as? Path }
+    override fun shaderPacksDir(): Path? = manager()?.let { getShaderPacksDir.invoke(it) as? Path }
 
-    fun refresh() {
+    override fun refresh() {
         manager()?.let { refreshShaderPackNames.invoke(it) }
     }
 
-    fun packNames(): List<String> {
+    override fun packNames(): List<String> {
         val raw = manager()?.let { getShaderPackNames.invoke(it) as? List<*> }.orEmpty()
-        return raw.filterIsInstance<String>().filter { it != DISABLED_NAME }
+        return raw.filterIsInstance<String>().filter { it != SHADERS_OFF }
     }
 
-    fun currentPackName(): String =
-        (manager()?.let { getCurrentShaderPackName.invoke(it) as? String }) ?: DISABLED_NAME
+    override fun currentPackName(): String =
+        (manager()?.let { getCurrentShaderPackName.invoke(it) as? String }) ?: SHADERS_OFF
 
-    fun isReferencePack(name: String): Boolean =
+    override fun isReferencePack(name: String): Boolean =
         manager()?.let { isReferencePack.invoke(it, name) as? Boolean } ?: false
 
-    fun setShaderPack(name: String) {
+    override fun setShaderPack(name: String) {
         manager()?.let { setShaderPackByName.invoke(it, name) }
     }
 
-    fun rootOptionsScreen(): ShaderConfigScreen? {
+    override fun rootOptionsScreen(): ShaderConfigScreen? {
         val root = engine()?.let { configScreenMethod.invoke(it) } ?: return null
         val title = (screenTitle.invoke(root) as? String)?.ifBlank { null }
             ?: translateOr("gui.swansong.shaders.root.title", "Shader Options")
@@ -290,7 +183,7 @@ internal class CeraShaderBridge private constructor() {
         ceraStorageField.get(null)?.let { storageSave.invoke(it) }
     }
 
-    internal fun readEntries(screenRaw: Any): List<ShaderConfigEntry> {
+    override fun readEntries(screenRaw: Any): List<ShaderConfigEntry> {
         val rawList = screenEntries.invoke(screenRaw) as? List<*> ?: return emptyList()
         return rawList.mapNotNull { entry ->
             if (entry == null) return@mapNotNull null
@@ -314,7 +207,7 @@ internal class CeraShaderBridge private constructor() {
             } else {
                 null
             }
-            val namedSlider = isSlider && choices?.labels?.any { !isNumericLabel(it) } == true
+            val namedSlider = isSlider && choices?.labels?.any { !isNumericShaderLabel(it) } == true
             when {
                 fixedClass.isInstance(entry) -> ShaderConfigEntry.Fixed(name, valueText(), desc, entry)
                 choices?.labels?.size == 1 -> ShaderConfigEntry.Fixed(name, choices.labels.single(), desc, entry)
@@ -379,14 +272,6 @@ internal class CeraShaderBridge private constructor() {
     private val profileLabel by lazy { profileEntry.getMethod("localizedName") }
     private val applyProfile by lazy { profileEntry.getMethod("apply", profileOptions.type) }
 
-    private val optionFormatting = Regex("§.")
-    private val numericOptionLabel = Regex(
-        """[+−-]?(?:\p{Nd}+(?:[.,]\p{Nd}+)*|[.,]\p{Nd}+)(?:[eE][+−-]?\p{Nd}+)?(?:\s*(?:[%°×]\p{L}*|\p{L}+))?(?:\s*\[[+×−-]+])?""",
-    )
-
-    private fun isNumericLabel(label: String): Boolean =
-        numericOptionLabel.matches(optionFormatting.replace(label, "").trim())
-
     private fun switchChoices(entry: Any): ShaderConfigEntry.Choices? {
         if (configProfile.isInstance(entry)) {
             val presets = profiles.get(entry) as? List<*> ?: return null
@@ -426,25 +311,24 @@ internal class CeraShaderBridge private constructor() {
         return label
     }
 
-    internal fun saveRootScreen(rootRaw: Any) {
+    override fun saveRootScreen(rootRaw: Any) {
         rootSave.invoke(rootRaw)
         manager()?.let { saveShaderSettings.invoke(it) }
     }
 
-    internal fun fullResetRootScreen(rootRaw: Any) {
+    override fun fullResetRootScreen(rootRaw: Any) {
         rootFullReset.invoke(rootRaw)
         saveRootScreen(rootRaw)
     }
 
-    internal fun cancelRootScreen(rootRaw: Any) {
+    override fun cancelRootScreen(rootRaw: Any) {
         rootCancel.invoke(rootRaw)
     }
 
-    internal fun isRootModified(rootRaw: Any): Boolean =
+    override fun isRootModified(rootRaw: Any): Boolean =
         rootIsModified.invoke(rootRaw) as? Boolean ?: false
 
     companion object {
-        const val DISABLED_NAME = "(disabled)"
         const val SHADER_PACKS_SCREEN = "dev.rdh.cera.modules.shaders.ShaderPacksScreen"
         private val QUALITIES = floatArrayOf(0.5f, 0.7f, 1.0f, 1.5f, 2.0f)
         private val HAND_DEPTHS = floatArrayOf(0.5f, 1.0f, 2.0f)
