@@ -137,11 +137,14 @@ object ShellWidgetRegistry {
     }
 
     fun arranged(s: WidgetSurface): List<ShellWidget> {
-        val available = all(s)
-        val byId = available.associateBy { it.id }
-        val full = available.fold(order(s)) { acc, w -> place(acc, w.id) }
+        val listed = (builtIns + snapshot).filter { it.on(s) && (it.available(s) || reason(it, s) != null) }
+        val byId = listed.associateBy { it.id }
+        val full = listed.fold(order(s)) { acc, w -> place(acc, w.id) }
         return full.mapNotNull { byId[it] }
     }
+
+    fun reason(widget: ShellWidget, s: WidgetSurface): String? =
+        if (widget.available(s)) null else runCatching { widget.unavailableReason(s) }.getOrNull()?.takeIf { it.isNotBlank() }
 
     fun add(s: WidgetSurface, id: String) {
         val enabled = ids(s)
@@ -171,8 +174,6 @@ object ShellWidgetRegistry {
     fun view(s: WidgetSurface): List<ShellWidget> = ids(s)
         .mapNotNull { find(it) }
         .filter { it.on(s) && !ShellWidgetGuard.blocked(it.id) && it.available(s) }
-
-    fun all(s: WidgetSurface): List<ShellWidget> = (builtIns + snapshot).filter { it.on(s) && it.available(s) }
 
     private fun place(order: List<String>, id: String): List<String> {
         if (id in order) return order

@@ -366,16 +366,17 @@ fun WidgetListEditor(surface: WidgetSurface, modifier: Modifier = Modifier) {
     val revision = ShellWidgetRegistry.revision
     val available = remember(surface, revision) { ShellWidgetRegistry.arranged(surface) }
     val enabled = remember(surface, revision) { ShellWidgetRegistry.ids(surface).toSet() }
+    val reasons = remember(surface, revision) { available.associate { it.id to ShellWidgetRegistry.reason(it, surface) } }
     val list = rememberReorderList(available.map { it.id }) { ShellWidgetRegistry.reorderVisible(surface, it) }
     ReorderLayout(list, EDITOR_GAP, modifier.fillMaxWidth()) {
         available.forEach { widget ->
-            key(widget.id) { EditorRow(surface, widget, widget.id in enabled, list, Modifier.layoutId(widget.id)) }
+            key(widget.id) { EditorRow(surface, widget, widget.id in enabled, reasons[widget.id], list, Modifier.layoutId(widget.id)) }
         }
     }
 }
 
 @Composable
-private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, list: ReorderList, modifier: Modifier) {
+private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, reason: String?, list: ReorderList, modifier: Modifier) {
     val theme = PolyTheme.current
     val muted = theme.mutedText
     val lifted = list.lifted(widget.id)
@@ -404,6 +405,8 @@ private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Bool
             checked,
             { ShellWidgetRegistry.set(surface, widget.id, it) },
             Modifier.weight(1f),
+            description = reason,
+            enabled = reason == null,
             control = ToggleControl.Switch,
         )
     }
