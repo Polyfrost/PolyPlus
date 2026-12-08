@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -55,7 +58,6 @@ import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.Text
-import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 //? if resourcify || vtd
@@ -155,12 +157,17 @@ internal fun VanillaTweaksHint() {
     Popup(AboveArrow(inset), properties = PopupProperties(focusable = false)) {
         Column(horizontalAlignment = Alignment.End) {
             Column(
-                Modifier.clip(PolyTheme.shape(8.dp)).background(theme.componentBackground).border(1.dp, PolyTheme.accent, PolyTheme.shape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+                Modifier.clip(PolyTheme.shape(8.dp)).background(theme.componentBackground).border(1.dp, PolyTheme.accent, PolyTheme.shape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("$VANILLA_TWEAKS is in here", style = theme.typography.small, maxLines = 1, softWrap = false)
-                TextButton("Don't show again", { dismissVanillaTweaksHint(); shown = false }, size = ControlSize.Compact)
+                Text(
+                    "Don't show again",
+                    Modifier.clickable(role = Role.Button) { dismissVanillaTweaksHint(); shown = false },
+                    color = theme.mutedText,
+                    style = theme.typography.caption.copy(textDecoration = TextDecoration.Underline),
+                )
             }
             Icon("left-arrow", null, Modifier.padding(end = 4.dp).offset { IntOffset(0, bob.dp.roundToPx()) }.size(20.dp).rotate(-90f), PolyTheme.accent)
         }
