@@ -424,7 +424,7 @@ object OnboardingFeatures {
         modToggle(modId)?.let { Class.forName(MOD_TOGGLE).getMethod("isEnabled").invoke(it) } == false
     }.getOrDefault(false)
 
-    private fun setModToggle(modId: String, enabled: Boolean): Boolean = runCatching {
+    internal fun setModToggle(modId: String, enabled: Boolean): Boolean = runCatching {
         val toggle = modToggle(modId) ?: return false
         Class.forName(MOD_TOGGLE).getMethod("setEnabled", Boolean::class.javaPrimitiveType).invoke(toggle, enabled)
         true

@@ -173,6 +173,30 @@ object ClientImport {
                 }
             }
 
+    /**
+     * Which of a mod's settings, by their paths in its OneConfig settings tree, stands for [fileKey] in the mod's own
+     * file: the one named the same, or else, for a switch ([prefixOk]), the only one whose name starts with it
+     */
+    fun settingFor(fileKey: String, settingPaths: Collection<String>, prefixOk: Boolean = true): String? {
+        val wanted = fileKey.lowercase().filter(Char::isLetterOrDigit)
+        if (wanted.isEmpty()) return null
+        val named = settingPaths.associateWith(::settingName)
+        named.entries.singleOrNull { it.value == wanted }?.let { return it.key }
+        if (!prefixOk || wanted.length < MIN_PREFIX_MATCH) return null
+        return named.entries.singleOrNull { it.value.startsWith(wanted) }?.key
+    }
+
+    /** `general/text.autoconfig.mod.option.showThing` and `path:showthing` both name `showthing` */
+    private fun settingName(path: String): String =
+        path.substringAfterLast('/').removePrefix("path:").split('.').lastOrNull { it != "name" && it.isNotEmpty() }
+            .orEmpty().lowercase().filter(Char::isLetterOrDigit)
+
+    private const val MIN_PREFIX_MATCH = 8
+
+    /** Whether [handoff] changes the file at [path], relative to the game folder */
+    fun writes(handoff: Handoff, path: String): Boolean =
+        (handoff.global + handoff.profiles.flatMap { it.ops }).any { it.string("path") == path }
+
     /** The `options.txt` keys every handoff already brought in to [gameDir] set */
     fun importedOptionKeys(gameDir: Path): Set<String> {
         val dir = gameDir.resolve(DIR)

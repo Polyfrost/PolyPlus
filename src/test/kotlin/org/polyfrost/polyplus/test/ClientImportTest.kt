@@ -82,6 +82,24 @@ class ClientImportTest {
     }
 
     @Test
+    fun `a mod's file key finds the setting it stands for`() {
+        val blur = listOf("path:blurcontainers", "path:blurbooks")
+        assertEquals("path:blurcontainers", ClientImport.settingFor("blurContainers", blur))
+        val apple = listOf(
+            "general/text.autoconfig.appleskin.option.showFoodValuesInTooltip",
+            "general/text.autoconfig.appleskin.option.showFoodValuesInTooltipAlways",
+        )
+        assertEquals(apple[0], ClientImport.settingFor("showFoodValuesInTooltip", apple))
+        val shake = listOf("shaketweaks/shaketweaks.disable-screen-damage-tilt.name", "shaketweaks/shaketweaks.disable-screen-bobbing.name")
+        assertEquals(shake[0], ClientImport.settingFor("disableScreenDamage", shake))
+        // Too short, or more than one starts with it: left alone rather than guessed
+        assertEquals(null, ClientImport.settingFor("blur", blur))
+        assertEquals(null, ClientImport.settingFor("disableScreen", shake))
+        // A number never lands on a longer-named setting
+        assertEquals(null, ClientImport.settingFor("renderDistance", listOf("path:renderdistancemultiplier"), prefixOk = false))
+    }
+
+    @Test
     fun `redo setup offers a client's setup again whether it was brought in or turned down`(@TempDir game: Path) {
         val first = handoff(game)
         ClientImport.apply(game, ClientImport.pending(game).single(), listOf("Default", "Bed Wars"))
