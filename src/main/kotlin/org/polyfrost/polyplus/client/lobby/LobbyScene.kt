@@ -757,6 +757,15 @@ object LobbyScene {
 
     fun isSceneLevel(level: Level?): Boolean = level != null && level === sceneLevel
 
+    fun loadedEntry(): LobbySceneEntry? {
+        if (phase != Phase.READY) return null
+        val id = currentId ?: return null
+        val shown = currentEntry?.takeIf { it.id == id } ?: return findScene(id)
+        if (shown.bundled || shown.origin == LobbySceneEntry.ORIGIN_PARTY) return shown
+        val stored = LobbySceneStore.usableScene(id)
+        return if (shown.bytes > 0 && stored?.capturedAt == shown.capturedAt && stored.bytes == shown.bytes && stored.label == shown.label) shown else findScene(id)
+    }
+
     fun findScene(id: String): LobbySceneEntry? {
         val shown = currentEntry?.takeIf { it.origin == LobbySceneEntry.ORIGIN_PARTY && it.id == currentId }
         val followed = PartyScene.startEntries().filter { it.origin == LobbySceneEntry.ORIGIN_PARTY }
