@@ -9,18 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Added support for Minecraft 26.4
+- A new Cursor on Disconnect option puts the cursor on Disconnect (or Save and Quit) when you pause
 
 ### Changed
 - Needs OneConfig 1.11.2 and PolyCompose 3.1.5
+- The Socials keybind now defaults to Shift + K, since Shift + ` also toggles Discord's overlay. If you never changed it, it moves to Shift + K for you
+- The startup timing notice says OneClient when you launch through the OneClient launcher (#596)
+- The Pet Play cosmetics option is now called Pet Interactions
+- Party presence no longer reads lobby scene files every tick
+- The OneConfig mod list shows LootBeams, EffectTimerPlus, and VignetteTweaks as Loot Beams, Effect Timer, and Vignette Tweaks
+
+### Fixed
+- Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
+- The game no longer crashes on startup with VulkanMod
+- The main menu account pill updates after you switch accounts
+- Flashback prompts open over the OneClient pause screen
+- The Spotlight pause stage gives the camera and HUD back when OneConfig's HUD editor opens
+- The party bar keeps the player head square when space is tight
+- Temporary server errors while connecting to PolyPlus no longer show raw error text
+- Weekdays without play show an empty bar in the Stats week chart
+- Cosmetics on 1.8.9 no longer lose faces after a stuck arrow's hitbox renders
+- The advent tree and gifts stay in the lobby when the event board doesn't fit
+- Lobby collisions for top slabs, signs, banners, pressure plates, and open fence gates are right on 1.8.9
+- Saved lobby scenes stay available with extra resource packs enabled
 
 ## [2.6.2] - 2026-12-07
 
 ### Changed
 - Needs PolyCompose 3.1.3
-- The Socials keybind now defaults to Shift + K, since Shift + ` also toggles Discord's overlay. If you never changed it, it moves to Shift + K for you
-
-### Fixed
-- Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
 
 ### Removed
 - Dropped support for Minecraft 1.21.4–1.21.10
