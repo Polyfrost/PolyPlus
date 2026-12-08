@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
@@ -366,18 +368,24 @@ fun WidgetListEditor(surface: WidgetSurface, modifier: Modifier = Modifier) {
     val revision = ShellWidgetRegistry.revision
     val available = remember(surface, revision) { ShellWidgetRegistry.arranged(surface) }
     val enabled = remember(surface, revision) { ShellWidgetRegistry.ids(surface).toSet() }
-    val reasons = remember(surface, revision) { available.associate { it.id to ShellWidgetRegistry.reason(it, surface) } }
     val list = rememberReorderList(available.map { it.id }) { ShellWidgetRegistry.reorderVisible(surface, it) }
     ReorderLayout(list, EDITOR_GAP, modifier.fillMaxWidth()) {
         available.forEach { widget ->
-            key(widget.id) { EditorRow(surface, widget, widget.id in enabled, reasons[widget.id], list, Modifier.layoutId(widget.id)) }
+            key(widget.id) { EditorRow(surface, widget, widget.id in enabled, list, Modifier.layoutId(widget.id)) }
         }
     }
 }
 
 @Composable
-private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, reason: String?, list: ReorderList, modifier: Modifier) {
+private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, list: ReorderList, modifier: Modifier) {
     val theme = PolyTheme.current
+    var reason by remember(surface, widget) { mutableStateOf(ShellWidgetRegistry.reason(widget, surface)) }
+    LaunchedEffect(surface, widget) {
+        while (true) {
+            delay(AVAILABILITY_MILLIS)
+            reason = ShellWidgetRegistry.reason(widget, surface)
+        }
+    }
     val muted = theme.mutedText
     val lifted = list.lifted(widget.id)
     Row(

@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory
 import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 
-private const val AVAILABILITY_MILLIS = 2000L
+internal const val AVAILABILITY_MILLIS = 2000L
 private const val HIDE_AFTER_FAILURES = 3
 private const val SEPARATOR = ","
 private val WIDGET_ID = Regex("[a-z0-9_.-]+:[a-z0-9_./-]+")
