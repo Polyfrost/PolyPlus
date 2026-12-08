@@ -96,8 +96,9 @@ class OneClientPauseScreen(
         super.init()
         resumed = false
         capture.sync(width, height)
-        if (!decided) {
+        if (!decided || staged) {
             decided = true
+            if (staged && !stages) PauseStage.onScreen(null)
             staged = stages && PauseStage.enter()
             quitPinned = PauseCursor.claim(vanilla) && !customizeOpen
             quitStillSince = System.nanoTime()
