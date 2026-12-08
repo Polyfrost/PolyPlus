@@ -38,7 +38,7 @@ object PolyPlusPauseConfig : Config(
         options = ["Full", "Spotlight", "Compact", "Classic", "Vanilla"],
         subcategory = "Style",
     )
-    var pauseScreenStyle: PauseScreenStyle = PauseScreenStyle.STEP_BACK_FLAT
+    var pauseScreenStyle: PauseScreenStyle = PauseScreenStyle.DEFAULT
 
     @JvmStatic
     @Dropdown(

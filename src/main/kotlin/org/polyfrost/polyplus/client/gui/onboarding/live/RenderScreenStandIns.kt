@@ -118,7 +118,8 @@ internal class RenderScreenPause(private val panorama: Panorama) : PauseScreen(t
         /*helper.addChild(button("menu.options", HALF_WIDTH))
         helper.addChild(button("menu.shareToLan", HALF_WIDTH))
         *///?}
-        helper.addChild(Button.builder(CommonComponents.disconnectButtonLabel(minecraft.isLocalServer)) {}.width(FULL_WIDTH).build(), 2)
+        // Pictured paused in a singleplayer world, like the OneClient pause picture beside it
+        helper.addChild(Button.builder(CommonComponents.disconnectButtonLabel(true)) {}.width(FULL_WIDTH).build(), 2)
         grid.arrangeElements()
         FrameLayout.alignInRectangle(grid, 0, 0, width, height, 0.5f, VERTICAL_ANCHOR)
         grid.visitWidgets { addRenderableWidget(it) }
@@ -142,7 +143,7 @@ internal class RenderScreenPause(private val panorama: Panorama) : PauseScreen(t
     }
 
     override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
-        panorama.extractInto(graphics, width, height)
+        if (!RenderScreenKind.PAUSE.overWorld) panorama.extractInto(graphics, width, height) // the preview lays it over a live world
     }
 
     override fun extractBlurredBackground(graphics: GuiGraphicsExtractor) = Unit

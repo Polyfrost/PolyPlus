@@ -349,7 +349,7 @@ object PauseRouter {
 
     fun openCustomize(from: Screen) {
         val pause = from as? PauseScreen ?: return
-        ClientPlatform.setScreen(OneClientPauseScreen(pause, PauseScreenStyle.STEP_BACK_FLAT, customizing = true, fromVanilla = true))
+        ClientPlatform.setScreen(OneClientPauseScreen(pause, PauseScreenStyle.DEFAULT, customizing = true, fromVanilla = true))
     }
 
     internal fun openClassic(screen: Screen) {

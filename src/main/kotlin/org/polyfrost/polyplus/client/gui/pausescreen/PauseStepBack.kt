@@ -109,7 +109,7 @@ internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: F
         val roomWidth = maxWidth
         val roomHeight = maxHeight
         Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - away }) {
-            if (screen.staged) AvatarTag(place.title) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, if (narrow) 368.dp else 472.dp)
+            if (screen.staged) AvatarTag(place.title, screen) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, if (narrow) 368.dp else 472.dp)
         }
         LobbyDarkChrome { StepBackNav(screen) }
         LobbyDarkChrome {
@@ -243,10 +243,10 @@ private fun PartyBar(screen: PauseView, modifier: Modifier) {
 }
 
 @Composable
-private fun BoxScope.AvatarTag(where: String) {
+private fun BoxScope.AvatarTag(where: String, screen: PauseView) {
     val frame by rememberFrame()
     val root = LocalRootSize.current
-    val spot = remember(frame) { Offset(PauseStage.tagX, PauseStage.tagY) }
+    val spot = remember(frame) { screen.tagSpot ?: Offset(PauseStage.tagX, PauseStage.tagY) }
     AvatarTagCard(
         where,
         Modifier

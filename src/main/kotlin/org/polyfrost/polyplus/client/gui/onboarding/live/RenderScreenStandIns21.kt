@@ -79,9 +79,10 @@ internal class RenderScreenPause : PauseScreen(true) {
         helper.addChild(button("menu.options", HALF_WIDTH))
         helper.addChild(button("menu.shareToLan", HALF_WIDTH))
         //? if >= 1.21.8 {
-        val leave = CommonComponents.disconnectButtonLabel(Minecraft.getInstance().isLocalServer)
+        // Pictured paused in a singleplayer world, like the OneClient pause picture beside it
+        val leave = CommonComponents.disconnectButtonLabel(true)
         //?} else {
-        /^val leave = if (Minecraft.getInstance().isLocalServer) Component.translatable("menu.returnToMenu") else CommonComponents.GUI_DISCONNECT
+        /^val leave = Component.translatable("menu.returnToMenu")
         ^///?}
         helper.addChild(Button.builder(leave) {}.width(FULL_WIDTH).build(), 2)
         grid.arrangeElements()

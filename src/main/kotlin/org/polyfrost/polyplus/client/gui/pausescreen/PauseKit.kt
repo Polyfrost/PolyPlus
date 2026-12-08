@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -239,8 +240,14 @@ internal fun PauseStateLine(state: PauseState) {
     }
 }
 
+/** A fixed world for pictures of the pause screen, which have no game of their own behind them */
+internal class PauseScene(val state: PauseState, val place: PausePlace)
+
+internal val LocalPauseScene = staticCompositionLocalOf<PauseScene?> { null }
+
 @Composable
 internal fun rememberPauseState(): PauseState {
+    LocalPauseScene.current?.let { return it.state }
     val frame by rememberFrame()
     val state = PauseWorld.state()
     return remember(frame / STATE_NANOS, state.label, state.detail) { state }
@@ -250,6 +257,7 @@ private const val STATE_NANOS = 100_000_000L
 
 @Composable
 internal fun rememberPlace(): PausePlace {
+    LocalPauseScene.current?.let { return it.place }
     val frame by rememberFrame()
     return remember(frame / PLACE_NANOS) { PauseWorld.place() }
 }

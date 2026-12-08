@@ -6,6 +6,8 @@ import com.mojang.blaze3d.vertex.PoseStack
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.atan
+import kotlin.math.tan
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 //? if >= 1.21.11 {
@@ -66,7 +68,11 @@ internal typealias LivePlayerModel = PlayerModel
 /*internal typealias LivePlayerModel = PlayerModel<*>
 *///?}
 
-internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: Boolean) : RenderBlocksContent {
+internal class LivePlayerStage(
+    private val tweak: LiveTweak,
+    private val ours: Boolean,
+    private val pause: LivePauseShot? = null,
+) : RenderBlocksContent {
     var horseOpacity = LiveOurs.HORSE_OPACITY
     private val mountBackdrop = if (tweak == LiveTweak.MOUNT && ours) LiveMountBackdrop() else null
     val actor = LivePlayerActor(tweak, ours)
@@ -78,11 +84,16 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         mountBackdrop?.beginFrame()
         val place = scene.place()
         actor.place = place
+        actor.onLobbyGround = scene.onLobbyGround
         val mc = Minecraft.getInstance()
         val partial = LivePlayerScene.partial()
         val player = actor.player
         val base = LivePlayerSkins.base()
         if (player == null) return scene.render(target, aspect, idleCamera(place)) { }
+        if (pause != null) {
+            player.shownSkin = base
+            return renderPause(mc, target, aspect, place, player, actor.position(player, partial), partial, pause)
+        }
         player.shownSkin = when (tweak) {
             LiveTweak.CAPES -> LivePlayerSkins.withCape(base)
             LiveTweak.SKIN_LAYERS -> LivePlayerSkins.layered(base)
@@ -147,6 +158,44 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         //?}
         val model = LivePlayerRenderer.playerModel(mc, player)
         return LivePlayerMods.withSkinLayers(model, if (ours) player.skin else null) {
+            scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos) }
+        }
+    }
+
+    /**
+     * The world behind a pause menu preview. Full keeps the player's own view; Spotlight steps the camera back and
+     * round to face the player, who stands left of centre so the menu on the right doesn't cover them
+     */
+    private fun renderPause(
+        mc: Minecraft,
+        target: RenderTarget,
+        aspect: Float,
+        place: LiveSpotPlace,
+        player: LivePlayerAvatar,
+        pos: Vec3,
+        partial: Float,
+        shot: LivePauseShot,
+    ): Boolean {
+        if (shot.tag == null) {
+            // Looking back across the lobby, the open side, rather than at the wall the player stands facing
+            val eye = LiveCamera(pos.add(0.0, PAUSE_EYES, 0.0), place.yaw + PAUSE_LOOK_TURN, PAUSE_LOOK_PITCH)
+            actor.eye = eye.position
+            return scene.render(target, aspect, eye) { }
+        }
+        val framed = LiveCamera.orbit(place, PAUSE_ORBIT, PAUSE_DISTANCE, PAUSE_HEIGHT, PAUSE_TARGET, PAUSE_FOV.toFloat())
+        val half = tan(Math.toRadians(PAUSE_FOV / 2.0))
+        // Turning right by this angle slides the player from the middle to PAUSE_PLAYER_X across the picture
+        val turn = Math.toDegrees(atan((0.5 - PAUSE_PLAYER_X) * 2.0 * half * aspect)).toFloat()
+        val camera = LiveCamera(framed.position, framed.yaw + turn, framed.pitch, PAUSE_FOV.toFloat())
+        actor.eye = camera.position
+        shot.tag.place(camera, pos.add(0.0, PAUSE_TAG_HEIGHT, 0.0), aspect)
+        val draw = actor.extract(player, partial) ?: return scene.render(target, aspect, camera) { }
+        //? if >= 1.21.4 {
+        val state = LivePlayerRenderer.stateOf(draw) as? AvatarRenderState ?: return scene.render(target, aspect, camera) { }
+        state.nameTag = null
+        //?}
+        val model = LivePlayerRenderer.playerModel(mc, player)
+        return LivePlayerMods.withSkinLayers(model, null) {
             scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos) }
         }
     }
@@ -258,6 +307,16 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         const val SPRINT_DISTANCE = 4.2
         const val SPRINT_HEIGHT = 1.3
         const val SPRINT_TARGET = 0.95
+        const val PAUSE_EYES = 1.62
+        const val PAUSE_LOOK_PITCH = 8f
+        const val PAUSE_LOOK_TURN = 180f
+        const val PAUSE_ORBIT = -30f
+        const val PAUSE_DISTANCE = 4.6
+        const val PAUSE_HEIGHT = 2.0
+        const val PAUSE_TARGET = 1.0
+        const val PAUSE_FOV = 60.0
+        const val PAUSE_PLAYER_X = 0.34
+        const val PAUSE_TAG_HEIGHT = 2.05
     }
 }
 

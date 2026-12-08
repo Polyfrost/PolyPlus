@@ -33,6 +33,10 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     @Volatile
     var place: LiveSpotPlace? = null
 
+    /** False while the picture shows the stand-in scenery: its path isn't in the lobby world, so walking there by the game's rules goes nowhere */
+    @Volatile
+    var onLobbyGround = true
+
     var eye: Vec3 = Vec3.ZERO
 
     var player: LivePlayerAvatar? = null
@@ -44,6 +48,7 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
 
     private var level: ClientLevel? = null
     private var physics = false
+    private var physicsBroken = false
     private var runTicks = 0
     private var cyclePhase = 0
     private var placedAt: Vec3? = null
@@ -75,6 +80,11 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         if (wanted !== level || player == null) spawn(wanted, place)
         val p = player ?: return
         if (placedAt != place.feet) restart(place)
+        val wantPhysics = !physicsBroken && level === LivePlayerAvatars.lobbyLevel() && onLobbyGround
+        if (physics != wantPhysics) {
+            physics = wantPhysics
+            restart(place)
+        }
         if (cycle > 0) {
             val next = cycleTick()
             val wrapped = next < cyclePhase
@@ -88,9 +98,11 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         moved.onFailure {
             LivePlayerAvatars.warn("physics", it)
             physics = false
+            physicsBroken = true
         }
         if (physics && p.y < place.feet.y - FALL_LIMIT) {
             physics = false
+            physicsBroken = true
             restart(place)
         }
         fovO = fov
@@ -135,7 +147,8 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     private fun spawn(target: ClientLevel, place: LiveSpotPlace) {
         release()
         level = target
-        physics = target === LivePlayerAvatars.lobbyLevel()
+        physicsBroken = false
+        physics = target === LivePlayerAvatars.lobbyLevel() && onLobbyGround
         player = LivePlayerAvatars.player(target)
         if (tweak == LiveTweak.MOUNT) horse = LivePlayerAvatars.horse(target)
         cyclePhase = if (cycle > 0) cycleTick() else 0

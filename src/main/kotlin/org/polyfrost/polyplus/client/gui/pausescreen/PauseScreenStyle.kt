@@ -1,6 +1,13 @@
 package org.polyfrost.polyplus.client.gui.pausescreen
 
-enum class PauseScreenStyle { STEP_BACK_FLAT, STEP_BACK, COMPACT, CLASSIC, VANILLA }
+enum class PauseScreenStyle {
+    STEP_BACK_FLAT, STEP_BACK, COMPACT, CLASSIC, VANILLA;
+
+    companion object {
+        /** The look OneClient's own pause screen starts in, and falls back to when it replaces vanilla's */
+        val DEFAULT = CLASSIC
+    }
+}
 
 enum class PauseWidgetCorner { TOP_RIGHT, BOTTOM_LEFT }
 

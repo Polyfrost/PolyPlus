@@ -36,6 +36,7 @@ import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field
 import java.util.Optional
@@ -210,9 +211,18 @@ internal class RenderScreenCapture {
         val graphics = GuiGraphicsExtractor(mc, state, OFF_SCREEN, OFF_SCREEN)
         val watermark = PolyPlusConfig.watermarkEnabled
         PolyPlusConfig.watermarkEnabled = false
+        // Vanilla only draws its menu panorama with no world loaded, and the onboarding's live scene loads one
+        val level = mc.level
+        if (screenKind?.inWorld == false) mc.level = null
+        val vanilla = screenKind in OWN_PANORAMA
+        MainMenuReplacement.drawingVanillaPreview = vanilla
         try {
+            // Vanilla draws its own panorama outside the GUI pass these pictures capture, so the menus built straight from vanilla get the preview's instead
+            if (vanilla) panorama.extractInto(graphics, shown.width, shown.height)
             shown.extractRenderStateWithTooltipAndSubtitles(graphics, OFF_SCREEN, OFF_SCREEN, mc.deltaTracker.gameTimeDeltaTicks)
         } finally {
+            MainMenuReplacement.drawingVanillaPreview = false
+            mc.level = level
             PolyPlusConfig.watermarkEnabled = watermark
             if (noBlur != null) blurField?.let { runCatching { it.setInt(state, noBlur) } }
             val written = mainGui.panoramaRenderState
@@ -221,14 +231,16 @@ internal class RenderScreenCapture {
         }
     }
 
+    private fun clearBehind(): Boolean = screenKind?.overWorld == true
+
     private fun drawGui(mc: Minecraft, main: RenderTarget, shared: RenderScreenCaptures.Shared): Boolean {
         val gui = shared.renderer(mc)
         val color = main.colorTexture ?: return false
         val depth = main.depthTexture ?: return false
         //? if >= 26.2 {
-        RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(color, Vector4f(0f, 0f, 0f, 1f), depth, 0.0)
+        RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(color, Vector4f(0f, 0f, 0f, if (clearBehind()) 0f else 1f), depth, 0.0)
         //?} else
-        /*RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(color, OPAQUE_BLACK, depth, 1.0)*/
+        /*RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(color, if (clearBehind()) 0 else OPAQUE_BLACK, depth, 1.0)*/
         val savedLights = RenderSystem.getShaderLights()
         val savedRedirect = GuiTargetRedirect.target
         val savedUiLightmap = uiLightmap(mc.gameRenderer)
@@ -265,6 +277,7 @@ internal class RenderScreenCapture {
         const val SAMPLER = "InSampler"
         const val BLIT_VERTICES = 3
         const val OFF_SCREEN = -10_000
+        val OWN_PANORAMA = setOf(RenderScreenKind.WORLDS, RenderScreenKind.CONNECTING, RenderScreenKind.REALMS)
         //? if < 26.2
         /*const val OPAQUE_BLACK = 0xFF000000.toInt()*/
 

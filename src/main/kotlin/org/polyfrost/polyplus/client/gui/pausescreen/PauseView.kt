@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.gui.pausescreen
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
@@ -31,6 +32,9 @@ internal interface PauseView {
     val online: Boolean
     val canHost: Boolean
     val canWorldOptions: Boolean
+
+    /** Where a staged player's name tag goes, as shares of the screen; null follows the real camera */
+    val tagSpot: Offset? get() = null
 
     fun resume()
     fun closeIfCurrent()

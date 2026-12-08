@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 //? if > 1.8.9 {
 import com.mojang.realmsclient.RealmsAvailability
@@ -11,8 +12,12 @@ import net.minecraft.SharedConstants
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
+import org.polyfrost.polyplus.client.gui.onboarding.live.LivePauseTag
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseEntry
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMenu
+import org.polyfrost.polyplus.client.gui.pausescreen.PausePlace
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseScene
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseState
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseSlot
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseView
@@ -30,7 +35,7 @@ private class PreviewPauseMenu : PauseMenu {
     override val entries: List<PauseEntry> = listOf(
         entry(PauseSlot.RESUME, "menu.returnToGame", GAME, "dots-grid"),
         entry(PauseSlot.OPTIONS, "menu.options", GAME, "cog"),
-        entry(PauseSlot.WORLD, "menu.shareToLan", GAME, "assets/polyplus/mainmenu/globe-01.svg"),
+        entry(PauseSlot.WORLD, known("menu.multiplayerOptions.button", "menu.shareToLan"), GAME, "assets/polyplus/mainmenu/globe-01.svg"),
         entry(PauseSlot.ADVANCEMENTS, "gui.advancements", GAME, "star"),
         entry(PauseSlot.STATS, "gui.stats", GAME, "align"),
         entry(PauseSlot.MORE, "menu.sendFeedback", HELP, "dots-grid"),
@@ -53,24 +58,38 @@ private class PreviewPauseMenu : PauseMenu {
     }
 }
 
-internal class PreviewPause : PauseView {
-    private val style = PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.STEP_BACK_FLAT
+/** The first of [keys] the game has a translation for, as versions rename some of the pause buttons */
+private fun known(vararg keys: String): String = keys.firstOrNull { Component.translatable(it).string != it } ?: keys.last()
+
+/** The singleplayer world the pause pictures are paused in, matching the buttons they show */
+internal fun previewPauseScene(): PauseScene {
+    val world = Component.translatable("selectWorld.newWorld").string
+    val detail = "${Component.translatable("gameMode.survival").string} · ${Component.translatable("options.difficulty.normal").string}"
+    return PauseScene(PauseState(true, "Game paused", null), PausePlace("SINGLEPLAYER", world, detail))
+}
+
+internal class PreviewPause(
+    private val style: PauseScreenStyle = PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.DEFAULT,
+    // Set when the preview's backdrop shows the player stepped back from, as Spotlight does in game
+    private val tag: LivePauseTag? = null,
+) : PauseView {
 
     override val host: Screen? = null
     override val capture: PauseMenu = PreviewPauseMenu()
     override val stepBack: Boolean = style == PauseScreenStyle.STEP_BACK || style == PauseScreenStyle.STEP_BACK_FLAT
     override val classic: Boolean = style == PauseScreenStyle.CLASSIC
-    override val staged: Boolean = false
+    override val staged: Boolean = tag != null
     override var moreOpen: Boolean = false
     override var moreLinked: Boolean = false
     override var customizeOpen: Boolean = false
     override val settingsOpen: Boolean = false
-    override var playerPreview: Boolean = style != PauseScreenStyle.STEP_BACK_FLAT || PolyPlusPauseConfig.flatPausePlayerPreview
+    override var playerPreview: Boolean = tag == null && (style != PauseScreenStyle.STEP_BACK_FLAT || PolyPlusPauseConfig.flatPausePlayerPreview)
     override var resumeBounds: Rect = Rect.Zero
     override val fromVanilla: Boolean = false
     override val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
     override val canHost: Boolean = false
     override val canWorldOptions: Boolean = false
+    override val tagSpot: Offset? get() = tag?.spot
 
     override fun resume() = Unit
     override fun closeIfCurrent() = Unit

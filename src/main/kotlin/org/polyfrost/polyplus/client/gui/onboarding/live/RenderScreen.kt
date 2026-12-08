@@ -33,10 +33,11 @@ import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 
-internal enum class RenderScreenKind(val label: String) {
-    PAUSE("Pause"),
+/** [inWorld] screens are seen over a world; the rest are seen from the title screen, over its panorama */
+internal enum class RenderScreenKind(val label: String, val inWorld: Boolean = false) {
+    PAUSE("Pause", true),
     OPTIONS("Settings"),
-    INVENTORY("Inventory with watermark"),
+    INVENTORY("Inventory with watermark", true),
     WORLDS("New world"),
     CONNECTING("Connecting"),
     REALMS("Realms"),
@@ -44,6 +45,18 @@ internal enum class RenderScreenKind(val label: String) {
     BACKDROP("Backdrop"),
     TITLE("Main menu"),
 }
+
+/**
+ * Captured with a see-through background so a live world can show behind it, as it does in game. Only the newest
+ * capture path keeps the picture's transparency; older ones draw the title panorama behind instead
+ */
+internal val RenderScreenKind.overWorld: Boolean
+    get() = this == RenderScreenKind.PAUSE && SEE_THROUGH_CAPTURES
+
+//? if >= 26.1 {
+private const val SEE_THROUGH_CAPTURES = true
+//?} else
+/*private const val SEE_THROUGH_CAPTURES = false*/
 
 private const val CORNER_RADIUS = 12
 private const val NOTE_PADDING = 10
