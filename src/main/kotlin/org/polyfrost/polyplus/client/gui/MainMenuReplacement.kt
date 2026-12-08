@@ -5,14 +5,11 @@ import net.minecraft.client.gui.screens.TitleScreen
 //? if > 1.8.9
 import com.mojang.realmsclient.RealmsMainScreen
 import org.polyfrost.polyplus.client.MainMenuChoice
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
-import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.onboardingPending
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -21,6 +18,10 @@ object MainMenuReplacement {
     private var playing = false
     private var lobbyFailed = false
     private var vanillaServerList = false
+
+    /** Set while onboarding draws a picture of a vanilla screen, so the lobby's dark join/leave background stays out of it */
+    @JvmField
+    var drawingVanillaPreview = false
 
     internal fun choice(): MainMenuChoice {
         val chosen = PolyPlusMainMenuConfig.mainMenu
@@ -51,19 +52,6 @@ object MainMenuReplacement {
 
     @JvmStatic
     fun open() = ClientPlatform.setScreen(create())
-
-    fun dismissVanillaOffer() {
-        PolyPlusConfig.vanillaOfferDismissed = true
-        PolyPlusConfig.save()
-    }
-
-    fun useVanillaOffer() {
-        PolyPlusConfig.brandedStartup = false
-        PolyPlusPauseConfig.pauseScreenStyle = PauseScreenStyle.VANILLA
-        PolyPlusPauseConfig.save()
-        dismissVanillaOffer()
-        switchTo(MainMenuChoice.POLYPLUS)
-    }
 
     @JvmStatic
     fun switchToLobby() = switchTo(MainMenuChoice.LOBBY)

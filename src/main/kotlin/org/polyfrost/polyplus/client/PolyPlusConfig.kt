@@ -138,9 +138,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var oneConfigSection = true
 
     @JvmStatic @Include
-    var vanillaOfferDismissed = false
-
-    @JvmStatic @Include
     var watermarkAsked = false
 
     @JvmStatic @Include
