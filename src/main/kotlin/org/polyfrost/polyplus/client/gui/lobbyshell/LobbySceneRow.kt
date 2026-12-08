@@ -146,13 +146,14 @@ private fun SceneCardHeader(
     trailing: @Composable () -> Unit,
 ) {
     val theme = PolyTheme.current
-    val problem = entry?.takeUnless { header.open }?.let(::sceneProblem)
+    val reason = entry?.let(::sceneProblem)
+    val problem = reason?.takeUnless { header.open }
     val title = entry?.label ?: "Automatic"
     val detail = problem ?: entry?.let(::sceneLine)?.ifBlank { null } ?: if (entry == null) "Best recent scene" else "Polyfrost"
     val age = entry?.takeUnless { it.bundled }?.let { sceneAge(it.capturedAt) }
     val checked = header.checked
     val turn by animateFloatAsState(if (header.open) 0f else 180f, Motion.finiteSpec(tween(SCENE_FADE_MILLIS)))
-    val narration = listOfNotNull(title, detail, age).joinToString(", ")
+    val narration = listOfNotNull(title, detail, reason, age).distinct().joinToString(", ")
     val click = when {
         header.inert -> Modifier
         checked != null -> Modifier.control(narration, onClick, A11yRole.Checkbox, checked = checked, shape = shape, interactionSource = interaction)
