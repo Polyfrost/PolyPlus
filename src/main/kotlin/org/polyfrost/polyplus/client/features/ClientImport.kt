@@ -182,11 +182,34 @@ object ClientImport {
             .flatMapTo(TreeSet(), ::optionKeys)
     }
 
-    /** Leaves the handoff unused and stops offering it */
-    fun skip(handoff: Handoff) = mark(handoff, "skipped")
+    /**
+     * Every client's newest handoff in [gameDir], brought in or not, for "Redo setup" to offer again: the one
+     * still waiting when there is one, otherwise the last one used or turned down
+     */
+    fun offeredAgain(gameDir: Path): List<Handoff> {
+        val dir = gameDir.resolve(DIR)
+        if (!dir.isDirectory()) return emptyList()
+        return runCatching { dir.listDirectoryEntries("*.json") }.getOrDefault(emptyList())
+            .groupBy { it.name.substringBefore('.') }
+            .values
+            .mapNotNull { files ->
+                files.firstOrNull { isWaiting(it) }
+                    ?: files.maxByOrNull { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrDefault(0L) }
+            }
+            .sortedBy { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrDefault(0L) }
+            .mapNotNull(::read)
+    }
+
+    private fun isWaiting(file: Path) = file.name.count { it == '.' } == 1
+
+    /** Leaves the handoff unused and stops offering it; one already used or turned down stays as it was */
+    fun skip(handoff: Handoff) {
+        if (isWaiting(handoff.file)) mark(handoff, "skipped")
+    }
 
     private fun mark(handoff: Handoff, state: String) {
-        val target = handoff.file.resolveSibling("${handoff.file.name.removeSuffix(".json")}.$state.json")
+        val target = handoff.file.resolveSibling("${handoff.file.name.substringBefore('.')}.$state.json")
+        if (target == handoff.file) return
         runCatching { Files.move(handoff.file, target, StandardCopyOption.REPLACE_EXISTING) }
     }
 

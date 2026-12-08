@@ -156,7 +156,15 @@ object OnboardingFeatures {
         }
     }
 
+    /**
+     * Set by "Redo setup" until it finishes, for the pages that are otherwise asked only once (bringing a client's
+     * setup in, HUD first, motion blur) to come back with the current choices
+     */
+    @Volatile
+    var redoing = false
+
     fun resetForSetup() {
+        redoing = true
         PolyPlusConfig.onboardingCompleted = false
         PolyPlusConfig.onboardingFeaturesApplied = false
         PolyPlusConfig.onboardingModSettingsVersion = 0

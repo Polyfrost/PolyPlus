@@ -19,6 +19,11 @@ object ClientImportRuntime {
 
     fun hasPending(): Boolean = pending().isNotEmpty()
 
+    /** For "Redo setup": every client's setup again, including ones already brought in or turned down */
+    fun offeredAgain(): List<ClientImport.Handoff> = runCatching {
+        ClientImport.offeredAgain(FabricLoader.getInstance().gameDir)
+    }.getOrDefault(emptyList())
+
     @Volatile
     private var importedOptions: Set<String>? = null
 

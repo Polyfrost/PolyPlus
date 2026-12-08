@@ -82,6 +82,28 @@ class ClientImportTest {
     }
 
     @Test
+    fun `redo setup offers a client's setup again whether it was brought in or turned down`(@TempDir game: Path) {
+        val first = handoff(game)
+        ClientImport.apply(game, ClientImport.pending(game).single(), listOf("Default", "Bed Wars"))
+        assertTrue(first.resolveSibling("lunar.applied.json").exists())
+        assertTrue(ClientImport.pending(game).isEmpty())
+
+        val again = ClientImport.offeredAgain(game).single()
+        assertEquals("lunar.applied.json", again.file.fileName.toString())
+        // Bringing it in again keeps one applied file, not lunar.applied.applied.json
+        ClientImport.apply(game, again, listOf("Default"))
+        assertEquals(listOf("lunar.applied.json"), Files.list(game.resolve(ClientImport.DIR)).use { files -> files.map { it.fileName.toString() }.toList() })
+        // Saying no this time leaves what came in before as it was
+        ClientImport.skip(ClientImport.offeredAgain(game).single())
+        assertTrue(first.resolveSibling("lunar.applied.json").exists())
+        assertFalse(first.resolveSibling("lunar.skipped.json").exists())
+
+        // A newer handoff waiting from the launcher is the one offered
+        handoff(game)
+        assertEquals("lunar.json", ClientImport.offeredAgain(game).single().file.fileName.toString())
+    }
+
+    @Test
     fun `bringing a handoff in lays down oneconfig profiles and keeps what it replaced`(@TempDir game: Path) {
         // What OneConfig already wrote on the first start
         Files.createDirectories(game.resolve("config/huds"))

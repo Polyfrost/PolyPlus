@@ -245,8 +245,12 @@ internal fun OnboardingFlow(
     val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
     val needsSettings = remember { !PolyPlusConfig.onboardingCompleted }
     val needsModSettings = remember { OnboardingFeatures.needsModSettingsChoice() }
-    val needsBlurChoice = remember { OnboardingFeatures.needsMotionBlurChoice() }
-    val hudFirstStep = remember { hudFirstPending() }
+    // "Redo setup" asks the once-only questions again, starting from what's chosen now
+    val redo = remember { OnboardingFeatures.redoing }
+    val needsBlurChoice = remember {
+        OnboardingFeatures.needsMotionBlurChoice() || redo && OnboardingFeatures.polyBlurAvailable
+    }
+    val hudFirstStep = remember { hudFirstPending() || redo && HudFirst.supported }
     val readsMods = needsSettings || needsModSettings
     val modReads = remember { ModReads.read(readsMods) }
     val offeredCards = remember {
@@ -262,7 +266,7 @@ internal fun OnboardingFlow(
     val tuning = remember { LiveTuning() }
     // Settings the launcher brought over from another client, waiting to come in
     // one per client found; with more than one the player picks which they're coming from
-    val handoffs = remember { ClientImportRuntime.pending() }
+    val handoffs = remember { if (redo) ClientImportRuntime.offeredAgain() else ClientImportRuntime.pending() }
     val importStates = remember { handoffs.map(::ClientImportState) }
     var pickedClient by remember { mutableIntStateOf(if (handoffs.size == 1) 0 else -1) }
     val handoff = handoffs.getOrNull(pickedClient)
@@ -283,9 +287,11 @@ internal fun OnboardingFlow(
     var page by remember { mutableIntStateOf(0) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
     var motionBlur by remember { mutableIntStateOf(PolyPlusConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
-    var blurMode by remember { mutableIntStateOf(OnboardingFeatures.MOTION_BLUR_UNSET) }
+    val savedBlurMode = PolyPlusConfig.onboardingMotionBlurMode
+    var blurMode by remember { mutableIntStateOf(if (redo) savedBlurMode else OnboardingFeatures.MOTION_BLUR_UNSET) }
     var blurSampleTimedOut by remember { mutableStateOf(false) }
-    var blurPickedManually by remember { mutableStateOf(false) }
+    // A redo already has a mode, so it doesn't wait on the frame-rate check
+    var blurPickedManually by remember { mutableStateOf(redo && savedBlurMode != OnboardingFeatures.MOTION_BLUR_UNSET) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
     // with the OneClient launcher present, setup starts from the launcher's look and keeps the two in step
     val launcherSync = remember { needsSettings && LauncherAppearance.available }
@@ -368,6 +374,7 @@ internal fun OnboardingFlow(
         }
         if (screensStep) choices.writeScreens(ScreenPart.shown)
         PolyPlusConfig.onboardingCompleted = true
+        OnboardingFeatures.redoing = false
         PolyPlusConfig.save()
         if (needsSettings) {
             OnboardingFeatures.applySavedSettings(applySprint = sprintAnswered, applyBlur = blurChosen || !needsBlurChoice)
