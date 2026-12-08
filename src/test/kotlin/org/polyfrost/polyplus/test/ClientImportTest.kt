@@ -82,6 +82,16 @@ class ClientImportTest {
     }
 
     @Test
+    fun `setup cards start on what the profile that opens first had`(@TempDir game: Path) {
+        handoff(game)
+        val handoff = ClientImport.pending(game).single()
+        val bedWars = ClientImport.cardHints(handoff, "Bed Wars")
+        assertEquals(true, bedWars.toggleSprint)
+        assertEquals(null, bedWars.fullbright)
+        assertEquals(null, ClientImport.cardHints(handoff, "Default").toggleSprint)
+    }
+
+    @Test
     fun `a mod's file key finds the setting it stands for`() {
         val blur = listOf("path:blurcontainers", "path:blurbooks")
         assertEquals("path:blurcontainers", ClientImport.settingFor("blurContainers", blur))

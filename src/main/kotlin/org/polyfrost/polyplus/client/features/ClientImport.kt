@@ -173,6 +173,19 @@ object ClientImport {
                 }
             }
 
+    /** What a handoff says the setup cards should start on; null leaves a card on OneClient's own */
+    class CardHints(val toggleSprint: Boolean?, val fullbright: Boolean?)
+
+    /** The setup cards' starting answers from [handoff], for the profile [opened] that comes up first */
+    fun cardHints(handoff: Handoff, opened: String): CardHints {
+        val profile = handoff.profiles.firstOrNull { it.name == opened } ?: return CardHints(null, null)
+        val ops = handoff.global + profile.ops
+        fun merged(file: String, key: String): Boolean? = ops
+            .lastOrNull { it.string("op") == "mergeJson" && it.string("path") == "${profile.dir}/$file" && it.obj("value")?.has(key) == true }
+            ?.obj("value")?.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean
+        return CardHints(merged("polyplus.json", "onboardingToggleSprint"), merged("fullbright.json", "enable"))
+    }
+
     /**
      * Which of a mod's settings, by their paths in its OneConfig settings tree, stands for [fileKey] in the mod's own
      * file: the one named the same, or else, for a switch ([prefixOk]), the only one whose name starts with it

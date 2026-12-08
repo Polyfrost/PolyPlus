@@ -68,6 +68,7 @@ import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
+import org.polyfrost.polyplus.client.features.ClientImport
 import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
@@ -441,7 +442,12 @@ internal fun OnboardingFlow(
         if (importState.chosen.isEmpty()) {
             skipImport()
         } else {
-            ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
+            val brought = ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
+            // The cards start on what the player had in the other client
+            if (brought != null) ClientImport.cardHints(handoff, brought.active).let { hints ->
+                hints.toggleSprint?.let { choices.pick(LiveTweak.SPRINT, it) }
+                hints.fullbright?.let { choices.pick(LiveTweak.FULLBRIGHT, it) }
+            }
             // One setup comes in; the other clients aren't asked about again
             handoffs.filter { it !== handoff }.forEach(ClientImportRuntime::skip)
             importState.done = true
