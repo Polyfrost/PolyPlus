@@ -18,6 +18,7 @@ import java.net.URL
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
@@ -41,29 +42,38 @@ internal data class ShaderItem(val id: String, val title: String, val file: Path
                 }
             }
             bytes?.takeIf { it.size <= limit }?.let { PolyBitmap.decode(it)?.asComposeImageBitmap() }
-        }.getOrNull() ?: launcherShaderArtwork(path)
+        }.getOrNull() ?: modrinthShaderArtwork(path)
     }
 }
 
-private val shaderArtwork = ConcurrentHashMap<String, ImageBitmap>()
+private val shaderArtwork = ConcurrentHashMap<Path, ImageBitmap>()
 
-private fun launcherShaderArtwork(path: Path): ImageBitmap? = runCatching {
+private fun modrinthShaderArtwork(path: Path): ImageBitmap? = runCatching {
     val real = path.toRealPath()
+    shaderArtwork[real]?.let { return it }
+    val id = launcherProjectId(real) ?: run {
+        val sha1 = MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(real))
+        modrinth("version_file/" + sha1.joinToString("") { "%02x".format(it) }).get("project_id").asString
+    }
+    val icon = modrinth("project/$id").get("icon_url")
+        ?.takeUnless { it.isJsonNull }?.asString ?: return null
+    val uri = URI(icon)
+    if (uri.scheme != "https" || uri.host != "cdn.modrinth.com") return null
+    PolyBitmap.decode(uri.toURL().readArtworkBytes())?.asComposeImageBitmap()?.also { shaderArtwork[real] = it }
+}.getOrNull()
+
+private fun launcherProjectId(real: Path): String? {
     val project = real.parent?.parent ?: return null
     if (project.parent?.fileName?.toString() != "modrinth" ||
         project.parent?.parent?.fileName?.toString() != "shaderpacks" ||
         project.parent?.parent?.parent?.fileName?.toString() != "packages"
     ) return null
-    val id = project.fileName.toString()
-    if (!id.matches(Regex("[A-Za-z0-9]{8}"))) return null
-    shaderArtwork[id]?.let { return it }
-    val metadata = URI("https://api.modrinth.com/v2/project/$id").toURL().readArtworkBytes()
-    val icon = JsonParser.parseString(metadata.toString(Charsets.UTF_8)).asJsonObject.get("icon_url")
-        ?.takeUnless { it.isJsonNull }?.asString ?: return null
-    val uri = URI(icon)
-    if (uri.scheme != "https" || uri.host != "cdn.modrinth.com") return null
-    PolyBitmap.decode(uri.toURL().readArtworkBytes())?.asComposeImageBitmap()?.also { shaderArtwork[id] = it }
-}.getOrNull()
+    return project.fileName.toString().takeIf { it.matches(Regex("[A-Za-z0-9]{8}")) }
+}
+
+private fun modrinth(route: String) = JsonParser.parseString(
+    URI("https://api.modrinth.com/v2/$route").toURL().readArtworkBytes().toString(Charsets.UTF_8),
+).asJsonObject
 
 private fun URL.readArtworkBytes(): ByteArray {
     val connection = openConnection().apply {
