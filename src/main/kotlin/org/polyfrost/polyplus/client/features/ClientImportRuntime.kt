@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.features
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 import org.apache.logging.log4j.LogManager
 
 /** [ClientImport] in the running game: its folder, and OneConfig picking the new profiles up */
@@ -36,7 +37,7 @@ object ClientImportRuntime {
      * player's HUD shows from the next frame in game
      */
     fun bringIn(handoff: ClientImport.Handoff, chosen: Collection<String>): ClientImport.Result? {
-        val result = runCatching { ClientImport.apply(FabricLoader.getInstance().gameDir, handoff, chosen) }
+        val result = runCatching { ClientImport.apply(FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode) }
             .onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }
             .getOrNull()
         cached = null
@@ -57,6 +58,9 @@ object ClientImportRuntime {
         }
         return result
     }
+
+    /** The running game's code for a key named the way OneConfig saves it */
+    private fun keyCode(name: String): Int? = runCatching { MinecraftKeybindCodec().keyCode(name) }.getOrNull()
 
     fun skip(handoff: ClientImport.Handoff) {
         runCatching { ClientImport.skip(handoff) }

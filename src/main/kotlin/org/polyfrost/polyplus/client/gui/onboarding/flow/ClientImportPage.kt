@@ -2,18 +2,20 @@
 
 package org.polyfrost.polyplus.client.gui.onboarding.flow
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,59 +33,202 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import net.minecraft.client.Minecraft
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.Badge
 import org.polyfrost.oneconfig.api.ui.v1.components.Checkbox
 import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
 import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
 import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.polyplus.client.features.ClientImport
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import org.polyfrost.polyplus.client.gui.rememberFavicon
+import org.polyfrost.polyplus.client.gui.lobbyshell.cardFrame
+import org.polyfrost.polyplus.client.gui.onboarding.live.LiveImportBackdrop
+import org.polyfrost.polyplus.client.gui.onboarding.live.prepareLiveScenes
+import org.polyfrost.polyplus.client.gui.onboarding.live.releaseLiveScenes
 
 /**
  * "Bring your setup from Lunar Client": the client's HUD laid out on a screen, element by
  * element, beside its settings profiles. Every profile ticked becomes a OneConfig profile with
- * the same name; the one that opened first in the client opens first here too
+ * the same name; the one that opened first in the client opens first here too.
+ * When the launcher found more than one client, none is assumed: a card for each, and the one picked
+ * ([picked] in [handoffs]) gets this page
  */
 @Composable
 internal fun ClientImportPage(
-    handoff: ClientImport.Handoff,
-    state: ClientImportState,
+    handoffs: List<ClientImport.Handoff>,
+    picked: Int,
+    onPick: (Int) -> Unit,
+    state: ClientImportState?,
     width: Float,
+    height: Float,
 ) {
     val theme = OneConfigTheme.current
-    Text(
-        "Bring your setup from",
-        modifier = Modifier.offset(0.dp, 35.dp).width(width.dp),
-        style = theme.typography.heading.copy(fontWeight = FontWeight.Normal),
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        handoff.source,
-        modifier = Modifier.offset(0.dp, 66.dp).width(width.dp),
-        style = theme.typography.body.copy(fontSize = 32.sp),
-        textAlign = TextAlign.Center,
-    )
+    val handoff = handoffs.getOrNull(picked)
+    if (handoff == null) {
+        Text(
+            "Bring your setup over",
+            modifier = Modifier.offset(0.dp, 34.dp).width(width.dp),
+            style = theme.typography.heading.copy(fontSize = 30.sp, fontWeight = FontWeight.SemiBold),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "Pick the client you're coming from. Your HUD and settings come with you.",
+            modifier = Modifier.offset(0.dp, 82.dp).width(width.dp),
+            color = theme.mutedText,
+            style = theme.typography.body.copy(fontSize = 16.sp),
+            textAlign = TextAlign.Center,
+        )
+    } else {
+        Text(
+            "Bring your setup from",
+            modifier = Modifier.offset(0.dp, 35.dp).width(width.dp),
+            style = theme.typography.heading.copy(fontWeight = FontWeight.Normal),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            handoff.source,
+            modifier = Modifier.offset(0.dp, 66.dp).width(width.dp),
+            style = theme.typography.body.copy(fontSize = 32.sp),
+            textAlign = TextAlign.Center,
+        )
+    }
 
+    DisposableEffect(Unit) {
+        prepareLiveScenes()
+        onDispose { releaseLiveScenes() }
+    }
+    val huds = rememberImportedHudCache()
+
+    if (handoff == null || state == null) {
+        ClientCards(handoffs, width, height, onPick)
+        return
+    }
+    key(picked) { ClientImportBody(handoff, state, width, huds) }
+}
+
+/**
+ * One card per client the launcher found, drawn like the launcher's own "Where are you coming from?" cards: the
+ * client's logo first, then its name and what it holds. Picking one opens its page
+ */
+/**
+ * One card per client the launcher found: the client's own logo, its name and how many settings profiles it has,
+ * centred between the heading and the buttons. Picking one opens its page, so the page has no Continue button
+ */
+@Composable
+private fun ClientCards(handoffs: List<ClientImport.Handoff>, width: Float, height: Float, onPick: (Int) -> Unit) {
+    val theme = OneConfigTheme.current
+    val cardWidth = (width - CARDS_X * 2f - CARD_GAP * (handoffs.size - 1)) / handoffs.size
+    // Centred in what the heading and the bottom buttons leave
+    val cardHeight = CARD_H.coerceAtMost(height - CARDS_BOTTOM_ROOM - CARDS_TOP)
+    val top = CARDS_TOP + ((height - CARDS_BOTTOM_ROOM - CARDS_TOP - cardHeight) / 2f).coerceAtLeast(0f)
+    Row(Modifier.offset(CARDS_X.dp, top.dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
+        handoffs.forEachIndexed { index, client ->
+            ClientCardFrame(client, index, cardWidth, cardHeight, onPick) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    ClientLogo(client)
+                    Spacer(Modifier.height(22.dp))
+                    Text(client.source, style = theme.typography.body.copy(fontSize = 26.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                    Text(profileCount(client), color = theme.mutedText, style = theme.typography.body.copy(fontSize = 17.sp), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** A client's card: the frame, its hover and the press that picks it */
+@Composable
+private fun ClientCardFrame(
+    client: ClientImport.Handoff,
+    index: Int,
+    width: Float,
+    height: Float,
+    onPick: (Int) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .size(width.dp, height.dp)
+            .cardFrame(selected = false, hovered = hovered)
+            .hoverable(hover)
+            .oneConfigClickable("Bring your setup from ${client.source}", { onPick(index) }),
+    ) { content() }
+}
+
+/** The client's own logo, bare on the card; a client without one shows its initial */
+@Composable
+private fun ClientLogo(client: ClientImport.Handoff) {
+    val theme = OneConfigTheme.current
+    val bytes = remember(client.sourceId) {
+        CLIENT_LOGOS[client.sourceId]?.let { name ->
+            runCatching { ClientImportState::class.java.getResourceAsStream("/$CLIENT_LOGO_DIR$name")?.use { it.readBytes() } }.getOrNull()
+        }
+    }
+    val logo = rememberFavicon(bytes)
+    if (logo != null) {
+        Image(
+            logo,
+            contentDescription = null,
+            modifier = Modifier.size(LOGO.dp),
+            contentScale = ContentScale.Fit,
+        )
+    } else {
+        Box(Modifier.size(LOGO.dp), contentAlignment = Alignment.Center) {
+            Text(client.source.take(1), style = theme.typography.body.copy(fontSize = 48.sp, fontWeight = FontWeight.SemiBold))
+        }
+    }
+}
+
+private fun profileCount(client: ClientImport.Handoff): String =
+    if (client.profiles.size == 1) "1 profile" else "${client.profiles.size} profiles"
+
+@Composable
+private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportState, width: Float, huds: ImportedHudCache) {
+    val theme = OneConfigTheme.current
     val focused = handoff.profiles.firstOrNull { it.name == state.focused } ?: handoff.profiles.first()
     val opensFirst = handoff.opensFirst(state.chosen)
 
+    // Build every profile's HUD a little at a time, so switching to one later is instant
+    LaunchedEffect(huds) {
+        huds.vanillaHud()
+        for (profile in handoff.profiles) {
+            for (box in profile.preview) {
+                val hud = box.hud ?: continue
+                withFrameNanos { }
+                huds.get(hud, profile.hudSettings(hud))
+            }
+        }
+    }
+
     // The HUD, on a screen of its own
+    var zoomed by remember { mutableStateOf(false) }
     Column(Modifier.offset(SCREEN_X.dp, CONTENT_Y.dp).width(SCREEN_W.dp)) {
-        key(focused.name) { HudScreen(focused, state.done) }
+        Box {
+            HudScreen(focused, state.done, SCREEN_W, huds, onClick = { zoomed = true })
+            PreviewCornerButton(
+                "maximize-02",
+                "See it full size",
+                Modifier.offset((SCREEN_W - PREVIEW_BUTTON - PREVIEW_BUTTON_INSET).dp, PREVIEW_BUTTON_INSET.dp),
+            ) { zoomed = true }
+        }
         Spacer(Modifier.height(10.dp))
         Text(
             if (state.done) {
@@ -95,6 +241,7 @@ internal fun ClientImportPage(
             style = theme.typography.small,
         )
     }
+    if (zoomed) ZoomedHudScreen(focused, state.done, huds) { zoomed = false }
 
     // The client's settings profiles
     val listX = SCREEN_X + SCREEN_W + LIST_GAP
@@ -137,6 +284,21 @@ internal fun ClientImportPage(
     }
 }
 
+/** The pictured screen nearly as big as the game's window, closed with its button, a click or Escape */
+@Composable
+private fun ZoomedHudScreen(profile: ClientImport.Profile, done: Boolean, huds: ImportedHudCache, close: () -> Unit) =
+    ZoomedPreview(9f / 16f, close) { width ->
+        Box {
+            HudScreen(profile, done, width, huds, onClick = close)
+            PreviewCornerButton(
+                "x-close",
+                "Close",
+                Modifier.offset((width - PREVIEW_BUTTON - PREVIEW_BUTTON_INSET).dp, PREVIEW_BUTTON_INSET.dp),
+                onClick = close,
+            )
+        }
+    }
+
 private fun hudCaption(source: String, profile: ClientImport.Profile): String {
     val count = profile.preview.size
     val elements = if (count == 1) "1 element" else "$count elements"
@@ -159,60 +321,122 @@ internal class ClientImportState(handoff: ClientImport.Handoff) {
     }
 }
 
-/** The pictured screen: each element drops into place one after another */
+/**
+ * The pictured screen, [width] wide: the game's world as the player sees it, with each element of
+ * the profile's HUD, drawn by the OneClient HUD it becomes, in place.
+ * It is the game's own screen made smaller, so elements keep their size against it
+ */
 @Composable
-private fun HudScreen(profile: ClientImport.Profile, done: Boolean) {
+private fun HudScreen(profile: ClientImport.Profile, done: Boolean, width: Float, huds: ImportedHudCache, onClick: (() -> Unit)?) {
     val theme = OneConfigTheme.current
     val accent = theme.accentTextColor
     val shape = RoundedCornerShape(10.dp)
+    val height = width * 9f / 16f
+    val screen = PicturedScreen(width, gameGuiWidth())
     Box(
         Modifier
-            .size(SCREEN_W.dp, SCREEN_H.dp)
+            .size(width.dp, height.dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF6FA9E8), Color(0xFF9CC8F0), Color(0xFF5C8A3A), Color(0xFF3E6328)), startY = 0f, endY = Float.POSITIVE_INFINITY))
-            .border(1.dp, theme.borderColor, shape),
+            .border(1.dp, theme.borderColor, shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
-        // The horizon, so the screen reads as the game rather than a blank box
-        Box(
-            Modifier.offset(0.dp, (SCREEN_H * 0.62f).dp).size(SCREEN_W.dp, (SCREEN_H * 0.38f).dp)
-                .background(Brush.verticalGradient(listOf(Color(0xFF5E8F3B), Color(0xFF3C5F26)))),
-        )
-        // Crosshair
-        Box(Modifier.offset((SCREEN_W / 2f - 5f).dp, (SCREEN_H / 2f - 0.75f).dp).size(10.dp, 1.5.dp).background(Color.White.copy(alpha = 0.85f)))
-        Box(Modifier.offset((SCREEN_W / 2f - 0.75f).dp, (SCREEN_H / 2f - 5f).dp).size(1.5.dp, 10.dp).background(Color.White.copy(alpha = 0.85f)))
+        LiveImportBackdrop(Modifier.size(width.dp, height.dp))
+        // The game's crosshair: 9 GUI pixels across, 1 thick
+        val arm = CROSSHAIR * screen.dpPerGui
+        val thick = screen.dpPerGui.coerceAtLeast(1f)
+        Box(Modifier.offset((width / 2f - arm / 2f).dp, (height / 2f - thick / 2f).dp).size(arm.dp, thick.dp).background(Color.White.copy(alpha = 0.85f)))
+        Box(Modifier.offset((width / 2f - thick / 2f).dp, (height / 2f - arm / 2f).dp).size(thick.dp, arm.dp).background(Color.White.copy(alpha = 0.85f)))
 
-        profile.preview.forEachIndexed { index, box ->
-            HudElement(box, index, done, accent)
+        // The game's own HUD and the world stay put; the profile's elements swap in at once
+        huds.vanillaHud()?.let { VanillaHudElement(huds, it, screen) }
+        key(profile.name) {
+            profile.preview.forEach { box ->
+                val imported = box.hud?.let { huds.get(it, profile.hudSettings(it)) }
+                if (imported != null) ShowImportedHud(huds, imported)
+                if (imported != null && imported.visible) {
+                    RealHudElement(box, imported, screen, huds)
+                } else {
+                    HudElement(box, done, accent, screen)
+                }
+            }
         }
     }
 }
 
-@Composable
-private fun HudElement(box: ClientImport.HudBox, index: Int, done: Boolean, accent: Color) {
-    val appear = remember { Animatable(if (Motion.reduced) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (Motion.reduced) return@LaunchedEffect
-        delay(ENTER_DELAY_MS + index * STAGGER_MS)
-        appear.animateTo(1f, tween(ELEMENT_MS, easing = FastOutSlowInEasing))
+/**
+ * The game's screen at [guiWidth] GUI pixels across, drawn [width] wide. The launcher measured
+ * each element on a [REF_W] by [REF_H] screen; an element keeps its distance from the side it
+ * holds to, as the game keeps it, so on a wider screen it doesn't drift inward
+ */
+private class PicturedScreen(val width: Float, guiWidth: Float) {
+    val guiW = guiWidth
+    val guiH = guiWidth * 9f / 16f
+    val dpPerGui = width / guiW
+    val height = width * 9f / 16f
+
+    /** Where an element [w] by [h] GUI pixels sits, in dp, kept on the screen */
+    fun place(box: ClientImport.HudBox, w: Float, h: Float): Pair<Float, Float> {
+        val x = along(box.x, box.w, box.ax, REF_W, guiW, w)
+        val y = along(box.y, box.h, box.ay, REF_H, guiH, h)
+        return (x * dpPerGui).coerceIn(0f, (width - w * dpPerGui).coerceAtLeast(0f)) to
+            (y * dpPerGui).coerceIn(0f, (height - h * dpPerGui).coerceAtLeast(0f))
     }
+
+    private fun along(start: Float, size: Float, anchor: Float, ref: Float, gui: Float, own: Float): Float {
+        val point = (start + anchor * size) * ref
+        return anchor * gui + (point - anchor * ref) - anchor * own
+    }
+}
+
+private fun gameGuiWidth(): Float =
+    Minecraft.getInstance().window.guiScaledWidth.toFloat().takeIf { it > 0f } ?: REF_W
+
+/** The element as OneClient will draw it, at the size and spot it had */
+@Composable
+private fun RealHudElement(box: ClientImport.HudBox, imported: ImportedHud, screen: PicturedScreen, huds: ImportedHudCache) {
+    val w = imported.width * box.scale
+    val h = imported.height * box.scale
+    val (x, y) = screen.place(box, w, h)
+    val density = LocalDensity.current.density
+    ImportedHudCanvas(
+        huds,
+        imported,
+        screen.dpPerGui * box.scale * density,
+        Modifier
+            .offset(x.dp, y.dp)
+            .size((w * screen.dpPerGui).coerceAtMost(screen.width).dp, (h * screen.dpPerGui).coerceAtMost(screen.height).dp),
+    )
+}
+
+/** The game's hotbar, health, hunger and experience, along the bottom as the game draws them */
+@Composable
+private fun VanillaHudElement(huds: ImportedHudCache, hud: ImportedHud, screen: PicturedScreen) {
+    ShowImportedHud(huds, hud)
+    val x = (screen.guiW - VANILLA_W) / 2f * screen.dpPerGui
+    val y = (screen.guiH - VANILLA_H) * screen.dpPerGui
+    ImportedHudCanvas(
+        huds,
+        hud,
+        screen.dpPerGui * LocalDensity.current.density,
+        Modifier.offset(x.dp, y.dp).size((VANILLA_W * screen.dpPerGui).dp, (VANILLA_H * screen.dpPerGui).dp),
+    )
+}
+
+/** An element OneClient can't draw here, as a labelled box where it sits */
+@Composable
+private fun HudElement(box: ClientImport.HudBox, done: Boolean, accent: Color, screen: PicturedScreen) {
     val landed by animateFloatAsState(if (done) 1f else 0f, tween(LAND_MS))
-    val w = (box.w * SCREEN_W).coerceAtLeast(MIN_BOX)
-    val h = (box.h * SCREEN_H).coerceAtLeast(MIN_BOX)
-    val x = (box.x * SCREEN_W).coerceIn(0f, SCREEN_W - w)
-    val y = (box.y * SCREEN_H).coerceIn(0f, SCREEN_H - h)
+    val gw = box.w * REF_W
+    val gh = box.h * REF_H
+    val (x, y) = screen.place(box, gw, gh)
+    val w = (gw * screen.dpPerGui).coerceAtLeast(MIN_BOX)
+    val h = (gh * screen.dpPerGui).coerceAtLeast(MIN_BOX)
     val shape = RoundedCornerShape(3.dp)
     val edge = lerp(Color.White.copy(alpha = 0.55f), accent, landed)
     Box(
         Modifier
             .offset(x.dp, y.dp)
             .size(w.dp, h.dp)
-            .graphicsLayer {
-                alpha = appear.value
-                val s = 0.7f + 0.3f * appear.value
-                scaleX = s
-                scaleY = s
-                translationY = (1f - appear.value) * -10f
-            }
             .clip(shape)
             .background(Color.Black.copy(alpha = 0.45f))
             .border(1.dp, edge, shape),
@@ -292,7 +516,22 @@ internal const val CLIENT_IMPORT_SCREEN_W = 470f
 private const val SCREEN_X = 40f
 private const val SCREEN_W = CLIENT_IMPORT_SCREEN_W
 private const val SCREEN_H = SCREEN_W * 9f / 16f
+/** The screen the launcher measures elements on, in GUI pixels */
+private const val REF_W = 480f
+private const val REF_H = 270f
+private const val CROSSHAIR = 9f
 private const val CONTENT_Y = 128f
+private const val CARDS_X = 40f
+private const val CARDS_TOP = 150f
+/** The bottom buttons and the space kept above them */
+private const val CARDS_BOTTOM_ROOM = 80f
+private const val CARD_GAP = 28f
+private const val CARD_H = 360f
+private const val LOGO = 132f
+private const val CLIENT_LOGO_DIR = "assets/polyplus/onboarding/clients/"
+
+/** The launcher's logos, by the handoff's client id */
+private val CLIENT_LOGOS = mapOf("lunar" to "lunar-mark.png", "dawn" to "dawn.png", "feather" to "feather.png")
 private const val LIST_GAP = 24f
 private const val LIST_HEIGHT = 268f
 private const val ROW_H = 44f
@@ -300,7 +539,4 @@ private const val NOTES_Y = 450f
 private const val MIN_BOX = 6f
 private const val LABEL_MIN_H = 10f
 private const val LABEL_MIN_W = 24f
-private const val ENTER_DELAY_MS = 250L
-private const val STAGGER_MS = 110L
-private const val ELEMENT_MS = 420
 private const val LAND_MS = 300

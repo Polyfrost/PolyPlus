@@ -157,6 +157,46 @@ class ClientImportTest {
     }
 
     @Test
+    fun `auto text hotkeys join the macros there with the game's key codes`() {
+        val config = JsonParser.parseString(
+            """{"macrosJson": "{\"version\":1,\"macros\":[{\"id\":\"mine\",\"text\":\"/l\"}]}"}""",
+        ).asJsonObject
+        val macros = listOf(
+            """{"text": "/l", "key": "key.keyboard.l", "modifiers": 0}""",
+            """{"text": "/unnick", "key": "key.keyboard.period", "modifiers": 5}""",
+            """{"text": "/withdraw", "key": null, "modifiers": 0}""",
+        ).map { JsonParser.parseString(it).asJsonObject }
+        ClientImport.addAutoText(config, macros) { name -> if (name == "key.keyboard.period") 46 else null }
+        assertTrue(config.get("enabled").asBoolean)
+        val list = JsonParser.parseString(config.get("macrosJson").asString).asJsonObject.getAsJsonArray("macros")
+        assertEquals(3, list.size(), "the /l already there is not doubled")
+        assertEquals("mine", list[0].asJsonObject.get("id").asString)
+        val unnick = list[1].asJsonObject
+        assertEquals("/unnick", unnick.get("text").asString)
+        assertEquals(46, unnick.getAsJsonObject("binding").getAsJsonArray("keys")[0].asInt)
+        assertEquals(5, unnick.getAsJsonObject("binding").get("modifiers").asInt)
+        assertEquals(0, list[2].asJsonObject.getAsJsonObject("binding").getAsJsonArray("keys").size())
+    }
+
+    @Test
+    fun `a pictured element names the oneclient hud it becomes`(@TempDir game: Path) {
+        val file = handoff(game)
+        val text = file.readText().replace(
+            "\"w\": 0.09, \"h\": 0.04}",
+            "\"w\": 0.09, \"h\": 0.04, \"hud\": \"$fps\", \"ax\": 1.0, \"ay\": 0.5, \"scale\": 1.5}",
+        )
+        file.writeText(text)
+        val profile = ClientImport.read(file)!!.profiles.first()
+        val box = profile.preview.first()
+        assertEquals(fps, box.hud)
+        assertEquals(1f, box.ax)
+        assertEquals(0.5f, box.ay)
+        assertEquals(1.5f, box.scale)
+        assertEquals(4, profile.hudSettings(fps)?.get("x")?.asInt)
+        assertNull(profile.hudSettings("missing"))
+    }
+
+    @Test
     fun `flat files change only the lines asked for`() {
         assertEquals("a:b\n", ClientImport.setLines("", ":", listOf("a" to "b")))
         assertEquals(

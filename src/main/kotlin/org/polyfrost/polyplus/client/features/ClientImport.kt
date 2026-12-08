@@ -36,8 +36,23 @@ object ClientImport {
     const val DEFAULT_PROFILE = "Default"
     const val OPTIONS_FILE = "options.txt"
 
-    /** One HUD element as a box on the screen, every number a fraction of it */
-    data class HudBox(val kind: String, val label: String, val x: Float, val y: Float, val w: Float, val h: Float)
+    /**
+     * One HUD element as a box on the screen, every number a fraction of it. [hud] is the
+     * OneClient HUD it becomes; one of another size grows away from the point [ax], [ay] (as
+     * fractions of the box) that its position holds to. [scale] is its size against the HUD's own
+     */
+    data class HudBox(
+        val kind: String,
+        val label: String,
+        val x: Float,
+        val y: Float,
+        val w: Float,
+        val h: Float,
+        val hud: String? = null,
+        val ax: Float = 0f,
+        val ay: Float = 0f,
+        val scale: Float = 1f,
+    )
 
     class Profile(
         /** The OneConfig profile name; [DEFAULT_PROFILE] is `config/` */
@@ -50,7 +65,13 @@ object ClientImport {
         val huds: Int,
         val preview: List<HudBox>,
         val ops: List<JsonObject>,
-    )
+    ) {
+        /** The settings the profile gives the HUD of class [hudClass], as its file holds them */
+        fun hudSettings(hudClass: String): JsonObject? = ops.firstOrNull { op ->
+            (op.string("op") == "writeJson" || op.string("op") == "mergeJson") &&
+                op.obj("value")?.string("hudClass") == hudClass
+        }?.obj("value")
+    }
 
     class Handoff(
         val file: Path,
@@ -98,6 +119,10 @@ object ClientImport {
                         b.string("kind") ?: "",
                         b.string("label") ?: "",
                         b.float("x"), b.float("y"), b.float("w"), b.float("h"),
+                        hud = b.string("hud"),
+                        ax = b.float("ax"),
+                        ay = b.float("ay"),
+                        scale = b.float("scale").takeIf { it > 0f } ?: 1f,
                     )
                 },
                 ops = p.array("ops").filter { it.isJsonObject }.map { it.asJsonObject },
@@ -118,11 +143,12 @@ object ClientImport {
     /**
      * Writes the [chosen] profiles of [handoff] into [gameDir], copying every file it changes
      * to `oneconfig/backup/client-import-<time>/` first, and marks the handoff done. Changes
-     * outside OneConfig come along with the profile that opens first
+     * outside OneConfig come along with the profile that opens first. [keyCode] turns a key's
+     * name (`key.keyboard.l`) into the running game's code for it
      */
-    fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>): Result {
+    fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>, keyCode: (String) -> Int? = { null }): Result {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-        val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp"))
+        val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp"), keyCode)
         val picked = handoff.profiles.filter { it.name in chosen }
         val skippedDirs = handoff.profiles.filter { it.name !in chosen }.map { it.dir + "/" }
         val active = handoff.opensFirst(chosen)
@@ -168,7 +194,7 @@ object ClientImport {
      * Carries out the launcher's file changes the way it describes them. Paths are relative to
      * the game folder; one that would leave it is ignored
      */
-    class FileOps(private val gameDir: Path, val backup: Path) {
+    class FileOps(private val gameDir: Path, val backup: Path, private val keyCode: (String) -> Int? = { null }) {
         var backedUp = false
             private set
         private val written = HashSet<Path>()
@@ -217,6 +243,12 @@ object ClientImport {
                     }
                 }
                 "createFile" -> if (!path.exists()) writeText(path, op.string("text") ?: "")
+                "autoText" -> {
+                    val base = readObject(path) ?: JsonObject()
+                    val before = base.deepCopy()
+                    addAutoText(base, op.array("macros").filter { it.isJsonObject }.map { it.asJsonObject }, keyCode)
+                    if (base != before || !path.isRegularFile()) writeJson(path, base)
+                }
             }
         }
 
@@ -286,6 +318,38 @@ object ClientImport {
             if (index >= 0) lines[index] = line else lines += line
         }
         return if (lines.isEmpty()) "" else lines.joinToString("\n") + "\n"
+    }
+
+    /**
+     * AutoText's settings with [macros] (`text`, `key` name, `modifiers`) added after the ones
+     * there, skipping any whose text it already sends, and AutoText turned on
+     */
+    fun addAutoText(config: JsonObject, macros: List<JsonObject>, keyCode: (String) -> Int?) {
+        val payload = config.string("macrosJson")
+            ?.let { runCatching { JsonParser.parseString(it).asJsonObject }.getOrNull() }
+            ?.takeIf { it.int("version") == 1 }
+        val list = payload?.get("macros")?.takeIf { it.isJsonArray }?.asJsonArray ?: JsonArray()
+        val texts = list.mapNotNullTo(HashSet()) { it.takeIf { e -> e.isJsonObject }?.asJsonObject?.string("text") }
+        macros.forEachIndexed { i, macro ->
+            val text = macro.string("text") ?: return@forEachIndexed
+            if (!texts.add(text)) return@forEachIndexed
+            list.add(JsonObject().apply {
+                addProperty("id", "imported-${i + 1}")
+                addProperty("text", text)
+                addProperty("enabled", true)
+                addProperty("delivery", "SEND")
+                add("binding", JsonObject().apply {
+                    add("keys", JsonArray().apply { macro.string("key")?.let(keyCode)?.let(::add) })
+                    add("mouseButtons", JsonArray())
+                    addProperty("modifiers", macro.int("modifiers"))
+                })
+            })
+        }
+        config.addProperty("enabled", true)
+        config.addProperty("macrosJson", JsonObject().apply {
+            addProperty("version", 1)
+            add("macros", list)
+        }.toString())
     }
 
     /** One entry per line, sorted, with [add] in and [remove] out */
