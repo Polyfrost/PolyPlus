@@ -109,9 +109,7 @@ object LobbyPacks {
         val active = selected()
         val spots = packs.map { need -> active.indexOfFirst { same(need, it.id) } }
         packs.indices.firstOrNull { spots[it] < 0 }?.let { return reason(packs[it]) }
-        (1 until packs.size).firstOrNull { spots[it] < spots[it - 1] }?.let { return "Needs ${packs[it].name} above ${packs[it - 1].name}" }
-        val extra = active.indices.lastOrNull { it > spots.first() && it !in spots } ?: return null
-        return "Turn off ${title(active[extra].id)} to use this scene"
+        return (1 until packs.size).firstOrNull { spots[it] < spots[it - 1] }?.let { "Needs ${packs[it].name} above ${packs[it - 1].name}" }
     }
 
     fun write(packs: List<LobbyScenePack>): ListTag = ListTag().also { list ->
