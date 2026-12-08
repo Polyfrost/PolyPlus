@@ -436,22 +436,18 @@ object LobbyCapture {
         if (level !== trackedLevel || settled < SETTLED_TICKS || LobbyScene.terrainActive()) return
         settled = 0
         val source = source(mc)
-        if (source == null) {
-            returning = null
-            return
-        }
-        returning = Return(source.world, recent?.takeIf { it.world == source.world })
-        LobbySceneStore.recordLeave(source.world)
-        inFlight?.let {
+        returning = source?.let { Return(it.world, recent?.takeIf { r -> r.world == it.world }) }
+        if (source != null) LobbySceneStore.recordLeave(source.world)
+        inFlight?.takeIf { source != null || it.action != null }?.let {
             it.handOver = true
             it.left = level
         }
-        if (copying == null && surveying == null && !busy && rested(frequency())) {
+        if (source != null && copying == null && surveying == null && !busy && rested(frequency())) {
             begin(mc, level, LobbyCompat.feet(player), player.onGround(), player.isVehicle || player.isPassenger)
         }
         val survey = surveying
         val copy = copying
-        val owner = copy?.source ?: survey?.source
+        val owner = (copy?.source ?: survey?.source)?.takeIf { source != null || it.action != null }
         if (owner != null) {
             surveying = null
             copying = null
@@ -1326,7 +1322,7 @@ object LobbyCapture {
             if (action == null && source.connection != null && source.connection === session.get()) sessionScenes += stored
             returning?.takeIf { it.world == source.world }?.entry = stored
         }
-        if (!kept) action?.let { spot = LobbySpotState.Done(it, report, false, "Could not save this scene") }
+        if (!kept) action?.let { spot = LobbySpotState.Done(it, report, false, "Could not save this scene", packWarning(source)) }
         report(
             source,
             outcome.anchor,
