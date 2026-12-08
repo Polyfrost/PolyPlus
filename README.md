@@ -52,6 +52,10 @@ The main menu is a live 3D lobby made from places you've played. While you play,
 - Save the spot you're standing on as a scene, rename scenes and pin the one you like most
 - Switch to the classic PolyPlus main menu (Quickplay, featured servers and a player preview) or back to vanilla
 
+### Shaders
+
+With OneClient's settings screens on, the shader screen lets you pick, search and drag in shader packs and change their options without leaving the menu.
+
 ### Pause screen
 
 The pause screen shows your player next to the menu and has shortcuts to the wardrobe, your party and your replay recording. There's a compact style too, or you can keep the vanilla one with PolyPlus's buttons beside it.

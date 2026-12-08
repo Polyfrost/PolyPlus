@@ -66,10 +66,10 @@ import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
 private val ShaderPackScrollbarGutter = 12.dp
 private val ShaderPackGap = 8.dp
-private val ShaderCellMinWidth = 88.dp
+private val ShaderCellMinWidth = 56.dp
 private val ShaderCellMaxWidth = 188.dp
 private val ShaderIconMaxSize = 124.dp
-private const val SHADER_COLUMNS = 4
+private const val SHADER_COLUMNS = 6
 
 private enum class ShaderView(val label: String, val icon: String) {
     List("List view", "align-left"),
@@ -195,7 +195,7 @@ private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Mo
             .selectable(selected = selected, role = Role.RadioButton) { session.select(item.id) }
     if (grid) {
         Column(
-            tile.height(iconSize + if (iconSize < 100.dp) 92.dp else 74.dp).padding(horizontal = 2.dp, vertical = 10.dp),
+            tile.height(iconSize + if (iconSize < 100.dp) 72.dp else 74.dp).padding(horizontal = 1.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -203,7 +203,7 @@ private fun ShaderPackRow(item: ShaderItem, session: ShaderSession, modifier: Mo
             TooltipBox(item.title) {
                 Text(
                     item.label,
-                    style = if (iconSize < 100.dp) theme.typography.caption.copy(fontSize = theme.typography.caption.fontSize * 0.9f) else theme.typography.body, maxLines = 3,
+                    style = if (iconSize < 100.dp) theme.typography.caption.copy(fontSize = theme.typography.caption.fontSize * if (iconSize < 50.dp) 0.68f else 0.9f) else theme.typography.body, maxLines = 3,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
