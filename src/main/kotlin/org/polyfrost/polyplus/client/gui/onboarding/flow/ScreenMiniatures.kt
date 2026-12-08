@@ -4,39 +4,28 @@ package org.polyfrost.polyplus.client.gui.onboarding.flow
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusGroup
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.polyplus.client.gui.Outfit
-import org.polyfrost.polyplus.client.gui.PanelSurface
-import org.polyfrost.polyplus.client.gui.SocialBorderColor
-import org.polyfrost.polyplus.client.gui.SocialTextSecondary
-import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
-import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
-import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -52,13 +41,24 @@ import org.polyfrost.compose.render.FilterQuality
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.theme.ProvideOneConfigTheme
+import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.gui.ClientWatermark
+import org.polyfrost.polyplus.client.gui.MainMenuPreview
+import org.polyfrost.polyplus.client.gui.MenuPanorama
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPreview
+import org.polyfrost.polyplus.client.gui.onboarding.live.LobbyHomeBackdrop
+import org.polyfrost.polyplus.client.gui.onboarding.live.LivePauseBackdrop
+import org.polyfrost.polyplus.client.gui.onboarding.live.LivePauseTag
+import org.polyfrost.polyplus.client.gui.onboarding.live.overWorld
 import org.polyfrost.polyplus.client.gui.LocalScreenFit
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenKind
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenPreview
+import org.polyfrost.polyplus.client.gui.pausescreen.LocalPauseScene
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRoot
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.screens.ScreenHost
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
@@ -82,8 +82,14 @@ import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
 
+/** Which of our looks a screen with more than one is pictured in */
+internal data class ScreenLook(
+    val menu: MainMenuChoice = MainMenuChoice.LOBBY,
+    val pause: PauseScreenStyle = PauseScreenStyle.DEFAULT,
+)
+
 @Composable
-internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, modifier: Modifier) {
+internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, look: ScreenLook, modifier: Modifier) {
     val description = "${part?.label ?: WATERMARK_LABEL}, ${if (ours) brandName else VANILLA_NAME} preview"
     Box(
         modifier
@@ -92,25 +98,66 @@ internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, modifier: Modifie
                 canFocus = false
                 onEnter = { cancelFocusChange() }
             }
-            .focusGroup(),
+            .focusGroup()
+            .clip(OneConfigTheme.shape(MINIATURE_RADIUS.dp)),
     ) {
-        when {
-            part == null -> RenderScreenPreview(
+        // Both looks stay composed and the switch only fades between them: rebuilding a picture on every flip
+        // left tiles blank for a few frames while their screens were captured again
+        val oursAlpha by Motion.animateFloatAsState(if (ours) 1f else 0f, tween(FLIP_MS), label = "look")
+        if (part == null) {
+            RenderScreenPreview(
                 RenderScreenKind.INVENTORY,
                 Modifier.matchParentSize(),
                 note = false,
-                overlay = if (ours) ({ unit -> ClientWatermark.Sample(unit) }) else null,
+                overlay = { unit -> Box(Modifier.graphicsLayer { alpha = oursAlpha }) { ClientWatermark.Sample(unit) } },
             )
-            !ours -> RenderScreenPreview(part.kind, Modifier.matchParentSize(), note = false)
-            part == ScreenPart.LOADING -> VirtualScreen(Modifier.matchParentSize()) { OursLoading() }
-            else -> {
-                RenderScreenPreview(RenderScreenKind.BACKDROP, Modifier.matchParentSize(), note = false)
-                VirtualScreen(Modifier.matchParentSize()) { OursScreen(part) }
+        } else {
+            if (oursAlpha < 1f) {
+                // Vanilla's pause menu sits over the world too, the player's own view of it
+                if (part.kind.overWorld) LivePauseBackdrop(null, Modifier.matchParentSize())
+                RenderScreenPreview(part.kind, Modifier.matchParentSize(), note = false)
             }
+            Box(Modifier.matchParentSize().graphicsLayer { alpha = oursAlpha }) { OursMiniature(part, look) }
         }
         Box(Modifier.matchParentSize().inert())
     }
 }
+
+@Composable
+private fun BoxScope.OursMiniature(part: ScreenPart, look: ScreenLook) {
+    when {
+        part == ScreenPart.MAIN_MENU && look.menu == MainMenuChoice.LOBBY -> {
+            LobbyHomeBackdrop(Modifier.matchParentSize())
+            VirtualScreen(Modifier.matchParentSize()) {
+                val window = Minecraft.getInstance().window
+                val screen = remember { PreviewScreen() }
+                LobbyPreview(screen, window.width.toFloat(), window.height.toFloat())
+            }
+        }
+        part == ScreenPart.MAIN_MENU -> {
+            // The v1 menu draws its own backdrop unless a panorama is set behind it
+            if (MenuPanorama.panoramaBackdrop()) RenderScreenPreview(RenderScreenKind.BACKDROP, Modifier.matchParentSize(), note = false)
+            VirtualScreen(Modifier.matchParentSize()) {
+                val screen = remember { PreviewScreen() }
+                MainMenuPreview(screen)
+            }
+        }
+        part == ScreenPart.LOADING -> VirtualScreen(Modifier.matchParentSize()) { OursLoading() }
+        part == ScreenPart.PAUSE -> {
+            // A pause menu sits over the world, not the title screen's panorama: Spotlight's over the player
+            // stepped back from, Full's over the player's own view
+            val tag = remember(look.pause) { if (look.pause == PauseScreenStyle.STEP_BACK) LivePauseTag() else null }
+            LivePauseBackdrop(tag, Modifier.matchParentSize())
+            VirtualScreen(Modifier.matchParentSize()) { OursScreen(part, look, tag) }
+        }
+        else -> {
+            RenderScreenPreview(RenderScreenKind.BACKDROP, Modifier.matchParentSize(), note = false)
+            VirtualScreen(Modifier.matchParentSize()) { OursScreen(part, look) }
+        }
+    }
+}
+
+private const val FLIP_MS = 160
 
 @Composable
 private fun VirtualScreen(modifier: Modifier, content: @Composable () -> Unit) {
@@ -140,10 +187,10 @@ private fun rootDensity(): Float = runCatching {
 }.getOrDefault(1f)
 
 @Composable
-private fun OursScreen(part: ScreenPart) {
+private fun OursScreen(part: ScreenPart, look: ScreenLook, tag: LivePauseTag? = null) {
     val host = remember { PreviewHost(ScreenRouter.contextShell()) }
     when (part) {
-        ScreenPart.MAIN_MENU -> OursMainMenu()
+        ScreenPart.MAIN_MENU -> Unit
         ScreenPart.SETTINGS -> ShellFrame(host, "Settings") { SettingsBody({ null }) }
         ScreenPart.WORLDS -> {
             val draft = remember { PreviewWorldDraft() }
@@ -166,54 +213,13 @@ private fun OursScreen(part: ScreenPart) {
             //?}
         }
         ScreenPart.PAUSE -> {
-            val pause = remember { PreviewPause() }
-            ProvidePopupSounds(false) { PauseRoot(pause) }
-        }
-        ScreenPart.LOADING -> Unit
-    }
-}
-
-/** The lobby itself is a live 3D scene, so its miniature is a stand-in built from the lobby's own pieces and proportions */
-@Composable
-private fun OursMainMenu() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // the real lobby lays itself out on a 1600-wide design canvas, so the stand-in does too
-        val outer = LocalDensity.current
-        val lobby = remember(outer, maxWidth) { Density(usableScale(outer.density * maxWidth.value / LobbyLayout.DESIGN_WIDTH), outer.fontScale) }
-        CompositionLocalProvider(LocalDensity provides lobby) { OursMainMenuChrome() }
-    }
-}
-
-@Composable
-private fun OursMainMenuChrome() {
-    val theme = OneConfigTheme.current
-    val panel = OneConfigTheme.shape(MENU_PANEL_RADIUS.dp)
-    Box(Modifier.fillMaxSize().padding(LobbyLayout.Margin)) {
-        Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MENU_LOGO_GAP.dp)) {
-            LobbyIcon("logo", size = MENU_LOGO_SIZE.dp)
-            Text(
-                "ONECLIENT",
-                style = theme.typography.body.copy(fontSize = MENU_WORDMARK_SIZE.sp, fontWeight = FontWeight.Bold, letterSpacing = MENU_WORDMARK_SPACING.sp, fontFamily = Outfit),
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-        Row(
-            Modifier
-                .align(Alignment.TopCenter)
-                .height(LobbyLayout.NavbarHeight)
-                .clip(panel)
-                .background(PanelSurface, panel)
-                .border(1.dp, SocialBorderColor, panel)
-                .padding(horizontal = MENU_NAV_PADDING.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MENU_NAV_GAP.dp),
-        ) {
-            MENU_TABS.forEachIndexed { index, tab ->
-                Text(tab, color = if (index == 0) theme.textColor else SocialTextSecondary, style = theme.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+            val pause = remember(look.pause, tag) { PreviewPause(look.pause, tag) }
+            val scene = remember { previewPauseScene() }
+            CompositionLocalProvider(LocalPauseScene provides scene) {
+                ProvidePopupSounds(false) { PauseRoot(pause) }
             }
         }
-        PlayButton(Modifier.align(Alignment.BottomEnd).width(LobbyLayout.UnitWidth), "Play", null, zoom = false) {}
+        ScreenPart.LOADING -> Unit
     }
 }
 
@@ -247,6 +253,12 @@ private fun Modifier.inert(): Modifier = pointerInput(Unit) {
         while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
     }
 }
+
+//? if > 1.8.9 {
+private class PreviewScreen : Screen(Component.empty())
+//?} else {
+/*private class PreviewScreen : Screen()
+*///?}
 
 private class PreviewHost(override val shell: ScreenShell) : ScreenHost {
 
@@ -316,14 +328,7 @@ private val WORLD_TYPES = listOf(
 )
 
 private const val WATERMARK_LABEL = "Watermark"
-private val MENU_TABS = listOf("Home", "Servers", "Worlds", "Wardrobe")
-private const val MENU_PANEL_RADIUS = 20f
-private const val MENU_LOGO_SIZE = 40f
-private const val MENU_LOGO_GAP = 12f
-private const val MENU_WORDMARK_SIZE = 30f
-private const val MENU_WORDMARK_SPACING = 3.2f
-private const val MENU_NAV_PADDING = 28f
-private const val MENU_NAV_GAP = 30f
+private const val MINIATURE_RADIUS = 12f
 private const val JOINING_TITLE = "Joining server"
 private const val MARK_ART = "mark_256"
 private const val WORD_ART = "word_216"

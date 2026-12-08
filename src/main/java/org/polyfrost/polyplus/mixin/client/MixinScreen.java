@@ -45,7 +45,7 @@ public class MixinScreen {
         int mouseX, int mouseY, float tickDelta, CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
-        if (!MainMenuReplacement.enabled() || Minecraft.getInstance().level != null) return;
+        if (!MainMenuReplacement.enabled() || MainMenuReplacement.drawingVanillaPreview || Minecraft.getInstance().level != null) return;
         if (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
             ci.cancel();

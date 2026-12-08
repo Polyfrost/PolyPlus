@@ -436,6 +436,24 @@ object LobbyScene {
     @JvmStatic
     fun showing(): Boolean = shown() != null
 
+    //? if > 1.8.9 {
+    /** Where the home page's camera rests, for pictures of the lobby: its eye and the point it looks at */
+    fun homeView(): Pair<Vec3, Vec3>? = live?.stage?.let { it.camera() to it.aim }
+
+    /** Runs [block] with the lobby's camera rig standing in as the local player and camera entity when there are none, as player renderers expect both */
+    fun <T> standingInRig(block: () -> T): T {
+        val scene = live ?: return block()
+        val mc = Minecraft.getInstance()
+        val lent = mc.cameraEntity == null
+        if (lent) mc.setCameraEntity(scene.rig)
+        try {
+            return standingIn(mc, scene.rig, block)
+        } finally {
+            if (lent && mc.cameraEntity === scene.rig) mc.setCameraEntity(null)
+        }
+    }
+    //?}
+
     fun revealStarted(): Boolean = live?.started == true
 
     fun emoteAvatar(uuid: UUID): LobbyAvatar? = live?.avatars?.firstOrNull { it.uuid == uuid && emoteReady(it) }

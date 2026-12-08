@@ -287,8 +287,32 @@ private fun AccountsDock(lobby: LobbyShell) {
     ) { AccountsPanelContent(state) }
 }
 
+/**
+ * The lobby's home page laid out as the real one, for onboarding's main menu picture. The 3D scene goes underneath
+ * separately; nothing here pings servers, reacts to the live scene or opens anything.
+ */
 @Composable
-private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int) {
+internal fun LobbyPreview(screen: Screen, windowWidth: Float, windowHeight: Float) {
+    val lobby = remember(screen) { LobbyShell(screen, LobbyPage.Home).also { it.servers.preview() } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val outer = LocalDensity.current
+        val widthPx = maxWidth.value * outer.density
+        val heightPx = maxHeight.value * outer.density
+        if (!usableSize(widthPx, heightPx) || !usableSize(windowWidth, windowHeight)) return@BoxWithConstraints
+        // Scaled for the real window, then shrunk with it, so a small picture keeps the real proportions
+        val shrink = widthPx / windowWidth
+        val scale = MenuScale.scale(minOf(windowWidth / LobbyLayout.DESIGN_WIDTH, windowHeight / LobbyLayout.DESIGN_HEIGHT)) * shrink
+        val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
+        CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
+            Box(Modifier.fillMaxSize()) {
+                LobbyChrome(lobby, screen, lobby.feed, IntSize(widthPx.roundToInt(), heightPx.roundToInt()), 0, preview = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int, preview: Boolean = false) {
     LobbyDarkChrome {
         val sceneScrim = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
         Box(
@@ -314,7 +338,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     val festive = EventsStage.festive()
     val doors = EventsStage.doors()
     val board = EventsStage.boardDoors()
-    SideEffect {
+    if (!preview) SideEffect {
         LobbyGift.wanted = wanted
         LobbyGift.festive = festive
         LobbyGift.home = lobby.page == LobbyPage.Home && lobby.calm()
@@ -322,9 +346,9 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         if (LobbyAdvent.doors != board) LobbyAdvent.doors = board
     }
     val claiming = EventsRepository.claiming
-    LaunchedEffect(claiming) { EventsStage.settleCharge() }
+    if (!preview) LaunchedEffect(claiming) { EventsStage.settleCharge() }
     Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
-        LobbyPage.Home -> {
+        LobbyPage.Home -> if (!preview) {
             Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
             SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
@@ -421,12 +445,13 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .a11yRegion(A11yRegion.Play),
         )
     }
+    if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
+    if (preview) return
     Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Scene)) {
         CustomizePanel(lobby)
         AccountsDock(lobby)
     }
     EventRevealHost(if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
-    if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
     if (lobby.page != LobbyPage.Social) {
         SocialToastHost(Modifier.padding(top = LobbyLayout.Top - ToastDefaults.margin))
     }

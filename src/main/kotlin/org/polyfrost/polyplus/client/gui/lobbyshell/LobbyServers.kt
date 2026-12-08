@@ -172,6 +172,12 @@ internal class LobbyServers(private val minecraft: Minecraft) {
         }.onFailure { LOBBY_LOGGER.warn("Unable to start LAN server detection", it) }
     }
 
+    /** The saved list for a picture of the lobby: read from disk, never pinged, no LAN search */
+    fun preview() {
+        list.load()
+        rebuild()
+    }
+
     fun close() {
         closed = true
         pings.cancel()
