@@ -10,11 +10,11 @@ import com.mojang.blaze3d.systems.RenderSystem
 //?} else {
 /*import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL30
-import org.polyfrost.oneconfig.internal.ui.RenderTargetFbo
+import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 *///?}
 import org.polyfrost.compose.render.RenderContext
-import org.polyfrost.oneconfig.internal.ui.OffscreenTarget
-import org.polyfrost.oneconfig.internal.ui.TextureRenderer
+import org.polyfrost.compose.minecraft.render.OffscreenTarget
+import org.polyfrost.compose.minecraft.render.TextureRenderer
 
 /** Fade the visible horse once, including its tack. The terrain and horse share a depth buffer. */
 internal class LiveMountBackdrop : AutoCloseable {

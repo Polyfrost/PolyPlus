@@ -13,19 +13,26 @@ import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.OnboardingFlow
 import org.polyfrost.polyplus.client.gui.OnboardingHost
+import org.polyfrost.polyplus.client.gui.hudFirstPending
+import org.polyfrost.polyplus.client.gui.watermarkPending
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import kotlin.math.roundToInt
 
 private const val REFERENCE_ASPECT = 16f / 9f
 
+/**
+ * Whether setup has to open. Every question setup asks once must have its own check here, or a player who already
+ * finished setup never sees a question added later.
+ */
 internal fun onboardingPending(): Boolean =
     !PolyPlusConfig.onboardingCompleted ||
         StartupAccessibility.pending() ||
         PrivacyConsent.needsPrompt() ||
         OnboardingFeatures.needsModSettingsChoice() ||
         OnboardingFeatures.needsMotionBlurChoice() ||
-        OnboardingFeatures.needsGuides() ||
+        hudFirstPending() ||
+        watermarkPending() ||
         !PolyPlusScreensConfig.onboardingAsked ||
         ClientImportRuntime.hasPending()
 

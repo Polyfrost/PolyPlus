@@ -121,61 +121,6 @@ object OnboardingFeatures {
     private val ModCard.pending: Boolean
         get() = !settled && PolyPlusConfig.onboardingModSettingsVersion >= introducedIn && available
 
-    val guidedCards: List<ModCard> = listOf(
-        ModCard.GRASS,
-        ModCard.FIRE_OVERLAY,
-        ModCard.SHIELD_HEIGHT,
-        ModCard.MOUNT,
-        ModCard.BLOCK_HIGHLIGHT
-    )
-
-    internal fun guideFlag(card: ModCard): Int = guidedCards.indexOf(card).let { if (it < 0) 0 else 1 shl it }
-
-    @JvmStatic
-    fun pendingGuides(): List<ModCard> {
-        if (!PolyPlusConfig.onboardingCompleted) return emptyList()
-        return guidedCards.filter { card ->
-            guideNeeded(
-                card,
-                shown = PolyPlusConfig.onboardingGuidesShown,
-                completedVersion = PolyPlusConfig.onboardingModSettingsVersion,
-                available = card.available,
-                movedFromDefault = card.movedFromDefault(),
-            )
-        }
-    }
-
-    internal fun guideNeeded(
-        card: ModCard,
-        shown: Int,
-        completedVersion: Int,
-        available: Boolean,
-        movedFromDefault: Boolean,
-    ): Boolean = card in guidedCards &&
-        shown and guideFlag(card) == 0 &&
-        available &&
-        completedVersion >= card.introducedIn &&
-        movedFromDefault
-
-    @JvmStatic
-    fun needsGuides(): Boolean = pendingGuides().isNotEmpty()
-
-    fun markGuidesShown(cards: Collection<ModCard>) {
-        PolyPlusConfig.onboardingGuidesShown = cards.fold(PolyPlusConfig.onboardingGuidesShown) { mask, card ->
-            mask or guideFlag(card)
-        }
-    }
-
-    private fun ModCard.movedFromDefault(): Boolean = when (this) {
-        ModCard.GRASS -> (currentBetterGrassMode() ?: BETTER_GRASS_FANCY) != BETTER_GRASS_FANCY
-        ModCard.FIRE_OVERLAY ->
-            (currentFireOverlayHeight() ?: FIRE_OVERLAY_MAX) < FIRE_OVERLAY_MAX - 0.001 ||
-                (currentFireOverlayOpacity() ?: FIRE_OPACITY_VANILLA) < FIRE_OPACITY_VANILLA - 0.5f
-        ModCard.SHIELD_HEIGHT -> (currentShieldHeight() ?: SHIELD_HEIGHT_MAX) < SHIELD_HEIGHT_MAX - 0.001f
-        ModCard.MOUNT -> (currentHorseOpacity() ?: HORSE_OPACITY_MAX) < HORSE_OPACITY_MAX - 0.001f
-        else -> false
-    }
-
     @JvmStatic
     fun needsMotionBlurChoice(): Boolean =
         polyBlurAvailable && PolyPlusConfig.onboardingMotionBlurMode == MOTION_BLUR_UNSET

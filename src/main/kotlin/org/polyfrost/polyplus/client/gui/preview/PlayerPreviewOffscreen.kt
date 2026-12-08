@@ -56,7 +56,7 @@ object PlayerPreviewOffscreen {
         internal var slot = 0
     }
 
-    internal const val MAX_DIM = 1024
+    internal const val MAX_DIM = 2048
     private const val SPIN_DEG_PER_SEC = 37.5f
     private const val MAX_SPIN_STEP_SEC = 0.1
 

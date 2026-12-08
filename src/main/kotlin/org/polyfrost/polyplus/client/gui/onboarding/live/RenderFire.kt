@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 internal fun RenderFirePreview(heightOffset: Float, opacityPercent: Float, modifier: Modifier) {
     val offset = heightOffset.coerceIn(OnboardingFeatures.FIRE_OVERLAY_MIN.toFloat(), OnboardingFeatures.FIRE_OVERLAY_MAX.toFloat())
     val alpha = (opacityPercent.coerceIn(OnboardingFeatures.FIRE_OPACITY_MIN, OnboardingFeatures.FIRE_OPACITY_MAX) / PERCENT * MAX_CHANNEL).roundToInt()
-    LiveWorldFirstPerson("polyplus_fire_preview", modifier) { collector, _ ->
+    LiveWorldFirstPerson("polyplus_fire_preview", modifier) { collector, _, _ ->
         RenderFireRenderer.submit(collector, offset, alpha)
     }
 }

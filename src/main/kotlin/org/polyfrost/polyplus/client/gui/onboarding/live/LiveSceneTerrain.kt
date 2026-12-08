@@ -34,6 +34,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes
 import org.polyfrost.polyplus.client.lobby.LobbySky
 *///?}
 import net.minecraft.world.phys.Vec3
+import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.joml.Vector3f
 import org.joml.Vector3fc
 import org.slf4j.LoggerFactory
@@ -200,14 +201,16 @@ internal object LiveSceneTerrain {
     private fun start(spot: LiveSpot, key: Any): Job {
         jobs.remove(spot)?.let(::discard)
         val world = key as? ClientLevel
+        // Read on this thread; the lobby's camera isn't safe to read from the builder
+        val home = if (spot == LiveSpot.HOME) LobbyScene.homeView()?.second?.let(BlockPos::containing) else null
         val future = CompletableFuture.supplyAsync({
-            world?.let { lobby(spot, it) } ?: fallback(spot)
+            world?.let { lobby(spot, it, home) } ?: fallback(spot)
         }, Util.backgroundExecutor())
         return Job(key, future).also { jobs[spot] = it }
     }
 
-    private fun lobby(spot: LiveSpot, level: ClientLevel): Pending? = runCatching {
-        val center = LiveSceneWorld.center(level) ?: return null
+    private fun lobby(spot: LiveSpot, level: ClientLevel, home: BlockPos?): Pending? = runCatching {
+        val center = (if (spot == LiveSpot.HOME) home else LiveSceneWorld.center(level)) ?: return null
         val found = LiveSceneSpots(level).find(spot, center) ?: return null
         val origin = BlockPos.containing(found.place.feet)
         val positions = ArrayList<BlockPos>()

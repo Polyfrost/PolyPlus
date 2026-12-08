@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 
 //? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
@@ -89,7 +88,7 @@ internal class LiveWorldTunnel(label: String, var brightness: Float, var heldLig
             LightCoordsUtil.pack(TORCH_LUMINANCE, 0)
         }
         val pass = hudPass ?: LiveWorldHud("polyplus_live_torch_hud").also { hudPass = it }
-        pass.render(target, aspect) { hand.submit(it, walk, held) }
+        pass.render(target, aspect) { hand.submit(it, walk, held, aspect) }
     }
 
     override fun releaseExtra(): List<AutoCloseable> {
@@ -126,8 +125,8 @@ private class LiveWorldTorchHand {
     //?}
     private val torch = ItemStack(Items.TORCH)
 
-    fun submit(collector: LiveHudCollector, walk: Float, light: Int) {
-        val pose = PoseStack()
+    fun submit(collector: LiveHudCollector, walk: Float, light: Int, aspect: Float) {
+        val pose = handPose(HumanoidArm.RIGHT, aspect)
         val swing = walk * Math.PI.toFloat()
         pose.translate(sin(swing) * HAND_BOB * HALF, -abs(cos(swing) * HAND_BOB), 0f)
         pose.turn(Axis.ZP, sin(swing) * HAND_BOB * ROLL)

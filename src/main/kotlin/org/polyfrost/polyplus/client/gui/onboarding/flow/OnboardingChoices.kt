@@ -51,14 +51,7 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
 
     fun write(ours: Boolean) {
         when (this) {
-            MAIN_MENU -> {
-                val menu = PolyPlusMainMenuConfig.mainMenu
-                PolyPlusMainMenuConfig.mainMenu = when {
-                    !ours -> MainMenuChoice.VANILLA
-                    menu == MainMenuChoice.VANILLA -> MainMenuChoice.LOBBY
-                    else -> menu
-                }
-            }
+            MAIN_MENU -> PolyPlusMainMenuConfig.mainMenu = keptMenu(PolyPlusMainMenuConfig.mainMenu, ours)
             SETTINGS -> PolyPlusScreensConfig.customSettings = ours
             WORLDS -> PolyPlusScreensConfig.customWorlds = ours
             CONNECTING -> PolyPlusScreensConfig.customConnecting = ours
@@ -67,7 +60,7 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
                 val style = PolyPlusPauseConfig.pauseScreenStyle
                 PolyPlusPauseConfig.pauseScreenStyle = when {
                     !ours -> PauseScreenStyle.VANILLA
-                    style == PauseScreenStyle.VANILLA -> PauseScreenStyle.STEP_BACK_FLAT
+                    style == PauseScreenStyle.VANILLA -> PauseScreenStyle.DEFAULT
                     else -> style
                 }
             }
@@ -82,6 +75,13 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
         /*val shown: List<ScreenPart> = entries - REALMS
         *///?}
     }
+}
+
+/** The menu a plain vanilla/ours pick lands on: ours keeps whichever of our menus is already set, and starts on the lobby */
+internal fun keptMenu(menu: MainMenuChoice, ours: Boolean): MainMenuChoice = when {
+    !ours -> MainMenuChoice.VANILLA
+    menu == MainMenuChoice.VANILLA -> MainMenuChoice.LOBBY
+    else -> menu
 }
 
 internal sealed interface CardTopic {
@@ -127,10 +127,33 @@ internal class OnboardingChoices {
     private val tweaks = mutableStateMapOf<LiveTweak, Boolean>()
     private val screens = mutableStateMapOf<ScreenPart, Boolean>()
     var watermark by mutableStateOf(!PolyPlusConfig.watermarkAsked || PolyPlusConfig.watermarkEnabled)
+    private var menu by mutableStateOf<MainMenuChoice?>(null)
+
+    /** The main menu tile has three answers; its vanilla/ours reading is whether it's one of ours */
+    fun mainMenu(): MainMenuChoice = menu ?: PolyPlusMainMenuConfig.mainMenu.let { if (PolyPlusScreensConfig.onboardingAsked) it else keptMenu(it, true) }
+
+    private var pause by mutableStateOf<PauseScreenStyle?>(null)
+
+    /** Which of our pause screens the pause tile shows and saves when it's ours */
+    fun pauseStyle(): PauseScreenStyle = pause ?: PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.DEFAULT
+
+    fun pickPauseStyle(style: PauseScreenStyle) {
+        pause = style
+        screens[ScreenPart.PAUSE] = true
+    }
+
+    fun pickMainMenu(choice: MainMenuChoice) {
+        menu = choice
+        screens[ScreenPart.MAIN_MENU] = choice != MainMenuChoice.VANILLA
+    }
 
     fun ours(tweak: LiveTweak): Boolean = tweaks[tweak] ?: true
 
     fun answered(tweak: LiveTweak): Boolean = tweak in tweaks
+
+    /** Fullbright already lights everything, so with ours picked there the dynamic lights card is skipped and saved as off */
+    fun skipped(tweak: LiveTweak): Boolean =
+        tweak == LiveTweak.DYNAMIC_LIGHTS && answered(LiveTweak.FULLBRIGHT) && ours(LiveTweak.FULLBRIGHT)
 
     fun pick(tweak: LiveTweak, ours: Boolean) {
         tweaks[tweak] = ours
@@ -139,7 +162,7 @@ internal class OnboardingChoices {
     fun ours(part: ScreenPart): Boolean = screens[part] ?: (!PolyPlusScreensConfig.onboardingAsked || part.read())
 
     fun pick(part: ScreenPart, ours: Boolean) {
-        screens[part] = ours
+        if (part == ScreenPart.MAIN_MENU) pickMainMenu(keptMenu(mainMenu(), ours)) else screens[part] = ours
     }
 
     /** True or false when every tile on the screens card agrees, null when they're mixed */
@@ -149,12 +172,18 @@ internal class OnboardingChoices {
     }
 
     fun pickAllScreens(parts: List<ScreenPart>, watermarkShown: Boolean, ours: Boolean) {
-        parts.forEach { screens[it] = ours }
+        parts.forEach { pick(it, ours) }
         if (watermarkShown) watermark = ours
     }
 
     fun writeScreens(parts: List<ScreenPart>) {
-        parts.forEach { it.write(ours(it)) }
+        parts.forEach {
+            when {
+                it == ScreenPart.MAIN_MENU -> PolyPlusMainMenuConfig.mainMenu = mainMenu()
+                it == ScreenPart.PAUSE && ours(it) -> PolyPlusPauseConfig.pauseScreenStyle = pauseStyle()
+                else -> it.write(ours(it))
+            }
+        }
         PolyPlusScreensConfig.onboardingAsked = true
         PolyPlusScreensConfig.save()
         PolyPlusPauseConfig.save()
@@ -167,7 +196,8 @@ internal class OnboardingChoices {
     }
 
     fun writeTweaks(offered: List<ModCard>, reads: ModReads, tuning: LiveTuning): Set<ModCard> = offered.filterTo(mutableSetOf()) { card ->
-        answered(card.tweak) && writeTweak(card, ours(card.tweak), reads, tuning)
+        if (skipped(card.tweak)) writeTweak(card, false, reads, tuning)
+        else answered(card.tweak) && writeTweak(card, ours(card.tweak), reads, tuning)
     }
 
     private fun writeTweak(card: ModCard, ours: Boolean, reads: ModReads, tuning: LiveTuning): Boolean = when (card) {

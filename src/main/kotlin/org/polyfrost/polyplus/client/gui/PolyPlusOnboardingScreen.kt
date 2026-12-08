@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +65,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.Text
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
+import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.features.ClientImportRuntime
@@ -128,9 +130,8 @@ import org.polyfrost.oneconfig.api.ui.v1.components.cardSelection
 import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
 import org.polyfrost.oneconfig.api.ui.v1.theme.contrastAgainst
 import org.polyfrost.oneconfig.internal.OneConfigConfig
-import org.polyfrost.oneconfig.internal.ui.screens.ModCard as OneConfigModCard
+import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.features.AdaptiveBlurDefaults
-import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CLOSING_TEXT
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CLOSING_TITLE
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClosingCard
@@ -140,6 +141,8 @@ import org.polyfrost.polyplus.compat.Mods
 import kotlinx.coroutines.delay
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowActions
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowFrame
+import org.polyfrost.polyplus.client.gui.onboarding.flow.AMBIENCE_SPEECH
+import org.polyfrost.polyplus.client.gui.onboarding.flow.AmbiencePage
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportPage
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
 import org.polyfrost.polyplus.client.gui.onboarding.flow.GlassModePicker
@@ -243,15 +246,14 @@ internal fun OnboardingFlow(
     val needsSettings = remember { !PolyPlusConfig.onboardingCompleted }
     val needsModSettings = remember { OnboardingFeatures.needsModSettingsChoice() }
     val needsBlurChoice = remember { OnboardingFeatures.needsMotionBlurChoice() }
-    val owedGuides = remember { OnboardingFeatures.pendingGuides().mapNotNull(ModGuide::of) }
-    val hudFirstStep = remember { !PolyPlusConfig.hudFirstAsked && HudFirst.supported }
+    val hudFirstStep = remember { hudFirstPending() }
     val readsMods = needsSettings || needsModSettings
     val modReads = remember { ModReads.read(readsMods) }
     val offeredCards = remember {
         OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
-    val watermarkStep = remember { LauncherEnvironment.isOneClient && (needsSettings || !PolyPlusConfig.watermarkAsked) }
+    val watermarkStep = remember { LauncherEnvironment.isOneClient && needsSettings || watermarkPending() }
     val screensStep = remember { needsSettings || !PolyPlusScreensConfig.onboardingAsked }
     val topics = remember {
         cardTopics(offeredCards, sprintStep, if (screensStep) ScreenPart.shown else emptyList(), watermarkStep)
@@ -259,29 +261,27 @@ internal fun OnboardingFlow(
     val choices = remember { OnboardingChoices() }
     val tuning = remember { LiveTuning() }
     // Settings the launcher brought over from another client, waiting to come in
-    val handoff = remember { ClientImportRuntime.pending().firstOrNull() }
-    val importState = remember { handoff?.let(::ClientImportState) }
-    // Where to find a mod's setting later, for each card moved to ours and any owed from earlier runs
-    val guides = (owedGuides + offeredCards.filter { choices.answered(it.tweak) && choices.ours(it.tweak) }.mapNotNull(ModGuide::of))
-        .distinct()
-        .sortedBy { it.ordinal }
+    // one per client found; with more than one the player picks which they're coming from
+    val handoffs = remember { ClientImportRuntime.pending() }
+    val importStates = remember { handoffs.map(::ClientImportState) }
+    var pickedClient by remember { mutableIntStateOf(if (handoffs.size == 1) 0 else -1) }
+    val handoff = handoffs.getOrNull(pickedClient)
+    val importState = importStates.getOrNull(pickedClient)
     val pages = buildList {
         if (accessibilityStep) add(OnboardingStep.Accessibility)
         if (needsTerms) add(OnboardingStep.Terms)
-        if (handoff != null) add(OnboardingStep.ClientImport)
+        if (handoffs.isNotEmpty()) add(OnboardingStep.ClientImport)
         if (needsSettings) add(OnboardingStep.LookAndFeel)
-        if (needsSettings) add(OnboardingStep.ModOrder)
         if (hudFirstStep) add(OnboardingStep.HudFirst)
         if (needsBlurChoice) add(OnboardingStep.MotionBlur)
+        if (needsSettings) add(OnboardingStep.Ambience)
         if (topics.isNotEmpty()) add(OnboardingStep.Cards)
-        guides.forEach { add(OnboardingStep.Guide(it)) }
-        if (needsSettings || topics.isNotEmpty() || guides.isNotEmpty() || hudFirstStep || needsBlurChoice) {
+        if (needsSettings || topics.isNotEmpty() || hudFirstStep || needsBlurChoice) {
             add(OnboardingStep.Done)
         }
     }.ifEmpty { listOf(OnboardingStep.Done) }
     var page by remember { mutableIntStateOf(0) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
-    var alphabeticalMods by remember { mutableStateOf(DefaultModOrder.alphabetical()) }
     var motionBlur by remember { mutableIntStateOf(PolyPlusConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
     var blurMode by remember { mutableIntStateOf(OnboardingFeatures.MOTION_BLUR_UNSET) }
     var blurSampleTimedOut by remember { mutableStateOf(false) }
@@ -352,7 +352,6 @@ internal fun OnboardingFlow(
             PolyPlusConfig.onboardingUiStyle = uiStyle
             PolyPlusConfig.onboardingGuiScale = chosenGuiScale
             if (sprintAnswered) PolyPlusConfig.onboardingToggleSprint = choices.ours(LiveTweak.SPRINT)
-            if (alphabeticalMods != DefaultModOrder.alphabetical()) DefaultModOrder.select(alphabeticalMods)
         }
         if (readsMods) saveModSettings(offeredCards, choices.writeTweaks(offeredCards, modReads, tuning))
         val blurChosen = needsBlurChoice && blurMode != OnboardingFeatures.MOTION_BLUR_UNSET
@@ -368,7 +367,6 @@ internal fun OnboardingFlow(
             PolyPlusConfig.hudFirstAsked = true
         }
         if (screensStep) choices.writeScreens(ScreenPart.shown)
-        OnboardingFeatures.markGuidesShown(guides.map { it.card })
         PolyPlusConfig.onboardingCompleted = true
         PolyPlusConfig.save()
         if (needsSettings) {
@@ -378,7 +376,13 @@ internal fun OnboardingFlow(
             if (blurChosen) OnboardingFeatures.applySavedMotionBlur()
         }
         onFinished()
-        if (lobbyHost && screensStep && !MainMenuReplacement.replacesTitleScreen()) MainMenuReplacement.switchToVanilla()
+        if (lobbyHost && screensStep) {
+            when (MainMenuReplacement.choice()) {
+                MainMenuChoice.VANILLA -> MainMenuReplacement.switchToVanilla()
+                MainMenuChoice.POLYPLUS -> MainMenuReplacement.switchToPolyPlusMenu()
+                MainMenuChoice.LOBBY -> Unit
+            }
+        }
     }
 
     // Skipping leaves PolyBlur as it is instead of picking a mode for the player
@@ -422,7 +426,7 @@ internal fun OnboardingFlow(
         advance()
     }
     val skipImport: () -> Unit = {
-        if (handoff != null && importState?.done != true) ClientImportRuntime.skip(handoff)
+        if (importState?.done != true) handoffs.forEach(ClientImportRuntime::skip)
         advance()
     }
     val bringIn: () -> Unit = bringIn@{
@@ -431,17 +435,22 @@ internal fun OnboardingFlow(
             skipImport()
         } else {
             ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
+            // One setup comes in; the other clients aren't asked about again
+            handoffs.filter { it !== handoff }.forEach(ClientImportRuntime::skip)
             importState.done = true
             // The import can bring a GUI scale along; start the Look & Feel page from it rather than overwrite it
             if (!Mods.guiSlider) chosenGuiScale = OnboardingFeatures.currentGuiScale().coerceIn(0, maxGuiScale)
         }
     }
     // The player watches their HUD land, then setup moves on by itself
-    LaunchedEffect(importState?.done) {
-        if (importState?.done == true) {
-            delay(IMPORT_LANDED_MS)
-            if (pages[page] == OnboardingStep.ClientImport) advance()
-        }
+    // Counted in frames, and the page's button stays live as "Continue", so the page can't be left waiting
+    val importLanded = importState?.done == true
+    val stillOnImport by rememberUpdatedState(pages.getOrNull(page) == OnboardingStep.ClientImport)
+    LaunchedEffect(importLanded) {
+        if (!importLanded) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (withFrameNanos { it } - start < IMPORT_LANDED_MS * 1_000_000L) Unit
+        if (stillOnImport) advance()
     }
 
     val current = pages[page.coerceAtMost(pages.lastIndex)]
@@ -451,19 +460,28 @@ internal fun OnboardingFlow(
     val onDone = current == OnboardingStep.Done
     val onClientImport = current == OnboardingStep.ClientImport
     val blurUnanswered = onBlurPage && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET
+    val clientUnpicked = onClientImport && handoff == null
     val onNext: () -> Unit = when {
         onTerms -> ({ answerTerms(true) })
         onAccessibility -> leaveAccessibility
+        onClientImport && importLanded -> advance
         onClientImport -> bringIn
         else -> advance
     }
-    val nextEnabled = !waitingForOptimization && !blurUnanswered && !(onClientImport && importState?.done == true)
+    val nextEnabled = !waitingForOptimization && !blurUnanswered && !clientUnpicked
     val nextBlocked = when {
         waitingForOptimization -> "Checking your frame rate. Wait a few seconds or pick manually."
         blurUnanswered -> "Choose a mode to continue."
+        clientUnpicked -> "Pick the client you're coming from."
         else -> null
     }
-    val onBack: (() -> Unit)? = if (page > 0) ({ page-- }) else null
+    // With more than one client, Back on a client's page returns to the cards
+    val backToClients = onClientImport && handoffs.size > 1 && handoff != null && !importLanded
+    val onBack: (() -> Unit)? = when {
+        backToClients -> ({ pickedClient = -1 })
+        page > 0 -> ({ page-- })
+        else -> null
+    }
     if (!onCards) SideEffect { OnboardingKeys.update(page, if (nextEnabled) onNext else null, onBack, nextBlocked) }
     DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
     if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization))
@@ -502,10 +520,9 @@ internal fun OnboardingFlow(
                             launcherSync, glassPill,
                         )
                     OnboardingStep.ClientImport ->
-                        if (handoff != null && importState != null) {
-                            ClientImportPage(handoff, importState, LocalPanelWidth.current)
-                        }
-                    OnboardingStep.ModOrder -> ModOrderPage(alphabeticalMods) { alphabeticalMods = it }
+                        ClientImportPage(
+                            handoffs, pickedClient, { pickedClient = it }, importState, LocalPanelWidth.current, LocalPanelHeight.current,
+                        )
                     OnboardingStep.HudFirst -> HudFirstPage(hudFirst) { hudFirst = it }
                     OnboardingStep.MotionBlur ->
                         if (waitingForOptimization) {
@@ -519,32 +536,41 @@ internal fun OnboardingFlow(
                                 showRecommendation = !blurPickedManually,
                             )
                         }
-                    is OnboardingStep.Guide -> GuidePage(current.guide)
+                    OnboardingStep.Ambience -> AmbiencePage(LocalPanelWidth.current, CONTENT_TOP, CONTENT_BOTTOM)
                     OnboardingStep.Cards, OnboardingStep.Done -> Unit
                 }
             }
             val lastPage = page == pages.size - 1
+            // Dots only count the pages around this one that share this bar, not the gates before
+            // them or the cards and closing card after, which have their own progress
+            val dotPages = dotGroup(current)?.let { group -> pages.filter { dotGroup(it) == group } }.orEmpty()
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Bar)) {
                 BottomNavigation(
                     page,
                     pages.size,
+                    dotIndex = dotPages.indexOf(current),
+                    dotCount = if (dotPages.size > 1) dotPages.size else 0,
                     onSkip = if (onAccessibility) leaveAccessibility else skipSetup,
-                    onBack = { page-- },
+                    onBack = { onBack?.invoke() },
+                    backVisible = onBack != null,
+                    nextVisible = !clientUnpicked,
                     onNext = onNext,
                     nextEnabled = nextEnabled,
                     allowSkip = onAccessibility || (!onTerms && !onClientImport && !onBlurPage && !lastPage),
-                    hint = if (blurUnanswered && !waitingForOptimization) "Choose a mode to continue" else null,
+                    hint = when {
+                        blurUnanswered && !waitingForOptimization -> "Choose a mode to continue"
+                        else -> null
+                    },
                     nextBlocked = nextBlocked,
                     nextLabel = when {
                         onAccessibility -> StartupAccessibility.continueLabel()
                         onTerms -> "Agree"
-                        onClientImport -> if (importState?.chosen.isNullOrEmpty()) "Continue" else "Bring it in"
-                        current is OnboardingStep.Guide -> "Got it"
+                        onClientImport -> if (importLanded || importState?.chosen.isNullOrEmpty()) "Continue" else "Bring it in"
                         else -> null
                     },
                     secondaryLabel = when {
                         onTerms -> "Decline"
-                        onClientImport && importState?.done != true -> "Not now"
+                        onClientImport && !importLanded -> "Not now"
                         else -> null
                     },
                     onSecondary = { if (onClientImport) skipImport() else answerTerms(false) },
@@ -698,7 +724,7 @@ private fun LookAndFeelPage(
     if (launcherSync) LauncherSyncNote()
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
-    val scaleHeight = if (Mods.guiSlider) 0f else LABEL_HEIGHT + 32f + SECTION_GAP
+    val scaleHeight = LABEL_HEIGHT + 32f + SECTION_GAP
     val total = colorsHeight + SECTION_GAP + styleHeight + scaleHeight
     var y = CONTENT_TOP + ((CONTENT_BOTTOM - CONTENT_TOP) - total) / 2f
     SectionHeader("UI Colors", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
@@ -722,7 +748,7 @@ private fun LookAndFeelPage(
         }
     }
     y += styleHeight + SECTION_GAP
-    if (!Mods.guiSlider) GuiScaleSection(y, guiScale, maxGuiScale, onGuiScale)
+    UiScaleSection(y)
 }
 
 @Composable
@@ -743,33 +769,52 @@ private fun LauncherSyncNote() {
     }
 }
 
+/** OneClient's own interface scale (OneConfig's UI Scale), not Minecraft's GUI scale */
 @Composable
-private fun GuiScaleSection(y: Float, guiScale: Int, maxScale: Int, onGuiScale: (Int) -> Unit) {
-    SectionHeader("GUI Scale", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
-    val steps = maxScale.coerceAtLeast(1)
-    fun valueToProgress(v: Int): Float = if (v <= 0) 1f else ((v - 1).toFloat() / steps).coerceIn(0f, 1f)
-    fun indexToValue(index: Int): Int = if (index >= steps) 0 else index + 1
+private fun UiScaleSection(y: Float) {
+    SectionHeader("UI Scale", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
+    val steps = ((ClientUiScale.MAX - ClientUiScale.MIN) / ClientUiScale.STEP).roundToInt()
+    fun toPercent(p: Float): Float = ClientUiScale.MIN + (p * steps).roundToInt() * ClientUiScale.STEP
+    var percent by remember { mutableFloatStateOf(ClientUiScale.get()) }
     Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), verticalAlignment = Alignment.CenterVertically) {
-        var pending by remember { mutableIntStateOf(guiScale) }
-        val shown = if (guiScale <= 0) "Auto" else guiScale.toString()
         OnboardingSlider(
-            progress = valueToProgress(guiScale),
+            progress = ((percent - ClientUiScale.MIN) / (ClientUiScale.MAX - ClientUiScale.MIN)).coerceIn(0f, 1f),
             width = 332f,
-            label = "GUI Scale",
-            valueText = { p -> indexToValue((p * steps).roundToInt()).let { if (it <= 0) "Auto" else it.toString() } },
+            label = "UI Scale",
+            valueText = { p -> "${toPercent(p).roundToInt()}%" },
             keyStep = 1f / steps,
-            onRelease = { OnboardingFeatures.applyGuiScale(pending, persist = false) },
-        ) { p ->
-            pending = indexToValue((p * steps).roundToInt())
-            onGuiScale(pending)
-        }
+            // Applied on release: rescaling every frame of a drag would move the slider out from under the pointer
+            onRelease = { ClientUiScale.set(percent) },
+        ) { p -> percent = toPercent(p) }
         Spacer(Modifier.width(18.dp))
-        ValueBadge(shown, 64.dp, 26.dp, Alignment.CenterStart)
+        ValueBadge("${percent.roundToInt()}%", 64.dp, 26.dp, Alignment.CenterStart)
+    }
+}
+
+private object ClientUiScale {
+    const val MIN = 50f
+    const val MAX = 200f
+    const val STEP = 5f
+
+    fun get(): Float = runCatching { ThemeConfig.uiScale }.getOrDefault(100f).coerceIn(MIN, MAX)
+
+    fun set(percent: Float) {
+        runCatching {
+            val config = ThemeConfig.INSTANCE
+            val property = config?.getTree()?.getProp("uiScale")
+            // Through the tree so OneConfig's callback rescales open menus right away
+            if (config != null && property != null) {
+                property.setAs(percent)
+                config.save()
+            } else {
+                ThemeConfig.uiScale = percent
+            }
+        }
     }
 }
 
 @Composable
-private fun ValueBadge(value: String, width: Dp, height: Dp, alignment: Alignment = Alignment.Center, dimmed: Boolean = false) {
+internal fun ValueBadge(value: String, width: Dp, height: Dp, alignment: Alignment = Alignment.Center, dimmed: Boolean = false) {
     val disabledAlpha = OneConfigTheme.current.disabledAlpha
     Box(
         Modifier.width(width).height(height).graphicsLayer { alpha = if (dimmed) disabledAlpha else 1f },
@@ -803,7 +848,7 @@ internal fun OnboardingSlider(
 }
 
 @Composable
-private fun Header(kicker: String, title: String) {
+internal fun Header(kicker: String, title: String) {
     val width = LocalPanelWidth.current
     Text(kicker, modifier = Modifier.offset(0.dp, 35.dp).width(width.dp), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
     Text(title, modifier = Modifier.offset(0.dp, 66.dp).width(width.dp), style = OneConfigTheme.current.typography.body.copy(fontSize = 32.sp), textAlign = TextAlign.Center)
@@ -1023,12 +1068,23 @@ private fun UiPreview(option: UiStyleOption, theme: OneConfigUITheme) {
     }
 }
 
+/** A bottom button's width: the usual 100, more for a longer label */
+private fun navButtonWidth(label: String): Float = maxOf(100f, NAV_BUTTON_ROOM + label.length * NAV_BUTTON_CHAR)
+
+private const val NAV_BUTTON_ROOM = 60f
+private const val NAV_BUTTON_CHAR = 7.5f
+
 @Composable
 private fun BottomNavigation(
     page: Int,
     pageCount: Int,
+    dotIndex: Int,
+    dotCount: Int,
     onSkip: () -> Unit,
     onBack: () -> Unit,
+    backVisible: Boolean = page > 0,
+    /** Off where picking a choice on the page moves on by itself */
+    nextVisible: Boolean = true,
     onNext: () -> Unit,
     nextEnabled: Boolean = true,
     allowSkip: Boolean = true,
@@ -1042,8 +1098,12 @@ private fun BottomNavigation(
 ) {
     val panelWidth = LocalPanelWidth.current
     val buttonY = LocalPanelHeight.current - NAV_BOTTOM_INSET
-    val nextX = panelWidth - 26f - 100f
-    if (page == 0) {
+    val nextText = nextLabel ?: if (page == pageCount - 1) "Finish" else "Next"
+    // Wide enough for the label beside its icon; "Bring it in" doesn't fit the usual width
+    val nextWidth = navButtonWidth(nextText)
+    val secondaryWidth = secondaryLabel?.let(::navButtonWidth) ?: 100f
+    val nextX = if (nextVisible) panelWidth - 26f - nextWidth else panelWidth - 26f + 14f
+    if (!backVisible) {
         if (allowSkip) {
             ChoiceButton("Skip", MAIN_MENU_ASSETS + "x-close.svg", false, 100f, Modifier.offset(26.dp, buttonY.dp), focused = skipFocused, onClick = onSkip)
         }
@@ -1071,8 +1131,8 @@ private fun BottomNavigation(
             secondaryLabel,
             MAIN_MENU_ASSETS + "x-close.svg",
             false,
-            100f,
-            Modifier.offset((nextX - 100f - 14f).dp, buttonY.dp),
+            secondaryWidth,
+            Modifier.offset((nextX - secondaryWidth - 14f).dp, buttonY.dp),
             onClick = onSecondary,
         )
     } else if (hint != null) {
@@ -1085,32 +1145,35 @@ private fun BottomNavigation(
             Text(hint, color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light), textAlign = TextAlign.End)
         }
     }
-    ChoiceButton(
-        nextLabel ?: if (page == pageCount - 1) "Finish" else "Next",
-        "assets/polyplus/ico/right-arrow.svg",
-        false,
-        100f,
-        Modifier.offset(nextX.dp, buttonY.dp),
-        primary = true,
-        enabled = nextEnabled,
-        focused = nextFocused,
-        blocked = nextBlocked,
-        onClick = onNext,
-    )
-    val dotsWidth = pageCount * 17f - 5f
+    if (nextVisible) {
+        ChoiceButton(
+            nextText,
+            "assets/polyplus/ico/right-arrow.svg",
+            false,
+            nextWidth,
+            Modifier.offset(nextX.dp, buttonY.dp),
+            primary = true,
+            enabled = nextEnabled,
+            focused = nextFocused,
+            blocked = nextBlocked,
+            onClick = onNext,
+        )
+    }
+    if (dotCount == 0) return
+    val dotsWidth = dotCount * 17f - 5f
     val dotsX = (panelWidth - dotsWidth) / 2f
-    if (secondaryLabel != null && dotsX + dotsWidth > nextX - 100f - 14f - 8f) return
+    if (secondaryLabel != null && dotsX + dotsWidth > nextX - secondaryWidth - 14f - 8f) return
     Row(
         Modifier.offset(dotsX.dp, (buttonY + 10f).dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(pageCount) { index ->
+        repeat(dotCount) { index ->
             Box(
-                Modifier.size(if (index == page) 12.dp else 10.dp)
+                Modifier.size(if (index == dotIndex) 12.dp else 10.dp)
                     .clip(OneConfigTheme.shape(8.dp))
-                    .background(if (index == page) SocialTextPrimary.copy(alpha = 0.5f) else OneConfigTheme.current.componentBackground)
-                    .border(1.dp, SocialTextPrimary.copy(alpha = if (index == page) 0.8f else 0.4f), OneConfigTheme.shape(8.dp)),
+                    .background(if (index == dotIndex) SocialTextPrimary.copy(alpha = 0.5f) else OneConfigTheme.current.componentBackground)
+                    .border(1.dp, SocialTextPrimary.copy(alpha = if (index == dotIndex) 0.8f else 0.4f), OneConfigTheme.shape(8.dp)),
             )
         }
     }
@@ -1287,6 +1350,15 @@ private fun HudFirstCard(label: String, shot: String, selected: Boolean, onClick
     }
 }
 
+/**
+ * Whether the OneConfig keybind question is still owed. Also checked by [onboardingPending], so a player who finished
+ * setup before this question existed gets it on their next launch.
+ */
+internal fun hudFirstPending(): Boolean = !PolyPlusConfig.hudFirstAsked && HudFirst.supported
+
+/** Whether the OneClient watermark question is still owed; also checked by [onboardingPending] */
+internal fun watermarkPending(): Boolean = LauncherEnvironment.isOneClient && !PolyPlusConfig.watermarkAsked
+
 /** `OneConfigConfig.hudFirst` is newer than the OneConfig we compile against, so the page only shows when the field exists. */
 private object HudFirst {
     private val field = runCatching { OneConfigConfig::class.java.getField("hudFirst") }.getOrNull()
@@ -1310,73 +1382,6 @@ private object HudFirst {
     private fun loaded() {
         val config = OneConfigConfig.INSTANCE ?: return
         if (config.getTree() == null) config.preload()
-    }
-}
-
-@Composable
-private fun ModOrderPage(alphabetical: Boolean, onAlphabetical: (Boolean) -> Unit) {
-    Header("Continuing with", "Mod Sorting")
-    Column(
-        Modifier.fillMaxSize().padding(top = CONTENT_TOP.dp, bottom = (PANEL_HEIGHT - CONTENT_BOTTOM).dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            MOD_ORDER_TEXT,
-            modifier = Modifier.width(460.dp),
-            color = SocialTextSecondary,
-            style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            ModOrderCard("Recommended", alphabetical = false, selected = !alphabetical) { onAlphabetical(false) }
-            ModOrderCard("Alphabetical", alphabetical = true, selected = alphabetical) { onAlphabetical(true) }
-        }
-    }
-}
-
-@Composable
-private fun ModOrderCard(label: String, alphabetical: Boolean, selected: Boolean, onClick: () -> Unit) {
-    val mods = remember(alphabetical) {
-        DefaultModOrder.preview(alphabetical).take(MOD_ORDER_PREVIEW_COLUMNS * MOD_ORDER_PREVIEW_ROWS)
-    }
-    Box(Modifier.width(MOD_ORDER_CARD_WIDTH.dp).themedSurface(SurfaceKind.Card).cardSelection(selected)) {
-        Column(
-            Modifier.padding(MOD_ORDER_CARD_PADDING.dp, MOD_ORDER_CARD_PADDING.dp, MOD_ORDER_CARD_PADDING.dp, 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                Modifier
-                    .layout { measurable, _ ->
-                        val grid = measurable.measure(Constraints())
-                        layout(
-                            (grid.width * MOD_ORDER_PREVIEW_SCALE).roundToInt(),
-                            (grid.height * MOD_ORDER_PREVIEW_SCALE).roundToInt(),
-                        ) {
-                            grid.placeWithLayer(0, 0) {
-                                scaleX = MOD_ORDER_PREVIEW_SCALE
-                                scaleY = MOD_ORDER_PREVIEW_SCALE
-                                transformOrigin = TransformOrigin(0f, 0f)
-                            }
-                        }
-                    }
-                    .size(
-                        (MOD_GRID_CARD_WIDTH * MOD_ORDER_PREVIEW_COLUMNS + MOD_GRID_GAP * (MOD_ORDER_PREVIEW_COLUMNS - 1)).dp,
-                        (MOD_GRID_CARD_HEIGHT * MOD_ORDER_PREVIEW_ROWS + MOD_GRID_GAP * (MOD_ORDER_PREVIEW_ROWS - 1)).dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(MOD_GRID_GAP.dp),
-            ) {
-                mods.chunked(MOD_ORDER_PREVIEW_COLUMNS).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(MOD_GRID_GAP.dp)) {
-                        row.forEach { OneConfigModCard(it, Modifier.width(MOD_GRID_CARD_WIDTH.dp)) }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(label, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
-        }
-        Box(Modifier.matchParentSize().selectableCard(selected, onClick, "$label order", style = SelectionDefaults.Card.copy(ringWidth = 0.dp, fillAlpha = 0f)))
     }
 }
 
@@ -1561,36 +1566,6 @@ private fun FpsHud(fps: Int, color: Color, modifier: Modifier = Modifier) {
 private val MinecraftFontFamily = FontFamily(Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf"))
 
 @Composable
-private fun GuidePage(guide: ModGuide) {
-    Header("Where to change this later", guide.feature)
-    Text(guide.route, modifier = Modifier.offset(GUIDE_MARGIN.dp, GUIDE_TEXT_Y.dp).width(GUIDE_WIDTH.dp), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Light))
-    Text(guide.options, modifier = Modifier.offset(GUIDE_MARGIN.dp, (GUIDE_TEXT_Y + 24f).dp).width(GUIDE_WIDTH.dp), color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Light))
-    GuideShot(guide.path)
-}
-
-@Composable
-private fun GuideShot(path: String) {
-    val shot = remember(path) { loadOnboardingImage(path) } ?: return
-    val fit = minOf(GUIDE_WIDTH / shot.width, GUIDE_HEIGHT / shot.height)
-    val shape = OneConfigTheme.shape(6.dp)
-    Box(
-        Modifier.offset(0.dp, GUIDE_SHOT_Y.dp).width(PANEL_WIDTH.dp).height(GUIDE_HEIGHT.dp),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Box(
-            Modifier
-                .size((shot.width * fit).dp, (shot.height * fit).dp)
-                .clip(shape)
-                .border(1.dp, SocialPanelBorderBrush, shape),
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawCover(shot, size.width, size.height)
-            }
-        }
-    }
-}
-
-@Composable
 private fun MotionBlurPreview(strength: Int, modifier: Modifier = Modifier) {
     val image = remember { loadOnboardingImage(ONBOARDING_ASSETS + "motion-test.png") }
     val motion = UnityMotionBlur.maxSmear(strength)
@@ -1657,58 +1632,6 @@ private fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
     PolyBitmap.decode(bytes)
 }.getOrNull()
 
-private enum class ModGuide(
-    val card: ModCard,
-    val feature: String,
-    val route: String,
-    val options: String,
-    val shot: String,
-) {
-    GRASS(
-        ModCard.GRASS,
-        "Better Grass",
-        "Mods \u2192 LambdaBetterGrass",
-        "Better Grass",
-        "better-grass.png",
-    ),
-    FIRE(
-        ModCard.FIRE_OVERLAY,
-        "Fire Overlay",
-        "Mods \u2192 Overlay Tweaks \u2192 HUD \u2192 Fire",
-        "Fire Overlay Height and Fire Overlay Opacity",
-        "overlay-fire.png",
-    ),
-    SHIELD(
-        ModCard.SHIELD_HEIGHT,
-        "Shield Height",
-        "Mods \u2192 Overlay Tweaks \u2192 Items \u2192 Shields",
-        "Shield Height",
-        "overlay-shield.png",
-    ),
-    MOUNT(
-        ModCard.MOUNT,
-        "Mount Opacity",
-        "Mods \u2192 Mount Opacity \u2192 General",
-        "One slider per mount you can ride",
-        "mount-opacity.png",
-    ),
-    BLOCK_OUTLINE(
-        ModCard.BLOCK_HIGHLIGHT,
-        "Custom Block Highlight",
-        "Mods \u2192 Custom Block Highlight \u2192 Behaviour \u2192 Presets",
-        "Configure the outline or choose from presets",
-        "block-outline.png",
-    )
-    ;
-
-    val path: String get() = GUIDE_ASSETS + shot
-
-    companion object {
-        fun of(card: ModCard): ModGuide? = entries.firstOrNull { it.card == card }
-    }
-}
-
-internal val modGuidePaths: List<String> = ModGuide.entries.map { it.path }
 
 
 private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): String {
@@ -1721,7 +1644,6 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
                 if (LauncherAppearance.available) " Colors and style stay in sync with your launcher." else ""
         OnboardingStep.ClientImport ->
             "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
-        OnboardingStep.ModOrder -> "Mod Sorting. $MOD_ORDER_TEXT"
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
         OnboardingStep.MotionBlur ->
             if (waiting) {
@@ -1729,8 +1651,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
             } else {
                 "Motion Blur. Choose Disabled, Performance or Quality, then set the blur strength."
             }
-        is OnboardingStep.Guide ->
-            "Where to change this later: ${step.guide.feature}. ${step.guide.route.replace(" \u2192 ", ", then ")}. ${step.guide.options}."
+        OnboardingStep.Ambience -> AMBIENCE_SPEECH
         OnboardingStep.Done -> "$CLOSING_TITLE. $CLOSING_TEXT"
     }
     return "Step ${page + 1}. $body"
@@ -1741,12 +1662,18 @@ private sealed interface OnboardingStep {
     data object Terms : OnboardingStep
     data object ClientImport : OnboardingStep
     data object LookAndFeel : OnboardingStep
-    data object ModOrder : OnboardingStep
     data object HudFirst : OnboardingStep
     data object MotionBlur : OnboardingStep
+    data object Ambience : OnboardingStep
     data object Cards : OnboardingStep
-    data class Guide(val guide: ModGuide) : OnboardingStep
     data object Done : OnboardingStep
+}
+
+/** Which bar pages share a row of dots: the setup pages */
+private fun dotGroup(step: OnboardingStep): Int? = when (step) {
+    OnboardingStep.ClientImport, OnboardingStep.LookAndFeel,
+    OnboardingStep.HudFirst, OnboardingStep.MotionBlur, OnboardingStep.Ambience -> 0
+    else -> null
 }
 
 private const val IMPORT_LANDED_MS = 1400L
@@ -1800,16 +1727,8 @@ private const val MAIN_MENU_ASSETS = "assets/polyplus/mainmenu/"
 
 private const val MOTION_BLUR_MIN = 1
 private const val MOTION_BLUR_MAX = 10
-private const val MOD_ORDER_PREVIEW_ROWS = 2
-private const val MOD_ORDER_PREVIEW_COLUMNS = 4
 private const val MOD_ORDER_CARD_WIDTH = 380f
 private const val MOD_ORDER_CARD_PADDING = 14f
-private const val MOD_GRID_CARD_WIDTH = 190f
-private const val MOD_GRID_CARD_HEIGHT = 140f
-private const val MOD_GRID_GAP = 19f
-private const val MOD_ORDER_PREVIEW_SCALE =
-    (MOD_ORDER_CARD_WIDTH - MOD_ORDER_CARD_PADDING * 2f) /
-        (MOD_GRID_CARD_WIDTH * MOD_ORDER_PREVIEW_COLUMNS + MOD_GRID_GAP * (MOD_ORDER_PREVIEW_COLUMNS - 1))
 private const val HUD_FIRST_PREVIEW_WIDTH = MOD_ORDER_CARD_WIDTH - MOD_ORDER_CARD_PADDING * 2f
 private const val HUD_FIRST_PREVIEW_HEIGHT = HUD_FIRST_PREVIEW_WIDTH * 10f / 16f
 private val PreviewBackground = Color(0xFF273137)
@@ -1830,13 +1749,6 @@ private const val HUD_BACKGROUND_ALPHA = 0.5f
 private const val HUD_TEXT_SIZE = 21f
 private const val HUD_PADDING = HUD_TEXT_SIZE * (4f / 9f)
 private const val HUD_RADIUS = HUD_TEXT_SIZE * (4f / 9f)
-private const val MOD_ORDER_TEXT = "Choose how the mods list is sorted. Recommended puts the mods you are most likely to tweak first."
 private const val HUD_FIRST_TEXT =
     "Choose what the OneConfig keybind (Right Shift by default) opens first. From the HUD editor, click the logo in the middle to get to your mods."
 private const val HUD_FIRST_ASSETS = ONBOARDING_ASSETS + "hudfirst/"
-private const val GUIDE_ASSETS = "assets/polyplus/onboarding/guides/"
-private const val GUIDE_MARGIN = 48f
-private const val GUIDE_TEXT_Y = 128f
-private const val GUIDE_SHOT_Y = 188f
-private const val GUIDE_HEIGHT = CONTENT_BOTTOM - GUIDE_SHOT_Y
-private const val GUIDE_WIDTH = PANEL_WIDTH - GUIDE_MARGIN * 2f

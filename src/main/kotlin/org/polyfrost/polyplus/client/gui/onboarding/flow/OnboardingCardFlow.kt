@@ -55,11 +55,12 @@ internal class CardFlowActions(
 
 @Composable
 internal fun OnboardingCardFlow(
-    topics: List<CardTopic>,
+    allTopics: List<CardTopic>,
     choices: OnboardingChoices,
     frame: CardFlowFrame,
     actions: CardFlowActions,
 ) {
+    val topics = allTopics.filterNot { it is CardTopic.Tweak && choices.skipped(it.tweak) }
     DisposableEffect(Unit) {
         prepareLiveScenes()
         onDispose { releaseLiveScenes() }

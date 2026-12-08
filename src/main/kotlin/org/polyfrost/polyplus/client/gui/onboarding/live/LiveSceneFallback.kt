@@ -22,7 +22,7 @@ internal object LiveSceneFallback {
     fun scene(): RenderBlocksScene = built
 
     fun place(spot: LiveSpot): LiveSpotPlace = when (spot) {
-        LiveSpot.STANDING -> LiveSpotPlace(Vec3(STAND_X + HALF, GROUND + 1.0, STAND_Z + HALF), STAND_YAW, 0.0)
+        LiveSpot.STANDING, LiveSpot.HOME -> LiveSpotPlace(Vec3(STAND_X + HALF, GROUND + 1.0, STAND_Z + HALF), STAND_YAW, 0.0)
         LiveSpot.RIDING_PATH -> LiveSpotPlace(Vec3(HALF, GROUND + 1.0, PATH_START + HALF), 0f, (PATH_END - PATH_START).toDouble())
     }
 

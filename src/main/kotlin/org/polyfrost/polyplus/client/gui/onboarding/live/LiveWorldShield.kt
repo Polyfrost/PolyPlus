@@ -45,7 +45,7 @@ import net.minecraft.world.InteractionHand
 internal fun LiveWorldShieldPreview(shieldHeight: Float, modifier: Modifier) {
     val shield = remember { LiveWorldShield() }
     val height = shieldHeight.coerceIn(OnboardingFeatures.SHIELD_HEIGHT_MIN, OnboardingFeatures.SHIELD_HEIGHT_MAX)
-    LiveWorldFirstPerson("polyplus_shield_preview", modifier) { collector, _ -> shield.submit(collector, height) }
+    LiveWorldFirstPerson("polyplus_shield_preview", modifier) { collector, _, aspect -> shield.submit(collector, height, aspect) }
 }
 
 internal class LiveWorldShield {
@@ -54,14 +54,12 @@ internal class LiveWorldShield {
     private val avatar = AvatarRenderState()
     //?}
     private val shield = ItemStack(Items.SHIELD)
-    private val sword = ItemStack(Items.DIAMOND_SWORD)
 
-    fun submit(collector: LiveHudCollector, shieldHeight: Float) {
+    fun submit(collector: LiveHudCollector, shieldHeight: Float, aspect: Float) {
         //? if < 26.3 {
         /*val holder = ShieldBearer.holding(shield) ?: return
         OverlayTweaksShield.neutral {
-            LiveWorldHands.submit(collector, PoseStack(), HumanoidArm.RIGHT, sword, holder, FULL_BRIGHT)
-            val lowered = PoseStack()
+            val lowered = handPose(HumanoidArm.LEFT, aspect)
             lowered.translate(0f, shieldHeight, 0f)
             LiveWorldHands.submit(collector, lowered, HumanoidArm.LEFT, shield, holder, FULL_BRIGHT)
         }
@@ -70,14 +68,11 @@ internal class LiveWorldShield {
         prepare()
         val hands = player.firstPersonHandsAndItems
         val resolver = mc.itemModelResolver
-        resolver.updateForTopItem(hands.mainHandRenderState, sword, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, null, null, 0)
         resolver.updateForTopItem(hands.offHandRenderState, shield, ItemDisplayContext.FIRST_PERSON_LEFT_HAND, null, ShieldBearer.holding(shield), 0)
         val renderer = mc.gameRenderer.firstPersonHandsAndItemsRenderer
         OverlayTweaksShield.neutral {
-            hands.handRenderSelection = HandRenderSelection.RENDER_MAIN_HAND_ONLY
-            renderer.submitHandsWithItems(0f, PoseStack(), collector, player, hands)
             hands.handRenderSelection = HandRenderSelection.RENDER_OFF_HAND_ONLY
-            val lowered = PoseStack()
+            val lowered = handPose(HumanoidArm.LEFT, aspect)
             lowered.translate(0f, shieldHeight, 0f)
             renderer.submitHandsWithItems(0f, lowered, collector, player, hands)
         }
@@ -109,7 +104,7 @@ internal class LiveWorldShield {
         hands.oldMainHandHeight = 1f
         hands.offHandHeight = 1f
         hands.oldOffHandHeight = 1f
-        hands.mainHandItem = sword
+        hands.mainHandItem = ItemStack.EMPTY
         hands.offHandItem = shield
         hands.hasMainHandMapData = false
         hands.hasOffHandMapData = false

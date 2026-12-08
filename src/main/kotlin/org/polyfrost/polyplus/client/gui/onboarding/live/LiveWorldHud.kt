@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.data.worldgen.biome.OverworldBiomes
+import net.minecraft.world.entity.HumanoidArm
 //? if >= 1.21.4 {
 import net.minecraft.util.ARGB
 //?} else {
@@ -18,6 +19,7 @@ import net.minecraft.util.ARGB
 *///?}
 import org.joml.Matrix4f
 import org.joml.Vector3fc
+import kotlin.math.tan
 //? if >= 26.1 {
 import net.minecraft.client.renderer.Projection
 import net.minecraft.client.renderer.ProjectionMatrixBuffer
@@ -279,4 +281,29 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         const val OVERWORLD_FOG = -4138753
     }
 }
+
+/**
+ * Starts a first-person hand pose for a narrow preview, so the preview shows exactly what that side of a normal
+ * 16:9 window shows: the hand at the same size, angle and place against the window's edge. The game lays held items
+ * out for the wide window, so a narrow preview with the same view would cut them off or squeeze them toward the middle.
+ * Shearing the view sideways by depth slides the picture over without turning or resizing anything, the same as
+ * cropping the wide window down to the preview's width at the hand's edge.
+ */
+internal fun handPose(arm: HumanoidArm, aspect: Float): PoseStack {
+    val pose = PoseStack()
+    if (aspect <= 0f || aspect >= WIDE_ASPECT) return pose
+    val focal = 1.0 / tan(Math.toRadians(HAND_FOV / 2.0))
+    // How far the wide window's edge sits past the preview's edge, in the preview's screen widths (-1..1 = 2)
+    val shift = WIDE_ASPECT / aspect - 1.0
+    val side = if (arm == HumanoidArm.RIGHT) 1.0 else -1.0
+    // x on screen is focal / aspect * x / -z; moving it by side * shift needs x += side * shift * aspect / focal * z
+    val shear = (side * shift * aspect / focal).toFloat()
+    pose.last().pose().mul(Matrix4f().m20(shear))
+    return pose
+}
+
+private const val WIDE_ASPECT = 16.0 / 9.0
+
+// The game draws held items with a fixed 70 degree view, whatever the player's FOV setting
+private const val HAND_FOV = 70.0
 //?}

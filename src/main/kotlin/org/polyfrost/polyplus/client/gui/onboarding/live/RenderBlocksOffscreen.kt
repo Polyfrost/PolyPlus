@@ -38,6 +38,7 @@ internal class RenderBlocksSlot(private val label: String, private val content: 
     var heightFraction = 0f
     private var mainHeight = 0
     private var lastDrawNanos = 0L
+    private var lastRenderNanos = 0L
     private var offscreen: OffscreenTarget? = null
     private var renderer: RenderBlocksRenderer? = null
     private var contentWidth = 0
@@ -123,11 +124,15 @@ internal class RenderBlocksSlot(private val label: String, private val content: 
             return
         }
         if (sinceDraw > IDLE_NANOS) return
+        // At most 60 frames a second: smooth, without rendering the scene again on every game frame
+        if (hasContent && now - lastRenderNanos < FRAME_NANOS) return
+        lastRenderNanos = now
         val rectW = (widthFraction * main.width).toInt()
         mainHeight = main.height
         val rectH = (heightFraction * main.height).toInt()
         if (rectW <= 0 || rectH <= 0) return
-        val fit = minOf(1f, MAX_DIM.toFloat() / maxOf(rectW, rectH))
+        // Rendered above the shown size and scaled down, which smooths block edges; capped so a big zoomed view stays affordable
+        val fit = minOf(SUPERSAMPLE, MAX_DIM.toFloat() / maxOf(rectW, rectH))
         val w = (rectW * fit).toInt().coerceAtLeast(1)
         val h = (rectH * fit).toInt().coerceAtLeast(1)
         val target = targetFor(w, h, now)
@@ -166,8 +171,10 @@ internal class RenderBlocksSlot(private val label: String, private val content: 
 
     private companion object {
         val LOG = LoggerFactory.getLogger("polyplus/render-blocks")
-        const val MAX_DIM = 1024
+        const val MAX_DIM = 3072
+        const val SUPERSAMPLE = 1.5f
         const val IDLE_NANOS = 250_000_000L
+        const val FRAME_NANOS = 1_000_000_000L / 60
         const val RELEASE_NANOS = 1_000_000_000L
         const val RESIZE_SETTLE_NANOS = 150_000_000L
         const val RETIRE_FRAMES = 3

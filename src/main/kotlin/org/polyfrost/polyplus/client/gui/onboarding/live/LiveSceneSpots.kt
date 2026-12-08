@@ -25,6 +25,7 @@ internal class LiveSceneSpots(private val level: ClientLevel) {
         return when (spot) {
             LiveSpot.STANDING -> standing(center)
             LiveSpot.RIDING_PATH -> ridingPath(center)
+            LiveSpot.HOME -> home(center)
         }
     }
 
@@ -62,6 +63,13 @@ internal class LiveSceneSpots(private val level: ClientLevel) {
         }
         return best
     }
+
+    /** Everything around where the lobby's home camera looks, out to where its fog ends */
+    private fun home(aim: BlockPos): LiveSceneSpot = LiveSceneSpot(
+        LiveSpotPlace(Vec3.atBottomCenterOf(aim), 0f, 0.0),
+        aim.offset(-HOME_REGION, -HOME_BELOW, -HOME_REGION),
+        aim.offset(HOME_REGION, HOME_ABOVE, HOME_REGION),
+    )
 
     private fun ridingPath(center: BlockPos): LiveSceneSpot? {
         var best: LiveSceneSpot? = null
@@ -174,6 +182,9 @@ internal class LiveSceneSpots(private val level: ClientLevel) {
     private companion object {
         val DIRECTIONS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
         const val SEARCH = 40
+        const val HOME_REGION = 112
+        const val HOME_BELOW = 24
+        const val HOME_ABOVE = 48
         const val STEP = 2
         const val FLAT_RADIUS = 2
         const val REGION = 48

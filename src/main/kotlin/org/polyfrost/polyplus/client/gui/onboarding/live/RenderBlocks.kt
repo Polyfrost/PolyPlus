@@ -5,6 +5,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import org.joml.Vector3f
+import org.polyfrost.polyplus.client.features.OnboardingFeatures
 
 internal abstract class RenderBlocksDiorama(private val label: String) : RenderBlocksContent {
     protected abstract val scene: RenderBlocksScene
@@ -20,8 +21,9 @@ internal abstract class RenderBlocksDiorama(private val label: String) : RenderB
 
     protected open fun meshKey(time: Float): Any? = null
 
+    // Vanilla grass even with Better Grass installed: the cards compare one tweak against vanilla
     protected open fun buildMesh(mesh: RenderBlocksMesh) {
-        mesh.rebuild(scene)
+        mesh.rebuild(scene, grassMode = OnboardingFeatures.BETTER_GRASS_OFF)
     }
 
     protected open fun animate(dt: Float, time: Float) = Unit

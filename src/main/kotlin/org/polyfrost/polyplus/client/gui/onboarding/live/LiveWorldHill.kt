@@ -12,17 +12,18 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import org.joml.Vector3f
+import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import kotlin.math.abs
 import kotlin.math.sin
 
 internal enum class LiveWorldShot { HILLSIDE, LOOK_AT, FIRST_PERSON }
 
 internal fun interface LiveWorldHudContent {
-    fun submit(collector: LiveHudCollector, time: Float)
+    fun submit(collector: LiveHudCollector, time: Float, aspect: Float)
 }
 
 internal class LiveWorldHill(label: String, private val shot: LiveWorldShot) : RenderBlocksDiorama(label) {
-    var betterGrassMode: Int? = null
+    var betterGrassMode: Int = OnboardingFeatures.BETTER_GRASS_OFF
     var hud: LiveWorldHudContent? = null
 
     override val scene = RenderBlocksScene(hillBlocks(), RenderBlocksLight { LightCoordsUtil.pack(0, FULL) })
@@ -33,12 +34,7 @@ internal class LiveWorldHill(label: String, private val shot: LiveWorldShot) : R
     fun isEmpty(pos: BlockPos): Boolean = scene.getBlockState(pos).isAir
 
     override fun buildMesh(mesh: RenderBlocksMesh) {
-        val mode = betterGrassMode
-        if (mode == null) {
-            mesh.rebuild(scene)
-            return
-        }
-        mesh.rebuild(scene, grassMode = mode)
+        mesh.rebuild(scene, grassMode = betterGrassMode)
     }
 
     override fun view(time: Float, aspect: Float): RenderBlocksView = when (shot) {
@@ -60,7 +56,7 @@ internal class LiveWorldHill(label: String, private val shot: LiveWorldShot) : R
 
     override fun overlay(target: RenderTarget, aspect: Float, time: Float) {
         val content = hud ?: return
-        hudPass().render(target, aspect) { content.submit(it, time) }
+        hudPass().render(target, aspect) { content.submit(it, time, aspect) }
     }
 
     private fun hudPass(): LiveWorldHud = hudPass ?: LiveWorldHud("polyplus_live_hud").also { hudPass = it }

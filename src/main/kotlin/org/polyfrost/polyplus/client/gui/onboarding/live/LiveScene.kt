@@ -45,7 +45,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-internal enum class LiveSpot { STANDING, RIDING_PATH }
+/** Where a picture stands. [HOME] is the lobby home page's view, which looks much further than the small scenes, so its fog starts later */
+internal enum class LiveSpot(val fogStart: Float = 30f, val fogEnd: Float = 46f) { STANDING, RIDING_PATH, HOME(96f, 128f) }
 
 internal class LiveSpotPlace(val feet: Vec3, val yaw: Float, val length: Double) {
     fun ahead(distance: Double): Vec3 {
@@ -132,6 +133,9 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
 
     val ready: Boolean get() = current() != null
 
+    /** Whether the scenery comes from the lobby world itself rather than the stand-in */
+    val onLobbyGround: Boolean get() = current()?.fromLobby == true
+
     fun place(): LiveSpotPlace = current()?.place ?: LiveSceneFallback.place(spot)
 
     fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, backdrop: LiveMountBackdrop? = null, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
@@ -155,15 +159,15 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         fogData.color.set(ARGB.redFloat(atmosphere.fog), ARGB.greenFloat(atmosphere.fog), ARGB.blueFloat(atmosphere.fog), 1f)
         fogData.environmentalStart = Float.MAX_VALUE
         fogData.environmentalEnd = Float.MAX_VALUE
-        fogData.renderDistanceStart = FOG_START
-        fogData.renderDistanceEnd = FOG_END
+        fogData.renderDistanceStart = spot.fogStart
+        fogData.renderDistanceEnd = spot.fogEnd
         fogData.skyEnd = SKY_END
         fogData.cloudEnd = SKY_END
         fogs.updateBuffer(fogData)
         val fogBuffer = fogs.getBuffer(FogRenderer.FogMode.WORLD)
         //?} else {
         /*val fogColor = Vector4f(ARGB.redFloat(atmosphere.fog), ARGB.greenFloat(atmosphere.fog), ARGB.blueFloat(atmosphere.fog), 1f)
-        val fogBuffer = fogs.write(fogColor, FOG_START, FOG_END, SKY_END)
+        val fogBuffer = fogs.write(fogColor, spot.fogStart, spot.fogEnd, SKY_END)
         *///?}
         //? if >= 26.2 {
         RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(
@@ -333,8 +337,6 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
     private companion object {
         val IDENTITY = Matrix4f()
         const val HALF_TURN = 180f
-        const val FOG_START = 30f
-        const val FOG_END = 46f
         const val SKY_END = 192f
     }
 }
