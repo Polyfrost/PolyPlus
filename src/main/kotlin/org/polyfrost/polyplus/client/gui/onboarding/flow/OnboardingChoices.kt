@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.features.BlockHighlightDraft
@@ -28,6 +30,7 @@ internal val brandName: String get() = if (LauncherEnvironment.isOneClient) "One
 internal const val VANILLA_NAME = "Vanilla"
 
 internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
+    MAIN_MENU("Main menu", RenderScreenKind.TITLE),
     SETTINGS("Settings", RenderScreenKind.OPTIONS),
     WORLDS("New world", RenderScreenKind.WORLDS),
     CONNECTING("Connecting", RenderScreenKind.CONNECTING),
@@ -37,6 +40,7 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
     ;
 
     fun read(): Boolean = when (this) {
+        MAIN_MENU -> PolyPlusMainMenuConfig.mainMenu != MainMenuChoice.VANILLA
         SETTINGS -> PolyPlusScreensConfig.customSettings
         WORLDS -> PolyPlusScreensConfig.customWorlds
         CONNECTING -> PolyPlusScreensConfig.customConnecting
@@ -47,6 +51,14 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
 
     fun write(ours: Boolean) {
         when (this) {
+            MAIN_MENU -> {
+                val menu = PolyPlusMainMenuConfig.mainMenu
+                PolyPlusMainMenuConfig.mainMenu = when {
+                    !ours -> MainMenuChoice.VANILLA
+                    menu == MainMenuChoice.VANILLA -> MainMenuChoice.LOBBY
+                    else -> menu
+                }
+            }
             SETTINGS -> PolyPlusScreensConfig.customSettings = ours
             WORLDS -> PolyPlusScreensConfig.customWorlds = ours
             CONNECTING -> PolyPlusScreensConfig.customConnecting = ours
@@ -88,13 +100,11 @@ internal val LiveTweak.title: String
         LiveTweak.SHIELD -> "Lower shield"
         LiveTweak.FULLBRIGHT -> "Fullbright"
         LiveTweak.DYNAMIC_LIGHTS -> "Dynamic lights"
-        LiveTweak.BETTER_GRASS -> "Better grass"
         LiveTweak.BLOCK_OUTLINE -> "Block outline"
     }
 
 internal val ModCard.tweak: LiveTweak
     get() = when (this) {
-        ModCard.GRASS -> LiveTweak.BETTER_GRASS
         ModCard.FIRE_OVERLAY -> LiveTweak.FIRE
         ModCard.SHIELD_HEIGHT -> LiveTweak.SHIELD
         ModCard.MOUNT -> LiveTweak.MOUNT
@@ -132,11 +142,23 @@ internal class OnboardingChoices {
         screens[part] = ours
     }
 
+    /** True or false when every tile on the screens card agrees, null when they're mixed */
+    fun allScreens(parts: List<ScreenPart>, watermarkShown: Boolean): Boolean? {
+        val picks = parts.map(::ours) + if (watermarkShown) listOf(watermark) else emptyList()
+        return picks.distinct().singleOrNull()
+    }
+
+    fun pickAllScreens(parts: List<ScreenPart>, watermarkShown: Boolean, ours: Boolean) {
+        parts.forEach { screens[it] = ours }
+        if (watermarkShown) watermark = ours
+    }
+
     fun writeScreens(parts: List<ScreenPart>) {
         parts.forEach { it.write(ours(it)) }
         PolyPlusScreensConfig.onboardingAsked = true
         PolyPlusScreensConfig.save()
         PolyPlusPauseConfig.save()
+        PolyPlusMainMenuConfig.save()
     }
 
     fun writeWatermark() {
@@ -149,11 +171,6 @@ internal class OnboardingChoices {
     }
 
     private fun writeTweak(card: ModCard, ours: Boolean, reads: ModReads, tuning: LiveTuning): Boolean = when (card) {
-        ModCard.GRASS -> {
-            val mode = if (ours) LiveOurs.BETTER_GRASS_MODE else OnboardingFeatures.BETTER_GRASS_OFF
-            PolyPlusConfig.onboardingBetterGrassMode = mode
-            mode != reads.grass
-        }
         ModCard.FIRE_OVERLAY -> {
             val height = if (ours) tuning.fireHeight else OnboardingFeatures.FIRE_OVERLAY_MAX
             val opacity = if (ours) tuning.fireOpacity else OnboardingFeatures.FIRE_OPACITY_VANILLA
@@ -236,7 +253,6 @@ private const val ALPHA_SHIFT = 24
 private const val ALPHA_MASK = 0xFF
 
 internal class ModReads(
-    val grass: Int?,
     val fireHeight: Double?,
     val fireOpacity: Float?,
     val shield: Float?,
@@ -250,7 +266,6 @@ internal class ModReads(
     val dynamicLights: Int?,
 ) {
     val cards: List<ModCard> = buildList {
-        if (grass != null) add(ModCard.GRASS)
         if (fireHeight != null && (!OnboardingFeatures.fireOverlayOpacityAvailable || fireOpacity != null)) {
             add(ModCard.FIRE_OVERLAY)
         }
@@ -268,7 +283,6 @@ internal class ModReads(
             fun <T> ifAvailable(available: Boolean, read: () -> T?): T? =
                 if (enabled && available) read() else null
             return ModReads(
-                grass = ifAvailable(OnboardingFeatures.betterGrassAvailable) { OnboardingFeatures.currentBetterGrassMode() },
                 fireHeight = ifAvailable(OnboardingFeatures.fireOverlayAvailable) { OnboardingFeatures.currentFireOverlayHeight() },
                 fireOpacity = ifAvailable(
                     OnboardingFeatures.fireOverlayAvailable && OnboardingFeatures.fireOverlayOpacityAvailable,
@@ -280,7 +294,7 @@ internal class ModReads(
                 gamma = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGamma() },
                 gammaToggled = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGammaToggled() },
                 gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGammaSmooth() },
-                blockHighlight = ifAvailable(BlockHighlightPresets.available) { currentBlockHighlight() },
+                blockHighlight = ifAvailable(ModCard.BLOCK_HIGHLIGHT.available) { currentBlockHighlight() },
                 dynamicLights = ifAvailable(OnboardingFeatures.dynamicLightsAvailable) { OnboardingFeatures.currentDynamicLightsMode() },
             )
         }

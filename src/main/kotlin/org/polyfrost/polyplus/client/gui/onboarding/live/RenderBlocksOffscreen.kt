@@ -28,6 +28,8 @@ import org.slf4j.LoggerFactory
 internal interface RenderBlocksContent {
     fun render(renderer: RenderBlocksRenderer, target: RenderTarget, width: Int, height: Int, aspect: Float, nowNanos: Long): Boolean
 
+    fun drawOverlay(ctx: RenderContext, width: Float, height: Float) {}
+
     fun release(): List<AutoCloseable>
 }
 
@@ -159,6 +161,7 @@ internal class RenderBlocksSlot(private val label: String, private val content: 
         val target = offscreen?.target ?: return
         val textures = ctx.renderer as? TextureRenderer ?: return
         textures.texture(target, 0f, 0f, width, height, 0f, 1f, 1f, 0f, 1f)
+        content.drawOverlay(ctx, width, height)
     }
 
     private companion object {

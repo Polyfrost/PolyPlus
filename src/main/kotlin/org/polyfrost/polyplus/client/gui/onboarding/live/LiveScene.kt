@@ -134,7 +134,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
 
     fun place(): LiveSpotPlace = current()?.place ?: LiveSceneFallback.place(spot)
 
-    fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
+    fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, backdrop: LiveMountBackdrop? = null, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
         val built = current() ?: return false
         val gpu = renderer ?: RenderBlocksRenderer("polyplus_live_scene").also { renderer = it }
         val pass = hud ?: LiveWorldHud("polyplus_live_scene_hud").also { hud = it }
@@ -209,6 +209,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         /*val savedFog = LiveFog.current()
         fogBuffer.apply()
         *///?}
+        val terrainCopy: RenderTarget?
         try {
             val drawn = gpu.render(
                 scene,
@@ -219,6 +220,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
                 clearColor = false,
             )
             if (!drawn) return false
+            terrainCopy = backdrop?.capture(scene)
             val pose = PoseStack()
             pose.turn(Axis.XP, camera.pitch)
             pose.turn(Axis.YP, camera.yaw + HALF_TURN)
@@ -239,7 +241,10 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
             /*savedFog.apply()
             *///?}
         }
-        return LiveSceneGrade.apply(scene, target, built.fade(System.nanoTime()))
+        val fade = built.fade(System.nanoTime())
+        val graded = LiveSceneGrade.apply(scene, target, fade)
+        if (graded && terrainCopy != null && LiveSceneGrade.apply(terrainCopy, scene, fade)) backdrop.ready(scene)
+        return graded
     }
 
     private fun sceneTarget(target: RenderTarget): TextureTarget? {

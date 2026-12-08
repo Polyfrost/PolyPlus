@@ -10,11 +10,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 //? if >= 1.21.11 {
 import net.minecraft.client.model.player.PlayerModel
-import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.world.entity.animal.equine.Variant
 //?} else {
 /*import net.minecraft.client.model.PlayerModel
-import net.minecraft.client.renderer.RenderType
 *///?}
 //? if >= 1.21.4 && < 1.21.11 {
 /*import net.minecraft.world.entity.animal.horse.Variant
@@ -40,22 +38,12 @@ import net.minecraft.world.entity.EntityTypes
 /*import net.minecraft.world.entity.EntityType as EntityTypes
 *///?}
 //? if >= 1.21.10 {
-import net.minecraft.client.model.Model
-import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
-import net.minecraft.util.ARGB
 //?} elif >= 1.21.4 {
 /*import net.minecraft.client.renderer.entity.state.PlayerRenderState as AvatarRenderState
 *///?}
-//? if >= 26.3 {
-import net.minecraft.client.renderer.texture.UvMapping
-//?} elif >= 1.21.10 {
-/*import net.minecraft.client.renderer.feature.ModelFeatureRenderer
-import net.minecraft.client.renderer.texture.TextureAtlasSprite
-*///?}
 //? if < 1.21.10 {
-/*import com.mojang.blaze3d.vertex.VertexConsumer
-import net.minecraft.client.Camera
+/*import net.minecraft.client.Camera
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.world.entity.LivingEntity
 import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
@@ -80,12 +68,14 @@ internal typealias LivePlayerModel = PlayerModel
 
 internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: Boolean) : RenderBlocksContent {
     var horseOpacity = LiveOurs.HORSE_OPACITY
+    private val mountBackdrop = if (tweak == LiveTweak.MOUNT && ours) LiveMountBackdrop() else null
     val actor = LivePlayerActor(tweak, ours)
 
     private val scene = LiveScene(if (tweak == LiveTweak.SKIN_LAYERS) LiveSpot.STANDING else LiveSpot.RIDING_PATH)
     private val startNanos = System.nanoTime()
 
     override fun render(renderer: RenderBlocksRenderer, target: RenderTarget, width: Int, height: Int, aspect: Float, nowNanos: Long): Boolean {
+        mountBackdrop?.beginFrame()
         val place = scene.place()
         actor.place = place
         val mc = Minecraft.getInstance()
@@ -104,12 +94,16 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
             LiveTweak.CAPES -> renderCapes(mc, target, aspect, player, pos, partial)
             LiveTweak.SKIN_LAYERS -> renderSkinLayers(mc, target, aspect, place, player, pos, partial, time)
             LiveTweak.SPRINT -> renderSprint(mc, target, aspect, place, player, pos, partial)
-            LiveTweak.MOUNT -> renderMount(mc, target, aspect, player, pos, partial)
+            LiveTweak.MOUNT -> renderMount(mc, target, aspect, player, partial)
             else -> false
         }
     }
 
-    override fun release(): List<AutoCloseable> = listOf(scene)
+    override fun release(): List<AutoCloseable> = listOfNotNull(scene, mountBackdrop)
+
+    override fun drawOverlay(ctx: org.polyfrost.compose.render.RenderContext, width: Float, height: Float) {
+        mountBackdrop?.draw(ctx, width, height)
+    }
 
     private fun idleCamera(place: LiveSpotPlace): LiveCamera = LiveCamera.orbit(place, 0f, IDLE_DISTANCE, IDLE_HEIGHT)
 
@@ -126,7 +120,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         val model = LivePlayerRenderer.playerModel(mc, player)
         return LivePlayerMods.withSkinLayers(model, null) {
             LivePlayerMods.withWaveyCapes(ours) {
-                scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos, MAX_CHANNEL) }
+                scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos) }
             }
         }
     }
@@ -153,7 +147,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         //?}
         val model = LivePlayerRenderer.playerModel(mc, player)
         return LivePlayerMods.withSkinLayers(model, if (ours) player.skin else null) {
-            scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos, MAX_CHANNEL) }
+            scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos) }
         }
     }
 
@@ -175,34 +169,38 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         //?}
         val model = LivePlayerRenderer.playerModel(mc, player)
         return LivePlayerMods.withSkinLayers(model, null) {
-            scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos, MAX_CHANNEL) }
+            scene.render(target, aspect, camera) { frame -> submit(mc, frame, draw, pos) }
         }
     }
 
-    private fun renderMount(mc: Minecraft, target: RenderTarget, aspect: Float, player: LivePlayerAvatar, pos: Vec3, partial: Float): Boolean {
-        val eye = pos.add(0.0, player.eyeHeight.toDouble(), 0.0)
-        val camera = LiveCamera(eye, Mth.rotLerp(partial, player.yRotO, player.yRot), Mth.lerp(partial, player.xRotO, player.xRot))
+    private fun renderMount(mc: Minecraft, target: RenderTarget, aspect: Float, player: LivePlayerAvatar, partial: Float): Boolean {
+        val camera = LiveCamera(
+            player.getEyePosition(partial),
+            Mth.rotLerp(partial, player.yRotO, player.yRot),
+            Mth.lerp(partial, player.xRotO, player.xRot),
+            mc.options.fov().get().toFloat() * actor.fovScale(partial),
+        )
         val horse = actor.horse ?: return scene.render(target, aspect, camera) { }
         val horsePos = actor.position(horse, partial)
-        val opacity = if (ours) horseOpacity.coerceIn(0f, FULL_OPACITY) else FULL_OPACITY
-        val alpha = (opacity / FULL_OPACITY * MAX_CHANNEL).toInt().coerceIn(0, MAX_CHANNEL)
+        val opacity = if (ours) (horseOpacity / FULL_OPACITY).coerceIn(0f, 1f) else 1f
+        val backdrop = mountBackdrop?.takeIf { opacity > 0f && opacity < 1f }?.also { it.opacity = opacity }
         actor.eye = camera.position
         val draw = actor.extract(horse, partial)
-        return scene.render(target, aspect, camera) draw@{ frame ->
-            if (draw == null || alpha == 0) return@draw
+        return scene.render(target, aspect, camera, backdrop) draw@{ frame ->
+            if (draw == null || opacity == 0f) return@draw
             //? if >= 1.21.4 {
             val state = LivePlayerRenderer.stateOf(draw)
             state.nameTag = null
-            LivePlayerMods.mountOpacity(state, opacity)
+            LivePlayerMods.mountOpacity(state, FULL_OPACITY)
             if (state is HorseRenderState) {
                 state.variant = Variant.CHESTNUT
-                state.isInvisible = opacity < FULL_OPACITY
+                state.isInvisible = false
                 state.isInvisibleToPlayer = false
             }
             //?} else {
-            /*horse.isInvisible = opacity < FULL_OPACITY
+            /*horse.isInvisible = false
             *///?}
-            submit(mc, frame, draw, horsePos, alpha)
+            submit(mc, frame, draw, horsePos)
         }
     }
 
@@ -212,7 +210,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         return LiveCamera.lookingAt(eye, pos.add(0.0, targetHeight, 0.0), fov)
     }
 
-    private fun submit(mc: Minecraft, frame: LiveSceneFrame, draw: LiveDraw, pos: Vec3, alpha: Int) {
+    private fun submit(mc: Minecraft, frame: LiveSceneFrame, draw: LiveDraw, pos: Vec3) {
         //? if >= 1.21.10 {
         val scene = if (actor.physicsLit) draw.lightCoords else frame.light(pos.add(0.0, LIGHT_PROBE, 0.0))
         draw.lightCoords = LightCoordsUtil.pack(
@@ -220,8 +218,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
             maxOf(LightCoordsUtil.sky(scene), MIN_LIGHT),
         )
         val rel = frame.relative(pos)
-        val collector = if (alpha < MAX_CHANNEL) LivePlayerRenderer.fade(frame.collector, draw, alpha) else frame.collector
-        mc.entityRenderDispatcher.submit(draw, frame.cameraState, rel.x, rel.y, rel.z, frame.pose, collector)
+        mc.entityRenderDispatcher.submit(draw, frame.cameraState, rel.x, rel.y, rel.z, frame.pose, frame.collector)
         //?} else {
         /*val scene = if (actor.physicsLit) {
             mc.entityRenderDispatcher.getPackedLightCoords(draw.entity, draw.partial)
@@ -233,8 +230,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
             maxOf(LightCoordsUtil.sky(scene), MIN_LIGHT),
         )
         val rel = frame.relative(pos)
-        val buffers = if (alpha < MAX_CHANNEL) LivePlayerRenderer.fade(frame.buffers, alpha) else frame.buffers
-        runCatching { LivePlayerRenderer.draw(mc, draw, rel, frame.pose, buffers, light, actor.physicsLit) }
+        runCatching { LivePlayerRenderer.draw(mc, draw, rel, frame.pose, frame.buffers, light, actor.physicsLit) }
             .onFailure { LivePlayerAvatars.warn("draw", it) }
         *///?}
     }
@@ -243,7 +239,6 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         const val TAU = (PI * 2.0).toFloat()
         const val NANOS_PER_SECOND = 1_000_000_000.0
         const val FULL_OPACITY = 100f
-        const val MAX_CHANNEL = 255
         const val LIGHT_PROBE = 0.5
         const val MIN_LIGHT = 14
         const val IDLE_DISTANCE = 3.5
@@ -309,48 +304,7 @@ internal object LivePlayerRenderer {
     }
     //?}
 
-    //? if >= 1.21.10 {
-    fun fade(collector: SubmitNodeCollector, target: Any, alpha: Int): SubmitNodeCollector = FadeCollector(collector, target, alpha)
-
-    private class FadeCollector(
-        private val inner: SubmitNodeCollector,
-        private val target: Any,
-        private val alpha: Int,
-    ) : SubmitNodeCollector by inner {
-        //? if >= 26.3 {
-        override fun <S : Any> submitModel(
-            model: Model<in S>,
-            state: S,
-            poseStack: PoseStack,
-            renderType: RenderType,
-            lightCoords: Int,
-            overlayCoords: Int,
-            tintedColor: Int,
-            uvMapping: UvMapping?,
-            outlineColor: Int,
-        ) {
-            val color = if (state === target) ARGB.color(alpha, tintedColor) else tintedColor
-            inner.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, color, uvMapping, outlineColor)
-        }
-        //?} else {
-        /*override fun <S : Any> submitModel(
-            model: Model<in S>,
-            state: S,
-            poseStack: PoseStack,
-            renderType: RenderType,
-            lightCoords: Int,
-            overlayCoords: Int,
-            tintedColor: Int,
-            sprite: TextureAtlasSprite?,
-            outlineColor: Int,
-            crumblingOverlay: ModelFeatureRenderer.CrumblingOverlay?,
-        ) {
-            val color = if (state === target) ARGB.color(alpha, tintedColor) else tintedColor
-            inner.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, color, sprite, outlineColor, crumblingOverlay)
-        }
-        *///?}
-    }
-    //?} else {
+    //? if < 1.21.10 {
     /*private val standIn: Camera by lazy {
         (LivePlayerAvatars.unsafe().allocateInstance(Camera::class.java) as Camera).also {
             (it as CameraAccessor).`polyplus$setPosition`(Vec3(0.0, STAND_IN_HEIGHT, 0.0))
@@ -368,42 +322,6 @@ internal object LivePlayerRenderer {
         }
     }
 
-    fun fade(buffers: MultiBufferSource, alpha: Int): MultiBufferSource = FadeBuffers(buffers, alpha)
-
-    private class FadeBuffers(private val inner: MultiBufferSource, private val alpha: Int) : MultiBufferSource {
-        override fun getBuffer(renderType: RenderType): VertexConsumer = FadeConsumer(inner.getBuffer(renderType), alpha)
-    }
-
-    private class FadeConsumer(private val inner: VertexConsumer, private val alpha: Int) : VertexConsumer {
-        override fun addVertex(x: Float, y: Float, z: Float): VertexConsumer = apply { inner.addVertex(x, y, z) }
-
-        override fun setColor(red: Int, green: Int, blue: Int, alpha: Int): VertexConsumer = apply { inner.setColor(red, green, blue, this.alpha) }
-
-        override fun setUv(u: Float, v: Float): VertexConsumer = apply { inner.setUv(u, v) }
-
-        override fun setUv1(u: Int, v: Int): VertexConsumer = apply { inner.setUv1(u, v) }
-
-        override fun setUv2(u: Int, v: Int): VertexConsumer = apply { inner.setUv2(u, v) }
-
-        override fun setNormal(x: Float, y: Float, z: Float): VertexConsumer = apply { inner.setNormal(x, y, z) }
-
-        override fun addVertex(
-            x: Float,
-            y: Float,
-            z: Float,
-            color: Int,
-            u: Float,
-            v: Float,
-            overlay: Int,
-            light: Int,
-            normalX: Float,
-            normalY: Float,
-            normalZ: Float,
-        ) {
-            val faded = (alpha shl ALPHA_SHIFT) or (color and RGB_MASK)
-            inner.addVertex(x, y, z, faded, u, v, overlay, light, normalX, normalY, normalZ)
-        }
-    }
     *///?}
 
     //? if >= 1.21.5 && < 1.21.10 {
@@ -457,8 +375,6 @@ internal object LivePlayerRenderer {
     //?}
     //? if < 1.21.10 {
     /*private const val STAND_IN_HEIGHT = 1.0E9
-    private const val ALPHA_SHIFT = 24
-    private const val RGB_MASK = 0xFFFFFF
     *///?}
 }
 //?}

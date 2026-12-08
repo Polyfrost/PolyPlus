@@ -14,6 +14,10 @@ object LauncherEnvironment {
     private const val MARKER_PROPERTY = "polyplus.launcher"
     private const val MARKER_ENV = "POLYPLUS_LAUNCHER"
 
+    // lets a client started outside OneClient (a dev instance) follow a specific launcher's data folder
+    private const val DIR_PROPERTY = "polyplus.launcher.dir"
+    private const val DIR_ENV = "POLYPLUS_LAUNCHER_DIR"
+
     private const val MAX_WALK_UP = 6
 
     val launcherDir: File? by lazy { findLauncherDir() }
@@ -42,6 +46,10 @@ object LauncherEnvironment {
         System.getProperty(BRAND_PROPERTY)?.trim().equals(BRAND, ignoreCase = true)
 
     private fun findLauncherDir(): File? {
+        (System.getProperty(DIR_PROPERTY) ?: System.getenv(DIR_ENV))?.trim()?.takeIf { it.isNotEmpty() }?.let { path ->
+            val pinned = File(path).absoluteFile
+            if (isLauncherDir(pinned)) return pinned
+        }
         var dir: File? = runCatching { FabricLoader.getInstance().gameDir.toFile().absoluteFile }.getOrNull()
         var depth = 0
         while (dir != null && depth <= MAX_WALK_UP) {

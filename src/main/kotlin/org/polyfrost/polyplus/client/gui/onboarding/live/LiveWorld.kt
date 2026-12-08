@@ -36,7 +36,6 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
         if (ours) LiveOurs.DYNAMIC_LIGHTS_MODE else OnboardingFeatures.DYNAMIC_LIGHTS_OFF,
         modifier,
     )
-    LiveTweak.BETTER_GRASS -> LiveWorldGrassPreview(if (ours) LiveOurs.BETTER_GRASS_MODE else OnboardingFeatures.BETTER_GRASS_OFF, modifier)
     LiveTweak.BLOCK_OUTLINE -> {
         val tuning = LocalLiveTuning.current
         LiveWorldOutlinePreview(if (ours) tuning.outlinePreset else null, if (ours) tuning.outlineColor else 0, modifier)
@@ -92,17 +91,6 @@ private fun LiveWorldTunnelPreview(brightness: Float, heldLightMode: Int, modifi
             it.brightness = brightness
             it.heldLightMode = heldLightMode
         },
-    )
-}
-
-@Composable
-private fun LiveWorldGrassPreview(mode: Int, modifier: Modifier) {
-    LiveWorldCanvas(
-        "polyplus_live_grass",
-        modifier,
-        HillBackground,
-        create = { LiveWorldHill("polyplus_live_grass", LiveWorldShot.HILLSIDE) },
-        configure = { it.betterGrassMode = mode },
     )
 }
 

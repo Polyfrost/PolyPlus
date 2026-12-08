@@ -131,7 +131,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
 
     fun place(): LiveSpotPlace = current()?.place ?: LiveSpotPlace(Vec3d(0.0, 0.0, 0.0), 0f, 0.0)
 
-    fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
+    fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, backdrop: LiveMountBackdrop? = null, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
         val built = current() ?: return false
         val mc = Minecraft.getInstance()
         val scene = sceneTarget(target) ?: return false
@@ -151,6 +151,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         GlStateManager.loadIdentity()
         GlStateManager.rotatef(camera.pitch, 1f, 0f, 0f)
         GlStateManager.rotatef(camera.yaw + HALF_TURN, 0f, 1f, 0f)
+        val terrainCopy: RenderTarget?
         try {
             setupFog(fog)
             if (mc.world === built.level && mc.getCamera() != null) {
@@ -168,6 +169,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
                 built.origin.z - camera.position.z,
             )
             drawTerrain(mc, built)
+            terrainCopy = backdrop?.capture(scene)
             GlStateManager.popMatrix()
             resetTextures()
             drawEntities(LiveSceneFrame(camera, built))
@@ -182,7 +184,9 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
             GlStateManager.popMatrix()
             GlStateManager.color4f(1f, 1f, 1f, 1f)
         }
-        val graded = LiveLegacyGrade.apply(scene, target, built.fade(System.nanoTime()))
+        val fade = built.fade(System.nanoTime())
+        val graded = LiveLegacyGrade.apply(scene, target, fade)
+        if (graded && terrainCopy != null && LiveLegacyGrade.apply(terrainCopy, scene, fade)) backdrop.ready(scene)
         mc.renderTarget.bindWrite(true)
         return graded
     }

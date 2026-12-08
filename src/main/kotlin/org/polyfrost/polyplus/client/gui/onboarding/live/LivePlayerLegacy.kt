@@ -528,7 +528,11 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             if (p.vehicle !== h) runCatching { p.startRiding(h) }.onFailure { LivePlayerAvatars.warn("riding", it) }
             place(h, start, place.yaw)
         }
-        place(p, if (h != null) start.add(0.0, RIDER_OFFSET, 0.0) else start, place.yaw)
+        place(p, start, place.yaw)
+        if (h != null) {
+            h.updateRiderPositon()
+            p.setOldPosAndRot()
+        }
         p.xRot = if (h != null) RIDE_PITCH else 0f
         p.xRotO = p.xRot
     }
@@ -614,7 +618,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         const val FALL_LIMIT = 4.0
         const val FORWARD_INPUT = 0.98f
         const val RIDE_INPUT = 0.26f
-        const val RIDER_OFFSET = 0.875
         const val RIDE_PITCH = 0f
         const val SPRINT_PRESS = 20
         const val SPRINT_OFFSET = 45L
@@ -631,12 +634,14 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
 
 internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: Boolean) : RenderBlocksContent {
     var horseOpacity = LiveOurs.HORSE_OPACITY
+    private val mountBackdrop = if (tweak == LiveTweak.MOUNT && ours) LiveMountBackdrop() else null
     val actor = LivePlayerActor(tweak, ours)
 
     private val scene = LiveScene(if (tweak == LiveTweak.SKIN_LAYERS) LiveSpot.STANDING else LiveSpot.RIDING_PATH)
     private val startNanos = System.nanoTime()
 
     override fun render(renderer: RenderBlocksRenderer, target: RenderTarget, width: Int, height: Int, aspect: Float, nowNanos: Long): Boolean {
+        mountBackdrop?.beginFrame()
         val place = scene.place()
         actor.place = place
         val partial = LivePlayerScene.partial()
@@ -659,7 +664,11 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
         }
     }
 
-    override fun release(): List<AutoCloseable> = listOf(scene)
+    override fun release(): List<AutoCloseable> = listOfNotNull(scene, mountBackdrop)
+
+    override fun drawOverlay(ctx: org.polyfrost.compose.render.RenderContext, width: Float, height: Float) {
+        mountBackdrop?.draw(ctx, width, height)
+    }
 
     private fun renderCapes(target: RenderTarget, aspect: Float, player: LivePlayerAvatar, pos: Vec3, partial: Float): Boolean {
         val yaw = rotLerp(partial, player.yRotO, player.yRot)
@@ -696,10 +705,19 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
 
     private fun renderMount(target: RenderTarget, aspect: Float, player: LivePlayerAvatar, pos: Vec3, partial: Float): Boolean {
         val eye = pos.add(0.0, player.eyeHeight.toDouble(), 0.0)
-        val camera = LiveCamera(eye, rotLerp(partial, player.yRotO, player.yRot), Mth.lerp(partial, player.xRotO, player.xRot))
+        val camera = LiveCamera(
+            eye,
+            rotLerp(partial, player.yRotO, player.yRot),
+            Mth.lerp(partial, player.xRotO, player.xRot),
+            Minecraft.getInstance().options.fov * actor.fovScale(partial),
+        )
         val horse = actor.horse ?: return scene.render(target, aspect, camera) { }
         val horsePos = actor.position(horse, partial)
-        return scene.render(target, aspect, camera) { frame -> draw(frame, horse, horsePos, partial, camera.position) }
+        val opacity = if (ours) (horseOpacity / 100f).coerceIn(0f, 1f) else 1f
+        val backdrop = mountBackdrop?.takeIf { opacity > 0f && opacity < 1f }?.also { it.opacity = opacity }
+        return scene.render(target, aspect, camera, backdrop) { frame ->
+            if (opacity > 0f) draw(frame, horse, horsePos, partial, camera.position)
+        }
     }
 
     private fun follow(pos: Vec3, angle: Float, distance: Double, height: Double, targetHeight: Double, fov: Float): LiveCamera {

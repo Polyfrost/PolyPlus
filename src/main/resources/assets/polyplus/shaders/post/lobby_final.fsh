@@ -245,7 +245,7 @@ float frostAmount() {
     }
     float amount = Glass.x;
     vec2 pixel = texCoord * OutSize;
-    if (Glass.z > 0.5 && amount < 1.0) amount = max(amount, panelCoverage(Panel0, Radius0.x, pixel));
+    if (Glass.z > 0.5 && amount < 1.0) amount = max(amount, Glass.w * panelCoverage(Panel0, Radius0.x, pixel));
     if (Glass.z > 1.5 && amount < 1.0) amount = max(amount, panelCoverage(Panel1, Radius0.y, pixel));
     if (Glass.z > 2.5 && amount < 1.0) amount = max(amount, panelCoverage(Panel2, Radius0.z, pixel));
     if (Glass.z > 3.5 && amount < 1.0) amount = max(amount, panelCoverage(Panel3, Radius0.w, pixel));

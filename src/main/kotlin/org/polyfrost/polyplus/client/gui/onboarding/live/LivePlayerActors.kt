@@ -174,7 +174,11 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             *///?}
             place(h, start, place.yaw)
         }
-        place(p, if (h != null) start.add(0.0, RIDER_OFFSET, 0.0) else start, place.yaw)
+        place(p, start, place.yaw)
+        if (h != null) {
+            h.positionRider(p)
+            p.setOldPosAndRot()
+        }
         p.xRot = if (h != null) RIDE_PITCH else 0f
         p.xRotO = p.xRot
     }
@@ -245,7 +249,7 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             horseVelocity = step(horseVelocity, HORSE_SPEED * p.zza / FORWARD_INPUT)
             h.setPos(h.x + dirX * horseVelocity, place.feet.y, h.z + dirZ * horseVelocity)
             h.calculateEntityAnimation(false)
-            p.setPos(h.x, h.y + RIDER_OFFSET, h.z)
+            h.positionRider(p)
             return
         }
         val speed = if (p.zza <= 0f) 0.0 else if (p.isSprinting) SPRINT_SPEED else WALK_SPEED
@@ -412,7 +416,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         const val FALL_LIMIT = 4.0
         const val FORWARD_INPUT = 0.98f
         const val RIDE_INPUT = 0.26f
-        const val RIDER_OFFSET = 0.875
         const val RIDE_PITCH = 0f
         const val SPRINT_PRESS = 20
         const val SPRINT_OFFSET = 45L

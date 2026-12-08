@@ -55,7 +55,6 @@ object OnboardingFeatures {
     }
 
     enum class ModCard(val introducedIn: Int) {
-        GRASS(6),
         FIRE_OVERLAY(1),
         SHIELD_HEIGHT(1),
         MOUNT(1),
@@ -69,18 +68,14 @@ object OnboardingFeatures {
 
     val ModCard.available: Boolean
         get() = when (this) {
-            //? if >= 1.21.5 {
-            ModCard.GRASS -> betterGrassAvailable
-            //?} else {
-            /*ModCard.GRASS -> false
-            *///?}
             ModCard.FIRE_OVERLAY -> fireOverlayAvailable
             ModCard.SHIELD_HEIGHT -> shieldHeightAvailable
             ModCard.MOUNT -> mountOpacityAvailable
             ModCard.CAPES -> waveyCapesAvailable
             ModCard.SKIN_LAYERS -> skinLayersAvailable
             ModCard.GAMMA -> gammaUtilsAvailable && currentGamma() != null
-            ModCard.BLOCK_HIGHLIGHT -> BlockHighlightPresets.available
+            // no longer offered in setup; DefaultSettings keeps Custom Block Highlight on the vanilla preset
+            ModCard.BLOCK_HIGHLIGHT -> false
             ModCard.DYNAMIC_LIGHTS -> dynamicLightsAvailable
         }
 
@@ -113,7 +108,6 @@ object OnboardingFeatures {
 
     private val ModCard.settled: Boolean
         get() = when (this) {
-            ModCard.GRASS -> PolyPlusConfig.onboardingBetterGrassSettled
             ModCard.FIRE_OVERLAY -> PolyPlusConfig.onboardingFireOverlaySettled
             ModCard.SHIELD_HEIGHT -> PolyPlusConfig.onboardingShieldHeightSettled
             ModCard.MOUNT -> PolyPlusConfig.onboardingMountOpacitySettled
@@ -221,7 +215,6 @@ object OnboardingFeatures {
         PolyPlusConfig.onboardingCompleted = false
         PolyPlusConfig.onboardingFeaturesApplied = false
         PolyPlusConfig.onboardingModSettingsVersion = 0
-        PolyPlusConfig.onboardingBetterGrassSettled = false
         PolyPlusConfig.onboardingFireOverlaySettled = false
         PolyPlusConfig.onboardingShieldHeightSettled = false
         PolyPlusConfig.onboardingMountOpacitySettled = false
@@ -262,12 +255,6 @@ object OnboardingFeatures {
         if (!hasPendingModOptions()) return false
 
         var changed = false
-        if (ModCard.GRASS.pending) {
-            if (applyBetterGrass(PolyPlusConfig.onboardingBetterGrassMode)) {
-                PolyPlusConfig.onboardingBetterGrassSettled = true
-                changed = true
-            }
-        }
         val fireOverlayPending = ModCard.FIRE_OVERLAY.pending
         val shieldHeightPending = ModCard.SHIELD_HEIGHT.pending
         if (fireOverlayPending || shieldHeightPending) {
@@ -424,9 +411,11 @@ object OnboardingFeatures {
     fun applyTheme(light: Boolean, style: Int) {
         val active = OneConfigTheme.active
         if (active != null && uiStyleOf(active) == style && active.isLightTheme == light) return
-        val sameFamily = active?.takeIf { uiStyleOf(it) == style }?.familyVariant(light)
-        OneConfigTheme.activate(sameFamily ?: uiStyleTheme(style, light))
+        OneConfigTheme.activate(themeForAppearance(light, style))
     }
+
+    fun themeForAppearance(light: Boolean, style: Int): OneConfigUITheme =
+        OneConfigTheme.active?.takeIf { uiStyleOf(it) == style }?.familyVariant(light) ?: uiStyleTheme(style, light)
 
     fun themeVariant(light: Boolean): OneConfigUITheme? {
         val active = OneConfigTheme.active ?: return uiStyleTheme(UI_STYLE_POLYFROSTED, light)

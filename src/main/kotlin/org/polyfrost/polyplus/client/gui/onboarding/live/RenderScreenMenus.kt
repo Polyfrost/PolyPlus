@@ -11,6 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.LoadingOverlay
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldCallback
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screens.worldselection.DataPackReloadCookie
@@ -140,6 +141,15 @@ internal class RenderScreenRealms private constructor() : RealmsMainScreen(Rende
 
         private const val DAYS_LEFT = 24
     }
+}
+
+/** The real vanilla title screen, drawn over the preview's own panorama instead of the game's */
+internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(false) {
+    override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
+        panorama.extractInto(graphics, width, height)
+    }
+
+    override fun triggerImmediateNarration(onlyChanged: Boolean) = Unit
 }
 
 internal class RenderScreenBackdrop(private val panorama: Panorama) : Screen(Component.empty()) {

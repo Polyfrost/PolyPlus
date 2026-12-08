@@ -161,6 +161,7 @@ internal class RenderScreenCapture {
             RenderScreenKind.REALMS -> null
             RenderScreenKind.LOADING -> RenderScreenLoading()
             RenderScreenKind.BACKDROP -> RenderScreenBackdrop()
+            RenderScreenKind.TITLE -> net.minecraft.client.gui.screens.TitleScreen()
         } ?: return null
         created.init(mc, width, height)
         screen = created

@@ -83,7 +83,7 @@ internal fun OnboardingCardFlow(
         enter.snapTo(0f)
         started = index
         busy = false
-        if (Motion.reduced) enter.snapTo(1f) else enter.animateTo(1f, spring(ENTER_DAMPING, Spring.StiffnessMediumLow))
+        if (Motion.reduced) enter.snapTo(1f) else enter.animateTo(1f, spring(ENTER_DAMPING, Spring.StiffnessMedium))
     }
 
     fun moveOn(picking: Boolean) {
@@ -236,7 +236,8 @@ private const val PROGRESS_X = 150f
 private const val BAR_HEIGHT = 36f
 private const val SKIP_WIDTH = 120f
 private const val ENTER_DAMPING = 0.74f
-private const val INPUT_READY = 0.6f
-private const val PICK_MS = 380
-private const val HOLD_MS = 160L
-private const val EXIT_MS = 200
+// tuned so a quick run of picks feels snappy: input opens early and the chosen side only flashes before moving on
+private const val INPUT_READY = 0.3f
+private const val PICK_MS = 170
+private const val HOLD_MS = 40L
+private const val EXIT_MS = 110

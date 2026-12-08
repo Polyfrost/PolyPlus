@@ -100,6 +100,25 @@ object DefaultSettings {
     }
 
     private val TICK_TASKS = buildList {
+        add(
+            Task(
+                id = "vanilla-grass",
+                label = "Better Grass",
+                isPresent = {
+                    OnboardingFeatures.betterGrassAvailable &&
+                        (PolyPlusConfig.onboardingBetterGrassSettled || OnboardingFeatures.currentBetterGrassMode() != null)
+                },
+                apply = {
+                    // Fresh profiles store OFF. Older profiles may have a pending explicit choice.
+                    if (!PolyPlusConfig.onboardingBetterGrassSettled) {
+                        check(OnboardingFeatures.applyBetterGrass(PolyPlusConfig.onboardingBetterGrassMode))
+                        PolyPlusConfig.onboardingBetterGrassSettled = true
+                    }
+                },
+                coveredByLegacyFlag = false,
+                retryable = true,
+            ),
+        )
         add(Task(VANILLA_OPTIONS_ID, "Minecraft options", { true }, ::applyVanillaOptions))
         add(
             Task(

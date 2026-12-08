@@ -42,6 +42,7 @@ internal enum class RenderScreenKind(val label: String) {
     REALMS("Realms"),
     LOADING("Loading screen"),
     BACKDROP("Backdrop"),
+    TITLE("Main menu"),
 }
 
 private const val CORNER_RADIUS = 12
@@ -113,5 +114,5 @@ private fun oursIsCompose(kind: RenderScreenKind): Boolean = when (kind) {
     RenderScreenKind.CONNECTING -> PolyPlusScreensConfig.customConnecting
     RenderScreenKind.REALMS -> PolyPlusScreensConfig.customRealms
     RenderScreenKind.LOADING -> PolyPlusConfig.brandedStartup
-    RenderScreenKind.INVENTORY, RenderScreenKind.BACKDROP -> false
+    RenderScreenKind.INVENTORY, RenderScreenKind.BACKDROP, RenderScreenKind.TITLE -> false
 }

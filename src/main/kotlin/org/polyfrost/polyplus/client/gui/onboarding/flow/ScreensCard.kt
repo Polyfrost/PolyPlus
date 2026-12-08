@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
+import org.polyfrost.oneconfig.api.ui.v1.components.Chip
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
 import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
 import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
@@ -62,6 +64,7 @@ internal fun ScreensCard(
         verticalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        SetAllRow(choices.allScreens(topic.parts, topic.watermark)) { choices.pickAllScreens(topic.parts, topic.watermark, it) }
         tiles.chunked(COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(TILE_GAP.dp)) {
                 row.forEach { ScreenTileView(it, tileWidth, aspect) }
@@ -76,6 +79,17 @@ internal fun ScreensCard(
         contentAlignment = Alignment.Center,
     ) {
         PlayButton(Modifier.width(CONTINUE_WIDTH.dp), "Continue", null, zoom = false, onClick = onContinue)
+    }
+}
+
+@Composable
+private fun SetAllRow(all: Boolean?, onPick: (Boolean) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(SET_ALL_GAP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Chip("$VANILLA_NAME for all", all == false, { onPick(false) }, Modifier.width(SET_ALL_WIDTH.dp), role = A11yRole.Option)
+        Chip("$brandName for all", all == true, { onPick(true) }, Modifier.width(SET_ALL_WIDTH.dp), role = A11yRole.Option)
     }
 }
 
@@ -110,6 +124,8 @@ private fun windowAspect(): Float {
 }
 
 private const val WATERMARK_LABEL = "Watermark"
+private const val SET_ALL_WIDTH = 180f
+private const val SET_ALL_GAP = 10f
 private const val COLUMNS = 4
 private const val TILE_GAP = 12f
 private const val LABEL_GAP = 8f

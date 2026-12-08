@@ -7,7 +7,26 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.polyplus.client.gui.Outfit
+import org.polyfrost.polyplus.client.gui.PanelSurface
+import org.polyfrost.polyplus.client.gui.SocialBorderColor
+import org.polyfrost.polyplus.client.gui.SocialTextSecondary
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
+import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
@@ -124,6 +143,7 @@ private fun rootDensity(): Float = runCatching {
 private fun OursScreen(part: ScreenPart) {
     val host = remember { PreviewHost(ScreenRouter.contextShell()) }
     when (part) {
+        ScreenPart.MAIN_MENU -> OursMainMenu()
         ScreenPart.SETTINGS -> ShellFrame(host, "Settings") { SettingsBody({ null }) }
         ScreenPart.WORLDS -> {
             val draft = remember { PreviewWorldDraft() }
@@ -150,6 +170,50 @@ private fun OursScreen(part: ScreenPart) {
             ProvidePopupSounds(false) { PauseRoot(pause) }
         }
         ScreenPart.LOADING -> Unit
+    }
+}
+
+/** The lobby itself is a live 3D scene, so its miniature is a stand-in built from the lobby's own pieces and proportions */
+@Composable
+private fun OursMainMenu() {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // the real lobby lays itself out on a 1600-wide design canvas, so the stand-in does too
+        val outer = LocalDensity.current
+        val lobby = remember(outer, maxWidth) { Density(usableScale(outer.density * maxWidth.value / LobbyLayout.DESIGN_WIDTH), outer.fontScale) }
+        CompositionLocalProvider(LocalDensity provides lobby) { OursMainMenuChrome() }
+    }
+}
+
+@Composable
+private fun OursMainMenuChrome() {
+    val theme = OneConfigTheme.current
+    val panel = OneConfigTheme.shape(MENU_PANEL_RADIUS.dp)
+    Box(Modifier.fillMaxSize().padding(LobbyLayout.Margin)) {
+        Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MENU_LOGO_GAP.dp)) {
+            LobbyIcon("logo", size = MENU_LOGO_SIZE.dp)
+            Text(
+                "ONECLIENT",
+                style = theme.typography.body.copy(fontSize = MENU_WORDMARK_SIZE.sp, fontWeight = FontWeight.Bold, letterSpacing = MENU_WORDMARK_SPACING.sp, fontFamily = Outfit),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .height(LobbyLayout.NavbarHeight)
+                .clip(panel)
+                .background(PanelSurface, panel)
+                .border(1.dp, SocialBorderColor, panel)
+                .padding(horizontal = MENU_NAV_PADDING.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MENU_NAV_GAP.dp),
+        ) {
+            MENU_TABS.forEachIndexed { index, tab ->
+                Text(tab, color = if (index == 0) theme.textColor else SocialTextSecondary, style = theme.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+            }
+        }
+        PlayButton(Modifier.align(Alignment.BottomEnd).width(LobbyLayout.UnitWidth), "Play", null, zoom = false) {}
     }
 }
 
@@ -252,6 +316,14 @@ private val WORLD_TYPES = listOf(
 )
 
 private const val WATERMARK_LABEL = "Watermark"
+private val MENU_TABS = listOf("Home", "Servers", "Worlds", "Wardrobe")
+private const val MENU_PANEL_RADIUS = 20f
+private const val MENU_LOGO_SIZE = 40f
+private const val MENU_LOGO_GAP = 12f
+private const val MENU_WORDMARK_SIZE = 30f
+private const val MENU_WORDMARK_SPACING = 3.2f
+private const val MENU_NAV_PADDING = 28f
+private const val MENU_NAV_GAP = 30f
 private const val JOINING_TITLE = "Joining server"
 private const val MARK_ART = "mark_256"
 private const val WORD_ART = "word_216"

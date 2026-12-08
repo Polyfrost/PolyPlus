@@ -72,7 +72,9 @@ import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.StartupAccessibility
+import org.polyfrost.polyplus.client.gui.lobbyshell.glassContour
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
+import org.polyfrost.polyplus.client.launcher.LauncherAppearance
 import org.polyfrost.polyplus.client.legal.LegalDocument
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.client.legal.LegalDocuments
@@ -83,6 +85,7 @@ import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.oneconfig.api.ui.v1.components.Badge
 import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
+import org.polyfrost.oneconfig.api.ui.v1.components.CardBorder
 import org.polyfrost.oneconfig.api.ui.v1.components.Chip
 import org.polyfrost.oneconfig.api.ui.v1.components.ChipDefaults
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
@@ -139,11 +142,16 @@ import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowActions
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CardFlowFrame
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportPage
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
+import org.polyfrost.polyplus.client.gui.onboarding.flow.GlassModePicker
+import org.polyfrost.polyplus.client.gui.onboarding.flow.GlassModePill
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ModReads
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingCardFlow
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingChoices
+import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingLook
+import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingLookTransition
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ScreenPart
 import org.polyfrost.polyplus.client.gui.onboarding.flow.cardTopics
+import org.polyfrost.polyplus.client.gui.onboarding.flow.rememberGlassModePill
 import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTuning
 import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweak
 import org.polyfrost.polyplus.client.gui.onboarding.live.LocalLiveTuning
@@ -279,9 +287,33 @@ internal fun OnboardingFlow(
     var blurSampleTimedOut by remember { mutableStateOf(false) }
     var blurPickedManually by remember { mutableStateOf(false) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
-    var lightTheme by remember { mutableStateOf(OneConfigTheme.active?.isLightTheme ?: PolyPlusConfig.onboardingLightTheme) }
+    // with the OneClient launcher present, setup starts from the launcher's look and keeps the two in step
+    val launcherSync = remember { needsSettings && LauncherAppearance.available }
+    val launcherLook = remember { if (launcherSync) LauncherAppearance.read() else null }
+    var lightTheme by remember {
+        mutableStateOf(launcherLook?.light ?: OneConfigTheme.active?.isLightTheme ?: PolyPlusConfig.onboardingLightTheme)
+    }
     var uiStyle by remember {
-        mutableIntStateOf(OneConfigTheme.active?.let(OnboardingFeatures::uiStyleOf) ?: PolyPlusConfig.onboardingUiStyle)
+        mutableIntStateOf(launcherLook?.style ?: OneConfigTheme.active?.let(OnboardingFeatures::uiStyleOf) ?: PolyPlusConfig.onboardingUiStyle)
+    }
+    if (launcherSync) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(LAUNCHER_POLL_MS)
+                LauncherAppearance.poll()?.let {
+                    lightTheme = it.light
+                    uiStyle = it.style
+                }
+            }
+        }
+    }
+    val pickLight = { light: Boolean ->
+        lightTheme = light
+        if (launcherSync) LauncherAppearance.push(uiStyle, light)
+    }
+    val pickStyle = { style: Int ->
+        uiStyle = style
+        if (launcherSync) LauncherAppearance.push(style, lightTheme)
     }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     var chosenGuiScale by remember {
@@ -303,11 +335,12 @@ internal fun OnboardingFlow(
             OnboardingFeatures.applyGuiScale(if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, latest), persist = false)
         }
     }
-    var themeShown by remember { mutableStateOf(false) }
+    val look = remember(lightTheme, uiStyle) {
+        OnboardingLook(lightTheme, uiStyle, OnboardingFeatures.themeForAppearance(lightTheme, uiStyle))
+    }
+    val glassPill = rememberGlassModePill(lightTheme, uiStyle == OnboardingFeatures.UI_STYLE_POLYGLASS)
     LaunchedEffect(lightTheme, uiStyle) {
         if (needsSettings) OnboardingFeatures.applyTheme(lightTheme, uiStyle)
-        if (lobbyHost && themeShown) LobbyFraming.react(LobbyFraming.Reaction.GLANCE)
-        themeShown = true
     }
     var finished by remember { mutableStateOf(false) }
     val finish = finish@{
@@ -345,6 +378,7 @@ internal fun OnboardingFlow(
             if (blurChosen) OnboardingFeatures.applySavedMotionBlur()
         }
         onFinished()
+        if (lobbyHost && screensStep && !MainMenuReplacement.replacesTitleScreen()) MainMenuReplacement.switchToVanilla()
     }
 
     // Skipping leaves PolyBlur as it is instead of picking a mode for the player
@@ -434,7 +468,7 @@ internal fun OnboardingFlow(
     DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
     if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization))
 
-    val content: @Composable () -> Unit = {
+    val pageContent: @Composable () -> Unit = {
         if (onCards) {
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {
                 CompositionLocalProvider(LocalLiveTuning provides tuning) {
@@ -462,9 +496,10 @@ internal fun OnboardingFlow(
                         )
                     OnboardingStep.LookAndFeel ->
                         LookAndFeelPage(
-                            lightTheme, { lightTheme = it },
-                            uiStyle, { uiStyle = it },
+                            lightTheme, pickLight,
+                            uiStyle, pickStyle,
                             guiScale, maxGuiScale, { chosenGuiScale = it },
+                            launcherSync, glassPill,
                         )
                     OnboardingStep.ClientImport ->
                         if (handoff != null && importState != null) {
@@ -520,6 +555,8 @@ internal fun OnboardingFlow(
         }
     }
 
+    val previewLook = look.takeIf { current == OnboardingStep.LookAndFeel }
+
     val accessibility = current == OnboardingStep.Accessibility
     val compact = onTerms || accessibility
     if (lobbyHost) {
@@ -549,14 +586,19 @@ internal fun OnboardingFlow(
             val shownHeight = CARD_PILL_HEIGHT + (panelHeight - CARD_PILL_HEIGHT) * grow
             val rise = (1f - grow) * (CARD_PILL_CENTER - panelHeight / 2f)
             Box(modifier.width(PANEL_WIDTH.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.offset(0.dp, rise.dp).size(shownWidth.dp, shownHeight.dp).panel()) {
+                OnboardingPanel(
+                    Modifier.offset(0.dp, rise.dp).size(shownWidth.dp, shownHeight.dp),
+                    previewLook,
+                    lobbyHost = true,
+                    surface = { it.panel(sceneFrost = previewLook == null) },
+                ) {
                     Box(
                         Modifier
                             .wrapContentSize(Alignment.TopStart, unbounded = true)
                             .offset(((shownWidth - panelWidth) / 2f).dp, ((shownHeight - panelHeight) / 2f - rise).dp)
                             .size(panelWidth.dp, panelHeight.dp)
                             .graphicsLayer { alpha = ((grow - CARD_CONTENT_DELAY) / (1f - CARD_CONTENT_DELAY)).coerceIn(0f, 1f) },
-                    ) { content() }
+                    ) { pageContent() }
                 }
             }
         }
@@ -590,16 +632,37 @@ internal fun OnboardingFlow(
                     .align(Alignment.Center)
                     .requiredSize(DESIGN_WIDTH.dp, DESIGN_HEIGHT.dp),
             ) {
-                Box(
+                OnboardingPanel(
                     Modifier
                         .offset(((DESIGN_WIDTH - panelWidth) / 2f).dp, ((DESIGN_HEIGHT - panelHeight) / 2f).dp)
-                        .size(panelWidth.dp, panelHeight.dp)
-                        .themedSurface(SurfaceKind.Panel),
-                ) {
-                    content()
-                }
+                        .size(panelWidth.dp, panelHeight.dp),
+                    previewLook,
+                    surface = {
+                        if (liquidGlassTheme) {
+                            it.themedSurface(SurfaceKind.Panel, border = CardBorder.None).glassContour(OneConfigTheme.current.backgroundShape)
+                        } else {
+                            it.themedSurface(SurfaceKind.Panel)
+                        }
+                    },
+                    content = pageContent,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun OnboardingPanel(
+    modifier: Modifier,
+    previewLook: OnboardingLook?,
+    lobbyHost: Boolean = false,
+    surface: @Composable (Modifier) -> Modifier,
+    content: @Composable () -> Unit,
+) {
+    if (previewLook == null) {
+        Box(surface(modifier)) { content() }
+    } else {
+        OnboardingLookTransition(modifier, previewLook, lobbyHost, surface, content)
     }
 }
 
@@ -608,7 +671,6 @@ private fun saveModSettings(offeredCards: List<ModCard>, touched: Set<ModCard>) 
     val available = OnboardingFeatures.availableCards
     fun settled(card: ModCard, current: Boolean) =
         OnboardingFeatures.settledAfterRun(card, offeredCards, available, touched, current, startedAtVersion)
-    PolyPlusConfig.onboardingBetterGrassSettled = settled(ModCard.GRASS, PolyPlusConfig.onboardingBetterGrassSettled)
     PolyPlusConfig.onboardingFireOverlaySettled = settled(ModCard.FIRE_OVERLAY, PolyPlusConfig.onboardingFireOverlaySettled)
     PolyPlusConfig.onboardingShieldHeightSettled = settled(ModCard.SHIELD_HEIGHT, PolyPlusConfig.onboardingShieldHeightSettled)
     PolyPlusConfig.onboardingMountOpacitySettled = settled(ModCard.MOUNT, PolyPlusConfig.onboardingMountOpacitySettled)
@@ -629,27 +691,56 @@ private fun LookAndFeelPage(
     guiScale: Int,
     maxGuiScale: Int,
     onGuiScale: (Int) -> Unit,
+    launcherSync: Boolean,
+    glassPill: GlassModePill,
 ) {
     Header("Let’s configure the", "Look & Feel")
+    if (launcherSync) LauncherSyncNote()
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
     val scaleHeight = if (Mods.guiSlider) 0f else LABEL_HEIGHT + 32f + SECTION_GAP
     val total = colorsHeight + SECTION_GAP + styleHeight + scaleHeight
     var y = CONTENT_TOP + ((CONTENT_BOTTOM - CONTENT_TOP) - total) / 2f
     SectionHeader("UI Colors", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
-    Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        ChoiceButton("Dark", MAIN_MENU_ASSETS + "moon-star.svg", !lightTheme, 198f, option = true) { onLightTheme(false) }
-        ChoiceButton("Light", ONBOARDING_ASSETS + "sun.svg", lightTheme, 198f, option = true) { onLightTheme(true) }
+    val modePosition = Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp)
+    val darkIcon = MAIN_MENU_ASSETS + "moon-star.svg"
+    val lightIcon = ONBOARDING_ASSETS + "sun.svg"
+    if (uiStyle == OnboardingFeatures.UI_STYLE_POLYGLASS) {
+        GlassModePicker(modePosition, lightTheme, glassPill, darkIcon, lightIcon, onLightTheme)
+    } else {
+        Row(modePosition, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            ChoiceButton("Dark", darkIcon, !lightTheme, 198f, option = true) { onLightTheme(false) }
+            ChoiceButton("Light", lightIcon, lightTheme, 198f, option = true) { onLightTheme(true) }
+        }
     }
     y += colorsHeight + SECTION_GAP
     SectionHeader("UI Style", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
+    val previewLight = OneConfigTheme.current.isLightTheme
     Row(Modifier.offset(232.dp, (y + LABEL_HEIGHT).dp), horizontalArrangement = Arrangement.spacedBy(STYLE_CARD_GAP.dp)) {
         UiStyleOptions.forEach { option ->
-            StyleCard(option, OnboardingFeatures.uiStyleTheme(option.style, lightTheme), uiStyle == option.style) { onUiStyle(option.style) }
+            StyleCard(option, OnboardingFeatures.uiStyleTheme(option.style, previewLight), uiStyle == option.style) { onUiStyle(option.style) }
         }
     }
     y += styleHeight + SECTION_GAP
     if (!Mods.guiSlider) GuiScaleSection(y, guiScale, maxGuiScale, onGuiScale)
+}
+
+@Composable
+private fun LauncherSyncNote() {
+    Row(
+        Modifier.offset(0.dp, SYNC_NOTE_Y.dp).width(LocalPanelWidth.current.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(name = MAIN_MENU_ASSETS + "refresh-cw-01.svg", contentDescription = null, tint = SocialTextSecondary, modifier = Modifier.size(13.dp))
+        Text(
+            "Synced with your launcher",
+            color = SocialTextSecondary,
+            style = OneConfigTheme.current.typography.caption,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
 }
 
 @Composable
@@ -866,7 +957,7 @@ private fun ChoiceButton(
 private class UiStyleOption(val style: Int, val label: String, val caption: String, val glass: Boolean)
 
 private val UiStyleOptions = listOf(
-    UiStyleOption(OnboardingFeatures.UI_STYLE_POLYFROSTED, "Polyfrosted", "Frosted panels, the OneConfig look", glass = false),
+    UiStyleOption(OnboardingFeatures.UI_STYLE_POLYFROSTED, "Polyfrost", "Frosted panels, the OneConfig look", glass = false),
     UiStyleOption(OnboardingFeatures.UI_STYLE_POLYGLASS, "PolyGlass", "See-through glass over your game", glass = true),
     UiStyleOption(OnboardingFeatures.UI_STYLE_MINECRAFT, "Minecraft", "Blocky, like the vanilla menus", glass = false),
 )
@@ -892,7 +983,8 @@ private fun StyleCard(option: UiStyleOption, theme: OneConfigUITheme, selected: 
         Spacer(Modifier.height(7.dp))
         Text(option.label, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium, fontFamily = theme.fontFamily), maxLines = 1, softWrap = false)
         Spacer(Modifier.height(2.dp))
-        Text(option.caption, color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption, maxLines = 2)
+        val captionInk = if (liquidGlassTheme) SocialTextPrimary.copy(alpha = 0.82f) else SocialTextSecondary
+        Text(option.caption, color = captionInk, style = OneConfigTheme.current.typography.caption, maxLines = 2)
     }
 }
 
@@ -1624,7 +1716,9 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
         OnboardingStep.Accessibility, OnboardingStep.Cards -> ""
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
-        OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors, UI style and GUI scale."
+        OnboardingStep.LookAndFeel ->
+            "Look and Feel. Choose the UI colors, UI style and GUI scale." +
+                if (LauncherAppearance.available) " Colors and style stay in sync with your launcher." else ""
         OnboardingStep.ClientImport ->
             "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
         OnboardingStep.ModOrder -> "Mod Sorting. $MOD_ORDER_TEXT"
@@ -1693,6 +1787,8 @@ private const val TERMS_PANEL_HEIGHT = 170f
 private const val TERMS_CONTENT_TOP = 30f
 private const val NAV_BOTTOM_INSET = 56f
 private const val SECONDARY_ACTION_WIDTH = 120f
+private const val SYNC_NOTE_Y = 112f
+private const val LAUNCHER_POLL_MS = 500L
 private const val HINT_WIDTH = 200f
 private const val TERMS_NOTE =
     "Declining turns off crash reports, friends, parties, world hosting, featured servers, cosmetics and the Marketplace. You can change this later in Settings."

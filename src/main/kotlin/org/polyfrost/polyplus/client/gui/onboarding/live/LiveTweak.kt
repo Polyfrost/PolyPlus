@@ -20,7 +20,6 @@ internal enum class LiveTweak {
     SHIELD,
     FULLBRIGHT,
     DYNAMIC_LIGHTS,
-    BETTER_GRASS,
     BLOCK_OUTLINE,
 }
 
@@ -31,7 +30,6 @@ internal object LiveOurs {
     const val HORSE_OPACITY = 30f
     const val GAMMA = 1500f
     const val DYNAMIC_LIGHTS_MODE = 2
-    const val BETTER_GRASS_MODE = OnboardingFeatures.BETTER_GRASS_FANCY
     const val BLOCK_OUTLINE_PRESET = "fancy"
     const val BLOCK_OUTLINE_COLOR = 0
 }
@@ -49,6 +47,7 @@ internal val LocalLiveTuning = staticCompositionLocalOf { LiveTuning() }
 
 @Composable
 internal fun LiveTweakPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifier) = when (tweak) {
-    LiveTweak.CAPES, LiveTweak.SKIN_LAYERS, LiveTweak.SPRINT, LiveTweak.MOUNT -> LivePlayerPreview(tweak, ours, modifier)
+    LiveTweak.SPRINT -> SprintPreview(ours, modifier)
+    LiveTweak.CAPES, LiveTweak.SKIN_LAYERS, LiveTweak.MOUNT -> LivePlayerPreview(tweak, ours, modifier)
     else -> LiveWorldPreview(tweak, ours, modifier)
 }

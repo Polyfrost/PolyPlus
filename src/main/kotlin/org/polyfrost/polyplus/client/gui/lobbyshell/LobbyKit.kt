@@ -11,16 +11,19 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
@@ -134,15 +137,39 @@ private fun Modifier.sceneGlass(shape: Shape, active: Boolean, floating: Boolean
 }
 
 @Composable
-internal fun Modifier.panel(radius: Dp = 20.dp): Modifier {
+internal fun Modifier.panel(radius: Dp = 20.dp, sceneFrost: Boolean = true): Modifier {
     val shape = OneConfigTheme.shape(radius)
     val glass = liquidGlassTheme
-    return this
-        .sceneGlass(shape, !glass, floating = false)
-        .then(if (glass) Modifier.liquidGlass(shape, frosted = true) else Modifier)
+    if (glass) {
+        return liquidGlass(shape, frosted = true).clip(shape).background(PanelSurface).glassContour(shape)
+    }
+    return sceneGlass(shape, sceneFrost, floating = false)
         .clip(shape)
         .background(PanelSurface)
         .border(1.dp, SocialBorderColor, shape)
+}
+
+internal fun Modifier.glassContour(shape: Shape): Modifier = border(1.25.dp, GlassContour, shape)
+
+// A narrow inner contour keeps the bevel legible over bright sky and dark terrain.
+private val GlassContour = Brush.linearGradient(
+    0f to Color.White.copy(alpha = 0.40f),
+    0.38f to Color.White.copy(alpha = 0.10f),
+    0.66f to Color.Transparent,
+    1f to Color.Black.copy(alpha = 0.34f),
+)
+
+@Composable
+internal fun Modifier.onboardingSceneFrost(amount: () -> Float): Modifier {
+    val root = LocalRootSize.current
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val latestAmount by rememberUpdatedState(amount)
+    val key = remember { Any() }
+    DisposableEffect(key) { onDispose { LobbyGlass.remove(key) } }
+    return glassBounds(root, RoundedCornerShape(20.dp), density, direction) {
+        LobbyGlass.putOnboarding(key, it) { latestAmount() }
+    }
 }
 
 @Composable

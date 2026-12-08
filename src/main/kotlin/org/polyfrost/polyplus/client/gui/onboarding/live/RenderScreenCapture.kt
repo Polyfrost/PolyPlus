@@ -191,6 +191,7 @@ internal class RenderScreenCapture {
             RenderScreenKind.REALMS -> RenderScreenVanilla.realms()
             RenderScreenKind.LOADING -> RenderScreenLoading()
             RenderScreenKind.BACKDROP -> RenderScreenBackdrop(panorama)
+            RenderScreenKind.TITLE -> RenderScreenTitle(panorama)
         } ?: return null
         created.init(width, height)
         screen = created

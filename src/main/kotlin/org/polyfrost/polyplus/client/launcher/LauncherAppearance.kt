@@ -1,0 +1,193 @@
+package org.polyfrost.polyplus.client.launcher
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.privacy.LauncherEnvironment
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.ProtocolFamily
+import java.net.SocketAddress
+import java.nio.ByteBuffer
+import java.nio.channels.SocketChannel
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * Keeps the in-game look (UI style + light/dark) and the OneClient launcher's theme in step.
+ *
+ * Launcher -> game: the launcher saves its theme in `settings.json`, which we re-read when it changes.
+ * Game -> launcher: we send `THEME <id>` over the launcher's IPC pipe so a running launcher repaints
+ * straight away, and only write `settings.json` ourselves when nothing is listening.
+ *
+ * The launcher retains the original `dark`/`light` ids for Polyfrost. PolyGlass and Minecraft have
+ * their own pairs. System mode follows the OS for the selected style.
+ */
+object LauncherAppearance {
+    class Look(val style: Int, val light: Boolean)
+
+    private val LOGGER = LogManager.getLogger("PolyPlus/LauncherAppearance")
+    private val json = Json { prettyPrint = true }
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus launcher theme").apply { isDaemon = true } }
+
+    @Volatile
+    private var lastTheme: String? = null
+
+    @Volatile
+    private var pushedAt = 0L
+    private var lastModified = 0L
+
+    private val settingsFile: File?
+        get() = if (LauncherEnvironment.isOneClient) LauncherEnvironment.launcherDir?.let { File(it, SETTINGS) }?.takeIf { it.isFile } else null
+
+    val available: Boolean get() = settingsFile != null
+
+    /** The launcher's current look, or null when there's no launcher or it uses a custom theme */
+    fun read(): Look? {
+        val file = settingsFile ?: return null
+        lastModified = file.lastModified()
+        val id = readTheme(file) ?: return null
+        lastTheme = id
+        return lookOf(id)
+    }
+
+    /** A look picked in the launcher since the last [read] or [poll], or null if nothing changed */
+    fun poll(): Look? {
+        val file = settingsFile ?: return null
+        val modified = file.lastModified()
+        if (modified == lastModified) return null
+        // the launcher saves each of our pushes a moment later; reading one back mid-burst would undo a newer pick
+        if (System.currentTimeMillis() - pushedAt < PUSH_SETTLE_MS) return null
+        val id = readTheme(file) ?: return null
+        lastModified = modified
+        if (id == lastTheme) return null
+        lastTheme = id
+        return lookOf(id)
+    }
+
+    /** Hands an in-game pick to the launcher; repeats of what the launcher already has are dropped */
+    fun push(style: Int, light: Boolean) {
+        val file = settingsFile ?: return
+        val id = themeId(style, light)
+        if (id == lastTheme) return
+        lastTheme = id
+        pushedAt = System.currentTimeMillis()
+        worker.execute {
+            if (id != lastTheme) return@execute
+            if (sendTheme(file.parentFile, id)) return@execute
+            runCatching { writeTheme(file, id) }.onFailure { LOGGER.warn("Could not save the launcher theme", it) }
+        }
+    }
+
+    internal fun lookOf(id: String, systemLight: () -> Boolean = ::systemPrefersLight): Look? {
+        val system = id == SYSTEM || id.startsWith(SYSTEM_PREFIX)
+        val family = when {
+            id == SYSTEM -> DARK
+            system -> id.removePrefix(SYSTEM_PREFIX)
+            else -> id
+        }.let { LEGACY_IDS[it] ?: it }
+        val style = when (family) {
+            DARK, LIGHT -> OnboardingFeatures.UI_STYLE_POLYFROSTED
+            POLYGLASS_DARK, POLYGLASS_LIGHT -> OnboardingFeatures.UI_STYLE_POLYGLASS
+            MINECRAFT_DARK, MINECRAFT_LIGHT -> OnboardingFeatures.UI_STYLE_MINECRAFT
+            else -> return null
+        }
+        return Look(style, if (system) systemLight() else family.endsWith(LIGHT))
+    }
+
+    internal fun themeId(style: Int, light: Boolean): String = when (style) {
+        OnboardingFeatures.UI_STYLE_POLYGLASS -> if (light) POLYGLASS_LIGHT else POLYGLASS_DARK
+        OnboardingFeatures.UI_STYLE_MINECRAFT -> if (light) MINECRAFT_LIGHT else MINECRAFT_DARK
+        else -> if (light) LIGHT else DARK
+    }
+
+    private fun readTheme(file: File): String? = runCatching {
+        Json.parseToJsonElement(file.readText()).jsonObject[THEME]?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    private fun writeTheme(file: File, id: String) {
+        val settings = Json.parseToJsonElement(file.readText()).jsonObject
+        val updated = JsonObject(settings + (THEME to JsonPrimitive(id)))
+        val staged = File(file.parentFile, "$SETTINGS.polyplus-tmp")
+        staged.writeText(json.encodeToString(JsonObject.serializer(), updated))
+        Files.move(staged.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    }
+
+    private fun sendTheme(dir: File, id: String): Boolean {
+        val line = "THEME $id\n"
+        val reply = runCatching { if (isWindows) windowsPipe(dir, line) else unixSocket(dir, line) }.getOrNull()
+        return reply?.trim() == REPLY_OK
+    }
+
+    // the launcher names its pipe after its data folder: OneClient, or OneClient-dev for debug builds
+    private fun windowsPipe(dir: File, line: String): String? =
+        RandomAccessFile("\\\\.\\pipe\\org.polyfrost.${dir.name}.ipc", "rw").use { pipe ->
+            pipe.write(line.toByteArray(Charsets.UTF_8))
+            pipe.readLine()
+        }
+
+    // UnixDomainSocketAddress is Java 16+, so it's looked up reflectively to keep older targets building
+    private fun unixSocket(dir: File, line: String): String? {
+        val socket = File(dir, "ipc.sock").takeIf { it.exists() } ?: return null
+        val address = Class.forName("java.net.UnixDomainSocketAddress").getMethod("of", String::class.java).invoke(null, socket.path) as SocketAddress
+        val unix = Class.forName("java.net.StandardProtocolFamily").getField("UNIX").get(null) as ProtocolFamily
+        val channel = SocketChannel::class.java.getMethod("open", ProtocolFamily::class.java).invoke(null, unix) as SocketChannel
+        return channel.use {
+            it.connect(address)
+            it.write(ByteBuffer.wrap(line.toByteArray(Charsets.UTF_8)))
+            val reply = ByteBuffer.allocate(REPLY_LIMIT)
+            while (reply.hasRemaining() && it.read(reply) > 0) {
+                if (reply.array().take(reply.position()).contains('\n'.code.toByte())) break
+            }
+            String(reply.array(), 0, reply.position(), Charsets.UTF_8)
+        }
+    }
+
+    private fun systemPrefersLight(): Boolean = runCatching {
+        when {
+            isWindows -> {
+                val out = run("reg", "query", WINDOWS_THEME_KEY, "/v", "AppsUseLightTheme") ?: return@runCatching false
+                out.contains("0x1")
+            }
+            isMac -> run("defaults", "read", "-g", "AppleInterfaceStyle")?.contains("Dark") != true
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    private fun run(vararg command: String): String? {
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+        if (!process.waitFor(PROCESS_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            process.destroyForcibly()
+            return null
+        }
+        return process.inputStream.bufferedReader().readText().takeIf { process.exitValue() == 0 }
+    }
+
+    private val osName = System.getProperty("os.name").orEmpty().lowercase()
+    private val isWindows = osName.contains("win")
+    private val isMac = osName.contains("mac")
+
+    private const val SETTINGS = "settings.json"
+    private const val THEME = "theme"
+    private const val SYSTEM = "system"
+    private const val SYSTEM_PREFIX = "system:"
+    private const val DARK = "dark"
+    private const val LIGHT = "light"
+    private const val POLYGLASS_DARK = "polyglass-dark"
+    private const val POLYGLASS_LIGHT = "polyglass-light"
+    private const val MINECRAFT_DARK = "minecraft-dark"
+    private const val MINECRAFT_LIGHT = "minecraft-light"
+    private val LEGACY_IDS = mapOf("amoled" to DARK, "grey" to DARK, "white" to LIGHT)
+    private const val REPLY_OK = "OK"
+    private const val PUSH_SETTLE_MS = 1500L
+    private const val REPLY_LIMIT = 256
+    private const val PROCESS_TIMEOUT_MS = 1500L
+    private const val WINDOWS_THEME_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
+}
