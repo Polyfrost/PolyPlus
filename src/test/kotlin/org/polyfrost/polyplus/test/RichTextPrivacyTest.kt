@@ -117,5 +117,27 @@ class RichTextPrivacyTest {
     fun `a blocked key overrides text adjusted by another mod`() {
         assertEquals("gui.done", RichTextPrivacy.unresolved(Component.translatable("gui.done"), "[adjusted]", setOf("gui.done")))
     }
+
+    @Test
+    fun `a long line keeps only the pieces that fit`() {
+        val line = Component.literal("ab").append(Component.translatable("gui.done")).append(Component.literal("cd"))
+        assertEquals("abDone", RichTextPrivacy.fit(line, DEBUGIFY, 7))
+        assertEquals("ab", RichTextPrivacy.fit(line, DEBUGIFY, 5))
+    }
+
+    @Test
+    fun `a blocked translation is kept whole or dropped`() {
+        val probe = Component.literal("x".repeat(10))
+            .append(Component.translatableWithFallback("debugify.name", "[NO_DEBUGIFY]"))
+        assertEquals("x".repeat(10), RichTextPrivacy.fit(probe, DEBUGIFY, 20))
+        assertEquals("x".repeat(10) + "[NO_DEBUGIFY]", RichTextPrivacy.fit(probe, DEBUGIFY, 23))
+    }
+
+    @Test
+    fun `a single piece over the limit is cut without breaking a surrogate pair or a formatting code`() {
+        assertEquals("ab", RichTextPrivacy.fit(Component.literal("abcdef"), DEBUGIFY, 2))
+        assertEquals("a", RichTextPrivacy.cut("a\uD83D\uDE00b", 2))
+        assertEquals("a", RichTextPrivacy.cut("a\u00a7cb", 2))
+    }
 }
 //?}

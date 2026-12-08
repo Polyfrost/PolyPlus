@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 26.3 {
-import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 //?}
 
@@ -27,12 +26,6 @@ public class MixinAbstractSignEditScreen {
     @Shadow
     @Final
     private String[] messages;
-
-    //? if >= 26.3 {
-    @Shadow
-    @Final
-    private TextFieldHelper signField;
-    //?}
 
     //? if >= 26.3 {
     @Inject(
@@ -51,18 +44,11 @@ public class MixinAbstractSignEditScreen {
     *///?}
         for (int i = 0; i < this.messages.length; i++) {
             //? if >= 26.3 {
-            this.messages[i] = RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i]);
+            this.messages[i] = RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i], polyplus$MAX_LINE_LENGTH);
             //?} else {
-            /*this.messages[i] = RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i]);
+            /*this.messages[i] = RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i], polyplus$MAX_LINE_LENGTH);
             *///?}
-            String line = this.messages[i];
-            if (line.length() > polyplus$MAX_LINE_LENGTH) {
-                this.messages[i] = line.substring(0, Character.isHighSurrogate(line.charAt(polyplus$MAX_LINE_LENGTH - 1)) ? polyplus$MAX_LINE_LENGTH - 1 : polyplus$MAX_LINE_LENGTH);
-            }
         }
-        //? if >= 26.3 {
-        this.signField.setCursorToEnd();
-        //?}
     }
 }
 //?}
