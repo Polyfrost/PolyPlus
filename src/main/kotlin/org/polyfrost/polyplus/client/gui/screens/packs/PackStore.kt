@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,8 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Chip
@@ -100,6 +105,7 @@ internal class PackStore(private val session: PackSession) {
 }
 
 internal const val STORE_TITLE = "Get packs"
+internal val MenuHeight = 220.dp
 
 @Composable
 internal fun PackStoreHeader(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
@@ -108,6 +114,16 @@ internal fun PackStoreHeader(title: String, onBack: () -> Unit, actions: @Compos
         Text(title, Modifier.weight(1f).padding(start = 4.dp), style = PolyTheme.current.typography.title, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         actions()
     }
+}
+
+@Composable
+internal fun ShortMenus(content: @Composable () -> Unit) {
+    val window = LocalWindowInfo.current
+    val height = with(LocalDensity.current) { (MenuHeight + 32.dp).roundToPx() }
+    val short = object : WindowInfo by window {
+        override val containerSize get() = IntSize(window.containerSize.width, minOf(window.containerSize.height, height))
+    }
+    CompositionLocalProvider(LocalWindowInfo provides short, content = content)
 }
 
 @Composable

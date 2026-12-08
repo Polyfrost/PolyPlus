@@ -93,11 +93,13 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.rememberRemoteImage
+import org.polyfrost.polyplus.client.gui.screens.packs.MenuHeight
 import org.polyfrost.polyplus.client.gui.screens.packs.PackSession
 import org.polyfrost.polyplus.client.gui.screens.packs.PackStoreHeader
 import org.polyfrost.polyplus.client.gui.screens.packs.PackStoreImage
 import org.polyfrost.polyplus.client.gui.screens.packs.PackStoreSource
 import org.polyfrost.polyplus.client.gui.screens.packs.STORE_TITLE
+import org.polyfrost.polyplus.client.gui.screens.packs.ShortMenus
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 private val TYPE = ProjectType.RESOURCE_PACK
@@ -127,7 +129,7 @@ internal class ResourcifyStore(private val session: PackSession) {
 
     val sources: List<PackStoreSource> = ServiceRegistry.getServices(TYPE).map(::Source)
 
-    private class Update(val file: File, val version: IVersion)
+    private class Update(val file: File, val version: IVersion, val project: IProject?)
 
     private inner class Source(private val service: IService) : PackStoreSource {
         override val name: String = service.getName()
@@ -212,7 +214,7 @@ internal class ResourcifyStore(private val session: PackSession) {
                     val scroll = rememberScrollState()
                     ScrollContainer(scroll, Modifier.weight(1f).fillMaxWidth(), gutter = Gutter, fadingEdges = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            results.forEach { item -> key(item.getId()) { ProjectRow(item) { open = item } } }
+                            results.forEach { item -> key(item.getId()) { ProjectRow(item, { open = item }) { InstallTile(item, null, RowIcon) } } }
                             if (results.size < total) {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     TextButton(if (loading) "Loading..." else "Show more", { load(results.size) }, enabled = !loading)
@@ -271,7 +273,9 @@ internal class ResourcifyStore(private val session: PackSession) {
 
         @Composable
         private fun VersionSelect(versions: Map<String, String>, modifier: Modifier) {
-            Select(version, listOf("") + versions.keys, { version = it }, modifier, label = { if (it.isEmpty()) "Any version" else versions[it] ?: it }, size = ControlSize.Regular)
+            ShortMenus {
+                Select(version, listOf("") + versions.keys, { version = it }, modifier, label = { if (it.isEmpty()) "Any version" else versions[it] ?: it }, size = ControlSize.Regular)
+            }
         }
 
         @Composable
@@ -294,68 +298,9 @@ internal class ResourcifyStore(private val session: PackSession) {
                             }
                         }
                     }
-                    DropdownMenu(menu, { menu = false }, entries, placement = Placement.BelowEnd)
+                    DropdownMenu(menu, { menu = false }, entries, placement = Placement.BelowEnd, maxHeight = MenuHeight)
                 }
             }
-        }
-
-        @Composable
-        private fun ProjectRow(project: IProject, onOpen: () -> Unit) {
-            val theme = PolyTheme.current
-            val tags by produceState(emptyList<String>(), project) {
-                value = project.getCategories().load().getOrDefault(emptyList())
-            }
-            Row(
-                Modifier.fillMaxWidth().card(10.dp).clip(PolyTheme.shape(10.dp)).clickable(onClick = onOpen).padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PackStoreImage(rememberRemoteImage(project.getIconUrl()?.toString()), RowIcon)
-                Column(Modifier.weight(1f).height(RowIcon), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(project.getName(), Modifier.weight(1f, fill = false).alignByBaseline(), style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("by ${project.getAuthor()}", Modifier.alignByBaseline(), color = theme.mutedText, style = theme.typography.caption, maxLines = 1)
-                    }
-                    Summary(project.getSummary())
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        tags.take(ROW_TAGS).forEach { Tag(I18n.get(it)) }
-                        if (tags.size > ROW_TAGS) Tag("+${tags.size - ROW_TAGS}")
-                    }
-                }
-                InstallTile(project, null, RowIcon)
-            }
-        }
-
-        @Composable
-        private fun Summary(text: String) {
-            var cut by remember(text) { mutableStateOf(false) }
-            Text(
-                text,
-                Modifier.fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent()
-                    if (cut) {
-                        val fade = Brush.horizontalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.25f)), startX = size.width * 0.6f, endX = size.width)
-                        drawRect(fade, topLeft = Offset(0f, size.height / 2), blendMode = BlendMode.DstIn)
-                    }
-                },
-                color = PolyTheme.current.textColorSecondary,
-                style = PolyTheme.current.typography.small,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { cut = it.hasVisualOverflow },
-            )
-        }
-
-        @Composable
-        private fun Tag(text: String) {
-            val theme = PolyTheme.current
-            Text(
-                text,
-                Modifier.clip(PolyTheme.shape(8.dp)).background(theme.textColor.copy(alpha = 0.1f)).padding(horizontal = 6.dp, vertical = 1.dp),
-                color = theme.textColorSecondary,
-                style = theme.typography.caption,
-                maxLines = 1,
-            )
         }
 
         @Composable
@@ -378,40 +323,18 @@ internal class ResourcifyStore(private val session: PackSession) {
                 url != null && url in failed -> "refresh" to "Retry"
                 else -> DOWNLOAD_ICON to "Install"
             }
-            val fill by animateFloatAsState(running ?: 0f, tween(PROGRESS_MILLIS.toInt(), easing = LinearEasing))
-            TooltipBox(label.takeIf { running == null }) {
-                Box(
-                    Modifier.size(side).clip(PolyTheme.shape(8.dp)).background(theme.textColor.copy(alpha = 0.1f))
-                        .clickable(enabled = running == null && !installed, onClickLabel = label, role = Role.Button) {
-                            when {
-                                website != null -> ClientPlatform.openUri(website)
-                                version != null -> install(version)
-                                else -> {
-                                    fetching = true
-                                    scope.launch {
-                                        project.getVersions().load().getOrNull()?.let(::best)?.let {
-                                            fetched[project.getBrowserUrl()] = it
-                                            install(it)
-                                        }
-                                        fetching = false
-                                    }
-                                }
+            ActionTile(side, icon, label, running, !installed, if (installed) PolyTheme.accent else theme.textColor) {
+                when {
+                    website != null -> ClientPlatform.openUri(website)
+                    version != null -> install(version)
+                    else -> {
+                        fetching = true
+                        scope.launch {
+                            project.getVersions().load().getOrNull()?.let(::best)?.let {
+                                fetched[project.getBrowserUrl()] = it
+                                install(it)
                             }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (running == null) {
-                        Icon(icon, null, Modifier.size(side * 0.4f), if (installed) PolyTheme.accent else theme.textColor)
-                    } else {
-                        val percent = "${(running * 100).toInt()}%"
-                        Text(percent, style = theme.typography.body)
-                        Box(
-                            Modifier.matchParentSize()
-                                .drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }
-                                .background(PolyTheme.accent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(percent, color = Color.White, style = theme.typography.body)
+                            fetching = false
                         }
                     }
                 }
@@ -466,6 +389,100 @@ internal class ResourcifyStore(private val session: PackSession) {
     private fun Picture(url: String) {
         val bitmap = rememberRemoteImage(url) ?: return
         androidx.compose.foundation.Image(bitmap, null, Modifier.height(120.dp).width(120.dp * bitmap.width / bitmap.height.coerceAtLeast(1)).clip(PolyTheme.shape(8.dp)))
+    }
+
+    @Composable
+    private fun ProjectRow(project: IProject, onOpen: (() -> Unit)?, update: String? = null, tile: @Composable () -> Unit) {
+        val theme = PolyTheme.current
+        val tags by produceState(emptyList<String>(), project) {
+            value = project.getCategories().load().getOrDefault(emptyList())
+        }
+        val author by produceState(project.getAuthor(), project) {
+            value = project.getAuthor().ifEmpty {
+                project.getMembers().load()
+                project.getAuthor()
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().card(10.dp).clip(PolyTheme.shape(10.dp)).clickable(enabled = onOpen != null) { onOpen?.invoke() }.padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PackStoreImage(rememberRemoteImage(project.getIconUrl()?.toString()), RowIcon)
+            Column(Modifier.weight(1f).height(RowIcon), verticalArrangement = Arrangement.SpaceBetween) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(project.getName(), Modifier.weight(1f, fill = false).alignByBaseline(), style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (author.isNotEmpty()) Text("by $author", Modifier.alignByBaseline(), color = theme.mutedText, style = theme.typography.caption, maxLines = 1)
+                }
+                Summary(project.getSummary())
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (update != null) Tag("New: $update")
+                    tags.take(ROW_TAGS).forEach { Tag(I18n.get(it)) }
+                    if (tags.size > ROW_TAGS) Tag("+${tags.size - ROW_TAGS}")
+                }
+            }
+            tile()
+        }
+    }
+
+    @Composable
+    private fun Summary(text: String) {
+        var cut by remember(text) { mutableStateOf(false) }
+        Text(
+            text,
+            Modifier.fillMaxWidth().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                drawContent()
+                if (cut) {
+                    val fade = Brush.horizontalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.25f)), startX = size.width * 0.6f, endX = size.width)
+                    drawRect(fade, topLeft = Offset(0f, size.height / 2), blendMode = BlendMode.DstIn)
+                }
+            },
+            color = PolyTheme.current.textColorSecondary,
+            style = PolyTheme.current.typography.small,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { cut = it.hasVisualOverflow },
+        )
+    }
+
+    @Composable
+    private fun Tag(text: String) {
+        val theme = PolyTheme.current
+        Text(
+            text,
+            Modifier.clip(PolyTheme.shape(8.dp)).background(theme.textColor.copy(alpha = 0.1f)).padding(horizontal = 6.dp, vertical = 1.dp),
+            color = theme.textColorSecondary,
+            style = theme.typography.caption,
+            maxLines = 1,
+        )
+    }
+
+    @Composable
+    private fun ActionTile(side: Dp, icon: String, label: String, running: Float?, enabled: Boolean, tint: Color, onClick: () -> Unit) {
+        val theme = PolyTheme.current
+        val fill by animateFloatAsState(running ?: 0f, tween(PROGRESS_MILLIS.toInt(), easing = LinearEasing))
+        TooltipBox(label.takeIf { running == null }) {
+            Box(
+                Modifier.size(side).clip(PolyTheme.shape(8.dp)).background(theme.textColor.copy(alpha = 0.1f))
+                    .clickable(enabled = running == null && enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (running == null) {
+                    Icon(icon, null, Modifier.size(side * 0.4f), tint)
+                } else {
+                    val percent = "${(running * 100).toInt()}%"
+                    Text(percent, style = theme.typography.body)
+                    Box(
+                        Modifier.matchParentSize()
+                            .drawWithContent { clipRect(top = size.height * (1f - fill)) { this@drawWithContent.drawContent() } }
+                            .background(PolyTheme.accent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(percent, color = Color.White, style = theme.typography.body)
+                    }
+                }
+            }
+        }
     }
 
     @Composable
@@ -568,10 +585,14 @@ internal class ResourcifyStore(private val session: PackSession) {
         val found = withContext(Dispatchers.IO) {
             val files = runCatching { PackUtils.getPackFiles(folder) }.getOrDefault(emptyList())
             val current = runCatching { PackUtils.getPackHashes(folder).toSet() }.getOrDefault(emptySet())
-            ServiceRegistry.getServices(TYPE)
-                .flatMap { service -> runCatching { service.getUpdates(files, TYPE).get().entries.map { it.toPair() } }.getOrDefault(emptyList()) }
-                .mapNotNull { (file, version) -> if (version == null || version.getSha1() in current) null else Update(file, version) }
-                .distinctBy { it.file }
+            ServiceRegistry.getServices(TYPE).flatMap { service ->
+                runCatching {
+                    val newer = service.getUpdates(files, TYPE).get().entries
+                        .mapNotNull { (file, version) -> if (version == null || version.getSha1() in current) null else file to version }
+                    val projects = runCatching { service.getProjectsFromIds(newer.map { it.second.getProjectId() }) }.getOrDefault(emptyMap())
+                    newer.map { (file, version) -> Update(file, version, projects[version.getProjectId()]) }
+                }.getOrDefault(emptyList())
+            }.distinctBy { it.file }
         }
         outdated.clear()
         outdated.addAll(found)
@@ -604,16 +625,18 @@ internal class ResourcifyStore(private val session: PackSession) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         outdated.forEach { entry ->
                             val url = entry.version.getDownloadUrl()
-                            Row(Modifier.fillMaxWidth().card(8.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(entry.file.name, style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("New: ${entry.version.getName()}", color = theme.mutedText, style = theme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                val running = url?.let { progress[it] }
-                                if (running != null) {
-                                    ProgressBar(running, Modifier.width(96.dp))
-                                } else {
-                                    TextButton("Update", { update(entry) }, Modifier.width(96.dp), size = ControlSize.Compact)
+                            val running = url?.let { progress[it] }
+                            val tile = @Composable {
+                                val failure = url != null && url in failed
+                                ActionTile(RowIcon, if (failure) "refresh" else DOWNLOAD_ICON, if (failure) "Retry" else "Update", running, true, theme.textColor) { update(entry) }
+                            }
+                            val project = entry.project
+                            if (project != null) {
+                                ProjectRow(project, null, entry.version.getVersionNumber(), tile)
+                            } else {
+                                Row(Modifier.fillMaxWidth().card(10.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(entry.file.name, Modifier.weight(1f), style = theme.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    tile()
                                 }
                             }
                         }
