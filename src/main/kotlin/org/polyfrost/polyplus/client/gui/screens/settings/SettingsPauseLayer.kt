@@ -41,7 +41,7 @@ internal fun BoxScope.PauseSettingsLayer(screen: OneClientPauseScreen, progress:
         )
         LobbyDarkChrome {
             ShellPanel(
-                "Settings",
+                SettingsLabels.own("polyplus.settings.title", "Settings"),
                 screen::closeGameSettings,
                 ScreenShell.InGame,
                 Modifier

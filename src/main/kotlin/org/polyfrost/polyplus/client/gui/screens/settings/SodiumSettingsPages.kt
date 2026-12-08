@@ -154,20 +154,20 @@ private fun SodiumPage(ref: SodiumPageRef, title: String, parent: () -> Screen?)
 }
 
 // Sodium replaces the vanilla video page, and vanilla keeps FOV on its main options screen, which PolyPlus has no equivalent of
-private fun fovGroup(): SodiumGroup = SodiumGroup(null, listOfNotNull(SettingsOptionRows.row(Minecraft.getInstance().options.fov(), wide = true, hint = "Applies immediately, without Apply.")), emptyList())
+private fun fovGroup(): SodiumGroup = SodiumGroup(null, listOfNotNull(SettingsOptionRows.row(Minecraft.getInstance().options.fov(), wide = true, hint = SettingsLabels.own("polyplus.settings.appliesImmediately", "Applies immediately, without Apply."))), emptyList())
 
 @Composable
 private fun SodiumHeader(ref: SodiumPageRef, title: String, dirty: Boolean, changed: () -> Unit) {
-    val subtitle = if (dirty) "You have changes that are not applied yet." else "Changes apply when you press Apply or leave ${SettingsCategory.Video.label}."
+    val subtitle = if (dirty) SettingsLabels.own("polyplus.settings.pendingChanges", "You have changes that are not applied yet.") else SettingsLabels.own("polyplus.settings.applyOnLeave", "Changes apply when you press Apply or leave %s.", SettingsCategory.Video.label)
     SettingsPageHeader(title, subtitle, owner = ref.owner) {
         if (SodiumBridge.restartPending) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
         if (dirty) {
-            TextButton("Undo", {
+            TextButton(SettingsLabels.own("polyplus.settings.undo", "Undo"), {
                 SodiumBridge.guard(Unit) { it.undo() }
                 changed()
             }, style = ControlStyle.Ghost, size = ControlSize.Regular)
         }
-        TextButton("Apply", {
+        TextButton(SettingsLabels.own("polyplus.settings.apply", "Apply"), {
             SodiumBridge.guard(Unit) { it.apply() }
             changed()
         }, style = ControlStyle.Primary, size = ControlSize.Regular, enabled = dirty)
@@ -211,13 +211,13 @@ private fun SodiumGroupBlock(group: SodiumGroup, columns: Int, parent: () -> Scr
 private fun SodiumFallback(parent: () -> Screen?) {
     val name = SettingsPlatform.videoModName ?: "Sodium"
     EmptyState(
-        "$name handles video settings",
+        SettingsLabels.own("polyplus.settings.video.external", "%s handles video settings", name),
         Modifier.fillMaxSize(),
         icon = SettingsCategory.Video.icon,
-        text = "Video settings open in $name's own screen.",
+        text = SettingsLabels.own("polyplus.settings.video.external.description", "Video settings open in %s's own screen.", name),
         action = {
             TextButton(
-                "Open video settings",
+                SettingsLabels.own("polyplus.settings.video.open", "Open video settings"),
                 { parent()?.let { SettingsPlatform.open(SettingsCategory.Video, it) } },
                 style = ControlStyle.Primary,
                 size = ControlSize.Large,
