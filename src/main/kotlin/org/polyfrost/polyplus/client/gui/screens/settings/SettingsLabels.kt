@@ -94,7 +94,7 @@ internal object SettingsLabels {
     //?} elif = 1.8.9 {
     /*fun text(key: String): String = label(key, translate(key))
 
-    fun language(): Any? = runCatching { SettingsLegacyOptions.currentLanguage() }.getOrNull()
+    fun language(): Any? = SettingsLegacyOptions.languageRevision
 
     private fun translate(key: String, vararg args: Any): String = I18n.translate(key, *args)
 

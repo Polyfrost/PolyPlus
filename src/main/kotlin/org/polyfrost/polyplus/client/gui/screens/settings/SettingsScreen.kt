@@ -13,6 +13,12 @@ class SettingsScreen(shell: ScreenShell, parent: Screen?) : ShellScreen(shell, p
     override val title: String get() = SettingsLabels.own("polyplus.settings.title", "Settings")
 
     @Composable
+    override fun Content() {
+        rememberLanguage()
+        super.Content()
+    }
+
+    @Composable
     override fun Body() {
         SettingsBody({ this })
     }

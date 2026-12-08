@@ -34,7 +34,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -196,8 +195,8 @@ private fun ColumnScope.CategoryContent(node: SettingsNode, tab: SettingsTab, pi
 }
 
 @Composable
-private fun rememberLanguage(): Any? {
-    var language by remember { mutableStateOf(SettingsLabels.language(), referentialEqualityPolicy()) }
+internal fun rememberLanguage(): Any? {
+    var language by remember { mutableStateOf(SettingsLabels.language()) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(REFRESH_MILLIS)

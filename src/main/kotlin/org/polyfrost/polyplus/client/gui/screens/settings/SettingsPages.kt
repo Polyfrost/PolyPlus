@@ -208,15 +208,23 @@ internal object OneClientConfigs {
             if (prop.description != null) prop.keyIfMissing("descriptionKey", "$KEY_PREFIX$section.$id.description")
             prop.keyIfMissing("categoryKey", groupKey(prop.getMetadata<String>("category")))
             prop.keyIfMissing("subcategoryKey", groupKey(prop.getMetadata<String>("subcategory")))
+            val options = prop.getMetadata<Any>("options").asList()
+            if (!options.isNullOrEmpty() && prop.getMetadata<Any>("optionsKey").asList().isNullOrEmpty()) {
+                prop.addMetadata("optionsKey", options.map { "$KEY_PREFIX$section.$id.option.${slug(it.toString())}" })
+            }
         }
     }
+
+    private fun Any?.asList(): List<*>? = (this as? Array<*>)?.toList() ?: (this as? Iterable<*>)?.toList()
 
     private fun Property<*>.keyIfMissing(name: String, key: String) {
         if (getMetadata<String>(name).isNullOrBlank()) addMetadata(name, key)
     }
 
     private fun groupKey(group: String?): String =
-        KEY_PREFIX + "group." + (group?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP).lowercase(Locale.ROOT).replace(nonWord, "_").trim('_')
+        KEY_PREFIX + "group." + slug(group?.takeIf { it.isNotBlank() } ?: DEFAULT_GROUP)
+
+    private fun slug(text: String): String = text.lowercase(Locale.ROOT).replace(nonWord, "_").trim('_')
 
     private fun section(id: String): String = if (id == MAIN) "main" else id.removePrefix(PREFIX).removeSuffix(".json")
 

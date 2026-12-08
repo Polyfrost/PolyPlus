@@ -13,6 +13,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 internal object SettingsLegacyOptions {
+    @JvmField
+    @Volatile
+    var languageRevision = 0
+
     private val mc: Minecraft get() = Minecraft.getInstance()
     private val options: GameOptions get() = mc.options
 

@@ -15,6 +15,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 @Composable
 internal fun SettingsLobbyPage(lobby: LobbyShell) {
+    rememberLanguage()
     Box(Modifier.fillMaxSize()) {
         PageScrim()
         ShellPanel(
