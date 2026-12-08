@@ -478,7 +478,7 @@ private fun ServerActions(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ACTION_GAP)) {
                         modButtons.forEach { button ->
-                            TextButton(text = button.label, onClick = button.press, size = ControlSize.Large, style = ControlStyle.Secondary, enabled = button.enabled)
+                            TextButton(text = button.label, onClick = button.press, size = ControlSize.Large, style = ControlStyle.Secondary)
                         }
                     }
                 }

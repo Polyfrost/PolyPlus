@@ -26,7 +26,7 @@ import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 *///?}
 
-internal class ServerListModButton(val label: String, val mod: String?, val enabled: Boolean, val press: () -> Unit)
+internal class ServerListModButton(val label: String, val mod: String?, val press: () -> Unit)
 
 internal object ServerListModButtons {
     private val logger = LogManager.getLogger("PolyPlus/ServerListModButtons")
@@ -37,7 +37,6 @@ internal object ServerListModButtons {
         val key: String,
         val label: String,
         val mod: String?,
-        val enabled: Boolean,
         val press: () -> Unit,
     )
 
@@ -53,7 +52,7 @@ internal object ServerListModButtons {
                 val type = found.type
                 val key = found.key
                 val label = found.label
-                ServerListModButton(label, found.mod?.takeIf { it != label }, found.enabled) {
+                ServerListModButton(label, found.mod?.takeIf { it != label }) {
                     pressInVanilla(parent, type, key, label, index)
                 }
             }
@@ -141,7 +140,7 @@ internal object ServerListModButtons {
                 if (isOwn(button, own, mod)) return@mapNotNull null
                 val text = Platform.i18n().getUnformattedText(button.message).ifBlank { WidgetPress.tooltip(button).orEmpty() }
                 val key = (button.message.contents as? TranslatableContents)?.key ?: text
-                Found(button.javaClass, key, named(text, mod), mod, button.isActive) { WidgetPress.press(button) }
+                Found(button.javaClass, key, named(text, mod), mod) { WidgetPress.press(button) }
             }
     }
     //?} else {
@@ -162,7 +161,7 @@ internal object ServerListModButtons {
         return access.`polyplus$buttons`().filter { it.visible && it.id !in VANILLA_IDS }.mapNotNull { button ->
             val mod = PauseModSource.of(button.javaClass, null)
             if (isOwn(button, own, mod)) return@mapNotNull null
-            Found(button.javaClass, "${button.id}:${button.message}", named(button.message, mod), mod, button.active) {
+            Found(button.javaClass, "${button.id}:${button.message}", named(button.message, mod), mod) {
                 if (button.active) access.`polyplus$buttonClicked`(button)
             }
         }
