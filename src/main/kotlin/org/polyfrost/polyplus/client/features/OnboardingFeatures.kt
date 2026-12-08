@@ -169,7 +169,7 @@ object OnboardingFeatures {
             val mod = choiceMod ?: return false
             return settled && chosenOff && available &&
                 PolyPlusConfig.onboardingModSettingsVersion >= introducedIn &&
-                (PolyPlusConfig.onboardingChoiceHeldMods or PolyPlusConfig.onboardingChoiceSkippedMods) and mod.flag == 0
+                (PolyPlusConfig.onboardingChoiceAppliedMods or PolyPlusConfig.onboardingChoiceDeclinedMods) and mod.flag == 0
         }
 
     internal fun carriesChoiceOff(currentOn: Boolean, siblingHeld: Boolean, siblingToggledOff: Boolean): Boolean =
@@ -177,14 +177,14 @@ object OnboardingFeatures {
 
     private fun markChoiceHeld(card: ModCard) {
         val mod = card.choiceMod ?: return
-        PolyPlusConfig.onboardingChoiceHeldMods = PolyPlusConfig.onboardingChoiceHeldMods or mod.flag
+        PolyPlusConfig.onboardingChoiceAppliedMods = PolyPlusConfig.onboardingChoiceAppliedMods or mod.flag
     }
 
     private fun recordFreshChoice(card: ModCard, off: Boolean) {
         val mod = card.choiceMod ?: return
         val cardFlags = (mod.flag or mod.sibling.flag).inv()
-        PolyPlusConfig.onboardingChoiceHeldMods = PolyPlusConfig.onboardingChoiceHeldMods and cardFlags
-        PolyPlusConfig.onboardingChoiceSkippedMods = PolyPlusConfig.onboardingChoiceSkippedMods and cardFlags
+        PolyPlusConfig.onboardingChoiceAppliedMods = PolyPlusConfig.onboardingChoiceAppliedMods and cardFlags
+        PolyPlusConfig.onboardingChoiceDeclinedMods = PolyPlusConfig.onboardingChoiceDeclinedMods and cardFlags
         if (off) markChoiceHeld(card)
     }
 
@@ -198,12 +198,12 @@ object OnboardingFeatures {
         val sibling = mod.sibling
         val carry = carriesChoiceOff(
             currentOn,
-            siblingHeld = PolyPlusConfig.onboardingChoiceHeldMods and sibling.flag != 0,
+            siblingHeld = PolyPlusConfig.onboardingChoiceAppliedMods and sibling.flag != 0,
             siblingToggledOff = !sibling.legacy && toggledOffInStore(sibling.id),
         )
         if (!carry) {
             if (currentOn) {
-                PolyPlusConfig.onboardingChoiceSkippedMods = PolyPlusConfig.onboardingChoiceSkippedMods or mod.flag
+                PolyPlusConfig.onboardingChoiceDeclinedMods = PolyPlusConfig.onboardingChoiceDeclinedMods or mod.flag
             } else {
                 markChoiceHeld(card)
             }
@@ -704,9 +704,13 @@ object OnboardingFeatures {
     private fun legacyWaveyMovement(option: Any): String =
         (option.javaClass.getMethod("get").invoke(option) as Enum<*>).name
 
+    private fun legacyWaveyEnabledOption(): Any? =
+        runCatching { loadWithoutInit(LEGACY_WAVEY_CONFIG).getField(LEGACY_WAVEY_ENABLED).get(null) }.getOrNull()
+
     fun currentWaveyCapes(): Boolean? = runCatching {
         legacyWaveyMovementOption()?.let {
             if (modToggledOff(LEGACY_WAVEY_ID)) return false
+            legacyWaveyEnabledOption()?.let { option -> return option.javaClass.getMethod("get").invoke(option) as Boolean }
             return@runCatching legacyWaveyMovement(it) != CAPE_MOVEMENT_VANILLA
         }
         if (modToggledOff(WAVEY_ID)) return false
@@ -717,6 +721,7 @@ object OnboardingFeatures {
     fun applyWaveyCapes(enabled: Boolean): Boolean = runCatching {
         legacyWaveyMovementOption()?.let { option ->
             if (setModToggle(LEGACY_WAVEY_ID, enabled) && !enabled) return true
+            legacyWaveyEnabledOption()?.let { it.javaClass.getMethod("set", Any::class.java).invoke(it, enabled) }
             waveyCapeMovementWrite(enabled, legacyWaveyMovement(option))
                 ?.let { option.javaClass.getMethod("setByName", String::class.java).invoke(option, it) }
             val config = loadWithoutInit(LEGACY_WAVEY_CONFIG).getField("INSTANCE").get(null)
@@ -1014,6 +1019,7 @@ object OnboardingFeatures {
 
     private const val WAVEY_MOD_BASE = "dev.tr7zw.waveycapes.versionless.ModBase"
     private const val LEGACY_WAVEY_CONFIG = "org.polyfrost.waveycapes.config.WaveyCapesConfig"
+    private const val LEGACY_WAVEY_ENABLED = "enabled"
     private const val CAPE_MOVEMENT = "capeMovement"
     private const val CAPE_MOVEMENT_ENUM = "dev.tr7zw.waveycapes.versionless.CapeMovement"
     private const val CAPE_MOVEMENT_VANILLA = "VANILLA"
