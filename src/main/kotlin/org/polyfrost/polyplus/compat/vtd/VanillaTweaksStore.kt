@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -46,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -56,15 +56,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.bymartrixx.vtd.VTDMod
 import me.bymartrixx.vtd.data.Category
 import me.bymartrixx.vtd.data.DownloadPackRequestData
@@ -90,13 +90,13 @@ import org.polyfrost.polyplus.client.gui.screens.packs.PackSession
 import org.polyfrost.polyplus.client.gui.screens.packs.PackStoreHeader
 import org.polyfrost.polyplus.client.gui.screens.packs.PackStoreSource
 import org.polyfrost.polyplus.client.gui.screens.packs.STORE_TITLE
+import org.polyfrost.polyplus.client.gui.screens.packs.ShortMenus
 import org.polyfrost.polyplus.client.gui.screens.packs.VANILLA_TWEAKS
 import org.polyfrost.polyplus.client.gui.screens.packs.dismissVanillaTweaksHint
 import me.bymartrixx.vtd.data.Pack as Tweak
 
 private const val MAX_COLUMNS = 6
-private const val ICON_SIZE = 90
-private const val ICON_FRAME = 11
+private const val PREVIEW_WAIT_MILLIS = 1000L
 private val TileMinWidth = 72.dp
 private val Gap = 6.dp
 private val PanelFrom = 600.dp
@@ -238,14 +238,22 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
         Column(
             modifier.card(8.dp).clip(PolyTheme.shape(8.dp))
                 .background(if (selected) PolyTheme.accent.copy(alpha = 0.22f) else theme.componentBackground)
-                .border(if (selected) 2.dp else 0.dp, if (selected) PolyTheme.accent else theme.componentBackground, PolyTheme.shape(8.dp))
+                .border(
+                    if (selected) 2.dp else 0.dp,
+                    when {
+                        !selected -> theme.componentBackground
+                        overlaps(tweak) -> theme.warning
+                        else -> PolyTheme.accent
+                    },
+                    PolyTheme.shape(8.dp),
+                )
                 .hoverable(interaction)
                 .selectable(selected = selected, role = Role.Checkbox) { toggle(category, tweak) }
                 .padding(horizontal = 3.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Picture(rememberIcon(iconUrl(tweak)), Modifier.size(44.dp), framed = true)
+            Picture(rememberIcon(iconUrl(tweak)), Modifier.size(52.dp))
             Text(tweak.name, Modifier.fillMaxWidth(), style = theme.typography.caption, textAlign = TextAlign.Center)
         }
     }
@@ -291,19 +299,41 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
         }.value
 
     @Composable
-    private fun Picture(bitmap: ImageBitmap?, modifier: Modifier, framed: Boolean) {
-        val theme = PolyTheme.current
-        Box(modifier.clip(PolyTheme.shape(4.dp)).background(theme.componentBackground), contentAlignment = Alignment.Center) {
+    private fun Picture(bitmap: ImageBitmap?, modifier: Modifier, placeholder: Boolean = true) {
+        Box(modifier, contentAlignment = Alignment.Center) {
             if (bitmap != null) {
-                val painter = remember(bitmap, framed) {
-                    val inset = if (framed) bitmap.width * ICON_FRAME / ICON_SIZE else 0
-                    BitmapPainter(bitmap, IntOffset(inset, inset), IntSize(bitmap.width - inset * 2, bitmap.height - inset * 2), FilterQuality.None)
-                }
-                Image(painter, null, Modifier.fillMaxSize(), contentScale = if (framed) ContentScale.Fit else ContentScale.Crop)
-            } else {
-                Icon("paintbrush", null, Modifier.size(20.dp), theme.textColorSecondary)
+                Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None)
+            } else if (placeholder) {
+                Icon("paintbrush", null, Modifier.size(20.dp), PolyTheme.current.textColorSecondary)
             }
         }
+    }
+
+    @Composable
+    private fun Preview(tweak: Tweak?, modifier: Modifier) {
+        val base = tweak?.let { "${VTDMod.BASE_URL}/assets/resources/previews/resourcepacks/${VTDMod.VT_VERSION}/${it.id}" }
+        val frames by produceState(base?.let(VanillaTweaksPreviews::cached), base) {
+            value = base?.let(VanillaTweaksPreviews::cached)
+            if (base == null || value != null) return@produceState
+            val loading = async { VanillaTweaksPreviews.load(base) }
+            value = withTimeoutOrNull(PREVIEW_WAIT_MILLIS) { loading.await() } ?: emptyList()
+            value = loading.await()
+        }
+        var index by remember(frames) { mutableIntStateOf(0) }
+        LaunchedEffect(frames) {
+            val animation = frames?.takeIf { it.size > 1 } ?: return@LaunchedEffect
+            while (true) {
+                delay(animation[index].millis)
+                index = (index + 1) % animation.size
+            }
+        }
+        val icon = tweak?.let { rememberIcon(iconUrl(it)) }
+        val shown = frames
+        Picture(
+            if (shown?.isEmpty() == true) icon else shown?.getOrNull(index)?.bitmap,
+            modifier.clip(PolyTheme.shape(4.dp)).background(PolyTheme.current.componentBackground),
+            placeholder = shown?.isEmpty() == true || tweak == null,
+        )
     }
 
     @Composable
@@ -316,12 +346,6 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
             val descriptionHeight = maxHeight * if (compact) 0.13f else 0.3f
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
                 val shown = preview
-                val picture by produceState<ImageBitmap?>(null, shown) {
-                    value = null
-                    val tweak = shown ?: return@produceState
-                    val base = "${VTDMod.BASE_URL}/assets/resources/previews/resourcepacks/${VTDMod.VT_VERSION}/${tweak.id}"
-                    value = RemoteImageCache.get("$base.png") ?: RemoteImageCache.get("$base.gif")
-                }
                 if (shown == null && picks.isEmpty()) {
                     Column(
                         Modifier.weight(1f).fillMaxWidth(),
@@ -334,8 +358,7 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
                         if (status.isNotEmpty()) Text(status, Modifier.fillMaxWidth(), color = theme.mutedText, style = theme.typography.caption, textAlign = TextAlign.Center)
                     }
                 } else {
-                    val icon = shown?.let { rememberIcon(iconUrl(it)) }
-                    Picture(picture ?: icon, Modifier.fillMaxWidth().height(pictureHeight), framed = picture == null)
+                    Preview(shown, Modifier.fillMaxWidth().height(pictureHeight))
                     Text(shown?.name ?: "Hover a pack to preview it", style = theme.typography.small)
                     if (shown != null) {
                         val scroll = key(shown.id) { rememberScrollState() }
@@ -348,13 +371,14 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
                         Text("Your pack", Modifier.weight(1f), style = theme.typography.small)
                         Text("${picks.size} picked", color = theme.mutedText, style = theme.typography.caption)
                     }
+                    if (picks.any { overlaps(it.tweak) }) Text("Highlighted picks overlap.", color = theme.warning, style = theme.typography.caption)
                     ScrollContainer(rememberScrollState(), Modifier.weight(1f).fillMaxWidth(), gutter = 6.dp, fadingEdges = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (status.isNotEmpty()) Text(status, color = theme.mutedText, style = theme.typography.caption)
                             if (picks.isEmpty()) Text("Pick packs to build your own.", color = theme.mutedText, style = theme.typography.caption)
                             picks.toList().forEach { pick ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(pick.tweak.name, Modifier.weight(1f), style = theme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(pick.tweak.name, Modifier.weight(1f), color = if (overlaps(pick.tweak)) theme.warning else theme.textColor, style = theme.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     IconButton("close", "Remove ${pick.tweak.name}", { picks.remove(pick) })
                                 }
                             }
@@ -363,7 +387,9 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
                 }
                 val editable = (session.selected() + session.available()).filter { it.file != null && "vanillatweaks.net" in it.description }
                 if (editable.isNotEmpty()) {
-                    Select<PackItem?>(null, editable, { item -> if (item != null) scope.launch { edit(data, item) } }, Modifier.fillMaxWidth(), label = { it?.title?.removeSuffix(".zip").orEmpty() }, placeholder = "Edit a pack", size = ControlSize.Compact)
+                    ShortMenus {
+                        Select<PackItem?>(null, editable, { item -> if (item != null) scope.launch { edit(data, item) } }, Modifier.fillMaxWidth(), label = { it?.title?.removeSuffix(".zip").orEmpty() }, placeholder = "Edit a pack", size = ControlSize.Compact)
+                    }
                 }
                 TextField(packName, { packName = it }, Modifier.fillMaxWidth(), placeholder = "Pack name", maxLength = 64, size = ControlSize.Regular)
                 TextButton(
@@ -388,18 +414,14 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
 
     private fun iconUrl(tweak: Tweak) = "${VTDMod.BASE_URL}/assets/resources/icons/resourcepacks/${VTDMod.VT_VERSION}/${tweak.icon}.png"
 
-    private fun exclusive(category: Category): Category? =
-        (category as? Category.SubCategory)?.parent?.takeIf { it.isHardIncompatible } ?: category.takeIf { it.isHardIncompatible }
+    private fun overlaps(tweak: Tweak) = picks.any {
+        it.tweak.id != tweak.id && (!tweak.isCompatible(it.tweak) || !it.tweak.isCompatible(tweak))
+    }
 
     private fun toggle(category: Category, tweak: Tweak) {
         preview = tweak
         status = ""
-        if (picks.removeAll { it.tweak.id == tweak.id }) return
-        val group = exclusive(category)
-        picks.removeAll {
-            !tweak.isCompatible(it.tweak) || !it.tweak.isCompatible(tweak) || (group != null && exclusive(it.category) === group)
-        }
-        picks.add(Pick(category, tweak))
+        if (!picks.removeAll { it.tweak.id == tweak.id }) picks.add(Pick(category, tweak))
     }
 
     private suspend fun edit(data: RpCategories, item: PackItem) {
