@@ -401,7 +401,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 }
                 if (home) {
                     Row(Modifier.width(stackWidth), verticalAlignment = Alignment.Bottom) {
-                        key(lobby.profileVersion) { PlayerBar(lobby, Modifier.weight(1f), fill = true) }
+                        key(lobby.profileVersion) { PlayerBar(lobby, Modifier.weight(1f), fill = true, popupClearance = LobbyLayout.Gap + with(density) { dockTiles.toDp() }) }
                         Spacer(Modifier.width(LobbyLayout.Gap))
                         LobbyDock(lobby) { dockTiles = it }
                     }

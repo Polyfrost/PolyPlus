@@ -49,6 +49,8 @@ import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.gui.MENU_PREVIEW_YAW
+import org.polyfrost.polyplus.client.gui.A11yRegion
+import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.menuPreviewSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
@@ -60,12 +62,15 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.NavTabRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.navTabBadge
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
+import org.polyfrost.polyplus.client.gui.lobbyshell.rememberPartyPopupBeside
+import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.Wordmark
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.party.PartyRepository
+import org.polyfrost.polyplus.client.party.PlayTogether
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -77,6 +82,7 @@ private val CLASSIC_ROW = 44.dp
 private val TIGHT_ROW = 38.dp
 private const val FLAT_DIM = 0.45f
 private val TOOLS_GAP = 8.dp
+private val PartyBarEnd = 12.dp
 private const val FLAT_AVATAR_X = 0.35f
 private const val FLAT_AVATAR_SHARE = 0.85f
 private val FLAT_AVATAR_MIN = 120.dp
@@ -148,6 +154,9 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             PauseWidgetColumn(screen, toolsWidth, widgetRoom.coerceAtLeast(0.dp))
             PartyBar(screen, Modifier.fillMaxWidth())
         }
+    }
+    if (PlayTogether.active?.leading == true) LobbyDarkChrome {
+        PlayTogetherBanner(Modifier.align(Alignment.TopCenter).padding(top = LobbyLayout.NavbarHeight + LobbyLayout.Gap, start = LobbyLayout.Margin, end = LobbyLayout.Margin).a11yRegion(A11yRegion.Banner))
     }
     if (screen.moreOpen) MoreDismiss(screen)
     if (screen.customizeOpen) {
@@ -221,7 +230,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
     val party by PartyRepository.party.collectAsState()
     Row(
-        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
+        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = PartyBarEnd),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -239,7 +248,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                 }
             }
         }
-        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) }
+        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, anchor = rememberPartyPopupBeside(PartyBarEnd)) }
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }
