@@ -14,6 +14,9 @@ import java.lang.reflect.Modifier
 //? if > 1.8.9 {
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.resources.language.ClientLanguage
+import net.minecraft.client.resources.language.I18n
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.WidgetPress
@@ -112,12 +115,26 @@ internal object ServerListModButtons {
         "selectServer.delete", "selectServer.refresh", "gui.back", "gui.done", "gui.cancel",
     )
 
+    private val englishVanillaLabels: Set<String> by lazy {
+        val english = runCatching {
+            ClientLanguage.loadFrom(Minecraft.getInstance().resourceManager, listOf(Language.DEFAULT), false)
+        }.onFailure { logger.warn("Couldn't load the English server list labels", it) }.getOrNull()
+        english?.let { language -> VANILLA_KEYS.mapTo(HashSet()) { language.getOrDefault(it).lowercase() } }.orEmpty()
+    }
+
+    private fun isVanillaAction(button: AbstractButton): Boolean {
+        val key = (button.message.contents as? TranslatableContents)?.key
+        if (key != null) return key in VANILLA_KEYS
+        val label = button.message.string.trim().lowercase()
+        return label in englishVanillaLabels || VANILLA_KEYS.any { I18n.get(it).lowercase() == label }
+    }
+
     private fun <T> keepingInputState(block: () -> T): T = block()
 
     private fun read(screen: JoinMultiplayerScreen): List<Found> {
         val own = ownWidgets(screen)
         return screen.children().filterIsInstance<AbstractButton>()
-            .filter { it.visible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
+            .filter { it.visible && !isVanillaAction(it) }
             .mapNotNull { button ->
                 val handler = (button as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`() }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)
