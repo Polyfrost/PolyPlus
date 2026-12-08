@@ -9,7 +9,6 @@ import java.lang.ref.WeakReference
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
-import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
 import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
 //?} else {
 /*import kotlin.math.roundToInt
@@ -21,6 +20,7 @@ import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 import org.lwjgl.sdl.SDLMouse
 //?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
+import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
 *///?}
 
 object PauseCursor {
@@ -55,7 +55,7 @@ object PauseCursor {
     fun moveTo(target: Offset) {
         //? if >= 26.3 {
         SDLMouse.SDL_WarpMouseInWindow(McWindow.handle(), target.x, target.y)
-        syncMouseHandler(target.x.toDouble(), target.y.toDouble())
+        Minecraft.getInstance().mouseHandler.resyncMousePosition()
         //?} elif > 1.8.9 {
         /*GLFW.glfwSetCursorPos(McWindow.handle(), target.x.toDouble(), target.y.toDouble())
         val x = DoubleArray(1)
@@ -68,13 +68,13 @@ object PauseCursor {
         *///?}
     }
 
-    //? if > 1.8.9 {
-    private fun syncMouseHandler(x: Double, y: Double) {
+    //? if > 1.8.9 && < 26.3 {
+    /*private fun syncMouseHandler(x: Double, y: Double) {
         val mouse = Minecraft.getInstance().mouseHandler as MouseHandlerAccessor
         mouse.`polyplus$setXpos`(x)
         mouse.`polyplus$setYpos`(y)
     }
-    //?}
+    *///?}
 
     //? if = 1.8.9 {
     /*private const val LEGACY_QUIT = 1

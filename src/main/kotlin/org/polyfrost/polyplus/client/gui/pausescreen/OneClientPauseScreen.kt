@@ -51,8 +51,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.MouseButtonEvent
 //?}
 
-private const val QUIT_SETTLE_NANOS = 500_000_000L
-
 class OneClientPauseScreen(
     val vanilla: PauseScreen,
     private val style: PauseScreenStyle,
@@ -75,10 +73,10 @@ class OneClientPauseScreen(
     internal var resumeBounds = Rect.Zero
     private var resumeArmed = false
     private var resumed = false
-    private var quitPinned = false
-    private var quitTarget: Offset? = null
+    private var quitPending = false
     private var quitCoords: LayoutCoordinates? = null
-    private var quitStillSince = 0L
+    private var openedAt = 0L
+    private var openPointer = Offset.Zero
 
     private fun overResume(): Boolean = resumeBounds.contains(pointerPosition())
 
@@ -99,38 +97,23 @@ class OneClientPauseScreen(
         if (!decided) {
             decided = true
             staged = stages && PauseStage.enter()
-            quitPinned = PauseCursor.claim(vanilla) && !customizeOpen
-            quitStillSince = System.nanoTime()
+            quitPending = PauseCursor.claim(vanilla) && !customizeOpen
+            openedAt = System.nanoTime()
+            openPointer = pointerPosition()
         }
     }
 
     internal fun quitPositioned(coords: LayoutCoordinates) {
         quitCoords = coords
-        followQuit()
     }
 
-    private fun followQuit() {
-        if (!quitPinned) return
-        val coords = quitCoords?.takeIf { it.isAttached } ?: return
-        val bounds = coords.boundsInRoot()
-        val now = System.nanoTime()
-        if (bounds.isEmpty) {
-            if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
-            return
-        }
-        val last = quitTarget
-        if (last != null && (pointerPosition() - last).getDistance() > 1.5f) {
-            quitPinned = false
-            return
-        }
-        val target = bounds.center
-        if (target == last) {
-            if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
-            return
-        }
-        quitStillSince = now
-        quitTarget = target
-        PauseCursor.moveTo(target)
+    // Quit slides in with the menu, so move once it has landed, and only if the player hasn't moved the mouse yet.
+    private fun moveToQuit() {
+        if (!quitPending || System.nanoTime() - openedAt < MENU_REVEAL_NANOS) return
+        quitPending = false
+        if ((pointerPosition() - openPointer).getDistance() > 2f) return
+        val bounds = quitCoords?.takeIf { it.isAttached }?.boundsInRoot() ?: return
+        if (!bounds.isEmpty) PauseCursor.moveTo(bounds.center)
     }
 
     override val blurBackground: Boolean get() = (stepBack || classic) && !staged && super.blurBackground
@@ -140,7 +123,7 @@ class OneClientPauseScreen(
     internal fun resyncMenu() = capture.sync(width, height)
 
     private fun keepUp() {
-        followQuit()
+        moveToQuit()
         if (capture.width != width || capture.height != height) capture.sync(width, height)
         capture.refresh()
     }
