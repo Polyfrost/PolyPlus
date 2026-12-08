@@ -49,7 +49,10 @@ internal fun PackToolbar(session: PackSession, store: PackStore, query: String, 
             Select(session.sort, PackSort.entries, { session.sort = it }, Modifier.widthIn(min = 150.dp, max = 170.dp), label = { it.label }, size = ControlSize.Regular)
             IconButton("folder", "Open pack folder", session::openFolder)
             if (store.available) {
-                TextButton(STORE_TITLE, "cloud", { session.store = PackStorePage.Browse }, contentDescription = "Browse packs online")
+                Box {
+                    TextButton(STORE_TITLE, "cloud", { session.store = PackStorePage.Browse }, contentDescription = "Browse packs online")
+                    if (store.vanillaTweaks) VanillaTweaksHint()
+                }
             }
             online.firstOrNull()?.let { action ->
                 TextButton(STORE_TITLE, action.icon, { session.runOnline(action) }, contentDescription = action.label)

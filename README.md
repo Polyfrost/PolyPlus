@@ -58,7 +58,7 @@ The pause screen shows your player next to the menu and has shortcuts to the war
 
 ### Resource packs
 
-With OneClient's settings screens on and Resourcify installed, **Get packs** on the resource pack screen searches Modrinth and CurseForge, shows each pack's pictures and versions, and installs without leaving the menu. **Update packs** in the screen's menu updates the ones you already have.
+With OneClient's settings screens on and Resourcify installed, **Get packs** on the resource pack screen searches Modrinth and CurseForge, shows each pack's pictures and versions, and installs without leaving the menu. **Update packs** in the screen's menu updates the ones you already have. With Vanilla Tweaks Downloader installed, **Get packs** has a Vanilla Tweaks tab where you pick tweaks, preview them and download them as one pack, or edit one you made before.
 
 ### Chat emoji
 
