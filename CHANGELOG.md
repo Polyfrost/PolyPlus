@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added support for Minecraft 26.4
 
 ### Changed
-- Needs OneConfig 1.11.1 and PolyCompose 3.1.4
+- Needs OneConfig 1.11.2 and PolyCompose 3.1.5
 
 ## [2.6.2] - 2026-12-07
 
