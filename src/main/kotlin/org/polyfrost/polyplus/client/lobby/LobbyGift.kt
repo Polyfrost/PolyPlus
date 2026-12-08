@@ -845,9 +845,6 @@ object LobbyGift {
                             scene = rest
                             stray = first
                             path = "board first"
-                        } else {
-                            scene = first.scene
-                            path = "board alone"
                         }
                     }
                 }
