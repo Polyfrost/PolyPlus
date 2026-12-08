@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,18 +42,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -72,8 +82,6 @@ import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
-import org.polyfrost.design.ui.components.TooltipBox
-import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.RemoteImageCache
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
@@ -94,6 +102,8 @@ private val Gap = 6.dp
 private val PanelFrom = 600.dp
 private val WidePanel = 200.dp
 private val NarrowPanel = 150.dp
+private val Tag = Regex("<(/?)([a-z]+)([^>]*)>")
+private val HexColor = Regex("#([0-9a-fA-F]{6})")
 
 private class Pick(val category: Category, val tweak: Tweak)
 
@@ -150,7 +160,7 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
     }
 
     private fun matching(category: Category): List<Tweak> = category.packs.orEmpty().filter {
-        query.isBlank() || it.name.contains(query.trim(), true) || it.description.contains(query.trim(), true)
+        query.isBlank() || it.name.contains(query.trim(), true) || it.description.replace(Tag, " ").contains(query.trim(), true)
     }
 
     @Composable
@@ -197,7 +207,9 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
     private fun Packs(category: Category) {
         val tweaks = matching(category)
         if (tweaks.isEmpty()) return
-        category.warning?.let { Text(it.text, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption) }
+        category.warning?.let {
+            Markup(it.text, Modifier.fillMaxWidth().clip(PolyTheme.shape(8.dp)).background(PolyTheme.accent.copy(alpha = 0.14f)).padding(10.dp))
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = ((maxWidth + Gap) / (TileMinWidth + Gap)).toInt().coerceIn(2, MAX_COLUMNS)
             Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
@@ -217,22 +229,59 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
         val selected = picks.any { it.tweak.id == tweak.id }
         val interaction = remember { MutableInteractionSource() }
         val hovered by interaction.collectIsHoveredAsState()
-        LaunchedEffect(hovered) { if (hovered) preview = tweak }
-        TooltipBox(tweak.description, modifier, TooltipPlacement.AboveStart) {
-            Column(
-                Modifier.fillMaxSize().card(8.dp).clip(PolyTheme.shape(8.dp))
-                    .background(if (selected) PolyTheme.accent.copy(alpha = 0.22f) else theme.componentBackground)
-                    .border(if (selected) 2.dp else 0.dp, if (selected) PolyTheme.accent else theme.componentBackground, PolyTheme.shape(8.dp))
-                    .hoverable(interaction)
-                    .selectable(selected = selected, role = Role.Checkbox) { toggle(category, tweak) }
-                    .padding(horizontal = 3.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Picture(rememberIcon(iconUrl(tweak)), Modifier.size(44.dp), framed = true)
-                Text(tweak.name, Modifier.fillMaxWidth(), style = theme.typography.caption, textAlign = TextAlign.Center)
+        LaunchedEffect(hovered) {
+            if (hovered) {
+                delay(150)
+                preview = tweak
             }
         }
+        Column(
+            modifier.card(8.dp).clip(PolyTheme.shape(8.dp))
+                .background(if (selected) PolyTheme.accent.copy(alpha = 0.22f) else theme.componentBackground)
+                .border(if (selected) 2.dp else 0.dp, if (selected) PolyTheme.accent else theme.componentBackground, PolyTheme.shape(8.dp))
+                .hoverable(interaction)
+                .selectable(selected = selected, role = Role.Checkbox) { toggle(category, tweak) }
+                .padding(horizontal = 3.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Picture(rememberIcon(iconUrl(tweak)), Modifier.size(44.dp), framed = true)
+            Text(tweak.name, Modifier.fillMaxWidth(), style = theme.typography.caption, textAlign = TextAlign.Center)
+        }
+    }
+
+    @Composable
+    private fun Markup(html: String, modifier: Modifier = Modifier) {
+        val theme = PolyTheme.current
+        val text = buildAnnotatedString {
+            var from = 0
+            var styles = 0
+            Tag.findAll(html).forEach { tag ->
+                append(html.substring(from, tag.range.first))
+                from = tag.range.last + 1
+                val (closing, name, attributes) = tag.destructured
+                if (name == "br") {
+                    append('\n')
+                } else if (closing.isEmpty()) {
+                    pushStyle(
+                        when (name) {
+                            "b" -> SpanStyle(fontWeight = FontWeight.Bold)
+                            "i" -> SpanStyle(fontStyle = FontStyle.Italic)
+                            "u" -> SpanStyle(textDecoration = TextDecoration.Underline)
+                            else -> HexColor.find(attributes)?.let {
+                                SpanStyle(color = lerp(Color(0xFF000000 or it.groupValues[1].toLong(16)), theme.textColor, 0.3f))
+                            } ?: SpanStyle()
+                        },
+                    )
+                    styles++
+                } else if (styles > 0) {
+                    pop()
+                    styles--
+                }
+            }
+            append(html.substring(from))
+        }
+        BasicText(text, modifier, theme.typography.caption.copy(color = theme.textColor, fontFamily = theme.fontFamily))
     }
 
     @Composable
@@ -262,8 +311,10 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
         val theme = PolyTheme.current
         val scope = rememberCoroutineScope()
         BoxWithConstraints(modifier.card(10.dp).padding(8.dp)) {
-            val pictureHeight = min(maxWidth / 1.8f, maxHeight * 0.22f)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val compact = maxHeight < 400.dp
+            val pictureHeight = min(maxWidth / 1.8f, maxHeight * if (compact) 0.13f else 0.22f)
+            val descriptionHeight = maxHeight * if (compact) 0.13f else 0.3f
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
                 val shown = preview
                 val picture by produceState<ImageBitmap?>(null, shown) {
                     value = null
@@ -286,6 +337,17 @@ internal class VanillaTweaksStore(private val session: PackSession) : PackStoreS
                     val icon = shown?.let { rememberIcon(iconUrl(it)) }
                     Picture(picture ?: icon, Modifier.fillMaxWidth().height(pictureHeight), framed = picture == null)
                     Text(shown?.name ?: "Hover a pack to preview it", style = theme.typography.small)
+                    if (shown != null) {
+                        val scroll = key(shown.id) { rememberScrollState() }
+                        ScrollContainer(scroll, Modifier.fillMaxWidth().heightIn(max = descriptionHeight), gutter = 6.dp, fadingEdges = true) {
+                            Markup(shown.description)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().padding(top = 2.dp).height(1.dp).background(theme.mutedText.copy(alpha = 0.4f)))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Your pack", Modifier.weight(1f), style = theme.typography.small)
+                        Text("${picks.size} picked", color = theme.mutedText, style = theme.typography.caption)
+                    }
                     ScrollContainer(rememberScrollState(), Modifier.weight(1f).fillMaxWidth(), gutter = 6.dp, fadingEdges = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (status.isNotEmpty()) Text(status, color = theme.mutedText, style = theme.typography.caption)
