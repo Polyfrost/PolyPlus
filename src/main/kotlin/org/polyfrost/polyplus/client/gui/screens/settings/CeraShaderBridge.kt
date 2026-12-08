@@ -336,6 +336,10 @@ internal const val CERA_SHADER_PACKS_ID = "argentum:cera/shader_packs"
 
         private var failed = false
 
+        const val blocked = false
+
+        fun openBackendPrompt(parent: Screen?) = Unit
+
         private val instance: CeraShaderBridge? by lazy {
             if (!Mods.cera) return@lazy null
             runCatching { CeraShaderBridge() }.onFailure { fail(it) }.getOrNull()

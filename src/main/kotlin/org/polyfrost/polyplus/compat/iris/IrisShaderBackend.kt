@@ -15,6 +15,7 @@ import org.polyfrost.polyplus.client.gui.screens.settings.ShaderBackend
 import org.polyfrost.polyplus.client.gui.screens.settings.ShaderConfigEntry
 import org.polyfrost.polyplus.client.gui.screens.settings.ShaderConfigScreen
 import org.polyfrost.polyplus.client.gui.screens.settings.isNumericShaderLabel
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -192,10 +193,19 @@ internal class IrisShaderBackend private constructor() : ShaderBackend {
 
         private val instance: IrisShaderBackend? by lazy { if (Mods.iris) IrisShaderBackend() else null }
 
+        val blocked: Boolean
+            get() = Mods.iris && Iris.getIrisConfig() == null
+
         val available: Boolean
             get() = get() != null
 
-        fun get(): IrisShaderBackend? = if (failed) null else instance
+        fun get(): IrisShaderBackend? = if (failed || blocked) null else instance
+
+        fun openBackendPrompt(parent: Screen?) = ClientPlatform.setScreen(
+            Class.forName("net.irisshaders.iris.compat.sodium.config.ShaderPackScreenPlaceholder")
+                .getConstructor(Screen::class.java)
+                .newInstance(parent) as Screen,
+        )
 
         fun <T> guard(fallback: T, block: (IrisShaderBackend) -> T): T {
             val backend = get() ?: return fallback

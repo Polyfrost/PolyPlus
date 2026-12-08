@@ -2,6 +2,11 @@
 
 package org.polyfrost.polyplus.client.gui.screens.packs
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.unit.IntSize
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
@@ -380,18 +385,20 @@ private fun ShaderOptionValue(
             ShaderOptionRow(entry, path, onChanged) {
                 val choices = entry.choices
                 if (choices != null && choices.labels.isNotEmpty()) {
-                    Select(
-                        choices.selected, choices.labels.indices.toList(),
-                        { index ->
-                            choices.select(index)
-                            onChanged()
-                        },
-                        Modifier.widthIn(min = 152.dp, max = 260.dp),
-                        label = { stripFormatting(choices.labels[it]) },
-                        placeholder = stripFormatting(entry.valueText),
-                        contentDescription = stripFormatting(entry.name),
-                        size = ControlSize.Compact,
-                    )
+                    ShortChoices {
+                        Select(
+                            choices.selected, choices.labels.indices.toList(),
+                            { index ->
+                                choices.select(index)
+                                onChanged()
+                            },
+                            Modifier.widthIn(min = 152.dp, max = 260.dp),
+                            label = { stripFormatting(choices.labels[it]) },
+                            placeholder = stripFormatting(entry.valueText),
+                            contentDescription = stripFormatting(entry.name),
+                            size = ControlSize.Compact,
+                        )
+                    }
                 } else {
                     IconButton("left-arrow", "Previous", { entry.prev(); onChanged() }, size = ControlSize.Compact)
                     Text(stripFormatting(entry.valueText), Modifier.width(88.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -451,3 +458,13 @@ private fun shaderOptionTooltip(description: List<String>): String? = buildStrin
 }.ifBlank { null }
 
 private fun stripFormatting(text: String): String = text.replace(FormattingRegex, "")
+
+@Composable
+private fun ShortChoices(content: @Composable () -> Unit) {
+    val window = LocalWindowInfo.current
+    val height = with(LocalDensity.current) { 252.dp.roundToPx() }
+    val short = object : WindowInfo by window {
+        override val containerSize get() = IntSize(window.containerSize.width, minOf(window.containerSize.height, height))
+    }
+    CompositionLocalProvider(LocalWindowInfo provides short, content = content)
+}

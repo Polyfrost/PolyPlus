@@ -1,3 +1,5 @@
+@file:OptIn(org.polyfrost.design.ui.ExperimentalDesignUiApi::class)
+
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -13,8 +15,11 @@ import net.minecraft.client.gui.screens.Screen
 //?} else {
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.polyplus.client.gui.screens.packs.ShaderBody
 import org.polyfrost.polyplus.client.gui.screens.packs.ShaderSession
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 
 internal object ShadersSettingsPages : SettingsEntryProvider {
@@ -22,7 +27,7 @@ internal object ShadersSettingsPages : SettingsEntryProvider {
         if (Mods.loaded(SHADER_MOD)) SettingsPages.register(this)
     }
 
-    override fun entries(): List<SettingsEntry> = if (Shaders.available) {
+    override fun entries(): List<SettingsEntry> = if (Shaders.available || Shaders.blocked) {
         listOf(shaderSettingsEntry)
     } else {
         emptyList()
@@ -33,6 +38,13 @@ internal object ShadersSettingsPages : SettingsEntryProvider {
 
     @Composable
     override fun Page(entry: SettingsEntry, parent: () -> Screen?) {
+        if (Shaders.blocked) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                SettingsPageHeader("Shaders", "Iris can't run on Vulkan. Switch to OpenGL to use shaders.")
+                TextButton("Switch to OpenGL", { Shaders.openBackendPrompt(ClientPlatform.currentScreen()) }, style = ControlStyle.Primary)
+            }
+            return
+        }
         val session = remember { ShaderSession() }
         DisposableEffect(session) {
             onDispose { session.close() }
