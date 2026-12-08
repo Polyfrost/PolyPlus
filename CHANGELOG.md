@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Needs PolyCompose 3.1.3
 - The Socials keybind now defaults to Shift + K, since Shift + ` also toggles Discord's overlay. If you never changed it, it moves to Shift + K for you
 
+### Fixed
+- Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
+
 ### Removed
 - Dropped support for Minecraft 1.21.4–1.21.10
 
