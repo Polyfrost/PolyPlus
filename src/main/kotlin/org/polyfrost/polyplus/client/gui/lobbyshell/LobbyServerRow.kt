@@ -375,6 +375,7 @@ private val NestedIndent = 20.dp
 
 @Composable
 internal fun PlayerSampleTooltip(data: ServerData, modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
+    ServerRevisions.of(data)
     val sample = playerSample(data)
     if (sample == null && title == null) {
         Box(modifier) { content() }
