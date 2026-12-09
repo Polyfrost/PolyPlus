@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 //? if >= 1.21.11 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.renderer.texture.TextureHandle;
 *///?} else
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -24,11 +24,11 @@ public class MixinCubeMap {
         method = "render",
         at = @At(
             value = "INVOKE",
-            //~ if >= 26.4-alpha 'AbstractTexture' -> 'TextureHandle'
+            //~ if >= 26.4 'AbstractTexture' -> 'TextureHandle'
             target = "Lnet/minecraft/client/renderer/texture/TextureManager;getTexture(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/AbstractTexture;"
         )
     )
-    //~ if >= 26.4-alpha 'AbstractTexture' -> 'TextureHandle'
+    //~ if >= 26.4 'AbstractTexture' -> 'TextureHandle'
     private AbstractTexture polyplus$swapPanoramaCubeMap(TextureManager manager, Identifier original, Operation<AbstractTexture> operation) {
         return operation.call(manager, CustomPanorama.cubeMapTexture(original));
     }

@@ -5,7 +5,7 @@ package org.polyfrost.polyplus.client.lobby
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline
 *///?} else
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
@@ -26,7 +26,7 @@ import net.minecraft.client.renderer.BindGroupLayouts
 *///?}
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
 import net.minecraft.resources.Identifier
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.renderer.RenderPassLayouts
 import org.polyfrost.polyplus.client.render.PipelineSnippets
 import org.polyfrost.polyplus.client.render.toBuilder
@@ -45,7 +45,7 @@ object LobbyPipelines {
         if (pipeline in failed) return false
         if (!RenderSystem.isOnRenderThread()) return true
         val result = runCatching {
-            //? if >= 26.4-alpha {
+            //? if >= 26.4 {
             /*RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)) != null
             *///?} elif >= 26.3 {
             RenderSystem.getCompiledPipelineNullable(pipeline) != null
@@ -71,7 +71,7 @@ object LobbyPipelines {
     private val SHADER = Identifier.fromNamespaceAndPath("polyplus", "core/lobby_terrain")
     private val HOLOGRAM = Identifier.fromNamespaceAndPath("polyplus", "core/lobby_hologram")
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*private val derived = ConcurrentHashMap<RenderPipeline, RenderPipeline>()
 
     // vanilla builds a terrain pipeline per fog, cloud and water mask setting, so the lobby copies whichever one it picked
@@ -125,7 +125,7 @@ object LobbyPipelines {
     //?}
 
     private val hologram by lazy {
-        //~ if >= 26.4-alpha 'RenderPipelinesAccessor.`polyplus$entitySnippet`()' -> 'PipelineSnippets.entity'
+        //~ if >= 26.4 'RenderPipelinesAccessor.`polyplus$entitySnippet`()' -> 'PipelineSnippets.entity'
         val builder = RenderPipeline.builder(RenderPipelinesAccessor.`polyplus$entitySnippet`())
             .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_hologram"))
             .withVertexShader(HOLOGRAM)
@@ -163,7 +163,7 @@ object LobbyPipelines {
     @JvmStatic
     fun select(layer: ChunkSectionLayer, multiDraw: Boolean, original: RenderPipeline): RenderPipeline {
         if (!LobbyScene.terrainActive()) return original
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*// the lobby shader has no order-independent transparency path, which vanilla only uses for translucent terrain
         return if ("OIT" in original.shaderDefines.flags()) original else pick(lobby(original), original)
         *///?} else {

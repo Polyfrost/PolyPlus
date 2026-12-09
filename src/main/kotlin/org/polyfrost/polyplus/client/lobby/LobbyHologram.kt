@@ -23,7 +23,7 @@ import net.minecraft.client.renderer.SubmitNodeStorage
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.Optional
 import java.util.OptionalDouble
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 //? if >= 1.21.10 {
@@ -126,7 +126,7 @@ object LobbyHologram {
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, storage)
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                //~ if >= 26.4-alpha '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
+                //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
                 { "polyplus_hologram" },
                 color,
                 Optional.empty(),

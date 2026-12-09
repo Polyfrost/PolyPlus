@@ -141,7 +141,7 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     *///?} else {
     @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
     private void polyplus$beforeRender(
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
@@ -159,7 +159,7 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
 
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();

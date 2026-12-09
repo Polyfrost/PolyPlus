@@ -195,7 +195,7 @@
     //"client.MixinSession",
     //? if > 1.8.9
     "client.MixinTabButton",
-    //? if >= 26.4-alpha
+    //? if >= 26.4
     //"client.MixinTextureManager",
     "client.MixinTitleScreen",
     //? if = 1.8.9
@@ -208,7 +208,7 @@
     "client.access.AbstractWidgetAccessor",
     //? if > 1.8.9
     "client.access.ButtonAccessor",
-    //? if > 1.8.9 && < 26.4-alpha
+    //? if > 1.8.9 && < 26.4
     "client.access.PauseScreenAccessor",
     //? if > 1.8.9
     "client.access.MouseHandlerAccessor",
@@ -258,7 +258,7 @@
     "client.access.RealmsClientAccessor",
     //? if > 1.8.9
     "client.access.ReportingContextAccessor",
-    //? if >= 1.21.5 && < 26.4-alpha
+    //? if >= 1.21.5 && < 26.4
     "client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
     //? if > 1.8.9 && < 1.21.11
@@ -537,9 +537,9 @@
     //"compat.sodium.MixinShaderChunkRendererLobby",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderLoaderLobby",
-    //? if sodium && >= 26.2 && < 26.4-alpha
+    //? if sodium && >= 26.2 && < 26.4
     "compat.sodium.MixinShaderChunkRendererPipelineLobby",
-    //? if sodium && >= 26.4-alpha
+    //? if sodium && >= 26.4
     //"compat.sodium.MixinSodiumTerrainPipelinesLobby",
     //? if sodium
     "compat.sodium.MixinSodiumConfigBuilder",

@@ -7,7 +7,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import org.spongepowered.asm.mixin.gen.Accessor;
 import java.util.List;
 *///?}
@@ -17,7 +17,7 @@ public interface ScreenAccessor {
     @Invoker("addRenderableWidget")
     <T extends GuiEventListener & Renderable & NarratableEntry> T polyplusAddRenderableWidget(T widget);
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Accessor("renderables")
     List<Renderable> polyplus$renderables();
     *///?} else {

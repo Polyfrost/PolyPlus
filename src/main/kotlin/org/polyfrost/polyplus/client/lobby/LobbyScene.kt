@@ -21,7 +21,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
 //? if > 1.8.9
 import net.minecraft.client.multiplayer.CommonListenerCookie
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import net.minecraft.commands.SuggestionBox
 //? if >= 1.21.10
 import net.minecraft.client.multiplayer.LevelLoadTracker
@@ -1114,7 +1114,7 @@ object LobbyScene {
             ServerLinks.EMPTY,
             emptyMap(),
             false,
-            //? if >= 26.4-alpha
+            //? if >= 26.4
             //SuggestionBox.EMPTY,
         )
         //?}
@@ -1147,7 +1147,7 @@ object LobbyScene {
             //? if < 1.21.4
             /*mc::getProfiler,*/
             LobbyCompat.levelSink(mc),
-            //? if < 26.4-alpha {
+            //? if < 26.4 {
             false,
             0L,
             //?}

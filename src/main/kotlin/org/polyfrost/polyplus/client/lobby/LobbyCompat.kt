@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.PacketFlow
 import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor
-//? if >= 26.4-alpha
+//? if >= 26.4
 //import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
 //? if >= 26.2 {
 import net.minecraft.client.renderer.extract.LevelExtractor
@@ -59,7 +59,7 @@ import net.minecraft.world.level.block.Blocks
 //? if >= 1.21.10 {
 class LobbyContainers(private val factory: PalettedContainerFactory) {
     val blockCodec: Codec<PalettedContainer<BlockState>> get() = factory.blockStatesContainerCodec()
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*// 26.4 keeps a biome per block, while scenes store one per 4x4x4 cell like every earlier version
     val biomeCodec: Codec<PalettedContainerRO<Holder<Biome>>> get() = factory.noiseBiomeContainerCodec().xmap(::blockBiomes, ::cellBiomes)
 
@@ -136,7 +136,7 @@ object LobbyCompat {
 
     fun removeEntity(level: ClientLevel, entity: Entity) = level.removeEntity(entity.id, Entity.RemovalReason.DISCARDED)
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*fun mouseX(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$xpos`()
 
     fun mouseY(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$ypos`()

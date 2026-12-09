@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.client.cosmetics.render
 import net.minecraft.resources.Identifier
 //?}
 
-//? if >= 1.21.5 && < 26.4-alpha {
+//? if >= 1.21.5 && < 26.4 {
 import net.minecraft.client.renderer.RenderPipelines
 //?}
 
@@ -13,7 +13,7 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.CompareOp
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
@@ -67,7 +67,7 @@ internal object AdditiveEffectTypes {
 
     //? if >= 1.21.5 {
     private val pipeline: RenderPipeline by lazy {
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*RenderPipeline.builder(PipelineSnippets.matricesFog)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
             .withVertexShader("core/entity")

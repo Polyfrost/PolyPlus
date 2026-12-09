@@ -217,7 +217,7 @@ object CustomPanorama {
         val loaded = ClientPlatform.runOnMainSync {
             val textureManager = Minecraft.getInstance().textureManager
             runCatching {
-                //? if >= 26.4-alpha {
+                //? if >= 26.4 {
                 /*val cubeMap = DiskCubeMapTexture(dir)
                 textureManager.registerProvider(CUBE_MAP_ID, cubeMap)
                 textureManager.getTexture(CUBE_MAP_ID)

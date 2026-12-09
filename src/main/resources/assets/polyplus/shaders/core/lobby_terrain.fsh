@@ -2,7 +2,7 @@
 //? if < 1.21.4 {
 /*#define ALPHA_CUTOUT LobbyCutout
 *///?}
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*#extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
@@ -205,7 +205,7 @@ void main() {
         discard;
     }
     #endif
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*#ifdef CHECK_WATER_MASK
     if (gl_FragCoord.z <= texelFetch(WaterMaskSampler, ivec2(gl_FragCoord.xy), 0).r) {
         discard;
@@ -220,7 +220,7 @@ void main() {
         vec3 tint = FogColor.rgb / max(max(FogColor.r, max(FogColor.g, FogColor.b)), 0.05);
         color.rgb += mix(tint, vec3(1.0), ring) * RING_GAIN * ring * ring;
     }
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*fragColor = calculateFinalColor(color);
     *///?} elif >= 1.21.8 {
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);

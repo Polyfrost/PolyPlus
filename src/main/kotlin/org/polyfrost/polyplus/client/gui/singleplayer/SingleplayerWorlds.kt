@@ -298,7 +298,7 @@ internal class SingleplayerState {
         if (attributes.isRegularFile) return true
         if (!attributes.isSymbolicLink) return false
         //? if > 1.8.9 {
-        //~ if >= 26.4-alpha 'mc.directoryValidator().validateSymlink(path).isEmpty()' -> 'runCatching { mc.directoryValidator().validateAndResolveLink(path) }.isSuccess'
+        //~ if >= 26.4 'mc.directoryValidator().validateSymlink(path).isEmpty()' -> 'runCatching { mc.directoryValidator().validateAndResolveLink(path) }.isSuccess'
         return mc.directoryValidator().validateSymlink(path).isEmpty() && Files.isRegularFile(path)
         //?} else {
         /*return Files.isRegularFile(path)

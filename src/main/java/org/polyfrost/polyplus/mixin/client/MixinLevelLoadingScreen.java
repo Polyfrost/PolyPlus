@@ -80,7 +80,7 @@ public abstract class MixinLevelLoadingScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        //? if < 26.4-alpha
+        //? if < 26.4
         int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
@@ -122,7 +122,7 @@ public abstract class MixinLevelLoadingScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        //? if < 26.4-alpha
+        //? if < 26.4
         int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {

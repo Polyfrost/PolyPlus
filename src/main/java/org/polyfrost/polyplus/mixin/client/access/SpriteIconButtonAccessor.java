@@ -5,7 +5,7 @@ import net.minecraft.client.gui.components.SpriteIconButton;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.gui.components.ScaledWidgetSprites;
 *///?} elif >= 1.21.9 {
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -15,7 +15,7 @@ import net.minecraft.client.gui.components.WidgetSprites;
 
 @Mixin(SpriteIconButton.class)
 public interface SpriteIconButtonAccessor {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Accessor("sprite")
     ScaledWidgetSprites polyplus$sprite();
     *///?} elif >= 1.21.9 {
@@ -27,7 +27,7 @@ public interface SpriteIconButtonAccessor {
     *///?}
 
     // 26.4 keeps the sprite size in ScaledWidgetSprites
-    //? if < 26.4-alpha {
+    //? if < 26.4 {
     @Accessor("spriteWidth")
     int polyplus$spriteWidth();
 

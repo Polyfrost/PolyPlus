@@ -26,7 +26,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class MixinPlayerTabOverlay {
     @WrapOperation(
         //? if >= 26.1 {
-        //~ if >= 26.4-alpha 'extractRenderState' -> 'extractContents'
+        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
         method = "extractRenderState",
         at = @At(
             value = "INVOKE",
@@ -95,7 +95,7 @@ public class MixinPlayerTabOverlay {
 
     @WrapOperation(
         //? if >= 26.1 {
-        //~ if >= 26.4-alpha 'extractRenderState' -> 'extractContents'
+        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
         method = "extractRenderState",
         //?} else {
         /*method = "render",

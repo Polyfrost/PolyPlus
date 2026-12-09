@@ -27,7 +27,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.mixin.client.access.AbstractWidgetAccessor
 import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.ImageButtonAccessor
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.gui.screens.reporting.DraftIconButton
 *///?} else
 import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
@@ -119,7 +119,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
-        //~ if >= 26.4-alpha 'it.visible' -> 'it.isVisible'
+        //~ if >= 26.4 'it.visible' -> 'it.isVisible'
         val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
         val mirrored = shown.filter(::mirrorable).distinctBy(::stackKey)
         uncaptured = shown.count { !mirrorable(it) && it !is AbstractStringWidget }
@@ -145,7 +145,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     private fun tooltipKey(widget: AbstractWidget): String? {
         val tooltip = (widget as AbstractWidgetAccessor).`polyplus$tooltip`().get() ?: return null
-        //~ if >= 26.4-alpha '`polyplus$message`().contents' -> '`polyplus$messages`().firstOrNull()?.contents'
+        //~ if >= 26.4 '`polyplus$message`().contents' -> '`polyplus$messages`().firstOrNull()?.contents'
         return ((tooltip as TooltipAccessor).`polyplus$message`().contents as? TranslatableContents)?.key
     }
 
@@ -165,7 +165,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     private class Slotted(val slot: PauseSlot, val group: String, val glyph: String)
 
     private fun slotOf(widget: AbstractWidget): Slotted {
-        //~ if >= 26.4-alpha 'widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'widget is DraftIconButton'
+        //~ if >= 26.4 'widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'widget is DraftIconButton'
         if (widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
         val key = (widget.message.contents as? TranslatableContents)?.key
         return when (key) {
@@ -217,7 +217,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             is SpriteIconButton -> {
                 val access = widget as SpriteIconButtonAccessor
                 //? if >= 1.21.9 {
-                //~ if >= 26.4-alpha '`polyplus$sprite`()?.get(' -> '`polyplus$sprite`()?.sprites()?.get('
+                //~ if >= 26.4 '`polyplus$sprite`()?.get(' -> '`polyplus$sprite`()?.sprites()?.get('
                 access.`polyplus$sprite`()?.get(widget.isActive, false)
                 //?} else {
                 /*access.`polyplus$sprite`()

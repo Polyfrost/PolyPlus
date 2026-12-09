@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.mixin.compat.sodium;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines", remap = false)
 public abstract class MixinSodiumTerrainPipelinesLobby {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@Unique
     private static final String polyplus$BUILDER = "Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;";
     @Unique

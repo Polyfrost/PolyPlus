@@ -2,7 +2,7 @@
 //? if < 1.21.4 {
 /*#define ModelOffset ChunkOffset
 *///?}
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*#extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
@@ -166,7 +166,7 @@ const float WAVE_DEPTH = 4.0;
 const float WAVE_CREST = 0.5;
 
 void main() {
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*VertexData vertexData = decodeVertex(TerrainVertexBuffer, BufferStartOffsets, gl_VertexIndex);
     vec3 pos = vertexData.position + (ChunkPosition - CameraBlockPos) + CameraOffset;
     *///?} elif >= 1.21.11 {
@@ -201,7 +201,7 @@ void main() {
     /*sphericalVertexDistance = fog_distance(pos, 0);
     cylindricalVertexDistance = fog_distance(pos, 1);
     *///?}
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*vertexColor = vertexData.color * sample_lightmap(Sampler2, vertexData.UV2);
     texCoord0 = vertexData.UV0;
     *///?} else {

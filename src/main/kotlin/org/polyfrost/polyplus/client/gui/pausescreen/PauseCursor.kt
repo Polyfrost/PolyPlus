@@ -10,7 +10,7 @@ import java.lang.ref.WeakReference
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.gui.screens.reporting.DraftIconButton
 *///?} else
 import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
@@ -40,9 +40,9 @@ object PauseCursor {
         if (ClientPlatform.currentScreen() !== screen) return
         //? if > 1.8.9 {
         if (!claim(screen)) return
-        //~ if >= 26.4-alpha '(screen as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'screen.children().firstNotNullOfOrNull { it as? DraftIconButton }'
+        //~ if >= 26.4 '(screen as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'screen.children().firstNotNullOfOrNull { it as? DraftIconButton }'
         val button = (screen as PauseScreenAccessor).`polyplus$disconnectButton`() ?: return
-        //~ if >= 26.4-alpha 'button.visible' -> 'button.isVisible'
+        //~ if >= 26.4 'button.visible' -> 'button.isVisible'
         if (!button.visible) return
         moveToGui(button.x + button.width / 2.0, button.y + button.height / 2.0)
         //?} else {

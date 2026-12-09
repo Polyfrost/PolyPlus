@@ -51,7 +51,7 @@ public class MixinCamera {
     }
     *///?}
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*@ModifyExpressionValue(method = "createCullFrustum", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
     *///?} elif >= 26.1 {
     @ModifyExpressionValue(method = "createProjectionMatrixForCulling", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
