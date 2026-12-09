@@ -177,7 +177,7 @@ object MicrosoftAuth {
             throw MicrosoftAuthErrors.forStep(MsaAuthStep.AuthCodeExchange)
         }
         val body: MsaTokenResponse = response.body()
-        return MsaToken(body.accessToken, body.refreshToken.ifBlank { refreshToken }, body.expiresIn, Instant.now())
+        return MsaToken(body.accessToken, body.refreshToken.ifBlank { refreshToken })
     }
 
     private suspend fun beginDeviceLogin(): DeviceCode {
@@ -227,7 +227,7 @@ object MicrosoftAuth {
             }
             if (response.status.isSuccess()) {
                 val body: MsaTokenResponse = response.body()
-                return MsaToken(body.accessToken, body.refreshToken, body.expiresIn, Instant.now())
+                return MsaToken(body.accessToken, body.refreshToken)
             }
             val error = runSuspendCatching {
                 PolyPlusClient.JSON.decodeFromString(OAuthErrorResponse.serializer(), response.bodyAsText())
@@ -315,7 +315,7 @@ object MicrosoftAuth {
             throw MicrosoftAuthErrors.forStep(MsaAuthStep.AuthCodeExchange)
         }
         val body: MsaTokenResponse = response.body()
-        return MsaToken(body.accessToken, body.refreshToken, body.expiresIn, Instant.now())
+        return MsaToken(body.accessToken, body.refreshToken)
     }
 
     private suspend fun accountFromMsa(msa: MsaToken): LauncherAccountStore.StoredAccount {
@@ -325,7 +325,9 @@ object MicrosoftAuth {
         val uhs = xsts.displayClaims?.xui?.firstOrNull()?.uhs
             ?: throw MicrosoftAuthErrors.forStep(MsaAuthStep.XstsAuthorize)
 
-        val mcToken = minecraftLogin(uhs, xstsToken)
+        val loginAt = Instant.now()
+        val mc = minecraftLogin(uhs, xstsToken)
+        val mcToken = mc.accessToken
         minecraftEntitlements(mcToken)
         val profile = minecraftProfile(mcToken)
 
@@ -334,7 +336,7 @@ object MicrosoftAuth {
             username = profile.name,
             accessToken = mcToken,
             refreshToken = msa.refreshToken,
-            expires = msa.obtainedAt.plusSeconds(msa.expiresIn).toString(),
+            expires = loginAt.plusSeconds(mc.expiresIn).toString(),
             kind = "microsoft",
         )
     }
@@ -391,7 +393,7 @@ object MicrosoftAuth {
         throw MicrosoftAuthErrors.forService(step, response.status.value)
     }
 
-    private suspend fun minecraftLogin(uhs: String, xstsToken: String): String {
+    private suspend fun minecraftLogin(uhs: String, xstsToken: String): MinecraftTokenResponse {
         val body = buildJsonObject { put("identityToken", "XBL3.0 x=$uhs;$xstsToken") }
         val response = HTTP.post("https://api.minecraftservices.com/authentication/login_with_xbox") {
             accept(ContentType.Application.Json)
@@ -401,7 +403,7 @@ object MicrosoftAuth {
         if (!response.status.isSuccess()) {
             throw MicrosoftAuthErrors.forService(MsaAuthStep.MinecraftToken, response.status.value)
         }
-        return response.body<MinecraftTokenResponse>().accessToken
+        return response.body()
     }
 
     private suspend fun minecraftEntitlements(token: String) {
@@ -509,12 +511,7 @@ object MicrosoftAuth {
         }
     }
 
-    private class MsaToken(
-        val accessToken: String,
-        val refreshToken: String,
-        val expiresIn: Long,
-        val obtainedAt: Instant,
-    )
+    private class MsaToken(val accessToken: String, val refreshToken: String)
 
     @Serializable
     class DeviceCode(
@@ -535,7 +532,6 @@ object MicrosoftAuth {
     private data class MsaTokenResponse(
         @SerialName("access_token") val accessToken: String,
         @SerialName("refresh_token") val refreshToken: String = "",
-        @SerialName("expires_in") val expiresIn: Long = 3600,
     )
 
     @Serializable
@@ -556,7 +552,10 @@ object MicrosoftAuth {
     private data class Xui(val uhs: String)
 
     @Serializable
-    private data class MinecraftTokenResponse(@SerialName("access_token") val accessToken: String)
+    private data class MinecraftTokenResponse(
+        @SerialName("access_token") val accessToken: String,
+        @SerialName("expires_in") val expiresIn: Long = 86400,
+    )
 
     @Serializable
     private data class MinecraftProfile(val id: String, val name: String)
