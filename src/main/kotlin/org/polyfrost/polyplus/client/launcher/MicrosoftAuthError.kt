@@ -165,11 +165,11 @@ object MicrosoftAuthErrors {
             cause,
         )
         MsaAuthStep.RefreshToken -> MicrosoftAuthException(
-            "Microsoft's sign-in service could not renew your Minecraft session right now. Your saved sign-in was not rejected.",
+            "Microsoft could not renew your Minecraft session.",
             listOf(
                 "Wait a few minutes and try again",
                 "Check Xbox status for current service issues (https://support.xbox.com/xbox-live-status)",
-                "If it keeps happening, contact support with the debug information",
+                "If it keeps failing, sign in again",
             ),
             cause,
         )

@@ -59,7 +59,7 @@ object MicrosoftAuth {
 
     private const val LOGIN_TIMEOUT_MS = 5 * 60 * 1000L
 
-    private val REVOKED_REFRESH_ERRORS = setOf("invalid_grant", "interaction_required")
+    private val REVOKED_REFRESH_ERRORS = setOf("invalid_grant", "interaction_required", "login_required", "consent_required")
 
     private val HTTP get() = PolyPlusClient.HTTP
     private val B64URL = Base64.getUrlEncoder().withoutPadding()
@@ -179,12 +179,7 @@ object MicrosoftAuth {
             val error = runSuspendCatching {
                 PolyPlusClient.JSON.decodeFromString(OAuthErrorResponse.serializer(), response.bodyAsText())
             }.getOrNull()
-            LOGGER.warn(
-                "Microsoft refused to renew the sign-in ({}): {} {}",
-                response.status.value,
-                error?.error,
-                error?.errorDescription,
-            )
+            LOGGER.warn("Microsoft refused to renew the sign-in ({}): {}", response.status.value, error?.error)
             if (error?.error in REVOKED_REFRESH_ERRORS) throw MicrosoftAuthErrors.forStep(MsaAuthStep.AuthCodeExchange)
             throw MicrosoftAuthErrors.forService(MsaAuthStep.RefreshToken, response.status.value)
         }
