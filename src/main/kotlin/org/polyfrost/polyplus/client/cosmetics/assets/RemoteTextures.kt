@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import org.polyfrost.polyplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.client.render.texture.TextureManager
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO

@@ -13,7 +13,7 @@ import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.
 import org.polyfrost.polyplus.client.render.NativeImage
 import org.polyfrost.polyplus.client.utils.copyFrameInto
 //?} else {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 *///?}
 
 internal const val DEFAULT_MILLIS_PER_FRAME = 100L

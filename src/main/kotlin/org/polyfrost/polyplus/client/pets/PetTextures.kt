@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
 import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import org.polyfrost.polyplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import java.awt.image.BufferedImage
 *///?}
 

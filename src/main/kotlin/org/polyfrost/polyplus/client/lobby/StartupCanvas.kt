@@ -7,7 +7,7 @@ import net.minecraft.server.packs.resources.ResourceManager
 //?} else {
 /*import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.renderer.texture.DynamicTexture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import org.lwjgl.opengl.GL11
