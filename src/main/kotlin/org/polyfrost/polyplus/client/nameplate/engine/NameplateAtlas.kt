@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier
 import com.mojang.blaze3d.platform.NativeImage
 import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 //?} else {
-/*import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
+/*import net.minecraft.client.renderer.texture.DynamicTexture
 *///?}
 
 object NameplateAtlas {
