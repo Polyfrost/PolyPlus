@@ -98,7 +98,7 @@ public abstract class MixinManageServerScreen extends Screen {
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen;
+/*import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.multiplayer.AddServerScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;

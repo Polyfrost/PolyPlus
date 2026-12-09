@@ -16,10 +16,10 @@ import net.minecraft.network.chat.FontDescription
 //?}
 
 //? if >= 26.4 {
-/*import net.minecraft.client.gui.GuiPipeline
-*///?} elif >= 1.21.8 {
-import net.minecraft.client.renderer.RenderPipelines
-//?}
+import net.minecraft.client.gui.GuiPipeline
+//?} elif >= 1.21.8 {
+/*import net.minecraft.client.renderer.pipeline.RenderPipelines
+*///?}
 
 //? if < 26.1 && > 1.8.9 {
 /*import net.minecraft.client.gui.GuiGraphics
@@ -184,7 +184,7 @@ object PolyPlusBadge {
         //? if >= 1.21.8 {
         graphics.blit(
             //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             BADGE_TEXTURE,
             bx, by,
             0f, 0f,

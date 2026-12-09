@@ -88,7 +88,7 @@ import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
-import org.polyfrost.polyplus.compat.WWaypointsCompat
+//import org.polyfrost.polyplus.compat.WWaypointsCompat
 //? if > 1.8.9
 import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
@@ -224,7 +224,7 @@ object PolyPlusClient {
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
-        step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //step("wwaypoints compat") { WWaypointsCompat.initialize() }
         //? if > 1.8.9
         step("wavey capes compat") { WaveyCapesCompat.register() }
 

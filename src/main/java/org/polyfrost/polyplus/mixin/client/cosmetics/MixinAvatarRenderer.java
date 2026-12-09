@@ -161,7 +161,7 @@ public class MixinAvatarRenderer {
 
     //? if >= 1.21.10 {
     //~ if >= 26.4 'renderHand' -> 'submitHand'
-    @Inject(method = "renderHand", at = @At("RETURN"))
+    @Inject(method = "submitHand", at = @At("RETURN"))
     private void polyplus$drawHandCosmetics(
         CallbackInfo ci,
         @Local(argsOnly = true) PoseStack poseStack,

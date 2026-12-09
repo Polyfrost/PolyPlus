@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 //? if >= 1.21.10
 import net.minecraft.core.ClientAsset
 import net.minecraft.resources.Identifier

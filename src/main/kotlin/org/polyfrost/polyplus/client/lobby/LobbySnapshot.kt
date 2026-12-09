@@ -20,8 +20,8 @@ import net.minecraft.world.level.chunk.PalettedContainer
 import net.minecraft.world.level.material.FluidState
 //?} else {
 /*import net.minecraft.nbt.NbtReadLimiter
-import net.minecraft.util.math.Direction
-import net.minecraft.world.biome.Biome
+import net.minecraft.core.Direction
+import net.minecraft.world.level.biome.Biome
 import net.minecraft.world.gen.WorldGeneratorType
 import java.nio.ByteBuffer
 *///?}

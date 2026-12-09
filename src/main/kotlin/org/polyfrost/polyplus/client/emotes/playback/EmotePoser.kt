@@ -116,7 +116,7 @@ object EmotePoser {
 import net.minecraft.client.render.model.Model
 import net.minecraft.client.render.model.ModelPart
 import net.minecraft.client.render.model.entity.HumanoidModel
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import org.joml.Matrix4f
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess

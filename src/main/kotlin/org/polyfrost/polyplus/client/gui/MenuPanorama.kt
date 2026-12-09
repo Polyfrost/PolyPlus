@@ -154,7 +154,7 @@ object MenuPanorama {
 
     private fun textureLoaded(id: Identifier): Boolean =
         //~ if >= 26.4 'getTextureView()' -> 'textureView()'
-        runCatching { Minecraft.getInstance().textureManager.getTexture(id).getTextureView() }.isSuccess
+        runCatching { Minecraft.getInstance().textureManager.getTexture(id).textureView() }.isSuccess
     //?} elif > 1.8.9 {
     /*@JvmStatic
     fun drawBackdrop(ctx: GuiGraphics, screen: Screen, onPanoramaPass: Boolean): Boolean {

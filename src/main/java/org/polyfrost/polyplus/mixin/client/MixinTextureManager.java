@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if >= 26.4 {
-/*import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import org.polyfrost.polyplus.client.utils.DynamicTexture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,4 +17,4 @@ public class MixinTextureManager {
         DynamicTexture.released(location);
     }
 }
-*///?}
+//?}

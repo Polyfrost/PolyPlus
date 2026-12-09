@@ -35,9 +35,9 @@ import org.lwjgl.input.Keyboard
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl
-import org.polyfrost.oneconfig.internal.legacy.InputConstants
+import com.mojang.blaze3d.platform.InputConstants
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes
-import org.polyfrost.oneconfig.internal.legacy.chat.Component
+import net.minecraft.network.chat.Component
 import java.util.function.BooleanSupplier
 *///?}
 

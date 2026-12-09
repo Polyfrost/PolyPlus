@@ -29,15 +29,15 @@ import net.minecraft.server.packs.repository.Pack
 import net.minecraft.server.packs.repository.PackDetector
 import net.minecraft.server.packs.repository.PackSource
 //? if >= 26.4 {
-/*import net.minecraft.world.level.validation.ContentValidationException
-*///?} else
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo
+import net.minecraft.world.level.validation.ContentValidationException
+//?} else
+//import net.minecraft.world.level.validation.ForbiddenSymlinkInfo
 import org.polyfrost.polyplus.mixin.client.access.PackEntryAccessor
 import org.polyfrost.polyplus.mixin.client.access.PackModelAccessor
 import org.polyfrost.polyplus.mixin.client.access.PackSelectionScreenAccessor
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.Screen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resource.language.I18n
 import net.minecraft.client.resource.pack.ResourcePacks
 import org.polyfrost.oneconfig.utils.v1.Multithreading
@@ -795,9 +795,9 @@ internal class PackSession(initial: PackSelectionScreen) {
         val candidates = ArrayList<Path>(files.size)
         val leftover = LinkedHashSet(files)
         //? if >= 26.4 {
-        /*var forbidden = false
-        *///?} else
-        val issues = ArrayList<ForbiddenSymlinkInfo>()
+        var forbidden = false
+        //?} else
+        //val issues = ArrayList<ForbiddenSymlinkInfo>()
         val detector = object : PackDetector<Path>(mc.directoryValidator()) {
             override fun createZipPack(content: Path): Path = content
 
@@ -806,18 +806,18 @@ internal class PackSession(initial: PackSelectionScreen) {
         for (path in files) {
             try {
                 //~ if >= 26.4 '(path, issues)' -> '(path)'
-                val candidate = detector.detectPackResources(path, issues) ?: continue
+                val candidate = detector.detectPackResources(path) ?: continue
                 candidates.add(candidate)
                 leftover.remove(candidate)
             } catch (_: IOException) {
             //? if >= 26.4 {
-            /*} catch (_: ContentValidationException) {
+            } catch (_: ContentValidationException) {
                 forbidden = true
-            *///?}
+            //?}
             }
         }
         //~ if >= 26.4 'issues.isNotEmpty()' -> 'forbidden'
-        if (issues.isNotEmpty()) {
+        if (forbidden) {
             return PackDialog.Notice("Pack not added", "Packs that use symbolic links can't be added from here.")
         }
         if (candidates.isNotEmpty()) {

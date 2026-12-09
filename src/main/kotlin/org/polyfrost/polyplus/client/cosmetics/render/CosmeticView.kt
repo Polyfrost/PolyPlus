@@ -3,9 +3,9 @@ package org.polyfrost.polyplus.client.cosmetics.render
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 //? if iris {
-import net.fabricmc.loader.api.FabricLoader
+/*import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.polyplus.compat.iris.IrisShadowView
-//?}
+*///?}
 
 object CosmeticView {
     private val inverse = Matrix4f()
@@ -14,9 +14,9 @@ object CosmeticView {
     private val shadowInverse = Matrix4f()
 
     //? if iris {
-    private val iris: Boolean by lazy { FabricLoader.getInstance().isModLoaded("iris") }
+    /*private val iris: Boolean by lazy { FabricLoader.getInstance().isModLoaded("iris") }
     private var shadowViewBroken = false
-    //?}
+    *///?}
 
     var rebased = false
         private set
@@ -41,15 +41,15 @@ object CosmeticView {
 
     private fun shadowView(): Matrix4f? {
         //? if iris {
-        if (!iris || shadowViewBroken) return null
+        /*if (!iris || shadowViewBroken) return null
         return try {
             IrisShadowView.modelView()
         } catch (e: LinkageError) {
             shadowViewBroken = true
             null
         }
-        //?} else {
-        /*return null
-        *///?}
+        *///?} else {
+        return null
+        //?}
     }
 }

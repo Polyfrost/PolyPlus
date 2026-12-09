@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.connection
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConnectScreen
@@ -14,8 +14,8 @@ import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
-import net.minecraft.client.gui.screen.menu.multiplayer.DisconnectedScreen
+import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.client.gui.screens.DisconnectedScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
 import org.polyfrost.polyplus.client.utils.ClientPlatform

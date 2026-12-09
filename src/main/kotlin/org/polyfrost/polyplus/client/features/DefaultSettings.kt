@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.features
 
 //? if wwaypoints
-import com.wwaypoints.WaypointsClient
+//import com.wwaypoints.WaypointsClient
 import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping
@@ -153,7 +153,7 @@ object DefaultSettings {
         }
         UNBIND_KEYS.forEach { key -> add(unbindTask(key) { it == key }) }
         //? if wwaypoints {
-        add(
+        /*add(
             Task(
                 id = "unbind:wwaypoints-create-waypoint",
                 label = "keybinds",
@@ -171,7 +171,7 @@ object DefaultSettings {
                 coveredByLegacyFlag = false,
             ),
         )
-        //?}
+        *///?}
         add(
             Task(
                 id = "better-screens",
@@ -503,7 +503,7 @@ object DefaultSettings {
     }
 
     //? if wwaypoints {
-    // wWaypoints registers a create key per label preset and only binds the default preset's out of the box
+    /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box
     private fun unbindWWaypointsCreateKeys() {
         val createKeys = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }
         unbindMatching { it in createKeys && it.isDefault }
@@ -519,7 +519,7 @@ object DefaultSettings {
         val popupKey = WaypointsClient.getSignGuiPopupToggleKey()
         unbindMatching { it == popupKey }
     }
-    //?}
+    *///?}
 
     private fun applyBetterScreens() {
         setYaclField(BETTER_SCREENS_CONFIG, "preventClosingScreens", true)

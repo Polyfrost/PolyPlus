@@ -44,7 +44,7 @@ stonecutter.create(rootProject) {
     val mcVersions = listOf("1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4")
     versions(mcVersions.associateBy { "$it-fabric" })
     version("1.8.9-ornithe", "1.8.9")
-    vcsVersion = "26.3-fabric"
+    vcsVersion = "26.4-fabric"
 }
 
 rootProject.name = "PolyPlus"

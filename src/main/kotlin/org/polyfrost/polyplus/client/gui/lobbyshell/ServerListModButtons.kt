@@ -118,7 +118,7 @@ internal object ServerListModButtons {
         val own = ownWidgets(screen)
         return screen.children().filterIsInstance<AbstractButton>()
             //~ if >= 26.4 'it.visible' -> 'it.isVisible'
-            .filter { it.visible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
+            .filter { it.isVisible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
             .mapNotNull { button ->
                 val handler = (button as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`() }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)

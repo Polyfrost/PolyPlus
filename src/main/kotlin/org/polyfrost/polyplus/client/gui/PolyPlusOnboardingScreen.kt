@@ -199,7 +199,7 @@ class PolyPlusOnboardingScreen :
 
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
     *///?} else {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         if (MenuPanorama.panoramaReady()) {
             Minecraft.getInstance().gameRenderer
                 //? if >= 26.2 {
@@ -212,11 +212,11 @@ class PolyPlusOnboardingScreen :
         }
         ctx.blurBeforeThisStratum()
         MenuBackgroundPass.renderInline(ctx)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         StartupAccessibility.frame()
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
+    override fun extractBackground(ctx: GuiGraphicsExtractor) = Unit
     //?}
 
     @Composable

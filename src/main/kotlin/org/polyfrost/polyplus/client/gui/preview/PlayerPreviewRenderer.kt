@@ -44,7 +44,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.OptionalDouble
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 //? if >= 26.2 {
@@ -392,7 +392,7 @@ object PlayerPreviewRenderer {
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
-                { "polyplus_preview" },
+                { "polyplus_preview" }, RenderPassLayouts.COLOR_DEPTH,
                 colorView,
                 Optional.empty(),
                 passDepthView,
@@ -486,11 +486,11 @@ object PlayerPreviewRenderer {
         RenderSystem.outputDepthTextureOverride = depthView
         *///?}
         //? if >= 26.1 && < 26.4 {
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x(); val scY = scissor.y(); val scW = scissor.width(); val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?} elif < 26.1 {
+        *///?} elif < 26.1 {
         /*RenderSystem.disableScissorForRenderTypeDraws()
         *///?}
         //? if >= 26.2 {
@@ -532,8 +532,8 @@ object PlayerPreviewRenderer {
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
             //? if >= 26.1 && < 26.4 {
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
-            //?}
+            /*if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
+            *///?}
         }
     }
 
@@ -791,10 +791,10 @@ object PlayerPreviewRenderer {
         val offset = 0L
         val buffer = device.createBuffer({ "polyplus_preview_readback" }, GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST, size)
         //? if >= 26.4 {
-        /*device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
+        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
         RenderSystem.queueFencedTask {
-        *///?} else
-        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
+        //?} else
+        //device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
             runCatching {
                 //? if >= 26.2 {
                 val mapped = buffer.map(true, false)
@@ -809,9 +809,9 @@ object PlayerPreviewRenderer {
             }.onFailure { LOG.error("[preview] readback failed", it) }
             buffer.close()
         //? if >= 26.4 {
-        /*}
-        *///?} else
-        }, 0)
+        }
+        //?} else
+        //}, 0)
     }
     //?}
 

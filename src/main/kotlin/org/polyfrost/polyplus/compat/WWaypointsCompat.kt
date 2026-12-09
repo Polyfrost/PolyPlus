@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.compat
 
 //? if wwaypoints {
-import net.fabricmc.loader.api.FabricLoader
+/*import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.utils.ServerUtils
@@ -25,4 +25,4 @@ object WWaypointsCompat {
         }
     }
 }
-//?}
+*///?}

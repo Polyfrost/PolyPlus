@@ -122,9 +122,9 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     }
 
     //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         hold.frame()
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         hold.veil(ctx, width, height)
         narrate()
     }
@@ -193,7 +193,7 @@ import net.minecraft.client.Minecraft
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
+import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.network.handler.ClientPlayNetworkHandler
 import net.minecraft.client.options.ServerListEntry
 import net.minecraft.text.LiteralText

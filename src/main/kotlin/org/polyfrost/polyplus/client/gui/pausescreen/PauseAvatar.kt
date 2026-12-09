@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 //?} else {
 /*import net.minecraft.client.render.model.entity.HumanoidModel as PlayerModel
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import net.minecraft.entity.living.LivingEntity
 *///?}
 

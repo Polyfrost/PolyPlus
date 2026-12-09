@@ -6,7 +6,7 @@ import net.minecraft.block.AbstractLogBlock
 import net.minecraft.block.AbstractPressurePlateBlock
 import net.minecraft.block.BannerBlock
 import net.minecraft.block.BedBlock
-import net.minecraft.block.Block
+import net.minecraft.world.level.block.Block
 import net.minecraft.block.CactusBlock
 import net.minecraft.block.CakeBlock
 import net.minecraft.block.CarpetBlock
@@ -25,7 +25,7 @@ import net.minecraft.block.StairsBlock
 import net.minecraft.block.TrapdoorBlock
 import net.minecraft.block.WallBlock
 import net.minecraft.block.material.Material
-import net.minecraft.block.state.BlockState
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
 import net.minecraft.client.ClientPlayerInteractionManager
 import net.minecraft.client.ParticleManager
@@ -33,13 +33,13 @@ import net.minecraft.client.entity.living.player.LocalClientPlayerEntity
 import net.minecraft.client.network.handler.ClientPlayNetworkHandler
 import net.minecraft.client.options.GameOptions
 import net.minecraft.client.options.ServerListEntry
-import net.minecraft.client.render.GameRenderer
+import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.client.render.world.WorldRenderer
 import net.minecraft.client.world.ClientWorld
 import net.minecraft.entity.particle.ParticleType
 import net.minecraft.server.integrated.IntegratedServer
 import net.minecraft.stat.PlayerStats
-import net.minecraft.util.math.ChunkPos
+import net.minecraft.world.level.ChunkPos
 import org.lwjgl.input.Mouse
 import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
 import org.polyfrost.polyplus.mixin.client.access.WorldRendererAccessor
@@ -50,15 +50,15 @@ import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.util.math.MathHelper
 import net.minecraft.util.math.Vec3d
 import net.minecraft.world.LightType
 import net.minecraft.world.WorldView
-import net.minecraft.world.biome.Biome
+import net.minecraft.world.level.biome.Biome
 import com.mojang.authlib.GameProfile
 import com.mojang.authlib.minecraft.MinecraftProfileTexture
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
@@ -455,7 +455,7 @@ fun ClientWorld.setBlock(pos: BlockPos, state: BlockState, flags: Int) {
 
 fun ClientWorld.getHeight(type: LobbyHeightmap.Types, x: Int, z: Int): Int {
     val chunk = getChunk(BlockPos(x, 0, z))
-    val cursor = BlockPos.Mutable()
+    val cursor = BlockPos.MutableBlockPos()
     var y = chunk.highestSectionOffset + 15
     while (y >= 0) {
         cursor.set(x, y, z)

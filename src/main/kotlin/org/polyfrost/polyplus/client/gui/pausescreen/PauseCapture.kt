@@ -28,9 +28,9 @@ import org.polyfrost.polyplus.mixin.client.access.AbstractWidgetAccessor
 import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.ImageButtonAccessor
 //? if >= 26.4 {
-/*import net.minecraft.client.gui.screens.reporting.DraftIconButton
-*///?} else
-import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
+import net.minecraft.client.gui.screens.reporting.DraftIconButton
+//?} else
+//import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
 import org.polyfrost.polyplus.mixin.client.access.SpriteIconButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.TooltipAccessor
 //?} else {
@@ -120,7 +120,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
         //~ if >= 26.4 'it.visible' -> 'it.isVisible'
-        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
+        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.isVisible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
         val mirrored = shown.filter(::mirrorable).distinctBy(::stackKey)
         uncaptured = shown.count { !mirrorable(it) && it !is AbstractStringWidget }
         val resolved = mirrored.map { it to slotOf(it) }.toMutableList()
@@ -146,7 +146,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     private fun tooltipKey(widget: AbstractWidget): String? {
         val tooltip = (widget as AbstractWidgetAccessor).`polyplus$tooltip`().get() ?: return null
         //~ if >= 26.4 '`polyplus$message`().contents' -> '`polyplus$messages`().firstOrNull()?.contents'
-        return ((tooltip as TooltipAccessor).`polyplus$message`().contents as? TranslatableContents)?.key
+        return ((tooltip as TooltipAccessor).`polyplus$messages`().firstOrNull()?.contents as? TranslatableContents)?.key
     }
 
     private fun mirrorable(widget: AbstractWidget): Boolean =
@@ -166,7 +166,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     private fun slotOf(widget: AbstractWidget): Slotted {
         //~ if >= 26.4 'widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'widget is DraftIconButton'
-        if (widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
+        if (widget is DraftIconButton) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
         val key = (widget.message.contents as? TranslatableContents)?.key
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
@@ -218,7 +218,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
                 val access = widget as SpriteIconButtonAccessor
                 //? if >= 1.21.9 {
                 //~ if >= 26.4 '`polyplus$sprite`()?.get(' -> '`polyplus$sprite`()?.sprites()?.get('
-                access.`polyplus$sprite`()?.get(widget.isActive, false)
+                access.`polyplus$sprite`()?.sprites()?.get(widget.isActive, false)
                 //?} else {
                 /*access.`polyplus$sprite`()
                 *///?}

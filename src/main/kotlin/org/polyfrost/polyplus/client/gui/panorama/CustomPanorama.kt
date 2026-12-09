@@ -5,7 +5,7 @@ import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
 import org.polyfrost.polyplus.libs.ktor.client.request.get
 import org.polyfrost.polyplus.libs.ktor.client.statement.bodyAsBytes
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import org.apache.logging.log4j.LogManager
@@ -218,12 +218,12 @@ object CustomPanorama {
             val textureManager = Minecraft.getInstance().textureManager
             runCatching {
                 //? if >= 26.4 {
-                /*val cubeMap = DiskCubeMapTexture(dir)
+                val cubeMap = DiskCubeMapTexture(dir)
                 textureManager.registerProvider(CUBE_MAP_ID, cubeMap)
                 textureManager.getTexture(CUBE_MAP_ID)
                 cubeMap.failure?.let { throw it }
-                *///?} else
-                textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
+                //?} else
+                //textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
                 cubeMapReady = true
 
                 val overlay = dir.resolve(OVERLAY_FILE)

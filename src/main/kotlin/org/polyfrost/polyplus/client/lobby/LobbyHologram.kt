@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.Optional
 import java.util.OptionalDouble
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 //? if >= 1.21.10 {
 import net.minecraft.client.renderer.entity.state.EntityRenderState
@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3
 *///?}
 //?} else {
 /*import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL20
@@ -127,7 +127,7 @@ object LobbyHologram {
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
-                { "polyplus_hologram" },
+                { "polyplus_hologram" }, RenderPassLayouts.COLOR_DEPTH,
                 color,
                 Optional.empty(),
                 target.depthTextureView,
