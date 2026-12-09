@@ -18,6 +18,7 @@ import org.polyfrost.polyplus.client.cosmetics.colors.ColourSaves
 import org.polyfrost.polyplus.client.cosmetics.sets.BonusPreview
 import org.polyfrost.polyplus.client.network.http.bodyOrThrow
 import org.polyfrost.polyplus.client.network.http.getBodyAuthorized
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import org.polyfrost.polyplus.client.network.http.putAuthorized
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
@@ -642,7 +643,10 @@ object CosmeticCatalog {
         val seenChoice = ColourSaves.particleChoices.seen()
         val player = PolyPlusClient.HTTP
             .getBodyAuthorized<PlayerCosmetics>("${PolyPlusConfig.apiUrl}/cosmetics/player")
-            .onFailure { LOGGER.error("Failed to fetch player cosmetics", it) }
+            .onFailure {
+                if (it.isSignInBlocked()) LOGGER.debug("Failed to fetch player cosmetics: {}", it.toString())
+                else LOGGER.error("Failed to fetch player cosmetics", it)
+            }
             .getOrElse { return Result.failure(it) }
 
         val ownedGroups = player.owned.filter { it.type != CosmeticType.Unknown }

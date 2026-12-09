@@ -40,6 +40,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,6 +62,7 @@ object PolyAuthorization {
     private const val JOIN_BACKOFF_MAX_MS = 10 * 60 * 1000L
     private const val JOIN_RATE_LIMIT_ATTEMPTS = 5
     private const val TOO_MANY_REQUESTS = 429
+    private const val SIGN_IN_POLL_MS = 5_000L
 
     private var cachedResponse: AuthResponse? = null
     private var cachedExpiresAtMs = 0L
@@ -99,6 +101,19 @@ object PolyAuthorization {
     fun isSignInPaused(): Boolean = signInPause() != null
 
     fun isMojangLimited(): Boolean = signInPause()?.mojang == true
+
+    fun isSignInBlocked(): Boolean = isSessionRejected() || isPausedNow()
+
+    private fun isPausedNow(): Boolean {
+        val now = System.currentTimeMillis()
+        if (loginPausedUntilMs > now) return true
+        val backoff = joinBackoff?.takeIf { it.accessToken == localAccessToken() } ?: return false
+        return backoff.stopped || backoff.retryAtMs > now
+    }
+
+    suspend fun awaitSignIn() {
+        while (isSignInBlocked()) delay(SIGN_IN_POLL_MS)
+    }
 
     fun resumeSignIn() {
         val backoff = joinBackoff ?: return
@@ -416,4 +431,8 @@ object PolyAuthorization {
     }
 
     private class Authorized(val profileId: UUID, val response: AuthResponse)
+}
+
+fun Throwable.isSignInBlocked(): Boolean = generateSequence(this) { it.cause }.any {
+    it is PolyAuthorization.SessionRejectedException || it is PolyAuthorization.LoginPausedException
 }
