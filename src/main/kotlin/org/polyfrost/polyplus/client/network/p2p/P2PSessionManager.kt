@@ -105,8 +105,10 @@ object P2PSessionManager {
         "Poly+ multiplayer is off until you accept the Terms of Service and Privacy Policy."
     private const val RESTART_REQUIRED =
         "Restart your game to turn Poly+ multiplayer back on."
-    private const val SIGN_IN_BLOCKED =
+    private const val SESSION_REJECTED =
         "Poly+ multiplayer is waiting for your Minecraft account to sign in again."
+    private const val SIGN_IN_LIMITED =
+        "Minecraft is limiting sign-ins right now. Wait a few minutes, then press Try again in Socials."
 
     private const val AUTH_READY_TIMEOUT_MS = 15_000L
     // EOS Connect auth expires after an hour, and gg.sona.eos doesn't expose EOS_Connect_AddNotifyAuthExpiration
@@ -458,9 +460,9 @@ object P2PSessionManager {
                 var failures = 0
                 while (isCurrent(bridge)) {
                     if (PolyAuthorization.isSignInBlocked()) {
-                        if (_status.value != EosStatus.Ready) _status.value = EosStatus.Failed(SIGN_IN_BLOCKED)
-                        PolyAuthorization.awaitSignIn()
-                        if (!isCurrent(bridge)) break
+                        if (_status.value != EosStatus.Ready) _status.value = EosStatus.Failed(signInBlockedReason())
+                        delay(5_000L)
+                        continue
                     }
                     if (authenticateOnce(bridge, failures)) {
                         failures = 0
@@ -472,6 +474,9 @@ object P2PSessionManager {
             }
         }
     }
+
+    private fun signInBlockedReason(): String =
+        if (PolyAuthorization.isSessionRejected()) SESSION_REJECTED else SIGN_IN_LIMITED
 
     private suspend fun authenticateOnce(bridge: EosSdkBridge, failures: Int): Boolean {
         // a failed refresh shouldn't kill a login that is still valid
@@ -490,7 +495,7 @@ object P2PSessionManager {
         val user = EosConnectAuth.login(bridge).getOrElse {
             if (!isCurrent(bridge)) return false
             if (it.isSignInBlocked()) {
-                if (!refreshing) _status.value = EosStatus.Failed(SIGN_IN_BLOCKED)
+                if (!refreshing) _status.value = EosStatus.Failed(signInBlockedReason())
                 return false
             }
             if (failures == 0) {

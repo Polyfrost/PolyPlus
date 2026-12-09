@@ -40,7 +40,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,7 +61,6 @@ object PolyAuthorization {
     private const val JOIN_BACKOFF_MAX_MS = 10 * 60 * 1000L
     private const val JOIN_RATE_LIMIT_ATTEMPTS = 5
     private const val TOO_MANY_REQUESTS = 429
-    private const val SIGN_IN_POLL_MS = 5_000L
 
     private var cachedResponse: AuthResponse? = null
     private var cachedExpiresAtMs = 0L
@@ -96,7 +94,8 @@ object PolyAuthorization {
 
     private class JoinBackoff(val accessToken: String, val failures: Int, val retryAtMs: Long, val stopped: Boolean)
 
-    fun isSessionRejected(): Boolean = rejectedAccessToken.let { it != null && it == localAccessToken() }
+    fun isSessionRejected(): Boolean =
+        PolyPlusConfig.apiUrl != BackendUrl.LOCAL && rejectedAccessToken.let { it != null && it == localAccessToken() }
 
     fun isSignInPaused(): Boolean = signInPause() != null
 
@@ -109,10 +108,6 @@ object PolyAuthorization {
         if (loginPausedUntilMs > now) return true
         val backoff = joinBackoff?.takeIf { it.accessToken == localAccessToken() } ?: return false
         return backoff.stopped || backoff.retryAtMs > now
-    }
-
-    suspend fun awaitSignIn() {
-        while (isSignInBlocked()) delay(SIGN_IN_POLL_MS)
     }
 
     fun resumeSignIn() {
