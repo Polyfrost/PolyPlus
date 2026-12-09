@@ -23,7 +23,10 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     private static final Map<String, Boolean> CHECKED = new ConcurrentHashMap<>();
 
     static {
-        //? if >= 26.1 {
+        //? if >= 26.4 {
+        /*tested(SODIUM, "0.9");
+        tested(IRIS, "1.12");
+        *///?} else if >= 26.1 {
         tested(SODIUM, "0.9");
         tested(IRIS, "1.11");
         //?} else if >= 1.21.11 {

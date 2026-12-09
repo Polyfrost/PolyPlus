@@ -83,5 +83,6 @@ mod.mc_releases = "26.4"
 deps.fabric_loader = "0.20.1"
 deps.fabric_api = "0.169.2+26.4"
 deps.sodium = "mc26.4-0.9.4-fabric"
+deps.iris = "1.12.3+26.4-fabric"
 # PolyNametag has no 26.4 build yet, and its API only touches Entity
 deps.polynametag_mc = "26.3"
