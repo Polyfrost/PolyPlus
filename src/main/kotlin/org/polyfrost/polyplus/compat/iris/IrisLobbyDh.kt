@@ -53,7 +53,8 @@ object IrisLobbyDh {
         val missing = runCatching {
             val compat = Class.forName(DH_COMPAT)
             buildList {
-                if (runCatching { compat.getDeclaredConstructor(Class.forName(PIPELINE), Boolean::class.javaPrimitiveType) }.isFailure) add("DHCompat(IrisRenderingPipeline, boolean)")
+                //? if < 26.4
+                //if (runCatching { compat.getDeclaredConstructor(Class.forName(PIPELINE), Boolean::class.javaPrimitiveType) }.isFailure) add("DHCompat(IrisRenderingPipeline, boolean)")
                 if (runCatching { compat.getDeclaredField("dhPresent") }.isFailure) add("dhPresent")
                 if (runCatching { compat.getDeclaredMethod("checkFrame") }.isFailure) add("checkFrame")
                 if (runCatching { compat.getDeclaredMethod("hasRenderingEnabled") }.isFailure) add("hasRenderingEnabled")

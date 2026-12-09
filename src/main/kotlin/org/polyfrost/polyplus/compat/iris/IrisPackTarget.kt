@@ -1,30 +1,33 @@
 package org.polyfrost.polyplus.compat.iris
 
-import net.irisshaders.iris.Iris
+import org.polyfrost.polyplus.client.nameplate.material.NameplatePackSurface
+//? if < 26.4 {
+/*import net.irisshaders.iris.Iris
 import net.irisshaders.iris.gl.blending.BlendModeStorage
 import net.irisshaders.iris.gl.blending.DepthColorStorage
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline
 import net.irisshaders.iris.shadows.ShadowRenderingState
-import org.polyfrost.polyplus.client.nameplate.material.NameplatePackSurface
-//? if >= 1.21.5 {
-import net.irisshaders.iris.gl.framebuffer.GlFramebuffer
+*///?}
+//? if >= 1.21.5 && < 26.4 {
+/*import net.irisshaders.iris.gl.framebuffer.GlFramebuffer
 import net.irisshaders.iris.pipeline.IrisPipelines
 import net.irisshaders.iris.pipeline.programs.ExtendedShader
 import net.irisshaders.iris.targets.RenderTargets
 import net.minecraft.client.renderer.pipeline.RenderPipelines
 import java.lang.reflect.Field
-//?}
-//? if >= 26.3 {
-import com.mojang.renderpearl.backend.opengl.GlStateManager
-//?} elif >= 1.21.5 {
+*///?}
+//? if = 26.3 {
+/*import com.mojang.renderpearl.backend.opengl.GlStateManager
+*///?} elif >= 1.21.5 && < 26.3 {
 /*import com.mojang.blaze3d.opengl.GlStateManager
-*///?} else {
+*///?} elif < 1.21.5 {
 /*import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 *///?}
 
 object IrisPackTarget : NameplatePackSurface {
-    private const val GL_READ_FRAMEBUFFER = 0x8CA8
+    //? if < 26.4 {
+    /*private const val GL_READ_FRAMEBUFFER = 0x8CA8
     private const val GL_DRAW_FRAMEBUFFER = 0x8CA9
     //? if < 1.21.5 {
     /*private const val GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6
@@ -126,4 +129,16 @@ object IrisPackTarget : NameplatePackSurface {
         /*return GL11.glGetInteger(if (target == GL_DRAW_FRAMEBUFFER) GL_DRAW_FRAMEBUFFER_BINDING else GL_READ_FRAMEBUFFER_BINDING)
         *///?}
     }
+    *///?} else {
+    // Iris 1.12 draws world passes into its own targets and skips pipelines it has no shader for, so effects stay on the CPU
+    override fun resolve(): Boolean = false
+
+    override fun active(): Boolean = false
+
+    override fun unlockBlend() = Unit
+
+    override fun redirect(): Boolean = false
+
+    override fun restore() = Unit
+    //?}
 }

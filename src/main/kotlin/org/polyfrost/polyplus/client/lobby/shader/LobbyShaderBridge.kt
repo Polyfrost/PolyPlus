@@ -1,9 +1,9 @@
 package org.polyfrost.polyplus.client.lobby.shader
 
 //? if iris {
-/*import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.compat.Mods
 import org.polyfrost.polyplus.compat.iris.IrisProbe
-*///?}
+//?}
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 
 enum class Capability { LOBBY_PIPELINE, SSBO_GUARD, TERRAIN_REVEAL, WAVE_UNIFORM, DEPTH_MODEL }
@@ -45,8 +45,8 @@ object LobbyShaderBridges {
 
     private fun probe(): LobbyShaderBridge? {
         //? if iris {
-        /*if (Mods.iris) return IrisProbe.bridge()
-        *///?}
+        if (Mods.iris) return IrisProbe.bridge()
+        //?}
         return null
     }
 }
