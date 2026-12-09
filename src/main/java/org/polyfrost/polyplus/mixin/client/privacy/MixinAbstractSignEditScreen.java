@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 26.3 {
+import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 //?}
 
@@ -24,6 +25,14 @@ public class MixinAbstractSignEditScreen {
     private String[] messages;
 
     //? if >= 26.3 {
+    @Shadow
+    @Final
+    private SignText.Mutable text;
+
+    @Shadow
+    @Final
+    private TextFieldHelper signField;
+
     @Inject(
             method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;ZLnet/minecraft/network/chat/Component;)V",
             at = @At("RETURN")
@@ -41,10 +50,14 @@ public class MixinAbstractSignEditScreen {
         for (int i = 0; i < this.messages.length; i++) {
             //? if >= 26.3 {
             this.messages[i] = RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i]);
+            this.text.setLine(i, Component.literal(this.messages[i]));
             //?} else {
             /*this.messages[i] = RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i]);
             *///?}
         }
+        //? if >= 26.3 {
+        this.signField.setCursorToEnd();
+        //?}
     }
 }
 //?}
