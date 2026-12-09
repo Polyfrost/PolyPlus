@@ -3,7 +3,6 @@ package org.polyfrost.polyplus.compat
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.utils.AnimationActivity
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import java.lang.reflect.Method
 
 object DynamicFpsCompat {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/DynamicFpsCompat"))
@@ -15,43 +14,25 @@ object DynamicFpsCompat {
 
     @Volatile
     private var holding = false
-    private var refresh: Method? = null
-    private var looked = false
+
+    private val focused: Any? by lazy {
+        hook.attempt("Dynamic FPS has no FOCUSED power state; animations may run at a reduced frame rate", null) {
+            Class.forName(MOD_CLASS).getMethod("powerState").returnType.enumConstants
+                .first { (it as Enum<*>).name == "FOCUSED" }
+        }
+    }
 
     @JvmStatic
-    fun holding(): Boolean = holding
+    fun holding(): Boolean = holding && !hook.broken
+
+    @JvmStatic
+    fun heldState(): Any? = if (holding()) focused else null
 
     @JvmStatic
     fun frame() {
         if (hook.broken) return
-        val now = hook.attempt("Could not read animation state; Dynamic FPS will no longer be paused during animations", false) {
+        holding = hook.attempt("Could not read animation state; Dynamic FPS will no longer be paused during animations", false) {
             AnimationActivity.update() && !ClientPlatform.windowMinimized()
         }
-        if (now == holding) return
-        holding = now
-        reevaluate()
-    }
-
-    private fun reevaluate() {
-        val method = method() ?: return
-        try {
-            method.invoke(null, false)
-        } catch (e: Throwable) {
-            holding = false
-            hook.fail("Could not refresh the Dynamic FPS state", e)
-        }
-    }
-
-    private fun method(): Method? {
-        if (looked) return refresh
-        looked = true
-        refresh = try {
-            Class.forName(MOD_CLASS).getMethod("onStatusChanged", Boolean::class.javaPrimitiveType)
-        } catch (e: Throwable) {
-            holding = false
-            hook.fail("Dynamic FPS has no onStatusChanged hook; animations may run at a reduced frame rate", e)
-            null
-        }
-        return refresh
     }
 }
