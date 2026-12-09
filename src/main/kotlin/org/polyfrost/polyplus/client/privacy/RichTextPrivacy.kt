@@ -66,7 +66,7 @@ object RichTextPrivacy {
     fun unresolved(component: Component, resolved: String, maxLength: Int): String {
         val line = unresolved(component, resolved)
         if (line.length <= maxLength) return line
-        if (ExploitPreventerCompat.filtersTranslations() || OpSecCompat.filtersTranslations()) return cut(line, maxLength)
+        if (line == resolved && resolved != component.string) return cut(line, maxLength)
         return fit(component, blockedKeys, maxLength)
     }
 

@@ -134,6 +134,21 @@ class RichTextPrivacyTest {
     }
 
     @Test
+    fun `a long line is cut the same with or without the blocked mod`() {
+        val probe = Component.literal("x".repeat(10))
+            .append(Component.translatableWithFallback("debugify.name", "[NO_DEBUGIFY]"))
+        val withoutMod = RichTextPrivacy.unresolved(probe, probe.string, 20)
+        assertEquals("x".repeat(10), withoutMod)
+        assertEquals(withoutMod, RichTextPrivacy.fit(probe, DEBUGIFY, 20))
+    }
+
+    @Test
+    fun `a long line with nothing to replace keeps text adjusted by another mod`() {
+        val line = Component.literal("x".repeat(10))
+        assertEquals("[adj", RichTextPrivacy.unresolved(line, "[adjusted]", 4))
+    }
+
+    @Test
     fun `a single piece over the limit is cut without breaking a surrogate pair or a formatting code`() {
         assertEquals("ab", RichTextPrivacy.fit(Component.literal("abcdef"), DEBUGIFY, 2))
         assertEquals("a", RichTextPrivacy.cut("a\uD83D\uDE00b", 2))
