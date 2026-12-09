@@ -214,6 +214,7 @@ object LobbyScene {
         var published = false
         var drawn = false
         var unstartedTicks = 0
+        var framedSinceTick = false
         var frameTime = 0.0
         var frameLook: Vec3 = Vec3(0.0, 0.0, 0.0)
         val worn = HashMap<UUID, List<AttachedCosmetic>>()
@@ -2083,11 +2084,13 @@ object LobbyScene {
     @JvmStatic
     fun onRenderHead() {
         val scene = live ?: return
+        scene.framedSinceTick = true
         if (scene.extracted) guarded("render") { begin(scene) }
     }
     //?} else {
     /*@JvmStatic
     fun onRenderHead() {
+        live?.framedSinceTick = true
         val scene = shown() ?: return
         val mc = Minecraft.getInstance()
         //? if > 1.8.9
@@ -2404,6 +2407,8 @@ object LobbyScene {
 
     private fun watchStart(scene: Live) {
         if (live !== scene || (scene.started && scene.drawn) || embedded) return
+        if (!scene.framedSinceTick) return
+        scene.framedSinceTick = false
         if (++scene.unstartedTicks < STALL_TICKS) return
         abandon("start", IllegalStateException("Scene never started: ${scene.frames} frames published, drawn=${scene.drawn}, extracted=${scene.extracted}"))
     }
