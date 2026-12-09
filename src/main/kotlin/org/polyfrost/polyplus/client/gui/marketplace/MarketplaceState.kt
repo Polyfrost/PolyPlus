@@ -220,6 +220,7 @@ internal class MarketplaceState {
             equipPending = false
             notice = message
             syncPlayer()
+            if (worn && !isWorn(info, variant)) fitting.filterValues { it.info.id == info.id }.keys.forEach(fitting::remove)
         }
         if (worn) unequip(item, variant.id, done) else equip(item, variant.id, done)
     }
