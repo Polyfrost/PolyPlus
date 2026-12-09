@@ -195,6 +195,8 @@
     //"client.MixinSession",
     //? if > 1.8.9
     "client.MixinTabButton",
+    //? if >= 26.4
+    //"client.MixinTextureManager",
     "client.MixinTitleScreen",
     //? if = 1.8.9
     //"client.MixinUnopenedPack",
@@ -206,7 +208,7 @@
     "client.access.AbstractWidgetAccessor",
     //? if > 1.8.9
     "client.access.ButtonAccessor",
-    //? if > 1.8.9
+    //? if > 1.8.9 && < 26.4
     "client.access.PauseScreenAccessor",
     //? if > 1.8.9
     "client.access.MouseHandlerAccessor",
@@ -256,7 +258,7 @@
     "client.access.RealmsClientAccessor",
     //? if > 1.8.9
     "client.access.ReportingContextAccessor",
-    //? if >= 1.21.5
+    //? if >= 1.21.5 && < 26.4
     "client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
     //? if > 1.8.9 && < 1.21.11
@@ -527,17 +529,19 @@
     "compat.smoothloadingscreen.GuiRendererDrawAccessor",
     //? if >= 26.2
     "compat.smoothloadingscreen.MixinGuiRendererEmptyScissor",
-    //? if >= 26.2
+    //? if sodium && >= 26.2
     "compat.sodium.MixinDefaultChunkRendererLobby",
-    //? if > 1.8.9
+    //? if sodium
     "compat.sodium.MixinRenderSectionManager",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderChunkRendererLobby",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderLoaderLobby",
-    //? if >= 26.2
+    //? if sodium && >= 26.2 && < 26.4
     "compat.sodium.MixinShaderChunkRendererPipelineLobby",
-    //? if > 1.8.9
+    //? if sodium && >= 26.4
+    //"compat.sodium.MixinSodiumTerrainPipelinesLobby",
+    //? if sodium
     "compat.sodium.MixinSodiumConfigBuilder",
     //? if = 1.8.9
     //"compat.soundfix.MixinSoundBufferLibrary",
@@ -555,17 +559,17 @@
     "compat.waveycapes.MixinCustomCapeRenderLayer",
     //? if > 1.8.9
     "compat.waveycapes.MixinPlayerWrapper",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinLocalPlayer",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinServerFeaturePolicy",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.ServerFeaturePolicyInvoker",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinSharingLiveConnection",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinToggleSneakService",
-    //? if > 1.8.9
+    //? if wwaypoints
     "compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9
     //"client.network.MixinPlayerManager",

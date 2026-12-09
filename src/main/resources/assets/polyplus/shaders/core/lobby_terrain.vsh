@@ -2,7 +2,86 @@
 //? if < 1.21.4 {
 /*#define ModelOffset ChunkOffset
 *///?}
-//? if >= 26.3 {
+//? if >= 26.4 {
+/*#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:fog.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:projection.glsl>
+#include <minecraft:sample_lightmap.glsl>
+#include <minecraft:terrainglobals.glsl>
+#ifndef MULTIDRAW_TERRAIN
+    #include <minecraft:chunksection.glsl>
+#endif
+
+#ifdef MULTIDRAW_TERRAIN
+layout(location = 0) in ivec3 ChunkPosition;
+layout(location = 1) in float ChunkVisibility;
+layout(location = 2) in ivec2 BufferStartOffsets;
+#endif
+
+uniform sampler2D Sampler2;
+uniform usamplerBuffer TerrainVertexBuffer;
+
+layout(location = 0) out float sphericalVertexDistance;
+layout(location = 1) out float cylindricalVertexDistance;
+layout(location = 2) out vec4 vertexColor;
+layout(location = 3) out vec2 texCoord0;
+layout(location = 4) out float chunkVisibility;
+layout(location = 5) out float waveFront;
+
+vec3 unpackPosition(int packed) {
+    return vec3((packed & 0xFF) - 7, ((packed >> 8) & 0xFF) - 7, ((packed >> 16) & 0xFF) - 7) / 15.0f;
+}
+
+vec4 unpackUnorm(uint packed) {
+    return vec4((packed & 0xFFu), ((packed >> 8u) & 0xFFu), ((packed >> 16u) & 0xFFu), ((packed >> 24u) & 0xFFu)) / 255.0f;
+}
+
+struct VertexData {
+    vec3 position;
+    vec4 color;
+    vec2 UV0;
+    vec2 UV2;
+};
+
+VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, int vertexID) {
+    int faceID = vertexID >> 2;
+    int cornerID = vertexID & 3;
+
+    int startOffset = vertexBufferOffsets.x + faceID * PER_FACE_INCREMENT;
+
+    uvec4 packedData1 = texelFetch(vertexBuffer, startOffset);
+    uvec4 packedData2 = texelFetch(vertexBuffer, startOffset + 1);
+
+    int posPacked = int(packedData1.x);
+    uint colorPacked = packedData1.y;
+    int bakedQuadIndex = int(packedData2.y);
+
+    uint brightnessPacked = packedData1.z;
+    uint brightnessShiftVal = 8u * uint(cornerID);
+    uint brightnessUint = (brightnessPacked >> brightnessShiftVal) & 0xFFu;
+    float brightness = brightnessUint / 255.0;
+
+    uint lightCoord01 = packedData1.w;
+    uint lightCoord23 = packedData2.r;
+    uint lightCoordUint = ((cornerID >> 1) == 1) ? lightCoord23 : lightCoord01;
+
+    uint shiftVal = 16u * (uint(cornerID) & 1u);
+    lightCoordUint = (lightCoordUint >> shiftVal) & 0xFFFFu;
+    vec2 UV2 = unpackUnorm(lightCoordUint).xy;
+
+    int bakedQuadBufferIndex = vertexBufferOffsets.y + (bakedQuadIndex * PER_BAKED_FACE_INCREMENT) + cornerID * PER_BAKED_FACE_VERTEX_INCREMENT;
+    vec4 bakedPackedData1 = uintBitsToFloat(texelFetch(vertexBuffer, bakedQuadBufferIndex));
+    float uv0V = uintBitsToFloat(texelFetch(vertexBuffer, bakedQuadBufferIndex + 1).r);
+
+    vec3 position = unpackPosition(posPacked) + vec3(bakedPackedData1.x, bakedPackedData1.y, bakedPackedData1.z);
+    vec4 color = vec4(unpackUnorm(colorPacked).yzw * brightness, 1.0f);
+    vec2 UV0 = vec2(bakedPackedData1.w, uv0V);
+
+    return VertexData(position, color, UV0, UV2);
+}
+*///?} elif >= 26.3 {
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
@@ -87,7 +166,10 @@ const float WAVE_DEPTH = 4.0;
 const float WAVE_CREST = 0.5;
 
 void main() {
-    //? if >= 1.21.11 {
+    //? if >= 26.4 {
+    /*VertexData vertexData = decodeVertex(TerrainVertexBuffer, BufferStartOffsets, gl_VertexIndex);
+    vec3 pos = vertexData.position + (ChunkPosition - CameraBlockPos) + CameraOffset;
+    *///?} elif >= 1.21.11 {
     vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;
     //?} else {
     /*vec3 pos = Position + ModelOffset;
@@ -119,8 +201,13 @@ void main() {
     /*sphericalVertexDistance = fog_distance(pos, 0);
     cylindricalVertexDistance = fog_distance(pos, 1);
     *///?}
+    //? if >= 26.4 {
+    /*vertexColor = vertexData.color * sample_lightmap(Sampler2, vertexData.UV2);
+    texCoord0 = vertexData.UV0;
+    *///?} else {
     vertexColor = Color * sample_lightmap(Sampler2, UV2);
     texCoord0 = UV0;
+    //?}
 
     //? if >= 1.21.11 {
     const float chunkFullyVisibleRange = 16.0;

@@ -2,7 +2,76 @@
 //? if < 1.21.4 {
 /*#define ALPHA_CUTOUT LobbyCutout
 *///?}
-//? if >= 26.3 {
+//? if >= 26.4 {
+/*#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:fog.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:texture_sampling.glsl>
+#include <minecraft:terrainglobals.glsl>
+#ifndef MULTIDRAW_TERRAIN
+    #include <minecraft:chunksection.glsl>
+#endif
+
+uniform sampler2D Sampler0;
+#ifdef IMPROVED_FOG
+uniform sampler2D SkySampler;
+#ifdef CLOUDS_IN_FOG
+uniform sampler2D CloudsSampler;
+uniform sampler2D CloudsDepthSampler;
+#endif
+#endif
+
+#ifdef CHECK_WATER_MASK
+uniform sampler2D WaterMaskSampler;
+#endif
+
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in vec2 texCoord0;
+layout(location = 4) in float chunkVisibility;
+layout(location = 5) in float waveFront;
+
+layout(location = 0) out vec4 fragColor;
+
+const float ENVIRONMENTAL_BACKGROUND_BLEND_START = 0.9;
+
+#ifdef IMPROVED_FOG
+vec3 sampleBackgroundColor(ivec2 pixelCoords) {
+    vec3 skyColor = texelFetch(SkySampler, pixelCoords, 0).rgb;
+    #ifdef CLOUDS_IN_FOG
+    vec4 cloudColor = texelFetch(CloudsSampler, pixelCoords, 0);
+    float cloudDepth = texelFetch(CloudsDepthSampler, pixelCoords, 0).r;
+    float cloudsBehind = step(cloudDepth, gl_FragCoord.z);
+    return mix(skyColor, cloudColor.rgb / (cloudColor.a > 0.0 ? cloudColor.a : 1.0), cloudColor.a * cloudsBehind);
+    #else
+    return skyColor;
+    #endif
+}
+#endif
+
+vec4 calculateFinalColor(vec4 color) {
+    float environmentalValue = linear_fog_value(sphericalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd);
+    float renderDistanceValue = linear_fog_value(cylindricalVertexDistance, FogRenderDistanceStart, FogRenderDistanceEnd);
+    float environmentalBackgroundValue = smoothstep(ENVIRONMENTAL_BACKGROUND_BLEND_START, 1.0, environmentalValue);
+    float fogValue = max(environmentalValue, renderDistanceValue);
+    float backgroundFogValue = max(environmentalBackgroundValue, renderDistanceValue);
+    if (backgroundFogValue > 0.0 || chunkVisibility < 1.0) {
+        #ifdef IMPROVED_FOG
+        vec3 backgroundColor = sampleBackgroundColor(ivec2(gl_FragCoord.xy));
+        vec3 targetColor = mix(FogColor.rgb, backgroundColor, backgroundFogValue);
+        #else
+        vec3 backgroundColor = FogColor.rgb;
+        vec3 targetColor = backgroundColor;
+        #endif
+        vec3 foggedColor = mix(color.rgb, targetColor, fogValue);
+        return vec4(mix(backgroundColor, foggedColor, chunkVisibility), color.a);
+    }
+    color.rgb = mix(color.rgb, FogColor.rgb, fogValue);
+    return color;
+}
+*///?} elif >= 26.3 {
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
@@ -136,7 +205,13 @@ void main() {
         discard;
     }
     #endif
-    //? if >= 1.21.11 {
+    //? if >= 26.4 {
+    /*#ifdef CHECK_WATER_MASK
+    if (gl_FragCoord.z <= texelFetch(WaterMaskSampler, ivec2(gl_FragCoord.xy), 0).r) {
+        discard;
+    }
+    #endif
+    *///?} elif >= 1.21.11 {
     color = mix(FogColor * vec4(1.0, 1.0, 1.0, color.a), color, chunkVisibility);
     //?}
     if (waveFront < RING_WIDTH) {
@@ -145,7 +220,9 @@ void main() {
         vec3 tint = FogColor.rgb / max(max(FogColor.r, max(FogColor.g, FogColor.b)), 0.05);
         color.rgb += mix(tint, vec3(1.0), ring) * RING_GAIN * ring * ring;
     }
-    //? if >= 1.21.8 {
+    //? if >= 26.4 {
+    /*fragColor = calculateFinalColor(color);
+    *///?} elif >= 1.21.8 {
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
     //?} else {
     /*float fogValue = clamp((cylindricalVertexDistance - FogStart) / (FogEnd - FogStart), 0.0, 1.0);

@@ -141,8 +141,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     *///?} else {
     @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
     private void polyplus$beforeRender(
+        //? if >= 26.4 {
+        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+    ) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        *///?} else {
         GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
+        //?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
@@ -152,8 +159,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
 
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
+        //? if >= 26.4 {
+        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+    ) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        *///?} else {
         GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
+        //?}
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) FeaturedServerVanillaRenderer.after(graphics, row, mouseX, mouseY);
     }

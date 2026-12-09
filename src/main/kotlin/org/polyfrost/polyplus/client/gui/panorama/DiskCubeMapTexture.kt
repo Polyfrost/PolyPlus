@@ -1,6 +1,9 @@
 package org.polyfrost.polyplus.client.gui.panorama
 
 //? if >= 1.21.11 {
+//? if >= 26.4 {
+/*import net.minecraft.client.renderer.texture.CubemapTextureProvider
+*///?} else
 import net.minecraft.client.renderer.texture.CubeMapTexture
 import net.minecraft.client.renderer.texture.MipmapStrategy
 import net.minecraft.client.renderer.texture.TextureContents
@@ -14,11 +17,23 @@ import java.nio.file.Path
 //?}
 
 internal class DiskCubeMapTexture
-    //? if >= 1.21.11 {
+    //? if >= 26.4 {
+    /*(private val dir: Path) : CubemapTextureProvider()
+    *///?} elif >= 1.21.11 {
     (id: Identifier, private val dir: Path) : CubeMapTexture(id)
     //?}
 {
     //? if >= 1.21.11 {
+    //? if >= 26.4 {
+    /*// TextureManager logs load failures and shows the missing texture instead, so they are kept to discard the pack
+    var failure: Throwable? = null
+        private set
+
+    override fun prepareState(resourceManager: ResourceManager, identifier: Identifier): TextureContents =
+        runCatching { loadContents(resourceManager) }.onFailure { failure = it }.getOrThrow()
+
+    private fun loadContents(resourceManager: ResourceManager): TextureContents {
+    *///?} else
     override fun loadContents(resourceManager: ResourceManager): TextureContents {
         CustomPanorama.refreshPackOverride(resourceManager)
         var stacked: NativeImage? = null

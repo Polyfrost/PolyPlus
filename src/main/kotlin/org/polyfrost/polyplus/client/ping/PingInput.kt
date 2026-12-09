@@ -365,6 +365,7 @@ object PingInput {
     private fun playSound(pitch: Float, blocked: Boolean = false) {
         if (!PolyPlusPartyConfig.pingsSound) return
         //? if > 1.8.9 {
+        //~ if >= 26.4 'NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()' -> 'NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL'
         val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         //?} else {

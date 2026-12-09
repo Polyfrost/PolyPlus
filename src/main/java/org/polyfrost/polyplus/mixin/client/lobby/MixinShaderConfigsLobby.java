@@ -3,6 +3,9 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 //? if >= 26.2 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 //? if >= 26.3 {
+//? if >= 26.4 {
+/*import com.mojang.blaze3d.pipeline.ShaderSource;
+*///?} else
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import org.polyfrost.polyplus.client.lobby.LobbyVulkanFlip;

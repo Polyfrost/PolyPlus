@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.mixin.compat.sodium;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
-//? if >= 26.2 {
+//? if >= 26.2 && < 26.4 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.systems.RenderSystem;
 //? if >= 26.3 {
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer", remap = false)
 public abstract class MixinShaderChunkRendererPipelineLobby {
-    //? if >= 26.2 {
+    //? if >= 26.2 && < 26.4 {
     //? if >= 26.3 {
     @Unique
     private static final String polyplus$BUILDER = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Builder;";

@@ -5,10 +5,17 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+//? if >= 26.4
+//import java.util.List;
 
 @Mixin(Tooltip.class)
 public interface TooltipAccessor {
+    //? if >= 26.4 {
+    /*@Accessor("messages")
+    List<Component> polyplus$messages();
+    *///?} else {
     @Accessor("message")
     Component polyplus$message();
+    //?}
 }
 //?}

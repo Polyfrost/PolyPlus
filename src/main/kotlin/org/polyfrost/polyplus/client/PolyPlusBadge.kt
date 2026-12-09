@@ -15,7 +15,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.FontDescription
 //?}
 
-//? if >= 1.21.8 {
+//? if >= 26.4 {
+/*import net.minecraft.client.gui.GuiPipeline
+*///?} elif >= 1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
 //?}
 
@@ -181,6 +183,7 @@ object PolyPlusBadge {
         val by = y + BADGE_Y_OFFSET
         //? if >= 1.21.8 {
         graphics.blit(
+            //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
             RenderPipelines.GUI_TEXTURED,
             BADGE_TEXTURE,
             bx, by,
