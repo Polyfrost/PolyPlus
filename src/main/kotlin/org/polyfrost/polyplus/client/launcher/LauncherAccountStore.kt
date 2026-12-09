@@ -27,6 +27,7 @@ object LauncherAccountStore {
         @SerialName("refresh_token") val refreshToken: String = "",
         val expires: String = "",
         val kind: String = "microsoft",
+        @SerialName("signed_out") val signedOut: Boolean = false,
     )
 
     @Serializable
