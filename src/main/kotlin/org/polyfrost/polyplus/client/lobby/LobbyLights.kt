@@ -9,14 +9,14 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.core.SectionPos
 import net.minecraft.sounds.SoundEvents
 //? if >= 26.4
-import net.minecraft.core.Holder
+//import net.minecraft.core.Holder
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.LightLayer
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.shapes.CollisionContext
 //?} else {
-/*import net.minecraft.resources.Identifier
+/*import net.minecraft.resource.Identifier
 import net.minecraft.world.HitResult
 *///?}
 import kotlin.math.abs
@@ -133,9 +133,9 @@ object LobbyLights {
         val pitch = if (lighting) ON_PITCH else OFF_PITCH
         //? if > 1.8.9 {
         //~ if >= 26.4 'SoundEvents.LEVER_CLICK' -> 'Holder.direct(SoundEvents.LEVER_CLICK)'
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.LEVER_CLICK), pitch, CLICK_VOLUME))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, pitch, CLICK_VOLUME))
         //?} else {
-        /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath("random.click"), pitch, CLICK_VOLUME))
+        /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier("random.click"), pitch, CLICK_VOLUME))
         *///?}
     }
 

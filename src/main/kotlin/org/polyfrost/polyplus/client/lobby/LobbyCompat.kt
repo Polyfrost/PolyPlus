@@ -16,7 +16,7 @@ import net.minecraft.network.Connection
 import net.minecraft.network.protocol.PacketFlow
 import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor
 //? if >= 26.4
-import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
+//import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
 //? if >= 26.2 {
 import net.minecraft.client.renderer.extract.LevelExtractor
 //?} else {
@@ -60,7 +60,7 @@ import net.minecraft.world.level.block.Blocks
 class LobbyContainers(private val factory: PalettedContainerFactory) {
     val blockCodec: Codec<PalettedContainer<BlockState>> get() = factory.blockStatesContainerCodec()
     //? if >= 26.4 {
-    // 26.4 keeps a biome per block, while scenes store one per 4x4x4 cell like every earlier version
+    /*// 26.4 keeps a biome per block, while scenes store one per 4x4x4 cell like every earlier version
     val biomeCodec: Codec<PalettedContainerRO<Holder<Biome>>> get() = factory.noiseBiomeContainerCodec().xmap(::blockBiomes, ::cellBiomes)
 
     private fun blockBiomes(cells: PalettedContainerRO<Holder<Biome>>): PalettedContainerRO<Holder<Biome>> = factory.createForBiomes().apply {
@@ -71,8 +71,8 @@ class LobbyContainers(private val factory: PalettedContainerFactory) {
 
     private fun cellBiomes(blocks: PalettedContainerRO<Holder<Biome>>): PalettedContainerRO<Holder<Biome>> =
         factory.createForNoiseBiomes { x, y, z -> blocks.get(x * 4, y * 4, z * 4) }
-    //?} else
-    //val biomeCodec: Codec<PalettedContainerRO<Holder<Biome>>> get() = factory.biomeContainerCodec()
+    *///?} else
+    val biomeCodec: Codec<PalettedContainerRO<Holder<Biome>>> get() = factory.biomeContainerCodec()
 
     fun emptyBlocks(): PalettedContainer<BlockState> = factory.createForBlockStates()
 
@@ -137,14 +137,14 @@ object LobbyCompat {
     fun removeEntity(level: ClientLevel, entity: Entity) = level.removeEntity(entity.id, Entity.RemovalReason.DISCARDED)
 
     //? if >= 26.4 {
-    fun mouseX(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$xpos`()
+    /*fun mouseX(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$xpos`()
 
     fun mouseY(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$ypos`()
-    //?} else {
-    /*fun mouseX(mc: Minecraft): Double = mc.mouseHandler.xpos()
+    *///?} else {
+    fun mouseX(mc: Minecraft): Double = mc.mouseHandler.xpos()
 
     fun mouseY(mc: Minecraft): Double = mc.mouseHandler.ypos()
-    *///?}
+    //?}
 
     fun sectionsDone(mc: Minecraft): Boolean = mc.levelRenderer.hasRenderedAllSections() && levelSink(mc).countRenderedSections() > 0
 

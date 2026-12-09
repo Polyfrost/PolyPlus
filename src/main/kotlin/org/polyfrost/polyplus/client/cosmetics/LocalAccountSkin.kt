@@ -18,7 +18,7 @@ import java.util.function.Supplier
 *///?} else {
 /*import com.mojang.authlib.minecraft.MinecraftProfileTexture
 import net.minecraft.client.resource.skin.DefaultSkinUtils
-import net.minecraft.resources.Identifier
+import net.minecraft.resource.Identifier
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 *///?}
 

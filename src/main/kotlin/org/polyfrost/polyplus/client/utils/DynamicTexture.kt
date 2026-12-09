@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.utils
 
 //? if >= 26.4 {
-import com.mojang.blaze3d.platform.NativeImage
+/*import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTexture
@@ -54,4 +54,4 @@ fun TextureManager.register(id: Identifier, texture: DynamicTexture) {
     registerProvider(id, ExternalTextureProvider(texture) { selfId, dir -> texture.pixels.writeToFile(dir.resolve(selfId.toDebugFileName() + ".png")) })
     DynamicTexture.register(id, texture)
 }
-//?}
+*///?}

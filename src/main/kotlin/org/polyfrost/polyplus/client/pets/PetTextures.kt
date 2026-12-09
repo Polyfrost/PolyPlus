@@ -6,10 +6,10 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import java.util.concurrent.ConcurrentHashMap
 
 //? if > 1.8.9 {
-import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
+import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.polyplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import net.minecraft.client.render.texture.DynamicTexture
 import java.awt.image.BufferedImage
 *///?}
 

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screens.Screen
+/*import net.minecraft.client.gui.screen.Screen
 *///?}
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

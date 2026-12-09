@@ -24,9 +24,9 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 //? if >= 26.4 {
-import net.minecraft.world.level.validation.ContentValidationException;
-//?} else
-//import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+/*import net.minecraft.world.level.validation.ContentValidationException;
+*///?} else
+import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -94,17 +94,17 @@ public abstract class PackFolderRepositorySourceMixin {
             if (attributes.isDirectory()) {
                 if (!Files.isRegularFile(entry.resolve("pack.mcmeta"))) return null;
                 //? if >= 26.4 {
-                try {
+                /*try {
                     this.validator.validateKnownDirectory(entry.toRealPath());
                 } catch (ContentValidationException e) {
                     return null;
                 }
                 return new PathPackResources.PathResourcesSupplier(entry);
-                //?} else {
-                /*List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+                *///?} else {
+                List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
                 this.validator.validateKnownDirectory(entry.toRealPath(), issues);
                 return issues.isEmpty() ? new PathPackResources.PathResourcesSupplier(entry) : null;
-                *///?}
+                //?}
             }
             if (attributes.isRegularFile() && entry.getFileName().toString().endsWith(".zip")) {
                 return new FilePackResources.FileResourcesSupplier(entry);
@@ -118,25 +118,25 @@ public abstract class PackFolderRepositorySourceMixin {
     private boolean polyplus$forbidden(Path entry) {
         try {
             //? if < 26.4
-            //List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+            List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
             Path link = entry;
             for (int hops = 0; Files.isSymbolicLink(link); hops++) {
                 if (hops >= PackFolders.MAX_LINK_HOPS) return true;
                 //? if >= 26.4 {
-                this.validator.validateAndResolveLink(link);
-                //?} else {
-                /*this.validator.validateSymlink(link, issues);
+                /*this.validator.validateAndResolveLink(link);
+                *///?} else {
+                this.validator.validateSymlink(link, issues);
                 if (!issues.isEmpty()) return true;
-                *///?}
+                //?}
                 link = link.resolveSibling(Files.readSymbolicLink(link));
             }
             return false;
         } catch (IOException e) {
             return true;
         //? if >= 26.4 {
-        } catch (ContentValidationException e) {
+        /*} catch (ContentValidationException e) {
             return true;
-        //?}
+        *///?}
         }
     }
 

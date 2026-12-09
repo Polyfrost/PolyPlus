@@ -10,7 +10,7 @@ import com.mojang.authlib.minecraft.UserApiService
 import com.mojang.authlib.services.FriendsService
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService
 //? if >= 26.4
-import net.minecraft.SharedConstants
+//import net.minecraft.SharedConstants
 import com.mojang.authlib.services.ProfileResult
 //?} else {
 /*import com.mojang.authlib.yggdrasil.ProfileResult
@@ -142,7 +142,7 @@ object AccountSwitch {
     private fun authService(): AuthService? = runCatching {
         //? if >= 26.3 {
         //~ if >= 26.4 'true)' -> 'true, SharedConstants.getCurrentVersion().id())'
-        MinecraftServicesDiscoveryService.create(Minecraft.getInstance().proxy, true, SharedConstants.getCurrentVersion().id())
+        MinecraftServicesDiscoveryService.create(Minecraft.getInstance().proxy, true)
         //?} else {
         /*YggdrasilAuthenticationService(Minecraft.getInstance().proxy)
         *///?}

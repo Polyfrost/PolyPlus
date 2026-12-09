@@ -3,7 +3,7 @@
 /*#define ModelOffset ChunkOffset
 *///?}
 //? if >= 26.4 {
-#extension GL_ARB_separate_shader_objects : require
+/*#extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
 #include <minecraft:globals.glsl>
@@ -81,35 +81,35 @@ VertexData decodeVertex(usamplerBuffer vertexBuffer, ivec2 vertexBufferOffsets, 
 
     return VertexData(position, color, UV0, UV2);
 }
-//?} elif >= 26.3 {
-//#extension GL_ARB_separate_shader_objects : require
-//
-//#include <minecraft:fog.glsl>
-//#include <minecraft:globals.glsl>
-//#include <minecraft:projection.glsl>
-//#include <minecraft:sample_lightmap.glsl>
-//#include <minecraft:terrainglobals.glsl>
-//#ifndef MULTIDRAW_TERRAIN
-//    #include <minecraft:chunksection.glsl>
-//#endif
-//
-//layout(location = 0) in vec3 Position;
-//layout(location = 1) in vec4 Color;
-//layout(location = 2) in vec2 UV0;
-//layout(location = 3) in ivec2 UV2;
-//#ifdef MULTIDRAW_TERRAIN
-//layout(location = 4) in ivec3 ChunkPosition;
-//layout(location = 5) in float ChunkVisibility;
-//#endif
-//
-//uniform sampler2D Sampler2;
-//
-//layout(location = 0) out float sphericalVertexDistance;
-//layout(location = 1) out float cylindricalVertexDistance;
-//layout(location = 2) out vec4 vertexColor;
-//layout(location = 3) out vec2 texCoord0;
-//layout(location = 4) out float chunkVisibility;
-//layout(location = 5) out float waveFront;
+*///?} elif >= 26.3 {
+#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:fog.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:projection.glsl>
+#include <minecraft:sample_lightmap.glsl>
+#include <minecraft:terrainglobals.glsl>
+#ifndef MULTIDRAW_TERRAIN
+    #include <minecraft:chunksection.glsl>
+#endif
+
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+layout(location = 3) in ivec2 UV2;
+#ifdef MULTIDRAW_TERRAIN
+layout(location = 4) in ivec3 ChunkPosition;
+layout(location = 5) in float ChunkVisibility;
+#endif
+
+uniform sampler2D Sampler2;
+
+layout(location = 0) out float sphericalVertexDistance;
+layout(location = 1) out float cylindricalVertexDistance;
+layout(location = 2) out vec4 vertexColor;
+layout(location = 3) out vec2 texCoord0;
+layout(location = 4) out float chunkVisibility;
+layout(location = 5) out float waveFront;
 //?} elif >= 1.21.8 {
 /*#moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:globals.glsl>
@@ -167,10 +167,10 @@ const float WAVE_CREST = 0.5;
 
 void main() {
     //? if >= 26.4 {
-    VertexData vertexData = decodeVertex(TerrainVertexBuffer, BufferStartOffsets, gl_VertexIndex);
+    /*VertexData vertexData = decodeVertex(TerrainVertexBuffer, BufferStartOffsets, gl_VertexIndex);
     vec3 pos = vertexData.position + (ChunkPosition - CameraBlockPos) + CameraOffset;
-    //?} elif >= 1.21.11 {
-    //vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;
+    *///?} elif >= 1.21.11 {
+    vec3 pos = Position + (ChunkPosition - CameraBlockPos) + CameraOffset;
     //?} else {
     /*vec3 pos = Position + ModelOffset;
     *///?}
@@ -202,11 +202,11 @@ void main() {
     cylindricalVertexDistance = fog_distance(pos, 1);
     *///?}
     //? if >= 26.4 {
-    vertexColor = vertexData.color * sample_lightmap(Sampler2, vertexData.UV2);
+    /*vertexColor = vertexData.color * sample_lightmap(Sampler2, vertexData.UV2);
     texCoord0 = vertexData.UV0;
-    //?} else {
-    //vertexColor = Color * sample_lightmap(Sampler2, UV2);
-    //texCoord0 = UV0;
+    *///?} else {
+    vertexColor = Color * sample_lightmap(Sampler2, UV2);
+    texCoord0 = UV0;
     //?}
 
     //? if >= 1.21.11 {

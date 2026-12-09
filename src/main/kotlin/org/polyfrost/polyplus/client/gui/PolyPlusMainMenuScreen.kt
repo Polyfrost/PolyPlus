@@ -68,9 +68,9 @@ import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
-import net.minecraft.client.gui.screens.options.OptionsScreen
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen as JoinMultiplayerScreen
+import net.minecraft.client.gui.screen.menu.options.OptionsScreen
+import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
 import net.minecraft.client.network.MultiplayerServerListPinger as ServerStatusPinger
 import net.minecraft.client.options.ServerListEntry as ServerData
 import net.minecraft.client.options.ServerList
@@ -176,13 +176,13 @@ class PolyPlusMainMenuScreen :
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     *///?} elif >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
         syncGuiScaleState()
         MenuPanorama.drawMenuPanorama(ctx, width, height)
-        super.extractRenderState(ctx)
+        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     //?}
 

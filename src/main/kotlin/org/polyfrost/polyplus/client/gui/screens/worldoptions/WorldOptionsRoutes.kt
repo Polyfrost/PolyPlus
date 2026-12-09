@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.worldoptions
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screens.Screen
+/*import net.minecraft.client.gui.screen.Screen
 *///?}
 //? if >= 26.3 {
 import net.minecraft.client.gui.screens.WorldOptionsScreen

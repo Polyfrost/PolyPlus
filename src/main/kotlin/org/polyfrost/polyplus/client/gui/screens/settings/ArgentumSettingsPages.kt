@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screen.Screen
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.ControlSize

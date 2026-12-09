@@ -81,10 +81,10 @@ object RichTextPrivacy {
             is KeybindContents ->
                 if (contents.name in blocked) out.append(formatMissing(TranslatableContents(contents.name, null, emptyArray())))
                 //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
-                else contents.visitUnbounded(consumer(out))
+                else contents.visit(consumer(out))
 
             //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
-            else -> contents.visitUnbounded(consumer(out))
+            else -> contents.visit(consumer(out))
         }
         component.siblings.forEach { flatten(it, blocked, out) }
     }
@@ -103,7 +103,7 @@ object RichTextPrivacy {
         val out = StringBuilder()
         return try {
             //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
-            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.getString(Int.MAX_VALUE)) }
+            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.string) }
             out.toString()
         } catch (_: TranslatableFormatException) {
             template

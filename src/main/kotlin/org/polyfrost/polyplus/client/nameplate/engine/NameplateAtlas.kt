@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.NativeImage
-import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
+import net.minecraft.client.renderer.texture.DynamicTexture
 //?} else {
-/*import net.minecraft.client.renderer.texture.DynamicTexture
+/*import net.minecraft.client.render.texture.DynamicTexture
 *///?}
 
 object NameplateAtlas {

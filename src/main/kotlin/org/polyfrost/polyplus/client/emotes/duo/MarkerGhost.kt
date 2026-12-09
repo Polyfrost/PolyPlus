@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.PlayerModelPart
 //?} else {
 /*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
 import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.resources.Identifier
+import net.minecraft.resource.Identifier
 *///?}
 //? if >= 1.21.10 {
 import net.minecraft.client.renderer.entity.EntityRenderer

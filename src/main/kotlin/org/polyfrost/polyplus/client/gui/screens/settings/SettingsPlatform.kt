@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screens.Screen
+/*import net.minecraft.client.gui.screen.Screen
 *///?}
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 //? if > 1.8.9 {
@@ -35,7 +35,7 @@ import java.util.Optional
 import net.minecraft.client.gui.screen.menu.options.ChatOptionsScreen
 import net.minecraft.client.gui.screen.menu.options.ControlsOptionsScreen
 import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
-import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.gui.screen.menu.options.OptionsScreen
 import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen
 import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen

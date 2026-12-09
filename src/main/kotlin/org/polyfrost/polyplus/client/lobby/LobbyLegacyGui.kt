@@ -11,7 +11,7 @@ import net.minecraft.client.resource.language.I18n
 import net.minecraft.nbt.NbtIo
 import net.minecraft.world.WorldSettings
 import net.minecraft.world.storage.WorldSaveInfo
-import net.minecraft.network.chat.Component
+import org.polyfrost.oneconfig.internal.legacy.chat.Component
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path

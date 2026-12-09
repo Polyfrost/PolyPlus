@@ -5,8 +5,8 @@ import net.minecraft.resources.Identifier
 //?}
 
 //? if >= 1.21.5 && < 26.4 {
-/*import net.minecraft.client.renderer.pipeline.RenderPipelines
-*///?}
+import net.minecraft.client.renderer.RenderPipelines
+//?}
 
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction
@@ -14,13 +14,13 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.CompareOp
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
 //? if >= 26.4 {
-import com.mojang.blaze3d.pipeline.RenderPipeline
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import net.minecraft.client.renderer.BindGroupLayouts
 import org.polyfrost.polyplus.client.render.PipelineSnippets
-//?} else
-//import com.mojang.renderpearl.api.pipeline.RenderPipeline
+*///?} else
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} elif >= 26.2 {
 /*import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.pipeline.BlendFunction
@@ -68,7 +68,7 @@ internal object AdditiveEffectTypes {
     //? if >= 1.21.5 {
     private val pipeline: RenderPipeline by lazy {
         //? if >= 26.4 {
-        RenderPipeline.builder(PipelineSnippets.matricesFog)
+        /*RenderPipeline.builder(PipelineSnippets.matricesFog)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
             .withVertexShader("core/entity")
             .withFragmentShader("core/entity")
@@ -82,14 +82,14 @@ internal object AdditiveEffectTypes {
             .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build()
-        //?} elif >= 26.3 {
-        /*RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
+        *///?} elif >= 26.3 {
+        RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
             .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
             .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build()
-        *///?} elif >= 26.2 {
+        //?} elif >= 26.2 {
         /*RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
             .withVertexShader("core/entity")
@@ -138,7 +138,7 @@ internal object AdditiveEffectTypes {
 
     fun get(texture: Identifier): RenderType = types.getOrPut(texture) {
         //? if >= 1.21.11 {
-        RenderType.create(NAME, RenderSetup.nonOitBuilder(pipeline).withTexture("Sampler0", texture).sortOnUpload().createRenderSetup())
+        RenderType.create(NAME, RenderSetup.builder(pipeline).withTexture("Sampler0", texture).sortOnUpload().createRenderSetup())
         //?} else {
         /*RenderType.create(
             NAME,

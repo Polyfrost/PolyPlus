@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.GuiGraphics
 *///?} else {
-/*import net.minecraft.client.gui.screens.Screen
+/*import net.minecraft.client.gui.screen.Screen
 *///?}
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.design.ui.components.ProvidePopupSounds
@@ -115,18 +115,18 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     }
 
     //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
         LobbyScene.start()
         if (!LobbyScene.showing()) ctx.fill(0, 0, width, height, 0xFF11171C.toInt())
         lobby.feed.pull()
-        super.extractRenderState(ctx)
+        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         lobby.feed.push()
         StartupAccessibility.frame()
         LobbyA11y.frame()
         StartupOverlay.screenFrame(client, ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     //?} elif = 1.8.9 {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {

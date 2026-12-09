@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.world
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screens.Screen
+/*import net.minecraft.client.gui.screen.Screen
 *///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.AlertScreen
@@ -23,12 +23,12 @@ import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 //?} else {
-/*import net.minecraft.client.gui.screens.TitleScreen
+/*import net.minecraft.client.gui.screen.menu.TitleScreen
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
+import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform

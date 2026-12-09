@@ -155,10 +155,10 @@ public abstract class MixinChatScreen {
 
     @Inject(
         //? if >= 26.4 {
-        method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
-        //?} elif >= 26.1 {
-        /*method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
-        *///?} else {
+        /*method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
+        *///?} elif >= 26.1 {
+        method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+        //?} else {
         /*method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
         *///?}
         at = @At("TAIL")
@@ -170,7 +170,7 @@ public abstract class MixinChatScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //int mouseX, int mouseY, float delta,
+        int mouseX, int mouseY, float delta,
         CallbackInfo ci
     ) {
         // Vanilla draws chat lines in this same stratum, and text renders after all fills in a stratum,
@@ -181,9 +181,9 @@ public abstract class MixinChatScreen {
         if (input != null && EmojiRegistry.enabled()) {
             polyplus$picker.layout(input.getX(), input.getY(), input.getWidth());
             //? if >= 26.4 {
-            polyplus$picker.render(graphics, font, graphics.mouseX(), graphics.mouseY());
-            //?} else
-            //polyplus$picker.render(graphics, font, mouseX, mouseY);
+            /*polyplus$picker.render(graphics, font, graphics.mouseX(), graphics.mouseY());
+            *///?} else
+            polyplus$picker.render(graphics, font, mouseX, mouseY);
         }
         polyplus$refresh();
         if (polyplus$suggestions.isEmpty() || polyplus$picker.isOpen()) return;

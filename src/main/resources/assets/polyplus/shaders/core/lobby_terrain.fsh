@@ -3,7 +3,7 @@
 /*#define ALPHA_CUTOUT LobbyCutout
 *///?}
 //? if >= 26.4 {
-#extension GL_ARB_separate_shader_objects : require
+/*#extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:fog.glsl>
 #include <minecraft:globals.glsl>
@@ -71,27 +71,27 @@ vec4 calculateFinalColor(vec4 color) {
     color.rgb = mix(color.rgb, FogColor.rgb, fogValue);
     return color;
 }
-//?} elif >= 26.3 {
-//#extension GL_ARB_separate_shader_objects : require
-//
-//#include <minecraft:fog.glsl>
-//#include <minecraft:globals.glsl>
-//#include <minecraft:texture_sampling.glsl>
-//#include <minecraft:terrainglobals.glsl>
-//#ifndef MULTIDRAW_TERRAIN
-//    #include <minecraft:chunksection.glsl>
-//#endif
-//
-//uniform sampler2D Sampler0;
-//
-//layout(location = 0) in float sphericalVertexDistance;
-//layout(location = 1) in float cylindricalVertexDistance;
-//layout(location = 2) in vec4 vertexColor;
-//layout(location = 3) in vec2 texCoord0;
-//layout(location = 4) in float chunkVisibility;
-//layout(location = 5) in float waveFront;
-//
-//layout(location = 0) out vec4 fragColor;
+*///?} elif >= 26.3 {
+#extension GL_ARB_separate_shader_objects : require
+
+#include <minecraft:fog.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:texture_sampling.glsl>
+#include <minecraft:terrainglobals.glsl>
+#ifndef MULTIDRAW_TERRAIN
+    #include <minecraft:chunksection.glsl>
+#endif
+
+uniform sampler2D Sampler0;
+
+layout(location = 0) in float sphericalVertexDistance;
+layout(location = 1) in float cylindricalVertexDistance;
+layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in vec2 texCoord0;
+layout(location = 4) in float chunkVisibility;
+layout(location = 5) in float waveFront;
+
+layout(location = 0) out vec4 fragColor;
 //?} elif >= 1.21.8 {
 /*#moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:globals.glsl>
@@ -206,13 +206,13 @@ void main() {
     }
     #endif
     //? if >= 26.4 {
-    #ifdef CHECK_WATER_MASK
+    /*#ifdef CHECK_WATER_MASK
     if (gl_FragCoord.z <= texelFetch(WaterMaskSampler, ivec2(gl_FragCoord.xy), 0).r) {
         discard;
     }
     #endif
-    //?} elif >= 1.21.11 {
-    //color = mix(FogColor * vec4(1.0, 1.0, 1.0, color.a), color, chunkVisibility);
+    *///?} elif >= 1.21.11 {
+    color = mix(FogColor * vec4(1.0, 1.0, 1.0, color.a), color, chunkVisibility);
     //?}
     if (waveFront < RING_WIDTH) {
         float ring = 1.0 - clamp(waveFront / RING_WIDTH, 0.0, 1.0);
@@ -221,9 +221,9 @@ void main() {
         color.rgb += mix(tint, vec3(1.0), ring) * RING_GAIN * ring * ring;
     }
     //? if >= 26.4 {
-    fragColor = calculateFinalColor(color);
-    //?} elif >= 1.21.8 {
-    //fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+    /*fragColor = calculateFinalColor(color);
+    *///?} elif >= 1.21.8 {
+    fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
     //?} else {
     /*float fogValue = clamp((cylindricalVertexDistance - FogStart) / (FogEnd - FogStart), 0.0, 1.0);
     fragColor = vec4(mix(color.rgb, FogColor.rgb, fogValue * FogColor.a), color.a);

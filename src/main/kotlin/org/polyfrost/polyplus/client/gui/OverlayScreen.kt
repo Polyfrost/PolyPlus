@@ -63,7 +63,7 @@ abstract class OverlayScreen(previousScreen: Screen?) :
         super.renderBackground(ctx, mouseX, mouseY, tickDelta)
     }
     *///?} else if > 1.8.9 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (!inGame()) {
             if (MenuPanorama.panoramaReady()) {
                 Minecraft.getInstance().gameRenderer
@@ -78,12 +78,12 @@ abstract class OverlayScreen(previousScreen: Screen?) :
             ctx.blurBeforeThisStratum()
             MenuBackgroundPass.renderInline(ctx)
         }
-        super.extractRenderState(ctx)
+        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (!inGame()) return
-        super.extractBackground(ctx)
+        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
     }
     //?}
 

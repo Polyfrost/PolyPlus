@@ -8,7 +8,7 @@ import net.minecraft.client.render.entity.LivingEntityRenderer
 import net.minecraft.client.render.platform.GLX
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.living.LivingEntity
-import net.minecraft.core.BlockPos
+import net.minecraft.util.math.BlockPos
 import net.minecraft.world.World
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -47,7 +47,7 @@ object LegacyNameTagDeferral {
     private val pending = ArrayList<Pending>()
     private val farFirst = Comparator<Pending> { a, b -> b.distance.compareTo(a.distance) }
     private val sights = WeakHashMap<LivingEntity, Sight>()
-    private val cell = BlockPos.MutableBlockPos()
+    private val cell = BlockPos.Mutable()
     private val saved = SavedState()
     private var size = 0
     private var collecting = false

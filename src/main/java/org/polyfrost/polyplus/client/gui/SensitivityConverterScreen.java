@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.gui;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.screens.Screen;
+/*import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.options.GameOptions;

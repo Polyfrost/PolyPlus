@@ -3,11 +3,11 @@ package org.polyfrost.polyplus.client.nameplate.material
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
 //? if iris {
-/*import net.irisshaders.iris.api.v0.IrisApi
+import net.irisshaders.iris.api.v0.IrisApi
 import org.polyfrost.polyplus.compat.iris.IrisPackTarget
-*///?} else {
-import java.lang.reflect.Field
-//?}
+//?} else {
+/*import java.lang.reflect.Field
+*///?}
 //? if = 1.8.9 {
 /*import org.polyfrost.polyplus.client.nameplate.render.LegacyCeraShaders
 *///?}
@@ -23,7 +23,7 @@ object NameplateShaderPacks {
     private val gate = NameplatePackGate({ NameplateMaterials.packTarget }, { surface }, ::reportFailure)
 
     //? if iris {
-    /*private val surface: NameplatePackSurface? by lazy { if (iris) IrisPackTarget else null }
+    private val surface: NameplatePackSurface? by lazy { if (iris) IrisPackTarget else null }
 
     private val iris: Boolean by lazy {
         if (!FabricLoader.getInstance().isModLoaded("iris")) return@lazy false
@@ -34,8 +34,8 @@ object NameplateShaderPacks {
             false
         }
     }
-    *///?} else {
-    private val shaderPackLoaded: Field? by lazy {
+    //?} else {
+    /*private val shaderPackLoaded: Field? by lazy {
         for (name in arrayOf("net.optifine.shaders.Shaders", "shadersmod.client.Shaders")) {
             val field = try {
                 Class.forName(name, false, NameplateShaderPacks::class.java.classLoader).getDeclaredField("shaderPackLoaded")
@@ -53,7 +53,7 @@ object NameplateShaderPacks {
     }
 
     private val surface: NameplatePackSurface? = null
-    //?}
+    *///?}
 
     @JvmStatic
     fun probe(frame: Int) {
@@ -98,16 +98,16 @@ object NameplateShaderPacks {
         /*if (LegacyCeraShaders.managed() || LegacyCeraShaders.unreadable()) return true
         *///?}
         //? if iris {
-        /*if (!iris) return false
+        if (!iris) return false
         return try {
             IrisApi.getInstance().isShaderPackInUse
         } catch (e: RuntimeException) {
             false
         }
-        *///?} else {
-        val field = shaderPackLoaded ?: return false
+        //?} else {
+        /*val field = shaderPackLoaded ?: return false
         return runCatching { field.getBoolean(null) }.getOrDefault(false)
-        //?}
+        *///?}
     }
 
     private fun shadowPass(): Boolean {
@@ -115,15 +115,15 @@ object NameplateShaderPacks {
         /*if (LegacyCeraShaders.shadowPass()) return true
         *///?}
         //? if iris {
-        /*if (!iris) return false
+        if (!iris) return false
         return try {
             IrisApi.getInstance().isRenderingShadowPass
         } catch (e: RuntimeException) {
             false
         }
-        *///?} else {
-        return false
-        //?}
+        //?} else {
+        /*return false
+        *///?}
     }
 }
 

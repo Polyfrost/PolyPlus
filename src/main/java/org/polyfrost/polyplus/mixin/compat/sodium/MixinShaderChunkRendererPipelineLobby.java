@@ -4,15 +4,15 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if >= 26.2 && < 26.4 {
-/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.systems.RenderSystem;
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.oit.OitStage;
 //?} else {
-/^import com.mojang.blaze3d.pipeline.RenderPipeline;
-^///?}
+/*import com.mojang.blaze3d.pipeline.RenderPipeline;
+*///?}
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.HashMap;
@@ -26,13 +26,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-*///?}
+//?}
 
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer", remap = false)
 public abstract class MixinShaderChunkRendererPipelineLobby {
     //? if >= 26.2 && < 26.4 {
-    /*//? if >= 26.3 {
+    //? if >= 26.3 {
     @Unique
     private static final String polyplus$BUILDER = "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Builder;";
     @Unique
@@ -40,13 +40,13 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     @Unique
     private static final String polyplus$SNIPPETS = "[Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;";
     //?} else {
-    /^@Unique
+    /*@Unique
     private static final String polyplus$BUILDER = "Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;";
     @Unique
     private static final String polyplus$PIPELINE = "Lcom/mojang/blaze3d/pipeline/RenderPipeline;";
     @Unique
     private static final String polyplus$SNIPPETS = "[Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;";
-    ^///?}
+    *///?}
     @Unique
     private static final String polyplus$IDENTIFIER = "Lnet/minecraft/resources/Identifier;";
     @Unique
@@ -76,14 +76,14 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
         if (program != null) cir.setReturnValue(program);
     }
     //?} else {
-    /^@Inject(method = "compileProgram(" + polyplus$PASS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    /*@Inject(method = "compileProgram(" + polyplus$PASS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void polyplus$lobbyProgram(TerrainRenderPass pass, CallbackInfoReturnable<RenderPipeline> cir) {
         if (!LobbySodiumWave.active()) return;
         RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass) : null;
         LobbySodiumUniforms.bound = program != null;
         if (program != null) cir.setReturnValue(program);
     }
-    ^///?}
+    *///?}
 
     //? if >= 26.3 {
     @Unique
@@ -114,7 +114,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
         return null;
     }
     //?} else {
-    /^@Unique
+    /*@Unique
     private RenderPipeline polyplus$program(TerrainRenderPass pass) {
         try {
             RenderPipeline program = polyplus$programs.get(pass);
@@ -130,7 +130,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
         }
         return null;
     }
-    ^///?}
+    *///?}
 
     @Unique
     private Object polyplus$build(String name, Class<?>[] types, Object... args) throws Throwable {
@@ -199,5 +199,5 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
         return polyplus$building ? LobbySodiumUniforms.lobbySuffix(suffix) : suffix;
     }
     //?}
-    *///?}
+    //?}
 }

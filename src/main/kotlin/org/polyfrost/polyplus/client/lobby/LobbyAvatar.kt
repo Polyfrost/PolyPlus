@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.PlayerModelPart
 //?} else {
 /*import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.resources.Identifier
+import net.minecraft.resource.Identifier
 *///?}
 //? if >= 1.21.10 {
 import net.minecraft.world.entity.player.PlayerSkin
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
 //? if = 1.8.9
-/*import net.minecraft.world.entity.Entity*/
+/*import net.minecraft.entity.Entity*/
 //? if > 1.8.9 {
 import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess

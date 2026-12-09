@@ -44,7 +44,7 @@ public class MixinScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //int mouseX, int mouseY, float tickDelta,
+        int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
@@ -70,7 +70,7 @@ public class MixinScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //int mouseX, int mouseY, float tickDelta,
+        int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         MenuPanorama.beginPass();
@@ -92,7 +92,7 @@ public class MixinScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //float tickDelta,
+        float tickDelta,
         CallbackInfo ci
     ) {
         if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) return;
@@ -116,7 +116,7 @@ public class MixinScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //float tickDelta,
+        float tickDelta,
         CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
@@ -140,7 +140,7 @@ public class MixinScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //int mouseX, int mouseY, float tickDelta,
+        int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         PauseMenuPanel.render(graphics, (Screen) (Object) this);

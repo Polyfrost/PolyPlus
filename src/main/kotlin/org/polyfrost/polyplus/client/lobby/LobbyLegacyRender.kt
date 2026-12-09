@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.client.lobby
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.client.render.GameRenderer
 import net.minecraft.client.render.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL20

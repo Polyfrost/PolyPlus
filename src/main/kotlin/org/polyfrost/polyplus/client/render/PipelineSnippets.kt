@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.render
 
 //? if >= 26.4 {
-import com.mojang.blaze3d.pipeline.RenderPipeline
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
@@ -48,4 +48,4 @@ fun RenderPipeline.toBuilder(): RenderPipeline.Builder = RenderPipeline.builder(
         pushConstantSize(),
     ),
 )
-//?}
+*///?}

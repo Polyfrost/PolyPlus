@@ -196,7 +196,7 @@
     //? if > 1.8.9
     "client.MixinTabButton",
     //? if >= 26.4
-    "client.MixinTextureManager",
+    //"client.MixinTextureManager",
     "client.MixinTitleScreen",
     //? if = 1.8.9
     //"client.MixinUnopenedPack",
@@ -209,7 +209,7 @@
     //? if > 1.8.9
     "client.access.ButtonAccessor",
     //? if > 1.8.9 && < 26.4
-    //"client.access.PauseScreenAccessor",
+    "client.access.PauseScreenAccessor",
     //? if > 1.8.9
     "client.access.MouseHandlerAccessor",
     //? if > 1.8.9
@@ -259,7 +259,7 @@
     //? if > 1.8.9
     "client.access.ReportingContextAccessor",
     //? if >= 1.21.5 && < 26.4
-    //"client.access.RenderPipelinesAccessor",
+    "client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
     //? if > 1.8.9 && < 1.21.11
     //"client.access.ScreenBindAccessor",
@@ -472,11 +472,11 @@
     //? if = 1.8.9
     //"compat.argentum.MixinTextBatcher",
     //? if dh {
-    /*"compat.distanthorizons.MixinDhClientApi",
+    "compat.distanthorizons.MixinDhClientApi",
     "compat.distanthorizons.MixinDhClientWorlds",
     "compat.distanthorizons.MixinDhSharedApi",
     "compat.distanthorizons.MixinDhVanillaFog",
-    *///?}
+    //?}
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
     //? if > 1.8.9
@@ -505,12 +505,12 @@
     "compat.flashback.MixinFlashbackScreens",
     "compat.hotwire.MixinHotwireClientWarning",
     //? if iris {
-    /*"compat.iris.MixinIrisCommonUniforms",
+    "compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
     "compat.iris.MixinIrisFinalPass",
     "compat.iris.MixinIrisPipelineManager",
     "compat.iris.MixinIrisTransformPatcher",
-    *///?}
+    //?}
     //? if > 1.8.9
     "compat.lambdynlights.MixinLambDynLights",
     //? if > 1.8.9
@@ -538,9 +538,9 @@
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderLoaderLobby",
     //? if sodium && >= 26.2 && < 26.4
-    //"compat.sodium.MixinShaderChunkRendererPipelineLobby",
+    "compat.sodium.MixinShaderChunkRendererPipelineLobby",
     //? if sodium && >= 26.4
-    "compat.sodium.MixinSodiumTerrainPipelinesLobby",
+    //"compat.sodium.MixinSodiumTerrainPipelinesLobby",
     //? if sodium
     "compat.sodium.MixinSodiumConfigBuilder",
     //? if = 1.8.9
@@ -560,17 +560,17 @@
     //? if > 1.8.9
     "compat.waveycapes.MixinPlayerWrapper",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinLocalPlayer",
+    "compat.wwaypoints.MixinLocalPlayer",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinServerFeaturePolicy",
+    "compat.wwaypoints.MixinServerFeaturePolicy",
     //? if wwaypoints
-    //"compat.wwaypoints.ServerFeaturePolicyInvoker",
+    "compat.wwaypoints.ServerFeaturePolicyInvoker",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinSharingLiveConnection",
+    "compat.wwaypoints.MixinSharingLiveConnection",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinToggleSneakService",
+    "compat.wwaypoints.MixinToggleSneakService",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinUiToast",
+    "compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9
     //"client.network.MixinPlayerManager",
     "client.network.ServerCommonPacketListenerAccessor"

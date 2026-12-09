@@ -69,10 +69,10 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
         if (shell == ScreenShell.Lobby) LobbyScene.start()
         hold.frame()
-        super.extractRenderState(ctx)
+        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         hold.veil(ctx, width, height)
     }
     //?} else {
@@ -158,8 +158,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.ConnectScreen
-import net.minecraft.client.gui.screens.DisconnectedScreen
+import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
+import net.minecraft.client.gui.screen.menu.multiplayer.DisconnectedScreen
 import net.minecraft.client.gui.widget.ButtonWidget
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen

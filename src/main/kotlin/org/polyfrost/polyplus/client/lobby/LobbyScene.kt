@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener
 //? if > 1.8.9
 import net.minecraft.client.multiplayer.CommonListenerCookie
 //? if >= 26.4
-import net.minecraft.commands.SuggestionBox
+//import net.minecraft.commands.SuggestionBox
 //? if >= 1.21.10
 import net.minecraft.client.multiplayer.LevelLoadTracker
 import net.minecraft.client.multiplayer.MultiPlayerGameMode
@@ -1115,7 +1115,7 @@ object LobbyScene {
             emptyMap(),
             false,
             //? if >= 26.4
-            SuggestionBox.EMPTY,
+            //SuggestionBox.EMPTY,
         )
         //?}
         val listener = LobbyCompat.quietly { ClientPacketListener(mc, LobbyCompat.offlineConnection(), cookie) }
@@ -1148,9 +1148,9 @@ object LobbyScene {
             /*mc::getProfiler,*/
             LobbyCompat.levelSink(mc),
             //? if < 26.4 {
-            /*false,
+            false,
             0L,
-            *///?}
+            //?}
             //? if >= 1.21.4
             63,
         )

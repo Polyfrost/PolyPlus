@@ -25,7 +25,7 @@ internal object PauseText {
         when (val contents = component.contents) {
             is TranslatableContents -> out.append(translate(contents))
             //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
-            else -> contents.visitUnbounded(FormattedText.ContentConsumer<Unit> { text ->
+            else -> contents.visit(FormattedText.ContentConsumer<Unit> { text ->
                 out.append(text)
                 Optional.empty()
             })
@@ -41,7 +41,7 @@ internal object PauseText {
         return try {
             (TranslatableContents(contents.key, contents.fallback, args) as TranslatableContentsInvoker)
                 //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
-                .`polyplus$decomposeTemplate`(template) { out.append(it.getString(Int.MAX_VALUE)) }
+                .`polyplus$decomposeTemplate`(template) { out.append(it.string) }
             out.toString()
         } catch (_: TranslatableFormatException) {
             template

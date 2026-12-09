@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import net.minecraft.SharedConstants
 import net.minecraft.block.Blocks
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
+import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
@@ -19,7 +19,7 @@ import net.minecraft.item.ItemStack
 import net.minecraft.item.Items
 import net.minecraft.world.WorldData
 import net.minecraft.world.WorldSettings
-import net.minecraft.world.level.biome.Biome
+import net.minecraft.world.biome.Biome
 import net.minecraft.world.gen.WorldGeneratorType
 import net.minecraft.world.gen.chunk.FlatWorldGeneratorSettings
 import net.minecraft.world.gen.chunk.FlatWorldLayer

@@ -8,9 +8,9 @@ import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 //? if >= 26.4 {
-import org.spongepowered.asm.mixin.gen.Accessor;
+/*import org.spongepowered.asm.mixin.gen.Accessor;
 import java.util.List;
-//?}
+*///?}
 
 @Mixin(Screen.class)
 public interface ScreenAccessor {
@@ -18,12 +18,12 @@ public interface ScreenAccessor {
     <T extends GuiEventListener & Renderable & NarratableEntry> T polyplusAddRenderableWidget(T widget);
 
     //? if >= 26.4 {
-    @Accessor("renderables")
+    /*@Accessor("renderables")
     List<Renderable> polyplus$renderables();
-    //?} else {
-    /*@Invoker("addRenderableOnly")
+    *///?} else {
+    @Invoker("addRenderableOnly")
     <T extends Renderable> T polyplusAddRenderableOnly(T renderable);
-    *///?}
+    //?}
 }
 //?} else {
 /*import net.minecraft.client.gui.screens.Screen;

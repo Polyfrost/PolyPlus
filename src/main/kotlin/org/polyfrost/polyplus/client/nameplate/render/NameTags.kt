@@ -68,7 +68,7 @@ import net.minecraft.client.render.TextRenderer
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.world.entity.Entity
+import net.minecraft.entity.Entity
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.cosmetics.render.FirstPersonEffects

@@ -33,7 +33,7 @@ public class MixinScreenWatermark {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        //int mouseX, int mouseY, float tickDelta,
+        int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         ClientWatermark.render(graphics, (Screen) (Object) this);

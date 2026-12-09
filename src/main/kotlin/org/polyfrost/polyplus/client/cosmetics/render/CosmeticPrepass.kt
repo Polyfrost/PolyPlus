@@ -139,9 +139,9 @@ object CosmeticPrepass {
 import net.minecraft.client.entity.living.player.ClientPlayerEntity
 import net.minecraft.client.render.Culler
 import net.minecraft.client.render.entity.PlayerRenderer
-import net.minecraft.world.entity.Entity
+import net.minecraft.entity.Entity
 import net.minecraft.entity.living.LivingEntity
-import net.minecraft.core.BlockPos
+import net.minecraft.util.math.BlockPos
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityPoseInvoker
