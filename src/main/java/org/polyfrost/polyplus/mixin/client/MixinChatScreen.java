@@ -56,7 +56,7 @@ public abstract class MixinChatScreen {
     @Unique private int polyplus$selected = 0;
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
-    @Unique private String polyplus$dismissed = null;
+    @Unique private int polyplus$dismissedStart = -1;
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$installEmojiFormatter(CallbackInfo ci) {
@@ -92,10 +92,16 @@ public abstract class MixinChatScreen {
         String value = input.getValue();
         int cursor = Math.min(input.getCursorPosition(), value.length());
         Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
-        if (!m.find() || value.equals(polyplus$dismissed)) {
+        if (!m.find()) {
+            polyplus$dismissedStart = -1;
             polyplus$token = null;
             return;
         }
+        if (m.start() == polyplus$dismissedStart) {
+            polyplus$token = null;
+            return;
+        }
+        polyplus$dismissedStart = -1;
         String prefix = m.group(1);
         List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
         if (found.isEmpty()) {
@@ -145,7 +151,7 @@ public abstract class MixinChatScreen {
             case InputConstants.KEY_NUMPADENTER:
                 return polyplus$accept();
             case InputConstants.KEY_ESCAPE:
-                polyplus$dismissed = input.getValue();
+                polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;
@@ -326,7 +332,7 @@ public abstract class MixinChatScreen extends Screen {
     @Unique private int polyplus$selected = 0;
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
-    @Unique private String polyplus$dismissed = null;
+    @Unique private int polyplus$dismissedStart = -1;
 
     @Unique
     private void polyplus$layout() {
@@ -344,10 +350,16 @@ public abstract class MixinChatScreen extends Screen {
         String value = chatField.getText();
         int cursor = Math.min(chatField.getCursor(), value.length());
         Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
-        if (!m.find() || value.equals(polyplus$dismissed)) {
+        if (!m.find()) {
+            polyplus$dismissedStart = -1;
             polyplus$token = null;
             return;
         }
+        if (m.start() == polyplus$dismissedStart) {
+            polyplus$token = null;
+            return;
+        }
+        polyplus$dismissedStart = -1;
         String prefix = m.group(1);
         List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
         if (found.isEmpty()) {
@@ -397,7 +409,7 @@ public abstract class MixinChatScreen extends Screen {
             case InputConstants.KEY_NUMPADENTER:
                 return polyplus$accept();
             case InputConstants.KEY_ESCAPE:
-                polyplus$dismissed = chatField.getText();
+                polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;
