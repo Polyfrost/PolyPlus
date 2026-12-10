@@ -178,8 +178,6 @@
     "client.MixinPauseScreenCursor",
     "client.MixinPlayerTabOverlay",
     //? if = 1.8.9
-    //"client.MixinLegacyProperty",
-    //? if = 1.8.9
     //"client.MixinProgressRenderer",
     "client.MixinRenderTarget",
     "client.MixinScreen",
@@ -190,8 +188,6 @@
     //? if = 1.8.9
     //"client.MixinSoundsScreen",
     "client.MixinScreenWatermark",
-    //? if > 1.8.9
-    "client.MixinServicesKeyInfo",
     //? if > 1.8.9
     "client.MixinServicesSessionService",
     //? if > 1.8.9
