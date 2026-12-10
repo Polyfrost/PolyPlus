@@ -178,6 +178,27 @@ class CapeFrameCountTest {
     }
 
     @Test
+    fun `an indexed sheet is not packed and still gives its frames`() {
+        val frameHeight = 2
+        val sheet = BufferedImage(2, frameHeight * 3, BufferedImage.TYPE_BYTE_INDEXED)
+        for (y in 0 until sheet.height) {
+            for (x in 0 until 2) sheet.setRGB(x, y, pixel(x, y))
+        }
+        assertTrue(sheet.toPackedArgb() === sheet, "packing a palette sheet would quadruple its memory")
+
+        for (frame in 0 until 3) {
+            NativeImage(2, frameHeight, true).use { target ->
+                sheet.copyFrameInto(target, frame * frameHeight, IntArray(2 * frameHeight))
+                for (y in 0 until frameHeight) {
+                    for (x in 0 until 2) {
+                        assertEquals(sheet.getRGB(x, frame * frameHeight + y), target.argbAt(x, y), "pixel $x,$y of frame $frame")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `copyFrameInto refuses a frame that does not fit the sheet`() {
         val sheet = BufferedImage(2, 4, BufferedImage.TYPE_INT_ARGB)
         NativeImage(2, 2, true).use { target ->

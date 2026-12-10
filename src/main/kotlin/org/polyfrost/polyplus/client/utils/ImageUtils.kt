@@ -28,14 +28,14 @@ fun BufferedImage.copyFrameInto(target: NativeImage, srcY: Int, buffer: IntArray
 }
 
 fun BufferedImage.toPackedArgb(): BufferedImage {
-    if (packedArgb() != null) return this
+    if (packedArgb() != null || colorModel.pixelSize < Int.SIZE_BITS) return this
     val out = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
     getRGB(0, 0, width, height, (out.raster.dataBuffer as DataBufferInt).data, 0, width)
     return out
 }
 
 private fun BufferedImage.packedArgb(): IntArray? {
-    if (type != BufferedImage.TYPE_INT_ARGB) return null
+    if (type != BufferedImage.TYPE_INT_ARGB || !colorModel.colorSpace.isCS_sRGB) return null
     val raster = raster
     if (raster.parent != null || raster.sampleModelTranslateX != 0 || raster.sampleModelTranslateY != 0) return null
     val model = raster.sampleModel as? SinglePixelPackedSampleModel ?: return null
