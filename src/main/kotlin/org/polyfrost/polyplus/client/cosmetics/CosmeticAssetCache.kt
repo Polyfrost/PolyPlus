@@ -54,6 +54,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.utils.HashManager
+import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -414,7 +415,11 @@ object CosmeticAssetCache {
         if (definition.type == CosmeticType.Nameplate) downloadLockFor(definition) else parseLock
 
     suspend fun ensureCosmeticLoaded(id: Int): Boolean {
-        val definition = CosmeticCatalog.getCosmeticDefinition(id) ?: return false
+        val definition = CosmeticCatalog.getCosmeticDefinition(id)
+        if (definition == null) {
+            if (CosmeticCatalog.isCatalogListed() && PrivacyConsent.allowsOnlineServices()) CosmeticCatalog.requestRefreshForUnknown(id)
+            return false
+        }
         return ensureLoaded(definition)
     }
 
