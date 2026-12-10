@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.client.cosmetics.capeFrameWithinBudget
 import org.polyfrost.polyplus.client.cosmetics.hasPartialAlpha
 import org.polyfrost.polyplus.client.cosmetics.premultipliedOpaque
 import org.polyfrost.polyplus.client.utils.copyFrameInto
+import org.polyfrost.polyplus.client.utils.toPackedArgb
 import java.awt.image.BufferedImage
 
 class CapeFrameCountTest {
@@ -143,6 +144,35 @@ class CapeFrameCountTest {
         NativeImage(2, frameHeight, true).use { target ->
             assertThrows(IllegalArgumentException::class.java) {
                 sheet.copyFrameInto(target, 0, IntArray(2 * frameHeight - 1))
+            }
+        }
+    }
+
+    @Test
+    fun `a byte-backed sheet gives the same frames before and after packing`() {
+        val frameHeight = 2
+        val sheet = BufferedImage(2, frameHeight * 3, BufferedImage.TYPE_4BYTE_ABGR)
+        for (y in 0 until sheet.height) {
+            for (x in 0 until 2) sheet.setRGB(x, y, pixel(x, y))
+        }
+        val packed = sheet.toPackedArgb()
+        assertEquals(BufferedImage.TYPE_INT_ARGB, packed.type)
+        assertTrue(packed.toPackedArgb() === packed, "an already packed sheet is not copied again")
+
+        for (image in listOf(sheet, packed)) {
+            for (frame in 0 until 3) {
+                NativeImage(2, frameHeight, true).use { target ->
+                    image.copyFrameInto(target, frame * frameHeight, IntArray(2 * frameHeight))
+                    for (y in 0 until frameHeight) {
+                        for (x in 0 until 2) {
+                            assertEquals(
+                                pixel(x, frame * frameHeight + y),
+                                target.argbAt(x, y),
+                                "pixel $x,$y of frame $frame from a type ${image.type} sheet",
+                            )
+                        }
+                    }
+                }
             }
         }
     }

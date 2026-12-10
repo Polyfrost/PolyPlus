@@ -54,6 +54,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.utils.HashManager
+import org.polyfrost.polyplus.client.utils.toPackedArgb
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -828,7 +829,7 @@ object CosmeticAssetCache {
             }
         }
 
-        val source = sheet?.takeIf { frames > 1 } ?: image
+        val source = sheet?.takeIf { frames > 1 }?.toPackedArgb() ?: image
         val glow = capeGlow(files, png, image.width, image.height, id)
         val translucent = hasPartialAlpha(source)
         installOnMain(stamp, ticket) {
