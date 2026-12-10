@@ -29,6 +29,8 @@ import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.ping.PingGraphics
 import org.polyfrost.polyplus.client.ping.PingInput
+import org.polyfrost.polyplus.client.ping.replayContent
+import org.polyfrost.polyplus.compat.replay.KeyframeChannel
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.abs
 
@@ -36,6 +38,7 @@ class WheelSession(
     val held: () -> Boolean,
     val onPick: (Int) -> Unit,
     val onScroll: ((Int) -> Unit)? = null,
+    val replay: List<String>? = null,
     val content: @Composable (WheelSession) -> Unit,
 ) {
     val state = RadialMenuState()
@@ -99,6 +102,10 @@ object WheelOverlay {
     private var started = false
     private var look: AutoCloseable? = null
     private var stickUsed = false
+    private var replayed: String? = null
+
+    private const val CHANNEL = "polyplus:wheel"
+    private const val SEPARATOR = "\u0000"
 
     private val layer = HudLayer("radial_wheel", OneConfigComposeOptions) { Content() }.apply { acceptsInput = false }
 
@@ -107,7 +114,7 @@ object WheelOverlay {
     val isOpenOverLobby: Boolean get() = session != null && lobbyHost != null
 
     fun open(next: WheelSession): Boolean {
-        if (session != null || ClientPlatform.currentScreen() != null) return false
+        if (session != null || ClientPlatform.currentScreen() != null || KeyframeChannel.replaying) return false
         if (Minecraft.getInstance().player == null) return false
         ensureStarted()
         scrollAccum = 0.0
@@ -206,14 +213,47 @@ object WheelOverlay {
 
     @JvmStatic
     fun render(graphics: PingGraphics?) {
-        update()
-        if (session == null && shown != null && System.currentTimeMillis() >= fadeEndsAt) shown = null
+        if (KeyframeChannel.replaying) {
+            replay()
+        } else {
+            replayed = null
+            update()
+            if (session == null && shown != null && System.currentTimeMillis() >= fadeEndsAt) shown = null
+        }
         if (shown == null) return
         //? if > 1.8.9 {
         if (graphics != null) layer.draw(graphics)
         //?} else {
         /*layer.draw()
         *///?}
+    }
+
+    private fun sample(): String? {
+        val current = shown ?: return null
+        val replay = current.replay ?: return null
+        val state = current.state
+        return (replay + listOf(state.pointer.x, state.pointer.y, state.closing, state.picked)).joinToString(SEPARATOR)
+    }
+
+    private fun replay() {
+        val value = KeyframeChannel.replayed(CHANNEL)
+        if (value == replayed) return
+        replayed = value
+        val fields = value?.split(SEPARATOR)
+        val replay = fields?.dropLast(4)
+        val content = replay?.let(::replayContent)
+        if (fields == null || content == null) {
+            shown = null
+            return
+        }
+        val (x, y, closing, picked) = fields.takeLast(4)
+        val current = shown?.takeIf { it.replay == replay && (closing == "true" || !it.state.closing) }
+            ?: WheelSession(held = { true }, onPick = {}, replay = replay, content = content).also { shown = it }
+        val state = current.state
+        if (state.closing) return
+        state.aimAt(x.toFloat(), y.toFloat())
+        if (closing != "true") return
+        if (picked.toInt() >= 0) state.select() else state.dismiss()
     }
 
     private fun update() {
@@ -261,6 +301,8 @@ object WheelOverlay {
         val chosen = current.state.select()
         if (chosen >= 0) current.onPick(chosen)
     }
+
+    fun registerReplay() = KeyframeChannel.register(CHANNEL, ::sample)
 
     private fun ensureStarted() {
         if (started) return
