@@ -63,6 +63,7 @@ private val PolyPlusPixelIcons = mapOf(
     "diamond-01" to "diamond-01",
     "minecraft-block" to "minecraft-block",
     "video-recorder" to "video-recorder",
+    "download" to "download",
     // Mod Menu's button
     "package-01" to "minecraft-block",
 )

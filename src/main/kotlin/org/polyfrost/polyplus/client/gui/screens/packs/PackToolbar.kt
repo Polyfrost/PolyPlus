@@ -37,10 +37,10 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 @Composable
-internal fun PackToolbar(session: PackSession, query: String, onQuery: (String) -> Unit, counts: Map<PackFilter, Int>) {
+internal fun PackToolbar(session: PackSession, store: PackStore, query: String, onQuery: (String) -> Unit, counts: Map<PackFilter, Int>) {
     val theme = PolyTheme.current
     val online by produceState(emptyList<PackOnlineAction>(), session, session.revision) {
-        value = withContext(Dispatchers.IO) { runCatching { session.onlineActions() }.getOrDefault(emptyList()) }
+        value = if (store.available) emptyList() else withContext(Dispatchers.IO) { runCatching { session.onlineActions() }.getOrDefault(emptyList()) }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -48,10 +48,13 @@ internal fun PackToolbar(session: PackSession, query: String, onQuery: (String) 
             Spacer(Modifier.widthIn(min = 2.dp))
             Select(session.sort, PackSort.entries, { session.sort = it }, Modifier.widthIn(min = 150.dp, max = 170.dp), label = { it.label }, size = ControlSize.Regular)
             IconButton("folder", "Open pack folder", session::openFolder)
-            online.firstOrNull()?.let { action ->
-                TextButton("Get packs", action.icon, { session.runOnline(action) }, contentDescription = action.label)
+            if (store.available) {
+                TextButton(STORE_TITLE, "cloud", { session.store = PackStorePage.Browse }, contentDescription = "Browse packs online")
             }
-            PackOverflow(session, online.drop(1))
+            online.firstOrNull()?.let { action ->
+                TextButton(STORE_TITLE, action.icon, { session.runOnline(action) }, contentDescription = action.label)
+            }
+            PackOverflow(session, store, online.drop(1))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             PackFilter.entries.filter(session::offers).forEach { filter ->
@@ -66,11 +69,12 @@ internal fun PackToolbar(session: PackSession, query: String, onQuery: (String) 
 }
 
 @Composable
-private fun PackOverflow(session: PackSession, extra: List<PackOnlineAction>) {
+private fun PackOverflow(session: PackSession, store: PackStore, extra: List<PackOnlineAction>) {
     var open by remember { mutableStateOf(false) }
     val entries = if (!open) emptyList() else buildList<MenuEntry> {
         add(MenuAction("Refresh packs", session::refresh, icon = "refresh"))
         if (session.resources) add(MenuAction("Profiles", {}, icon = "profiles", children = profileEntries(session)))
+        if (store.updates != null) add(MenuAction("Update packs", { session.store = PackStorePage.Updates }, icon = "refresh"))
         extra.forEach { action -> add(MenuAction(action.label, { session.runOnline(action) }, icon = action.icon)) }
         if (session.canOpenPackedPacks()) add(MenuAction("Pack options in Packed Packs", session::openPackedPacks, icon = "settings"))
         if (session.foldersEnabled) {

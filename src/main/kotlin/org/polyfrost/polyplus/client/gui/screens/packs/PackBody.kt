@@ -171,10 +171,15 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
     }
     val selectedLines = remember(selected, query, filter) { selected.filter { filter.accepts(it) && it.matches(query) }.map { PackLine.Item(it) } }
     val view = PackView(session, drag, focus, everything, foldered, !foldered || session.foldersEnabled)
+    val store = remember(session) { PackStore(session) }
+    if (session.store != null) {
+        store.Content(modifier)
+        return
+    }
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.localToRoot(Offset.Zero) }) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PackToolbar(session, query, { query = it }, counts)
+            PackToolbar(session, store, query, { query = it }, counts)
             Row(
                 Modifier
                     .weight(1f)
