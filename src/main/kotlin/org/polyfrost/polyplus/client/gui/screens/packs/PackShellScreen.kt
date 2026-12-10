@@ -23,7 +23,11 @@ internal class PackShellScreen(shell: ScreenShell, parent: Screen?, private val 
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
         if (key != InputConstants.KEY_ESCAPE) return super.handleKeyPressed(key, modifiers)
-        if (session.dialog != null) session.dialog = null else back()
+        when {
+            session.dialog != null -> session.dialog = null
+            session.store != null -> session.store = null
+            else -> back()
+        }
         return true
     }
 

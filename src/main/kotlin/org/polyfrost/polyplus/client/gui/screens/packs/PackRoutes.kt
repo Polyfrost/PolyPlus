@@ -63,7 +63,7 @@ internal object PackSettingsPages : SettingsPageProvider {
             }
         }
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PackHeader(category.label, "Changes apply when you leave this page.")
+            if (session.store == null) PackHeader(category.label, "Changes apply when you leave this page.")
             PackBody(session, Modifier.weight(1f))
         }
     }

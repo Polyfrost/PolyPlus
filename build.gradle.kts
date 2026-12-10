@@ -66,6 +66,8 @@ stonecutter constants {
     put("sodium_config", optionalProperty("deps.sodium") != null && stonecutter.current.parsed >= "1.21.11")
     put("wwaypoints", optionalProperty("deps.wwaypoints") != null)
     put("iris", optionalProperty("deps.iris") != null)
+    put("resourcify", optionalProperty("deps.resourcify") != null)
+    put("vtd", optionalProperty("deps.vtd") != null)
     put("dh", optionalProperty("deps.distanthorizons") != null)
 }
 
@@ -206,6 +208,22 @@ if (missingCompat.isNotEmpty()) {
     sourceSets.main {
         java.exclude(missingCompat)
         kotlin.exclude(missingCompat)
+    }
+}
+
+if (optionalProperty("deps.resourcify") == null) {
+    sourceSets.main {
+        val excluded = listOf("**/compat/resourcify/**")
+        java.exclude(excluded)
+        kotlin.exclude(excluded)
+    }
+}
+
+if (optionalProperty("deps.vtd") == null) {
+    sourceSets.main {
+        val excluded = listOf("**/compat/vtd/**")
+        java.exclude(excluded)
+        kotlin.exclude(excluded)
     }
 }
 
@@ -408,6 +426,13 @@ dependencies {
 
     optionalProperty("deps.iris")?.let {
         modCompileOnly("maven.modrinth:iris:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.resourcify")?.let {
+        modCompileOnly("maven.modrinth:resourcify:$it") { isTransitive = false }
+    }
+    optionalProperty("deps.vtd")?.let {
+        modCompileOnly("maven.modrinth:1E2sq1cp:$it") { isTransitive = false }
     }
 
     optionalProperty("deps.distanthorizons")?.let {

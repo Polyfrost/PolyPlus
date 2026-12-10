@@ -231,6 +231,8 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     var filter by mutableStateOf(PackFilter.All)
 
+    var store by mutableStateOf<PackStorePage?>(null)
+
     var busy by mutableStateOf(false)
         private set
 
@@ -325,6 +327,13 @@ internal class PackSession(initial: PackSelectionScreen) {
     fun refresh() {
         if (closed) return
         reloadKeeping(emptyMap())
+    }
+
+    fun replacePack(old: Path, new: Path) {
+        if (closed) return
+        val before = (selected() + available()).firstOrNull { it.file == old }?.id
+        runCatching { Files.delete(old) }
+        reloadKeeping(if (before == null) emptyMap() else mapOf(before to before.removeSuffix(old.fileName.toString()) + new.fileName))
     }
 
     fun showInFolder(item: PackItem) {
@@ -1007,6 +1016,8 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     var sort by mutableStateOf(PackSort.Default)
 
     var filter by mutableStateOf(PackFilter.All)
+
+    var store by mutableStateOf<PackStorePage?>(null)
 
     var busy by mutableStateOf(false)
         private set
