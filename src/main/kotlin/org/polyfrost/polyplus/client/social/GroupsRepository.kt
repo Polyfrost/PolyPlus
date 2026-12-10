@@ -54,6 +54,7 @@ object GroupsRepository {
     private val pendingIdCounter = AtomicLong(0)
 
     private const val MAX_TRACKED_TOASTS = 50
+    private const val MESSAGE_ICON = "assets/polyplus/mainmenu/message-chat-circle.svg"
 
     private val shownConversations = ViewCounts()
     private val readingConversations = ViewCounts()
@@ -370,7 +371,7 @@ object GroupsRepository {
         // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
         val text = EmojiRegistry.toShortcodes(content, always = true)
         val preview = if (text.length > 80) text.take(77) + "..." else text
-        val notice = Notifications.info(title(PlayerNamesRepository.nameOr(sender)), preview)
+        val notice = Notifications.send(title(PlayerNamesRepository.nameOr(sender)), preview, iconName = MESSAGE_ICON)
         PlayerNamesRepository.whenResolved(sender) { notice.update(title = title(it)) }
         val toasts = messageToasts.computeIfAbsent(groupId) { CopyOnWriteArrayList() }
         toasts.add(notice)
