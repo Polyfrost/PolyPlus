@@ -196,6 +196,7 @@ data class SupportLimits(
     @SerialName("daily_ticket_bytes") val dailyTicketBytes: Long = 0,
     val blocked: Boolean = false,
     @SerialName("blocked_until") val blockedUntil: String? = null,
+    @SerialName("privacy_contact") val privacyContact: String? = null,
 ) {
     companion object {
         const val DEFAULT_MAX_CHARS = 4000

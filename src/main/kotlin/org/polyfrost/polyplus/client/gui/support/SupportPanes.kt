@@ -1157,10 +1157,11 @@ internal fun newTicketBlock(): TicketBlock? {
     return when {
         limits.blocked && (blockedUntil == null || blockedUntil > now) -> {
             val until = shortDay(limits.blockedUntil)
+            val privacy = limits.privacyContact?.takeIf { it.isNotBlank() }?.let { " To ask about your data or have it deleted, contact $it." }.orEmpty()
             if (until != null) {
-                TicketBlock("lock", "Support isn't available to you until $until", "You can't open tickets or send messages until then. You can still read your tickets.", "Unavailable until $until")
+                TicketBlock("lock", "Support isn't available to you until $until", "You can't open tickets or send messages until then. You can still read your tickets.$privacy", "Unavailable until $until")
             } else {
-                TicketBlock("lock", "Support isn't available to this account", "You can't open tickets or send messages. You can still read your tickets.", "Unavailable")
+                TicketBlock("lock", "Support isn't available to this account", "You can't open tickets or send messages. You can still read your tickets.$privacy", "Unavailable")
             }
         }
         maxOf(open.size.toLong(), limits.openTickets.used) >= cap -> {
