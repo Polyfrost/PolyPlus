@@ -227,7 +227,7 @@ class ClientImportTest {
         file.writeText(
             """
             {
-              "format": 2, "source": "Lunar Client", "sourceId": "lunar", "active": "Main Latest",
+              "format": 1, "source": "Lunar Client", "sourceId": "lunar", "active": "Main Latest",
               "profiles": [
                 {
                   "name": "Hypixel", "dir": "profiles/Hypixel",
@@ -253,7 +253,8 @@ class ClientImportTest {
                   "openingOps": [{"op": "mergeJson", "path": "config/zoomify.json", "value": {"scrollZoom": false}}]
                 }
               ],
-              "global": [{"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["maxFps", "120"]]}]
+              "global": [{"op": "mergeJson", "path": "config/custom-block-highlight.json", "value": {"enableModRendering": true}}],
+              "sharedGlobal": [{"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["maxFps", "120"]]}]
             }
             """.trimIndent(),
         )

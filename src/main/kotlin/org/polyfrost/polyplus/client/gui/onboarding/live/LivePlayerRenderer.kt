@@ -8,6 +8,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.atan
 import kotlin.math.tan
+import org.polyfrost.compose.render.RenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 //? if >= 1.21.11 {
@@ -112,7 +113,7 @@ internal class LivePlayerStage(
 
     override fun release(): List<AutoCloseable> = listOfNotNull(scene, mountBackdrop)
 
-    override fun drawOverlay(ctx: org.polyfrost.compose.render.RenderContext, width: Float, height: Float) {
+    override fun drawOverlay(ctx: RenderContext, width: Float, height: Float) {
         mountBackdrop?.draw(ctx, width, height)
     }
 
