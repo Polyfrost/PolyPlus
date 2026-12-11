@@ -8,6 +8,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.polyplus.client.gui.ReportRequest
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
@@ -49,6 +50,8 @@ import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
 import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -69,6 +72,8 @@ import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.polyplus.client.social.FriendLimits
+import org.polyfrost.polyplus.client.social.FriendsRepository
 
 private const val GROUP_FACE_SCALE = 0.68f
 private const val FADE_HEIGHT = 32
@@ -201,6 +206,7 @@ internal class InboxItem(
     val dismiss: () -> Unit,
     val brief: String = detail,
     val more: () -> List<MenuAction> = { emptyList() },
+    val requestId: Int? = null,
 ) {
     val verb: String?
         get() = acceptLabel?.substringBefore(' ')
@@ -253,6 +259,7 @@ internal fun requestItems(snapshot: SocialSnapshot, source: SocialSource): List<
             if (request.incoming) "Decline" else "Cancel request",
             { source.dismiss(request) },
             more = { listOf(blockMenuItem(source, request.person)) },
+            requestId = request.id.takeIf { request.incoming },
         )
     }
 
@@ -334,28 +341,52 @@ internal fun InboxItem.menuItems(): List<MenuAction> = listOfNotNull(
     MenuAction(dismissLabel, dismiss),
 ) + more()
 
-internal fun blockMenuItem(name: String, onBlock: () -> Unit): MenuAction = MenuAction("Block", {
-    Confirm.ask("Block $name?", "You won't see their messages or requests. You can unblock them later.", "Block", onBlock, icon = LobbyIcons.CLOSE)
-}, danger = true, dangerColor = KitDangerColor)
+internal fun blockMenuItem(name: String, friend: Boolean = false, onBlock: () -> Unit): MenuAction = MenuAction("Block", {
+    SocialPageState.open(SocialDialog.Block(name, friend, onBlock))
+}, icon = SHELL_ICONS + "slash-circle.svg", danger = true, dangerColor = KitDangerColor)
 
-internal fun blockMenuItem(source: SocialSource, person: SocialPerson, onBlocked: () -> Unit = {}): MenuAction = blockMenuItem(person.name) {
+internal fun blockMenuItem(source: SocialSource, person: SocialPerson, onBlocked: () -> Unit = {}): MenuAction = blockMenuItem(
+    person.name,
+    FriendsRepository.friends.value.any { PartyRepository.samePlayer(it.player, person.id) },
+) {
     onBlocked()
     source.block(person)
 }
 
-internal fun friendMenuItems(state: SocialPageState, person: SocialPerson): List<MenuAction> = listOf(
-    MenuAction("Remove friend", {
-        Confirm.ask("Remove ${person.name}?", "They will be removed from your friends list.", "Remove friend", {
-            state.selected = null
-            state.source.remove(person)
-        }, icon = LobbyIcons.CLOSE)
-    }),
-    blockMenuItem(state.source, person) { state.selected = null },
+internal fun friendPreferenceItems(person: SocialPerson): List<MenuAction> = listOf(
+    MenuAction(
+        if (person.bestFriend) "Remove best friend" else "Mark as best friend",
+        { FriendsRepository.setBestFriend(person.id, !person.bestFriend) },
+        icon = SHELL_ICONS + "star.svg",
+    ),
+    MenuAction(
+        if (person.popupsMuted) "Unmute online pop-ups" else "Mute online pop-ups",
+        { FriendsRepository.setNotifyOnline(person.id, person.popupsMuted) },
+        icon = SHELL_ICONS + if (person.popupsMuted) "bell.svg" else "bell-off.svg",
+    ),
 )
+
+internal fun friendMenuItems(state: SocialPageState, person: SocialPerson): List<MenuAction> = friendPreferenceItems(person) + listOf(
+    removeFriendItem(state, person),
+    blockMenuItem(state.source, person) { state.selected = null },
+    reportMenuItem(person.id),
+)
+
+private fun removeFriendItem(state: SocialPageState, person: SocialPerson, danger: Boolean = false): MenuAction = MenuAction("Remove friend", {
+    Confirm.ask("Remove ${person.name}?", "They will be removed from your friends list.", "Remove friend", {
+        state.selected = null
+        state.source.remove(person)
+    }, icon = LobbyIcons.CLOSE)
+}, icon = SHELL_ICONS + "user-minus-01.svg", danger = danger, dangerColor = KitDangerColor)
+
+internal fun reportMenuItem(player: String): MenuAction =
+    MenuAction("Report", { SocialPageState.open(SocialDialog.Report(ReportRequest(player))) }, icon = SHELL_ICONS + "flag.svg")
 
 internal fun friendshipMenuItem(state: SocialPageState, snapshot: SocialSnapshot, person: SocialPerson): MenuAction {
     val request = snapshot.requestWith(person.id)
     return when {
+        request == null && FriendsRepository.isClosedToRequests(person.id) ->
+            MenuAction(FriendLimits.CLOSED_LABEL, {}, icon = SOCIAL_ASSETS + "user-plus-01.svg", enabled = false)
         request == null -> MenuAction("Add friend", { state.source.addFriend(person) }, icon = SOCIAL_ASSETS + "user-plus-01.svg")
         request.incoming -> MenuAction("Accept friend request", { state.source.accept(request) }, icon = SOCIAL_ASSETS + "user-plus-01.svg")
         else -> MenuAction("Friend request sent", {}, icon = SOCIAL_ASSETS + "user-plus-01.svg", enabled = false)
@@ -368,7 +399,12 @@ internal fun personMenuItems(state: SocialPageState, snapshot: SocialSnapshot, p
         partyInviteItem(person.id).takeIf { person.online },
         worldInviteItem(state, person),
     ) + friendMenuItems(state, person)
-    else -> listOf(friendshipMenuItem(state, snapshot, person), blockMenuItem(state.source, person))
+    else -> listOf(
+        friendshipMenuItem(state, snapshot, person),
+        MenuAction("View profile", { state.showProfile(person.id) }, icon = SOCIAL_ASSETS + "user-01.svg"),
+        blockMenuItem(state.source, person),
+        reportMenuItem(person.id),
+    )
 }
 
 internal fun worldInviteItem(state: SocialPageState, person: SocialPerson, hosting: Boolean = P2PSessionManager.currentSessionId != null): MenuAction? {
@@ -376,16 +412,30 @@ internal fun worldInviteItem(state: SocialPageState, person: SocialPerson, hosti
     return MenuAction(
         if (person.worldInvited) "Invited to world" else "Invite to world",
         { state.source.inviteToWorld(person) },
-        icon = SOCIAL_ASSETS + "globe-01.svg",
+        icon = SHELL_ICONS + "log-in-04.svg",
         enabled = !person.worldInvited,
     )
 }
 
-internal fun friendRowItems(state: SocialPageState, person: SocialPerson): List<MenuAction> = listOfNotNull(
-    MenuAction("Message", { state.source.message(person) }, icon = SOCIAL_ASSETS + "message-chat-circle.svg"),
-    partyInviteItem(person.id).takeIf { person.online },
+internal fun friendRowItems(state: SocialPageState, person: SocialPerson): List<MenuEntry> = listOfNotNull(
+    MenuAction("Message", { state.source.message(person) }, icon = SHELL_ICONS + "message-chat-circle.svg"),
+    MenuAction("View profile", { state.showProfile(person.id) }, icon = SHELL_ICONS + "user-01.svg"),
+    partyInviteItem(person.id)?.takeIf { person.online }?.let { MenuAction(it.label, it.onClick, icon = SHELL_ICONS + "user-plus-01.svg", enabled = it.enabled) },
     worldInviteItem(state, person),
-) + friendMenuItems(state, person)
+    MenuSeparator,
+) + friendPreferenceItems(person) + listOf(
+    MenuSeparator,
+    removeFriendItem(state, person, danger = true),
+    blockMenuItem(state.source, person) { state.selected = null },
+)
+
+internal fun profileFriendItems(state: SocialPageState, person: SocialPerson): List<MenuEntry> = listOfNotNull(
+    worldInviteItem(state, person),
+    removeFriendItem(state, person),
+    MenuSeparator,
+    blockMenuItem(state.source, person) { state.selected = null },
+    reportMenuItem(person.id),
+)
 
 @Composable
 internal fun FriendMenu(state: SocialPageState, person: SocialPerson) {
@@ -406,39 +456,7 @@ internal fun WorldAction(state: SocialPageState, snapshot: SocialSnapshot, perso
 
 @Composable
 internal fun FriendDetailPanel(state: SocialPageState, snapshot: SocialSnapshot, person: SocialPerson, modifier: Modifier) {
-    val groups = snapshot.allThreads.filter { thread -> thread.group && thread.people.any { it.id == person.id } }
-    Column(modifier.socialSurface().padding(LocalSocialLook.current.paneEdge), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PersonHead(person, 64.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PanelTitle(person.name)
-                Text(person.status, color = if (person.online) SocialTextPrimary else PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            }
-            FriendMenu(state, person)
-            IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { state.selected = null }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
-        }
-        person.since?.let { Text("Friends since $it", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
-        TextButton(
-            text = "Message",
-            icon = SOCIAL_ASSETS + "message-chat-circle.svg",
-            onClick = { state.source.message(person) },
-            modifier = Modifier.fillMaxWidth(),
-            style = ControlStyle.Primary,
-            enabled = true,
-            size = ControlSize.Large,
-        )
-        WorldAction(state, snapshot, person, Modifier.fillMaxWidth())
-        if (person.online) PartyInvitePrompt(person.id, Modifier.fillMaxWidth())
-        if (groups.isNotEmpty()) SectionHeader("Shared groups")
-        ScrollFade(Modifier.weight(1f).fillMaxWidth(), 6.dp) {
-            groups.forEach { group ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThreadFace(group, 24.dp)
-                    Text(group.title, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                }
-            }
-        }
-    }
+    ProfileCard(state, snapshot, person, modifier)
 }
 
 @Composable

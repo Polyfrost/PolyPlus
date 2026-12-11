@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextOverflow
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
@@ -43,6 +44,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerColumn
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rightColumn
+import org.polyfrost.polyplus.client.social.SupportNavigation
+import org.polyfrost.polyplus.client.gui.support.GetHelpRow
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.design.ui.components.SectionHeader
@@ -100,6 +103,7 @@ private fun ThreadsColumn(state: SocialPageState, snapshot: SocialSnapshot, modi
                 clearable = false,
             )
         }
+        GetHelpRow(onClick = { SupportNavigation.open() })
         SelfStatusPicker(Modifier.fillMaxWidth())
         if (snapshot.delegations.isNotEmpty()) ChatAsPicker(state, snapshot)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -130,14 +134,22 @@ internal fun ToggleIconButton(icon: String, active: Boolean, tooltip: String, on
 @Composable
 private fun RosterPane(state: SocialPageState, snapshot: SocialSnapshot, onBack: () -> Unit, modifier: Modifier) {
     var filter by remember { mutableStateOf(FriendFilter.All) }
+    LaunchedEffect(state.showFriends) {
+        state.showFriends?.let {
+            filter = it
+            state.showFriends = null
+        }
+    }
     Column(modifier.panel()) {
         RosterHeader(state, snapshot, filter, onBack) { filter = it }
         val body = Modifier.fillMaxWidth().weight(1f)
         when {
             filter == FriendFilter.Requests -> RequestList(state, snapshot, body)
             filter == FriendFilter.Blocked -> BlockedList(state, snapshot, body)
-            snapshot.friends.isEmpty() -> NoFriendsMessage(state, body)
-            else -> Roster(state, visibleFriends(state, snapshot, filter), body, state.paging(snapshot, filter == FriendFilter.All, SocialList.Friends))
+            snapshot.friends.isEmpty() -> NoFriendsWithRecent(state, snapshot, 10.dp, body.padding(horizontal = 12.dp))
+            else -> Roster(state, visibleFriends(state, snapshot, filter), body, state.paging(snapshot, filter == FriendFilter.All, SocialList.Friends)) {
+                if (filter == FriendFilter.All) RecentlyPlayedSection(state, snapshot, 10.dp)
+            }
         }
     }
 }

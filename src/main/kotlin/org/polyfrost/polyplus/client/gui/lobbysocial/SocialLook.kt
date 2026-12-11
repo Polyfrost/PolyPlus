@@ -9,17 +9,21 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
@@ -46,18 +50,20 @@ internal data class SocialLook(
     val backButton: Boolean,
     val inviteBanner: Boolean,
     val narrowLists: Boolean,
+    val escapeClosesChat: Boolean,
 ) {
     companion object {
         val Lobby = SocialLook(
             surface = SocialSurface.Glass,
             selection = SocialSelection.Fill,
-            timeline = SocialTimeline.Bubbles,
-            time = SocialTimeStyle.Relative,
+            timeline = SocialTimeline.Rows,
+            time = SocialTimeStyle.Clock,
             groupFace = SocialGroupFace.TwoHeads,
             sceneHover = true,
-            backButton = true,
+            backButton = false,
             inviteBanner = true,
             narrowLists = false,
+            escapeClosesChat = true,
         )
 
         val InGame = SocialLook(
@@ -70,11 +76,18 @@ internal data class SocialLook(
             backButton = false,
             inviteBanner = false,
             narrowLists = true,
+            escapeClosesChat = false,
         )
     }
 }
 
 internal val LocalSocialLook = staticCompositionLocalOf { SocialLook.Lobby }
+
+internal val LocalSocialMenuBounds = compositionLocalOf<Rect?> { null }
+
+@Composable
+internal fun Modifier.socialContextMenu(entries: () -> List<MenuEntry>): Modifier =
+    contextMenu(LocalSocialMenuBounds.current, entries = entries)
 
 @Composable
 internal fun Modifier.socialSurface(): Modifier =

@@ -4,9 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import org.polyfrost.polyplus.client.gui.DeleteRequest
+import org.polyfrost.polyplus.client.gui.ReportRequest
+import org.polyfrost.polyplus.client.network.http.responses.Activity
 import org.polyfrost.polyplus.client.network.http.responses.PartyInvite
+import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.party.PartyRepository
 import java.util.UUID
+import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 
 internal data class SocialPerson(
     val id: String,
@@ -19,9 +24,27 @@ internal data class SocialPerson(
     val since: String? = null,
     val presenceKnown: Boolean = true,
     val pendingInvite: Boolean = false,
+    val presence: PlayerStatus = PlayerStatus.Unknown,
+    val bestFriend: Boolean = false,
+    val popupsMuted: Boolean = false,
+    val customStatus: String? = null,
+    val nowPlaying: Activity? = null,
+    val lastSeenAt: String? = null,
 ) {
+    val lastSeen: String?
+        get() = lastSeenAt?.takeUnless { online }?.let(::timeAgo)?.takeIf { it.isNotEmpty() }
+
     val status: String
-        get() = activity ?: if (online) "Online" else "Offline"
+        get() = activity?.takeUnless { nowPlaying?.kind == "menu" && (presence == PlayerStatus.Away || presence == PlayerStatus.Busy) } ?: when {
+            !online -> lastSeen?.let { "Last seen $it" } ?: "Offline"
+            presence == PlayerStatus.Busy -> "Busy"
+            presence == PlayerStatus.Away -> "Away"
+            presence == PlayerStatus.Mobile -> "On mobile"
+            else -> "Online"
+        }
+
+    val headline: String
+        get() = customStatus?.takeIf { online } ?: status
 }
 
 internal data class SocialRequest(val id: Int, val person: SocialPerson, val incoming: Boolean)
@@ -34,6 +57,7 @@ internal data class SocialThread(
     val preview: String?,
     val time: String?,
     val unread: Boolean,
+    val unreadCount: Int = 0,
     val special: Boolean,
     val responded: Boolean,
     val clock: String? = null,
@@ -83,6 +107,13 @@ internal data class SocialSnapshot(
 
     fun find(id: String?): SocialPerson? = friends.firstOrNull { it.id == id }
 
+    fun personFor(id: String): SocialPerson =
+        find(id)
+            ?: friends.firstOrNull { PartyRepository.samePlayer(it.id, id) }
+            ?: blocked.firstOrNull { PartyRepository.samePlayer(it.id, id) }
+            ?: requestWith(id)?.person
+            ?: SocialPerson(id, PlayerNamesRepository.nameOr(id), seedOf(id), realSkin = true, online = false, presenceKnown = false)
+
     fun isFriend(id: String): Boolean = friends.any { PartyRepository.samePlayer(it.id, id) }
 
     fun isBlocked(id: String): Boolean = blocked.any { PartyRepository.samePlayer(it.id, id) }
@@ -102,6 +133,22 @@ internal sealed interface SocialDialog {
     object NewGroup : SocialDialog
 
     class InviteToGroup(val groupId: Int) : SocialDialog
+
+    class Report(val request: ReportRequest) : SocialDialog
+
+    object MessagesKept : SocialDialog
+
+    class DeleteMessage(val request: DeleteRequest) : SocialDialog
+
+    class Block(val name: String, val friend: Boolean, val onBlock: () -> Unit) : SocialDialog
+
+    class Unblock(val name: String, val onUnblock: () -> Unit) : SocialDialog
+
+    object Settings : SocialDialog
+
+    object EditProfile : SocialDialog
+
+    object SwitchAccount : SocialDialog
 }
 
 internal interface SocialSource {
@@ -146,14 +193,37 @@ internal interface SocialSource {
     fun scanReplies()
 }
 
+internal enum class SocialSection { Friends, Party, Discover, Help, Settings, EditProfile }
+
 internal class SocialPageState(val source: SocialSource) {
     var selected by mutableStateOf<String?>(null)
     var dialog: SocialDialog?
         get() = openDialog
         set(value) {
-            openDialog = value
+            open(value)
         }
+    var section: SocialSection
+        get() = openSection
+        set(value) {
+            openSection = value
+        }
+    var asideOpen by mutableStateOf(true)
+    var friendFilter by mutableStateOf(FriendFilter.All)
     var query by mutableStateOf("")
+    var showFriends by mutableStateOf<FriendFilter?>(null)
+    var arrivals by mutableStateOf<List<String>>(emptyList())
+
+    fun arrived(player: String): Boolean = arrivals.any { PartyRepository.samePlayer(it, player) }
+
+    fun showProfile(player: String) {
+        selected = player
+    }
+
+    fun showSection(next: SocialSection) {
+        SocialChatLink.close()
+        selected = null
+        section = next
+    }
 
     fun toggle(person: SocialPerson) {
         selected = person.id.takeUnless { it == selected }
@@ -167,18 +237,33 @@ internal class SocialPageState(val source: SocialSource) {
         return SocialDetail.Conversation(chat, thread)
     }
 
-    fun friend(snapshot: SocialSnapshot): SocialDetail.Friend? = snapshot.find(selected)?.let(SocialDetail::Friend)
+    fun friend(snapshot: SocialSnapshot): SocialDetail.Friend? = selected?.let { id -> SocialDetail.Friend(snapshot.personFor(id)) }
 
     fun detail(snapshot: SocialSnapshot): SocialDetail? = friend(snapshot) ?: conversation(snapshot)
 
     companion object {
         private var openDialog by mutableStateOf<SocialDialog?>(null)
+        private var openSection by mutableStateOf(SocialSection.Friends)
 
         val dialogOpen: Boolean
             get() = openDialog != null
 
         fun closeDialog() {
             openDialog = null
+        }
+
+        fun open(dialog: SocialDialog?) {
+            val page = when (dialog) {
+                SocialDialog.Settings -> SocialSection.Settings
+                SocialDialog.EditProfile -> SocialSection.EditProfile
+                else -> null
+            }
+            if (page == null) {
+                openDialog = dialog
+                return
+            }
+            SocialChatLink.close()
+            openSection = page
         }
     }
 }
