@@ -141,7 +141,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
             }
             DockResume(screen, place.title, narrow)
             DockRule()
-            if (screen.online) DockItem(asset("message-chat-circle"), "Social", badge = socialDotLabel(groups.any { it.unread }, invites.isNotEmpty()), onClick = screen::openSocial)
+            if (screen.online) DockItem(asset("message-chat-circle"), "Social", badge = socialDotLabel(groups.any { it.hasUnread }, invites.isNotEmpty()), onClick = screen::openSocial)
             DockItem(asset("diamond-01"), "Wardrobe", onClick = screen::openWardrobe)
             DockItem("settings", "Mods", onClick = screen::openMods)
             screen.capture.entry(PauseSlot.OPTIONS)?.let { DockItem(it.glyph, "Options", enabled = it.enabled, onClick = it.press) }

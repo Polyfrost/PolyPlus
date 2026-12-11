@@ -9,15 +9,19 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import org.polyfrost.polyplus.client.network.http.CursorPage
 import org.polyfrost.polyplus.client.network.http.GroupsApi
+import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupLastMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessageSessionInvite
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
+import org.polyfrost.polyplus.client.network.http.responses.MessageDeletedBy
+import org.polyfrost.polyplus.client.network.http.socialFailure
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.events.WebSocketMessage
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
@@ -49,6 +53,10 @@ object GroupsRepository {
 
     private val messagesByGroup = ConcurrentHashMap<Int, MutableStateFlow<List<GroupMessage>>>()
     private const val MAX_CACHED_MESSAGES = 200
+    private const val DEFAULT_MESSAGE_PAGE = 50L
+
+    private val _historyStarts = MutableStateFlow<Set<Int>>(emptySet())
+    val historyStarts: StateFlow<Set<Int>> = _historyStarts
 
     private const val PENDING_ID_BASE = Long.MAX_VALUE - 1_000_000L
     private val pendingIdCounter = AtomicLong(0)
@@ -69,6 +77,21 @@ object GroupsRepository {
     private val markReadRetryAt = ConcurrentHashMap<Int, Long>()
     private val markReadPending = ConcurrentHashMap<Int, Long>()
 
+    private const val TOO_FAST_WAIT_MS = 10_000L
+    private const val MILLIS_PER_SECOND = 1_000L
+
+    private val _failedSends = MutableStateFlow<Set<Long>>(emptySet())
+    val failedSends: StateFlow<Set<Long>> = _failedSends
+    private val sendKeys = ConcurrentHashMap<Long, String>()
+
+    private val _tooFast = MutableStateFlow<Map<Int, TooFast>>(emptyMap())
+    val tooFast: StateFlow<Map<Int, TooFast>> = _tooFast
+
+    private val _actionErrors = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val actionErrors: StateFlow<Map<Int, String>> = _actionErrors
+
+    class TooFast(val text: String, val until: Long)
+
     fun isPending(messageId: Long): Boolean = messageId >= PENDING_ID_BASE
 
     fun earlyInitialize() {
@@ -77,6 +100,7 @@ object GroupsRepository {
                 is ClientboundPacket.GroupMessageReceived -> onMessageReceived(packet)
                 is ClientboundPacket.GroupMessageEdited -> onMessageEdited(packet)
                 is ClientboundPacket.GroupMessageDeleted -> onMessageDeleted(packet)
+                is ClientboundPacket.GroupUnreadChanged -> applyUnread(packet.groupId, packet.unread)
                 else -> Unit
             }
         }
@@ -98,12 +122,17 @@ object GroupsRepository {
         val ticket = refreshTicket.incrementAndGet()
         return GroupsApi.listPage(cursor).map { page ->
             if (cursor == null && page.cursor == null) messagesByGroup.keys.removeAll(cached - page.items.mapTo(HashSet()) { it.id })
-            page.copy(items = page.items.map { if (it.unread && ticket <= (readFence[it.id] ?: 0L)) it.copy(unread = false) else it })
+            page.copy(items = page.items.map { if (it.hasUnread && ticket <= (readFence[it.id] ?: 0L)) it.copy(unread = false, unreadCount = it.unreadCount?.let { 0 }) else it })
         }
     }
 
     fun reset() {
         messagesByGroup.clear()
+        _historyStarts.value = emptySet()
+        _failedSends.value = emptySet()
+        sendKeys.clear()
+        _tooFast.value = emptyMap()
+        _actionErrors.value = emptyMap()
         readThrough.clear()
         readFence.clear()
         markReadFailures.clear()
@@ -171,6 +200,11 @@ object GroupsRepository {
                 } else {
                     (page + flow.value).distinctBy { it.id }.sortedBy { it.id }
                 }
+                if (page.size < (limit ?: DEFAULT_MESSAGE_PAGE)) {
+                    _historyStarts.value += groupId
+                } else if (before == null) {
+                    _historyStarts.value -= groupId
+                }
             }
             .onFailure { LOGGER.error("Failed to load messages for group $groupId", it) }
     }
@@ -178,33 +212,113 @@ object GroupsRepository {
     fun sendMessage(groupId: Int, content: String, idempotencyKey: String? = null) = PolyPlusClient.SCOPE.launch {
         val selfId = ChatIdentity.selfId()
         val tempId = PENDING_ID_BASE + pendingIdCounter.getAndIncrement()
+        _tooFast.value -= groupId
         appendOrReplace(
             groupId,
             GroupMessage(id = tempId, sender = selfId, content = content, sentAt = Instant.now().toString(), editedAt = null),
         )
+        deliver(groupId, tempId, content, idempotencyKey ?: UUID.randomUUID().toString())
+    }
 
-        GroupsApi.sendMessage(groupId, content, idempotencyKey)
+    private suspend fun deliver(groupId: Int, tempId: Long, content: String, key: String) {
+        GroupsApi.sendMessage(groupId, content, key)
             .onSuccess { message ->
+                sendKeys.remove(tempId)
                 removeMessage(groupId, tempId)
                 appendOrReplace(groupId, message)
             }
             .onFailure {
                 LOGGER.error("Failed to send message to group $groupId", it)
-                SocialErrors.emit("Couldn't send message", it)
-                removeMessage(groupId, tempId)
+                val failure = it.socialFailure()
+                if (SocialFailure.isRateLimited(failure)) {
+                    sendKeys.remove(tempId)
+                    removeMessage(groupId, tempId)
+                    holdTooFast(groupId, content, failure.retryAfterSeconds)
+                } else {
+                    sendKeys[tempId] = key
+                    _failedSends.value += tempId
+                }
             }
     }
 
-    fun editMessage(groupId: Int, messageId: Long, content: String) = PolyPlusClient.SCOPE.launch {
-        GroupsApi.editMessage(groupId, messageId, content)
-            .onSuccess { message -> appendOrReplace(groupId, message) }
-            .onFailure { LOGGER.error("Failed to edit message $messageId in group $groupId", it) }
+    private fun holdTooFast(groupId: Int, content: String, retryAfterSeconds: Long?) {
+        val wait = retryAfterSeconds?.let { it * MILLIS_PER_SECOND } ?: TOO_FAST_WAIT_MS
+        val held = TooFast(content, System.currentTimeMillis() + wait)
+        _tooFast.value += groupId to held
+        PolyPlusClient.SCOPE.launch {
+            delay(wait)
+            if (_tooFast.value[groupId] === held) _tooFast.value -= groupId
+        }
     }
 
-    fun deleteMessage(groupId: Int, messageId: Long) = PolyPlusClient.SCOPE.launch {
+    fun retrySend(groupId: Int, messageId: Long) = PolyPlusClient.SCOPE.launch {
+        if (messageId !in _failedSends.value) return@launch
+        val message = messagesByGroup[groupId]?.value?.firstOrNull { it.id == messageId } ?: return@launch
+        _failedSends.value -= messageId
+        deliver(groupId, messageId, message.content, sendKeys[messageId] ?: UUID.randomUUID().toString())
+    }
+
+    fun discardFailedSend(groupId: Int, messageId: Long) {
+        _failedSends.value -= messageId
+        sendKeys.remove(messageId)
+        removeMessage(groupId, messageId)
+    }
+
+    fun clearActionError(groupId: Int) {
+        _actionErrors.value -= groupId
+    }
+
+    fun actionFailed(groupId: Int, text: String) {
+        _actionErrors.value += groupId to text
+    }
+
+    fun editMessage(groupId: Int, messageId: Long, content: String, onResult: (Result<GroupMessage>) -> Unit = {}) = PolyPlusClient.SCOPE.launch {
+        val result = GroupsApi.editMessage(groupId, messageId, content)
+        result.onSuccess { message ->
+            clearActionError(groupId)
+            replaceMessage(groupId, message)
+        }
+            .onFailure { LOGGER.error("Failed to edit message $messageId in group $groupId", it) }
+        onResult(result)
+    }
+
+    fun deleteMessage(groupId: Int, messageId: Long, deletedBy: MessageDeletedBy = MessageDeletedBy.Sender) = PolyPlusClient.SCOPE.launch {
         GroupsApi.deleteMessage(groupId, messageId)
-            .onSuccess { removeMessage(groupId, messageId) }
-            .onFailure { LOGGER.error("Failed to delete message $messageId in group $groupId", it) }
+            .onSuccess {
+                clearActionError(groupId)
+                markDeleted(groupId, messageId, deletedBy)
+            }
+            .onFailure {
+                if (SocialFailure.isUnavailable(it.socialFailure())) {
+                    clearActionError(groupId)
+                    markDeleted(groupId, messageId, deletedBy)
+                    return@onFailure
+                }
+                LOGGER.error("Failed to delete message $messageId in group $groupId", it)
+                actionFailed(groupId, "Couldn't delete the message. Try again.")
+            }
+    }
+
+    fun recentMessagesFrom(groupId: Int, player: String, limit: Int): List<GroupMessage> =
+        messagesByGroup[groupId]?.value.orEmpty()
+            .filter { !isPending(it.id) && !it.deleted && it.sessionInvite == null && PartyRepository.samePlayer(it.sender, player) }
+            .takeLast(limit)
+
+    private fun replaceMessage(groupId: Int, message: GroupMessage) {
+        val flow = messagesByGroup[groupId]
+        if (flow == null || flow.value.none { it.id == message.id }) {
+            appendOrReplace(groupId, message)
+            return
+        }
+        flow.value = flow.value.map { if (it.id == message.id) message else it }
+    }
+
+    private fun markDeleted(groupId: Int, messageId: Long, deletedBy: MessageDeletedBy) {
+        val flow = messagesByGroup[groupId] ?: return
+        val now = Instant.now().toString()
+        flow.value = flow.value.map { message ->
+            if (message.id != messageId || message.deleted) message else message.copy(content = "", deletedAt = now, deletedBy = deletedBy)
+        }
     }
 
     fun conversationShown(groupId: Int) = shownConversations.add(groupId)
@@ -229,7 +343,7 @@ object GroupsRepository {
             return
         }
         val reported = readThrough[groupId]
-        val unread = groups.value.any { it.id == groupId && it.unread }
+        val unread = groups.value.any { it.id == groupId && it.hasUnread }
         if (!unread && reported != null && reported >= messageId) {
             onResult(true)
             return
@@ -237,7 +351,7 @@ object GroupsRepository {
         val target = maxOf(messageId, reported ?: messageId)
         readThrough[groupId] = target
         readFence[groupId] = Long.MAX_VALUE
-        groupsPaging.update { list -> list.map { if (it.id == groupId && it.unread) it.copy(unread = false) else it } }
+        groupsPaging.update { list -> list.map { if (it.id == groupId && it.hasUnread) it.copy(unread = false, unreadCount = it.unreadCount?.let { 0 }) else it } }
         PolyPlusClient.SCOPE.launch {
             val result = GroupsApi.markRead(groupId, target)
             readFence.replace(groupId, Long.MAX_VALUE, if (result.isSuccess) refreshTicket.get() else 0L)
@@ -245,6 +359,7 @@ object GroupsRepository {
             result.onSuccess {
                 markReadFailures.remove(groupId)
                 markReadRetryAt.remove(groupId)
+                applyUnread(it.groupId, it.unread)
             }
             result.onFailure {
                 LOGGER.error("Failed to mark group $groupId read up to $target", it)
@@ -332,7 +447,14 @@ object GroupsRepository {
         if (unread) readFence.remove(groupId)
         groupsPaging.update { list ->
             val (touched, rest) = list.partition { it.id == groupId }
-            touched.map { it.copy(lastMessage = last, unread = it.unread || unread) } + rest
+            touched.map { it.copy(lastMessage = last, unread = it.unread || unread, unreadCount = if (unread) it.unreadCount?.coerceAtLeast(1) else it.unreadCount) } + rest
+        }
+    }
+
+    private fun applyUnread(groupId: Int, count: Int) {
+        val unread = count.coerceAtLeast(0)
+        groupsPaging.update { list ->
+            list.map { if (it.id == groupId && (it.unreadCount != unread || it.unread != unread > 0)) it.copy(unread = unread > 0, unreadCount = unread) else it }
         }
     }
 
@@ -349,7 +471,7 @@ object GroupsRepository {
                 id = packet.messageId,
                 sender = packet.sender,
                 content = packet.content,
-                sentAt = Instant.now().toString(),
+                sentAt = packet.sentAt ?: Instant.now().toString(),
                 editedAt = null,
                 sessionInvite = packet.sessionInviteId?.let {
                     GroupMessageSessionInvite(id = it, sessionId = "", status = packet.sessionInviteStatus ?: "pending")
@@ -361,6 +483,7 @@ object GroupsRepository {
 
     private fun notifyMessageReceived(groupId: Int, messageId: Long, sender: String, content: String) {
         if (groupId in shownConversations || SocialOverlay.isShowing()) return
+        if (PlayerStatusRepository.isBusy()) return
         val selfId = ChatIdentity.selfId()
         if (sender == selfId) return
         if (!NotificationDedup.shouldNotify("group_message:$messageId")) return
@@ -384,6 +507,7 @@ object GroupsRepository {
             val invite = message.sessionInvite
             message.copy(
                 content = packet.content,
+                editedAt = if (packet.sessionInviteStatus == null) packet.editedAt ?: Instant.now().toString() else message.editedAt,
                 sessionInvite = if (invite != null && packet.sessionInviteStatus != null) {
                     invite.copy(status = packet.sessionInviteStatus)
                 } else {
@@ -394,6 +518,6 @@ object GroupsRepository {
     }
 
     private fun onMessageDeleted(packet: ClientboundPacket.GroupMessageDeleted) {
-        removeMessage(packet.groupId, packet.messageId)
+        if (isPending(packet.messageId)) removeMessage(packet.groupId, packet.messageId) else markDeleted(packet.groupId, packet.messageId, packet.deletedBy)
     }
 }

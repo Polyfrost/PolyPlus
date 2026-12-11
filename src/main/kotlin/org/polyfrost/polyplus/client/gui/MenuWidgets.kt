@@ -174,7 +174,7 @@ internal fun SocialPill(screen: Screen, modifier: Modifier) {
         ASSETS + "message-chat-circle.svg",
         modifier,
         onClick = { SocialOverlay.open(screen) },
-        badge = socialDotLabel(groups.any { it.unread }),
+        badge = socialDotLabel(groups.any { it.hasUnread }),
     )
 }
 

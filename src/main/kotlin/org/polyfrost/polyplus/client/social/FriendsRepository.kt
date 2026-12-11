@@ -1,27 +1,36 @@
 package org.polyfrost.polyplus.client.social
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
 import org.polyfrost.polyplus.client.network.http.SocialApi
+import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.BlockedPlayer
 import org.polyfrost.polyplus.client.network.http.responses.Friend
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequest
 import org.polyfrost.polyplus.client.network.http.responses.Party
+import org.polyfrost.polyplus.client.network.http.socialFailure
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.events.WebSocketMessage
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 object FriendsRepository {
     private val LOGGER = LogManager.getLogger()
     private const val ACCEPTED = "accepted"
+    private const val JUST_ONLINE_MS = 120_000L
 
     @Volatile
     private var fetchedIncomingOnce = false
@@ -33,6 +42,41 @@ object FriendsRepository {
     private var friendUuids: Set<UUID> = emptySet()
 
     fun isFriend(uuid: UUID): Boolean = uuid in friendUuids
+
+    fun isFriend(player: String): Boolean = friends.value.any { PartyRepository.samePlayer(it.player, player) }
+
+    fun friend(player: String): Friend? = friends.value.firstOrNull { PartyRepository.samePlayer(it.player, player) }
+
+    fun isBlocked(player: String): Boolean = blocked.value.any { PartyRepository.samePlayer(it.player, player) }
+
+    private val _justOnline = MutableStateFlow<Set<String>>(emptySet())
+    val justOnline: StateFlow<Set<String>> = _justOnline.asStateFlow()
+
+    private fun markJustOnline(player: String, online: Boolean) {
+        val key = player.lowercase()
+        if (!online) {
+            _justOnline.update { it - key }
+            return
+        }
+        _justOnline.update { it + key }
+        PolyPlusClient.SCOPE.launch {
+            delay(JUST_ONLINE_MS)
+            if (friend(player)?.online == true) _justOnline.update { it - key }
+        }
+    }
+
+    private val _closedToRequests = MutableStateFlow<Set<String>>(emptySet())
+    val closedToRequests: StateFlow<Set<String>> = _closedToRequests.asStateFlow()
+
+    fun markClosedToRequests(player: String, closed: Boolean) {
+        val key = player.lowercase()
+        _closedToRequests.update { if (closed) it + key else it - key }
+    }
+
+    fun isClosedToRequests(player: String, closed: Set<String> = _closedToRequests.value): Boolean = player.lowercase() in closed
+
+    private val _failedRequests = MutableStateFlow<Set<String>>(emptySet())
+    val failedRequests: StateFlow<Set<String>> = _failedRequests.asStateFlow()
 
     val incomingPaging = PagedList<FriendRequest, Int>("incoming friend requests", { it.id }) { cursor ->
         SocialApi.incomingRequestsPage(cursor).onSuccess { page -> if (cursor == null) notifyNewRequests(page.items) }
@@ -46,6 +90,8 @@ object FriendsRepository {
     val blocked = blockedPaging.items
 
     fun earlyInitialize() {
+        SocialSettingsRepository.earlyInitialize()
+        RecentPlayersRepository.earlyInitialize()
         PolyPlusClient.SCOPE.launch {
             friends.map { list -> list.map { it.player } }.distinctUntilChanged().collect { players ->
                 friendUuids = players.mapNotNullTo(HashSet()) { runCatching { UUID.fromString(it) }.getOrNull() }
@@ -62,6 +108,8 @@ object FriendsRepository {
                 is ClientboundPacket.ReferralRedeemed -> onReferralRedeemed(packet.player)
                 is ClientboundPacket.FriendRemoved -> friendsPaging.removeIf { PartyRepository.samePlayer(it.player, packet.player) }
                 is ClientboundPacket.PlayerPresence -> onPresence(packet)
+                is ClientboundPacket.FriendPresenceChanged -> onFriendPresence(packet)
+                is ClientboundPacket.FriendSettingsChanged -> applyFriendSettings(packet.friend, packet.notifyOnline, packet.bestFriend)
                 else -> {}
             }
             Unit
@@ -74,6 +122,55 @@ object FriendsRepository {
     private fun onPresence(packet: ClientboundPacket.PlayerPresence) {
         friendsPaging.update { list ->
             list.map { if (it.player.equals(packet.player, ignoreCase = true)) it.copy(online = packet.online, status = packet.status) else it }
+        }
+    }
+
+    private fun onFriendPresence(packet: ClientboundPacket.FriendPresenceChanged) {
+        val before = friend(packet.player)
+        val status = packet.status
+        val online = status.isOnline
+        friendsPaging.update { list ->
+            list.map {
+                if (!PartyRepository.samePlayer(it.player, packet.player)) return@map it
+                val lastSeen = when {
+                    online -> null
+                    it.online && it.activity != null -> lastSeenAt(packet.at)
+                    else -> it.lastSeenAt
+                }
+                it.copy(online = online, status = status, activity = packet.activity.takeIf { online }, customStatus = packet.customStatus.takeIf { online }, lastSeenAt = lastSeen)
+            }
+        }
+        val wasOnline = before?.online == true || before?.status?.isOnline == true
+        if (online != wasOnline) markJustOnline(packet.player, online)
+        if (online && !wasOnline) FriendOnlineNotices.onCameOnline(before, packet.player, status)
+    }
+
+    private fun lastSeenAt(at: String?): String =
+        (at?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.now()).truncatedTo(ChronoUnit.MINUTES).toString()
+
+    private fun applyFriendSettings(player: String, notify: Boolean, best: Boolean) {
+        friendsPaging.update { list ->
+            list.map { if (PartyRepository.samePlayer(it.player, player)) it.copy(notifyOnline = notify, bestFriend = best) else it }
+        }
+    }
+
+    fun setNotifyOnline(player: String, notify: Boolean) = PolyPlusClient.SCOPE.launch {
+        val before = friend(player) ?: return@launch
+        applyFriendSettings(player, notify, before.bestFriend)
+        SocialApi.setFriendNotify(player, notify).onFailure {
+            LOGGER.error("Failed to change online pop-ups for $player", it)
+            SocialErrors.emit("Couldn't change pop-ups for this friend", it)
+            friend(player)?.let { now -> applyFriendSettings(player, before.notifyOnline, now.bestFriend) }
+        }
+    }
+
+    fun setBestFriend(player: String, best: Boolean) = PolyPlusClient.SCOPE.launch {
+        val before = friend(player) ?: return@launch
+        applyFriendSettings(player, before.notifyOnline, best)
+        SocialApi.setBestFriend(player, best).onFailure {
+            LOGGER.error("Failed to change best friend for $player", it)
+            SocialErrors.emit(if (best) "Couldn't mark them as a best friend" else "Couldn't remove them from best friends", it)
+            friend(player)?.let { now -> applyFriendSettings(player, now.notifyOnline, before.bestFriend) }
         }
     }
 
@@ -95,6 +192,7 @@ object FriendsRepository {
 
     fun refreshAll() {
         PlayerStatusRepository.refresh()
+        SocialSettingsRepository.refresh()
         PolyPlusClient.SCOPE.launch {
             friendsPaging.refresh().join()
             incomingPaging.refresh().join()
@@ -113,7 +211,11 @@ object FriendsRepository {
 
     private fun samePlayer(player: String): (String) -> Boolean = { PartyRepository.samePlayer(it, player) }
 
+    private val _acceptErrors = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val acceptErrors: StateFlow<Map<Int, String>> = _acceptErrors.asStateFlow()
+
     fun acceptRequest(id: Int) = PolyPlusClient.SCOPE.launch {
+        _acceptErrors.update { it - id }
         SocialApi.acceptRequest(id)
             .onSuccess {
                 incomingPaging.removeIf { it.id == id }
@@ -121,7 +223,12 @@ object FriendsRepository {
             }
             .onFailure {
                 LOGGER.error("Failed to accept friend request $id", it)
-                SocialErrors.emit("Couldn't accept friend request", it)
+                val message = FriendLimits.message(it, accepting = true, other = incomingRequests.value.firstOrNull { request -> request.id == id }?.player)
+                if (message != null && it.socialFailure().code == SocialFailure.FRIEND_LIMIT) {
+                    _acceptErrors.update { errors -> errors + (id to message) }
+                } else {
+                    SocialErrors.emit(message ?: "Couldn't accept friend request")
+                }
             }
     }
 
@@ -151,11 +258,14 @@ object FriendsRepository {
                     incomingPaging.removeIf { same(it.player) }
                     friendsPaging.syncHead()
                 }
+                _failedRequests.update { failed -> failed - player.lowercase() }
                 onSent()
             }
             .onFailure {
                 LOGGER.error("Failed to send friend request to $player", it)
-                SocialErrors.emit("Couldn't send friend request", it)
+                if (FriendLimits.isClosed(it)) markClosedToRequests(player, true)
+                _failedRequests.update { failed -> failed + player.lowercase() }
+                SocialErrors.emit(FriendLimits.message(it, accepting = false, other = player) ?: "Couldn't send a friend request.")
             }
     }
 
@@ -194,6 +304,7 @@ object FriendsRepository {
 
     private fun notifyFriendRequest(requestId: Int, sender: String) {
         if (SocialOverlay.isShowing()) return
+        if (PlayerStatusRepository.isBusy()) return
         if (!NotificationDedup.shouldNotify("friend_request:$requestId")) return
         val text = { name: String -> "$name sent you a friend request" }
         val notice = Notifications.info("PolyPlus", text(PlayerNamesRepository.nameOr(sender)))

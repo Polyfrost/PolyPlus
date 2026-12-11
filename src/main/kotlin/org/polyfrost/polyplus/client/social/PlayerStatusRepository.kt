@@ -19,6 +19,26 @@ object PlayerStatusRepository {
     private val _status = MutableStateFlow(PlayerStatus.Online)
     val status = _status.asStateFlow()
 
+    private val _customStatus = MutableStateFlow<String?>(null)
+    val customStatus = _customStatus.asStateFlow()
+
+    fun isBusy(): Boolean = _status.value == PlayerStatus.Busy
+
+    fun setCustomStatus(text: String) {
+        val trimmed = text.trim().take(CUSTOM_STATUS_MAX_LENGTH).takeIf { it.isNotEmpty() }
+        if (trimmed == _customStatus.value) return
+        val previous = _customStatus.value
+        _customStatus.value = trimmed
+        PolyPlusClient.SCOPE.launch {
+            (if (trimmed == null) AccountApi.clearCustomStatus() else AccountApi.setCustomStatus(trimmed))
+                .onFailure {
+                    LOGGER.error("Failed to set custom status", it)
+                    SocialErrors.emit("Couldn't change what you're up to", it)
+                    if (_customStatus.value == trimmed) _customStatus.value = previous
+                }
+        }
+    }
+
     fun refresh() = PolyPlusClient.SCOPE.launch {
         lock.withLock { load() }
     }
@@ -51,5 +71,13 @@ object PlayerStatusRepository {
                 if (it.isSignInBlocked()) LOGGER.debug("Failed to load account status: {}", it.toString())
                 else LOGGER.warn("Failed to load account status", it)
             }
+        AccountApi.customStatus()
+            .onSuccess { _customStatus.value = it }
+            .onFailure {
+                if (it.isSignInBlocked()) LOGGER.debug("Failed to load custom status: {}", it.toString())
+                else LOGGER.warn("Failed to load custom status", it)
+            }
     }
+
+    const val CUSTOM_STATUS_MAX_LENGTH = 80
 }
