@@ -35,9 +35,9 @@ abstract class OverlayScreen(previousScreen: Screen?) :
     override val dimBackground: Boolean get() = false
 
     //? if > 1.8.9 {
-    private fun inGame(): Boolean = Minecraft.getInstance().level != null
+    protected fun inGame(): Boolean = Minecraft.getInstance().level != null
     //?} else {
-    /*private fun inGame(): Boolean = Minecraft.getInstance().world != null
+    /*protected fun inGame(): Boolean = Minecraft.getInstance().world != null
     *///?}
 
     //? if <26.1 && > 1.8.9 {

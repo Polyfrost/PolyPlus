@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -60,19 +64,37 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import org.polyfrost.polyplus.client.gui.lobbysocial.LocalSocialLook
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialTimeline
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.polyplus.client.gui.lobbysocial.DISABLED_ALPHA
+import org.polyfrost.polyplus.client.gui.lobbysocial.InlineNote
+import org.polyfrost.polyplus.client.gui.lobbysocial.SHELL_ICONS
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellBusy
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellHead
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellIcon
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellLine
+import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
+import org.polyfrost.polyplus.client.gui.lobbysocial.shellPalette
+import org.polyfrost.polyplus.client.gui.lobbysocial.shellText
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessageSessionInvite
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.http.responses.SessionInvite
+import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
+import org.polyfrost.polyplus.client.social.SocialJump
+import org.polyfrost.polyplus.client.social.SocialJumps
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
@@ -85,9 +107,16 @@ private const val CHAT_VISIBILITY_POLL_MILLIS = 250L
 
 private val TimelineBottomSlop = 12.dp
 
+private val FlatTextStart = 66.dp
+
 private val ComposerMaxHeight = 120.dp
 
 private const val COMPOSER_MAX_LENGTH = 500
+
+private const val EDIT_EDGE_ALPHA = 0.45f
+
+private fun Modifier.openProfile(player: String): Modifier =
+    pointerHoverIcon(PointerIcon.Hand).clickable { SocialJumps.go(SocialJump.Profile(player)) }
 
 internal val LocalComposerFocus = staticCompositionLocalOf<FocusRequester?> { null }
 
@@ -157,13 +186,26 @@ internal fun MessageTimeline(
     conversationId: Int,
     incomingInvites: List<SessionInvite>,
     isGroup: Boolean,
+    context: MessageContext,
 ) {
-    if (messages.isEmpty()) {
-        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text("No messages yet. Say hello!", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+    val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
+    val historyStarts by GroupsRepository.historyStarts.collectAsState()
+    val showStart = flat && (messages.isEmpty() || conversationId in historyStarts)
+    if (messages.isEmpty() && flat) {
+        Column(modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.Bottom) {
+            ChatStart(context.group, selfId)
         }
         return
     }
+    if (messages.isEmpty()) {
+        Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("No messages yet. Say hello!", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+            ChatIntroLine(inset = false)
+        }
+        return
+    }
+    FriendsRepository.blocked.collectAsState().value
+    val failedSends by GroupsRepository.failedSends.collectAsState()
     val scrollState = remember(conversationId) { ScrollState(0) }
     var pinned by remember(conversationId) { mutableStateOf(true) }
     val bottomSlop = with(LocalDensity.current) { TimelineBottomSlop.roundToPx() }
@@ -180,9 +222,19 @@ internal fun MessageTimeline(
         }
     }
     ConversationReadEffect(conversationId, messages, pinned)
-    val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
-    ScrollContainer(scrollState, modifier.fillMaxWidth(), scrollbar = false) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = if (flat) 24.dp else 16.dp, vertical = if (flat) 16.dp else 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val density = LocalDensity.current
+    var viewport by remember { mutableStateOf(0.dp) }
+    ScrollContainer(scrollState, modifier.fillMaxWidth().onSizeChanged { viewport = with(density) { it.height.toDp() } }, scrollbar = false) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (flat) viewport else 0.dp)
+                .padding(horizontal = if (flat) 0.dp else 16.dp, vertical = if (flat) 0.dp else 10.dp)
+                .padding(bottom = if (flat) 12.dp else 0.dp),
+            verticalArrangement = if (flat) Arrangement.Bottom else Arrangement.spacedBy(4.dp),
+        ) {
+            if (!flat) ChatIntroLine(inset = false)
+            if (showStart) ChatStart(context.group, selfId)
             var lastDate: String? = null
             var lastSender: String? = null
             messages.forEach { message ->
@@ -192,18 +244,27 @@ internal fun MessageTimeline(
                     lastDate = date
                     lastSender = null
                 }
-                if (flat) {
-                    MessageRow(message, message.sender == selfId, incomingInvites, showSender = message.sender != lastSender)
-                } else {
-                    MessageBubble(
-                        message,
-                        outgoing = message.sender == selfId,
-                        incomingInvites = incomingInvites,
-                        showSenderGutter = isGroup && message.sender != selfId,
-                        showSender = message.sender != lastSender,
-                    )
+                val inset = flat || (isGroup && message.sender != selfId)
+                val showSender = message.sender != lastSender
+                when {
+                    context.collapsed(message) -> BlockedLine(context, message, if (flat) FlatTextStart else if (inset) 42.dp else 0.dp)
+                    else -> MessageActions(context, message) {
+                        if (flat) {
+                            MessageRow(message, message.sender == selfId, incomingInvites, showSender = showSender, failed = message.id in failedSends, groupId = conversationId)
+                        } else {
+                            MessageBubble(
+                                message,
+                                outgoing = message.sender == selfId,
+                                incomingInvites = incomingInvites,
+                                showSenderGutter = isGroup && message.sender != selfId,
+                                showSender = showSender,
+                                failed = message.id in failedSends,
+                                groupId = conversationId,
+                            )
+                        }
+                    }
                 }
-                lastSender = message.sender
+                lastSender = message.sender.takeUnless { context.collapsed(message) }
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -221,7 +282,7 @@ internal fun ConversationReadEffect(groupId: Int, messages: List<GroupMessage>, 
     val groups by GroupsRepository.groups.collectAsState()
     val seen = atLatest && showing
     val latest = messages.lastOrNull { !GroupsRepository.isPending(it.id) }?.id
-    val unread = groups.any { it.id == groupId && it.unread }
+    val unread = groups.any { it.id == groupId && it.hasUnread }
     DisposableEffect(groupId) {
         GroupsRepository.conversationShown(groupId)
         onDispose { GroupsRepository.conversationHidden(groupId) }
@@ -250,42 +311,78 @@ private fun DateSeparator(date: String) {
 
 @Composable
 private fun DayLabel(sentAt: String) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-        Text(dayLabelFor(sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.small)
+    Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+        ShellLine(dayLabelFor(sentAt), 12.sp, color = shellPalette().faint)
     }
 }
 
 @Composable
-private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites: List<SessionInvite>, showSender: Boolean) {
+private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites: List<SessionInvite>, showSender: Boolean, failed: Boolean, groupId: Int) {
     val invite = message.sessionInvite
-    if (invite != null) {
-        InviteMessageCard(message, invite, outgoing, incomingInvites)
+    if (invite != null && !message.deleted) {
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { InviteMessageCard(message, invite, outgoing, incomingInvites) }
         return
     }
+    val palette = shellPalette()
     val pending = GroupsRepository.isPending(message.id)
-    val pendingAlpha = PolyTheme.current.disabledAlpha
+    val hovered = LocalRowHover.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = if (showSender) 16.dp else 0.dp)
-            .graphicsLayer { alpha = if (pending) pendingAlpha else 1f },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = 16.dp, end = 16.dp, top = if (showSender) 6.dp else 1.dp, bottom = if (showSender) 2.dp else 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.width(32.dp)) {
-            if (showSender) SocialAvatar(message.sender, 32.dp)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.width(36.dp)) {
             if (showSender) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(PlayerNamesRepository.displayName(message.sender), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
-                    Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.small)
+                ShellHead(seedOf(message.sender), 36.dp, Modifier.padding(top = 2.dp).openProfile(message.sender))
+            } else if (hovered) {
+                ShellLine(timeFor(message.sentAt), 10.sp, Modifier.fillMaxWidth().padding(top = 4.dp), color = palette.faint, align = TextAlign.End)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            if (showSender) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        PlayerNamesRepository.displayName(message.sender),
+                        modifier = Modifier.openProfile(message.sender),
+                        color = palette.text,
+                        style = shellText(15.sp, 20.sp, FontWeight.SemiBold),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    ShellLine(timeFor(message.sentAt), 11.sp, color = palette.faint)
                 }
             }
-            SocialEmojiText(message.content, fontSize = 16.sp, color = SocialTextPrimary)
+            if (message.deleted) {
+                TombstoneText(message)
+            } else {
+                Row(Modifier.graphicsLayer { alpha = if (failed) FAILED_ALPHA else if (pending) PENDING_ALPHA else 1f }, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SocialEmojiText(message.content, fontSize = 15.sp, color = palette.text.copy(alpha = palette.text.alpha * BODY_ALPHA), modifier = Modifier.weight(1f, fill = false))
+                    EditedMark(message)
+                    if (pending && !failed) ShellLine("Sending", 11.sp, Modifier.padding(start = 2.dp, bottom = 3.dp), color = palette.faint)
+                }
+                if (failed) FailedSendLine(groupId, message.id)
+            }
         }
     }
 }
+
+private const val PENDING_ALPHA = 0.5f
+private const val FAILED_ALPHA = 0.6f
+
+@Composable
+private fun FailedSendLine(groupId: Int, messageId: Long) {
+    val palette = shellPalette()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ShellIcon("alert-circle", palette.danger, 12.dp)
+        ShellLine("Not sent.", 12.sp, color = palette.danger, line = 18.sp)
+        ShellLine("Retry", 12.sp, Modifier.control("Retry", { GroupsRepository.retrySend(groupId, messageId) }), color = palette.link, line = 18.sp)
+        ShellLine("·", 12.sp, color = palette.danger, line = 18.sp)
+        ShellLine("Delete", 12.sp, Modifier.control("Delete", { GroupsRepository.discardFailedSend(groupId, messageId) }), color = palette.link, line = 18.sp)
+    }
+}
+private const val BODY_ALPHA = 0.92f
 
 @Composable
 private fun MessageBubble(
@@ -294,9 +391,11 @@ private fun MessageBubble(
     incomingInvites: List<SessionInvite>,
     showSenderGutter: Boolean = false,
     showSender: Boolean = true,
+    failed: Boolean = false,
+    groupId: Int = 0,
 ) {
     val invite = message.sessionInvite
-    if (invite != null) {
+    if (invite != null && !message.deleted) {
         InviteMessageCard(message, invite, outgoing, incomingInvites)
         return
     }
@@ -310,7 +409,7 @@ private fun MessageBubble(
     ) {
         if (showSenderGutter) {
             Box(Modifier.width(28.dp).padding(top = if (showSender) 14.dp else 0.dp)) {
-                if (showSender) SocialAvatar(message.sender, 28.dp)
+                if (showSender) SocialAvatar(message.sender, 28.dp, Modifier.openProfile(message.sender))
             }
             Spacer(Modifier.width(8.dp))
         }
@@ -327,18 +426,26 @@ private fun MessageBubble(
                         softWrap = false,
                     )
                 }
-                Text(if (pending) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.body.copy(fontSize = 10.sp))
+                Text(if (pending && !failed) "Sending..." else timeFor(message.sentAt), color = SocialTextSecondary, style = PolyTheme.current.typography.body.copy(fontSize = 10.sp))
+                if (!message.deleted) EditedMark(message)
             }
             val shape = ppShapeOf(topStart = 14.dp, topEnd = 14.dp, bottomStart = if (outgoing) 14.dp else 3.dp, bottomEnd = if (outgoing) 3.dp else 14.dp)
-            Box(
-                modifier = Modifier
-                    .clip(shape)
-                    .background(if (outgoing) PolyTheme.accent.copy(alpha = 0.85f) else SocialCardBackground),
-            ) {
-                Box(Modifier.matchParentSize().border(SocialBorderWidth, if (outgoing) PolyTheme.accent else SocialBorderColor, shape))
-                Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) PolyTheme.current.accentTextColor else SocialTextPrimary)
+            if (message.deleted) {
+                Box(Modifier.clip(shape).border(SocialBorderWidth, SocialBorderColor, shape).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    TombstoneText(message)
                 }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(if (outgoing) PolyTheme.accent.copy(alpha = 0.85f) else SocialCardBackground),
+                ) {
+                    Box(Modifier.matchParentSize().border(SocialBorderWidth, if (outgoing) PolyTheme.accent else SocialBorderColor, shape))
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) PolyTheme.current.accentTextColor else SocialTextPrimary)
+                    }
+                }
+                if (failed) FailedSendLine(groupId, message.id)
             }
         }
     }
@@ -397,16 +504,64 @@ private fun InviteMessageCard(
 }
 
 @Composable
-internal fun MessageComposer(placeholder: String, disabledReason: String? = null, onSend: (String) -> Unit) {
+internal fun MessageComposer(
+    placeholder: String,
+    disabledReason: String? = null,
+    context: MessageContext? = null,
+    messages: List<GroupMessage> = emptyList(),
+    lock: ComposerLock? = null,
+    onSend: (String) -> Unit,
+) {
     var value by remember { mutableStateOf(TextFieldValue("")) }
-    val disabled = disabledReason != null
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
+    if (lock != null) {
+        LockedComposer(lock, flat)
+        return
+    }
+    val disabled = disabledReason != null
     val ready = !disabled && value.text.isNotBlank()
-    val trySend = {
-        if (!disabled && value.text.isNotBlank()) {
-            onSend(EmojiRegistry.toShortcodes(value.text.trim()))
-            value = TextFieldValue("")
+    val edit = context?.edit
+    val editing = edit?.editing
+    val focus = LocalComposerFocus.current ?: remember { FocusRequester() }
+    val groupId = context?.group?.id
+    val tooFastHeld by GroupsRepository.tooFast.collectAsState()
+    val tooFast = groupId?.let { tooFastHeld[it] }
+    val actionErrors by GroupsRepository.actionErrors.collectAsState()
+    val actionError = groupId?.let { actionErrors[it] }
+    LaunchedEffect(tooFast) {
+        if (tooFast != null && value.text.isBlank()) value = TextFieldValue(tooFast.text, TextRange(tooFast.text.length))
+    }
+    val loadText = edit?.loadText
+    LaunchedEffect(loadText) {
+        if (loadText != null) {
+            value = TextFieldValue(loadText, TextRange(loadText.length))
+            edit?.loadText = null
+            runCatching { focus.requestFocus() }
         }
+    }
+    val clear = { value = TextFieldValue("") }
+    val cancelEdit = {
+        edit?.finish()
+        clear()
+    }
+    val trySend = {
+        if (!disabled && value.text.isNotBlank() && (tooFast == null || editing != null)) {
+            val text = EmojiRegistry.toShortcodes(value.text.trim())
+            if (editing != null && context != null) {
+                when {
+                    context.edit.windowClosed -> Unit
+                    text == editing.content -> cancelEdit()
+                    else -> submitEdit(context, editing, text, clear)
+                }
+            } else {
+                onSend(text)
+                clear()
+            }
+        }
+    }
+    val sendAsNew = {
+        if (value.text.isNotBlank()) onSend(EmojiRegistry.toShortcodes(value.text.trim()))
+        cancelEdit()
     }
     val insertNewline = {
         val selection = value.selection
@@ -419,7 +574,18 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
         if (enter && !disabled) {
             if (event.isShiftPressed) insertNewline() else trySend()
         }
-        enter
+        val down = event.type == KeyEventType.KeyDown
+        when {
+            enter -> true
+            down && event.key == Key.Escape && editing != null -> {
+                cancelEdit()
+                true
+            }
+            down && event.key == Key.DirectionUp && editing == null && value.text.isEmpty() && context != null -> {
+                lastEditable(messages, context)?.let(context.edit::start) != null
+            }
+            else -> false
+        }
     }
     val emoji: @Composable () -> Unit = {
         EmojiPickerButton { alias ->
@@ -430,45 +596,66 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
             }
         }
     }
-    val focus = LocalComposerFocus.current ?: remember { FocusRequester() }
     val fieldPlaceholder = if (disabled) "Message unavailable" else placeholder
     Column(Modifier.fillMaxWidth()) {
         if (disabledReason != null) {
-            Text(disabledReason, modifier = Modifier.padding(horizontal = if (flat) 24.dp else 12.dp, vertical = 4.dp), color = SocialTextSecondary, style = PolyTheme.current.typography.caption)
+            Text(disabledReason, modifier = Modifier.padding(horizontal = if (flat) 16.dp else 12.dp, vertical = 4.dp), color = SocialTextSecondary, style = PolyTheme.current.typography.caption)
         }
+        if (actionError != null && groupId != null) {
+            InlineNote("alert-circle", actionError, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), onClose = { GroupsRepository.clearActionError(groupId) })
+        }
+        val held = tooFast != null && editing == null
+        if (editing != null && edit != null) EditBanner(edit.windowClosed, flat, sendAsNew, cancelEdit) else if (held) TooFastBar()
         if (flat) {
+            val palette = shellPalette()
+            val editingShape = if (editing != null || held) ppShapeOf(bottomStart = 10.dp, bottomEnd = 10.dp) else PolyTheme.shape(10.dp)
+            val edge = when {
+                held -> ShellBusy.copy(alpha = EDIT_EDGE_ALPHA)
+                editing == null -> palette.line
+                edit?.windowClosed == true -> ShellBusy.copy(alpha = EDIT_EDGE_ALPHA)
+                else -> palette.accent.copy(alpha = EDIT_EDGE_ALPHA)
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp)
-                    .clip(SocialFieldShape)
-                    .background(SocialControlBackground)
-                    .border(SocialBorderWidth, SocialBorderColor, SocialFieldShape)
-                    .padding(6.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                    .heightIn(min = 46.dp)
+                    .clip(editingShape)
+                    .background(palette.raise)
+                    .border(1.dp, edge, editingShape)
+                    .padding(start = 12.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                emoji()
+                EmojiPickerButton(icon = SHELL_ICONS + "face-smile.svg", tint = palette.faint, iconSize = 20.dp) { alias ->
+                    if (!disabled) {
+                        val text = value.text + ":$alias:"
+                        if (text.length <= COMPOSER_MAX_LENGTH) value = TextFieldValue(text, TextRange(text.length))
+                    }
+                }
                 TextField(
                     value = value,
                     onValueChange = { if (!disabled) value = it },
-                    modifier = Modifier.weight(1f).heightIn(min = 34.dp, max = ComposerMaxHeight).padding(start = 6.dp, end = 12.dp, top = 7.dp, bottom = 7.dp).then(enterKeys),
+                    modifier = Modifier.weight(1f).heightIn(max = ComposerMaxHeight).then(enterKeys),
                     placeholder = fieldPlaceholder,
                     singleLine = false,
                     maxLength = COMPOSER_MAX_LENGTH,
                     framed = false,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     focusRequester = focus,
                 )
-                IconButton(
-                    icon = SOCIAL_ASSETS + "chevron-right.svg",
-                    contentDescription = "Send",
-                    onClick = trySend,
-                    style = if (disabled) IconButtonStyle.Ghost else IconButtonStyle.Filled,
-                    tooltipPlacement = TooltipPlacement.BelowStart,
-                    restTint = SocialTextSecondary,
-                    frameSize = 34.dp,
-                )
+                val goShape = PolyTheme.shape(7.dp)
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .graphicsLayer { alpha = if (disabled || held || (edit?.windowClosed == true && editing != null)) DISABLED_ALPHA else 1f }
+                        .clip(goShape)
+                        .background(palette.accent)
+                        .control(if (editing != null) "Save" else "Send", trySend, shape = goShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ShellIcon(if (editing != null) "check" else "chevron-right", Color.White, 16.dp)
+                }
             }
             return@Column
         }
@@ -523,11 +710,14 @@ internal inline fun conversationTitle(group: GroupSummary, selfId: String, nameO
     return nameOf(other)
 }
 
+private val SAME_YEAR_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
+private val OTHER_YEAR_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy")
+
+private fun calendarDay(sent: ZonedDateTime): String =
+    (if (sent.year == LocalDate.now(sent.zone).year) SAME_YEAR_DAY else OTHER_YEAR_DAY).format(sent)
+
 private fun dateSeparatorFor(sentAt: String): String = runCatching {
-    val instant = Instant.parse(sentAt)
-    DateTimeFormatter.ofPattern("MMM d, yyyy")
-        .withZone(ZoneId.systemDefault())
-        .format(instant)
+    calendarDay(Instant.parse(sentAt).atZone(ZoneId.systemDefault()))
 }.getOrDefault(sentAt.take(10))
 
 private fun dayLabelFor(sentAt: String): String = runCatching {
@@ -535,7 +725,7 @@ private fun dayLabelFor(sentAt: String): String = runCatching {
     when (ChronoUnit.DAYS.between(sent.toLocalDate(), LocalDate.now(sent.zone))) {
         0L -> "Today"
         1L -> "Yesterday"
-        else -> DateTimeFormatter.ofPattern("MMM d, yyyy").format(sent)
+        else -> calendarDay(sent)
     }
 }.getOrDefault(sentAt.take(10))
 
@@ -547,3 +737,11 @@ internal fun messageClock(time: TemporalAccessor): String =
     MESSAGE_CLOCK.format(time).replace('\u202F', ' ').replace('\u00A0', ' ')
 
 internal fun timeFor(sentAt: String): String = runCatching { messageClock(Instant.parse(sentAt)) }.getOrDefault("")
+
+internal fun editedLabel(editedAt: String): String {
+    val day = when (val label = dayLabelFor(editedAt)) {
+        "Today", "Yesterday" -> label.lowercase()
+        else -> "on $label"
+    }
+    return "Edited $day at ${timeFor(editedAt)}"
+}

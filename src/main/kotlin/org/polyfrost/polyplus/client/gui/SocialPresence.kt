@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -24,24 +25,39 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.MenuItem
 import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.SelectOpenStyle
 import org.polyfrost.design.ui.components.SelectValueAlignment
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
+import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialog
+import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
+import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.PlayerStatusRepository
+import org.polyfrost.polyplus.client.social.SocialJump
+import org.polyfrost.polyplus.client.social.SocialJumps
 
-private val SELECTABLE_STATUSES = listOf(PlayerStatus.Online, PlayerStatus.Offline)
+private val SELECTABLE_STATUSES = listOf(PlayerStatus.Online, PlayerStatus.Away, PlayerStatus.Busy, PlayerStatus.Offline)
 private const val CLOSED_CHEVRON_ANGLE = 180f
 private val STATUS_MENU_WIDTH = 170.dp
 
-internal fun selfStatusLabel(status: PlayerStatus): String = if (status == PlayerStatus.Offline) "Appear offline" else "Online"
+internal fun selfStatusLabel(status: PlayerStatus): String = when (status) {
+    PlayerStatus.Offline -> "Appear offline"
+    PlayerStatus.Busy -> "Busy"
+    PlayerStatus.Away -> "Away"
+    else -> "Online"
+}
 
 @Composable
 internal fun PresenceDot(online: Boolean, size: Dp, modifier: Modifier = Modifier, ring: Color? = null) {
@@ -82,9 +98,27 @@ internal fun CompactStatusPicker() {
                     selected = option == status,
                 )
             }
+            Divider(Modifier.padding(vertical = 4.dp))
+            selfMenuItems().forEach { item ->
+                MenuItem(
+                    item.label,
+                    {
+                        open = false
+                        item.onClick()
+                    },
+                    icon = item.icon,
+                    size = MenuItemSize.Compact,
+                )
+            }
         }
     }
 }
+
+internal fun selfMenuItems(): List<MenuAction> = listOf(
+    MenuAction("View my profile", { SocialJumps.go(SocialJump.Profile(ChatIdentity.localId())) }, icon = SOCIAL_ASSETS + "user-01.svg"),
+    MenuAction("Edit profile", { SocialPageState.open(SocialDialog.EditProfile) }, icon = SOCIAL_ASSETS + "edit-02.svg"),
+    MenuAction("Social settings", { SocialPageState.open(SocialDialog.Settings) }, icon = SOCIAL_ASSETS + "settings-02.svg"),
+)
 
 @Composable
 internal fun SelfStatusPicker(modifier: Modifier = Modifier) {
@@ -102,5 +136,8 @@ internal fun SelfStatusPicker(modifier: Modifier = Modifier) {
             valueAlignment = SelectValueAlignment.End,
             openStyle = SelectOpenStyle.Accent,
         )
+        AnchoredPopupButton(SOCIAL_ASSETS + "settings-02.svg", "Profile and settings") { close ->
+            LobbyUserTheme { MenuList(selfMenuItems(), close) }
+        }
     }
 }

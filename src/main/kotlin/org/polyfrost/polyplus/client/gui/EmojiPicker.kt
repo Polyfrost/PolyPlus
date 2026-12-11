@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -61,7 +62,7 @@ private val PickerWidth = 296.dp
 private val PickerGridHeight = 232.dp
 
 @Composable
-internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit) {
+internal fun EmojiPickerButton(enabled: Boolean = true, icon: String? = null, tint: Color = SocialTextSecondary, iconSize: Dp = 16.dp, onPick: (String) -> Unit) {
     if (!EmojiRegistry.enabled() || EmojiAtlas.bitmap == null) return
 
     var open by remember { mutableStateOf(false) }
@@ -79,7 +80,9 @@ internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit
                 .control("Emoji picker", { open = !open }, enabled = enabled, shape = SocialFieldShape, recipe = ControlDefaults.Media),
             contentAlignment = Alignment.Center,
         ) {
-            if (buttonGlyph != null) {
+            if (icon != null) {
+                ThemedIcon(icon, if (open) PolyTheme.accent else tint, iconSize)
+            } else if (buttonGlyph != null) {
                 EmojiGlyph(buttonGlyph, Modifier.size(18.dp))
             } else {
                 ThemedIcon(SOCIAL_ASSETS + "stars.svg", if (open) PolyTheme.accent else SocialTextSecondary, 16.dp)
