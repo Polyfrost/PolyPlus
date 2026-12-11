@@ -55,7 +55,9 @@ object CustomPanorama {
     private const val VANILLA_PACK_ID = "vanilla"
 
     private val PACK: PanoramaPack? =
-        //? if >= 26.3 {
+        //? if >= 26.4 {
+        /*null
+        *///?} elif >= 26.3 {
         PanoramaPack(
             cacheKey = "wilderness-bound-1.0.0",
             url = "https://cdn.modrinth.com/data/qelvBItP/versions/fgtTJ04S/Wilderness%20Bound%20Panorama.zip",
