@@ -61,7 +61,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ServerData
@@ -826,16 +828,18 @@ private class MotdLineBuilder(private val fallback: Color, private val surface: 
     private var runStyle: SpanStyle? = null
 
     fun add(color: Int?, bold: Boolean, italic: Boolean, underlined: Boolean, struck: Boolean, codepoint: Int) {
+        val capital = smallCapital(codepoint)
         val decorations = listOfNotNull(TextDecoration.Underline.takeIf { underlined }, TextDecoration.LineThrough.takeIf { struck })
         val next = SpanStyle(
             color = (color?.let { Color(0xFF000000 or it.toLong()) } ?: fallback).legibleOn(surface),
             fontWeight = if (bold) FontWeight.Bold else null,
             fontStyle = if (italic) FontStyle.Italic else null,
             textDecoration = if (decorations.isEmpty()) null else TextDecoration.combine(decorations),
+            fontSize = if (capital != null) SMALL_CAPS_SIZE else TextUnit.Unspecified,
         )
         if (next != runStyle) flush()
         runStyle = next
-        run.appendCodePoint(codepoint)
+        run.appendCodePoint(capital ?: codepoint)
     }
 
     private fun flush() {
@@ -870,6 +874,16 @@ internal fun motdLines(component: Component?, fallback: Color, surface: Color): 
     }
     *///?}
 }
+
+// The theme font lacks most small capital letters, and the unifont fallback draws them as mismatched pixel glyphs,
+// so draw them as capitals scaled down to the x-height, like the vanilla font does
+internal fun smallCapital(codepoint: Int): Int? = SMALL_CAPITALS[codepoint]
+
+private val SMALL_CAPITALS: Map<Int, Int> =
+    "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡʏᴢ".zip("ABCDEFGHIJKLMNOPQRSTUVWYZ") { small, capital -> small.code to capital.code }.toMap()
+
+// Inter's x-height is 3/4 of its cap height
+private val SMALL_CAPS_SIZE = 0.75.em
 
 private const val VANILLA_MOTD_WIDTH = 271
 private const val VANILLA_MOTD_LINES = 2
