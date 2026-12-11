@@ -1,11 +1,9 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -13,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -26,35 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?}
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1500)
-public abstract class MixinPlayerTabOverlay {
-    @Shadow
-    public abstract Component getNameForDisplay(PlayerInfo info);
-
-    @Unique
-    private boolean polyplus$serverLayout;
-
-    @ModifyExpressionValue(
-        //? if >= 26.1 {
-        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractRenderState",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getPlayerInfos()Ljava/util/List;")
-    )
-    private List<PlayerInfo> polyplus$detectServerLayout(List<PlayerInfo> infos) {
-        if (!PolyPlusBadge.tabLayoutDirty) return infos;
-        PolyPlusBadge.tabLayoutDirty = false;
-        polyplus$serverLayout = false;
-        for (PlayerInfo info : infos) {
-            if (PolyPlusBadge.usesServerGlyphs(getNameForDisplay(info))) {
-                polyplus$serverLayout = true;
-                break;
-            }
-        }
-        return infos;
-    }
-
+public class MixinPlayerTabOverlay {
     @WrapOperation(
         //? if >= 26.1 {
         //~ if >= 26.4 'extractRenderState' -> 'extractContents'
@@ -88,9 +57,8 @@ public abstract class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        original.call(graphics, font, name, x + offset, y, color);
+        original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
     }
     //?} elif >= 1.21.8 {
     /*private void polyplus$tabBadge(
@@ -103,9 +71,8 @@ public abstract class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        original.call(graphics, font, name, x + offset, y, color);
+        original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
     }
     *///?} else {
     /*private int polyplus$tabBadge(
@@ -118,9 +85,9 @@ public abstract class MixinPlayerTabOverlay {
         Operation<Integer> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        return original.call(graphics, font, name, x + offset, y, color);
+        int result = original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
+        return result;
     }
     *///?}
 
@@ -142,18 +109,16 @@ public abstract class MixinPlayerTabOverlay {
     }
 
     @Unique
-    private int polyplus$badgeOffset(PlayerInfo info) {
-        return !polyplus$serverLayout && info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
+    private static int polyplus$badgeOffset(PlayerInfo info) {
+        return info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
     }
 }
 //?} else {
-/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.Arrays;
-import java.util.List;
 import net.minecraft.client.gui.overlay.PlayerTabOverlay;
 import net.minecraft.client.network.PlayerInfo;
 import net.minecraft.client.render.TextRenderer;
@@ -161,18 +126,11 @@ import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1500)
-public abstract class MixinPlayerTabOverlay {
-    @Shadow
-    public abstract String getDisplayName(PlayerInfo info);
-
-    @Unique
-    private boolean polyplus$serverLayout;
-
+public class MixinPlayerTabOverlay {
     @WrapOperation(
         method = "render",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;getWidth(Ljava/lang/String;)I", ordinal = 0)
@@ -189,9 +147,8 @@ public abstract class MixinPlayerTabOverlay {
         }
     )
     private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) polyplus$queueBadge((int) x, (int) y);
-        return original.call(font, text, x + offset, y, color);
+        if (polyplus$badgeOffset(info) != 0) polyplus$queueBadge((int) x + font.getWidth(text), (int) y);
+        return original.call(font, text, x, y, color);
     }
 
     // argentum batches the backgrounds until render returns, so draw badges after its wrapper
@@ -206,23 +163,6 @@ public abstract class MixinPlayerTabOverlay {
             }
             polyplus$badgeCount = 0;
         }
-    }
-
-    @ModifyExpressionValue(
-        method = "render",
-        at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Ordering;sortedCopy(Ljava/lang/Iterable;)Ljava/util/List;")
-    )
-    private List<PlayerInfo> polyplus$detectServerLayout(List<PlayerInfo> sorted) {
-        if (!PolyPlusBadge.tabLayoutDirty) return sorted;
-        PolyPlusBadge.tabLayoutDirty = false;
-        polyplus$serverLayout = false;
-        for (PlayerInfo info : sorted.subList(0, Math.min(sorted.size(), 80))) {
-            if (PolyPlusBadge.usesServerGlyphs(getDisplayName(info))) {
-                polyplus$serverLayout = true;
-                break;
-            }
-        }
-        return sorted;
     }
 
     @Unique
@@ -240,8 +180,8 @@ public abstract class MixinPlayerTabOverlay {
     }
 
     @Unique
-    private int polyplus$badgeOffset(PlayerInfo info) {
-        return !polyplus$serverLayout && info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
+    private static int polyplus$badgeOffset(PlayerInfo info) {
+        return info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
     }
 }
 *///?}
