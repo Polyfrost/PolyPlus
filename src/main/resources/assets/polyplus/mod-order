@@ -51,6 +51,7 @@ lootbeams
 lootbeams.json
 status-effect-bars
 effecttimerplus
+ukus-armor-hud
 appleskin
 detailabreconst
 detailab
@@ -61,6 +62,7 @@ legacy_waveycapes
 skinlayers3d
 legacy_skin_layers
 chattweaks.json
+screencapper.json
 viewmodel
 rendertweaks
 rendertweaksv2.json
@@ -84,6 +86,7 @@ chatblock.json
 chatblock
 voicechat
 bobby
+hold_that_chunk_2
 presencefootsteps
 sciophobia
 sciophobia.json
@@ -91,6 +94,8 @@ shulkerboxtooltip
 polysprint.json
 tooltipscroll
 simplenickhider
+tier-tagger
+tiertagger
 hymod.json
 hytils-reborn.json
 hybedwars.json
@@ -120,6 +125,7 @@ polydium.json
 skyboxify
 smoothskies
 smoothskies.json
+nuit_interop
 countdown.json
 dynamic_fps
 soundtweaks.json
@@ -150,6 +156,7 @@ debugify
 clean-debug
 obe
 particle_core
+tekst.json
 screenshotmessageenhancer
 screenshotmessageenhancer.json
 screenshotcompression
