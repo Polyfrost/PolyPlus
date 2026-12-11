@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lobby collisions for top slabs, signs, banners, pressure plates, and open fence gates are right on 1.8.9
 - Saved lobby scenes stay available with extra resource packs enabled
 
+### Fixed
+- 1.8.9: the Sound settings page has SoundFix's Show Subtitles toggle again, so subtitles and the Closed Captions HUD can be turned on
+
 ## [2.6.2] - 2026-12-07
 
 ### Changed
