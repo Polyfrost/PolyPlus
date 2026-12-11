@@ -54,6 +54,11 @@ object RecentPlayersRepository {
         paging.refresh()
     }
 
+    fun refreshHead() {
+        loadedOnce = true
+        paging.syncHead()
+    }
+
     internal fun onRecordingChanged(recording: Boolean) {
         if (!loadedOnce) return
         if (recording) paging.refresh() else paging.clear()

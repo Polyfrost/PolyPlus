@@ -35,6 +35,7 @@ import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.HiddenConversations
 import org.polyfrost.polyplus.client.social.PagedList
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+import org.polyfrost.polyplus.client.social.RecentPlayersRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SocialRefresh
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
@@ -53,6 +54,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 private const val MINUTES_PER_HOUR = 60L
 private const val HOURS_PER_DAY = 24L
 private const val INVITE_PENDING = "pending"
+private const val RECENT_PICK_LIMIT = 10
 private const val INVITE_ACCEPTED = "accepted"
 private const val WORLD_INVITE_MESSAGE = "Invited you to their world"
 private const val BLOCKED_PREVIEW = "Message from someone you blocked"
@@ -273,10 +275,19 @@ internal class LiveSocialSource : SocialSource {
                 val groups by GroupsRepository.groups.collectAsState()
                 val group = groups.firstOrNull { it.id == dialog.groupId }
                 LaunchedEffect(group == null) { if (group == null) onDismiss() }
+                val recent by RecentPlayersRepository.players.collectAsState()
+                val blockedIds by FriendsRepository.blockedIds.collectAsState()
+                LaunchedEffect(Unit) { RecentPlayersRepository.refreshHead() }
                 group?.let {
                     InviteToGroupDialog(
                         groupName = it.name?.takeIf { name -> name.isNotBlank() } ?: "this group",
                         friends = friends.filterNot { friend -> friend.player in it.members },
+                        recent = recent.filter { entry ->
+                            entry.player !in it.members &&
+                                friends.none { friend -> PartyRepository.samePlayer(friend.player, entry.player) } &&
+                                blockedIds.none { id -> PartyRepository.samePlayer(id, entry.player) }
+                        },
+                        recentLimit = RECENT_PICK_LIMIT,
                         onAdd = { players -> players.forEach { player -> GroupsRepository.addMember(it.id, player) } },
                         onDismiss = onDismiss,
                     )
