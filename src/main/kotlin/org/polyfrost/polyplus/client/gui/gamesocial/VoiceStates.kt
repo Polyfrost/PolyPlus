@@ -72,7 +72,11 @@ internal fun VoiceStates(party: Party, modifier: Modifier = Modifier) {
             VoiceState.MicBlocked -> {
                 VoiceStatusLine(ShellBusy, "Your game can't use your mic", "Your party can't hear you. You can still hear them.")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ShellButton("Try again", PartyVoice::retryMic, kind = ShellButtonKind.Primary, icon = "refresh-cw-01")
+                    if (VoiceHelp.canOpenMicSettings) {
+                        ShellButton("Open System Settings", VoiceHelp::openMicSettings, kind = ShellButtonKind.Primary)
+                    } else {
+                        ShellButton("Try again", PartyVoice::retryMic, kind = ShellButtonKind.Primary, icon = "refresh-cw-01")
+                    }
                     GetHelpLink(VoiceHelpReason.MicBlocked)
                 }
             }

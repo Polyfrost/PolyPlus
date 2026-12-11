@@ -18,6 +18,7 @@ import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.social.SupportNavigation
 import org.polyfrost.polyplus.client.social.SupportTicketPrefill
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 internal enum class VoiceHelpReason(val serializedName: String, val label: String) {
     ConnectFailed("connect_failed", "Couldn't connect to voice"),
@@ -33,6 +34,15 @@ internal object VoiceHelp {
     private const val MILLIS_PER_SECOND = 1_000L
     private const val SECONDS_PER_MINUTE = 60L
     private const val SECONDS_PER_HOUR = 3_600L
+    private const val MAC_MIC_SETTINGS = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+    private const val WINDOWS_MIC_SETTINGS = "ms-settings:privacy-microphone"
+
+    val canOpenMicSettings: Boolean
+        get() = ClientPlatform.isWindows || ClientPlatform.isMac
+
+    fun openMicSettings() {
+        ClientPlatform.openUri(if (ClientPlatform.isMac) MAC_MIC_SETTINGS else WINDOWS_MIC_SETTINGS)
+    }
 
     fun open(reason: VoiceHelpReason) {
         SupportNavigation.newTicket(SupportTicketPrefill(CATEGORY, PROJECT_MOD_ID, summary(reason)))
