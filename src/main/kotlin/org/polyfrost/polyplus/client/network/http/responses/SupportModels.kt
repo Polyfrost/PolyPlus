@@ -69,6 +69,8 @@ data class SupportIssue(
     val url: String? = null,
     val title: String = "",
     val state: String = "open",
+    val progress: String? = null,
+    @SerialName("fix_version") val fixVersion: String? = null,
     @SerialName("fixed_in_version") val fixedInVersion: String? = null,
     @SerialName("fixed_mod_id") val fixedModId: String? = null,
     @SerialName("message_id") val messageId: Long? = null,

@@ -1458,7 +1458,9 @@ private fun fixNote(ticket: SupportTicketView): String? {
 }
 
 private fun issueFixNote(ticket: SupportTicketView): String? {
-    val fixed = ticket.issues.lastOrNull { it.state == "closed_completed" && !it.fixedInVersion.isNullOrBlank() } ?: return null
+    val fixed = ticket.issues.lastOrNull {
+        it.state == "closed_completed" && !it.fixedInVersion.isNullOrBlank() && (it.progress == null || it.progress == "fixed")
+    } ?: return null
     val projects = SupportRepository.projects.value
     val project = fixed.fixedModId?.let { mod -> projects.firstOrNull { mod in it.modIds || it.id == mod || it.slug == mod }?.name }
         ?: ticket.projectIds.firstNotNullOfOrNull { id -> projects.firstOrNull { it.id == id }?.name }
@@ -1795,13 +1797,27 @@ private fun ArticleCard(article: SupportArticleRef) {
 private fun IssueCard(issue: SupportIssue) {
     val detail = listOfNotNull(issue.repo.takeIf(String::isNotBlank), issue.number?.let { "#$it" }).joinToString(" ")
     LinkCard("github", issue.title.ifBlank { "GitHub issue" }, detail, issue.url?.takeIf(String::isNotBlank)) {
-        val open = issue.state == "open"
-        val tone = if (open) SocialSuccessColor else SocialTextSecondary
+        val version = (issue.fixVersion ?: issue.fixedInVersion)?.takeIf(String::isNotBlank)
+        val label = when (issue.progress) {
+            "filed" -> "Bug filed"
+            "in_progress" -> "Fix in progress"
+            "fix_coming" -> version?.let { "Fixed, coming in $it" } ?: "Fixed"
+            "fixed" -> version?.let { "Fixed in $it" } ?: "Fixed"
+            "not_planned" -> "Won't be fixed"
+            else -> issueStateLabel(issue.state)
+        }
+        val (fill, text) = when (issue.progress) {
+            "filed" -> PolyTheme.accent.copy(alpha = 0.18f) to lerp(PolyTheme.accent, SocialTextPrimary, 0.4f)
+            "in_progress" -> SupportAway.copy(alpha = 0.16f) to SupportAway
+            "fix_coming", "fixed" -> SocialSuccessColor.copy(alpha = 0.18f) to SocialSuccessText
+            "not_planned" -> SupportSunken to SupportFaint
+            else -> if (issue.state == "open") SocialSuccessColor.copy(alpha = 0.18f) to SocialSuccessText else SocialTextSecondary.copy(alpha = 0.12f) to SocialTextSecondary
+        }
         Box(
-            Modifier.height(20.dp).clip(PolyTheme.shape(10.dp)).background(tone.copy(alpha = if (open) 0.18f else 0.12f)).padding(horizontal = 8.dp),
+            Modifier.height(20.dp).clip(PolyTheme.shape(10.dp)).background(fill).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(issueStateLabel(issue.state), color = if (open) SocialSuccessText else SocialTextSecondary, style = supportStyle(11, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+            Text(label, color = text, style = supportStyle(11, FontWeight.SemiBold), maxLines = 1, softWrap = false, legacyFormatting = false)
         }
     }
 }
