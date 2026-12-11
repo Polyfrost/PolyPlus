@@ -164,7 +164,7 @@ public final class FeaturedServerVanillaRenderer {
         var status = row.data().state() == ServerData.State.INCOMPATIBLE
             ? row.data().version
             : row.data().status;
-        int statusWidth = font.width(status);
+        int statusWidth = status == null ? 0 : font.width(status);
         int statusX = row.x() + row.width() - CONTENT_INSET - VANILLA_STATUS_RIGHT_GAP - statusWidth;
         int contentX = statusX - BUTTON_GAP - contentWidth;
         int contentY = row.y() + CONTENT_INSET + 1;
