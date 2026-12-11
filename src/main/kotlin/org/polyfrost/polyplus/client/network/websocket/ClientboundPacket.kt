@@ -353,6 +353,14 @@ sealed interface ClientboundPacket {
     ) : ClientboundPacket
 
     @Serializable
+    @SerialName("GroupMemberLeft")
+    data class GroupMemberLeft(
+        @SerialName("group_id") val groupId: Int,
+        val player: String,
+        @SerialName("removed_by") val removedBy: String? = null,
+    ) : ClientboundPacket
+
+    @Serializable
     @SerialName("GroupMuteChanged")
     data class GroupMuteChanged(
         @SerialName("group_id") val groupId: Int,

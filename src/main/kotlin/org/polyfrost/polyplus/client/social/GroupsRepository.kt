@@ -117,14 +117,16 @@ object GroupsRepository {
     sealed interface GroupNote {
         val at: Instant
 
-        data class OwnerChanged(val key: String, override val at: Instant, val owner: String) : GroupNote
+        data class OwnerChanged(val key: String, override val at: Instant, val owner: String, val previous: String? = null) : GroupNote
 
         data class NotAdded(override val at: Instant, val refused: List<RefusedGroupAdd>) : GroupNote
 
-        data class MemberLeft(override val at: Instant, val player: String) : GroupNote
+        data class MemberLeft(override val at: Instant, val player: String, val removedBy: String? = null) : GroupNote
     }
 
     private const val NOT_ADDED_MERGE_MS = 10_000L
+    private const val OWNER_LEFT_MATCH_MS = 10_000L
+    private const val MAX_GROUP_REFRESH_PAGES = 10
 
     private val _notes = MutableStateFlow<Map<Int, List<GroupNote>>>(emptyMap())
     val notes: StateFlow<Map<Int, List<GroupNote>>> = _notes
@@ -142,6 +144,7 @@ object GroupsRepository {
                 is ClientboundPacket.GroupMessageDeleted -> onMessageDeleted(packet)
                 is ClientboundPacket.GroupUnreadChanged -> onUnreadChanged(packet)
                 is ClientboundPacket.GroupOwnerChanged -> onOwnerChanged(packet)
+                is ClientboundPacket.GroupMemberLeft -> onMemberLeft(packet)
                 is ClientboundPacket.GroupMuteChanged -> applyMute(packet.groupId, packet.mutedUntil)
                 else -> Unit
             }
@@ -303,26 +306,49 @@ object GroupsRepository {
     private fun onOwnerChanged(packet: ClientboundPacket.GroupOwnerChanged) {
         setOwner(packet.groupId, packet.owner)
         val key = "owner:${packet.owner}:${packet.previous}"
-        val line = GroupNote.OwnerChanged(key, Instant.now(), packet.owner)
+        val line = GroupNote.OwnerChanged(key, Instant.now(), packet.owner, packet.previous)
         _notes.update { notes ->
             val current = notes[packet.groupId].orEmpty()
             if ((current.lastOrNull() as? GroupNote.OwnerChanged)?.key == key) notes else notes + (packet.groupId to current + line)
         }
         val previous = packet.previous ?: return
         PolyPlusClient.SCOPE.launch {
-            groupsPaging.syncHead().join()
-            val group = groups.value.firstOrNull { it.id == packet.groupId } ?: return@launch
+            val group = refreshGroup(packet.groupId) ?: return@launch
             if (group.members.any { PartyRepository.samePlayer(it, previous) }) return@launch
             _notes.update { notes ->
                 val current = notes[packet.groupId].orEmpty()
-                val at = current.indexOf(line)
-                if (at < 0 || current.any { it is GroupNote.MemberLeft && it.at == line.at }) {
-                    notes
-                } else {
-                    notes + (packet.groupId to current.take(at) + GroupNote.MemberLeft(line.at, previous) + current.drop(at))
-                }
+                ownerLeft(current, line, previous)?.let { notes + (packet.groupId to it) } ?: notes
             }
         }
+    }
+
+    private fun ownerLeft(current: List<GroupNote>, line: GroupNote.OwnerChanged, player: String, removedBy: String? = null): List<GroupNote>? {
+        val at = current.indexOf(line)
+        if (at < 0) return null
+        val existing = current.indexOfFirst { it is GroupNote.MemberLeft && it.at == line.at }
+        if (existing >= 0) {
+            if (removedBy == null) return null
+            return current.toMutableList().also { it[existing] = GroupNote.MemberLeft(line.at, player, removedBy) }
+        }
+        return current.take(at) + GroupNote.MemberLeft(line.at, player, removedBy) + current.drop(at)
+    }
+
+    private suspend fun refreshGroup(groupId: Int): GroupSummary? {
+        val pages = if (groups.value.any { it.id == groupId }) MAX_GROUP_REFRESH_PAGES else 1
+        var cursor: String? = null
+        repeat(pages) {
+            val page = respectingRateLimit { GroupsApi.listPage(cursor) }.getOrElse {
+                LOGGER.error("Failed to refresh group $groupId", it)
+                return null
+            }
+            val fresh = page.items.firstOrNull { it.id == groupId }
+            if (fresh != null) {
+                groupsPaging.update { list -> list.map { if (it.id == groupId) it.copy(members = fresh.members, owner = fresh.owner) else it } }
+                return fresh
+            }
+            cursor = page.cursor ?: return null
+        }
+        return null
     }
 
     fun mute(groupId: Int, duration: MuteDuration) = PolyPlusClient.SCOPE.launch {
@@ -371,19 +397,47 @@ object GroupsRepository {
     }
 
     fun removeMember(groupId: Int, player: String) = PolyPlusClient.SCOPE.launch {
-        GroupsApi.removeMember(groupId, player).onSuccess {
-            if (PartyRepository.samePlayer(player, ChatIdentity.selfId())) {
-                groupsPaging.removeIf { it.id == groupId }
-            } else {
-                groupsPaging.update { list ->
-                    list.map { if (it.id == groupId) it.copy(members = it.members.filterNot { member -> PartyRepository.samePlayer(member, player) }) else it }
-                }
-            }
-        }
+        GroupsApi.removeMember(groupId, player).onSuccess { dropMember(groupId, player) }
             .onFailure {
                 LOGGER.error("Failed to remove $player from group $groupId", it)
                 SocialErrors.emit("Couldn't remove member", it)
             }
+    }
+
+    private fun dropMember(groupId: Int, player: String) {
+        if (PartyRepository.samePlayer(player, ChatIdentity.selfId())) {
+            groupsPaging.removeIf { it.id == groupId }
+            return
+        }
+        groupsPaging.update { list ->
+            list.map { group ->
+                if (group.id == groupId && group.members.any { PartyRepository.samePlayer(it, player) }) {
+                    group.copy(members = group.members.filterNot { PartyRepository.samePlayer(it, player) })
+                } else {
+                    group
+                }
+            }
+        }
+    }
+
+    private fun onMemberLeft(packet: ClientboundPacket.GroupMemberLeft) {
+        dropMember(packet.groupId, packet.player)
+        if (PartyRepository.samePlayer(packet.player, ChatIdentity.selfId())) return
+        val now = Instant.now()
+        _notes.update { notes ->
+            val current = notes[packet.groupId].orEmpty()
+            val handOff = current.lastOrNull {
+                it is GroupNote.OwnerChanged &&
+                    it.previous?.let { previous -> PartyRepository.samePlayer(previous, packet.player) } == true &&
+                    Duration.between(it.at, now).toMillis() < OWNER_LEFT_MATCH_MS
+            } as? GroupNote.OwnerChanged
+            val next = if (handOff == null) {
+                current + GroupNote.MemberLeft(now, packet.player, packet.removedBy)
+            } else {
+                ownerLeft(current, handOff, packet.player, packet.removedBy) ?: current
+            }
+            notes + (packet.groupId to next)
+        }
     }
 
     fun loadMessages(groupId: Int, before: Long? = null, limit: Long? = null) = PolyPlusClient.SCOPE.launch {

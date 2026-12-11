@@ -292,7 +292,11 @@ private fun GroupNoteRow(note: GroupsRepository.GroupNote) {
     when (note) {
         is GroupsRepository.GroupNote.OwnerChanged -> SystemLineRow("${PlayerNamesRepository.displayName(note.owner)} is now the group owner.", SOCIAL_ASSETS + "users-01.svg")
         is GroupsRepository.GroupNote.NotAdded -> NotAddedBox(note.refused)
-        is GroupsRepository.GroupNote.MemberLeft -> SystemLineRow("${PlayerNamesRepository.displayName(note.player)} left the group", SOCIAL_ASSETS + "log-out-04.svg")
+        is GroupsRepository.GroupNote.MemberLeft -> {
+            val name = PlayerNamesRepository.displayName(note.player)
+            val text = note.removedBy?.let { "${PlayerNamesRepository.displayName(it)} removed $name" } ?: "$name left the group"
+            SystemLineRow(text, SOCIAL_ASSETS + "log-out-04.svg")
+        }
     }
 }
 
