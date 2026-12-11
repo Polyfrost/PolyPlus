@@ -1195,8 +1195,8 @@ class CosmeticScene private constructor(
         const val MAX_PLAYS = 64
         const val HELD_INTS = 3
         const val HELD_FLOATS = 5
-        // plusrenderer steps a sheet every 0.2 s, so this is mid second frame
-        const val SECOND_SHEET_FRAME_SECONDS = 0.3f
+        // plusrenderer steps a sheet every 0.1 s, so this is mid second frame
+        const val SECOND_SHEET_FRAME_SECONDS = 0.15f
         const val ARM_X = 5f
         const val ARM_Y = 2f
         const val LEG_X = 1.9f
