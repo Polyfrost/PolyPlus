@@ -4,6 +4,7 @@ enum class MsaAuthStep {
     DeviceCodeRequest,
     DeviceCodePoll,
     AuthCodeExchange,
+    RefreshToken,
     XblAuthenticate,
     XstsAuthorize,
     MinecraftToken,
@@ -160,6 +161,15 @@ object MicrosoftAuthErrors {
                 "Start the sign-in again",
                 "Complete the Microsoft sign-in in your browser",
                 "Once the new sign-in finishes, try again",
+            ),
+            cause,
+        )
+        MsaAuthStep.RefreshToken -> MicrosoftAuthException(
+            "Microsoft could not renew your Minecraft session.",
+            listOf(
+                "Wait a few minutes and try again",
+                "Check Xbox status for current service issues (https://support.xbox.com/xbox-live-status)",
+                "If it keeps failing, sign in again",
             ),
             cause,
         )
