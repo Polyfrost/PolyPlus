@@ -499,7 +499,6 @@ object PlayerPreviewRenderer {
         modelViewStack.identity()
         //?}
         return try {
-            previewCape = previewCapeTexture(mc, source)
             renderingPreview = true
             try {
                 PolyPlusSentry.handlingLocally {
@@ -625,6 +624,7 @@ object PlayerPreviewRenderer {
         state.showRightPants = true
         previewSkin(source)?.let { state.skin = LocalSkinOverride.withSkin(state.skin, it) }
         state.skin = withPreviewCape(state.skin, source)
+        previewCape = CapeResolver.capeOf(state.skin)?.texturePath()
         state.showCape = CapeResolver.capeOf(state.skin) != null
         applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
@@ -828,11 +828,6 @@ object PlayerPreviewRenderer {
 
     private fun withoutCape(skin: PlayerSkin): PlayerSkin =
         if (CapeResolver.capeOf(skin) == null) skin else CapeResolver.rebuilt(skin, null, CapeResolver.elytraOf(skin))
-
-    //? if >= 1.21.10 {
-    private fun previewCapeTexture(mc: Minecraft, source: PlayerPreviewSource): Identifier? =
-        localSkin(mc)?.let { CapeResolver.capeOf(withPreviewCape(it, source))?.texturePath() }
-    //?}
 
     //? if >= 1.21.10 {
     private fun withCape(skin: PlayerSkin, cape: Identifier): PlayerSkin =
