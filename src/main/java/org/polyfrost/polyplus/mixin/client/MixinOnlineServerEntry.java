@@ -394,11 +394,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
             return true;
         }
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId());
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key);
+            else FeaturedServers.restoreMultiplayer(key);
             ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
             return true;
         }
@@ -482,11 +480,9 @@ public abstract class MixinOnlineServerEntry {
         if (row == null) return;
         var access = (FeaturedServerListAccess) row.list();
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId(), false);
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key, false);
+            else FeaturedServers.restoreMultiplayer(key);
             access.polyplus$rebuildFeaturedServers();
             cir.setReturnValue(true);
             return;
