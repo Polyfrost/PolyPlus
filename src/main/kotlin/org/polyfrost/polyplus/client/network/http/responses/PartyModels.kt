@@ -260,6 +260,7 @@ data class PartyMember(
     @SerialName("eos_product_user_id") val eosProductUserId: String? = null,
     @SerialName("voice_hard_muted") val voiceHardMuted: Boolean = false,
     @SerialName("soundboard_muted") val soundboardMuted: Boolean = false,
+    @SerialName("can_join_voice") val canJoinVoice: Boolean = true,
     val state: MemberState? = null,
 )
 

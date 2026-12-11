@@ -43,11 +43,11 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbysocial.ProfilePreview
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialog
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
+import org.polyfrost.polyplus.client.gui.lobbysocial.VoiceProviderList
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
@@ -55,7 +55,7 @@ import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
 import org.polyfrost.polyplus.client.network.http.socialFailure
-import org.polyfrost.polyplus.client.party.VoiceProviderChoice
+import org.polyfrost.polyplus.client.party.VoiceProviderMode
 import org.polyfrost.polyplus.client.party.VoiceProviders
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.OwnProfileSettings
@@ -112,7 +112,7 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
     val settings = stored ?: SocialSettingsRepository.current
     val muted by FriendsRepository.mutedFriends.collectAsState()
     var showMuted by remember { mutableStateOf(false) }
-    var voice by remember { mutableStateOf(PolyPlusConfig.voiceProvider) }
+    var voice by remember { mutableStateOf(VoiceProviders.mode()) }
     LaunchedEffect(Unit) { SocialSettingsRepository.refresh() }
 
     ModalDialog(
@@ -175,15 +175,16 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
                 SettingRow("Voice provider", voice.detail, first = true) {
                     Select(
                         selected = voice,
-                        options = VoiceProviderChoice.entries.toList(),
-                        onSelect = { choice ->
-                            voice = choice
-                            VoiceProviders.choose(choice)
+                        options = VoiceProviderMode.entries.toList(),
+                        onSelect = { mode ->
+                            voice = mode
+                            VoiceProviders.setMode(mode)
                         },
                         modifier = Modifier.width(SettingControlWidth),
                         label = { it.label },
                     )
                 }
+                VoiceProviderList(voice, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
             }
         }
     }

@@ -47,7 +47,6 @@ import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
@@ -55,7 +54,7 @@ import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
 import org.polyfrost.polyplus.client.network.http.socialFailure
-import org.polyfrost.polyplus.client.party.VoiceProviderChoice
+import org.polyfrost.polyplus.client.party.VoiceProviderMode
 import org.polyfrost.polyplus.client.party.VoiceProviders
 import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.social.FriendsRepository
@@ -140,7 +139,7 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
     val settings = stored ?: SocialSettingsRepository.current
     val muted by FriendsRepository.mutedFriends.collectAsState()
     var showMuted by remember { mutableStateOf(false) }
-    var voice by remember { mutableStateOf(PolyPlusConfig.voiceProvider) }
+    var voice by remember { mutableStateOf(VoiceProviders.mode()) }
     LaunchedEffect(Unit) { SocialSettingsRepository.refresh() }
     Column(modifier.background(palette.main)) {
         TopBar { TopTitle("Social settings", null, Modifier.weight(1f)) }
@@ -190,11 +189,12 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     SettingsGroup("Voice") {
                         OptionRow("Voice provider", null, true) {
-                            ShellSelect(voice, VoiceProviderChoice.entries.toList(), { it.label }) { choice ->
-                                voice = choice
-                                VoiceProviders.choose(choice)
+                            ShellSelect(voice, VoiceProviderMode.entries.toList(), { it.label }, { it.detail }, ProviderMenuWidth) { mode ->
+                                voice = mode
+                                VoiceProviders.setMode(mode)
                             }
                         }
+                        VoiceProviderList(voice, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
                         if (onVoice != null) {
                             OptionRow("Voice and devices", "Microphone, speakers, noise suppression.", false, onVoice) { Chevron() }
                         }

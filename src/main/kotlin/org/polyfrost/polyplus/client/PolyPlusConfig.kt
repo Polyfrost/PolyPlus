@@ -29,6 +29,7 @@ import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.VoiceAnnouncer
 import org.polyfrost.polyplus.client.party.VoiceInputMode
 import org.polyfrost.polyplus.client.party.VoiceProviderChoice
+import org.polyfrost.polyplus.client.party.VoiceProviderMode
 import org.polyfrost.polyplus.client.party.soundboard.Soundboard
 import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
@@ -387,11 +388,17 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Dropdown(
         title = "Voice Provider",
-        description = "How party voice connects. Automatic picks what works for the whole party.",
-        options = ["Automatic", "Standard", "Direct"],
+        description = "How party voice connects. Automatic picks what works for the whole party. Set your order in Social settings.",
+        options = ["Automatic", "My order"],
         category = "Multiplayer",
         subcategory = "Voice",
     )
+    var voiceProviderMode: VoiceProviderMode = VoiceProviderMode.AUTOMATIC
+
+    @JvmStatic @Include
+    var voiceProviderOrder = ""
+
+    @JvmStatic @Include
     var voiceProvider: VoiceProviderChoice = VoiceProviderChoice.AUTOMATIC
 
     @JvmStatic
