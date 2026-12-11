@@ -40,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
@@ -1045,7 +1048,9 @@ private fun SupportHome(modifier: Modifier) {
     var common by remember { mutableStateOf<List<SupportArticle>>(emptyList()) }
     val block = newTicketBlock()
     val known by SupportRepository.known.collectAsState()
+    val focused by SupportRepository.focusedIncident.collectAsState()
     LaunchedEffect(Unit) { SupportRepository.refreshKnown() }
+    DisposableEffect(Unit) { onDispose { SupportRepository.clearFocusedIncident() } }
     LaunchedEffect(Unit) {
         val job = SupportRepository.articles(null, null) { common = it.take(5) }
         try {
@@ -1074,7 +1079,7 @@ private fun SupportHome(modifier: Modifier) {
                 Text("How can we help?", color = SocialTextPrimary, style = supportStyle(26, FontWeight.Bold, 32))
                 Text("Search the help articles, or open a ticket and we'll help you sort it out.", color = SocialTextSecondary, style = supportStyle(14))
             }
-            if (known.isNotEmpty()) KnownIssues(known)
+            if (known.isNotEmpty()) KnownIssues(known, focused)
             HomeSearch(query) { query = it.take(120) }
             val shown = results
             if (shown != null) {
@@ -1115,8 +1120,35 @@ private fun SupportHome(modifier: Modifier) {
 }
 
 @Composable
-private fun KnownIssues(incidents: List<SupportKnownIncident>) {
+private fun KnownIssues(incidents: List<SupportKnownIncident>, focused: String?) {
     val tone = SocialWarnColor
+    val lead = incidents.firstOrNull { it.id == focused }
+    val ordered = if (lead == null) incidents else listOf(lead) + (incidents - lead)
+    val ring = tone.copy(alpha = 0.35f)
+    Box(
+        Modifier.fillMaxWidth().then(
+            if (lead == null) {
+                Modifier
+            } else {
+                Modifier.drawBehind {
+                    val width = 2.dp.toPx()
+                    drawRoundRect(
+                        ring,
+                        topLeft = Offset(-width / 2, -width / 2),
+                        size = Size(size.width + width, size.height + width),
+                        cornerRadius = CornerRadius(10.dp.toPx() + width / 2),
+                        style = Stroke(width),
+                    )
+                }
+            },
+        ),
+    ) {
+        KnownIssuesCard(ordered, tone)
+    }
+}
+
+@Composable
+private fun KnownIssuesCard(incidents: List<SupportKnownIncident>, tone: Color) {
     NoticeCard(supportIcon("alert-triangle"), tone, 0.10f, 0.45f) {
         Text("KNOWN ISSUES RIGHT NOW", Modifier.padding(bottom = 4.dp), color = lerp(SocialTextPrimary, tone, 0.75f), style = supportStyle(11, FontWeight.Bold, spacing = 1.2f), maxLines = 1, softWrap = false)
         incidents.forEachIndexed { index, incident ->

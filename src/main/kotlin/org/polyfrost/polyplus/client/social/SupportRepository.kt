@@ -230,6 +230,9 @@ object SupportRepository {
     private val _known = MutableStateFlow<List<SupportKnownIncident>>(emptyList())
     val known: StateFlow<List<SupportKnownIncident>> = _known.asStateFlow()
 
+    private val _focusedIncident = MutableStateFlow<String?>(null)
+    val focusedIncident: StateFlow<String?> = _focusedIncident.asStateFlow()
+
     private val knownLock = Any()
 
     data class LeftOutFile(val name: String, val at: Long, val handled: Boolean = false)
@@ -338,6 +341,7 @@ object SupportRepository {
         testBuilds.values.forEach { it.value = emptyList() }
         _replyPrompts.value = emptyMap()
         _known.value = emptyList()
+        _focusedIncident.value = null
         _requests.value = emptyList()
         _requestStates.value = emptyMap()
         _spark.value = emptyMap()
@@ -507,6 +511,10 @@ object SupportRepository {
         }
     }
 
+    fun clearFocusedIncident() {
+        _focusedIncident.value = null
+    }
+
     private fun notifyKnown(list: List<SupportKnownIncident>) {
         val forAccount = account ?: return
         if (PlayerStatusRepository.isBusy()) return
@@ -531,6 +539,7 @@ object SupportRepository {
                         .icon(KNOWN_ICON)
                         .position(toastPosition())
                         .action(NotificationAction("Details", primary = true, onClick = {
+                            _focusedIncident.value = incident.id
                             SupportNavigation.go(SupportRoute.Home)
                             SupportNavigation.open()
                         }))
