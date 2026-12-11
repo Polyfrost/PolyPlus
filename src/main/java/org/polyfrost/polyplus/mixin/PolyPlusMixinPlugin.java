@@ -9,20 +9,24 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.spongepowered.asm.mixin.transformer.ClassInfo;
 
 public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     private static final Logger LOGGER = LogManager.getLogger("PolyPlus/Compat");
     private static final String COMPAT = "org.polyfrost.polyplus.mixin.compat.";
     private static final String SODIUM = "sodium";
     private static final String IRIS = "iris";
+    private static final String VOXY = "voxy";
     private static final String ARGENTUM = "argentum";
     private static final String CELERITAS = "org_embeddedt_celeritas_celeritas-common";
 
     private static final Map<String, String[]> TESTED = new HashMap<>();
     private static final Map<String, String[]> GATED = new HashMap<>();
     private static final Map<String, Boolean> CHECKED = new ConcurrentHashMap<>();
+    private static final Map<String, String[]> TARGETS = new HashMap<>();
 
     static {
+        tested(VOXY, "0.2");
         //? if >= 26.1 {
         tested(SODIUM, "0.9");
         tested(IRIS, "1.11");
@@ -46,8 +50,10 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         gate("iris.MixinIrisDHCompat", IRIS);
         gate("iris.MixinIrisPipelineManager", IRIS);
         gate("iris.MixinIrisTransformPatcher", IRIS);
-        gate("iris.MixinVoxySamplers", IRIS);
-        gate("iris.MixinVoxyUniforms", IRIS);
+        gate("iris.MixinVoxySamplers", IRIS, VOXY);
+        gate("iris.MixinVoxyUniforms", IRIS, VOXY);
+        targets("iris.MixinVoxySamplers", "addSamplers", "(Lnet/irisshaders/iris/pipeline/IrisRenderingPipeline;Lnet/irisshaders/iris/gl/sampler/SamplerHolder;)V");
+        targets("iris.MixinVoxyUniforms", "getProjection", "()Lorg/joml/Matrix4f;", "getModelView", "()Lorg/joml/Matrix4f;", "getViewProjection", "()Lorg/joml/Matrix4f;");
         gate("argentum.MixinCeleritasBlockEntityLobby", ARGENTUM, CELERITAS);
         gate("argentum.MixinCeleritasShaderChunkRendererLobby", ARGENTUM, CELERITAS);
         gate("argentum.MixinCeleritasShaderLoaderLobby", ARGENTUM, CELERITAS);
@@ -61,6 +67,12 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         GATED.put(COMPAT + mixin, mods);
     }
 
+    // Name/descriptor pairs a @Pseudo mixin needs on its target. Its injectors stay require = 0 so a
+    // renamed method in a third-party mod can't crash the game; this check makes that case log instead.
+    private static void targets(String mixin, String... methods) {
+        TARGETS.put(COMPAT + mixin, methods);
+    }
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         String[] mods = GATED.get(mixinClassName);
@@ -69,7 +81,22 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
                 if (!compatEnabled(mod)) return false;
             }
         }
+        if (!targetsPresent(targetClassName, mixinClassName)) return false;
         return super.shouldApplyMixin(targetClassName, mixinClassName);
+    }
+
+    private static boolean targetsPresent(String targetClassName, String mixinClassName) {
+        String[] methods = TARGETS.get(mixinClassName);
+        if (methods == null) return true;
+        ClassInfo target = ClassInfo.forName(targetClassName);
+        if (target == null) return false;
+        for (int i = 0; i < methods.length; i += 2) {
+            if (target.findMethod(methods[i], methods[i + 1], ClassInfo.INCLUDE_ALL) == null) {
+                LOGGER.warn("Skipping {}: {}.{}{} not found", mixinClassName, targetClassName, methods[i], methods[i + 1]);
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean compatEnabled(String modId) {

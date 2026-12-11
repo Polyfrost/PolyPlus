@@ -16,8 +16,7 @@ public abstract class MixinVoxySamplers {
         at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/gl/sampler/SamplerHolder;addDynamicSampler(Lnet/irisshaders/iris/gl/texture/TextureType;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;[Ljava/lang/String;)Z", remap = false),
         index = 1,
         remap = false,
-        require = 0,
-        expect = 0
+        require = 0
     )
     private static IntSupplier polyplus$lobbyDepth(IntSupplier texture) {
         return IrisLobbyVoxy.depth(texture);
