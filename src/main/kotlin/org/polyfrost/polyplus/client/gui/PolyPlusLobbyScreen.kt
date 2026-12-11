@@ -42,6 +42,9 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
 
     //? if >= 1.21.10 {
     override fun canInterruptWithAnotherScreen(): Boolean = true
+
+    // The lobby is the root screen; vanilla closes the current screen before opening F3+F6 over it.
+    override fun onClose() {}
     //?}
 
     override val blurBackground: Boolean get() = false

@@ -130,6 +130,8 @@
     "client.MixinGameNarrator",
     //? if > 1.8.9
     "client.MixinGenericMessageScreen",
+    //? if >= 1.21.10
+    "client.MixinDebugOptionsScreen",
     "client.MixinLevelLoadingScreen",
     "client.MixinGameRendererShellScene",
     "client.MixinMinecraftWorldLoad",
