@@ -104,11 +104,19 @@ private fun ConversationHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (look.backButton) BackButton(SocialChatLink::close)
-        ThreadFace(thread, 34.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PanelTitle(thread.title)
-            val status = subtitle ?: thread.people.firstOrNull()?.takeIf { !thread.group && it.presenceKnown }?.status
-            status?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+        val showMembers = { state.dialog = SocialDialog.GroupMembers(group.id) }
+        Row(
+            Modifier.weight(1f).then(if (thread.group) Modifier.socialSelectableRow(false, showMembers, "View members") else Modifier),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ThreadFace(thread, 34.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                PanelTitle(thread.title)
+                val status = subtitle
+                    ?: if (thread.group) memberCount(group.members.size) else thread.people.firstOrNull()?.takeIf { it.presenceKnown }?.status
+                status?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+            }
         }
         actions(group)
         if (thread.group) {
@@ -126,6 +134,7 @@ internal fun groupMenuItems(
     val self = ChatIdentity.selfId()
     val convertible = group.special && specialTarget
     return listOfNotNull(
+        MenuAction("View Members", { state.dialog = SocialDialog.GroupMembers(group.id) }, icon = SOCIAL_ASSETS + "users-01.svg"),
         MenuAction("Invite Friends", { state.dialog = SocialDialog.InviteToGroup(group.id) }, icon = SOCIAL_ASSETS + "user-plus-01.svg"),
         MenuAction("Invite Group to Session", { SocialHosting.inviteGroup(group, self) }, icon = SOCIAL_ASSETS + "log-in-04.svg"),
         MenuAction("Convert to Normal Chat", { GroupsRepository.claimSpecialChatGroup(group.id) }, icon = SOCIAL_ASSETS + "check.svg").takeIf { convertible },
