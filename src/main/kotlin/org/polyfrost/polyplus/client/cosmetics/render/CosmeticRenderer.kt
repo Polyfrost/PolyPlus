@@ -328,7 +328,7 @@ object CosmeticRenderer {
             val cosmetic = equipment.get(slot)?.cosmetic ?: continue
             val bits = if (wearer.preview) events or PreviewTryOn.equipEvents(cosmetic.cosmeticId) else events
             if (cosmetic.slot in hiddenSlots) continue
-            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null && !RemoteTextures.isColored(cosmetic.texture) }
+            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
             val backOffset = when {
                 chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
                 // only vanilla's cape layer gets the armor shift; engine capes stay put
