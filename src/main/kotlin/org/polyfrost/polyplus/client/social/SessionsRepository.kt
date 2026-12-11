@@ -107,6 +107,7 @@ object SessionsRepository {
 
     private fun notifyInviteReceived(inviteId: Int, sender: String) {
         if (SocialOverlay.isShowing()) return
+        if (PlayerStatusRepository.isBusy()) return
         if (!NotificationDedup.shouldNotify("session_invite:$inviteId")) return
         val text = { name: String -> "$name invited you to their world" }
         val notice = Notifications.info("PolyPlus", text(PlayerNamesRepository.nameOr(sender)))

@@ -190,6 +190,16 @@ object PartyVoice {
         }
     }
 
+    fun onCantJoinVoice() {
+        ClientPlatform.runOnMain {
+            if (!inVoice) return@runOnMain
+            LOGGER.info("Party voice join rejected: no voice provider in common")
+            leave()
+            runCatching { Notifications.builder("Party Voice", "You can't join this call because nobody in it shares a voice provider with you.").send() }
+                .onFailure { LOGGER.warn("Could not show the party voice notification", it) }
+        }
+    }
+
     private fun notifyKey(message: String) {
         runCatching { Notifications.builder("Party Voice", message).duration(1500f).send() }
             .onFailure { LOGGER.warn("Could not show the party voice notification", it) }
