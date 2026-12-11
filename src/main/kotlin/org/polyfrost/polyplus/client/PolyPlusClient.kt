@@ -28,6 +28,7 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticService
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments
 import org.polyfrost.polyplus.client.cosmetics.sets.DiscoveredBonuses
+import org.polyfrost.polyplus.client.emotes.EmoteCamera
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.features.AdaptiveBlurDefaults
 import org.polyfrost.polyplus.client.features.AdvancedModCards
@@ -238,6 +239,7 @@ object PolyPlusClient {
         step("early init SessionsRepository") { SessionsRepository.earlyInitialize() }
         step("early init P2PSessionManager") { P2PSessionManager.earlyInitialize() }
         step("parties") { Parties.initialize() }
+        step("emote camera") { EmoteCamera.initialize() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("pets") { PetManager.register() }
