@@ -22,7 +22,13 @@ enum class RelationshipKind(val serializedName: String) {
 enum class PlayerStatus(val serializedName: String) {
     Online("online"),
     Offline("offline"),
+    Busy("busy"),
+    Mobile("mobile"),
+    Away("away"),
     Unknown("unknown");
+
+    val isOnline: Boolean
+        get() = this == Online || this == Busy || this == Mobile || this == Away
 
     internal object Serializer : KSerializer<PlayerStatus> by ApiEnumSerializer(
         "PlayerStatus",
@@ -34,6 +40,9 @@ enum class PlayerStatus(val serializedName: String) {
 
 @Serializable
 data class PlayerStatusBody(val status: PlayerStatus)
+
+@Serializable
+data class CustomStatusBody(@Serializable(with = CustomStatusTextSerializer::class) val text: String? = null)
 
 @Serializable
 data class LinkedAccountInfo(
@@ -53,6 +62,11 @@ data class Friend(
     val since: String,
     val online: Boolean = false,
     val status: PlayerStatus = PlayerStatus.Unknown,
+    @SerialName("notify_online") val notifyOnline: Boolean = true,
+    @SerialName("best_friend") val bestFriend: Boolean = false,
+    @Serializable(with = ActivitySerializer::class) val activity: Activity? = null,
+    @SerialName("custom_status") @Serializable(with = CustomStatusTextSerializer::class) val customStatus: String? = null,
+    @SerialName("last_seen_at") val lastSeenAt: String? = null,
 )
 
 @Serializable
@@ -82,3 +96,106 @@ data class RedeemReferralRequest(val code: String)
 
 @Serializable
 data class ReferralRedeemed(val player: String)
+
+@Serializable(with = FriendRequestsFrom.Serializer::class)
+enum class FriendRequestsFrom(val serializedName: String, val label: String) {
+    Everyone("everyone", "Everyone"),
+    FriendsOfFriends("friends_of_friends", "Friends of friends"),
+    Nobody("nobody", "Nobody");
+
+    internal object Serializer : KSerializer<FriendRequestsFrom> by ApiEnumSerializer(
+        "FriendRequestsFrom",
+        FriendRequestsFrom.entries,
+        Everyone,
+        FriendRequestsFrom::serializedName,
+    )
+}
+
+@Serializable
+data class SocialSettings(
+    @SerialName("notify_friends_online") val notifyFriendsOnline: Boolean = true,
+    @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean = false,
+    @SerialName("record_encounters") val recordEncounters: Boolean = true,
+    @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom = FriendRequestsFrom.Everyone,
+)
+
+@Serializable
+data class FriendNotifyBody(@SerialName("notify_online") val notifyOnline: Boolean)
+
+@Serializable
+data class BestFriendBody(@SerialName("best_friend") val bestFriend: Boolean)
+
+@Serializable(with = EncounterContext.Serializer::class)
+enum class EncounterContext(val serializedName: String, val label: String) {
+    Nearby("nearby", "Nearby"),
+    Party("party", "In your party"),
+    HostedWorld("hosted_world", "In a hosted world"),
+    Unknown("unknown", "Played together");
+
+    internal object Serializer : KSerializer<EncounterContext> by ApiEnumSerializer(
+        "EncounterContext",
+        EncounterContext.entries,
+        Unknown,
+        EncounterContext::serializedName,
+    )
+}
+
+@Serializable(with = EncounterRelationship.Serializer::class)
+enum class EncounterRelationship(val serializedName: String) {
+    None("none"),
+    Friend("friend"),
+    RequestSent("request_sent"),
+    RequestReceived("request_received");
+
+    internal object Serializer : KSerializer<EncounterRelationship> by ApiEnumSerializer(
+        "EncounterRelationship",
+        EncounterRelationship.entries,
+        None,
+        EncounterRelationship::serializedName,
+    )
+}
+
+@Serializable
+data class RecentPlayer(
+    val player: String,
+    @SerialName("last_at") val lastAt: String,
+    val context: EncounterContext = EncounterContext.Unknown,
+    val relationship: EncounterRelationship = EncounterRelationship.None,
+    @SerialName("accepts_friend_requests") val acceptsFriendRequests: Boolean = true,
+)
+
+@Serializable
+data class SocialErrorBody(
+    val error: String,
+    val message: String? = null,
+    @SerialName("retry_after") val retryAfter: Long? = null,
+    val max: Int? = null,
+    @SerialName("window_minutes") val windowMinutes: Long? = null,
+)
+
+@Serializable
+enum class ReportReason(val label: String) {
+    @SerialName("harassment")
+    Harassment("Harassment or bullying"),
+
+    @SerialName("hate_speech")
+    HateSpeech("Hate speech"),
+
+    @SerialName("spam")
+    Spam("Spam or scams"),
+
+    @SerialName("inappropriate_profile")
+    InappropriateProfile("Inappropriate name, profile or skin"),
+
+    @SerialName("other")
+    Other("Something else"),
+}
+
+@Serializable
+data class ReportBody(
+    @SerialName("target_player") val targetPlayer: String? = null,
+    @SerialName("group_id") val groupId: Int? = null,
+    @SerialName("message_ids") val messageIds: List<Long> = emptyList(),
+    val reason: ReportReason,
+    val note: String = "",
+)
