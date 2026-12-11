@@ -485,7 +485,7 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
         Modifier
     }
     Box(Modifier.clip(shape).revealWidth(width, panelWidth).then(action)) {
-        ChatPanel(open, panelWidth, fill)
+        ChatPanel(open, panelWidth, fill) { lobby.openSocial() }
     }
 }
 
