@@ -6,7 +6,6 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
-import org.polyfrost.polyplus.client.network.http.responses.Friend
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 
 internal object FriendOnlineNotices {
@@ -29,8 +28,8 @@ internal object FriendOnlineNotices {
     @Volatile
     private var batch: Batch? = null
 
-    fun onCameOnline(friend: Friend?, player: String, status: PlayerStatus) {
-        if (!allowed(friend, player)) return
+    fun onCameOnline(notifyOnline: Boolean, bestFriend: Boolean, player: String, status: PlayerStatus) {
+        if (!allowed(notifyOnline, bestFriend, player)) return
         if (!NotificationDedup.shouldNotify("friend_online:${player.lowercase()}")) return
         val now = System.currentTimeMillis()
         val open = batch?.takeIf { now - it.startedAt <= GROUP_WINDOW_MS && NotificationsManager.contains(it.notification) }
@@ -48,6 +47,7 @@ internal object FriendOnlineNotices {
         val notification = Notifications.builder(single.first, single.second)
             .icon(face)
             .source(SOURCE, sourceIcon)
+            .duration(GROUP_WINDOW_MS)
             .onClick { clicked(players) }
             .send()
         val fresh = Batch(now, notification, players).also { it.faces = listOf(face) }
@@ -55,13 +55,13 @@ internal object FriendOnlineNotices {
         PlayerNamesRepository.whenResolved(player) { synchronized(fresh) { refresh(fresh, status) } }
     }
 
-    private fun allowed(friend: Friend?, player: String): Boolean {
+    private fun allowed(notifyOnline: Boolean, bestFriend: Boolean, player: String): Boolean {
         val settings = SocialSettingsRepository.current
         return when {
             !settings.notifyFriendsOnline -> false
             PlayerStatusRepository.status.value == PlayerStatus.Busy -> false
-            friend != null && !friend.notifyOnline -> false
-            settings.notifyBestFriendsOnly && friend?.bestFriend != true -> false
+            !notifyOnline -> false
+            settings.notifyBestFriendsOnly && !bestFriend -> false
             FriendsRepository.isBlocked(player) -> false
             else -> true
         }

@@ -642,8 +642,7 @@ object DuoEmoteState {
         SharedEmotePrivacy.Friends, SharedEmotePrivacy.Everyone, SharedEmotePrivacy.Unknown -> isBlocked(from)
     }
 
-    private fun isBlocked(player: UUID): Boolean =
-        FriendsRepository.blocked.value.any { parse(it.player) == player }
+    private fun isBlocked(player: UUID): Boolean = FriendsRepository.isBlocked(player.toString())
 
     private fun parse(uuid: String): UUID? = runCatching { UUID.fromString(uuid) }.getOrNull()
 

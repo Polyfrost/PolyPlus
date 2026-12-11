@@ -40,8 +40,7 @@ annotation class MutedFriendsOption(
 class MutedFriendsVisualizer : Visualizer {
     @Composable
     override fun visualize(prop: Property<*>) {
-        val friends by FriendsRepository.friends.collectAsState()
-        val muted = friends.filter { !it.notifyOnline }
+        val muted by FriendsRepository.mutedFriends.collectAsState()
         var open by remember { mutableStateOf(false) }
         val theme = PolyTheme.current
         Box {
@@ -56,10 +55,10 @@ class MutedFriendsVisualizer : Visualizer {
             DropdownMenu(
                 expanded = open && muted.isNotEmpty(),
                 onDismiss = { open = false },
-                entries = muted.map { friend ->
+                entries = muted.map { player ->
                     MenuAction(
-                        PlayerNamesRepository.displayName(friend.player),
-                        { FriendsRepository.setNotifyOnline(friend.player, true) },
+                        PlayerNamesRepository.displayName(player),
+                        { FriendsRepository.setNotifyOnline(player, true) },
                         icon = SHELL_ICONS + "bell-off.svg",
                         detail = "Unmute",
                     )

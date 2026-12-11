@@ -39,6 +39,9 @@ class PagedList<T, K>(
     private var job: Job? = null
     private var retryAt = 0L
 
+    val isLoaded: Boolean
+        get() = synchronized(lock) { loaded }
+
     fun refresh(): Job = synchronized(lock) {
         job?.cancel()
         val ticket = ++generation
