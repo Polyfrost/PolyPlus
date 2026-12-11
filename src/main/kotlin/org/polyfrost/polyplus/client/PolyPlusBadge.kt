@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
-import java.util.Optional
 import java.util.UUID
 
 //? if >= 26.1 {
@@ -115,29 +114,6 @@ object PolyPlusBadge {
     fun clearTabCache() {
         proxiedTabUuids.clear()
     }
-
-    //? if > 1.8.9 {
-    private val SERVER_GLYPHS = Optional.of(Unit)
-
-    @JvmStatic
-    fun usesServerGlyphs(text: Component): Boolean =
-        //~ if >= 26.4 'text.visit<' -> 'text.visitUnbounded<'
-        text.visit<Unit>({ style, content ->
-            if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
-        }, Style.EMPTY).isPresent
-
-    private fun isDefaultFont(style: Style): Boolean =
-        //? if >= 1.21.10 {
-        style.font == FontDescription.DEFAULT
-        //?} else {
-        /*style.font == Style.DEFAULT_FONT
-        *///?}
-    //?} else {
-    /*@JvmStatic
-    fun usesServerGlyphs(text: String): Boolean = text.any(::isPrivateUse)
-    *///?}
-
-    private fun isPrivateUse(c: Char): Boolean = c in '\uE000'..'\uF8FF' || c in '\uDB80'..'\uDBFF'
 
     private fun resolveProxiedTabUuid(info: PlayerInfo): UUID? {
         //? if > 1.8.9 {
