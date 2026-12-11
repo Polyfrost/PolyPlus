@@ -7,13 +7,14 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.eos.EosRtcSupport
 import org.polyfrost.polyplus.client.network.http.responses.MemberVoice
 import org.polyfrost.polyplus.client.network.http.responses.Party
+import org.polyfrost.polyplus.client.network.http.responses.VoiceProviderId
 import org.polyfrost.polyplus.client.network.http.responses.VoiceTransport
-import org.polyfrost.polyplus.client.network.p2p.EosStatus
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.party.soundboard.Soundboard
 import org.polyfrost.polyplus.client.party.soundboard.SoundboardStream
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SocialOverlay
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -64,7 +65,9 @@ object PartyVoice {
     @Volatile private var rtcSessionFailed = false
     @Volatile private var linuxRtcChecked = false
     @Volatile private var linuxRtcReady = false
-    @Volatile private var active: VoiceTransport? = null
+    @Volatile private var session: VoiceSession? = null
+    @Volatile private var pending: VoiceSession? = null
+    private val active: VoiceTransport? get() = session?.provider?.id?.transport
     @Volatile private var talking = false
     @Volatile private var selfHardMuted = false
     @Volatile private var noticeOpen = false
@@ -140,13 +143,13 @@ object PartyVoice {
 
     fun toggleMute() {
         muted = !muted
-        PartyMesh.sendState(muted, deafened)
+        session?.setMuted(muted)
         publish()
     }
 
     fun toggleDeafen() {
         deafened = !deafened
-        PartyMesh.sendState(muted, deafened)
+        session?.setDeafened(deafened)
         publish()
     }
 
@@ -173,6 +176,17 @@ object PartyVoice {
         when {
             noticeOpen -> SocialOverlay.open()
             inVoice -> notifyKey("Joined party voice")
+        }
+    }
+
+    fun onVoiceElsewhere(active: Boolean) {
+        if (!active) return
+        ClientPlatform.runOnMain {
+            if (!inVoice) return@runOnMain
+            LOGGER.info("Party voice moved to another connection of this account")
+            leave()
+            runCatching { Notifications.builder("Party Voice", "You joined voice somewhere else, so you left it here.").send() }
+                .onFailure { LOGGER.warn("Could not show the party voice notification", it) }
         }
     }
 
@@ -205,11 +219,7 @@ object PartyVoice {
 
     fun canSendSounds(): Boolean = inVoice && !deafened && !soundboardBlocked() && soundTransportReady()
 
-    private fun soundTransportReady(): Boolean = when (active) {
-        VoiceTransport.P2p -> PartyMesh.hasListeners()
-        VoiceTransport.Rtc -> RtcVoice.dataReady
-        else -> false
-    }
+    private fun soundTransportReady(): Boolean = session?.soundReady() == true
 
     private fun startSoundClock() {
         if (soundClockStarted) return
@@ -238,7 +248,7 @@ object PartyVoice {
     fun onSettingsChanged(restartAudio: Boolean = false) {
         if (EchoReference.enabled != PolyPlusConfig.voiceEchoCancellation) {
             EchoReference.setEnabled(PolyPlusConfig.voiceEchoCancellation)
-            if (active == VoiceTransport.Rtc) stopTransport() else if (RtcVoice.running) RtcVoice.stop()
+            if (session?.provider == RtcVoiceProvider) stopTransport() else dropPending()
             PartyPresence.forceSend()
         }
         if (active == VoiceTransport.P2p) P2PSessionManager.setVoiceRelay(PolyPlusConfig.voiceHideIp)
@@ -256,13 +266,7 @@ object PartyVoice {
             startCapture()
         }
         val party = PartyRepository.party.value
-        if (active == VoiceTransport.P2p && party != null) {
-            PartyMesh.stop()
-            PartyMesh.start(party.id)
-        }
-        if (active == VoiceTransport.Rtc) {
-            PolyPlusClient.SCOPE.launch { RtcVoice.applyOutputDevice(PartyVoiceSettings.outputDevice()) }
-        }
+        if (party != null) session?.restartAudio(VoiceRoom(party.id))
     }
 
     fun onCaptureFailed() {
@@ -286,7 +290,8 @@ object PartyVoice {
         LOGGER.warn("The microphone gave nothing; party voice is listen-only until you retry")
         micBlocked = true
         talking = false
-        RtcVoice.setTransmit(false)
+        session?.stopTransmit()
+        pending?.stopTransmit()
         stopCapture()
         publish()
     }
@@ -324,23 +329,21 @@ object PartyVoice {
         if (sessionWide && EosRtcSupport.isLinux) rtcSessionFailed = true
     }
 
-    fun capabilities(): List<VoiceTransport> = buildList {
-        if (rtcCapable()) add(VoiceTransport.Rtc)
-        if (P2PSessionManager.status.value == EosStatus.Ready) add(VoiceTransport.P2p)
-    }
+    fun capabilities(): List<VoiceTransport> = VoiceProviders.available().mapNotNull { it.transport }
 
     private var voiceCache = MemberVoice()
     private var voiceCacheRtc = false
     private var voiceCacheP2p = false
 
     fun memberVoice(): MemberVoice {
-        val rtc = rtcCapable()
-        val p2p = P2PSessionManager.status.value == EosStatus.Ready
+        val rtc = RtcVoiceProvider.available()
+        val p2p = MeshVoiceProvider.available()
         val transport = if (inVoice) active else null
+        val preference = VoiceProviders.preference()
         val cached = voiceCache
         if (cached.inVoice == inVoice && cached.muted == muted && cached.deafened == deafened &&
             cached.micBlocked == micBlocked && cached.transport == transport &&
-            voiceCacheRtc == rtc && voiceCacheP2p == p2p
+            voiceCacheRtc == rtc && voiceCacheP2p == p2p && cached.preference == preference
         ) {
             return cached
         }
@@ -354,6 +357,11 @@ object PartyVoice {
                 if (p2p) add(VoiceTransport.P2p)
             },
             transport = transport,
+            providers = buildList {
+                if (rtc) add(RtcVoiceProvider.id)
+                if (p2p) add(MeshVoiceProvider.id)
+            },
+            preference = preference,
         )
         voiceCache = fresh
         voiceCacheRtc = rtc
@@ -448,14 +456,7 @@ object PartyVoice {
         val allowed = !muted && !deafened && !micBlocked && !selfHardMuted
         val talk = allowed && gate
         talking = talk
-        when (active) {
-            VoiceTransport.P2p -> PartyMesh.onCapture(if (talk) frame else silence, talk)
-            VoiceTransport.Rtc -> {
-                RtcVoice.setTransmit(talk)
-                if (talk) RtcVoice.send(frame)
-            }
-            else -> Unit
-        }
+        session?.capture(frame, silence, talk)
         SoundboardStream.pump(active, canSendSounds())
     }
 
@@ -466,32 +467,30 @@ object PartyVoice {
         publish()
     }
 
-    private fun desiredTransport(party: Party): VoiceTransport =
-        if (party.voice.transport == VoiceTransport.Rtc && rtcCapable()) VoiceTransport.Rtc else VoiceTransport.P2p
+    private fun desiredProvider(party: Party): VoiceProvider =
+        if (VoiceProviders.partyProvider(party) == VoiceProviderId.EosRtc && rtcCapable()) RtcVoiceProvider else MeshVoiceProvider
 
     private fun stopTransport() {
-        RtcVoice.stop()
-        PartyMesh.stop()
-        P2PSessionManager.setVoiceRelay(false)
-        active = null
+        session = null
+        pending = null
+        VoiceProviders.all.forEach { it.shutdown() }
     }
 
-    private fun startTransport(transport: VoiceTransport, party: Party) {
+    private fun dropPending() {
+        val joining = pending ?: return
+        pending = null
+        if (joining.running) joining.leave()
+    }
+
+    private fun startTransport(provider: VoiceProvider, party: Party) {
         // Peer-to-peer keeps carrying audio until the EOS room is joined, so a failed RTC attempt doesn't drop the call.
-        if (transport == VoiceTransport.Rtc && active == VoiceTransport.P2p) {
-            RtcVoice.start(party.id, ::onRtcEnded)
+        if (provider == RtcVoiceProvider && session?.provider == MeshVoiceProvider) {
+            if (pending?.running != true) pending = provider.join(VoiceRoom(party.id), ::onRtcEnded).also { it.setDeafened(deafened) }
             return
         }
         stopTransport()
-        active = transport
-        LOGGER.info("Party voice transport is now {}", transport.serializedName)
-        when (transport) {
-            VoiceTransport.Rtc -> RtcVoice.start(party.id, ::onRtcEnded)
-            else -> {
-                P2PSessionManager.setVoiceRelay(PolyPlusConfig.voiceHideIp)
-                PartyMesh.start(party.id)
-            }
-        }
+        session = provider.join(VoiceRoom(party.id), ::onRtcEnded)
+        LOGGER.info("Party voice transport is now {}", provider.id.serializedName)
     }
 
     private fun onRtcEnded(outcome: RtcVoice.Outcome) {
@@ -502,10 +501,11 @@ object PartyVoice {
     }
 
     private fun promoteRtc() {
-        PartyMesh.stop()
-        P2PSessionManager.setVoiceRelay(false)
-        active = VoiceTransport.Rtc
-        LOGGER.info("Party voice transport is now {}", VoiceTransport.Rtc.serializedName)
+        val joined = pending ?: return
+        session?.leave()
+        session = joined
+        pending = null
+        LOGGER.info("Party voice transport is now {}", joined.provider.id.serializedName)
     }
 
     fun tick() {
@@ -526,11 +526,12 @@ object PartyVoice {
             publish()
             return
         }
-        val desired = desiredTransport(party)
+        val desired = desiredProvider(party)
+        val current = session?.provider
         when {
-            desired == VoiceTransport.Rtc && active == VoiceTransport.P2p && RtcVoice.joined -> promoteRtc()
-            desired != active -> startTransport(desired, party)
-            active == VoiceTransport.P2p && RtcVoice.running -> RtcVoice.stop()
+            desired == RtcVoiceProvider && current == MeshVoiceProvider && pending?.joined == true -> promoteRtc()
+            desired != current -> startTransport(desired, party)
+            current == MeshVoiceProvider && pending?.running == true -> dropPending()
         }
         selfHardMuted = PartyRepository.self(party)?.voiceHardMuted == true
         mixPeers(party)
@@ -545,58 +546,26 @@ object PartyVoice {
     }
 
     private fun mixPeers(party: Party) {
-        val myKey = PartyPresence.local.location.key
         val others = PartyRepository.others(party)
-        val gains = PartyProximity.gains(party, myKey)
         val talkers = others.filter { it.online && it.state?.voice?.inVoice == true }
         val outputGain = PartyVoiceSettings.outputGain()
-        val mix = HashMap<String, PeerMix>()
-        for (member in others) {
-            val puid = member.eosProductUserId ?: continue
-            val proximity = gains[member.player]
-            val gain = (proximity?.gain ?: 1f) * PartyVoiceSettings.volumeOf(member.player)
-            val silenced = PartyVoiceSettings.isMuted(member.player) ||
-                (active == VoiceTransport.P2p && member.voiceHardMuted)
-            mix[puid] = PeerMix(gain, proximity?.pan ?: 0f, silenced)
-        }
+        val current = session
+        ProximityMixer.mix(party, others, current, deafened, outputGain)
         val byPuid = others.mapNotNull { member -> member.eosProductUserId?.let { it to member.player } }.toMap()
-        val othersGain = PartyVoiceSettings.soundboardOthers() / 100f
-        val soundMix = HashMap<String, PeerMix>()
-        for (member in others) {
-            val puid = member.eosProductUserId ?: continue
-            val proximity = gains[member.player]
-            val gain = (proximity?.gain ?: 1f) * PartyVoiceSettings.soundVolumeOf(member.player) * othersGain
-            val silenced = member.soundboardMuted || PartyVoiceSettings.isSoundMuted(member.player)
-            soundMix[puid] = PeerMix(gain, proximity?.pan ?: 0f, silenced)
-        }
-        SoundboardStream.mix = soundMix
-        SoundboardStream.deafened = deafened
-        SoundboardStream.outputGain = outputGain
         SoundboardStream.retain(byPuid.keys)
-        val linked = when (active) {
-            VoiceTransport.P2p -> PartyMesh.connected()
-            VoiceTransport.Rtc -> RtcVoice.participants().filterTo(HashSet()) { it in byPuid }
-            else -> emptySet()
+        val linked = when {
+            current == null -> emptySet()
+            current.provider.capabilities.mixesLocally -> current.participants()
+            else -> current.participants().filterTo(HashSet()) { it in byPuid }
         }
         VoiceLinks.tick(active, linked)
-        if (active == VoiceTransport.Rtc) EchoReference.checkTap(linked.isNotEmpty())
+        if (current != null && !current.provider.capabilities.mixesLocally) EchoReference.checkTap(linked.isNotEmpty())
         VoiceAnnouncer.update(talkers.associate { it.player to PlayerNamesRepository.nameOr(it.player) })
-        RtcVoice.setDeafened(deafened)
-        val speaking = when (active) {
-            VoiceTransport.Rtc -> {
-                RtcVoice.apply(mix, outputGain)
-                RtcVoice.speaking()
-            }
-            VoiceTransport.P2p -> {
-                PartyMesh.mix = mix
-                PartyMesh.deafened = deafened
-                PartyMesh.outputGain = outputGain
-                PartyMesh.sync(talkers.mapNotNull { member -> member.eosProductUserId?.let { it to true } }.toMap())
-                PartyMesh.sendState(muted, deafened)
-                PartyMesh.speaking()
-            }
-            else -> emptySet()
-        }
+        pending?.setDeafened(deafened)
+        current?.setDeafened(deafened)
+        current?.applyMix(outputGain, talkers.mapNotNullTo(HashSet()) { it.eosProductUserId })
+        current?.setMuted(muted)
+        val speaking = current?.speaking().orEmpty()
         speakingPlayers = speaking.mapNotNullTo(HashSet()) { byPuid[it] }.toSet()
     }
 

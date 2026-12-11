@@ -6,6 +6,7 @@ object PartyErrors {
     const val ALREADY_IN_PARTY = "already_in_party"
     const val NOT_IN_PARTY = "not_in_party"
     const val TRANSPORT_P2P = "transport_p2p"
+    const val WRONG_PROVIDER = "wrong_provider"
     const val EOS_NOT_LINKED = "eos_not_linked"
     const val VOICE_UNAVAILABLE = "voice_unavailable"
     const val RATE_LIMITED = "rate_limited"

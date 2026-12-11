@@ -72,7 +72,7 @@ internal object RtcVoice {
         job = PolyPlusClient.SCOPE.launch {
             var backoff = 1_000L
             while (partyId == party) {
-                val outcome = session() ?: break
+                val outcome = session(party) ?: break
                 when (outcome) {
                     is Outcome.Failed -> if (outcome.reason == INVALID_AUTH) {
                         delay(backoff)
@@ -89,14 +89,14 @@ internal object RtcVoice {
 
     private const val INVALID_AUTH = "invalid_auth"
 
-    private suspend fun session(): Outcome? {
+    private suspend fun session(party: String): Outcome? {
         val bridge = P2PSessionManager.activeBridge ?: return Outcome.Failed("EOS isn't running")
         if (!bridge.rtcEnabled) return Outcome.Failed("EOS voice rooms aren't available")
         val local = bridge.localUser ?: return Outcome.Failed("EOS isn't logged in")
-        val token = PartyApi.voiceToken().getOrElse { error ->
+        val token = PartyApi.voiceToken(party).getOrElse { error ->
             val code = PartyErrors.code(error)
             return when {
-                code == PartyErrors.TRANSPORT_P2P -> Outcome.WrongTransport
+                code == PartyErrors.TRANSPORT_P2P || code == PartyErrors.WRONG_PROVIDER -> Outcome.WrongTransport
                 error is PartyApiException && error.status == 429 -> Outcome.Failed(INVALID_AUTH)
                 else -> Outcome.Failed(code ?: error.message ?: "token request failed")
             }

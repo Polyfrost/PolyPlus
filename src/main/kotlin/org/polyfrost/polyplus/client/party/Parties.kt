@@ -8,6 +8,7 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.network.eos.EosLogThrottle
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
+import org.polyfrost.polyplus.client.social.ActivityReporter
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -24,6 +25,7 @@ object Parties {
         "play together",
         "presence",
         "join",
+        "activity",
     )
 
     private val tickSteps: Array<() -> Unit> = arrayOf(
@@ -35,6 +37,7 @@ object Parties {
         PlayTogether::tick,
         PartyPresence::tick,
         PartyJoin::tick,
+        ActivityReporter::tick,
     )
 
     private val tickThrottle = EosLogThrottle()

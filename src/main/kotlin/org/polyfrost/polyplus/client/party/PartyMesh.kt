@@ -93,7 +93,7 @@ internal object PartyMesh {
 
     private suspend fun keepPass(party: String) {
         while (kotlin.coroutines.coroutineContext.isActive && partyId == party) {
-            val result = PartyApi.voicePass()
+            val result = PartyApi.voicePass(party)
             val fresh = result.getOrNull()
             if (fresh == null) {
                 LOGGER.warn("Could not get a party voice pass", result.exceptionOrNull())

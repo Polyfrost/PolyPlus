@@ -98,6 +98,14 @@ object PartyJoin {
         leaving = current.after
     }
 
+    fun leaveThen(after: () -> Unit) {
+        if (leaving != null) return
+        pending?.check?.close()
+        pending = null
+        left = false
+        leaving = after
+    }
+
     fun cancel() {
         pending?.check?.close()
         pending = null
