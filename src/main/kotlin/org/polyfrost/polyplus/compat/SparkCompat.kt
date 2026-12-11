@@ -135,18 +135,47 @@ internal object SparkCompat {
         return runCatching { activeForeground(platform) }.getOrDefault(false)
     }
 
-    fun startProfile(seconds: Int): Boolean {
+    @Volatile
+    private var quietRun = false
+
+    fun startProfile(seconds: Int, quiet: Boolean = false): Boolean {
         if (profile is SparkProfile.Running || profile is SparkProfile.Uploading) return false
         val platform = platform() ?: return false
         return runCatching {
             if (activeForeground(platform)) return false
-            val sender = sender(platform) ?: return false
+            val sender = (if (quiet) menuSender else sender(platform)) ?: return false
+            if (quiet) muteBroadcast(platform)
             val startedAt = System.currentTimeMillis()
+            quietRun = quiet
             call(platform, "executeCommand", sender, arrayOf("profiler", "start", "--timeout", seconds.toString()))
             profile = SparkProfile.Running(startedAt, seconds)
             watch(platform, startedAt, seconds)
             true
-        }.getOrDefault(false)
+        }.getOrElse {
+            if (quiet) {
+                quietRun = false
+                restoreBroadcast()
+            }
+            false
+        }
+    }
+
+    fun cancelProfile() {
+        val quiet = quietRun
+        watcher?.cancel()
+        quietRun = false
+        profile = SparkProfile.Idle
+        val platform = platform()
+        val sender = if (quiet) menuSender else platform?.let(::sender)
+        val done = runCatching {
+            if (platform != null && sender != null && activeForeground(platform)) {
+                call(platform, "executeCommand", sender, arrayOf("profiler", "cancel")) as? CompletableFuture<*>
+            } else {
+                null
+            }
+        }.getOrNull()
+        if (!quiet) return
+        if (done == null) restoreBroadcast() else done.whenComplete { _, _ -> restoreBroadcast() }
     }
 
     fun stopProfile(): Boolean {
@@ -346,6 +375,11 @@ internal object SparkCompat {
         if (profile == SparkProfile.Done(url)) return
         lastProfileUrl = url
         profile = SparkProfile.Done(url)
+        if (quietRun) {
+            quietRun = false
+            restoreBroadcast()
+            return
+        }
         ready = SparkLink("Profile", url)
         copy(url)
         notify("Profile link copied", url)
@@ -366,7 +400,13 @@ internal object SparkCompat {
     }
 
     private fun failed(message: String) {
+        val quiet = quietRun
+        quietRun = false
         profile = SparkProfile.Idle
+        if (quiet) {
+            restoreBroadcast()
+            return
+        }
         ClientPlatform.runOnMain { runCatching { SocialErrors.emit(message) } }
     }
 
