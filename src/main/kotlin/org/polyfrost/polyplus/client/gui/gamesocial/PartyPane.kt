@@ -85,6 +85,7 @@ internal fun PartyPane(
                 PartySeats(host, party, if (narrow) NARROW_SEAT_COLUMNS else SEAT_COLUMNS, inviteSeat = true)
             }
             RoomVoice(window, party)
+            VoiceStates(party, Modifier.padding(start = Edge, end = Edge, bottom = 12.dp))
             Divider()
             RoomChat(thread?.id, snapshot)
         }

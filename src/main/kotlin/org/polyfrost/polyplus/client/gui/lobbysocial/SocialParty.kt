@@ -118,7 +118,10 @@ internal class PartyCell(
     val speaking: Boolean,
     val muted: Boolean,
     val link: VoiceLink? = null,
+    val cantJoinVoice: Boolean = false,
 )
+
+internal const val CANT_JOIN_VOICE = "Can't join voice"
 
 internal fun locationLabel(state: MemberState?, online: Boolean): String {
     if (!online) return "Offline"
@@ -154,6 +157,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
         it.copy(voice = it.voice.copy(inVoice = voice.inVoice, muted = voice.muted, deafened = voice.deafened, micBlocked = voice.micBlocked))
     }
     val selfId = self?.player ?: PartyRepository.localId()
+    val selfBlocked = !voice.inVoice && voice.cantJoin
     val local = PartyCell(
         id = selfId,
         name = ClientPlatform.localPlayerName(),
@@ -161,14 +165,20 @@ internal fun partyCells(party: Party): List<PartyCell> {
         leader = PartyRepository.isSelf(party.leader),
         member = self,
         state = selfState,
-        detail = voiceLabel(self, selfState) ?: "You",
+        detail = if (selfBlocked) CANT_JOIN_VOICE else voiceLabel(self, selfState) ?: "You",
         speaking = voice.talking,
         muted = voice.inVoice && (voice.muted || voice.deafened || voice.micBlocked),
+        cantJoinVoice = selfBlocked,
     )
     val others = PartyRepository.others(party).map { member ->
         val state = member.state
         val link = member.eosProductUserId?.let { links[it] }.takeIf { voice.inVoice && state?.voice?.inVoice == true }
-        val base = if (!member.online) "Offline" else voiceLabel(member, state) ?: locationLabel(state, true)
+        val blocked = member.online && !member.canJoinVoice && state?.voice?.inVoice != true
+        val base = when {
+            !member.online -> "Offline"
+            blocked -> CANT_JOIN_VOICE
+            else -> voiceLabel(member, state) ?: locationLabel(state, true)
+        }
         PartyCell(
             id = member.player,
             name = names[member.player] ?: PlayerNamesRepository.nameOr(member.player),
@@ -180,6 +190,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
             speaking = member.player in voice.speaking,
             muted = state?.voice?.let { it.inVoice && (it.muted || it.deafened || it.micBlocked) } == true || member.voiceHardMuted,
             link = link,
+            cantJoinVoice = blocked,
         )
     }
     return listOf(local) + others
