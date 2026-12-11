@@ -1092,6 +1092,14 @@ object CosmeticAssetCache {
         val picked = if (definition.type == CosmeticType.Cape) capeTexture(pngs) else pngs.firstOrNull()
         return picked ?: dir.resolve("asset.bin").takeIf { it.isFile }
     }
+
+    /** The PNG a legacy bundle's scene is drawn with, picked as [AttachedCosmeticParser] picks it. */
+    fun wornTextureFile(id: Int): File? {
+        val definition = CosmeticCatalog.getCosmeticDefinition(id) ?: return null
+        val dir = baseDir.resolve(definition.cacheKey())
+        if (!dir.isDirectory) return null
+        return DiskAssetReader.findTexture(dir.toPath(), definition.variantKey)?.toFile()
+    }
 }
 
 private const val MAX_CAPE_FRAME_PIXELS = 1024L * 512
