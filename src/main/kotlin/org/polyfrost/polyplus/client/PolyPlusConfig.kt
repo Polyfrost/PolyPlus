@@ -35,6 +35,7 @@ import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.social.MutedFriendsOption
+import org.polyfrost.polyplus.client.social.NotificationLookOption
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.client.social.SocialSettingsRepository
 import java.nio.file.Files
@@ -368,6 +369,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var mutedFriends = 0
 
     @JvmStatic
+    @NotificationLookOption(
+        title = "How pop-ups look",
+        description = "Position, how long they stay and sound come from OneConfig's notification settings.",
+        category = "Social",
+    )
+    var notificationLook = 0
+
+    @JvmStatic
     @Switch(
         title = "Enable Party Voice",
         description = "Talk with your party. Changing this needs a restart.",
@@ -658,7 +667,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @Keybind(
         title = "Socials Menu",
         subcategory = "Keybinds",
-        description = "Open the PolyPlus Socials menu",
+        description = "Open the PolyPlus Socials menu. Look at a player first to open their profile.",
     )
     var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_K), null, KeyModifiers.SHIFT, 0L) { state ->
         if (state) {

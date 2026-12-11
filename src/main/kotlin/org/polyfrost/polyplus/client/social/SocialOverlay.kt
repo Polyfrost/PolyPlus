@@ -19,12 +19,18 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.phys.EntityHitResult
 //?} else {
 /*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+import net.minecraft.entity.living.player.PlayerEntity as Player
+import net.minecraft.world.HitResult
 *///?}
 
 object SocialOverlay {
     private val logger = LogManager.getLogger("polyplus/social-overlay")
+
+    private const val ONLINE_UUID_VERSION = 4
 
     @Volatile
     private var pendingAutoHostCurrentWorld = false
@@ -66,7 +72,8 @@ object SocialOverlay {
         when {
             current is SocialOverlayScreen -> close()
             current is PolyPlusLobbyScreen -> if (!current.lobby.setup) current.showPage(if (current.lobby.page == LobbyPage.Social) LobbyPage.Home else LobbyPage.Social)
-            current == null || current is TitleScreen || MainMenuReplacement.isMenu(current) -> open(current)
+            current == null -> lookedAtPlayer()?.let { SocialJumps.go(SocialJump.Profile(it)) } ?: open(current)
+            current is TitleScreen || MainMenuReplacement.isMenu(current) -> open(current)
             current is OneClientPauseScreen || current is PauseScreen -> if (PrivacyConsent.allowsOnlineServices()) open(current)
             else -> logger.debug("Ignoring socials shortcut: {} is open and isn't safe to interrupt", current.javaClass.simpleName)
         }
@@ -106,6 +113,17 @@ object SocialOverlay {
             is PolyPlusLobbyScreen -> !screen.lobby.accountsOpen
             else -> false
         }
+    }
+
+    private fun lookedAtPlayer(): String? {
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        val player = (mc.hitResult as? EntityHitResult)?.entity as? Player ?: return null
+        //?} else {
+        /*val player = mc.crosshairTarget?.takeIf { it.type == HitResult.Type.ENTITY }?.entity as? Player ?: return null
+        *///?}
+        if (player === mc.player) return null
+        return player.uuid.takeIf { it.version() == ONLINE_UUID_VERSION }?.toString()
     }
 
     private fun currentScreen(): Screen? {
