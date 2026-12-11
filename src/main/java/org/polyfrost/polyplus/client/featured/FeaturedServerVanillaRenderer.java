@@ -115,7 +115,10 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     public static Component headerLabel(FeaturedServerRowRegistry.Row row) {
-        if (row.folder() == null) return Component.translatable("polyplus.featured.sponsored");
+        if (row.folder() == null) {
+            return Component.literal(ServerFolders.isSponsoredCollapsed() ? "\u25B6 " : "\u25BC ")
+                .append(Component.translatable("polyplus.featured.sponsored"));
+        }
         return Component.literal((ServerFolders.isCollapsed(row.folder()) ? "\u25B6 " : "\u25BC ") + row.folder());
     }
 
@@ -150,7 +153,7 @@ public final class FeaturedServerVanillaRenderer {
             );
         }
         var campaign = row.server().getFeatured();
-        boolean dismissible = campaign != null && campaign.getDismissibleInServerList();
+        boolean dismissible = campaign != null && FeaturedServers.isMultiplayerDismissible(campaign.getCampaignId());
         boolean restorable = !row.promoted() && FeaturedServers.isMultiplayerRestorable(row.server());
         if (!(row.promoted() && dismissible) && !restorable) {
             row.dismissBounds(0, 0, 0, 0);
@@ -390,20 +393,24 @@ public final class FeaturedServerVanillaRenderer {
     public static void header(int x, int y, int width, int height) {
         var font = Minecraft.getInstance().textRenderer;
         String label = I18n.translate("polyplus.featured.sponsored");
-        int labelWidth = font.getWidth(label);
-        int labelX = x + (width - labelWidth) / 2;
+        int contentWidth = TRIANGLE_SIZE + TRIANGLE_GAP + font.getWidth(label);
+        int contentX = x + (width - contentWidth) / 2;
         int labelY = y + (height - font.fontHeight) / 2;
         int lineY = labelY + (font.fontHeight - 1) / 2;
-        int lineColor = 0xFF666666;
-        GuiElement.fill(x + SECTION_INSET, lineY, Math.max(x + SECTION_INSET, labelX - SECTION_LABEL_GAP), lineY + 1, lineColor);
+        GuiElement.fill(x + SECTION_INSET, lineY, Math.max(x + SECTION_INSET, contentX - SECTION_LABEL_GAP), lineY + 1, LINE_COLOR);
         GuiElement.fill(
-            Math.min(x + width - SECTION_INSET, labelX + labelWidth + SECTION_LABEL_GAP),
+            Math.min(x + width - SECTION_INSET, contentX + contentWidth + SECTION_LABEL_GAP),
             lineY,
             x + width - SECTION_INSET,
             lineY + 1,
-            lineColor
+            LINE_COLOR
         );
-        font.draw(label, labelX, labelY, 0xFFAAAAAA);
+        if (ServerFolders.isSponsoredCollapsed()) {
+            triangleRight(contentX + 2, labelY, LABEL_COLOR);
+        } else {
+            triangleDown(contentX, labelY + 2, LABEL_COLOR);
+        }
+        font.draw(label, contentX + TRIANGLE_SIZE + TRIANGLE_GAP, labelY, LABEL_COLOR);
     }
 
     public static void before(FeaturedServerRowRegistry.Row row, int x, int y, int width, int height) {
@@ -417,7 +424,7 @@ public final class FeaturedServerVanillaRenderer {
             drawStar(iconX + (STATUS_ICON_WIDTH - STAR_SIZE) / 2, row.y() + STATUS_ICON_HEIGHT + 4);
         }
         var campaign = row.server().getFeatured();
-        boolean dismissible = campaign != null && campaign.getDismissibleInServerList();
+        boolean dismissible = campaign != null && FeaturedServers.isMultiplayerDismissible(campaign.getCampaignId());
         boolean restorable = !row.promoted() && FeaturedServers.isMultiplayerRestorable(row.server());
         if (!(row.promoted() && dismissible) && !restorable) {
             row.dismissBounds(0, 0, 0, 0);

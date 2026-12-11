@@ -32,6 +32,9 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.IconButton
+import androidx.compose.foundation.layout.size
+import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.reorderAutoScroll
@@ -149,6 +152,7 @@ internal fun ServerRow(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
                 shape = PolyTheme.shape(16.dp),
             )
             .then(drag)
+            .featuredOutline(entry, selected)
             .cardFrame(selected, hover.hovered)
             .serverWash(data, 0.22f)
             .padding(horizontal = 10.dp),
@@ -168,6 +172,7 @@ internal fun ServerRow(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
             Text(serverPlayers(data), color = if (failed) SocialDangerText else PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Text(serverPing(data), Modifier.width(PingWidth), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        FeaturedDismissButton(entry)
         TextButton(text = "Join", onClick = { lobby.join(data) }, size = ControlSize.Large, style = ControlStyle.Primary)
         ServerMoreMenu(lobby, entry, canReorder, onDelete)
     }
@@ -190,7 +195,7 @@ internal fun GroupedServerList(lobby: LobbyShell, slots: List<ServerSlot>, canMo
                 when (slot) {
                     is EntrySlot -> ServerRow(lobby, slot.entry, canMove, onDelete, if (slot.nested) placed.padding(start = NestedIndent) else placed)
                     is FolderSlot -> FolderHeader(lobby.servers, slot, placed)
-                    is SectionSlot -> SectionLabel(slot.label, placed)
+                    is SectionSlot -> SectionHeader(lobby.servers, slot, placed)
                     is GroupSlot -> GroupHeader(slot, placed)
                 }
             }
@@ -219,7 +224,7 @@ internal fun FolderHeader(servers: LobbyServers, slot: FolderSlot, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        LobbyIcon(CHEVRON, PolyTheme.current.mutedText, 16.dp, Modifier.rotate(if (slot.collapsed) 0f else 90f))
+        HeaderChevron(slot.collapsed)
         ThemedIcon(FOLDER_ICON, SocialTextPrimary, 18.dp)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(slot.folder, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -278,7 +283,7 @@ internal fun RealmsHeader(lobby: LobbyShell, count: Int, modifier: Modifier = Mo
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LobbyIcon(CHEVRON, PolyTheme.current.mutedText, 16.dp, Modifier.rotate(if (collapsed) 0f else 90f))
+            HeaderChevron(collapsed)
             ThemedIcon(REALM_ICON, SocialTextPrimary, 18.dp)
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Realms", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
@@ -357,6 +362,40 @@ internal fun RealmMoreMenu(lobby: LobbyShell, realm: RealmEntry) {
 }
 
 @Composable
+internal fun SectionHeader(servers: LobbyServers, slot: SectionSlot, modifier: Modifier = Modifier) {
+    val collapsed = slot.collapsed ?: return SectionLabel(slot.label, modifier)
+    val hover = rememberHoverState()
+    val shape = PolyTheme.shape(12.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(FolderHeaderHeight)
+            .hoverable(hover.interactionSource)
+            .control("${slot.label}, ${slot.count}, ${if (collapsed) "collapsed" else "expanded"}", servers::toggleSponsored, shape = shape)
+            .rowFrame(false, hover.hovered, shape)
+            .padding(start = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        HeaderChevron(collapsed)
+        Text(slot.label, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+        Text(slot.count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+internal fun FeaturedDismissButton(entry: ServerEntry) {
+    val server = entry.featured ?: return
+    val campaign = server.featured ?: return
+    when {
+        entry.kind == ServerKind.FEATURED && FeaturedServers.isMultiplayerDismissible(campaign.campaignId) ->
+            IconButton(icon = SOCIAL_ASSETS + "x-close.svg", contentDescription = "Dismiss", onClick = { FeaturedServers.dismissMultiplayer(campaign.campaignId) }, modifier = Modifier.size(28.dp))
+        entry.kind == ServerKind.SPONSORED && FeaturedServers.isMultiplayerRestorable(server) ->
+            TextButton(text = "Restore", onClick = { FeaturedServers.restoreMultiplayer(campaign.campaignId) }, size = ControlSize.Compact, style = ControlStyle.Ghost)
+    }
+}
+
+@Composable
 internal fun SectionLabel(label: String, modifier: Modifier = Modifier) {
     Text(
         label,
@@ -369,7 +408,10 @@ internal fun SectionLabel(label: String, modifier: Modifier = Modifier) {
     )
 }
 
-private const val CHEVRON = "chevron-right"
+@Composable
+private fun HeaderChevron(collapsed: Boolean) {
+    LobbyIcon(if (collapsed) "chevron-right" else "chevron-down", PolyTheme.current.mutedText, 16.dp)
+}
 private val FolderHeaderHeight = 44.dp
 private val NestedIndent = 20.dp
 
@@ -732,7 +774,7 @@ internal fun DraggableServerSlots(
                             val target = drag.dropFolder == slot.folder
                             FolderHeader(servers, slot, if (target) id.border(2.dp, PolyTheme.accent, PolyTheme.shape(12.dp)) else id)
                         }
-                        is SectionSlot -> SectionLabel(slot.label, id)
+                        is SectionSlot -> SectionHeader(servers, slot, id)
                         is GroupSlot -> GroupHeader(slot, id)
                     }
                 }

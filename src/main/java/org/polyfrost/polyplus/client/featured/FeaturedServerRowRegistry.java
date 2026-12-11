@@ -183,6 +183,12 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static final class Header implements EntryListWidget.Entry {
+        private final MultiplayerServerListWidget list;
+
+        public Header(MultiplayerServerListWidget list) {
+            this.list = list;
+        }
+
         @Override
         public void renderOutOfBounds(int index, int x, int y) {
         }
@@ -194,7 +200,10 @@ public final class FeaturedServerRowRegistry {
 
         @Override
         public boolean mouseClicked(int index, int mouseX, int mouseY, int button, int entryMouseX, int entryMouseY) {
-            return false;
+            if (button != 0) return false;
+            ServerFolders.toggleSponsored();
+            ((FeaturedServerListAccess) list).polyplus$rebuildFeaturedServers();
+            return true;
         }
 
         @Override

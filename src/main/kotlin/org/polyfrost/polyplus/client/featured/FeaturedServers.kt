@@ -181,6 +181,9 @@ object FeaturedServers {
     fun isMultiplayerRestorable(server: FeaturedServer): Boolean = snapshot().isMultiplayerRestorable(server)
 
     @JvmStatic
+    fun isMultiplayerDismissible(campaignId: String): Boolean = snapshot().isMultiplayerDismissible(campaignId)
+
+    @JvmStatic
     fun dismissMultiplayerByAddress(address: String) {
         if (address.isBlank()) return
         val normalized = normalizeServerAddress(address)

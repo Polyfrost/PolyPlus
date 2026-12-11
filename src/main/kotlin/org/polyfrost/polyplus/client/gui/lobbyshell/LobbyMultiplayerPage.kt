@@ -542,7 +542,7 @@ private fun GroupedServerGrid(lobby: LobbyShell, slots: List<ServerSlot>, canMov
                 when (slot) {
                     is EntrySlot -> ServerCard(lobby, slot.entry, canMove, onDelete, placed)
                     is FolderSlot -> FolderHeader(lobby.servers, slot, placed)
-                    is SectionSlot -> SectionLabel(slot.label, placed)
+                    is SectionSlot -> SectionHeader(lobby.servers, slot, placed)
                     is GroupSlot -> GroupHeader(slot, placed)
                 }
             }
@@ -582,6 +582,7 @@ private fun ServerCard(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
     LaunchedEffect(data) { servers.ping(data) }
     Box(
         modifier
+            .featuredOutline(entry, selected)
             .cardFrame(selected, hover.hovered)
             .contextMenu { serverMenuItems(lobby, entry, canReorder, onDelete = onDelete, folders = true) }
             .hoverable(hover.interactionSource)
@@ -595,6 +596,7 @@ private fun ServerCard(lobby: LobbyShell, entry: ServerEntry, canReorder: Boolea
         ) {
             ServerIcon(data, revision, SERVER_CARD_ICON)
             Box(Modifier.weight(1f)) { ServerText(entry, revision, servers.isPinned(data)) }
+            FeaturedDismissButton(entry)
             ServerMoreMenu(lobby, entry, canReorder, onDelete, vertical = false)
         }
     }
@@ -727,9 +729,13 @@ internal fun serverActions(
             onDelete?.let { delete -> ServerAction(MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, danger = true, dangerColor = KitDangerColor)) },
         )
         ServerKind.UNSAVED -> listOf(save, pin)
-        ServerKind.FEATURED, ServerKind.SPONSORED -> {
-            val campaign = entry.featured?.featured?.takeIf { it.dismissibleInServerList }
+        ServerKind.FEATURED -> {
+            val campaign = entry.featured?.featured?.takeIf { FeaturedServers.isMultiplayerDismissible(it.campaignId) }
             listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it.campaignId) }, icon = LobbyIcons.CLOSE)) })
+        }
+        ServerKind.SPONSORED -> {
+            val campaign = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.featured
+            listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it.campaignId) })) })
         }
         ServerKind.LAN -> emptyList()
     }
