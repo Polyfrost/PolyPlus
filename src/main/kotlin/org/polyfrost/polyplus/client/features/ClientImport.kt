@@ -5,6 +5,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -31,7 +32,7 @@ import kotlin.io.path.writeText
  * offered once.
  */
 object ClientImport {
-    const val FORMAT = 1
+    const val FORMAT = 2
     const val DIR = "oneclient/client-import"
     const val DEFAULT_PROFILE = "Default"
     const val OPTIONS_FILE = "options.txt"
@@ -65,6 +66,7 @@ object ClientImport {
         val huds: Int,
         val preview: List<HudBox>,
         val ops: List<JsonObject>,
+        val openingOps: List<JsonObject>,
     ) {
         /** The settings the profile gives the HUD of class [hudClass], as its file holds them */
         fun hudSettings(hudClass: String): JsonObject? = ops.firstOrNull { op ->
@@ -82,10 +84,27 @@ object ClientImport {
         val profiles: List<Profile>,
         val global: List<JsonObject>,
         val unmatched: List<String>,
+        /** The last selection saved in an applied handoff. Older ones have no record of it. */
+        val appliedProfiles: List<String>?,
     ) {
         /** The profile that opens first when only [chosen] come in */
         fun opensFirst(chosen: Collection<String>): String? =
             active.takeIf { it in chosen } ?: profiles.firstOrNull { it.name in chosen }?.name
+
+        internal fun sharedOps(chosen: Collection<String>): List<JsonObject> {
+            val skippedDirs = profiles.filter { it.name !in chosen }.map { "${it.dir}/" }
+            // Older handoffs can put profile files in the shared list.
+            return global.filter { op ->
+                val path = op.string("path") ?: op.string("dir") ?: ""
+                skippedDirs.none { path.startsWith(it) }
+            }
+        }
+
+        internal fun opsFor(chosen: Collection<String>): List<JsonObject> {
+            val opened = opensFirst(chosen) ?: return emptyList()
+            val picked = profiles.filter { it.name in chosen }
+            return sharedOps(chosen) + picked.flatMap { it.ops } + picked.firstOrNull { it.name == opened }?.openingOps.orEmpty()
+        }
     }
 
     class Result(val profiles: List<String>, val active: String, val backup: Path?)
@@ -126,17 +145,19 @@ object ClientImport {
                     )
                 },
                 ops = p.array("ops").filter { it.isJsonObject }.map { it.asJsonObject },
+                openingOps = p.array("openingOps").filter { it.isJsonObject }.map { it.asJsonObject },
             )
         }
-        if (profiles.isEmpty()) return null
+        if (profiles.isEmpty() || profiles.distinctBy { it.name.lowercase() }.size != profiles.size) return null
         Handoff(
             file = file,
             source = root.string("source") ?: "your client",
             sourceId = root.string("sourceId") ?: file.name.removeSuffix(".json"),
             active = root.string("active") ?: profiles.first().name,
             profiles = profiles,
-            global = root.array("global").filter { it.isJsonObject }.map { it.asJsonObject },
+            global = root.array(if (root.has("sharedGlobal")) "sharedGlobal" else "global").filter { it.isJsonObject }.map { it.asJsonObject },
             unmatched = root.array("unmatched").mapNotNull { it.takeIf { e -> e.isJsonPrimitive }?.asString },
+            appliedProfiles = root.strings("appliedProfiles").takeIf { root.get("appliedProfiles")?.isJsonArray == true },
         )
     }.getOrNull()
 
@@ -148,24 +169,20 @@ object ClientImport {
      */
     fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>, keyCode: (String) -> Int? = { null }): Result {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
-        val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp"), keyCode)
+        val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp-${java.util.UUID.randomUUID()}"), keyCode)
         val picked = handoff.profiles.filter { it.name in chosen }
-        val skippedDirs = handoff.profiles.filter { it.name !in chosen }.map { it.dir + "/" }
         val active = handoff.opensFirst(chosen)
-        if (active != null) {
-            handoff.global
-                // A change aimed at a profile that stays behind would bring its folder back
-                .filter { op -> skippedDirs.none { dir -> (op.string("path") ?: "").startsWith(dir) } }
-                .forEach(files::run)
-        }
-        picked.forEach { profile -> profile.ops.forEach(files::run) }
-        mark(handoff, "applied")
-        return Result(picked.map { it.name }, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
+        handoff.opsFor(chosen).forEach(files::run)
+        val pickedNames = picked.map { it.name }
+        mark(handoff, "applied", pickedNames)
+        return Result(pickedNames, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
     }
 
     /** The `options.txt` keys [handoff] sets, which the game's own defaults then leave alone */
-    fun optionKeys(handoff: Handoff): Set<String> =
-        (handoff.global + handoff.profiles.flatMap { it.ops })
+    fun optionKeys(
+        handoff: Handoff,
+        chosen: Collection<String> = handoff.appliedProfiles ?: handoff.profiles.map { it.name },
+    ): Set<String> = handoff.opsFor(chosen)
             .filter { it.string("op") == "setLines" && it.string("path") == OPTIONS_FILE }
             .flatMapTo(TreeSet()) { op ->
                 op.array("pairs").mapNotNull { pair ->
@@ -179,7 +196,7 @@ object ClientImport {
     /** The setup cards' starting answers from [handoff], for the profile [opened] that comes up first */
     fun cardHints(handoff: Handoff, opened: String): CardHints {
         val profile = handoff.profiles.firstOrNull { it.name == opened } ?: return CardHints(null, null)
-        val ops = handoff.global + profile.ops
+        val ops = handoff.global + profile.ops + profile.openingOps
         fun merged(file: String, key: String): Boolean? = ops
             .lastOrNull { it.string("op") == "mergeJson" && it.string("path") == "${profile.dir}/$file" && it.obj("value")?.has(key) == true }
             ?.obj("value")?.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean
@@ -206,9 +223,9 @@ object ClientImport {
 
     private const val MIN_PREFIX_MATCH = 8
 
-    /** Whether [handoff] changes the file at [path], relative to the game folder */
-    fun writes(handoff: Handoff, path: String): Boolean =
-        (handoff.global + handoff.profiles.flatMap { it.ops }).any { it.string("path") == path }
+    /** Whether bringing in [chosen] changes the file at [path], relative to the game folder */
+    fun writes(handoff: Handoff, chosen: Collection<String>, path: String): Boolean =
+        handoff.opsFor(chosen).any { it.string("path") == path }
 
     /** The `options.txt` keys every handoff already brought in to [gameDir] set */
     fun importedOptionKeys(gameDir: Path): Set<String> {
@@ -216,7 +233,7 @@ object ClientImport {
         if (!dir.isDirectory()) return emptySet()
         return runCatching { dir.listDirectoryEntries("*.applied.json") }.getOrDefault(emptyList())
             .mapNotNull(::read)
-            .flatMapTo(TreeSet(), ::optionKeys)
+            .flatMapTo(TreeSet()) { optionKeys(it) }
     }
 
     /**
@@ -244,10 +261,31 @@ object ClientImport {
         if (isWaiting(handoff.file)) mark(handoff, "skipped")
     }
 
-    private fun mark(handoff: Handoff, state: String) {
+    private fun mark(handoff: Handoff, state: String, appliedProfiles: List<String>? = null) {
         val target = handoff.file.resolveSibling("${handoff.file.name.substringBefore('.')}.$state.json")
-        if (target == handoff.file) return
-        runCatching { Files.move(handoff.file, target, StandardCopyOption.REPLACE_EXISTING) }
+        run {
+            if (appliedProfiles != null) {
+                // Keep every profile for Redo setup, and remember which options actually came in.
+                val root = JsonParser.parseString(handoff.file.readText()).asJsonObject
+                root.add("appliedProfiles", JsonArray().apply { appliedProfiles.forEach(::add) })
+                replaceText(handoff.file, PRETTY.toJson(root))
+            }
+            if (target != handoff.file) Files.move(handoff.file, target, StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    private fun replaceText(path: Path, text: String) {
+        val staged = Files.createTempFile(path.parent, "client-import-", ".tmp")
+        try {
+            staged.writeText(text)
+            try {
+                Files.move(staged, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(staged, path, StandardCopyOption.REPLACE_EXISTING)
+            }
+        } finally {
+            Files.deleteIfExists(staged)
+        }
     }
 
     /**
@@ -260,10 +298,6 @@ object ClientImport {
         private val written = HashSet<Path>()
 
         fun run(op: JsonObject) {
-            runCatching { runOp(op) }
-        }
-
-        private fun runOp(op: JsonObject) {
             val path = resolve(op.string("path") ?: op.string("dir") ?: return) ?: return
             when (op.string("op")) {
                 "removeHuds" -> removeHuds(path, op.strings("classes").toSet(), op.strings("keep").toSet())
@@ -330,15 +364,15 @@ object ClientImport {
             backedUp = true
         }
 
-        private fun readText(path: Path): String = runCatching { path.readText() }.getOrDefault("")
+        private fun readText(path: Path): String = if (Files.notExists(path)) "" else path.readText()
 
         private fun readObject(path: Path): JsonObject? =
-            runCatching { JsonParser.parseString(path.readText()).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+            if (Files.notExists(path)) null else JsonParser.parseString(path.readText()).asJsonObject
 
         private fun writeText(path: Path, text: String) {
             keep(path)
             path.parent?.let(Files::createDirectories)
-            path.writeText(text)
+            replaceText(path, text)
         }
 
         private fun writeJson(path: Path, value: JsonObject) = writeText(path, PRETTY.toJson(value))
@@ -346,7 +380,7 @@ object ClientImport {
         private fun removeHuds(dir: Path, classes: Set<String>, keep: Set<String>) {
             if (!dir.isDirectory()) return
             dir.listDirectoryEntries().filter { it.isRegularFile() && it.name !in keep }.forEach { file ->
-                val hudClass = readObject(file)?.string("hudClass")
+                val hudClass = runCatching { readObject(file)?.string("hudClass") }.getOrNull()
                 if (hudClass != null && hudClass in classes) {
                     keep(file)
                     Files.delete(file)

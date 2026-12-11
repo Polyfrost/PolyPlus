@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.client.features.ClientImport
@@ -19,10 +20,12 @@ class ClientImportTest {
 
     private val fps = "org.polyfrost.evergreenhud.client.hud.FpsHud"
 
+    private fun handoffFile(game: Path): Path =
+        game.resolve(ClientImport.DIR).resolve("lunar.json").also { Files.createDirectories(it.parent) }
+
     /** What the launcher hands over for a Lunar player with two settings profiles */
     private fun handoff(game: Path, format: Int = 1): Path {
-        val file = game.resolve(ClientImport.DIR).resolve("lunar.json")
-        Files.createDirectories(file.parent)
+        val file = handoffFile(game)
         file.writeText(
             """
             {
@@ -59,6 +62,33 @@ class ClientImportTest {
             """.trimIndent(),
         )
         return file
+    }
+
+    @Test
+    fun `failed imports leave existing settings intact and can be retried`(@TempDir game: Path) {
+        val pending = handoff(game)
+        val source = ClientImport.read(pending)!!
+        val config = game.resolve("config")
+        config.writeText("blocked")
+        assertThrows(Exception::class.java) { ClientImport.apply(game, source, listOf("Default")) }
+        assertTrue(pending.exists())
+        Files.delete(config)
+        Files.createDirectories(config)
+        val settings = config.resolve("polysprint.json")
+        settings.writeText("{broken")
+        assertThrows(Exception::class.java) { ClientImport.apply(game, source, listOf("Default")) }
+        assertEquals("{broken", settings.readText())
+        assertTrue(pending.exists())
+        settings.writeText("{}")
+        ClientImport.apply(game, source, listOf("Default"))
+        assertFalse(pending.exists())
+    }
+
+    @Test
+    fun `duplicate profile names are rejected before writing`(@TempDir game: Path) {
+        val pending = handoff(game)
+        pending.writeText(pending.readText().replace("Bed Wars", "default"))
+        assertNull(ClientImport.read(pending))
     }
 
     @Test
@@ -189,6 +219,74 @@ class ClientImportTest {
         assertEquals("Default", result.active)
         assertFalse(game.resolve("profiles/Bed Wars").exists())
         assertTrue(game.resolve("options.txt").exists(), "changes outside OneConfig still come with the first profile")
+    }
+
+    @Test
+    fun `game-wide settings follow the first selected profile including on redo`(@TempDir game: Path) {
+        val file = handoffFile(game)
+        file.writeText(
+            """
+            {
+              "format": 2, "source": "Lunar Client", "sourceId": "lunar", "active": "Main Latest",
+              "profiles": [
+                {
+                  "name": "Hypixel", "dir": "profiles/Hypixel",
+                  "ops": [{"op": "writeJson", "path": "profiles/Hypixel/huds/fps.json", "value": {"hudClass": "$fps"}}],
+                  "openingOps": [
+                    {"op": "mergeJson", "path": "config/zoomify.json", "value": {"scrollZoom": false}},
+                    {"op": "mergeJson", "path": "profiles/Hypixel/polyplus.json", "value": {"onboardingToggleSprint": true}},
+                    {"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["toggleSprint", "true"], ["menuBackgroundBlurriness", "0"]]}
+                  ]
+                },
+                {
+                  "name": "Main Latest", "dir": "profiles/Main Latest",
+                  "ops": [{"op": "writeJson", "path": "profiles/Main Latest/huds/fps.json", "value": {"hudClass": "$fps"}}],
+                  "openingOps": [
+                    {"op": "mergeJson", "path": "config/zoomify.json", "value": {"scrollZoom": true}},
+                    {"op": "mergeJson", "path": "config/custom-block-highlight.json", "value": {"enableModRendering": true}},
+                    {"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["toggleSprint", "false"]]}
+                  ]
+                },
+                {
+                  "name": "Default", "dir": "config",
+                  "ops": [{"op": "writeJson", "path": "config/huds/fps.json", "value": {"hudClass": "$fps"}}],
+                  "openingOps": [{"op": "mergeJson", "path": "config/zoomify.json", "value": {"scrollZoom": false}}]
+                }
+              ],
+              "global": [{"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["maxFps", "120"]]}]
+            }
+            """.trimIndent(),
+        )
+        val pending = ClientImport.pending(game).single()
+        val chosen = listOf("Hypixel")
+        val highlight = "config/custom-block-highlight.json"
+        assertTrue(ClientImport.writes(pending, chosen, "config/zoomify.json"))
+        assertFalse(ClientImport.writes(pending, chosen, highlight))
+        assertTrue(ClientImport.writes(pending, listOf("Main Latest", "Hypixel"), highlight))
+        assertEquals(true, ClientImport.cardHints(pending, "Hypixel").toggleSprint)
+        assertEquals(fps, pending.profiles.first().hudSettings(fps)?.get("hudClass")?.asString)
+
+        val first = ClientImport.apply(game, pending, chosen)
+        assertEquals("Hypixel", first.active)
+        val zoom = game.resolve("config/zoomify.json")
+        assertFalse(JsonParser.parseString(zoom.readText()).asJsonObject["scrollZoom"].asBoolean)
+        assertFalse(game.resolve(highlight).exists())
+        assertFalse(game.resolve("profiles/Main Latest").exists())
+        assertFalse(game.resolve("config/huds").exists())
+        assertTrue(game.resolve("profiles/Hypixel/polyplus.json").exists())
+        assertTrue(game.resolve("options.txt").readText().contains("toggleSprint:true"))
+        assertEquals(setOf("toggleSprint", "menuBackgroundBlurriness", "maxFps"), ClientImport.importedOptionKeys(game))
+
+        val redo = ClientImport.offeredAgain(game).single()
+        val all = listOf("Hypixel", "Main Latest", "Default")
+        val second = ClientImport.apply(game, redo, all)
+        assertEquals("Main Latest", second.active)
+        assertEquals(all, second.profiles)
+        assertTrue(JsonParser.parseString(zoom.readText()).asJsonObject["scrollZoom"].asBoolean)
+        assertTrue(game.resolve(highlight).exists())
+        assertTrue(game.resolve("config/huds/fps.json").exists())
+        assertTrue(game.resolve("options.txt").readText().contains("toggleSprint:false"))
+        assertEquals(setOf("toggleSprint", "maxFps"), ClientImport.importedOptionKeys(game))
     }
 
     @Test

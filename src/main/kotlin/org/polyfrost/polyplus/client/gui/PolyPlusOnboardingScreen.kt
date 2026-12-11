@@ -254,7 +254,7 @@ internal fun OnboardingFlow(
     }
     val hudFirstStep = remember { hudFirstPending() || redo && HudFirst.supported }
     val readsMods = needsSettings || needsModSettings
-    val modReads = remember { ModReads.read(readsMods) }
+    var modReads by remember { mutableStateOf(ModReads.read(readsMods)) }
     val offeredCards = remember {
         OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
     }
@@ -267,10 +267,10 @@ internal fun OnboardingFlow(
     val choices = remember { OnboardingChoices() }
     val tuning = remember { LiveTuning() }
     // Settings the launcher brought over from another client, waiting to come in
-    // one per client found; with more than one the player picks which they're coming from
+    // one per client found; the player always picks which they're coming from, even when there's only one
     val handoffs = remember { if (redo) ClientImportRuntime.offeredAgain() else ClientImportRuntime.pending() }
     val importStates = remember { handoffs.map(::ClientImportState) }
-    var pickedClient by remember { mutableIntStateOf(if (handoffs.size == 1) 0 else -1) }
+    var pickedClient by remember { mutableIntStateOf(-1) }
     val handoff = handoffs.getOrNull(pickedClient)
     val importState = importStates.getOrNull(pickedClient)
     val pages = buildList {
@@ -354,6 +354,7 @@ internal fun OnboardingFlow(
     val finish = finish@{
         if (finished) return@finish
         finished = true
+        if (importStates.none { it.done }) handoffs.forEach(ClientImportRuntime::skip)
         val sprintAnswered = sprintStep && choices.answered(LiveTweak.SPRINT)
         if (needsSettings) {
             PolyPlusConfig.onboardingLightTheme = lightTheme
@@ -435,7 +436,6 @@ internal fun OnboardingFlow(
         advance()
     }
     val skipImport: () -> Unit = {
-        if (importState?.done != true) handoffs.forEach(ClientImportRuntime::skip)
         advance()
     }
     val bringIn: () -> Unit = bringIn@{
@@ -445,7 +445,14 @@ internal fun OnboardingFlow(
         } else {
             val brought = ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
             // The cards start on what the player had in the other client
-            if (brought != null) ClientImport.cardHints(handoff, brought.active).let { hints ->
+            if (brought == null) {
+                importState.failed = true
+                return@bringIn
+            }
+            importState.failed = false
+            importState.focused = brought.active
+            modReads = ModReads.read(readsMods)
+            ClientImport.cardHints(handoff, brought.active).let { hints ->
                 hints.toggleSprint?.let { choices.pick(LiveTweak.SPRINT, it) }
                 hints.fullbright?.let { choices.pick(LiveTweak.FULLBRIGHT, it) }
             }
@@ -489,8 +496,8 @@ internal fun OnboardingFlow(
         clientUnpicked -> "Pick the client you're coming from."
         else -> null
     }
-    // With more than one client, Back on a client's page returns to the cards
-    val backToClients = onClientImport && handoffs.size > 1 && handoff != null && !importLanded
+    // Back on a client's page returns to the cards
+    val backToClients = onClientImport && handoff != null && !importLanded
     val onBack: (() -> Unit)? = when {
         backToClients -> ({ pickedClient = -1 })
         page > 0 -> ({ page-- })
@@ -498,7 +505,7 @@ internal fun OnboardingFlow(
     }
     if (!onCards) SideEffect { OnboardingKeys.update(page, if (nextEnabled) onNext else null, onBack, nextBlocked) }
     DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
-    if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization))
+    if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization, handoff != null))
 
     val pageContent: @Composable () -> Unit = {
         if (onCards) {
@@ -579,6 +586,7 @@ internal fun OnboardingFlow(
                     nextLabel = when {
                         onAccessibility -> StartupAccessibility.continueLabel()
                         onTerms -> "Agree"
+                        onClientImport && importState?.failed == true && importState.chosen.isNotEmpty() -> "Import failed. Retry"
                         onClientImport -> if (importLanded || importState?.chosen.isNullOrEmpty()) "Continue" else "Bring it in"
                         else -> null
                     },
@@ -734,7 +742,7 @@ private fun LookAndFeelPage(
     launcherSync: Boolean,
     glassPill: GlassModePill,
 ) {
-    Header("Let’s configure the", "Look & Feel")
+    Header("Letâ€™s configure the", "Look & Feel")
     if (launcherSync) LauncherSyncNote()
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
@@ -1410,7 +1418,7 @@ private fun OptimizingPage(showPickManually: Boolean, onPickManually: () -> Unit
         val angle by Motion.animateInfiniteFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), "spin")
         Icon(name = MAIN_MENU_ASSETS + "loading-02.svg", contentDescription = null, tint = PolyTheme.accent, modifier = Modifier.size(40.dp).rotate(angle))
         Spacer(Modifier.height(18.dp))
-        Text("Checking your frame rate… (about 6 seconds)", modifier = Modifier.width(PANEL_WIDTH.dp), style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+        Text("Checking your frame rateâ€¦ (about 6 seconds)", modifier = Modifier.width(PANEL_WIDTH.dp), style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(
             "Measuring your frame rate to pick the best motion blur settings.",
@@ -1648,7 +1656,7 @@ private fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
 
 
 
-private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): String {
+private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean, clientPicked: Boolean): String {
     val body = when (step) {
         OnboardingStep.Accessibility, OnboardingStep.Cards -> ""
         OnboardingStep.Terms ->
@@ -1657,7 +1665,11 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): Strin
             "Look and Feel. Choose the UI colors, UI style and GUI scale." +
                 if (LauncherAppearance.available) " Colors and style stay in sync with your launcher." else ""
         OnboardingStep.ClientImport ->
-            "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
+            if (clientPicked) {
+                "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
+            } else {
+                "Bring your setup over. Pick the client you're coming from."
+            }
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
         OnboardingStep.MotionBlur ->
             if (waiting) {

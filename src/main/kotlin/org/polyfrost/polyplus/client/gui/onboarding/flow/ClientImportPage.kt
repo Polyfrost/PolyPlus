@@ -66,7 +66,7 @@ import org.polyfrost.polyplus.client.gui.onboarding.live.releaseLiveScenes
  * "Bring your setup from Lunar Client": the client's HUD laid out on a screen, element by
  * element, beside its settings profiles. Every profile ticked becomes a OneConfig profile with
  * the same name; the one that opened first in the client opens first here too.
- * When the launcher found more than one client, none is assumed: a card for each, and the one picked
+ * No client is assumed, even when the launcher found only one: a card for each, and the one picked
  * ([picked] in [handoffs]) gets this page
  */
 @Composable
@@ -133,11 +133,13 @@ internal fun ClientImportPage(
 @Composable
 private fun ClientCards(handoffs: List<ClientImport.Handoff>, width: Float, height: Float, onPick: (Int) -> Unit) {
     val theme = PolyTheme.current
-    val cardWidth = (width - CARDS_X * 2f - CARD_GAP * (handoffs.size - 1)) / handoffs.size
+    // A lone card keeps the width it has beside a second one, centred
+    val cardWidth = (width - CARDS_X * 2f - CARD_GAP * (maxOf(handoffs.size, 2) - 1)) / maxOf(handoffs.size, 2)
+    val cardsX = (width - cardWidth * handoffs.size - CARD_GAP * (handoffs.size - 1)) / 2f
     // Centred in what the heading and the bottom buttons leave
     val cardHeight = CARD_H.coerceAtMost(height - CARDS_BOTTOM_ROOM - CARDS_TOP)
     val top = CARDS_TOP + ((height - CARDS_BOTTOM_ROOM - CARDS_TOP - cardHeight) / 2f).coerceAtLeast(0f)
-    Row(Modifier.offset(CARDS_X.dp, top.dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
+    Row(Modifier.offset(cardsX.dp, top.dp), horizontalArrangement = Arrangement.spacedBy(CARD_GAP.dp)) {
         handoffs.forEachIndexed { index, client ->
             ClientCardFrame(client, index, cardWidth, cardHeight, onPick) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -313,6 +315,7 @@ internal class ClientImportState(handoff: ClientImport.Handoff) {
     val chosen = mutableStateListOf<String>().apply { addAll(handoff.profiles.map { it.name }) }
     var focused by mutableStateOf(handoff.opensFirst(handoff.profiles.map { it.name }) ?: handoff.profiles.first().name)
     var done by mutableStateOf(false)
+    var failed by mutableStateOf(false)
 
     fun toggle(name: String) {
         if (done) return

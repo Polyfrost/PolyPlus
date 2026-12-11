@@ -61,18 +61,18 @@ object ClientImportRuntime {
         importedOptions = null
         if (result != null) {
             // The game read options.txt at startup; take the imported values in before anything saves over them
-            if (ClientImport.optionKeys(handoff).isNotEmpty()) {
+            if (ClientImport.optionKeys(handoff, result.profiles).isNotEmpty()) {
                 runCatching { Minecraft.getInstance().options.load() }
                     .onFailure { LOGGER.warn("Could not reload the imported game options", it) }
             }
             takeInWrittenFiles(hudsBefore)
             // Before the profile opens, which saves the mod's look over its file; afterwards the opened profile's
             // stored look would win over it
-            importedBlockHighlight(handoff)?.let(::takeInBlockHighlight)
+            importedBlockHighlight(handoff, result.profiles)?.let(::takeInBlockHighlight)
             runCatching {
                 ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
             }.onFailure { LOGGER.warn("Could not open the imported profile {}", result.active, it) }
-            runCatching { takeInModSettings(handoff, result.active) }
+            runCatching { takeInModSettings(handoff, result) }
                 .onFailure { LOGGER.warn("Could not take {}'s mod settings in", handoff.source, it) }
             LOGGER.info(
                 "Brought {} settings profiles in from {}, {} opens first",
@@ -119,11 +119,11 @@ object ClientImportRuntime {
      * it opens. What the import wrote into such a mod's file goes through the mod's settings instead, as if changed
      * in its menu, so the mod takes it in now and the profile keeps it
      */
-    private fun takeInModSettings(handoff: ClientImport.Handoff, opened: String) {
+    private fun takeInModSettings(handoff: ClientImport.Handoff, result: ClientImport.Result) {
         val manager = runCatching { ConfigManager.active() }.getOrNull() ?: return
-        val profile = handoff.profiles.firstOrNull { it.name == opened }
+        val profile = handoff.profiles.firstOrNull { it.name == result.active }
         val dirs = setOfNotNull("config", profile?.dir)
-        for (op in handoff.global + profile?.ops.orEmpty()) {
+        for (op in handoff.sharedOps(result.profiles) + profile?.ops.orEmpty() + profile?.openingOps.orEmpty()) {
             if (op.text("op") == "editLineSet" && op.text("path") == "${profile?.dir ?: "config"}/disabled-mods") {
                 // OneConfig keeps which mods are off in memory and writes that list back when the profile opens
                 fun ids(key: String) = op.get(key)?.takeIf { it.isJsonArray }?.asJsonArray
@@ -175,8 +175,8 @@ object ClientImportRuntime {
     }
 
     /** The block highlight look the import wrote, if it wrote one */
-    private fun importedBlockHighlight(handoff: ClientImport.Handoff): String? {
-        if (!BlockHighlightPresets.available || !ClientImport.writes(handoff, "config/$BLOCK_HIGHLIGHT_FILE")) return null
+    private fun importedBlockHighlight(handoff: ClientImport.Handoff, chosen: Collection<String>): String? {
+        if (!BlockHighlightPresets.available || !ClientImport.writes(handoff, chosen, "config/$BLOCK_HIGHLIGHT_FILE")) return null
         return runCatching { FabricLoader.getInstance().configDir.resolve(BLOCK_HIGHLIGHT_FILE).readText() }.getOrNull()
     }
 
