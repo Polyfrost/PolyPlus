@@ -37,8 +37,11 @@ object IrisProbe {
     }
 
     private fun probeBufferGuard() {
+        // Iris 1.12 scopes storage buffers to their pipeline and frees them when a build fails, so there is nothing to guard
+        //? if < 26.4 {
         Class.forName("$ROOT.gl.buffer.ShaderStorageBufferHolder").getMethod("setupBuffers")
         IrisAccess.resolveBufferGuard()
+        //?}
     }
 
     private fun available(what: String, probe: () -> Unit): Boolean = runCatching(probe).fold(

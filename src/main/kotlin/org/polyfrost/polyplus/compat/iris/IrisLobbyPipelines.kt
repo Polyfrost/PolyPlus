@@ -56,6 +56,7 @@ object IrisLobbyPipelines {
     private var broken = false
     private var failures = 0
 
+    //? if < 26.4 {
     private val destroyBuffer: MethodHandle? by lazy {
         runCatching {
             val method = ShaderStorageBuffer::class.java.getDeclaredMethod("destroy")
@@ -63,6 +64,7 @@ object IrisLobbyPipelines {
             MethodHandles.lookup().unreflect(method)
         }.getOrNull()
     }
+    //?}
 
     init {
         IrisLobbyUniforms.buildFlag = IrisBuildFlag { building }
@@ -195,9 +197,11 @@ object IrisLobbyPipelines {
     }
 
     private fun build(access: PipelineManager, pack: ShaderPack): IrisRenderingPipeline? {
+        //? if < 26.4 {
         val active = IrisAccess.activeBuffers()
         val before: MutableSet<ShaderStorageBuffer> = Collections.newSetFromMap(IdentityHashMap())
         before.addAll(active)
+        //?}
         IrisHooks.beforeBuild()
         val started = System.nanoTime()
         var built: IrisRenderingPipeline? = null
@@ -219,6 +223,7 @@ object IrisLobbyPipelines {
                 patched = patch
                 if (IrisLobbyUniforms.available()) IrisHooks.seen(Capability.WAVE_UNIFORM)
             }.onFailure {
+                //? if < 26.4
                 discardBuffers(active, before)
                 rebind(IrisAccess.pipeline(access))
                 report(if (patch) "build" else "build unpatched", it)
@@ -289,11 +294,15 @@ object IrisLobbyPipelines {
         IrisAccess.pipelines(access).values.any { it === pipeline }
 
     private fun rebind(pipeline: WorldRenderingPipeline?) {
+        // Iris 1.12 binds storage buffers per pass instead of globally
+        //? if < 26.4 {
         if (pipeline !is IrisRenderingPipeline) return
         val buffers = IrisAccess.storageBuffers(pipeline) ?: return
         runCatching { buffers.setupBuffers() }.onFailure { report("rebind", it) }
+        //?}
     }
 
+    //? if < 26.4 {
     private fun discardBuffers(active: MutableList<ShaderStorageBuffer>, before: Set<ShaderStorageBuffer>) {
         val fresh = active.filter { it !in before }
         for (buffer in fresh) {
@@ -304,6 +313,7 @@ object IrisLobbyPipelines {
             }.onFailure { report("discard", it) }
         }
     }
+    //?}
 
     private fun report(what: String, error: Throwable) {
         if (reported.add(what)) LOBBY_LOGGER.warn("Iris lobby pipeline {} failed", what, error)

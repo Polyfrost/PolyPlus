@@ -1,6 +1,9 @@
 package org.polyfrost.polyplus.compat.iris
 
-//? if >= 26.3 {
+//? if >= 26.4 {
+/*import net.irisshaders.iris.mixinterface.GpuTextureInterface
+import net.irisshaders.iris.pipeline.GraphicsBackend
+*///?} elif >= 26.3 {
 import com.mojang.renderpearl.backend.opengl.GlTexture
 //?} elif >= 1.21.5 {
 /*import com.mojang.blaze3d.opengl.GlTexture
@@ -57,7 +60,7 @@ object IrisDepthModel {
 
     private fun probe() {
         runCatching { sample() }
-            .onSuccess(::judge)
+            .onSuccess { if (it == null) settle(prior) else judge(it) }
             .onFailure {
                 settle(DepthModel.UNKNOWN)
                 LOBBY_LOGGER.warn("Iris depth probe failed, lobby post runs without depth effects", it)
@@ -95,9 +98,13 @@ object IrisDepthModel {
 
     private fun vote(depth: Float): DepthModel = if (depth > MIDPOINT) DepthModel.FORWARD else DepthModel.REVERSE
 
-    private fun sample(): Texels {
+    private fun sample(): Texels? {
         val target = LobbyCompat.mainTarget(Minecraft.getInstance().gameRenderer)
-        //? if >= 1.21.5 {
+        //? if >= 26.4 {
+        /*// Vulkan has no GL texture to read, and there Iris 1.12 keeps the vanilla depth convention its API reports
+        if (!GraphicsBackend.isOpenGL()) return null
+        val texture = (target.depthTexture as GpuTextureInterface).`iris$getGlId`()
+        *///?} elif >= 1.21.5 {
         val texture = (target.depthTexture as? GlTexture)?.glId() ?: error("Main depth is not a GL texture")
         //?} else {
         /*val texture = target.depthTextureId
