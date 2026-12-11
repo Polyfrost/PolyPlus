@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,8 +72,9 @@ private object RewardViews {
 }
 
 @Composable
-private fun rememberCosmeticView(id: Int): CosmeticStoreView? =
-    produceState(RewardViews.cached(id), id) { if (value == null) value = RewardViews.get(id) }.value
+private fun rememberCosmeticView(id: Int): CosmeticStoreView? = key(id) {
+    produceState(RewardViews.cached(id)) { if (value == null) value = RewardViews.get(id) }.value
+}
 
 @Composable
 internal fun rewardTitle(reward: EventReward): String = when (reward.type) {
