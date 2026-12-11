@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.social
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.network.http.CursorPage
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import org.polyfrost.polyplus.client.network.http.respectingRateLimit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,7 +93,7 @@ class PagedList<T, K>(
                 retryAt = 0L
             }
         }
-        result.onFailure { LOGGER.error("Failed to load $label", it) }
+        result.onFailure { logFailure("Failed to load $label", it) }
     }
 
     private suspend fun mergeFirst(ticket: Long) {
@@ -105,7 +106,7 @@ class PagedList<T, K>(
                 _items.update { list -> fresh + list.filterNot { keyOf(it) in keys } }
             }
         }
-        result.onFailure { LOGGER.error("Failed to update $label", it) }
+        result.onFailure { logFailure("Failed to update $label", it) }
     }
 
     private suspend fun appendPage(ticket: Long, next: String) {
@@ -125,10 +126,14 @@ class PagedList<T, K>(
                     retryAt = System.currentTimeMillis() + RETRY_DELAY_MILLIS
                 }
             }
-            result.onFailure { LOGGER.error("Failed to load more $label", it) }
+            result.onFailure { logFailure("Failed to load more $label", it) }
         } finally {
             _loading.value = false
         }
+    }
+
+    private fun logFailure(message: String, error: Throwable) {
+        if (error.isSignInBlocked()) LOGGER.debug("{}: {}", message, error.toString()) else LOGGER.error(message, error)
     }
 
     private companion object {

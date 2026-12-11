@@ -209,8 +209,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private void polyplus$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
-        if (!row.header() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
-            row.screen().joinSelectedServer();
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || (row.header() && keyCode == InputConstants.KEY_SPACE)) {
+            if (row.header()) toggleHeader(row);
+            else row.screen().joinSelectedServer();
             cir.setReturnValue(true);
         } else {
             cir.setReturnValue(false);
@@ -291,8 +292,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private void polyplus$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
-        if (!row.header() && event.isSelection()) {
-            row.screen().join(row.data());
+        if (event.isSelection()) {
+            if (row.header()) toggleHeader(row);
+            else row.screen().join(row.data());
             cir.setReturnValue(true);
         } else {
             cir.setReturnValue(false);
@@ -373,14 +375,22 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         }
     }
 
+    @Unique
+    private static void toggleHeader(FeaturedServerRowRegistry.Row row) {
+        if (row.folder() != null) ServerFolders.toggle(row.folder());
+        else ServerFolders.toggleSponsored();
+        ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+    }
+
     private boolean handleSpecialClick(FeaturedServerRowRegistry.Row row, double mouseX, double mouseY) {
         if (row.header()) {
-            if (row.folder() != null) {
-                int move = FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX);
-                if (move != 0) ServerFolders.moveFolder(row.folder(), move, FeaturedServerRowRegistry.folders(row.list()));
-                else ServerFolders.toggle(row.folder());
-                ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+            int move = row.folder() != null ? FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX) : 0;
+            if (move == 0) {
+                toggleHeader(row);
+                return true;
             }
+            ServerFolders.moveFolder(row.folder(), move, FeaturedServerRowRegistry.folders(row.list()));
+            ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
             return true;
         }
         if (row.dismissHit(mouseX, mouseY)) {

@@ -58,7 +58,8 @@ internal class FolderSlot(val folder: String, val count: Int, val collapsed: Boo
     override val key: String get() = "folder:$folder"
 }
 
-internal class SectionSlot(val label: String) : ServerSlot {
+/** [collapsed] is null for a plain label, non-null for a header that toggles its section. */
+internal class SectionSlot(val label: String, val count: Int = 0, val collapsed: Boolean? = null) : ServerSlot {
     override val key: String get() = "section:$label"
 }
 
@@ -288,6 +289,15 @@ internal class LobbyServers(private val minecraft: Minecraft) {
     }
 
     fun layout(entries: List<ServerEntry>): ServerLayout {
+        val sponsored = entries.filter { it.kind == ServerKind.SPONSORED }
+        val base = savedLayout(entries.filter { it.kind != ServerKind.SPONSORED })
+        if (sponsored.isEmpty()) return base
+        val collapsed = ServerFolders.isSponsoredCollapsed()
+        val section = listOf(SectionSlot(SPONSORED, sponsored.size, collapsed))
+        return ServerLayout(base.slots + section + if (collapsed) emptyList() else sponsored.map(::EntrySlot), true)
+    }
+
+    private fun savedLayout(entries: List<ServerEntry>): ServerLayout {
         val savedEntries = entries.filter { it.kind == ServerKind.SAVED }
         val groups = ServerFolders.layout(savedEntries, { it.data.ip }, { it.data.shownName })
         val sorted = ServerFolders.sort() != ServerFolders.Sort.CUSTOM
@@ -316,6 +326,11 @@ internal class LobbyServers(private val minecraft: Minecraft) {
 
     fun setFolder(entry: ServerEntry, folder: String) {
         ServerFolders.setFolder(entry.data.ip, folder)
+        syncFolders()
+    }
+
+    fun toggleSponsored() {
+        ServerFolders.toggleSponsored()
         syncFolders()
     }
 
@@ -450,6 +465,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
     companion object {
         const val QUICK_ROWS = 3
         private const val MORE_SERVERS = "More servers"
+        private const val SPONSORED = "Sponsored"
         private val PING_DISPATCHER = Dispatchers.IO.limitedParallelism(5)
         private val SAVED_INDICES = WeakHashMap<ServerData, Int>()
 

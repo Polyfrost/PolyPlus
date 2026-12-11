@@ -480,6 +480,8 @@
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
     //? if > 1.8.9
+    "compat.bobby.MixinBobby",
+    //? if > 1.8.9
     "compat.capes.MixinCapesPlaceholderEntity",
     //? if >= 26.1
     "compat.capes.MixinCapesPlaceholderEntityRenderer",
@@ -497,6 +499,8 @@
     //? if > 1.8.9
     "compat.essential.MixinPartnerModConfig",
     //? if > 1.8.9
+    "compat.essential.MixinEssentialPauseProxyButtons",
+    //? if > 1.8.9
     "compat.entityculling.MixinNMSCullingHelper",
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
@@ -510,6 +514,8 @@
     "compat.iris.MixinIrisFinalPass",
     "compat.iris.MixinIrisPipelineManager",
     "compat.iris.MixinIrisTransformPatcher",
+    "compat.iris.MixinVoxySamplers",
+    "compat.iris.MixinVoxyUniforms",
     //?}
     //? if > 1.8.9
     "compat.lambdynlights.MixinLambDynLights",

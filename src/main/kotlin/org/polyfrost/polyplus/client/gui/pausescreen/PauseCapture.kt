@@ -60,6 +60,12 @@ internal class PauseEntry(
             enabled == other.enabled && tooltip == other.tooltip && sprite === other.sprite
 }
 
+object PauseCaptureInit {
+    @JvmStatic
+    var running = false
+        internal set
+}
+
 internal class PauseCapture(private val vanilla: PauseScreen) {
     var entries by mutableStateOf<List<PauseEntry>>(emptyList())
         private set
@@ -79,11 +85,16 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     val more: List<PauseEntry> get() = entries.filter { it.slot == PauseSlot.MORE }
 
     fun sync(width: Int, height: Int) {
-        //? if >= 1.21.11 {
-        vanilla.init(width, height)
-        //?} else {
-        /*vanilla.init(Minecraft.getInstance(), width, height)
-        *///?}
+        PauseCaptureInit.running = true
+        try {
+            //? if >= 1.21.11 {
+            vanilla.init(width, height)
+            //?} else {
+            /*vanilla.init(Minecraft.getInstance(), width, height)
+            *///?}
+        } finally {
+            PauseCaptureInit.running = false
+        }
         ReplayProviders.available.forEach { runCatching { it.detachPauseOverlay(vanilla) } }
         store(read())
     }
