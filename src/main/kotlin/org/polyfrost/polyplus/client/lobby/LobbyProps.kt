@@ -217,7 +217,7 @@ internal class PropScene(asset: CosmeticAsset, variableNames: List<String>, priv
         const val INITIAL_ROWS = 4
         const val PIXELS = 16f
         const val WHITE = -1
-        const val STRIP_FRAME_SECONDS = 0.2
+        const val STRIP_FRAME_SECONDS = 0.1
         val MATRIX = Matrix4f()
         val BONE = Matrix4f()
         val POSITION = Vector3f()
