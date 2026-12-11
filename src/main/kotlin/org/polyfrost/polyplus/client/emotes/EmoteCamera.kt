@@ -8,9 +8,11 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.gui.pausescreen.PausePlatform
 
 object EmoteCamera {
+    private const val BACK = 1
     private const val FRONT = 2
 
     private var restore: Int? = null
+    private var third: Int? = null
 
     init {
         eventHandler<TickEvent.End> { tick() }
@@ -22,16 +24,26 @@ object EmoteCamera {
         val player = Minecraft.getInstance().player
         val controller = (player as? PlayerEmotesAccess)?.`polyplus$emoteController`()
         val emoting = controller != null && controller.isActive && !controller.isBlendingOut
-        val previous = restore
-        if (emoting && previous == null) {
-            if (!PolyPlusCosmeticsConfig.emoteFrontCamera) return
-            val mode = PausePlatform.cameraMode
-            if (!PausePlatform.firstPerson(mode)) return
-            restore = mode
-            PausePlatform.cameraMode = FRONT
-        } else if (!emoting && previous != null) {
+        if (!emoting) {
+            third = null
+            val previous = restore ?: return
             restore = null
-            if (PausePlatform.cameraMode == FRONT) PausePlatform.cameraMode = previous
+            if (!PausePlatform.firstPerson(PausePlatform.cameraMode)) PausePlatform.cameraMode = previous
+            return
+        }
+        if (!PolyPlusCosmeticsConfig.emoteFrontCamera) return
+        val mode = PausePlatform.cameraMode
+        if (!PausePlatform.firstPerson(mode)) {
+            third = mode
+            return
+        }
+        val last = third
+        if (last == null) {
+            if (restore == null) restore = mode
+            third = FRONT
+            PausePlatform.cameraMode = FRONT
+        } else {
+            PausePlatform.cameraMode = if (last == FRONT) BACK else FRONT
         }
     }
 }
