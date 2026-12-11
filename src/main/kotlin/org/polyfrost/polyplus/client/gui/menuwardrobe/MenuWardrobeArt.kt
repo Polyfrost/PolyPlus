@@ -28,6 +28,7 @@ import net.minecraft.resources.Identifier
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
+import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
@@ -36,6 +37,7 @@ import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
 import org.polyfrost.polyplus.client.gui.wardrobe.EmoteThumbnail
 import org.polyfrost.polyplus.client.gui.wardrobe.FRONT_YAW_DEG
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCosmeticPreviewSource
+import org.polyfrost.polyplus.client.gui.wardrobe.rememberLocalSkinSlim
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -124,18 +126,16 @@ private object Portraits {
     fun sprite(id: Int): AuraIcon? {
         sprites[id]?.let { return it }
         val scene = CosmeticAssetCache.getAttachedCosmetic(id)?.scene ?: return null
-        val quad = if (scene.asset != null) null else scene.particleUv() ?: return AuraIcon.Model.also { sprites[id] = it }
+        val quad = scene.particleUv() ?: return AuraIcon.Model.also { sprites[id] = it }
         val file = (if (scene.asset == null) CosmeticAssetCache.wornTextureFile(id) else null) ?: CosmeticAssetCache.primaryTextureFile(id) ?: return null
         val image = PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap() ?: return null
-        val sprite = quad?.let {
-            crop(
-                image,
-                (it[0] * image.width).roundToInt(),
-                (it[1] * image.height).roundToInt(),
-                ((it[2] - it[0]) * image.width).roundToInt(),
-                ((it[3] - it[1]) * image.height).roundToInt(),
-            )
-        } ?: crop(image) ?: return null
+        val sprite = crop(
+            image,
+            (quad[0] * image.width).roundToInt(),
+            (quad[1] * image.height).roundToInt(),
+            ((quad[2] - quad[0]) * image.width).roundToInt(),
+            ((quad[3] - quad[1]) * image.height).roundToInt(),
+        ) ?: return null
         return AuraIcon.Sprite(sprite).also { sprites[id] = it }
     }
 
@@ -251,7 +251,9 @@ private val AURA_SCATTER = listOf(
 )
 
 @Composable
-private fun AuraArt(id: Int, tick: Int, modifier: Modifier, model: @Composable () -> Unit) {
+private fun AuraArt(cosmeticId: Int, tick: Int, modifier: Modifier, model: @Composable () -> Unit) {
+    val slim = rememberLocalSkinSlim()
+    val id = remember(cosmeticId, slim, CosmeticCatalog.version) { CosmeticCatalog.resolveVariantForSkin(cosmeticId, slim) }
     val sprite = remember(id, tick) { mutableStateOf(Portraits.cachedSprite(id)) }
     LaunchedEffect(sprite) {
         if (sprite.value == null) sprite.value = withContext(Dispatchers.IO) { runCatching { Portraits.sprite(id) }.getOrNull() }
