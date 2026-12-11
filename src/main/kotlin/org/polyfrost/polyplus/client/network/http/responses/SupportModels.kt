@@ -285,8 +285,11 @@ data class SupportTestBuild(
     @SerialName("page_url") val pageUrl: String? = null,
     @SerialName("uploaded_by_name") val uploadedByName: String? = null,
     @SerialName("target_version") val targetVersion: String? = null,
+    val outcome: String? = null,
+    @SerialName("asks_outcome") val asksOutcome: Boolean = false,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("follow_up_ticket_id") val followUpTicketId: String? = null,
 ) {
     val projectName: String?
         get() = when (val value = project) {
@@ -306,6 +309,21 @@ data class SupportIncident(
 ) {
     val text: String? get() = publicMessage ?: message
 }
+
+@Serializable
+data class SupportKnownIncident(
+    val id: String,
+    val title: String,
+    @SerialName("public_message") val publicMessage: String? = null,
+    val project: String? = null,
+    @SerialName("project_id") val projectId: String? = null,
+    @SerialName("status_url") val statusUrl: String? = null,
+    val outage: Boolean = false,
+    @SerialName("affects_you") val affectsYou: Boolean = false,
+)
+
+@Serializable
+data class SupportOutcomeRequest(val outcome: String)
 
 @Serializable
 data class SupportErrorBody(

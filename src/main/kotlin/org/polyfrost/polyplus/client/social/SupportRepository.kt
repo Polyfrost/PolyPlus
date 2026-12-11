@@ -32,6 +32,8 @@ import org.polyfrost.polyplus.client.network.http.responses.SupportCreateTicketR
 import org.polyfrost.polyplus.client.network.http.responses.SupportFulfilRequest
 import org.polyfrost.polyplus.client.network.http.responses.SupportIncident
 import org.polyfrost.polyplus.client.network.http.responses.SupportIncidentChoice
+import org.polyfrost.polyplus.client.network.http.responses.SupportKnownIncident
+import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.network.http.responses.SupportLimits
 import org.polyfrost.polyplus.client.network.http.responses.SupportLinkNotice
 import org.polyfrost.polyplus.client.network.http.responses.SupportMessage
@@ -45,6 +47,7 @@ import org.polyfrost.polyplus.client.network.http.responses.SupportTestBuild
 import org.polyfrost.polyplus.client.network.http.responses.SupportTicketSummary
 import org.polyfrost.polyplus.client.network.http.responses.SupportTicketView
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
+import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.SparkCompat
@@ -67,6 +70,10 @@ object SupportRepository {
     const val SPARK_SECONDS = 60
     private const val SPARK_ICON = SOCIAL_ASSETS + "zap.svg"
     private const val SPARK_DONE_ICON = SOCIAL_ASSETS + "check.svg"
+    private const val KNOWN_ICON = SOCIAL_ASSETS + "alert-triangle.svg"
+    const val OUTCOME_FIXED = "fixed"
+    const val OUTCOME_STILL_BROKEN = "still_broken"
+    const val OUTCOME_NEW_PROBLEM = "new_problem"
     private val SPARK_DONE_TINT = PolyColor(0xFF23A55A.toInt())
     private const val SPARK_POLL_MS = 500L
     private const val SPARK_LIMIT_MS = (SPARK_SECONDS + 150) * 1000L
@@ -80,6 +87,7 @@ object SupportRepository {
     private const val OPENING_SLACK_MS = 10L * 60L * 1000L
     private const val OPENING_RETRY_MS = 30_000L
     private const val OPENING_RETRY_MAX_MS = 5L * 60L * 1000L
+    private const val KNOWN_REFRESH_MS = 5L * 60L * 1000L
 
     val OPEN_STATUSES = setOf("open", "pending", "on_hold")
 
@@ -216,6 +224,14 @@ object SupportRepository {
 
     private val testBuilds = ConcurrentHashMap<String, MutableStateFlow<List<SupportTestBuild>>>()
 
+    private val _replyPrompts = MutableStateFlow<Map<String, String>>(emptyMap())
+    val replyPrompts: StateFlow<Map<String, String>> = _replyPrompts.asStateFlow()
+
+    private val _known = MutableStateFlow<List<SupportKnownIncident>>(emptyList())
+    val known: StateFlow<List<SupportKnownIncident>> = _known.asStateFlow()
+
+    private val knownLock = Any()
+
     data class LeftOutFile(val name: String, val at: Long, val handled: Boolean = false)
 
     private val _leftOut = MutableStateFlow<Map<String, List<LeftOutFile>>>(emptyMap())
@@ -258,6 +274,7 @@ object SupportRepository {
 
     @Volatile
     private var openingCheck: Job? = null
+    private var knownPoll: Job? = null
 
     private val _reuse = MutableStateFlow<QueuedOpening?>(null)
     val reuse: StateFlow<QueuedOpening?> = _reuse.asStateFlow()
@@ -281,6 +298,11 @@ object SupportRepository {
                 is ClientboundPacket.SupportTestBuildUpdated -> upsertTestBuild(packet.ticketId, packet.testBuild)
                 is ClientboundPacket.SupportOpenTicket -> SupportNavigation.open(packet.ticketId)
                 else -> Unit
+            }
+        }
+        PolyPlusClient.SCOPE.launch {
+            PlayerStatusRepository.status.collect { status ->
+                if (status != PlayerStatus.Busy) notifyKnown(_known.value)
             }
         }
     }
@@ -314,6 +336,8 @@ object SupportRepository {
         views.values.forEach { it.value = null }
         viewErrors.values.forEach { it.value = null }
         testBuilds.values.forEach { it.value = emptyList() }
+        _replyPrompts.value = emptyMap()
+        _known.value = emptyList()
         _requests.value = emptyList()
         _requestStates.value = emptyMap()
         _spark.value = emptyMap()
@@ -343,7 +367,7 @@ object SupportRepository {
         PolyPlusClient.SCOPE.launch {
             runCatching { SupportRedaction.refresh() }
             refreshSettings()
-            loadProjects()
+            refreshKnown()
             refreshLimits().join()
             refreshTickets().join()
             reconcilePending()
@@ -352,6 +376,14 @@ object SupportRepository {
             refreshLinkNotice()
             notifyUnreadOnConnect()
             openTicketFromProperty()
+        }
+        knownPoll?.cancel()
+        knownPoll = PolyPlusClient.SCOPE.launch {
+            while (true) {
+                delay(KNOWN_REFRESH_MS)
+                if (!PolyConnection.isConnected) break
+                refreshKnown()
+            }
         }
     }
 
@@ -460,6 +492,51 @@ object SupportRepository {
         SupportApi.projects().onSuccess { list ->
             _projects.value = list
             SupportClientInfo.knownProjectModIds = list.flatMapTo(HashSet()) { it.modIds }
+        }
+    }
+
+    fun refreshKnown(): Job = PolyPlusClient.SCOPE.launch {
+        val gen = generation
+        loadProjects().join()
+        val mods = SupportClientInfo.polyfrostMods().mapTo(LinkedHashSet()) { it.id }
+        val result = SupportApi.knownIncidents(mods)
+        if (gen != generation) return@launch
+        result.onSuccess { list ->
+            _known.value = list
+            notifyKnown(list)
+        }
+    }
+
+    private fun notifyKnown(list: List<SupportKnownIncident>) {
+        val forAccount = account ?: return
+        if (PlayerStatusRepository.isBusy()) return
+        val fresh = synchronized(knownLock) {
+            list.filter { incident ->
+                val project = incident.project
+                val key = "$forAccount:incident:${incident.id}"
+                if (!incident.affectsYou || incident.projectId == null || project.isNullOrBlank() || key in notified) {
+                    false
+                } else {
+                    notified[key] = 1L
+                    true
+                }
+            }
+        }
+        if (fresh.isEmpty()) return
+        saveNotified()
+        ClientPlatform.runOnMain {
+            fresh.forEach { incident ->
+                runCatching {
+                    Notifications.builder("PolyPlus", "Known issue in ${incident.project}: ${incident.title}")
+                        .icon(KNOWN_ICON)
+                        .position(toastPosition())
+                        .action(NotificationAction("Details", primary = true, onClick = {
+                            SupportNavigation.go(SupportRoute.Home)
+                            SupportNavigation.open()
+                        }))
+                        .send()
+                }
+            }
         }
     }
 
@@ -907,7 +984,37 @@ object SupportRepository {
         val key = UUID.randomUUID().toString()
         val bubble = PendingMessage(key, ticketId, content, files, PendingState.Sending)
         _pending.value = _pending.value + bubble
+        _replyPrompts.value = _replyPrompts.value - ticketId
         return PolyPlusClient.SCOPE.launch { deliver(key) }
+    }
+
+    fun answerTestBuild(ticketId: String, buildId: String, outcome: String, onResult: (String?) -> Unit): Job = PolyPlusClient.SCOPE.launch {
+        val gen = generation
+        val result = SupportApi.answerTestBuild(buildId, outcome)
+        if (gen != generation) return@launch
+        val error = result.fold(
+            onSuccess = { build ->
+                upsertTestBuild(ticketId, build.copy(followUpTicketId = null))
+                val follow = build.followUpTicketId
+                val target = follow ?: ticketId
+                val prompts = if (follow != null) _replyPrompts.value - ticketId else _replyPrompts.value
+                _replyPrompts.value = when (outcome) {
+                    OUTCOME_STILL_BROKEN -> prompts + (target to "What happened?")
+                    OUTCOME_NEW_PROBLEM -> prompts + (target to "What's the new problem?")
+                    else -> prompts - target
+                }
+                if (follow != null) {
+                    loadTicket(follow)
+                    if (SupportNavigation.viewing(ticketId)) {
+                        ClientPlatform.runOnMain { SupportNavigation.go(SupportRoute.Ticket(follow)) }
+                    }
+                }
+                null
+            },
+            onFailure = { errorText(it, "Couldn't save your answer. Try again in a moment.") },
+        )
+        loadTicket(ticketId)
+        ClientPlatform.runOnMain { onResult(error) }
     }
 
     fun retry(key: String): Job = PolyPlusClient.SCOPE.launch {

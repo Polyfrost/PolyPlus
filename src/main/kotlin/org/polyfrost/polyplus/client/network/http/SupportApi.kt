@@ -14,10 +14,12 @@ import org.polyfrost.polyplus.client.network.http.responses.SupportErrorBody
 import org.polyfrost.polyplus.client.network.http.responses.SupportFulfilRequest
 import org.polyfrost.polyplus.client.network.http.responses.SupportFulfilled
 import org.polyfrost.polyplus.client.network.http.responses.SupportIncident
+import org.polyfrost.polyplus.client.network.http.responses.SupportKnownIncident
 import org.polyfrost.polyplus.client.network.http.responses.SupportLimits
 import org.polyfrost.polyplus.client.network.http.responses.SupportLinkNotice
 import org.polyfrost.polyplus.client.network.http.responses.SupportMessage
 import org.polyfrost.polyplus.client.network.http.responses.SupportOpenInRequest
+import org.polyfrost.polyplus.client.network.http.responses.SupportOutcomeRequest
 import org.polyfrost.polyplus.client.network.http.responses.SupportPostMessageRequest
 import org.polyfrost.polyplus.client.network.http.responses.SupportPostedMessage
 import org.polyfrost.polyplus.client.network.http.responses.SupportProject
@@ -207,6 +209,11 @@ object SupportApi {
             if (!projectId.isNullOrBlank()) parameter("project", projectId)
         }
 
+    suspend fun knownIncidents(mods: Collection<String>): Result<List<SupportKnownIncident>> =
+        list("/incidents/known", SupportKnownIncident.serializer()) {
+            if (mods.isNotEmpty()) parameter("mods", mods.joinToString(","))
+        }
+
     suspend fun requests(): Result<List<SupportRequest>> = list("/requests", SupportRequest.serializer())
 
     suspend fun fulfilRequest(ticketId: String, requestId: String, request: SupportFulfilRequest): Result<SupportFulfilled?> = runSuspendCatching {
@@ -219,6 +226,9 @@ object SupportApi {
 
     suspend fun testBuilds(ticketId: String): Result<List<SupportTestBuild>> =
         list("/tickets/$ticketId/test-builds", SupportTestBuild.serializer())
+
+    suspend fun answerTestBuild(buildId: String, outcome: String): Result<SupportTestBuild> =
+        call("/test-builds/$buildId/outcome", HttpMethod.Put) { json(SupportOutcomeRequest(outcome)) }
 
     suspend fun createUpload(request: SupportUploadRequest): Result<SupportUpload> =
         call("/attachments", HttpMethod.Post) { json(request) }

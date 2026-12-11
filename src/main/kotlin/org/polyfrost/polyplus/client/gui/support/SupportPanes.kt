@@ -99,6 +99,7 @@ import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.social.PlayerStatusRepository
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
+import org.polyfrost.polyplus.client.gui.SocialWarnColor
 import org.polyfrost.polyplus.client.gui.SocialWarnText
 import org.polyfrost.polyplus.client.gui.SocialToastHost
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
@@ -111,6 +112,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSocialPageState
 import org.polyfrost.polyplus.client.gui.lobbysocial.statusColor as presenceColor
 import org.polyfrost.polyplus.client.network.http.responses.SupportArticle
+import org.polyfrost.polyplus.client.network.http.responses.SupportKnownIncident
 import org.polyfrost.polyplus.client.network.http.responses.SupportLimits
 import org.polyfrost.polyplus.client.network.http.responses.SupportTicketSummary
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
@@ -1042,6 +1044,8 @@ private fun SupportHome(modifier: Modifier) {
     var results by remember { mutableStateOf<List<SupportArticle>?>(null) }
     var common by remember { mutableStateOf<List<SupportArticle>>(emptyList()) }
     val block = newTicketBlock()
+    val known by SupportRepository.known.collectAsState()
+    LaunchedEffect(Unit) { SupportRepository.refreshKnown() }
     LaunchedEffect(Unit) {
         val job = SupportRepository.articles(null, null) { common = it.take(5) }
         try {
@@ -1070,6 +1074,7 @@ private fun SupportHome(modifier: Modifier) {
                 Text("How can we help?", color = SocialTextPrimary, style = supportStyle(26, FontWeight.Bold, 32))
                 Text("Search the help articles, or open a ticket and we'll help you sort it out.", color = SocialTextSecondary, style = supportStyle(14))
             }
+            if (known.isNotEmpty()) KnownIssues(known)
             HomeSearch(query) { query = it.take(120) }
             val shown = results
             if (shown != null) {
@@ -1106,6 +1111,38 @@ private fun SupportHome(modifier: Modifier) {
                 NewTicketButton()
             }
         }
+    }
+}
+
+@Composable
+private fun KnownIssues(incidents: List<SupportKnownIncident>) {
+    val tone = SocialWarnColor
+    NoticeCard(supportIcon("alert-triangle"), tone, 0.10f, 0.45f) {
+        Text("KNOWN ISSUES RIGHT NOW", Modifier.padding(bottom = 4.dp), color = lerp(SocialTextPrimary, tone, 0.75f), style = supportStyle(11, FontWeight.Bold, spacing = 1.2f), maxLines = 1, softWrap = false)
+        incidents.forEachIndexed { index, incident ->
+            if (index > 0) Box(Modifier.padding(vertical = 12.dp).fillMaxWidth().height(SocialBorderWidth).background(supportMix(SocialBorderColor, tone, 0.25f)))
+            Text(incident.title, color = SocialTextPrimary, style = supportStyle(15, FontWeight.SemiBold, 21), legacyFormatting = false)
+            incident.publicMessage?.takeIf(String::isNotBlank)?.let { Box(Modifier.padding(top = 3.dp)) { SupportRichText(it, SocialTextSecondary, supportStyle(13, line = 19)) } }
+            val project = incident.project?.takeIf { incident.affectsYou && it.isNotBlank() }
+            val status = incident.statusUrl?.takeIf(String::isNotBlank)
+            if (project != null || status != null) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    project?.let { YouUseBadge(it) }
+                    status?.let { url -> SupportButton("Status", { ClientPlatform.openUri(url) }, icon = supportIcon("link-external-01"), small = true) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouUseBadge(project: String) {
+    val shape = PolyTheme.shape(4.dp)
+    Box(
+        Modifier.height(18.dp).clip(shape).background(SocialCardBackground).border(SocialBorderWidth, SocialBorderColor, shape).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("You use $project".uppercase(), color = SocialTextSecondary, style = supportStyle(10, FontWeight.Bold, spacing = 0.5f), maxLines = 1, softWrap = false, legacyFormatting = false)
     }
 }
 

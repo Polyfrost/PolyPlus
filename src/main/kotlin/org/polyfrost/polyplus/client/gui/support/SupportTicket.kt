@@ -177,6 +177,14 @@ internal fun TicketView(id: String, modifier: Modifier) {
     val closed = ticket.status == "closed"
     val merged = mergedInto(ticket)?.takeIf { ticket.resolution == "duplicate" || closed }
     val banner = ticket.status == "resolved" || (closed && merged != null)
+    val prompts by SupportRepository.replyPrompts.collectAsState()
+    val prompt = prompts[id]
+    LaunchedEffect(prompt, ticket.status) {
+        if (prompt == null) return@LaunchedEffect
+        replying = true
+        delay(16)
+        runCatching { composerFocus.requestFocus() }
+    }
     Column(modifier) {
         TicketHeader(ticket)
         Divider()
@@ -190,7 +198,7 @@ internal fun TicketView(id: String, modifier: Modifier) {
                 FinishedBanner(ticket, merged) { replying = true }
             } else {
                 if (closed) ClosedNote()
-                Composer(ticket, composerFocus)
+                Composer(ticket, composerFocus, prompt)
                 LaunchedEffect(replying) { if (replying) runCatching { composerFocus.requestFocus() } }
             }
         }
@@ -572,6 +580,7 @@ private fun DayLine(text: String) {
 }
 
 private fun systemIcon(content: String): String = when {
+    content.contains(" says the test build ") -> supportIcon(if (content.endsWith(": fixed")) "check" else "refresh-cw-01")
     content.contains("reopened", ignoreCase = true) -> supportIcon("refresh-cw-01")
     content.contains("chose not to send", ignoreCase = true) -> supportIcon("x-circle")
     MOVED_TO.containsMatchIn(content) || SPLIT_FROM.containsMatchIn(content) -> supportIcon("scissors-01")
@@ -1007,7 +1016,7 @@ private fun RequestCard(ticket: SupportTicketView, request: SupportRequest, aske
             listOfNotNull(
                 if (request.kind == "launcher_log") "OneClient logs folder · ${filesText(state.files)}, ${fileSize(state.sizeBytes)}" else "${state.name} · ${fileSize(state.sizeBytes)}",
                 "private details removed".takeIf { state.redacted },
-                "${joinNames(state.missed)} didn't go through".takeIf { state.missed.isNotEmpty() },
+                state.missed.takeIf { it.isNotEmpty() }?.let { "${joinNames(it)} didn't go through" },
             ).joinToString(" · "),
             edge = 0.35f,
         )
@@ -1296,6 +1305,8 @@ private fun TestBuildCard(ticket: SupportTicketView, build: SupportTestBuild) {
                 )
                 if (build.bad) {
                     Text("Don't use this build", color = supportMix(SocialTextPrimary, SupportDnd, 0.8f), style = supportStyle(12, FontWeight.SemiBold, 16))
+                } else if (!LauncherEnvironment.isOneClient && build.pageUrl != null) {
+                    Text("Get it from the download page and install it yourself. Check the hash matches before you use it.", color = SocialTextSecondary, style = supportStyle(12, line = 16))
                 } else {
                     Text("Install it from OneClient. The game can't replace its own files while it's running.", color = SocialTextSecondary, style = supportStyle(12, line = 16))
                 }
@@ -1343,8 +1354,56 @@ private fun TestBuildCard(ticket: SupportTicketView, build: SupportTestBuild) {
             }
             error?.let { Text(it, color = SocialDangerText, style = supportStyle(12)) }
         }
+        TestBuildOutcome(ticket, build, line)
     }
 }
+
+@Composable
+private fun TestBuildOutcome(ticket: SupportTicketView, build: SupportTestBuild, line: Color) {
+    var changing by remember(build.id) { mutableStateOf(false) }
+    var sending by remember(build.id) { mutableStateOf(false) }
+    var error by remember(build.id) { mutableStateOf<String?>(null) }
+    val open = !build.bad && build.releasedAt == null
+    val answer = build.outcome
+    val asking = open && (changing || (answer == null && build.asksOutcome))
+    if (!asking && answer == null) return
+    val pick = { outcome: String ->
+        sending = true
+        error = null
+        SupportRepository.answerTestBuild(ticket.id, build.id, outcome) { failed ->
+            sending = false
+            error = failed
+            if (failed == null) changing = false
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(SocialBorderWidth).background(line))
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (asking) {
+            Text("Did the test build fix it?", color = SocialTextSecondary, style = supportStyle(12, line = 17))
+            FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OUTCOMES.forEach { (outcome, label) ->
+                    SupportButton(label, { pick(outcome) }, small = true, selected = changing && answer == outcome, enabled = !sending)
+                }
+            }
+        } else if (answer != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(supportIcon("check"), null, Modifier.size(14.dp), tint = SocialTextPrimary)
+                Text("You said: ${outcomeLabel(answer)}", color = SocialTextPrimary, style = supportStyle(12, line = 17))
+            }
+            Text("Thanks. We told ${build.uploadedByName ?: "the developer"}.", color = SocialTextSecondary, style = supportStyle(12, line = 17), legacyFormatting = false)
+            if (open) SupportButton("Change answer", { changing = true }, Modifier.padding(top = 6.dp), small = true)
+        }
+        error?.let { Text(it, Modifier.padding(top = 4.dp), color = SocialDangerText, style = supportStyle(12)) }
+    }
+}
+
+private val OUTCOMES = listOf(
+    SupportRepository.OUTCOME_FIXED to "Fixed",
+    SupportRepository.OUTCOME_STILL_BROKEN to "Still broken",
+    SupportRepository.OUTCOME_NEW_PROBLEM to "New problem",
+)
+
+private fun outcomeLabel(outcome: String): String = OUTCOMES.firstOrNull { it.first == outcome }?.second ?: outcome
 
 @Composable
 private fun BuildFact(label: String, value: String) {
@@ -1546,7 +1605,7 @@ private fun RateRow(ticket: SupportTicketView) {
 }
 
 @Composable
-private fun Composer(ticket: SupportTicketView, focus: FocusRequester) {
+private fun Composer(ticket: SupportTicketView, focus: FocusRequester, prompt: String?) {
     val text = remember(ticket.id) { mutableStateOf(SupportRepository.takeDraft(ticket.id).orEmpty()) }
     var screenshots by remember(ticket.id) { mutableStateOf<List<File>>(emptyList()) }
     var picking by remember(ticket.id) { mutableStateOf(false) }
@@ -1585,6 +1644,7 @@ private fun Composer(ticket: SupportTicketView, focus: FocusRequester) {
     val placeholder = when {
         closed -> "Reply to start a new ticket"
         screenshots.isNotEmpty() -> "Add a message"
+        prompt != null -> prompt
         else -> {
             val team = ticket.messages.lastOrNull { it.authorKind == "agent" || it.authorKind == "staff" }
             val escalated = SupportRepository.parseTime(ticket.escalatedAt)?.let { at -> (SupportRepository.parseTime(team?.createdAt) ?: 0L) <= at } == true

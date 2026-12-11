@@ -371,7 +371,7 @@ private fun CategoryTile(category: SupportCategory, selected: Boolean, modifier:
 }
 
 @Composable
-private fun NoticeCard(icon: String, tone: Color, fill: Float, edge: Float, content: @Composable () -> Unit) {
+internal fun NoticeCard(icon: String, tone: Color, fill: Float, edge: Float, content: @Composable () -> Unit) {
     val shape = PolyTheme.shape(10.dp)
     Row(
         Modifier
