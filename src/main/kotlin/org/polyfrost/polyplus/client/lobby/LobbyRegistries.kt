@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.lobby
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.event.registry.DynamicRegistries
 import net.minecraft.client.Minecraft
 import net.minecraft.core.HolderLookup
 //? if < 1.21.4 {
@@ -90,7 +91,9 @@ class LobbyRegistries private constructor(
             return MultiPackResourceManager(PackType.SERVER_DATA, sources).use { resources ->
                 val layers = RegistryLayer.createRegistryAccess()
                 //? if < 1.21.4 {
-                /*val worldgen = if (full) RegistryDataLoader.WORLDGEN_REGISTRIES else RegistryDataLoader.WORLDGEN_REGISTRIES.filter { it.key() !in PRESETS }
+                /*// Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
+                val allWorldgen = DynamicRegistries.getDynamicRegistries()
+                val worldgen = if (full) allWorldgen else allWorldgen.filter { it.key() !in PRESETS }
                 val world = RegistryDataLoader.load(resources, layers.getAccessForLoading(RegistryLayer.WORLDGEN), worldgen)
                 val dimensions = RegistryDataLoader.load(resources, layers.getAccessForLoading(RegistryLayer.DIMENSIONS), if (full) RegistryDataLoader.DIMENSION_REGISTRIES else emptyList())
                 val merged = layers.replaceFrom(RegistryLayer.WORLDGEN, world).replaceFrom(RegistryLayer.DIMENSIONS, dimensions)
@@ -99,12 +102,15 @@ class LobbyRegistries private constructor(
                 LobbyRegistries(access, access.registries().filter { it.key() !in shared }.map { binder(resources, it) }.toList())
                 *///?} else {
                 val staticTags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC))
+                // Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
                 //? if >= 26.3 {
                 val worldLayer = RegistryLayer.WORLD
-                val allWorld = RegistryDataLoader.WORLD_REGISTRIES
+                val allWorld = DynamicRegistries.getWorldRegistries()
                 //?} else {
                 /*val worldLayer = RegistryLayer.WORLDGEN
-                val allWorld = RegistryDataLoader.WORLDGEN_REGISTRIES
+                // its replacement is missing from older Fabric API builds for 26.1 and 26.2
+                @Suppress("DEPRECATION")
+                val allWorld = DynamicRegistries.getDynamicRegistries()
                 *///?}
                 val worldRegistries = if (full) allWorld else allWorld.filter { it.key() !in PRESETS }
                 val dimensionRegistries = if (full) RegistryDataLoader.DIMENSION_REGISTRIES else emptyList()
