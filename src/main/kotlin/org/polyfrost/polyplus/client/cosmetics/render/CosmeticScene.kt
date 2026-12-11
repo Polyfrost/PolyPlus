@@ -77,6 +77,7 @@ class CosmeticScene private constructor(
     private val rootOffset: Int
     private val playOffset: Int
     internal val skin: CosmeticSkin
+    private val innerSpread: FloatArray?
     private val outputStride: Int
     private val colorwayAt: Int
     private val probe: FloatArray
@@ -209,7 +210,7 @@ class CosmeticScene private constructor(
                 renderer.skinRuns(),
                 renderer.skinBoneCount(),
             )
-            if (slot == BodySlot.Boots) fitOverPants(skin)
+            innerSpread = if (slot == BodySlot.Boots) fitOverPants(skin) else null
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             outputStride = output[Renderer.LAYOUT_STRIDE]
@@ -629,6 +630,8 @@ class CosmeticScene private constructor(
         val normals = skin.normals
         val uvs = skin.uvs
         val glow = skin.glow
+        val spreadAmount = if (innerSpread != null) spreadAt(row * inputStride) else 0f
+        val spread = if (spreadAmount > 0f) innerSpread else null
         val at = row * outputStride
         val offsets = at + skin.boneCount * 12
         var current = -1
@@ -649,7 +652,7 @@ class CosmeticScene private constructor(
                     )
                     MATRIX.set(pose.pose()).mul(BONE)
                 }
-                val px = positions[i * 3]
+                val px = if (spread != null) positions[i * 3] + spread[i] * spreadAmount else positions[i * 3]
                 val py = positions[i * 3 + 1]
                 val pz = positions[i * 3 + 2]
                 MATRIX.transformPosition(px, py, pz, POSITION)
@@ -1142,7 +1145,7 @@ class CosmeticScene private constructor(
     }
     *///?}
 
-    private fun fitOverPants(skin: CosmeticSkin) {
+    private fun fitOverPants(skin: CosmeticSkin): FloatArray {
         val positions = skin.positions
         val bones = skin.bones
         val vertices = positions.size / 3
@@ -1158,6 +1161,8 @@ class CosmeticScene private constructor(
             if (abs(dx) >= LEG_WRAP) walls[xSide] = min(walls[xSide], abs(dx))
             if (abs(dz) >= LEG_WRAP) walls[zSide] = min(walls[zSide], abs(dz))
         }
+        val spread = FloatArray(vertices)
+        val clearance = FloatArray(walls.size) { max(0f, PANTS_CLEARANCE - max(LEG_X, walls[it])) }
         for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) LEG_X else PANTS_CLEARANCE) - walls[i])
         for (i in 0 until vertices) {
             val leg = if (boneX[bones[i]] < 0f) 0 else 4
@@ -1167,9 +1172,18 @@ class CosmeticScene private constructor(
             val z = pushOut(dz, walls[if (dz < 0f) leg + 2 else leg + 3])
             val inner = (dx < 0f) == (leg == 4)
             val tuck = if (inner) (max(0f, LEG_Y - positions[i * 3 + 1]) + abs(z)) * LEG_SPLAY else 0f
-            positions[i * 3] = axis + pushOut(dx, walls[if (dx < 0f) leg else leg + 1] + tuck)
+            val side = if (dx < 0f) leg else leg + 1
+            val wall = walls[side] + tuck
+            positions[i * 3] = axis + pushOut(dx, wall)
             positions[i * 3 + 2] = z
+            if (inner) spread[i] = pushOut(dx, wall + clearance[side]) - pushOut(dx, wall)
         }
+        return spread
+    }
+
+    private fun spreadAt(base: Int): Float {
+        if (partIds[RIGHT_LEG] < 0 || partIds[LEFT_LEG] < 0) return 0f
+        return legSpread(input, base + partIds[RIGHT_LEG] * 12 + 6, base + partIds[LEFT_LEG] * 12 + 6)
     }
 
     private fun pushOut(offset: Float, shift: Float): Float {
@@ -1280,6 +1294,15 @@ internal object CosmeticRows {
 internal const val LEG_SPLAY = 0.005f
 //?} else
 //internal const val LEG_SPLAY = 0f
+
+private const val FULL_SPREAD_RADIANS = 0.1f
+
+internal fun legSpread(input: FloatArray, right: Int, left: Int): Float {
+    val apart = abs(input[right] - input[left]) +
+        max(0f, abs(input[right + 1] - input[left + 1]) - 2f * LEG_SPLAY) +
+        max(0f, abs(input[right + 2] - input[left + 2]) - 2f * LEG_SPLAY)
+    return min(1f, apart / FULL_SPREAD_RADIANS)
+}
 
 private fun bodySlotName(slot: BodySlot): String = (if (slot == BodySlot.Tail) BodySlot.Backpack else slot).serializedName
 
