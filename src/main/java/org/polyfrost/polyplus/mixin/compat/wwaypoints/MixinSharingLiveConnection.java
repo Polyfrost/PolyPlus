@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // the backend connection only matters to users with Patreon-powered waypoint sharing
 @Pseudo
-@IfModLoaded(value = "wwaypoints", minVersion = "0.8.1")
+@IfModLoaded(value = "wwaypoints")
 @Mixin(targets = "com.wwaypoints.client.sharing.SharingLiveConnection", remap = false)
 public class MixinSharingLiveConnection {
     @Inject(method = {"announceConnected", "announceDropped", "announceExhausted"}, at = @At("HEAD"), cancellable = true, remap = false)
