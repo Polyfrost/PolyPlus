@@ -84,7 +84,10 @@ public class MixinAvatarRenderer {
         *///?}
 
         invoker.polyplus$invokeAddLayer(new EmotePropLayer(parent));
-        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent));
+        //? if >= 1.21.10 {
+        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent, context.getEquipmentAssets()));
+        //?} else
+        /*invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent));*/
         invoker.polyplus$invokeAddLayer(new LobbyHerobrineLayer(parent));
 
         //? if >= 1.21.10 {

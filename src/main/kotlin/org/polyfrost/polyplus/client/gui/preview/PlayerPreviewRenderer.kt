@@ -1444,7 +1444,8 @@ object PlayerPreviewRenderer {
             part.render(MODEL_SCALE)
         }
 
-        capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }?.let { cape ->
+        val cape = capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }
+        if (cape != null) {
             mc.textureManager.bind(cape)
             GlStateManager.pushMatrix()
             GlStateManager.translatef(0f, 0f, 0.125f)
@@ -1475,6 +1476,7 @@ object PlayerPreviewRenderer {
                 equipment,
                 particleColor(source),
                 false,
+                cape != null,
                 emptySet(),
                 CosmeticWearers.previewWearer(),
             )

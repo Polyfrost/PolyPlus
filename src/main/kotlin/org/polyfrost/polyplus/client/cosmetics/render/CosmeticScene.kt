@@ -76,7 +76,7 @@ class CosmeticScene private constructor(
     private val detailOffset: Int
     private val rootOffset: Int
     private val playOffset: Int
-    private val skin: CosmeticSkin
+    internal val skin: CosmeticSkin
     private val outputStride: Int
     private val colorwayAt: Int
     private val probe: FloatArray
@@ -1164,8 +1164,11 @@ class CosmeticScene private constructor(
             val axis = legAxis(leg)
             val dx = positions[i * 3] - axis
             val dz = positions[i * 3 + 2]
-            positions[i * 3] = axis + pushOut(dx, walls[if (dx < 0f) leg else leg + 1])
-            positions[i * 3 + 2] = pushOut(dz, walls[if (dz < 0f) leg + 2 else leg + 3])
+            val z = pushOut(dz, walls[if (dz < 0f) leg + 2 else leg + 3])
+            val inner = (dx < 0f) == (leg == 4)
+            val tuck = if (inner) (max(0f, LEG_Y - positions[i * 3 + 1]) + abs(z)) * LEG_SPLAY else 0f
+            positions[i * 3] = axis + pushOut(dx, walls[if (dx < 0f) leg else leg + 1] + tuck)
+            positions[i * 3 + 2] = z
         }
     }
 
@@ -1271,6 +1274,12 @@ internal object CosmeticRows {
     private const val ROOT_TURN_TOLERANCE = 1e-5f
     private const val ROOT_SHIFT_TOLERANCE = 1e-3f
 }
+
+// vanilla rolls and yaws each leg by this many radians, opening a wedge between boots that only meet at the center
+//? if > 1.8.9 {
+internal const val LEG_SPLAY = 0.005f
+//?} else
+//internal const val LEG_SPLAY = 0f
 
 private fun bodySlotName(slot: BodySlot): String = (if (slot == BodySlot.Tail) BodySlot.Backpack else slot).serializedName
 
