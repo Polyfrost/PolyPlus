@@ -480,6 +480,8 @@
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
     //? if > 1.8.9
+    "compat.bobby.MixinBobby",
+    //? if > 1.8.9
     "compat.capes.MixinCapesPlaceholderEntity",
     //? if >= 26.1
     "compat.capes.MixinCapesPlaceholderEntityRenderer",
