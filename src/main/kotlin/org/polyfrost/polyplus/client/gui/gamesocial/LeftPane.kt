@@ -179,6 +179,14 @@ internal fun SelfHeader(
             }
             if (snapshot.delegations.isNotEmpty()) ChatAsPicker(state, snapshot)
         }
+        IconButton(
+            icon = SOCIAL_ASSETS + "help-circle.svg",
+            contentDescription = "Support",
+            onClick = state.source::openSupport,
+            modifier = Modifier.size(34.dp),
+            tint = PolyTheme.current.textColor,
+            tooltipPlacement = TooltipPlacement.BelowStart,
+        )
         InvitesBell(invites)
         IconButton(
             icon = LobbyIcons.CLOSE,

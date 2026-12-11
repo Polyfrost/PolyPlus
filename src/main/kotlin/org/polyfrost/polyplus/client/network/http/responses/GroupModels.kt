@@ -9,6 +9,7 @@ enum class GroupKind(val serializedName: String) {
     Dm("dm"),
     Group("group"),
     Party("party"),
+    Support("support"),
     Unknown("unknown");
 
     internal object Serializer : KSerializer<GroupKind> by ApiEnumSerializer(

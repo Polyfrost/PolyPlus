@@ -676,7 +676,7 @@ private fun RowIcon(icon: String, label: String, tint: Color, enabled: Boolean, 
     )
 }
 
-private fun copyToClipboard(text: String) {
+internal fun copyToClipboard(text: String) {
     runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)

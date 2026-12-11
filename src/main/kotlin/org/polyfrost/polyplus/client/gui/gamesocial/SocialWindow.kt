@@ -475,12 +475,13 @@ private fun DetailPane(
 }
 
 private fun memberLine(thread: SocialThread): String? {
-    if (!thread.group) return null
+    if (!thread.group || thread.support) return null
     return "${thread.people.size + 1} members · ${thread.people.count { it.online } + 1} online"
 }
 
 @Composable
 private fun RowScope.HeaderAction(window: SocialWindowState, state: SocialPageState, snapshot: SocialSnapshot, thread: SocialThread, group: GroupSummary) {
+    if (thread.support) return
     val person = thread.people.singleOrNull().takeIf { !thread.group }
     when {
         person != null && snapshot.hosting != null -> WorldAction(state, snapshot, person, filled = true)

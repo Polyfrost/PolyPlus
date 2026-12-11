@@ -30,6 +30,7 @@ import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SocialRefresh
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
 import org.polyfrost.polyplus.client.social.SpecialChatResponses
+import org.polyfrost.polyplus.client.social.SupportRepository
 import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
@@ -156,7 +157,7 @@ internal class LiveSocialSource : SocialSource {
         LaunchedEffect(friends, incoming, outgoing, blocked, groups, invites) {
             PlayerNamesRepository.resolve(
                 friends.map { it.player } + incoming.map { it.player } + outgoing.map { it.player } + blocked.map { it.player } +
-                    groups.flatMap { it.members } + invites.map { it.sender },
+                    groups.flatMap { it.members } + groups.mapNotNull { it.lastMessage?.sender } + invites.map { it.sender },
             )
         }
         LaunchedEffect(groups, hidden) { HiddenConversations.reveal(groups) }
@@ -228,6 +229,7 @@ internal class LiveSocialSource : SocialSource {
                 clock = last?.sentAt?.let(::clockTime),
                 unread = group.unread,
                 special = group.special,
+                support = group.kind == GroupKind.Support,
                 responded = group.id in responded,
             )
         }
@@ -336,4 +338,8 @@ internal class LiveSocialSource : SocialSource {
     override fun chatAs(owner: String?) = ChatIdentity.switchTo(owner)
 
     override fun scanReplies() = SpecialChatResponses.refresh(GroupsRepository.groups.value, ChatIdentity.selfId())
+
+    override fun openSupport() {
+        SupportRepository.open { id -> ClientPlatform.runOnMain { openChat(id, "Support") } }
+    }
 }

@@ -25,32 +25,35 @@ object PlayerNamesRepository {
 
     // far above what any social screen shows at once
     private const val MAX_UNREFERENCED_NAMES = 2048
+    private const val MAX_RESOLVE_IDS = 100
 
     private val _names = MutableStateFlow<Map<String, String>>(emptyMap())
     val names = _names.asStateFlow()
 
     fun resolve(ids: Collection<String>) = PolyPlusClient.SCOPE.launch {
         val toFetch = lock.withLock {
-            val missing = ids.filter { it !in _names.value && it !in inFlight }
+            val missing = ids.distinct().filter { it !in _names.value && it !in inFlight }
             inFlight.addAll(missing)
             missing
         }
         if (toFetch.isEmpty()) return@launch
 
-        PlayersApi.resolve(toFetch)
-            .onSuccess { resolved ->
-                _names.update { current ->
-                    val merged = current + resolved
-                    if (merged.size <= MAX_UNREFERENCED_NAMES) return@update merged
-                    // names the social lists still reference are kept, as conversation search reads them without resolving
-                    // of the rest, Map.plus keeps insertion order, so the earliest resolved go first
-                    val referenced = referencedIds()
-                    val evictable = merged.keys.filter { it !in referenced }
-                    if (evictable.size <= MAX_UNREFERENCED_NAMES) merged
-                    else merged - evictable.take(evictable.size - MAX_UNREFERENCED_NAMES).toSet()
+        for (batch in toFetch.chunked(MAX_RESOLVE_IDS)) {
+            PlayersApi.resolve(batch)
+                .onSuccess { resolved ->
+                    _names.update { current ->
+                        val merged = current + resolved
+                        if (merged.size <= MAX_UNREFERENCED_NAMES) return@update merged
+                        // names the social lists still reference are kept, as conversation search reads them without resolving
+                        // of the rest, Map.plus keeps insertion order, so the earliest resolved go first
+                        val referenced = referencedIds()
+                        val evictable = merged.keys.filter { it !in referenced }
+                        if (evictable.size <= MAX_UNREFERENCED_NAMES) merged
+                        else merged - evictable.take(evictable.size - MAX_UNREFERENCED_NAMES).toSet()
+                    }
                 }
-            }
-            .onFailure { LOGGER.error("Failed to resolve {} player name(s)", toFetch.size, it) }
+                .onFailure { LOGGER.error("Failed to resolve {} player name(s)", batch.size, it) }
+        }
 
         lock.withLock { inFlight.removeAll(toFetch.toSet()) }
     }

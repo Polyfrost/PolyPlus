@@ -83,6 +83,14 @@ private fun ThreadsColumn(state: SocialPageState, snapshot: SocialSnapshot, modi
             )
             ToggleIconButton(LobbyIcons.SEARCH, list.searching, if (list.searching) "Close search" else "Search conversations", list::toggleSearch)
             IconButton(
+                icon = SOCIAL_ASSETS + "help-circle.svg",
+                contentDescription = "Support",
+                onClick = state.source::openSupport,
+                modifier = Modifier.size(34.dp),
+                tint = PolyTheme.current.textColor,
+                tooltipPlacement = TooltipPlacement.BelowStart,
+            )
+            IconButton(
                 icon = LobbyIcons.PLUS,
                 contentDescription = "New group",
                 onClick = { state.dialog = SocialDialog.NewGroup },
