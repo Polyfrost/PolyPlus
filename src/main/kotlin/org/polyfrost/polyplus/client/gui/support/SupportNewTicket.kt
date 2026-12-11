@@ -228,6 +228,7 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
             LimitPage(block, Modifier.fillMaxWidth().weight(1f))
             return@Column
         }
+        val sendable = block == null && !state.busy && !state.askOpen && state.category != null && state.text.isNotBlank()
         val scroll = rememberScrollState()
         LaunchedEffect(state.askOpen) {
             if (state.askOpen) {
@@ -250,7 +251,7 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
                         Text("Your message is below. Change it if you need to, then send it again.", Modifier.padding(top = 6.dp), color = SocialTextSecondary, style = supportStyle(13, line = 19))
                     }
                 }
-                state.incident?.let { IncidentBanner(state, it) }
+                state.incident?.let { IncidentBanner(state, it, sendable) }
                 Field("What's it about?") { CategoryGrid(state) }
                 Field("What happened?") {
                     AreaInput(state.text, { state.text = it.take(limits.maxMessageChars) }, "Describe the problem. What were you doing when it happened?")
@@ -283,7 +284,7 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
                 if (state.busy) "Sending…" else "Send ticket",
                 { submit(state) },
                 primary = true,
-                enabled = block == null && !state.busy && !state.askOpen && state.category != null && state.text.isNotBlank(),
+                enabled = sendable && state.incident == null,
             )
         }
     }
@@ -387,14 +388,14 @@ private fun NoticeCard(icon: String, tone: Color, fill: Float, edge: Float, cont
 }
 
 @Composable
-private fun IncidentBanner(state: NewTicketState, incident: SupportIncident) {
+private fun IncidentBanner(state: NewTicketState, incident: SupportIncident, sendable: Boolean) {
     NoticeCard(supportIcon("alert-triangle"), SocialWarnColor, 0.10f, 0.45f) {
         Text("KNOWN ISSUE", color = lerp(SocialTextPrimary, SocialWarnColor, 0.75f), style = supportStyle(11, FontWeight.Bold, spacing = 1.2f), maxLines = 1, softWrap = false)
         Text(incident.title, color = SocialTextPrimary, style = supportStyle(15, FontWeight.SemiBold, 21), legacyFormatting = false)
         incident.text?.let { Box(Modifier.padding(top = 3.dp)) { SupportRichText(it, SocialTextSecondary, supportStyle(13, line = 19)) } }
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SupportButton("This is my problem", { state.incidentChoice = true }, primary = state.incidentChoice != false, small = true)
-            SupportButton("It's something else", { state.incidentChoice = false }, primary = state.incidentChoice == false, small = true)
+            SupportButton("This is my problem", { sendWithIncident(state, true) }, primary = true, small = true, enabled = sendable)
+            SupportButton("It's something else", { sendWithIncident(state, false) }, small = true, enabled = sendable)
             incident.statusUrl?.let { url -> SupportButton("Status page", { ClientPlatform.openUri(url) }, icon = supportIcon("link-external-01"), small = true) }
         }
     }
@@ -644,6 +645,11 @@ private fun AreaInput(value: String, onChange: (String) -> Unit, placeholder: St
 
 private fun filesLimitText(perMessage: Int, withLog: Boolean): String =
     if (withLog) "You can send $perMessage files with a ticket, and the log counts as one." else "You can send $perMessage files with a ticket."
+
+private fun sendWithIncident(state: NewTicketState, mine: Boolean) {
+    state.incidentChoice = mine
+    submit(state)
+}
 
 private fun submit(state: NewTicketState) {
     val category = state.category ?: return
