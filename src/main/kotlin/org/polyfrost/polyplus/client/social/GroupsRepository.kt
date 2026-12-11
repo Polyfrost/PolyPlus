@@ -12,15 +12,19 @@ import org.polyfrost.polyplus.client.network.http.GroupsApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.respectingRateLimit
 import org.polyfrost.polyplus.client.gui.EditWindow
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupLastMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessageSessionInvite
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.http.responses.MessageDeletedBy
+import org.polyfrost.polyplus.client.network.http.responses.MuteDuration
+import org.polyfrost.polyplus.client.network.http.responses.RefusedGroupAdd
 import org.polyfrost.polyplus.client.network.http.socialFailure
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.client.party.PartyRepository
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.events.WebSocketMessage
 import androidx.compose.runtime.mutableStateMapOf
 import java.time.Duration
@@ -33,6 +37,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -76,6 +82,8 @@ object GroupsRepository {
     private val readThrough = ConcurrentHashMap<Int, Long>()
     private val readFence = ConcurrentHashMap<Int, Long>()
     private val refreshTicket = AtomicLong(0)
+    private val knownMutes = ConcurrentHashMap<Int, Instant>()
+    private val muteTimers = ConcurrentHashMap<Int, Pair<String, Job>>()
 
     private const val MARK_READ_BASE_BACKOFF_MS = 2_000L
     private const val MARK_READ_MAX_BACKOFF_MS = 60_000L
@@ -106,15 +114,33 @@ object GroupsRepository {
 
     class TooFast(val until: Long)
 
+    sealed interface GroupNote {
+        val at: Instant
+
+        data class OwnerChanged(val key: String, override val at: Instant, val owner: String) : GroupNote
+
+        data class NotAdded(override val at: Instant, val refused: List<RefusedGroupAdd>) : GroupNote
+    }
+
+    private const val NOT_ADDED_MERGE_MS = 10_000L
+
+    private val _notes = MutableStateFlow<Map<Int, List<GroupNote>>>(emptyMap())
+    val notes: StateFlow<Map<Int, List<GroupNote>>> = _notes
+
     fun isPending(messageId: Long): Boolean = messageId >= PENDING_ID_BASE
 
     fun earlyInitialize() {
+        PolyPlusClient.SCOPE.launch {
+            groups.map { list -> list.map { it.id to it.mutedUntil } }.distinctUntilChanged().collect { watchMuteExpiry() }
+        }
         eventHandler<WebSocketMessage> { event ->
             when (val packet = event.packet) {
                 is ClientboundPacket.GroupMessageReceived -> onMessageReceived(packet)
                 is ClientboundPacket.GroupMessageEdited -> onMessageEdited(packet)
                 is ClientboundPacket.GroupMessageDeleted -> onMessageDeleted(packet)
-                is ClientboundPacket.GroupUnreadChanged -> applyUnread(packet.groupId, packet.unread)
+                is ClientboundPacket.GroupUnreadChanged -> onUnreadChanged(packet)
+                is ClientboundPacket.GroupOwnerChanged -> onOwnerChanged(packet)
+                is ClientboundPacket.GroupMuteChanged -> applyMute(packet.groupId, packet.mutedUntil)
                 else -> Unit
             }
         }
@@ -127,6 +153,11 @@ object GroupsRepository {
         messagesByGroup.getOrPut(groupId) { MutableStateFlow(emptyList()) }
 
     fun refreshGroups(): Job = groupsPaging.refresh()
+
+    fun onConnected(): Job {
+        knownMutes.clear()
+        return refreshGroups()
+    }
 
     fun syncGroups(): Job = groupsPaging.syncHead()
 
@@ -149,8 +180,10 @@ object GroupsRepository {
         _heldDrafts.value = emptyMap()
         drafts.clear()
         _actionErrors.value = emptyMap()
+        _notes.value = emptyMap()
         readThrough.clear()
         readFence.clear()
+        knownMutes.clear()
         markReadFailures.clear()
         markReadRetryAt.clear()
         markReadPending.clear()
@@ -171,30 +204,153 @@ object GroupsRepository {
 
     fun createGroup(name: String, members: List<String>, onResult: (Result<GroupSummary>) -> Unit = {}) = PolyPlusClient.SCOPE.launch {
         val result = GroupsApi.createGroup(name, members)
-        result.onSuccess { summary -> upsertGroup(summary) }
+        result.onSuccess { created ->
+            upsertGroup(created.group)
+            if (created.refused.isNotEmpty()) addNote(created.group.id, GroupNote.NotAdded(Instant.now(), created.refused))
+        }
             .onFailure {
                 LOGGER.error("Failed to create group $name", it)
                 emitRefusal("Couldn't create group", it)
             }
-        onResult(result)
+        onResult(result.map { it.group })
     }
 
-    fun addMember(groupId: Int, player: String) = PolyPlusClient.SCOPE.launch {
-        GroupsApi.addMember(groupId, player).onSuccess {
+    fun addMember(groupId: Int, player: String, onResult: (Boolean) -> Unit = {}) = PolyPlusClient.SCOPE.launch {
+        val result = GroupsApi.addMember(groupId, player)
+        result.onSuccess {
             groupsPaging.update { list ->
                 list.map { if (it.id == groupId && it.members.none { member -> PartyRepository.samePlayer(member, player) }) it.copy(members = it.members + player) else it }
             }
         }
             .onFailure {
                 LOGGER.error("Failed to add $player to group $groupId", it)
-                emitRefusal("Couldn't add member", it)
+                val failure = it.socialFailure()
+                if (SocialFailure.isGroupAddsClosed(failure)) notAdded(groupId, RefusedGroupAdd(failure.player ?: player, failure.groupAddsFrom ?: GroupAddsFrom.Nobody, failure.message.orEmpty()))
+                else emitRefusal("Couldn't add member", it)
             }
+        onResult(result.isSuccess)
     }
 
     private fun emitRefusal(fallback: String, error: Throwable) {
         val failure = error.socialFailure()
+        if (SocialFailure.isGroupAddsClosed(failure)) {
+            val player = failure.player
+            val from = failure.groupAddsFrom
+            val text = if (player != null && from != null) groupAddsRefusal(PlayerNamesRepository.nameOr(player), from) else failure.message
+            SocialErrors.emit(text ?: fallback)
+            return
+        }
         val message = failure.message?.takeIf { SocialFailure.isBlocked(failure) }
         if (message != null) SocialErrors.emit(message) else SocialErrors.emit(fallback, error)
+    }
+
+    private fun addNote(groupId: Int, note: GroupNote) {
+        _notes.update { notes -> notes + (groupId to notes[groupId].orEmpty() + note) }
+    }
+
+    private fun notAdded(groupId: Int, refused: RefusedGroupAdd) {
+        val now = Instant.now()
+        _notes.update { notes ->
+            val current = notes[groupId].orEmpty()
+            val last = current.lastOrNull() as? GroupNote.NotAdded
+            val merged = if (last != null && Duration.between(last.at, now).toMillis() < NOT_ADDED_MERGE_MS) {
+                current.dropLast(1) + last.copy(refused = last.refused.filterNot { it.player == refused.player } + refused)
+            } else {
+                current + GroupNote.NotAdded(now, listOf(refused))
+            }
+            notes + (groupId to merged)
+        }
+    }
+
+    fun groupAddsRefusal(name: String, from: GroupAddsFrom): String = when (from) {
+        GroupAddsFrom.Friends -> "$name only lets friends add them to group chats."
+        GroupAddsFrom.FriendsOfFriends -> "$name only lets friends and friends of friends add them to group chats."
+        GroupAddsFrom.Nobody -> "$name doesn't let people add them to group chats."
+    }
+
+    fun leaveAndBlock(groupId: Int, player: String) = PolyPlusClient.SCOPE.launch {
+        val self = ChatIdentity.selfId()
+        GroupsApi.removeMember(groupId, self)
+            .onSuccess { groupsPaging.removeIf { it.id == groupId } }
+            .onFailure {
+                LOGGER.error("Failed to leave group $groupId", it)
+                SocialErrors.emit("Couldn't leave the group", it)
+                return@launch
+            }
+        FriendsRepository.blockNow(player).onFailure { SocialErrors.emit("Couldn't block player", it) }
+    }
+
+    fun makeOwner(groupId: Int, player: String, onLeft: () -> Unit) = PolyPlusClient.SCOPE.launch {
+        GroupsApi.setOwner(groupId, player)
+            .onSuccess { setOwner(groupId, player) }
+            .onFailure {
+                LOGGER.error("Failed to make $player the owner of group $groupId", it)
+                val failure = it.socialFailure()
+                when {
+                    SocialFailure.isNotMember(failure) -> ClientPlatform.runOnMain(onLeft)
+                    SocialFailure.isAccountUnavailable(failure) -> SocialErrors.emit("This player can't be the group owner.")
+                    else -> SocialErrors.emit(failure.message?.takeIf { SocialFailure.isForbidden(failure) } ?: "Couldn't change the group owner")
+                }
+            }
+    }
+
+    private fun setOwner(groupId: Int, owner: String) {
+        groupsPaging.update { list -> list.map { if (it.id == groupId && it.owner != owner) it.copy(owner = owner) else it } }
+    }
+
+    private fun onOwnerChanged(packet: ClientboundPacket.GroupOwnerChanged) {
+        setOwner(packet.groupId, packet.owner)
+        val key = "owner:${packet.owner}:${packet.previous}"
+        val line = GroupNote.OwnerChanged(key, Instant.now(), packet.owner)
+        _notes.update { notes ->
+            val current = notes[packet.groupId].orEmpty()
+            if ((current.lastOrNull() as? GroupNote.OwnerChanged)?.key == key) notes else notes + (packet.groupId to current + line)
+        }
+    }
+
+    fun mute(groupId: Int, duration: MuteDuration) = PolyPlusClient.SCOPE.launch {
+        GroupsApi.mute(groupId, duration)
+            .onSuccess { applyMute(groupId, it.mutedUntil) }
+            .onFailure {
+                LOGGER.error("Failed to mute group $groupId", it)
+                SocialErrors.emit("Couldn't mute this chat", it)
+            }
+    }
+
+    fun unmute(groupId: Int) = PolyPlusClient.SCOPE.launch {
+        GroupsApi.unmute(groupId)
+            .onSuccess { applyMute(groupId, null) }
+            .onFailure {
+                LOGGER.error("Failed to unmute group $groupId", it)
+                SocialErrors.emit("Couldn't unmute this chat", it)
+            }
+    }
+
+    fun isMuted(groupId: Int): Boolean {
+        val summary = groups.value.firstOrNull { it.id == groupId } ?: return knownMutes[groupId]?.isAfter(Instant.now()) == true
+        return summary.muted
+    }
+
+    private fun applyMute(groupId: Int, mutedUntil: String?) {
+        val until = mutedUntil?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        if (until == null) knownMutes.remove(groupId) else knownMutes[groupId] = until
+        groupsPaging.update { list -> list.map { if (it.id == groupId && it.mutedUntil != mutedUntil) it.copy(mutedUntil = mutedUntil) else it } }
+    }
+
+    private fun watchMuteExpiry() {
+        val timed = groups.value.filter { it.mutedUntil != null && it.mutedUntilInstant != null && !it.mutedForever }.associateBy { it.id }
+        muteTimers.keys.filter { timed[it]?.mutedUntil != muteTimers[it]?.first }.forEach { muteTimers.remove(it)?.second?.cancel() }
+        timed.values.forEach { summary ->
+            val mutedUntil = summary.mutedUntil ?: return@forEach
+            val until = summary.mutedUntilInstant ?: return@forEach
+            if (muteTimers.containsKey(summary.id)) return@forEach
+            val timer = PolyPlusClient.SCOPE.launch {
+                delay(Duration.between(Instant.now(), until).toMillis().coerceAtLeast(0))
+                muteTimers.computeIfPresent(summary.id) { _, entry -> entry.takeIf { it.first != mutedUntil } }
+                groupsPaging.update { list -> list.map { if (it.id == summary.id && it.mutedUntil == mutedUntil) it.copy(mutedUntil = null) else it } }
+            }
+            muteTimers.put(summary.id, mutedUntil to timer)?.second?.cancel()
+        }
     }
 
     fun removeMember(groupId: Int, player: String) = PolyPlusClient.SCOPE.launch {
@@ -541,13 +697,13 @@ object GroupsRepository {
         groupsPaging.putFirst(summary)
     }
 
-    private fun appendOrReplace(groupId: Int, message: GroupMessage) {
+    private fun appendOrReplace(groupId: Int, message: GroupMessage): Job? {
         val flow = messagesByGroup.getOrPut(groupId) { MutableStateFlow(emptyList()) }
         // an open conversation is left untrimmed so older pages the user scrolled back to stay loaded
         // it's cut back to the recent window on the first message after it closes
         val limit = if (flow.subscriptionCount.value > 0) Int.MAX_VALUE else MAX_CACHED_MESSAGES
         flow.value = withMessage(flow.value, message, limit)
-        touchGroupSummary(groupId, message)
+        return touchGroupSummary(groupId, message)
     }
 
     internal fun withMessage(messages: List<GroupMessage>, message: GroupMessage, limit: Int): List<GroupMessage> {
@@ -559,16 +715,13 @@ object GroupsRepository {
         return if (merged.size > limit) merged.takeLast(limit) else merged
     }
 
-    private fun touchGroupSummary(groupId: Int, message: GroupMessage) {
-        if (isPending(message.id)) return
+    private fun touchGroupSummary(groupId: Int, message: GroupMessage): Job? {
+        if (isPending(message.id)) return null
         val newest = messagesByGroup[groupId]?.value?.lastOrNull { !isPending(it.id) }
-        if (newest != null && newest.id != message.id) return
+        if (newest != null && newest.id != message.id) return null
         HiddenConversations.messageArrived(groupId, message.id)
         val existing = groups.value.firstOrNull { it.id == groupId }
-        if (existing == null) {
-            syncGroups()
-            return
-        }
+        if (existing == null) return syncGroups()
         val selfId = ChatIdentity.selfId()
         val last = GroupLastMessage(content = message.content, sender = message.sender, sentAt = message.sentAt)
         val unread = message.sender != selfId && groupId !in readingConversations
@@ -577,6 +730,12 @@ object GroupsRepository {
             val (touched, rest) = list.partition { it.id == groupId }
             touched.map { it.copy(lastMessage = last, unread = it.unread || unread, unreadCount = if (unread) it.unreadCount?.coerceAtLeast(1) else it.unreadCount) } + rest
         }
+        return null
+    }
+
+    private fun onUnreadChanged(packet: ClientboundPacket.GroupUnreadChanged) {
+        if (groupsPaging.isLoaded && groups.value.none { it.id == packet.groupId }) syncGroups()
+        applyUnread(packet.groupId, packet.unread)
     }
 
     private fun applyUnread(groupId: Int, count: Int) {
@@ -593,7 +752,7 @@ object GroupsRepository {
     }
 
     private fun onMessageReceived(packet: ClientboundPacket.GroupMessageReceived) {
-        appendOrReplace(
+        val sync = appendOrReplace(
             packet.groupId,
             GroupMessage(
                 id = packet.messageId,
@@ -604,14 +763,24 @@ object GroupsRepository {
                 sessionInvite = packet.sessionInviteId?.let {
                     GroupMessageSessionInvite(id = it, sessionId = "", status = packet.sessionInviteStatus ?: "pending")
                 },
+                sentByStaff = packet.sentByStaff,
             ),
         )
-        if (packet.sessionInviteId == null) notifyMessageReceived(packet.groupId, packet.messageId, packet.sender, packet.content)
+        if (packet.sessionInviteId != null) return
+        if (groups.value.any { it.id == packet.groupId } || knownMutes.containsKey(packet.groupId)) {
+            notifyMessageReceived(packet.groupId, packet.messageId, packet.sender, packet.content)
+        } else {
+            PolyPlusClient.SCOPE.launch {
+                (sync ?: syncGroups()).join()
+                notifyMessageReceived(packet.groupId, packet.messageId, packet.sender, packet.content)
+            }
+        }
     }
 
     private fun notifyMessageReceived(groupId: Int, messageId: Long, sender: String, content: String) {
         if (groupId in shownConversations || SocialOverlay.isShowing()) return
         if (PlayerStatusRepository.isBusy()) return
+        if (isMuted(groupId)) return
         val selfId = ChatIdentity.selfId()
         if (sender == selfId) return
         if (FriendsRepository.isBlocked(sender)) return

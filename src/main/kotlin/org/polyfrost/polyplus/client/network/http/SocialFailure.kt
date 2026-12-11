@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.network.http
 
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ResponseException
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.SocialErrorBody
 
 internal class SocialFailure(
@@ -11,6 +12,8 @@ internal class SocialFailure(
     val retryAfterSeconds: Long?,
     val max: Int?,
     val windowMinutes: Long? = null,
+    val player: String? = null,
+    val groupAddsFrom: GroupAddsFrom? = null,
 ) {
     fun minutesToWait(): Long? = retryAfterSeconds?.let { ((it + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).coerceAtLeast(1L) }
 
@@ -25,6 +28,9 @@ internal class SocialFailure(
         const val NOT_FRIENDS = "not_friends"
         const val ACCOUNT_UNAVAILABLE = "account_unavailable"
         const val BLOCKED = "blocked"
+        const val UNAVAILABLE = "unavailable"
+        const val GROUP_ADDS_CLOSED = "group_adds_closed"
+        const val NOT_MEMBER = "not_member"
         const val DEFAULT_MAX_FRIENDS = 1000
         private const val SECONDS_PER_MINUTE = 60L
         private const val DEFAULT_RETRY_SECONDS = 60L
@@ -49,7 +55,11 @@ internal class SocialFailure(
 
         fun isAccountUnavailable(failure: SocialFailure): Boolean = refusedWith(failure, ACCOUNT_UNAVAILABLE)
 
-        fun isBlocked(failure: SocialFailure): Boolean = refusedWith(failure, BLOCKED)
+        fun isBlocked(failure: SocialFailure): Boolean = refusedWith(failure, BLOCKED) || refusedWith(failure, UNAVAILABLE)
+
+        fun isGroupAddsClosed(failure: SocialFailure): Boolean = refusedWith(failure, GROUP_ADDS_CLOSED)
+
+        fun isNotMember(failure: SocialFailure): Boolean = failure.status == STATUS_CONFLICT && failure.code == NOT_MEMBER
 
         fun isDirectRefusal(failure: SocialFailure): Boolean = isNotFriends(failure) || isAccountUnavailable(failure) || isBlocked(failure)
 
@@ -75,6 +85,8 @@ internal fun Throwable.socialFailure(): SocialFailure {
         retryAfterSeconds = body?.retryAfter ?: header,
         max = body?.max,
         windowMinutes = body?.windowMinutes,
+        player = body?.player,
+        groupAddsFrom = body?.groupAddsFrom,
     )
 }
 

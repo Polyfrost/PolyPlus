@@ -8,6 +8,7 @@ import org.polyfrost.polyplus.client.network.http.responses.BonusRef
 import org.polyfrost.polyplus.client.network.http.responses.EmoteAnchor
 import org.polyfrost.polyplus.client.network.http.responses.EmoteDefinition
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.HostedJoinResult
 import org.polyfrost.polyplus.client.network.http.responses.MemberState
 import org.polyfrost.polyplus.client.network.http.responses.MessageDeletedBy
@@ -286,8 +287,9 @@ sealed interface ClientboundPacket {
         @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean = false,
         @SerialName("record_encounters") val recordEncounters: Boolean = true,
         @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom = FriendRequestsFrom.Everyone,
+        @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom = GroupAddsFrom.Friends,
     ) : ClientboundPacket {
-        fun settings(): SocialSettings = SocialSettings(notifyFriendsOnline, notifyBestFriendsOnly, recordEncounters, friendRequestsFrom)
+        fun settings(): SocialSettings = SocialSettings(notifyFriendsOnline, notifyBestFriendsOnly, recordEncounters, friendRequestsFrom, groupAddsFrom)
     }
 
     @Serializable
@@ -320,6 +322,7 @@ sealed interface ClientboundPacket {
         @SerialName("session_invite_id") val sessionInviteId: Int? = null,
         @SerialName("session_invite_status") val sessionInviteStatus: String? = null,
         @SerialName("sent_at") val sentAt: String? = null,
+        @SerialName("sent_by_staff") val sentByStaff: Boolean = false,
     ) : ClientboundPacket
 
     @Serializable
@@ -338,6 +341,22 @@ sealed interface ClientboundPacket {
         @SerialName("group_id") val groupId: Int,
         val unread: Int = 0,
         val total: Int = 0,
+        @SerialName("unmuted_total") val unmutedTotal: Int = 0,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("GroupOwnerChanged")
+    data class GroupOwnerChanged(
+        @SerialName("group_id") val groupId: Int,
+        val owner: String,
+        val previous: String? = null,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("GroupMuteChanged")
+    data class GroupMuteChanged(
+        @SerialName("group_id") val groupId: Int,
+        @SerialName("muted_until") val mutedUntil: String? = null,
     ) : ClientboundPacket
 
     @Serializable

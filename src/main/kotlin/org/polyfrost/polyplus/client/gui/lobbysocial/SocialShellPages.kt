@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -422,20 +423,22 @@ internal fun MembersAside(state: SocialPageState, snapshot: SocialSnapshot, grou
             Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 SectionLabel("Online", Modifier.padding(start = 18.dp, end = 10.dp, top = 22.dp, bottom = 6.dp), online.size + 1)
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    SelfMemberRow()
-                    online.forEach { MemberRow(state, snapshot, it, false) }
+                    SelfMemberRow(group)
+                    online.forEach { MemberRow(state, snapshot, group, it, false) }
                 }
                 if (offline.isNotEmpty()) {
                     SectionLabel("Offline", Modifier.padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 6.dp), offline.size)
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        offline.forEach { MemberRow(state, snapshot, it, true) }
+                        offline.forEach { MemberRow(state, snapshot, group, it, true) }
                     }
                 }
             }
         }
         if (!group.special) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ShellButton("Invite friends", { state.dialog = SocialDialog.InviteToGroup(group.id) }, Modifier.fillMaxWidth(), icon = "user-plus-01", center = true)
+                if (group.ownedBySelf()) {
+                    ShellButton("Add people", { state.dialog = SocialDialog.InviteToGroup(group.id) }, Modifier.fillMaxWidth(), icon = "user-plus-01", center = true)
+                }
                 groupMenuItems(state, group).lastOrNull()?.takeIf { it.danger }?.let { leave ->
                     ShellButton("Leave group", leave.onClick, Modifier.fillMaxWidth(), icon = "log-in-04", red = true, center = true)
                 }
@@ -445,7 +448,7 @@ internal fun MembersAside(state: SocialPageState, snapshot: SocialSnapshot, grou
 }
 
 @Composable
-private fun SelfMemberRow() {
+private fun SelfMemberRow(group: GroupSummary) {
     val palette = shellPalette()
     val self = ChatIdentity.selfId()
     val status by PlayerStatusRepository.status.collectAsState()
@@ -456,23 +459,26 @@ private fun SelfMemberRow() {
     ) {
         ShellHead(seedOf(self), 32.dp, status = statusColor(status), ring = palette.aside)
         Column(Modifier.weight(1f)) {
-            ShellLine(PlayerNamesRepository.displayName(self), 15.sp, color = palette.text, weight = FontWeight.Medium, line = 19.sp)
+            MemberName(PlayerNamesRepository.displayName(self), group.ownedBySelf())
             ShellLine(selfStatusLabel(status), 12.sp, color = palette.faint, line = 15.sp)
         }
     }
 }
 
 @Composable
-private fun MemberRow(state: SocialPageState, snapshot: SocialSnapshot, person: SocialPerson, offline: Boolean) {
+private fun MemberRow(state: SocialPageState, snapshot: SocialSnapshot, group: GroupSummary, person: SocialPerson, offline: Boolean) {
     val palette = shellPalette()
     val source = rememberHoverSource()
+    val hovered by source.collectIsHoveredAsState()
+    var menuOpen by remember { mutableStateOf(false) }
     val shape = PolyTheme.shape(8.dp)
+    val owner = group.owner?.let { PartyRepository.samePlayer(it, person.id) } == true
     Row(
         Modifier
             .fillMaxWidth()
             .height(MemberRowHeight)
             .alpha(if (offline) OFFLINE_ALPHA else 1f)
-            .socialContextMenu { personMenuItems(state, snapshot, person) }
+            .socialContextMenu { memberMenuItems(state, snapshot, group, person) }
             .shellRow(person.name, false, shape, source) { state.showProfile(person.id) }
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -480,11 +486,42 @@ private fun MemberRow(state: SocialPageState, snapshot: SocialSnapshot, person: 
     ) {
         PersonFace(person, 32.dp, palette.aside)
         Column(Modifier.weight(1f)) {
-            ShellLine(person.name, 15.sp, color = palette.text, weight = FontWeight.Medium, line = 19.sp)
+            MemberName(person.name, owner)
             ShellLine(if (person.online) person.status else "Offline", 12.sp, color = palette.faint, line = 15.sp)
+        }
+        if (hovered || menuOpen) {
+            Box {
+                SquareButton("dots-vertical", "More", { menuOpen = !menuOpen }, size = 28.dp, iconSize = 14.dp, on = menuOpen)
+                if (menuOpen) {
+                    EscapeCloses { menuOpen = false }
+                    Popup(rememberAnchoredPosition(Placement.BelowEnd, 4.dp), { menuOpen = false }, PopupProperties(focusable = true)) {
+                        ShellMenu(memberMenuItems(state, snapshot, group, person), { menuOpen = false }, Modifier.width(MemberMenuWidth))
+                    }
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun MemberName(name: String, owner: Boolean) {
+    val palette = shellPalette()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ShellLine(name, 15.sp, color = palette.text, weight = FontWeight.Medium, line = 19.sp)
+        if (owner) {
+            Box(
+                Modifier.height(18.dp).clip(PolyTheme.shape(5.dp)).background(palette.accent.copy(alpha = OWNER_BADGE_ALPHA)).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ShellLine("Owner", 11.sp, color = lerp(palette.accent, palette.text, OWNER_TEXT_MIX), weight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+private val MemberMenuWidth = 220.dp
+private const val OWNER_BADGE_ALPHA = 0.22f
+private const val OWNER_TEXT_MIX = 0.45f
 
 @Composable
 internal fun SignInLimitedPane(modifier: Modifier) {

@@ -250,6 +250,10 @@ internal fun ReportDialog(request: ReportRequest, onDismiss: () -> Unit) {
                         Text("Staff can still read a deleted message for 30 days after it was deleted.", color = palette.sub, style = shellText(12.sp, 17.sp))
                     }
                 }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShellIcon("info", palette.sub, 14.dp, Modifier.padding(top = 1.dp))
+                    Text("Staff also see the 10 messages before and after the ones you pick.", color = palette.sub, style = shellText(12.sp, 17.sp))
+                }
             }
         }
         val fieldShape = PolyTheme.shape(8.dp)

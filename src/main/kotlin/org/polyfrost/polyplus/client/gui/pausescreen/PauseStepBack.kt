@@ -203,7 +203,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
             add(TabItem(PauseNavTab.Game, "Game"))
             add(TabItem(PauseNavTab.Wardrobe, "Wardrobe"))
             if (screen.online) {
-                val dot = socialDotLabel(groups.any { it.hasUnread }, invites.isNotEmpty())
+                val dot = socialDotLabel(groups.any { it.lightsDots }, invites.isNotEmpty())
                 add(TabItem(PauseNavTab.Social, "Social", badge = navTabBadge(dot != null), badgeDescription = dot))
             }
         }

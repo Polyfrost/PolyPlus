@@ -63,6 +63,7 @@ internal data class SocialThread(
     val clock: String? = null,
     val brief: String? = preview,
     val party: Boolean = false,
+    val muted: Boolean = false,
 )
 
 internal data class SocialWorld(val id: Int, val host: SocialPerson, val name: String?, val accepted: Boolean, val build: String? = null)
@@ -143,6 +144,8 @@ internal sealed interface SocialDialog {
     class Block(val name: String, val friend: Boolean, val onBlock: () -> Unit) : SocialDialog
 
     class Unblock(val name: String, val onUnblock: () -> Unit) : SocialDialog
+
+    class Notice(val title: String, val text: String) : SocialDialog
 
     object Settings : SocialDialog
 

@@ -16,6 +16,7 @@ import org.polyfrost.polyplus.client.gui.MessagesKeptSheet
 import org.polyfrost.polyplus.client.gui.ReportDialog
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.SocialSettingsDialog
+import org.polyfrost.polyplus.client.gui.NoticeDialog
 import org.polyfrost.polyplus.client.gui.UnblockDialog
 import org.polyfrost.polyplus.client.gui.messageClock
 import org.polyfrost.polyplus.client.gui.conversationTitle
@@ -248,6 +249,7 @@ internal class LiveSocialSource : SocialSource {
                 unreadCount = group.unreadCount ?: 0,
                 special = group.special,
                 responded = group.id in responded,
+                muted = group.muted,
             )
         }
     }
@@ -273,8 +275,9 @@ internal class LiveSocialSource : SocialSource {
                 LaunchedEffect(group == null) { if (group == null) onDismiss() }
                 group?.let {
                     InviteToGroupDialog(
+                        groupName = it.name?.takeIf { name -> name.isNotBlank() } ?: "this group",
                         friends = friends.filterNot { friend -> friend.player in it.members },
-                        onInvite = { player -> GroupsRepository.addMember(it.id, player) },
+                        onAdd = { players -> players.forEach { player -> GroupsRepository.addMember(it.id, player) } },
                         onDismiss = onDismiss,
                     )
                 }
@@ -284,6 +287,7 @@ internal class LiveSocialSource : SocialSource {
             is SocialDialog.DeleteMessage -> DeleteMessageDialog(dialog.request, onDismiss)
             is SocialDialog.Block -> BlockDialog(dialog, onDismiss)
             is SocialDialog.Unblock -> UnblockDialog(dialog, onDismiss)
+            is SocialDialog.Notice -> NoticeDialog(dialog, onDismiss)
             SocialDialog.Settings -> SocialSettingsDialog(onDismiss)
             SocialDialog.EditProfile -> EditProfileDialog(onDismiss)
             SocialDialog.SwitchAccount -> SwitchAccountDialog(onDismiss)

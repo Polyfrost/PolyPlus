@@ -50,6 +50,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
@@ -71,6 +72,12 @@ private fun requestsFromDetail(from: FriendRequestsFrom): String = when (from) {
     FriendRequestsFrom.Everyone -> "Anyone with PolyPlus"
     FriendRequestsFrom.FriendsOfFriends -> "People who share a friend with you"
     FriendRequestsFrom.Nobody -> "You can still send requests"
+}
+
+private fun groupAddsDetail(from: GroupAddsFrom): String = when (from) {
+    GroupAddsFrom.Friends -> "People on your friends list"
+    GroupAddsFrom.FriendsOfFriends -> "Friends, and people who share a friend with you"
+    GroupAddsFrom.Nobody -> "You can still make your own groups"
 }
 
 @Composable
@@ -182,8 +189,17 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
                                 SocialSettingsRepository.update { it.copy(friendRequestsFrom = from) }
                             }
                         }
+                        OptionRow("Who can add you to group chats", null, false) {
+                            ShellSelect(settings.groupAddsFrom, GroupAddsFrom.entries.toList(), { it.label }, ::groupAddsDetail, RequestsMenuWidth) { from ->
+                                SocialSettingsRepository.update { it.copy(groupAddsFrom = from) }
+                            }
+                        }
                         OptionRow("Profile privacy", "Who sees your profile, friends and activity.", false, { state.showSection(SocialSection.EditProfile) }) { Chevron() }
                         OptionRow("Message privacy", "How your messages are stored.", false, { SocialPageState.open(SocialDialog.MessagesKept) }) { Chevron() }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ShellIcon("info", palette.sub, 13.dp, Modifier.padding(top = 2.dp))
+                        ShellLine("Groups you're already in stay. Party chat and support chats aren't affected.", 12.sp, Modifier.weight(1f), color = palette.sub, line = 16.sp, maxLines = 3)
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {

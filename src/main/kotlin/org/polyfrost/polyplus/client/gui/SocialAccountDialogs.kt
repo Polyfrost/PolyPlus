@@ -51,6 +51,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.VoiceProviderList
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
@@ -162,6 +163,15 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
                         selected = settings.friendRequestsFrom,
                         options = FriendRequestsFrom.entries.toList(),
                         onSelect = { from -> SocialSettingsRepository.update { it.copy(friendRequestsFrom = from) } },
+                        modifier = Modifier.width(SettingControlWidth),
+                        label = { it.label },
+                    )
+                }
+                SettingRow("Who can add you to group chats", "Groups you're already in stay. Party chat and support chats aren't affected.") {
+                    Select(
+                        selected = settings.groupAddsFrom,
+                        options = GroupAddsFrom.entries.toList(),
+                        onSelect = { from -> SocialSettingsRepository.update { it.copy(groupAddsFrom = from) } },
                         modifier = Modifier.width(SettingControlWidth),
                         label = { it.label },
                     )

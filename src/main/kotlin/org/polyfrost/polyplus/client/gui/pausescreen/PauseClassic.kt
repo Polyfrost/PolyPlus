@@ -217,7 +217,7 @@ private fun ClassicExtras(screen: OneClientPauseScreen, layout: ClassicLayout) {
     val hostInGrid = !worldInGrid && !screen.canWorldOptions
     Row(Modifier.wrapContentWidth(unbounded = true).blockPointer(), horizontalArrangement = Arrangement.spacedBy(CLASSIC_GAP), verticalAlignment = Alignment.CenterVertically) {
         if (screen.online) {
-            ExtraButton(asset("message-chat-circle"), "Social", badge = socialDotLabel(groups.any { it.hasUnread }, invites.isNotEmpty()), onClick = screen::openSocial)
+            ExtraButton(asset("message-chat-circle"), "Social", badge = socialDotLabel(groups.any { it.lightsDots }, invites.isNotEmpty()), onClick = screen::openSocial)
         }
         ExtraButton(asset("diamond-01"), "Wardrobe", onClick = screen::openWardrobe)
         if (screen.canWorldOptions && worldInGrid) ExtraButton(asset("globe-01"), "World options", onClick = screen::openWorldOptions)

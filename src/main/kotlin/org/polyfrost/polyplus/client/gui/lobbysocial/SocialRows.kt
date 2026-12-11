@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -119,7 +120,7 @@ internal fun ThreadRow(thread: SocialThread, selected: Boolean, menu: () -> List
     val dot: @Composable () -> Unit = {
         if (thread.unread) {
             val base = Modifier.size(8.dp).clip(theme.circleShape)
-            Box(if (inkDot) base.background(ink) else base.background(PolyTheme.accent))
+            Box(if (inkDot) base.background(ink) else base.background(if (thread.muted) muted else PolyTheme.accent))
         }
     }
     Row(
@@ -135,7 +136,11 @@ internal fun ThreadRow(thread: SocialThread, selected: Boolean, menu: () -> List
         ThreadFace(thread, 38.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(thread.title, modifier = Modifier.weight(1f), color = ink, style = PolyTheme.current.typography.body.copy(fontSize = if (narrow) 16.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(thread.title, modifier = Modifier.weight(1f, fill = !thread.muted), color = ink, style = PolyTheme.current.typography.body.copy(fontSize = if (narrow) 16.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                if (thread.muted) {
+                    ShellIcon("bell-off", muted, 14.dp)
+                    Spacer(Modifier.weight(1f))
+                }
                 threadTime(thread)?.let { Text(it, color = muted, style = PolyTheme.current.typography.body.copy(fontSize = if (narrow) 12.sp else 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
                 if (!narrow) dot()
             }

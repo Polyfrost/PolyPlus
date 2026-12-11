@@ -238,12 +238,15 @@ private fun ChatRow(thread: SocialThread, selected: Boolean, reconnecting: Boole
         }
         Column(Modifier.weight(1f).alpha(if (reconnecting) STALE_ALPHA else 1f)) {
             val ink = if (selected || thread.unread) palette.text else palette.sub
-            ShellLine(thread.title, 15.sp, color = ink, weight = if (thread.unread) FontWeight.SemiBold else FontWeight.Medium, line = 19.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShellLine(thread.title, 15.sp, Modifier.weight(1f, fill = false), color = ink, weight = if (thread.unread) FontWeight.SemiBold else FontWeight.Medium, line = 19.sp)
+                if (thread.muted) ShellIcon("bell-off", palette.faint, 14.dp)
+            }
             ShellLine(line, 12.sp, color = palette.faint, line = 15.sp)
         }
         when {
-            thread.unreadCount > 0 -> CountBadge(thread.unreadCount)
-            thread.unread -> Box(Modifier.size(10.dp).clip(PolyTheme.current.circleShape).background(ShellBusy))
+            thread.unreadCount > 0 -> CountBadge(thread.unreadCount, muted = thread.muted)
+            thread.unread -> Box(Modifier.size(10.dp).clip(PolyTheme.current.circleShape).background(if (thread.muted) palette.faint else ShellBusy))
         }
     }
 }
@@ -509,8 +512,9 @@ private fun BellButton(invites: List<InboxItem>) {
 
 @Composable
 internal fun ShellMenu(entries: List<MenuEntry>, close: () -> Unit, modifier: Modifier = Modifier) {
+    var opened by remember(entries) { mutableStateOf<MenuAction?>(null) }
     MenuCard(modifier) {
-        entries.forEach { entry ->
+        (opened?.children ?: entries).forEach { entry ->
             when (entry) {
                 is MenuAction -> MenuRow(
                     entry.label,
@@ -518,12 +522,17 @@ internal fun ShellMenu(entries: List<MenuEntry>, close: () -> Unit, modifier: Mo
                     danger = entry.danger,
                     enabled = entry.enabled,
                     trailingText = entry.shortcutHint,
+                    trailingIcon = "chevron-right".takeIf { entry.children.isNotEmpty() },
                     detail = entry.detail,
                     height = 34.dp,
                 ) {
-                    if (entry.enabled) {
-                        close()
-                        entry.onClick()
+                    when {
+                        !entry.enabled -> Unit
+                        entry.children.isNotEmpty() -> opened = entry
+                        else -> {
+                            close()
+                            entry.onClick()
+                        }
                     }
                 }
                 MenuSeparator -> MenuSep()

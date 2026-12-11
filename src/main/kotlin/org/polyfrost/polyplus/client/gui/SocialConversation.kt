@@ -191,9 +191,13 @@ internal fun MessageTimeline(
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
     val historyStarts by GroupsRepository.historyStarts.collectAsState()
     val showStart = flat && (messages.isEmpty() || conversationId in historyStarts)
+    val notes by GroupsRepository.notes.collectAsState()
+    val lines = notes[conversationId].orEmpty()
     if (messages.isEmpty() && flat) {
         Column(modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.Bottom) {
             ChatStart(context.group, selfId)
+            AddedYouLine(context.group, selfId)
+            lines.forEach { GroupNoteRow(it) }
         }
         return
     }
@@ -201,6 +205,8 @@ internal fun MessageTimeline(
         Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("No messages yet. Say hello!", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
             ChatIntroLine(inset = false)
+            AddedYouLine(context.group, selfId)
+            lines.forEach { GroupNoteRow(it) }
         }
         return
     }
@@ -236,9 +242,17 @@ internal fun MessageTimeline(
         ) {
             if (!flat) ChatIntroLine(inset = false)
             if (showStart) ChatStart(context.group, selfId)
+            AddedYouLine(context.group, selfId)
             var lastDate: String? = null
             var lastSender: String? = null
+            var nextLine = 0
             messages.forEach { message ->
+                val sent = runCatching { Instant.parse(message.sentAt) }.getOrNull()
+                while (sent != null && nextLine < lines.size && lines[nextLine].at.isBefore(sent)) {
+                    GroupNoteRow(lines[nextLine])
+                    nextLine++
+                    lastSender = null
+                }
                 val date = dateSeparatorFor(message.sentAt)
                 if (date != lastDate) {
                     if (flat) DayLabel(message.sentAt) else DateSeparator(date)
@@ -267,8 +281,17 @@ internal fun MessageTimeline(
                 }
                 lastSender = message.sender.takeUnless { context.collapsed(message) }
             }
+            lines.drop(nextLine).forEach { GroupNoteRow(it) }
             Spacer(Modifier.height(4.dp))
         }
+    }
+}
+
+@Composable
+private fun GroupNoteRow(note: GroupsRepository.GroupNote) {
+    when (note) {
+        is GroupsRepository.GroupNote.OwnerChanged -> SystemLineRow("${PlayerNamesRepository.displayName(note.owner)} is now the group owner.", SOCIAL_ASSETS + "users-01.svg")
+        is GroupsRepository.GroupNote.NotAdded -> NotAddedBox(note.refused)
     }
 }
 
@@ -321,7 +344,10 @@ private fun DayLabel(sentAt: String) {
 private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites: List<SessionInvite>, showSender: Boolean, failed: Boolean, groupId: Int) {
     val invite = message.sessionInvite
     if (invite != null && !message.deleted) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { InviteMessageCard(message, invite, outgoing, incomingInvites) }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            InviteMessageCard(message, invite, outgoing, incomingInvites)
+            if (message.sentByStaff) StaffSentTag()
+        }
         return
     }
     val palette = shellPalette()
@@ -363,6 +389,7 @@ private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites
                     EditedMark(message)
                     if (pending && !failed) ShellLine("Sending", 11.sp, Modifier.padding(start = 2.dp, bottom = 3.dp), color = palette.faint)
                 }
+                if (message.sentByStaff) StaffSentTag()
                 if (failed) FailedSendLine(groupId, message.id)
             }
         }
@@ -397,7 +424,10 @@ private fun MessageBubble(
 ) {
     val invite = message.sessionInvite
     if (invite != null && !message.deleted) {
-        InviteMessageCard(message, invite, outgoing, incomingInvites)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
+            InviteMessageCard(message, invite, outgoing, incomingInvites)
+            if (message.sentByStaff) StaffSentTag()
+        }
         return
     }
 
@@ -446,6 +476,7 @@ private fun MessageBubble(
                         SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) PolyTheme.current.accentTextColor else SocialTextPrimary)
                     }
                 }
+                if (message.sentByStaff) StaffSentTag()
                 if (failed) FailedSendLine(groupId, message.id)
             }
         }

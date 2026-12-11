@@ -263,7 +263,7 @@ object PolyPlusClient {
                     }
 
                     FriendsRepository.refreshAll(reindex = true)
-                    GroupsRepository.refreshGroups()
+                    GroupsRepository.onConnected()
                     // GlobalChatRepository.refreshHistory() // Global chat is disabled for now.
                     SessionsRepository.refreshIncoming()
                     PartyRepository.refresh()

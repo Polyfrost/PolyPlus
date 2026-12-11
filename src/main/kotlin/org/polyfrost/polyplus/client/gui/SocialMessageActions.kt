@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
@@ -50,6 +51,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
+import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialog
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -92,6 +94,7 @@ import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.http.responses.MessageDeletedBy
+import org.polyfrost.polyplus.client.network.http.responses.RefusedGroupAdd
 import org.polyfrost.polyplus.client.network.http.socialFailure
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.FriendsRepository
@@ -333,6 +336,18 @@ private fun BlockPoint(icon: String, text: String) {
 }
 
 @Composable
+internal fun NoticeDialog(dialog: SocialDialog.Notice, onDismiss: () -> Unit) {
+    ModalDialog(
+        onDismiss,
+        width = 400.dp,
+        title = { DialogTitle(dialog.title) },
+        buttons = { ShellButton("OK", onDismiss, kind = ShellButtonKind.Primary) },
+    ) {
+        Text(dialog.text, color = shellPalette().sub, style = shellText(14.sp, 21.sp))
+    }
+}
+
+@Composable
 internal fun UnblockDialog(dialog: SocialDialog.Unblock, onDismiss: () -> Unit) {
     val name = dialog.name
     ModalDialog(
@@ -459,6 +474,91 @@ internal fun BlockedLine(context: MessageContext, message: GroupMessage, start: 
             color = palette.link,
             style = shellText(13.sp, 18.sp),
         )
+    }
+}
+
+@Composable
+internal fun SystemLineRow(text: String, icon: String, centered: Boolean = false, content: @Composable () -> Unit = {}) {
+    val palette = shellPalette()
+    Row(
+        Modifier.fillMaxWidth().padding(start = if (centered) 16.dp else 66.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (centered) Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(8.dp),
+    ) {
+        ShellIcon(icon, palette.sub, 14.dp)
+        Text(text, color = palette.sub, style = shellText(13.sp, 18.sp))
+        content()
+    }
+}
+
+@Composable
+internal fun AddedYouLine(group: GroupSummary, selfId: String) {
+    val adder = group.addedBy ?: return
+    if (group.kind != GroupKind.Group || PartyRepository.samePlayer(adder, selfId)) return
+    val palette = shellPalette()
+    val name = PlayerNamesRepository.displayName(adder)
+    val groupName = group.name?.takeIf { it.isNotBlank() } ?: "this group"
+    Column(Modifier.fillMaxWidth()) {
+        SystemLineRow("$name added you to this group.", "user-plus-01", centered = true) {
+            ShellButton("Leave and block", {
+                Confirm.ask(
+                    "Leave $groupName and block $name?",
+                    "You'll leave the group. $name is removed from your friends list and can't message you or add you to groups. We don't tell $name you blocked them.",
+                    "Leave and block",
+                    {
+                        if (SocialChatLink.active?.id == group.id) SocialChatLink.close()
+                        GroupsRepository.leaveAndBlock(group.id, adder)
+                    },
+                    icon = LobbyIcons.CLOSE,
+                )
+            }, small = true)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            ShellIcon("eye", palette.faint, 12.dp)
+            Text("Only you see this", color = palette.faint, style = shellText(12.sp, 16.sp))
+        }
+    }
+}
+
+@Composable
+internal fun NotAddedBox(refused: List<RefusedGroupAdd>) {
+    if (refused.isEmpty()) return
+    val warning = PolyTheme.current.warning
+    val shape = PolyTheme.shape(10.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shape)
+            .background(warning.copy(alpha = NOT_ADDED_FILL_ALPHA))
+            .border(1.dp, warning.copy(alpha = NOT_ADDED_EDGE_ALPHA), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ShellIcon("alert-triangle", warning, 14.dp)
+            val title = if (refused.size == 1) "1 person wasn't added" else "${refused.size} people weren't added"
+            Text(title, color = warning, style = shellText(13.sp, 18.sp, FontWeight.SemiBold))
+        }
+        refused.forEach { refusal ->
+            Text(GroupsRepository.groupAddsRefusal(PlayerNamesRepository.displayName(refusal.player), refusal.groupAddsFrom), color = warning, style = shellText(13.sp, 19.sp))
+        }
+    }
+}
+
+private const val NOT_ADDED_FILL_ALPHA = 0.12f
+private const val NOT_ADDED_EDGE_ALPHA = 0.35f
+
+@Composable
+internal fun StaffSentTag() {
+    val palette = shellPalette()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ShellIcon(SOCIAL_ASSETS + "shield-tick.svg", palette.faint, 12.dp)
+        Text("Sent by Polyfrost staff", color = palette.faint, style = shellText(11.sp, 14.sp))
     }
 }
 
