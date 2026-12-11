@@ -63,6 +63,7 @@ import org.polyfrost.polyplus.client.privacy.RichTextPrivacy
 import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
+import org.polyfrost.polyplus.client.social.SupportRepository
 import org.polyfrost.polyplus.client.serverapi.OneClientServerApi
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.party.Parties
@@ -233,6 +234,7 @@ object PolyPlusClient {
         step("early init CosmeticSync") { CosmeticSync.earlyInitialize() }
         step("early init FriendsRepository") { FriendsRepository.earlyInitialize() }
         step("early init GroupsRepository") { GroupsRepository.earlyInitialize() }
+        step("early init SupportRepository") { SupportRepository.earlyInitialize() }
         // global chat is disabled for now
         // step("early init GlobalChatRepository") { GlobalChatRepository.earlyInitialize() }
         step("early init SessionsRepository") { SessionsRepository.earlyInitialize() }
@@ -266,6 +268,7 @@ object PolyPlusClient {
                     SessionsRepository.refreshIncoming()
                     PartyRepository.refresh()
                     DiscordLink.refresh()
+                    SupportRepository.onConnected()
                 }
             }
         }
@@ -282,6 +285,7 @@ object PolyPlusClient {
 
     // Full reset of auth caches and API data
     fun refresh() {
+        runCatching { SupportRepository.syncAccount() }
         if (!PrivacyConsent.allowsOnlineServices()) return
         LOGGER.info("Refreshing PolyPlus Client...")
 

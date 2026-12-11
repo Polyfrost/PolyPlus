@@ -18,6 +18,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,6 +102,7 @@ import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.MenuEntry
 import org.polyfrost.design.ui.components.MenuItemSize
 import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
 import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.TabItem
@@ -147,7 +149,13 @@ import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
 import org.polyfrost.polyplus.client.lobby.LobbyGift
 import org.polyfrost.polyplus.client.social.SocialErrors
+import org.polyfrost.polyplus.client.gui.lobbysocial.LobbySocialLayout
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPage
+import org.polyfrost.polyplus.client.gui.support.HELP_ICON
+import org.polyfrost.polyplus.client.gui.support.SupportLobbyPage
+import org.polyfrost.polyplus.client.gui.support.UnreadBadge
+import org.polyfrost.polyplus.client.gui.support.unreadSummary
+import org.polyfrost.polyplus.client.social.SupportRepository
 import org.polyfrost.polyplus.client.gui.marketplace.MarketplacePage
 import org.polyfrost.polyplus.client.gui.menuwardrobe.WardrobePage
 import org.polyfrost.polyplus.client.gui.platformLabel
@@ -208,7 +216,7 @@ private val TABS = listOf(
 )
 
 private fun LobbyTab.activeOn(page: LobbyPage): Boolean = when (this.page) {
-    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Events && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings
+    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Events && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings && page != LobbyPage.Support
     else -> this.page == page
 }
 
@@ -259,6 +267,12 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
                     Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome }) { LobbySetup(lobby) }
                 }
             } else {
+                val toastTop = notchPx + LobbyLayout.Top.value * density.density
+                val toastRight = LobbyLayout.Margin.value * density.density
+                DisposableEffect(toastTop, toastRight) {
+                    Notifications.setScreenInsets(toastTop, toastRight)
+                    onDispose { Notifications.setScreenInsets(0f, 0f) }
+                }
                 Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome * reveal.value * shown.value }) {
                     LobbyChrome(lobby, screen, feed, IntSize(widthPx.roundToInt(), heightPx.roundToInt()), notchPx.roundToInt())
                 }
@@ -348,7 +362,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         )
         LobbyPage.Replays -> ReplaysPage(lobby.activeReplay(), onBack = { lobby.show(LobbyPage.Home) }, onSelect = lobby::select, onWatch = lobby::watch)
         LobbyPage.Marketplace -> MarketplacePage(onBack = { lobby.show(LobbyPage.Home) }, onWardrobe = { lobby.show(LobbyPage.Wardrobe) })
-        LobbyPage.Social -> SocialPage { lobby.show(LobbyPage.Home) }
+        LobbyPage.Social -> SocialPage({ lobby.show(LobbyPage.Home) }, lobby::openAccounts)
         LobbyPage.Events -> {
             if (LobbyAdvent.framed && EventsStage.boardEvent != null) {
                 Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).doorTaps(lobby, notch))
@@ -363,6 +377,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         LobbyPage.Stats -> StatsPage(lobby) { lobby.show(LobbyPage.Home) }
         LobbyPage.News -> NewsPage { lobby.show(LobbyPage.Home) }
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
+        LobbyPage.Support -> SupportLobbyPage { lobby.show(lobby.supportReturn) }
     } }
     LobbyDarkChrome { Navbar(lobby, screen) }
     val home = lobby.page == LobbyPage.Home
@@ -372,7 +387,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     val barChatWidth by Motion.animateDpAsState(if (barChatShown) LobbyLayout.ChatWidth else 0.dp, spring(visibilityThreshold = Dp.VisibilityThreshold))
     var dockTiles by remember { mutableIntStateOf(0) }
     var stackRest by remember { mutableIntStateOf(0) }
-    BoxWithConstraints(
+    if (lobby.page != LobbyPage.Support) BoxWithConstraints(
         Modifier
             .align(Alignment.BottomStart)
             .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, bottom = LobbyLayout.Margin)
@@ -405,7 +420,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                         Spacer(Modifier.width(LobbyLayout.Gap))
                         LobbyDock(lobby) { dockTiles = it }
                     }
-                } else {
+                } else if (lobby.page != LobbyPage.Social) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         if (barChatShown || barChatWidth > 0.dp) {
                             ChatDock(lobby, barChatWidth, LobbyLayout.ChatWidth, fill = false)
@@ -417,7 +432,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             }
         }
     }
-    val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
+    val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings || lobby.page == LobbyPage.Support || (lobby.page == LobbyPage.Social && !LobbySocialLayout.playShown)) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
     if (playAway < 1f) {
         PlayUnit(
             lobby,
@@ -504,7 +519,7 @@ private fun Navbar(lobby: LobbyShell, screen: Screen) {
     val requests by FriendsRepository.incomingRequests.collectAsState()
     val invites by SessionsRepository.incomingInvites.collectAsState()
     val partyInvites by PartyRepository.incomingInvites.collectAsState()
-    val unread = groups.any { it.unread } || requests.isNotEmpty() || partyInvites.isNotEmpty() || invites.any { it.status == INVITE_PENDING }
+    val unread = groups.any { it.hasUnread } || requests.isNotEmpty() || partyInvites.isNotEmpty() || invites.any { it.status == INVITE_PENDING }
     NavbarRow(lobby, screen, unread)
 }
 
@@ -557,6 +572,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
         ServiceStatusButton()
         NavIconButton(SOCIAL_ASSETS + "discord.svg", "Join our Discord", { ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL) })
         NotificationsButton()
+        SupportButton(lobby)
         ModMenuSlot(screen)
         NavIconButton("settings", "Mods", { PolyPlusOneConfigIntegration.openMods() })
         NavIconButton("cog", "Minecraft settings", {
@@ -583,6 +599,10 @@ private fun ServiceStatusButton() {
 }
 
 internal val NavButtonSize = 34.dp
+private val NavActiveFill = Color(0x0DFFFFFF)
+private val NavActiveLine = Color(0x12FFFFFF)
+private val NavActiveShape = RoundedCornerShape(8.dp)
+private val ProfileHeadSize = 38.dp
 
 @Composable
 internal fun NavIconButton(
@@ -658,10 +678,10 @@ private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
             .control("Accounts, ${ClientPlatform.localPlayerName()}", lobby::toggleAccounts)
             .padding(start = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(ClientPlatform.localPlayerName(), Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = ProfileHeadSize, modifier = Modifier, shape = headShape(ProfileHeadSize))
     }
 }
 
@@ -682,6 +702,17 @@ private val STACK_BAR_MIN = 220.dp
 @Composable
 private fun NotificationsButton() {
     NavPopupButton("bell", "Notifications") { LobbyUserTheme { NotificationsCenterPanel() } }
+}
+
+@Composable
+private fun SupportButton(lobby: LobbyShell) {
+    val unread by SupportRepository.unread.collectAsState()
+    Box {
+        val active = lobby.page == LobbyPage.Support
+        val frame = if (active) Modifier.background(NavActiveFill, NavActiveShape).border(1.dp, NavActiveLine, NavActiveShape) else Modifier
+        NavIconButton(HELP_ICON, if (unread > 0) "Help, ${unreadSummary(unread)}" else "Help", { lobby.show(LobbyPage.Support) }, frame)
+        if (unread > 0) UnreadBadge(unread, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp))
+    }
 }
 
 @Composable

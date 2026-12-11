@@ -49,6 +49,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
 import org.polyfrost.polyplus.client.party.PartyJoin
+import org.polyfrost.polyplus.client.social.SupportNavigation
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.polyplus.client.utils.AnimationActivity
@@ -67,6 +68,7 @@ internal enum class LobbyPage(val frosted: Boolean) {
     Stats(true),
     News(true),
     Settings(true),
+    Support(true),
     ;
 
     val spokenName: String
@@ -109,6 +111,8 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     val feed = LobbyFeed()
 
     var page by mutableStateOf(firstPage)
+        private set
+    var supportReturn = LobbyPage.Home
         private set
     var source by mutableStateOf(choice.source)
     var editing by mutableStateOf<ServerEdit?>(null)
@@ -170,7 +174,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun finishSetup() {
         setup = false
         LobbyFraming.onboarding = false
-        startTour()
+        if (SupportNavigation.consumePendingLobby()) show(LobbyPage.Support) else startTour()
     }
 
     private fun startTour() {
@@ -195,6 +199,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
 
     fun show(target: LobbyPage) {
         val shown = if (target.hidden) LobbyPage.Home else target
+        if (shown == LobbyPage.Support && page != LobbyPage.Support) supportReturn = page
         if (shown != page) {
             uiHidden = false
             AnimationActivity.hold(0.6)
