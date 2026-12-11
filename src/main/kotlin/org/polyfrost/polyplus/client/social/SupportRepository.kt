@@ -90,7 +90,7 @@ object SupportRepository {
 
         data class Queued(val queueId: Long) : PendingState
 
-        data class Failed(val text: String) : PendingState
+        data class Failed(val text: String, val refused: Boolean = false) : PendingState
     }
 
     data class PendingMessage(
@@ -1448,7 +1448,7 @@ object SupportRepository {
 
     private fun onRefused(packet: ClientboundPacket.SupportQueuedMessageRefused) {
         _pending.value = _pending.value.map {
-            if ((it.state as? PendingState.Queued)?.queueId == packet.queueId) it.copy(state = PendingState.Failed(packet.text), uploaded = emptyMap()) else it
+            if ((it.state as? PendingState.Queued)?.queueId == packet.queueId) it.copy(state = PendingState.Failed(packet.text, refused = true), uploaded = emptyMap()) else it
         }
         val refusedOpening = synchronized(openingsLock) {
             val known = _openings.value.any { it.queueId == packet.queueId && it.failed == null }

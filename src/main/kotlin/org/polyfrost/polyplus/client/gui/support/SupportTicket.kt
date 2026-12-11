@@ -958,9 +958,16 @@ private fun PendingItem(bubble: PendingMessage, continued: Boolean) {
                 if (failed != null) {
                     Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(supportIcon("alert-circle"), null, Modifier.size(14.dp), tint = SocialDangerText)
-                        Text(failed.text, Modifier.weight(1f, fill = false), color = SocialDangerText, style = supportStyle(13), legacyFormatting = false)
+                        if (failed.refused) {
+                            Text("Couldn't send", Modifier.weight(1f, fill = false), color = SocialDangerText, style = supportStyle(13, FontWeight.Medium))
+                        } else {
+                            Text(failed.text, Modifier.weight(1f, fill = false), color = SocialDangerText, style = supportStyle(13), legacyFormatting = false)
+                        }
                         Text("Retry", Modifier.control("Retry", { SupportRepository.retry(bubble.key) }, shape = PolyTheme.shape(4.dp), indication = false), color = supportAccentText(), style = supportStyle(13, FontWeight.Medium))
                         Text("Delete", Modifier.control("Delete", { SupportRepository.deletePending(bubble.key) }, shape = PolyTheme.shape(4.dp), indication = false), color = supportAccentText(), style = supportStyle(13, FontWeight.Medium))
+                    }
+                    if (failed.refused) {
+                        Text(failed.text, Modifier.padding(start = 20.dp, top = 2.dp), color = SocialTextSecondary, style = supportStyle(13, line = 19), legacyFormatting = false)
                     }
                 } else if (bubble.state is PendingState.Sending) {
                     Text("Sending…", Modifier.padding(top = 2.dp), color = SupportFaint, style = supportStyle(12))
