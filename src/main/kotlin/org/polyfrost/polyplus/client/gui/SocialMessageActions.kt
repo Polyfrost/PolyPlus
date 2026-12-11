@@ -87,6 +87,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.shellPalette
 import org.polyfrost.polyplus.client.gui.lobbysocial.shellText
 import org.polyfrost.polyplus.client.gui.lobbysocial.socialContextMenu
 import org.polyfrost.polyplus.client.network.http.SocialFailure
+import org.polyfrost.polyplus.client.network.http.responses.DEFAULT_EDIT_WINDOW_SECS
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
@@ -105,8 +106,12 @@ import java.time.Instant
 
 internal object EditWindow {
     @Volatile
-    var minutes = 15L
+    var seconds = DEFAULT_EDIT_WINDOW_SECS
+
+    val minutes: Long
+        get() = ((seconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).coerceAtLeast(1)
 }
+private const val SECONDS_PER_MINUTE = 60L
 private const val REPORTABLE_AFTER_DELETE_DAYS = 30L
 
 internal class ConversationEdit {
@@ -152,7 +157,7 @@ internal class MessageContext(
 
 internal fun editMinutesLeft(message: GroupMessage, now: Instant = Instant.now()): Long? {
     val sent = runCatching { Instant.parse(message.sentAt) }.getOrNull() ?: return null
-    val left = Duration.ofMinutes(EditWindow.minutes).minus(Duration.between(sent, now))
+    val left = Duration.ofSeconds(EditWindow.seconds).minus(Duration.between(sent, now))
     if (left.isNegative || left.isZero) return null
     return (left.toMinutes() + 1).coerceAtMost(EditWindow.minutes)
 }
@@ -526,8 +531,11 @@ internal fun submitEdit(context: MessageContext, message: GroupMessage, text: St
                 onDone()
             }.onFailure { error ->
                 val failure = error.socialFailure()
-                if (failure.code == SocialFailure.EDIT_WINDOW_CLOSED || SocialFailure.isConflict(failure)) {
-                    failure.windowMinutes?.takeIf { it > 0 }?.let { EditWindow.minutes = it }
+                if (SocialFailure.isDirectRefusal(failure) && context.group.kind == GroupKind.Dm) {
+                    GroupsRepository.holdDraft(context.group.id, text)
+                    context.edit.finish()
+                } else if (failure.code == SocialFailure.EDIT_WINDOW_CLOSED) {
+                    failure.windowMinutes?.takeIf { it > 0 && it != EditWindow.minutes }?.let { EditWindow.seconds = it * SECONDS_PER_MINUTE }
                     context.edit.windowClosed = true
                 } else if (SocialFailure.isUnavailable(failure)) {
                     context.edit.finish()
@@ -623,9 +631,11 @@ internal fun TooFastBar() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ShellIcon("clock", palette.text, 14.dp)
-        ShellLine("You're sending messages too fast. Wait a few seconds.", 12.sp, Modifier.weight(1f), color = palette.text)
+        ShellLine(TOO_FAST_TEXT, 12.sp, Modifier.weight(1f), color = palette.text)
     }
 }
+
+internal const val TOO_FAST_TEXT = "You're sending messages too fast. Wait a few seconds."
 
 @Composable
 internal fun LockedComposer(lock: ComposerLock, flat: Boolean) {
