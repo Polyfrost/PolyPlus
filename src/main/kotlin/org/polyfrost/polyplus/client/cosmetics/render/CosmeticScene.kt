@@ -1155,7 +1155,7 @@ class CosmeticScene private constructor(
             if (abs(dx) >= LEG_WRAP) walls[xSide] = min(walls[xSide], abs(dx))
             if (abs(dz) >= LEG_WRAP) walls[zSide] = min(walls[zSide], abs(dz))
         }
-        for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) LEG_X else PANTS_CLEARANCE) - walls[i])
+        for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) INNER_CLEARANCE else PANTS_CLEARANCE) - walls[i])
         for (i in 0 until vertices) {
             val leg = if (boneX[bones[i]] < 0f) 0 else 4
             val axis = legAxis(leg)
@@ -1203,6 +1203,7 @@ class CosmeticScene private constructor(
         const val LEG_Y = 12f
         const val LEG_WRAP = 1.5f
         const val PANTS_CLEARANCE = 2.4f
+        const val INNER_CLEARANCE = 2.05f
         val CLEANER: Cleaner = Cleaner.create()
 
         fun closer(renderer: Renderer, asset: CosmeticAsset?): Runnable = Runnable {
