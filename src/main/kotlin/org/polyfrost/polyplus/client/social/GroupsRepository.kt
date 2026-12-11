@@ -120,6 +120,8 @@ object GroupsRepository {
         data class OwnerChanged(val key: String, override val at: Instant, val owner: String) : GroupNote
 
         data class NotAdded(override val at: Instant, val refused: List<RefusedGroupAdd>) : GroupNote
+
+        data class MemberLeft(override val at: Instant, val player: String) : GroupNote
     }
 
     private const val NOT_ADDED_MERGE_MS = 10_000L
@@ -305,6 +307,21 @@ object GroupsRepository {
         _notes.update { notes ->
             val current = notes[packet.groupId].orEmpty()
             if ((current.lastOrNull() as? GroupNote.OwnerChanged)?.key == key) notes else notes + (packet.groupId to current + line)
+        }
+        val previous = packet.previous ?: return
+        PolyPlusClient.SCOPE.launch {
+            groupsPaging.syncHead().join()
+            val group = groups.value.firstOrNull { it.id == packet.groupId } ?: return@launch
+            if (group.members.any { PartyRepository.samePlayer(it, previous) }) return@launch
+            _notes.update { notes ->
+                val current = notes[packet.groupId].orEmpty()
+                val at = current.indexOf(line)
+                if (at < 0 || current.any { it is GroupNote.MemberLeft && it.at == line.at }) {
+                    notes
+                } else {
+                    notes + (packet.groupId to current.take(at) + GroupNote.MemberLeft(line.at, previous) + current.drop(at))
+                }
+            }
         }
     }
 

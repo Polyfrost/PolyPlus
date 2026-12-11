@@ -292,6 +292,7 @@ private fun GroupNoteRow(note: GroupsRepository.GroupNote) {
     when (note) {
         is GroupsRepository.GroupNote.OwnerChanged -> SystemLineRow("${PlayerNamesRepository.displayName(note.owner)} is now the group owner.", SOCIAL_ASSETS + "users-01.svg")
         is GroupsRepository.GroupNote.NotAdded -> NotAddedBox(note.refused)
+        is GroupsRepository.GroupNote.MemberLeft -> SystemLineRow("${PlayerNamesRepository.displayName(note.player)} left the group", SOCIAL_ASSETS + "log-out-04.svg")
     }
 }
 
