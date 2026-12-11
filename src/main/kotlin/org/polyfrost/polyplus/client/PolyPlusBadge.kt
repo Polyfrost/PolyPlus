@@ -116,6 +116,9 @@ object PolyPlusBadge {
         proxiedTabUuids.clear()
     }
 
+    @JvmField
+    var tabLayoutDirty = true
+
     //? if > 1.8.9 {
     private val SERVER_GLYPHS = Optional.of(Unit)
 

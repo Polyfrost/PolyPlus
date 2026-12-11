@@ -4,9 +4,13 @@ package org.polyfrost.polyplus.mixin.client;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
@@ -74,6 +78,20 @@ public class MixinClientPacketListener {
     private void polyplus$appearBreaksRings(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
     }
+    @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
+    private void polyplus$tabInfoUpdated(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handlePlayerInfoRemove", at = @At("TAIL"))
+    private void polyplus$tabInfoRemoved(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleSetPlayerTeamPacket", at = @At("TAIL"))
+    private void polyplus$tabTeamChanged(ClientboundSetPlayerTeamPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
 }
 //?} else {
 /*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
@@ -82,8 +100,11 @@ import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
+import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
@@ -179,6 +200,15 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddPlayer", at = @At("TAIL"))
     private void polyplus$appearBreaksRings(AddPlayerS2CPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
+    }
+    @Inject(method = "handlePlayerInfo", at = @At("TAIL"))
+    private void polyplus$tabInfoUpdated(PlayerInfoS2CPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleTeam", at = @At("TAIL"))
+    private void polyplus$tabTeamChanged(TeamS2CPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
     }
 }
 *///?}

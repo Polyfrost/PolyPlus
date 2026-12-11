@@ -12,7 +12,6 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
-import org.polyfrost.polyplus.client.PolyPlusConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -44,8 +43,9 @@ public abstract class MixinPlayerTabOverlay {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getPlayerInfos()Ljava/util/List;")
     )
     private List<PlayerInfo> polyplus$detectServerLayout(List<PlayerInfo> infos) {
+        if (!PolyPlusBadge.tabLayoutDirty) return infos;
+        PolyPlusBadge.tabLayoutDirty = false;
         polyplus$serverLayout = false;
-        if (!PolyPlusConfig.getShowPolyPlusIndicator()) return infos;
         for (PlayerInfo info : infos) {
             if (PolyPlusBadge.usesServerGlyphs(getNameForDisplay(info))) {
                 polyplus$serverLayout = true;
@@ -147,21 +147,19 @@ public abstract class MixinPlayerTabOverlay {
     }
 }
 //?} else {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import java.util.Arrays;
-import net.minecraft.client.Minecraft;
+import java.util.List;
 import net.minecraft.client.gui.overlay.PlayerTabOverlay;
 import net.minecraft.client.network.PlayerInfo;
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
 import net.minecraft.client.render.TextRenderer;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.scoreboard.ScoreboardObjective;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
-import org.polyfrost.polyplus.client.PolyPlusConfig;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -169,10 +167,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1500)
 public abstract class MixinPlayerTabOverlay {
-    @Shadow
-    @Final
-    private Minecraft minecraft;
-
     @Shadow
     public abstract String getDisplayName(PlayerInfo info);
 
@@ -204,7 +198,6 @@ public abstract class MixinPlayerTabOverlay {
     @WrapMethod(method = "render", order = 2000)
     private void polyplus$drawBadges(int width, Scoreboard scoreboard, ScoreboardObjective objective, Operation<Void> original) {
         polyplus$badgeCount = 0;
-        polyplus$detectServerLayout();
         try {
             original.call(width, scoreboard, objective);
         } finally {
@@ -215,17 +208,21 @@ public abstract class MixinPlayerTabOverlay {
         }
     }
 
-    @Unique
-    private void polyplus$detectServerLayout() {
+    @ModifyExpressionValue(
+        method = "render",
+        at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Ordering;sortedCopy(Ljava/lang/Iterable;)Ljava/util/List;")
+    )
+    private List<PlayerInfo> polyplus$detectServerLayout(List<PlayerInfo> sorted) {
+        if (!PolyPlusBadge.tabLayoutDirty) return sorted;
+        PolyPlusBadge.tabLayoutDirty = false;
         polyplus$serverLayout = false;
-        ClientPlayNetworkHandler connection = minecraft.getNetworkHandler();
-        if (!PolyPlusConfig.getShowPolyPlusIndicator() || connection == null) return;
-        for (PlayerInfo info : connection.getOnlinePlayers()) {
+        for (PlayerInfo info : sorted.subList(0, Math.min(sorted.size(), 80))) {
             if (PolyPlusBadge.usesServerGlyphs(getDisplayName(info))) {
                 polyplus$serverLayout = true;
-                return;
+                break;
             }
         }
+        return sorted;
     }
 
     @Unique
