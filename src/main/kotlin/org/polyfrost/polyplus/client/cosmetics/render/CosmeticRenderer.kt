@@ -315,7 +315,7 @@ object CosmeticRenderer {
             val cosmetic = equipment.get(slot)?.cosmetic ?: continue
             val bits = if (wearer.preview) events or PreviewTryOn.equipEvents(cosmetic.cosmeticId) else events
             if (cosmetic.slot in hiddenSlots) continue
-            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
+            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null && !RemoteTextures.isColored(cosmetic.texture) }
             val backOffset = if (chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail)) CHESTPLATE_BACK_OFFSET else 0f
             val drawn = draw(wearer, cosmetic, owner, playerModel, renderContext, backOffset, bits, tint, collect, equipped = true)
             if (drawn != null) draws.add(drawn)
