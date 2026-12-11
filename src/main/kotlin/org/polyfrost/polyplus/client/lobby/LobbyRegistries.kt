@@ -17,6 +17,8 @@ import net.minecraft.core.registries.BuiltInRegistries
 //? if >= 26.1
 import net.minecraft.world.item.Items
 import net.minecraft.resources.RegistryDataLoader
+//? if >= 26.1
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.RegistryLayer
 import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.PackType
@@ -42,13 +44,32 @@ class LobbyRegistries private constructor(
         /*staticTags.forEach { it() }
         *///?}
         //? if >= 26.1
-        runCatching { BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(access) }.onSuccess { it.forEach { c -> c.apply() } }.onFailure { LOBBY_LOGGER.warn("Lobby item components did not bind", it) }
+        runCatching { toleratingComponentFailures { BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(access) } }.onSuccess { it.forEach { c -> c.apply() } }.onFailure { LOBBY_LOGGER.warn("Lobby item components did not bind", it) }
     }
 
     companion object {
         //? if >= 26.1 {
         @JvmStatic
         fun componentsBound(): Boolean = Items.AIR.builtInRegistryHolder().areComponentsBound()
+
+        private var skipBrokenComponents = false
+
+        // one mod item pointing at data the lobby lacks would otherwise leave every item unbound
+        fun <T> toleratingComponentFailures(block: () -> T): T {
+            skipBrokenComponents = true
+            try {
+                return block()
+            } finally {
+                skipBrokenComponents = false
+            }
+        }
+
+        @JvmStatic
+        fun tolerateComponentFailure(key: ResourceKey<*>, error: RuntimeException): Boolean {
+            if (!skipBrokenComponents) return false
+            LOBBY_LOGGER.warn("Lobby left out the components of {}: {}", key, error.toString())
+            return true
+        }
         //?} else {
         /*@JvmStatic
         fun componentsBound(): Boolean = true
