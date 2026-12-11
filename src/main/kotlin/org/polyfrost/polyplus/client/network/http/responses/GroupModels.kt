@@ -64,6 +64,14 @@ data class GroupMessage(
         get() = deletedAt != null || deletedBy != null
 }
 
+const val DEFAULT_EDIT_WINDOW_SECS = 900L
+
+@Serializable
+data class GroupHistory(
+    val messages: List<GroupMessage> = emptyList(),
+    @SerialName("edit_window_secs") val editWindowSecs: Long = DEFAULT_EDIT_WINDOW_SECS,
+)
+
 @Serializable(with = MessageDeletedBy.Serializer::class)
 enum class MessageDeletedBy(val serializedName: String, val tombstone: String) {
     Sender("sender", "Message deleted"),

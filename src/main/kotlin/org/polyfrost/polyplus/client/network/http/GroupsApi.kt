@@ -8,6 +8,7 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.http.responses.CreateGroupRequest
 import org.polyfrost.polyplus.client.network.http.responses.EditGroupMessageRequest
+import org.polyfrost.polyplus.client.network.http.responses.GroupHistory
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.http.responses.GroupUnread
@@ -42,12 +43,15 @@ object GroupsApi {
         Unit
     }
 
-    suspend fun messages(groupId: Int, before: Long? = null, limit: Long? = null): Result<List<GroupMessage>> =
-        PolyPlusClient.HTTP.getBodyAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/messages") {
+    suspend fun history(groupId: Int, before: Long? = null, limit: Long? = null): Result<GroupHistory> =
+        PolyPlusClient.HTTP.getBodyAuthorized("${PolyPlusConfig.apiUrl}/v1/groups/$groupId/messages") {
             applyActAs()
             if (before != null) parameter("before", before)
             if (limit != null) parameter("limit", limit)
         }
+
+    suspend fun messages(groupId: Int, before: Long? = null, limit: Long? = null): Result<List<GroupMessage>> =
+        history(groupId, before, limit).map { it.messages }
 
     suspend fun sendMessage(groupId: Int, content: String, idempotencyKey: String? = null): Result<GroupMessage> =
         PolyPlusClient.HTTP.postBodyAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/messages") {

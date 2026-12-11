@@ -20,6 +20,8 @@ import org.polyfrost.polyplus.client.network.http.responses.PartyInvite
 import org.polyfrost.polyplus.client.network.http.responses.PartyInviteStatus
 import org.polyfrost.polyplus.client.network.http.responses.PartyLeftReason
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
+import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
+import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.SharedEmote
 import org.polyfrost.polyplus.client.network.http.responses.SharedEmoteResult
 import org.polyfrost.polyplus.client.network.http.responses.SupportLinkNotice
@@ -266,6 +268,7 @@ sealed interface ClientboundPacket {
         val at: String? = null,
         @Serializable(with = ActivitySerializer::class) val activity: Activity? = null,
         @SerialName("custom_status") @Serializable(with = CustomStatusTextSerializer::class) val customStatus: String? = null,
+        val quiet: Boolean = false,
     ) : ClientboundPacket
 
     @Serializable
@@ -286,6 +289,26 @@ sealed interface ClientboundPacket {
     ) : ClientboundPacket {
         fun settings(): SocialSettings = SocialSettings(notifyFriendsOnline, notifyBestFriendsOnly, recordEncounters, friendRequestsFrom)
     }
+
+    @Serializable
+    @SerialName("ProfileSettingsChanged")
+    data class ProfileSettingsChanged(
+        val pronouns: List<String> = emptyList(),
+        @SerialName("show_discord") val showDiscord: Boolean = false,
+        val visibility: ProfileVisibility = ProfileVisibility.Everyone,
+        @SerialName("friend_list_visibility") val friendListVisibility: ProfileVisibility = ProfileVisibility.Friends,
+        @SerialName("show_in_mutual_friends") val showInMutualFriends: Boolean = true,
+        @SerialName("show_recent_activity") val showRecentActivity: Boolean = true,
+    ) : ClientboundPacket {
+        fun settings(): ProfileSettings = ProfileSettings(pronouns, showDiscord, visibility, friendListVisibility, showInMutualFriends, showRecentActivity)
+    }
+
+    @Serializable
+    @SerialName("BlocksChanged")
+    data class BlocksChanged(
+        val player: String,
+        val blocked: Boolean,
+    ) : ClientboundPacket
 
     @Serializable
     @SerialName("GroupMessageReceived")

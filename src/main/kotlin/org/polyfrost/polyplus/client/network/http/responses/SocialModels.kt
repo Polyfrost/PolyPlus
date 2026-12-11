@@ -120,6 +120,30 @@ data class SocialSettings(
 )
 
 @Serializable
+data class SocialSettingsPatch(
+    @SerialName("notify_friends_online") val notifyFriendsOnline: Boolean? = null,
+    @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean? = null,
+    @SerialName("record_encounters") val recordEncounters: Boolean? = null,
+    @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom? = null,
+) {
+    fun applyTo(settings: SocialSettings): SocialSettings = SocialSettings(
+        notifyFriendsOnline ?: settings.notifyFriendsOnline,
+        notifyBestFriendsOnly ?: settings.notifyBestFriendsOnly,
+        recordEncounters ?: settings.recordEncounters,
+        friendRequestsFrom ?: settings.friendRequestsFrom,
+    )
+
+    companion object {
+        fun between(before: SocialSettings, after: SocialSettings): SocialSettingsPatch = SocialSettingsPatch(
+            after.notifyFriendsOnline.takeIf { it != before.notifyFriendsOnline },
+            after.notifyBestFriendsOnly.takeIf { it != before.notifyBestFriendsOnly },
+            after.recordEncounters.takeIf { it != before.recordEncounters },
+            after.friendRequestsFrom.takeIf { it != before.friendRequestsFrom },
+        )
+    }
+}
+
+@Serializable
 data class FriendNotifyBody(@SerialName("notify_online") val notifyOnline: Boolean)
 
 @Serializable
@@ -154,6 +178,28 @@ enum class EncounterRelationship(val serializedName: String) {
         EncounterRelationship::serializedName,
     )
 }
+
+@Serializable(with = RelationshipStatus.Serializer::class)
+enum class RelationshipStatus(val serializedName: String) {
+    Friend("friend"),
+    Blocked("blocked"),
+    IncomingRequest("incoming_request"),
+    OutgoingRequest("outgoing_request"),
+    None("none");
+
+    internal object Serializer : KSerializer<RelationshipStatus> by ApiEnumSerializer(
+        "RelationshipStatus",
+        RelationshipStatus.entries,
+        None,
+        RelationshipStatus::serializedName,
+    )
+}
+
+@Serializable
+data class Relationship(
+    val relationship: RelationshipStatus = RelationshipStatus.None,
+    @SerialName("request_id") val requestId: Int? = null,
+)
 
 @Serializable
 data class RecentPlayer(
