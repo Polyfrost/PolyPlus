@@ -780,7 +780,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         if (socialsKeybindMigrated) return
         socialsKeybindMigrated = true
         if (moveOffOldSocialsDefault(socialsMenuKeybind)) {
-            LOGGER.info("Moved the Socials keybind off Shift + ` to {}", socialsMenuKeybind.displayName())
+            LOGGER.info("Moved the Socials keybind off Shift + ` to Shift + K")
             KeybindManager.refreshMinecraftBinding(socialsMenuKeybind)
         }
         save()
