@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalDesignUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -6,6 +6,8 @@ import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.lobby.LobbyEase
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -25,9 +27,15 @@ import kotlin.math.tan
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.BookEditScreen
+import net.minecraft.client.gui.screens.inventory.BookViewScreen
+import net.minecraft.client.gui.screens.social.SocialInteractionsScreen
 import net.minecraft.world.entity.LivingEntity
 //?} else {
-/*import net.minecraft.client.gui.screen.game.DeathScreen
+/*import net.minecraft.client.gui.screen.game.BookEditScreen
+import net.minecraft.client.gui.screen.game.CommandBlockScreen
+import net.minecraft.client.gui.screen.game.DeathScreen
+import net.minecraft.client.gui.screen.game.SignEditScreen
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.living.LivingEntity
@@ -334,7 +342,20 @@ object PauseStage {
     @JvmStatic
     fun onScreen(screen: Screen?) {
         if (PausePlatform.player() == null) finish()
-        else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen) release()
+        else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen || isGameplay(screen)) release()
+    }
+
+    private fun isGameplay(screen: Screen): Boolean {
+        if (OneConfigUI.isOneConfigScreen(screen)) return false
+        //? if > 1.8.9 {
+        if (screen is SocialInteractionsScreen) return false
+        if (screen is BookViewScreen || screen is BookEditScreen) return true
+        return !screen.isPauseScreen
+        //?} else {
+        /*
+        if (screen is SignEditScreen || screen is BookEditScreen || screen is CommandBlockScreen) return true
+        return !screen.shouldPauseGame()
+        *///?}
     }
 
     private fun isContainer(screen: Screen): Boolean =
