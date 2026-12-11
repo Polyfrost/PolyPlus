@@ -228,6 +228,7 @@ data class RecentPlayer(
     val relationship: EncounterRelationship = EncounterRelationship.None,
     @SerialName("accepts_friend_requests") val acceptsFriendRequests: Boolean = true,
     @SerialName("accepts_group_adds") val acceptsGroupAdds: Boolean = true,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom? = null,
 )
 
 @Serializable

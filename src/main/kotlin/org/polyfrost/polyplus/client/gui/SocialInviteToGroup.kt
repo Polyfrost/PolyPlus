@@ -114,13 +114,14 @@ internal fun InviteToGroupDialog(
                         SectionHeader("Friends")
                         shownFriends.forEach { friend ->
                             val status = friend.activity?.label?.takeIf { friend.online } ?: if (friend.online) "Online" else "Offline"
-                            PickRow(friend.player, status, !friend.acceptsGroupAdds, friend.player in picked) { toggle(friend.player) }
+                            PickRow(friend.player, status, GroupAddsFrom.Nobody.takeUnless { friend.acceptsGroupAdds }, friend.player in picked) { toggle(friend.player) }
                         }
                     }
                     if (shownRecent.isNotEmpty()) {
                         SectionHeader("Recently played with")
                         shownRecent.forEach { entry ->
-                            PickRow(entry.player, entry.context.label, !entry.acceptsGroupAdds, entry.player in picked) { toggle(entry.player) }
+                            val refusedBy = if (entry.acceptsGroupAdds) null else entry.groupAddsFrom ?: GroupAddsFrom.Friends
+                            PickRow(entry.player, entry.context.label, refusedBy, entry.player in picked) { toggle(entry.player) }
                         }
                     }
                 }
@@ -130,10 +131,11 @@ internal fun InviteToGroupDialog(
 }
 
 @Composable
-private fun PickRow(player: String, status: String, closed: Boolean, picked: Boolean, onToggle: () -> Unit) {
+private fun PickRow(player: String, status: String, refusedBy: GroupAddsFrom?, picked: Boolean, onToggle: () -> Unit) {
+    val closed = refusedBy != null
     val checked = !closed && picked
     val displayName = PlayerNamesRepository.displayName(player)
-    val detail = if (closed) GroupsRepository.groupAddsRefusal(displayName, GroupAddsFrom.Nobody) else status
+    val detail = if (refusedBy != null) GroupsRepository.groupAddsRefusal(displayName, refusedBy) else status
     Row(
         modifier = Modifier
             .fillMaxWidth()
