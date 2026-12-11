@@ -74,7 +74,7 @@ object SupportClientInfo {
         ClientPlatform.runOnMainSync { readGraphics() }
     }.getOrElse { Graphics(if (Mods.vulkanMod) "vulkan" else "opengl", null, null) }.also { graphics = it }
 
-    fun build(): JsonObject {
+    fun build(voice: JsonObject? = null): JsonObject {
         val graphics = currentGraphics()
         val polyfrost = polyfrostMods()
         val thirdParty = topLevelMods.count { !isPolyfrost(it) && it.metadata.id !in BUILT_IN }
@@ -107,6 +107,7 @@ object SupportClientInfo {
                 }
             }
             put("third_party_mod_count", thirdParty)
+            voice?.let { put("voice", it) }
         }
     }
 

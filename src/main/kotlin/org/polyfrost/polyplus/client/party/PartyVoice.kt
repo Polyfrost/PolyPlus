@@ -105,6 +105,26 @@ object PartyVoice {
     @Volatile private var connectFailed = false
     @Volatile private var waiting = 0
     @Volatile private var lastLinkedAt = 0L
+    @Volatile private var lastErrorCode: String? = null
+    @Volatile private var lastErrorSource: String? = null
+    @Volatile private var lastErrorAt = 0L
+
+    internal class Diagnostics(
+        val provider: VoiceProvider?,
+        val pending: VoiceProvider?,
+        val micHeard: Boolean,
+        val lastErrorCode: String?,
+        val lastErrorSource: String?,
+        val lastErrorAt: Long,
+    )
+
+    internal fun diagnostics(): Diagnostics = Diagnostics(session?.provider, pending?.provider, micHeard, lastErrorCode, lastErrorSource, lastErrorAt)
+
+    private fun recordError(code: String, source: String) {
+        lastErrorCode = code
+        lastErrorSource = source
+        lastErrorAt = System.currentTimeMillis()
+    }
 
     private val launcher: String? by lazy {
         runCatching {
@@ -226,6 +246,7 @@ object PartyVoice {
     fun onCantJoinVoice() {
         ClientPlatform.runOnMain {
             LOGGER.info("Party voice join rejected: no voice provider in common")
+            recordError("no_common_provider", "backend")
             rejected = true
             rejectedParty = PartyRepository.party.value
             cantJoin = true
@@ -332,6 +353,7 @@ object PartyVoice {
             return
         }
         LOGGER.warn("The microphone gave nothing; party voice is listen-only until you retry")
+        recordError("mic_capture_failed", "microphone")
         micBlocked = true
         talking = false
         session?.stopTransmit()
@@ -514,7 +536,10 @@ object PartyVoice {
     private fun setMicSilent(silent: Boolean) {
         if (micSilent == silent) return
         micSilent = silent
-        if (silent) LOGGER.warn("The microphone has sent only silence so far; macOS may be blocking it")
+        if (silent) {
+            LOGGER.warn("The microphone has sent only silence so far; macOS may be blocking it")
+            recordError("mic_silent", "microphone")
+        }
         publish()
     }
 
@@ -548,6 +573,7 @@ object PartyVoice {
     private fun onRtcEnded(outcome: RtcVoice.Outcome) {
         val reason = (outcome as? RtcVoice.Outcome.Failed)?.reason ?: outcome.javaClass.simpleName
         LOGGER.warn("EOS party voice ended ({}); moving to peer-to-peer voice", reason)
+        recordError(reason, VoiceProviderId.EosRtc.serializedName)
         markRtcFailed(outcome !is RtcVoice.Outcome.WrongTransport)
         PartyPresence.forceSend()
     }
@@ -633,7 +659,9 @@ object PartyVoice {
         val reachable = talkers.count { it.eosProductUserId != null }
         if (reachable == 0 || linked.isNotEmpty()) lastLinkedAt = now
         waiting = reachable
-        connectFailed = current != null && now - lastLinkedAt > CONNECT_TIMEOUT_MS
+        val failed = current != null && now - lastLinkedAt > CONNECT_TIMEOUT_MS
+        if (failed && !connectFailed) recordError("connect_timeout", current.provider.id.serializedName)
+        connectFailed = failed
         val speaking = current?.speaking().orEmpty()
         speakingPlayers = speaking.mapNotNullTo(HashSet()) { byPuid[it] }.toSet()
     }

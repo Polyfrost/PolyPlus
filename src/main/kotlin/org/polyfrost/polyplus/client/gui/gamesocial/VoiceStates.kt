@@ -21,11 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.USE_VOICE_HERE
-import org.polyfrost.polyplus.client.gui.lobbysocial.NoteBanner
-import org.polyfrost.polyplus.client.gui.lobbysocial.NoteTone
-import org.polyfrost.polyplus.client.gui.lobbysocial.PartyIcons
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellAway
 import org.polyfrost.polyplus.client.gui.lobbysocial.ShellBusy
 import org.polyfrost.polyplus.client.gui.lobbysocial.ShellButton
 import org.polyfrost.polyplus.client.gui.lobbysocial.ShellButtonKind
@@ -37,10 +36,12 @@ import org.polyfrost.polyplus.client.network.http.responses.Party
 import org.polyfrost.polyplus.client.network.http.responses.VoiceProviderId
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyVoice
+import org.polyfrost.polyplus.client.party.VoiceHelp
+import org.polyfrost.polyplus.client.party.VoiceHelpReason
 import org.polyfrost.polyplus.client.party.VoiceProviders
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 
-private enum class VoiceState { Failed, Elsewhere, CantJoin, Different }
+private enum class VoiceState { Failed, MicBlocked, Elsewhere, CantJoin, Different }
 
 @Composable
 internal fun VoiceStates(party: Party, modifier: Modifier = Modifier) {
@@ -49,6 +50,7 @@ internal fun VoiceStates(party: Party, modifier: Modifier = Modifier) {
     val different = if (voice.inVoice && !voice.connectFailed) differentProviderNote(party, names) else null
     val state = when {
         voice.inVoice && voice.connectFailed -> VoiceState.Failed
+        voice.inVoice && voice.micBlocked -> VoiceState.MicBlocked
         !voice.inVoice && voice.elsewhere -> VoiceState.Elsewhere
         !voice.inVoice && voice.cantJoin -> VoiceState.CantJoin
         different != null -> VoiceState.Different
@@ -60,17 +62,28 @@ internal fun VoiceStates(party: Party, modifier: Modifier = Modifier) {
             VoiceState.Failed -> {
                 val provider = VoiceProviders.label(VoiceProviderId.of(voice.transport) ?: VoiceProviders.partyProvider(party))
                 VoiceStatusLine(ShellBusy, "Couldn't connect to voice", "$provider · ${waitingText(voice.waiting)}")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ShellButton("Try again", PartyVoice::retryConnect, kind = ShellButtonKind.Primary, icon = "refresh-cw-01")
                     ShellButton("Leave voice", PartyVoice::leave)
+                    GetHelpLink(VoiceHelpReason.ConnectFailed)
                 }
                 VoiceNote("Party chat keeps working while voice is down.")
+            }
+            VoiceState.MicBlocked -> {
+                VoiceStatusLine(ShellBusy, "Your game can't use your mic", "Your party can't hear you. You can still hear them.")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShellButton("Try again", PartyVoice::retryMic, kind = ShellButtonKind.Primary, icon = "refresh-cw-01")
+                    GetHelpLink(VoiceHelpReason.MicBlocked)
+                }
             }
             VoiceState.Elsewhere -> {
                 VoiceStatusLine(palette.sub, "Voice is active in another client", "Your other game joined voice last")
                 ShellButton(USE_VOICE_HERE, PartyVoice::join)
             }
-            VoiceState.CantJoin -> NoteBanner(PartyIcons.MIC_OFF, "Your game can't use the voice your party is on. Party chat still works.", NoteTone.Danger)
+            VoiceState.CantJoin -> {
+                VoiceStatusLine(ShellAway, "Can't join voice", "Your game can't use the voice your party is on. Party chat still works.")
+                GetHelpLink(VoiceHelpReason.CantJoin)
+            }
             VoiceState.Different -> VoiceNote(different.orEmpty())
         }
     }
@@ -83,8 +96,21 @@ private fun VoiceStatusLine(color: Color, title: String, detail: String) {
         Box(Modifier.size(8.dp).clip(PolyTheme.current.circleShape).background(color))
         Column {
             ShellLine(title, 14.sp, color = color, weight = FontWeight.SemiBold, line = 19.sp)
-            ShellLine(detail, 12.sp, color = palette.sub, line = 16.sp)
+            ShellLine(detail, 12.sp, color = palette.sub, line = 16.sp, maxLines = 3)
         }
+    }
+}
+
+@Composable
+private fun GetHelpLink(reason: VoiceHelpReason) {
+    val palette = shellPalette()
+    Row(
+        Modifier.control("Get help", { VoiceHelp.open(reason) }).padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        ShellIcon("life-buoy", palette.link, 14.dp)
+        ShellLine("Get help", 13.sp, color = palette.link, weight = FontWeight.Medium)
     }
 }
 

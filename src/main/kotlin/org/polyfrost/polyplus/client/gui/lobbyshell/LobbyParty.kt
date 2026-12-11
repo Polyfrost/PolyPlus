@@ -105,6 +105,8 @@ import org.polyfrost.polyplus.client.party.LeaderFollow
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.PartyVoiceSettings
+import org.polyfrost.polyplus.client.party.VoiceHelp
+import org.polyfrost.polyplus.client.party.VoiceHelpReason
 import org.polyfrost.polyplus.client.gui.lobbysocial.memberMenuItems
 import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
@@ -390,6 +392,10 @@ private fun MicBlockedButton(notice: String, blocked: Boolean) {
             TextButton(text = "Try again", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
                 close()
                 PartyVoice.retryMic()
+            })
+            TextButton(text = "Get help", icon = SOCIAL_ASSETS + "life-buoy-01.svg", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
+                close()
+                VoiceHelp.open(if (blocked) VoiceHelpReason.MicBlocked else VoiceHelpReason.MicSilent)
             })
         }
     }
