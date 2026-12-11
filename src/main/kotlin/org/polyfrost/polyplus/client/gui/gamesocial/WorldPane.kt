@@ -36,7 +36,6 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.polyplus.client.gui.HostFlowState
 import org.polyfrost.polyplus.client.gui.HostFlowSteps
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -68,6 +67,7 @@ import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.SearchField
 import org.polyfrost.polyplus.client.gui.lobbysocial.SEARCH_MAX_LENGTH
+import org.polyfrost.polyplus.client.gui.lobbysocial.socialContextMenu
 import org.polyfrost.design.ui.components.SectionHeader
 
 private val Edge = 24.dp
@@ -218,7 +218,7 @@ private fun PeopleSection(title: String, people: List<SocialPerson>, state: Soci
     if (people.isEmpty()) return
     SectionHeader(title, Modifier.padding(top = 10.dp, bottom = 6.dp))
     people.forEach { person ->
-        InviteRow(person.name, person.status, { PersonHead(person, RowHead) }, { friendRowItems(state, person) }) {
+        InviteRow(person.name, person.status, { PersonHead(person, RowHead) }, { friendRowItems(state, person).filterIsInstance<MenuAction>() }) {
             WorldAction(state, snapshot, person, filled = true)
         }
     }
@@ -237,7 +237,7 @@ private fun GroupRow(group: GroupSummary) {
 @Composable
 private fun InviteRow(title: String, detail: String, face: @Composable () -> Unit, menu: () -> List<MenuAction>, action: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(RowHeight).contextMenu(entries = menu),
+        Modifier.fillMaxWidth().height(RowHeight).socialContextMenu(menu),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

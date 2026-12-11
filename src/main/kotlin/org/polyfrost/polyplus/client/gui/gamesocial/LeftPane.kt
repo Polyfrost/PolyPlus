@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialControlBackground
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
+import org.polyfrost.polyplus.client.gui.lobbysocial.NoFriendsWithRecent
+import org.polyfrost.polyplus.client.gui.lobbysocial.RecentlyPlayedSection
 import org.polyfrost.polyplus.client.gui.polyGlassTheme
 import org.polyfrost.polyplus.client.gui.SocialGroupAvatar
 import org.polyfrost.polyplus.client.gui.ThemedIcon
@@ -48,7 +51,6 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.FriendFilter
 import org.polyfrost.polyplus.client.gui.lobbysocial.InboxItem
 import org.polyfrost.polyplus.client.gui.lobbysocial.InboxLine
 import org.polyfrost.polyplus.client.gui.lobbysocial.InvitePicker
-import org.polyfrost.polyplus.client.gui.lobbysocial.NoFriendsMessage
 import org.polyfrost.polyplus.client.gui.lobbysocial.PersonHead
 import org.polyfrost.polyplus.client.gui.lobbysocial.ReplyFilterButton
 import org.polyfrost.polyplus.client.gui.lobbysocial.RosterRow
@@ -81,6 +83,7 @@ import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.PlayerStatusRepository
+import org.polyfrost.polyplus.client.gui.support.GetHelpRow
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.EmptyState
@@ -117,6 +120,12 @@ internal fun LeftPane(
 ) {
     val list = rememberSocialListState(state.source, snapshot, hideParty = true)
     var chosen by remember { mutableStateOf(LeftTab.Chats) }
+    LaunchedEffect(state.showFriends) {
+        if (state.showFriends != null) {
+            chosen = LeftTab.Friends
+            state.showFriends = null
+        }
+    }
     val tab = chosen.takeUnless { it == LeftTab.Special && !snapshot.specialTarget } ?: LeftTab.Chats
     Column(modifier.padding(start = Inset, end = Inset, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val inset = Modifier.padding(horizontal = Inset)
@@ -138,6 +147,7 @@ internal fun LeftPane(
             PartyChip(window, snapshot, Modifier.weight(1f))
             WorldChip(window, snapshot, Modifier.weight(1f))
         }
+        GetHelpRow(onClick = window::showSupport, modifier = inset)
         Tabs(list, snapshot, tab, inset) { entry ->
             chosen = entry
             entry.filter?.let { list.chosen = it }
@@ -359,7 +369,7 @@ private fun GroupsBody(state: SocialPageState, list: SocialListState, snapshot: 
 private fun FriendsBody(window: SocialWindowState, state: SocialPageState, snapshot: SocialSnapshot, modifier: Modifier) {
     val requests = requestItems(snapshot, state.source)
     if (snapshot.friends.isEmpty() && requests.isEmpty() && snapshot.blocked.isEmpty()) {
-        NoFriendsMessage(state, modifier)
+        NoFriendsWithRecent(state, snapshot, Inset, modifier)
         return
     }
     ScrollFade(modifier, 0.dp, paging = state.paging(snapshot, true, SocialList.Incoming, SocialList.Outgoing, SocialList.Friends)) {
@@ -372,5 +382,6 @@ private fun FriendsBody(window: SocialWindowState, state: SocialPageState, snaps
             requests.forEach { Box(Modifier.padding(horizontal = Inset)) { InboxLine(it) } }
         }
         RosterSections(state, visibleFriends(state, snapshot, FriendFilter.All))
+        RecentlyPlayedSection(state, snapshot, Inset)
     }
 }

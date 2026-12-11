@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.gamesocial
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -51,7 +53,6 @@ import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
-import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.HostFlowState
 import org.polyfrost.polyplus.client.gui.LocalComposerFocus
 import org.polyfrost.polyplus.client.gui.SocialToastHost
@@ -68,11 +69,16 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.FollowSocialChanges
 import org.polyfrost.polyplus.client.gui.lobbysocial.FriendDetailPanel
 import org.polyfrost.polyplus.client.gui.lobbysocial.InboxItem
 import org.polyfrost.polyplus.client.gui.lobbysocial.LeaderJoinEffect
+import org.polyfrost.polyplus.client.gui.lobbysocial.LocalShellLink
 import org.polyfrost.polyplus.client.gui.lobbysocial.LocalSocialLook
+import org.polyfrost.polyplus.client.gui.lobbysocial.LocalSocialMenuBounds
 import org.polyfrost.polyplus.client.gui.lobbysocial.PartyInvitePrompt
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellLink
+import org.polyfrost.polyplus.client.gui.lobbysocial.SignInLimitedPane
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDetail
+import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialog
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialogHost
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialEscape
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHost
@@ -85,32 +91,60 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.WorldAction
 import org.polyfrost.polyplus.client.gui.lobbysocial.inviteItems
 import org.polyfrost.polyplus.client.gui.lobbysocial.partyMoveItems
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberShellLink
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSocialPageState
+import org.polyfrost.polyplus.client.gui.lobbysocial.ConversationAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.SectionAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.SectionPage
+import org.polyfrost.polyplus.client.gui.lobbysocial.requestItems
+import org.polyfrost.polyplus.client.gui.lobbysocial.partyInviteItem
+import org.polyfrost.polyplus.client.gui.lobbysocial.shellPalette
+import org.polyfrost.polyplus.client.gui.lobbysocial.worldInviteItem
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellButtonKind
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellButton
+import org.polyfrost.polyplus.client.gui.lobbysocial.MembersAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.InvitesAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.AsideColumn
+import org.polyfrost.polyplus.client.gui.lobbysocial.ProfilePreviewAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.RecentInfoAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.ProfileAside
+import org.polyfrost.polyplus.client.gui.lobbysocial.EditProfilePage
+import org.polyfrost.polyplus.client.gui.lobbysocial.SettingsPage
+import org.polyfrost.polyplus.client.gui.lobbysocial.HelpPage
+import org.polyfrost.polyplus.client.gui.lobbysocial.DiscoverPage
+import org.polyfrost.polyplus.client.gui.lobbysocial.FriendsPage
+import org.polyfrost.polyplus.client.gui.lobbysocial.SocialSection
+import org.polyfrost.polyplus.client.gui.lobbysocial.partyLine
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellSidebar
+import org.polyfrost.polyplus.client.gui.lobbysocial.ShellParty
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
+import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.HiddenConversations
+import org.polyfrost.polyplus.client.social.SupportNavigation
+import org.polyfrost.polyplus.client.social.SupportRoute
+import org.polyfrost.polyplus.client.gui.support.SupportWindowPanes
 import org.polyfrost.polyplus.compat.E4mcCompat
-import kotlin.math.max
-import kotlin.math.min
-import org.polyfrost.polyplus.client.gui.usableScale
+import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
+import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
+import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
+import org.polyfrost.design.ui.theme.ProvidePolyTheme
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.gui.trackScreenFocus
 
-private const val DESIGN_WIDTH = 1280f
-private const val DESIGN_HEIGHT = 720f
-private const val MIN_SCALE = 0.8f
+private const val MIN_SCALE = 0.25f
 
-private const val LEFT_SHARE = 0.34f
 private const val LAN_POLL_MILLIS = 250L
 
-private val FullWidth = 1120.dp
-private val FullHeight = 640.dp
-private val WideLeft = 380.dp
-private val NarrowLeft = 300.dp
-private val WideCanvas = 1176.dp
+private val FullWidth = DESIGN_WIDTH_DP.dp
+private val FullHeight = DESIGN_HEIGHT_DP.dp
+private val SideWidth = 264.dp
+private val AsideWidth = 300.dp
+private val WindowRadius = 20.dp
+private val AsideWindow = 1100.dp
 private val TwoPaneCanvas = 720.dp
 private val ShortCanvas = 520.dp
 private val WideMargin = 56.dp
@@ -119,18 +153,15 @@ private val TightMargin = 24.dp
 internal class SocialWindowLayout(canvasWidth: Dp, canvasHeight: Dp) {
     val singlePane = canvasWidth < TwoPaneCanvas
     val short = canvasHeight < ShortCanvas
-    val width = when {
-        canvasWidth >= WideCanvas -> FullWidth
-        singlePane -> canvasWidth - TightMargin
-        else -> canvasWidth - WideMargin
-    }
-    val height = minOf(FullHeight, canvasHeight - if (short) TightMargin else WideMargin)
-    val left = if (singlePane) width else (width * LEFT_SHARE).coerceIn(NarrowLeft, WideLeft)
+    val width = if (canvasWidth >= FullWidth) FullWidth else canvasWidth - if (singlePane) TightMargin else WideMargin
+    val height = if (canvasHeight >= FullHeight) FullHeight else canvasHeight - if (short) TightMargin else WideMargin
+    val aside = width >= AsideWindow
+    val left = if (singlePane) width else SideWidth
     val x = (canvasWidth - width) / 2
     val y = (canvasHeight - height) / 2
 }
 
-internal enum class WindowView { Party, Voice, World }
+internal enum class WindowView { Party, Voice, World, Support }
 
 internal enum class VoiceTab { Settings, Soundboard }
 
@@ -161,6 +192,12 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
         blockedOpen = true
     }
 
+    fun showSection(section: SocialSection) {
+        blockedOpen = false
+        view = null
+        page?.showSection(section)
+    }
+
     fun showParty() {
         page?.selected = null
         blockedOpen = false
@@ -184,6 +221,18 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     }
 
     fun closeWorld() {
+        view = null
+    }
+
+    fun showSupport() {
+        page?.selected = null
+        blockedOpen = false
+        SocialChatLink.close()
+        behindVoice = null
+        view = WindowView.Support
+    }
+
+    fun closeSupport() {
         view = null
     }
 
@@ -235,6 +284,10 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
     }
 
     private fun back(): Boolean {
+        if (view == WindowView.Support) {
+            if (singlePane && SupportNavigation.route.value != SupportRoute.Home) SupportNavigation.go(SupportRoute.Home) else closeSupport()
+            return true
+        }
         if (!singlePane) return false
         val state = page
         return when {
@@ -304,45 +357,71 @@ internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: 
     }
     var reached by remember { mutableStateOf(false) }
     LaunchedEffect(availability) { if (availability == SocialAvailability.Ready) reached = true }
-    val connecting = availability == SocialAvailability.Connecting
-    val blocked = if (connecting) !reached else availability != SocialAvailability.Ready
+    val link = rememberShellLink(availability, reached)
+    val blocked = !reached || availability == SocialAvailability.Declined
     var measured by remember { mutableStateOf(IntSize.Zero) }
     BoxWithConstraints(Modifier.fillMaxSize().onSizeChanged { measured = it }.trackScreenFocus()) {
         val outer = LocalDensity.current
         val widthPx = if (measured.width > 0) measured.width.toFloat() else maxWidth.value * outer.density
         val heightPx = if (measured.height > 0) measured.height.toFloat() else maxHeight.value * outer.density
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
-        val fit = min(widthPx / DESIGN_WIDTH, heightPx / DESIGN_HEIGHT)
-        val factor = PolyPlusPartyConfig.socialMenuSize.factor
-        val scale = max(fit * factor, MIN_SCALE * factor)
-        val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
-        val layout = remember(widthPx, heightPx, scale) { SocialWindowLayout((widthPx / scale).dp, (heightPx / scale).dp) }
-        window.singlePane = layout.singlePane
-        val look = remember(layout.singlePane) { SocialLook.InGame.copy(backButton = layout.singlePane) }
-        CompositionLocalProvider(
-            LocalDensity provides density,
-            LocalSocialLook provides look,
-            LocalComposerFocus provides window.composer,
+        val scale = minOf(
+            widthPx * EDGE_MARGIN_FRACTION / (DESIGN_WIDTH_DP * outer.density),
+            heightPx * EDGE_MARGIN_FRACTION / (DESIGN_HEIGHT_DP * outer.density),
+            1f,
+        ).coerceAtLeast(MIN_SCALE)
+        val density = remember(outer, scale) { if (scale == 1f) outer else Density(outer.density * scale, outer.fontScale) }
+        CompositionLocalProvider(LocalDensity provides density) {
+            ProvidePolyTheme(scaleToUi = true) {
+                ScaledWindow(window, state, availability, link, blocked, widthPx, heightPx, visible, onClose)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScaledWindow(
+    window: SocialWindowState,
+    state: SocialPageState,
+    availability: SocialAvailability,
+    link: ShellLink,
+    blocked: Boolean,
+    widthPx: Float,
+    heightPx: Float,
+    visible: Boolean,
+    onClose: () -> Unit,
+) {
+    val fitted = LocalDensity.current.density
+    val layout = remember(widthPx, heightPx, fitted) { SocialWindowLayout((widthPx / fitted).dp, (heightPx / fitted).dp) }
+    window.singlePane = layout.singlePane
+    val look = remember(layout.singlePane) { SocialLook.InGame.copy(backButton = layout.singlePane) }
+    val menuBounds = remember(layout, fitted) {
+        Rect(layout.x.value * fitted, layout.y.value * fitted, (layout.x + layout.width).value * fitted, (layout.y + layout.height).value * fitted)
+    }
+    CompositionLocalProvider(
+        LocalSocialLook provides look,
+        LocalSocialMenuBounds provides menuBounds,
+        LocalComposerFocus provides window.composer,
+        LocalShellLink provides link,
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(onClose) { detectTapGestures { onClose() } },
         ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(onClose) { detectTapGestures { onClose() } },
-            ) {
-                SocialWindowAnimation(visible) {
-                    val snapshot = state.source.snapshot()
-                    if (blocked) {
-                        BlockedWindow(window, layout, availability, state, snapshot, onClose)
-                    } else {
-                        FollowSocialChanges(state, snapshot)
-                        SelectionEffects(window, state)
-                        TwoPanes(window, layout, state, snapshot, connecting, onClose)
-                    }
-                    Box(Modifier.offset(layout.x, layout.y).size(layout.width, layout.height)) { SocialToastHost(alignment = Alignment.TopEnd, inPlace = true) }
-                    SocialDialogHost(state)
-                    PlayTogetherHooks(WindowHost)
-                    LeaderJoinEffect(WindowHost)
+            SocialWindowAnimation(visible) {
+                val snapshot = state.source.snapshot()
+                if (blocked) {
+                    BlockedWindow(window, layout, availability, state, snapshot, onClose)
+                } else {
+                    FollowSocialChanges(state, snapshot)
+                    SelectionEffects(window, state)
+                    TwoPanes(window, layout, state, snapshot, link.stale, onClose)
                 }
+                Box(Modifier.offset(layout.x, layout.y).size(layout.width, layout.height)) { SocialToastHost(alignment = Alignment.TopEnd, inPlace = true) }
+                SocialDialogHost(state)
+                PlayTogetherHooks(WindowHost)
+                LeaderJoinEffect(WindowHost)
             }
         }
     }
@@ -362,11 +441,7 @@ private fun SelectionEffects(window: SocialWindowState, state: SocialPageState) 
         }
     }
     LaunchedEffect(selected) {
-        if (selected != null) {
-            SocialChatLink.close()
-            window.blockedOpen = false
-            window.view = null
-        }
+        if (selected != null) window.blockedOpen = false
     }
     LaunchedEffect(inParty) {
         if (!inParty && window.view == WindowView.Party) window.closeParty()
@@ -380,7 +455,7 @@ private fun Modifier.windowFrame(layout: SocialWindowLayout): Modifier {
         .offset(layout.x, layout.y)
         .width(layout.width)
         .height(layout.height)
-        .panel()
+        .panel(WindowRadius)
         .pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
 }
 
@@ -413,64 +488,47 @@ private fun TwoPanes(
     reconnecting: Boolean,
     onClose: () -> Unit,
 ) {
-    val detail = state.detail(snapshot)
-    val opened = detail != null || window.blockedOpen || window.view != null
-    val invites = inviteItems(snapshot, state.source) + partyMoveItems()
-    Row(Modifier.windowFrame(layout)) {
-        if (!layout.singlePane || !opened) {
-            LeftPane(window, state, snapshot, invites, reconnecting, onClose, Modifier.width(layout.left).fillMaxHeight())
-        }
-        if (layout.singlePane) {
-            if (opened) DetailPane(window, layout, state, snapshot, detail, invites, reconnecting, Modifier.fillMaxSize())
-        } else {
-            Divider(vertical = true)
-            DetailPane(window, layout, state, snapshot, detail, invites, reconnecting, Modifier.weight(1f).fillMaxHeight())
-        }
+    if (window.view == WindowView.Support) {
+        SupportWindowPanes(layout.singlePane, window::closeSupport, Modifier.windowFrame(layout))
+        return
     }
-}
-
-@Composable
-private fun DetailPane(
-    window: SocialWindowState,
-    layout: SocialWindowLayout,
-    state: SocialPageState,
-    snapshot: SocialSnapshot,
-    detail: SocialDetail?,
-    invites: List<InboxItem>,
-    reconnecting: Boolean,
-    modifier: Modifier,
-) {
+    val conversation = state.conversation(snapshot)
     val current by PartyRepository.party.collectAsState()
     val party = current
-    when {
-        window.view == WindowView.Voice -> VoicePane(window, modifier)
-        window.view == WindowView.Party && party != null -> PartyPane(window, WindowHost, state, snapshot, party, reconnecting, modifier)
-        window.view == WindowView.World -> WorldPane(window, state, snapshot, modifier)
-        window.blockedOpen -> Column(modifier) {
-            Row(
-                Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PanelTitle("Blocked", Modifier.weight(1f))
-                IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close", onClick = { window.blockedOpen = false }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
-            }
-            Divider()
-            BlockedList(state, snapshot, Modifier.fillMaxWidth().weight(1f))
+    val invites = inviteItems(snapshot, state.source) + partyMoveItems()
+    val inbox = invites + requestItems(snapshot, state.source)
+    val shellParty = ShellParty(partyLine(), window.view == WindowView.Party || window.view == WindowView.Voice, window::showParty, party == null)
+    val opened = conversation != null || window.view != null || state.section != SocialSection.Friends || state.selected != null
+    Row(Modifier.windowFrame(layout)) {
+        if (!layout.singlePane || !opened) {
+            ShellSidebar(state, snapshot, reconnecting, shellParty, invites, { SocialPageState.open(SocialDialog.SwitchAccount) }, Modifier.width(layout.left).fillMaxHeight(), onSection = window::showSection)
         }
-        detail is SocialDetail.Friend -> FriendDetailPanel(state, snapshot, detail.person, modifier)
-        detail is SocialDetail.Conversation -> ConversationPane(
-            state,
-            detail.chat,
-            detail.thread,
-            modifier,
-            subtitle = memberLine(detail.thread),
-            offlineReason = "Reconnecting".takeIf { reconnecting },
-            actions = { group -> HeaderAction(window, state, snapshot, detail.thread, group) },
-            trailing = {
-                if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
-            },
-        )
-        else -> OverviewPane(WindowHost, state, snapshot, invites, window::showVoice, modifier)
+        if (layout.singlePane && !opened) return@Row
+        val mainModifier = Modifier.weight(1f).fillMaxHeight()
+        val asideModifier = Modifier.width(AsideWidth).fillMaxHeight()
+        val showAside = layout.aside && state.asideOpen
+        when {
+            LocalShellLink.current == ShellLink.SignInLimited -> SignInLimitedPane(mainModifier)
+            window.view == WindowView.Voice -> VoicePane(window, mainModifier)
+            window.view == WindowView.Party && party != null -> PartyPane(window, WindowHost, state, snapshot, party, mainModifier.background(shellPalette().main))
+            window.view == WindowView.World -> WorldPane(window, state, snapshot, mainModifier.background(shellPalette().main))
+            conversation != null -> {
+                ConversationPane(
+                    state,
+                    conversation.chat,
+                    conversation.thread,
+                    mainModifier,
+                    subtitle = memberLine(conversation.thread),
+                    offlineReason = "Reconnecting".takeIf { reconnecting },
+                    actions = { group -> HeaderAction(window, state, snapshot, conversation.thread, group) },
+                )
+                if (showAside) ConversationAside(state, snapshot, conversation.thread, asideModifier)
+            }
+            else -> {
+                SectionPage(state, snapshot, reconnecting, false, mainModifier, onVoice = window::showVoice)
+                if (layout.aside && state.section != SocialSection.Settings) SectionAside(state, snapshot, inbox, reconnecting, asideModifier)
+            }
+        }
     }
 }
 
@@ -480,28 +538,19 @@ private fun memberLine(thread: SocialThread): String? {
 }
 
 @Composable
-private fun RowScope.HeaderAction(window: SocialWindowState, state: SocialPageState, snapshot: SocialSnapshot, thread: SocialThread, group: GroupSummary) {
+private fun HeaderAction(window: SocialWindowState, state: SocialPageState, snapshot: SocialSnapshot, thread: SocialThread, group: GroupSummary) {
+    if (group.peerUnavailable) return
+    val blockedList by FriendsRepository.blocked.collectAsState()
+    val peer = thread.people.singleOrNull().takeIf { !thread.group }
+    if (peer != null && blockedList.any { PartyRepository.samePlayer(it.player, peer.id) }) return
     val person = thread.people.singleOrNull().takeIf { !thread.group }
+    val worldItem = person?.let { worldInviteItem(state, it, snapshot.hosting != null) }
+    val partyItem = person?.takeIf { it.online }?.let { partyInviteItem(it.id) }
     when {
-        person != null && snapshot.hosting != null -> WorldAction(state, snapshot, person, filled = true)
-        snapshot.hosting == null && SocialHosting.singleplayer -> StartHostingButton(window, group)
-        person != null && person.online -> PartyInvitePrompt(person.id, filled = true)
-        snapshot.hosting != null -> InviteGroupButton(group)
+        worldItem != null -> ShellButton(worldItem.label, worldItem.onClick, kind = ShellButtonKind.Primary, enabled = worldItem.enabled)
+        snapshot.hosting == null && SocialHosting.singleplayer ->
+            ShellButton("Invite to world", { window.showWorld(group.members.filterNot { it == ChatIdentity.selfId() }) }, kind = ShellButtonKind.Primary)
+        partyItem != null -> ShellButton(partyItem.label, partyItem.onClick, kind = ShellButtonKind.Primary, enabled = partyItem.enabled)
+        snapshot.hosting != null -> ShellButton("Invite to world", { SocialHosting.inviteGroup(group, ChatIdentity.selfId()) }, kind = ShellButtonKind.Primary)
     }
-}
-
-@Composable
-private fun InviteGroupButton(group: GroupSummary) {
-    TextButton(text = "Invite to world", onClick = { SocialHosting.inviteGroup(group, ChatIdentity.selfId()) }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
-}
-
-@Composable
-private fun StartHostingButton(window: SocialWindowState, group: GroupSummary) {
-    TextButton(
-        text = "Invite to world",
-        onClick = { window.showWorld(group.members.filterNot { it == ChatIdentity.selfId() }) },
-        modifier = Modifier,
-        style = ControlStyle.Primary,
-        size = ControlSize.Large,
-    )
 }

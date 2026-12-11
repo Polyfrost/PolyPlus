@@ -29,7 +29,6 @@ import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.ThemedIcon
-import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.polyplus.client.gui.lobbysocial.friendRowItems
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartySeats
@@ -43,6 +42,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHosting
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPerson
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialSnapshot
+import org.polyfrost.polyplus.client.gui.lobbysocial.socialContextMenu
 import org.polyfrost.polyplus.client.network.http.responses.Party
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.design.ui.components.EmptyState
@@ -134,7 +134,7 @@ private fun FriendCell(state: SocialPageState, person: SocialPerson, modifier: M
     Row(
         modifier
             .height(52.dp)
-            .contextMenu { friendRowItems(state, person) }
+            .socialContextMenu { friendRowItems(state, person) }
             .selectableRow(false, { state.toggle(person) }, "${person.name}, ${person.status}", role = A11yRole.Button)
             .padding(start = 8.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

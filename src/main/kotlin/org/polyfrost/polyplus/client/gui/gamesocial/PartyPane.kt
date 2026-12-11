@@ -71,7 +71,6 @@ internal fun PartyPane(
     state: SocialPageState,
     snapshot: SocialSnapshot,
     party: Party,
-    reconnecting: Boolean,
     modifier: Modifier,
 ) {
     val thread = snapshot.threads.firstOrNull { it.party && it.id == party.chatGroupId }
@@ -87,13 +86,13 @@ internal fun PartyPane(
             }
             RoomVoice(window, party)
             Divider()
-            RoomChat(thread?.id, snapshot, reconnecting)
+            RoomChat(thread?.id, snapshot)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.RoomChat(threadId: Int?, snapshot: SocialSnapshot, reconnecting: Boolean) {
+private fun ColumnScope.RoomChat(threadId: Int?, snapshot: SocialSnapshot) {
     val groups by GroupsRepository.groups.collectAsState()
     val thread = snapshot.threads.firstOrNull { it.id == threadId }
     val group = groups.firstOrNull { it.id == threadId }
@@ -102,7 +101,7 @@ private fun ColumnScope.RoomChat(threadId: Int?, snapshot: SocialSnapshot, recon
         Spacer(Modifier.weight(1f))
         return
     }
-    ConversationBody(chat, thread, group, "Message your party", "Reconnecting".takeIf { reconnecting })
+    ConversationBody(chat, thread, group, "Message your party")
 }
 
 @Composable
