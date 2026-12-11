@@ -111,11 +111,15 @@ internal fun FilterChip(label: String, on: Boolean, badge: Int, onClick: () -> U
 }
 
 @Composable
-private fun RosterScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun RosterScroll(modifier: Modifier, paging: ListPaging? = null, content: @Composable ColumnScope.() -> Unit) {
     val scroll = remember { ScrollState(0) }
     ScrollContainer(scroll, modifier, scrollbar = false) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            content()
+            if (paging?.loading == true) PageLoadingRow()
+        }
     }
+    if (paging != null) PageOnScroll(scroll, paging)
 }
 
 @Composable
@@ -134,11 +138,13 @@ private fun FriendRoster(state: SocialPageState, snapshot: SocialSnapshot, onlin
     val arrived = { person: SocialPerson -> state.arrived(person.id) || person.id.lowercase() in justOnline }
     val online = people.filter { it.online }.sortedByDescending(arrived)
     val offline = people.filterNot { it.online }.takeUnless { onlineOnly }.orEmpty()
+    val paging = state.paging(snapshot, true, SocialList.Friends)
     if (online.isEmpty() && offline.isEmpty()) {
+        FillWhenEmpty(paging)
         EmptyBlock("users-01", null, if (state.query.isBlank()) "None of your friends are online right now." else "No friends match that search.", modifier)
         return
     }
-    RosterScroll(modifier.alpha(if (reconnecting) STALE_ALPHA else 1f)) {
+    RosterScroll(modifier.alpha(if (reconnecting) STALE_ALPHA else 1f), paging) {
         if (online.isNotEmpty()) {
             RosterLabel(if (reconnecting) "Last known online" else "Online", online.size)
             online.forEach { FriendRow(state, it, arrived(it)) }
@@ -212,12 +218,14 @@ private fun JustNowTag() {
 @Composable
 private fun RequestRoster(state: SocialPageState, snapshot: SocialSnapshot, modifier: Modifier) {
     val requests = snapshot.requests.filter { state.matches(it.person) }
+    val paging = state.paging(snapshot, true, SocialList.Incoming, SocialList.Outgoing)
     if (requests.isEmpty()) {
+        FillWhenEmpty(paging)
         EmptyBlock("user-plus-01", null, if (state.query.isBlank()) "No friend requests right now." else "No requests match that search.", modifier)
         return
     }
     val palette = shellPalette()
-    RosterScroll(modifier) {
+    RosterScroll(modifier, paging) {
         listOf(true to "Received", false to "Sent").forEach { (incoming, title) ->
             val list = requests.filter { it.incoming == incoming }
             if (list.isEmpty()) return@forEach
@@ -251,7 +259,7 @@ private fun RequestRoster(state: SocialPageState, snapshot: SocialSnapshot, modi
 private fun BlockedRoster(state: SocialPageState, snapshot: SocialSnapshot, modifier: Modifier) {
     val palette = shellPalette()
     val blocked = snapshot.blocked.filter(state::matches)
-    RosterScroll(modifier) {
+    RosterScroll(modifier, state.paging(snapshot, true, SocialList.Blocked)) {
         if (blocked.isEmpty()) {
             EmptyBlock("slash-circle", null, if (state.query.isBlank()) "You haven't blocked anyone." else "No blocked players match that search.", Modifier.fillMaxWidth().padding(top = 40.dp))
             return@RosterScroll
@@ -385,7 +393,27 @@ private fun InviteLine(item: InboxItem) {
 internal fun MembersAside(state: SocialPageState, snapshot: SocialSnapshot, group: GroupSummary, modifier: Modifier) {
     val palette = shellPalette()
     val self = ChatIdentity.selfId()
-    val others = group.members.filterNot { PartyRepository.samePlayer(it, self) }.map(snapshot::personFor)
+    FriendsRepository.indexChanges.collectAsState().value
+    val others = group.members.filterNot { PartyRepository.samePlayer(it, self) }.map { id ->
+        val listed = snapshot.personFor(id)
+        val indexed = FriendsRepository.friendState(id)?.takeUnless { snapshot.isFriend(id) }
+        if (indexed == null) {
+            listed
+        } else {
+            val online = indexed.online
+            listed.copy(
+                online = online,
+                presenceKnown = true,
+                presence = indexed.status,
+                activity = indexed.activity?.label?.takeIf { online },
+                customStatus = indexed.customStatus?.takeIf { online },
+                nowPlaying = indexed.activity?.takeIf { online },
+                lastSeenAt = indexed.lastSeenAt?.takeIf { !online },
+                bestFriend = indexed.bestFriend,
+                popupsMuted = !indexed.notifyOnline,
+            )
+        }
+    }
     val online = others.filter { it.online }
     val offline = others.filterNot { it.online }
     AsideColumn(modifier) {

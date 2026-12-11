@@ -118,6 +118,7 @@ internal fun ShellSidebar(
         }
         val threads = snapshot.threads.filter { !it.party && (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
         val scroll = rememberScrollState()
+        val paging = if (query.isBlank()) listPaging(state.source, snapshot, true, SocialList.Threads) else null
         ScrollContainer(scroll, Modifier.fillMaxWidth().weight(1f), scrollbar = false) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 threads.forEach { thread ->
@@ -127,8 +128,10 @@ internal fun ShellSidebar(
                     snapshot.friends.filter { friend -> friend.name.contains(query.trim(), ignoreCase = true) && threads.none { !it.group && it.people.any { p -> p.id == friend.id } } }
                         .forEach { friend -> FriendSearchRow(friend) { state.source.message(friend) } }
                 }
+                if (paging?.loading == true) PageLoadingRow()
             }
         }
+        if (paging != null) PageOnScroll(scroll, paging)
         AccountPanel(snapshot, stale, invites, onSwitchAccount)
     }
 }

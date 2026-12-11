@@ -98,6 +98,9 @@ internal fun RecentlyPlayedSection(state: SocialPageState, snapshot: SocialSnaps
     val showFriends = RecentListState.showFriends
     val notBlocked = players.filterNot { snapshot.isBlocked(it.player) }
     val visible = notBlocked.filter { (showFriends || !isFriend(snapshot, it)) && it.player !in removing }
+    LaunchedEffect(recording, visible.isEmpty(), more, loading, players.size) {
+        if (recording && visible.isEmpty() && more && !loading) RecentPlayersRepository.paging.loadMore()
+    }
 
     Column(modifier.fillMaxWidth()) {
         if (header) {
@@ -182,7 +185,10 @@ internal fun RecentUndoToast(modifier: Modifier = Modifier) {
 internal fun NoFriendsWithRecent(state: SocialPageState, snapshot: SocialSnapshot, inset: Dp, modifier: Modifier) {
     LaunchedEffect(Unit) { RecentPlayersRepository.ensureLoaded() }
     val players by RecentPlayersRepository.players.collectAsState()
-    if (players.none { !snapshot.isBlocked(it.player) }) {
+    val stored by SocialSettingsRepository.settings.collectAsState()
+    val recording = (stored ?: SocialSettingsRepository.current).recordEncounters
+    val failed by RecentPlayersRepository.paging.failed.collectAsState()
+    if (recording && !failed && players.none { !snapshot.isBlocked(it.player) }) {
         NoFriendsMessage(state, modifier)
         return
     }
@@ -195,7 +201,7 @@ internal fun NoFriendsWithRecent(state: SocialPageState, snapshot: SocialSnapsho
 private val NO_FRIENDS_HEIGHT = 220.dp
 
 private fun isFriend(snapshot: SocialSnapshot, entry: RecentPlayer): Boolean =
-    snapshot.isFriend(entry.player) || (entry.relationship == EncounterRelationship.Friend && snapshot.friends.isEmpty())
+    snapshot.isFriend(entry.player) || entry.relationship == EncounterRelationship.Friend
 
 @Composable
 private fun RecentSkeleton(modifier: Modifier) {
@@ -278,7 +284,7 @@ private fun RecentPill(icon: String, text: String) {
 
 @Composable
 private fun RecentAction(state: SocialPageState, snapshot: SocialSnapshot, entry: RecentPlayer, person: SocialPerson, closed: Set<String>) {
-    if (snapshot.isFriend(entry.player)) return
+    if (isFriend(snapshot, entry)) return
     val request = snapshot.requestWith(entry.player)
     when {
         request?.incoming == true ->

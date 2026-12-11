@@ -54,6 +54,7 @@ private const val HOURS_PER_DAY = 24L
 private const val INVITE_PENDING = "pending"
 private const val INVITE_ACCEPTED = "accepted"
 private const val WORLD_INVITE_MESSAGE = "Invited you to their world"
+private const val BLOCKED_PREVIEW = "Message from someone you blocked"
 
 private const val DAYS_PER_WEEK = 7L
 
@@ -102,7 +103,7 @@ private class LiveConversation(override val id: Int, override val title: String)
         val local = ChatIdentity.localId()
         return messages.takeLast(CHAT_LINES).map { message ->
             val fallback = if (message.sender == local) ClientPlatform.localPlayerName() else PlayerNamesRepository.nameOr(message.sender)
-            ChatLine(names[message.sender] ?: fallback, message.content)
+            ChatLine(names[message.sender] ?: fallback, message)
         }
     }
 
@@ -147,6 +148,7 @@ internal class LiveSocialSource : SocialSource {
         val incoming by FriendsRepository.incomingRequests.collectAsState()
         val outgoing by FriendsRepository.outgoingRequests.collectAsState()
         val blocked by FriendsRepository.blocked.collectAsState()
+        val blockedIds by FriendsRepository.blockedIds.collectAsState()
         val groups by GroupsRepository.groups.collectAsState()
         val invites by SessionsRepository.incomingInvites.collectAsState()
         val names by PlayerNamesRepository.names.collectAsState()
@@ -168,7 +170,7 @@ internal class LiveSocialSource : SocialSource {
             )
         }
         LaunchedEffect(groups, hidden) { HiddenConversations.reveal(groups) }
-        return remember(friends, incoming, outgoing, blocked, groups, invites, names, hosted, worldInvited, actAs, delegations, special, responded, scanning, partyInvites, party, hidden, paging) {
+        return remember(friends, incoming, outgoing, blocked, blockedIds, groups, invites, names, hosted, worldInvited, actAs, delegations, special, responded, scanning, partyInvites, party, hidden, paging) {
             val byId = friends.associateBy { it.player }
             val inviters = invites.filter { it.status == INVITE_PENDING }.map { it.sender } + partyInvites.map { it.sender }
             val person = { id: String -> personOf(id, byId[id], party, names, inviters) }
@@ -226,15 +228,16 @@ internal class LiveSocialSource : SocialSource {
         return groups.sortedByDescending { it.lastMessage?.sentAt.orEmpty() }.map { group ->
             val last = group.lastMessage
             val isGroup = group.kind != GroupKind.Dm
-            val author = last?.sender?.takeIf { isGroup && it != self }?.let { names[it] ?: PlayerNamesRepository.nameOr(it) }
+            val fromBlocked = isGroup && last != null && last.sender != self && FriendsRepository.isBlocked(last.sender)
+            val author = last?.sender?.takeIf { isGroup && it != self && !fromBlocked }?.let { names[it] ?: PlayerNamesRepository.nameOr(it) }
             val mine = last?.sender == self
             SocialThread(
                 id = group.id,
                 title = conversationTitle(group, self) { names[it] ?: PlayerNamesRepository.nameOr(it) },
                 people = group.members.filterNot { it == self }.map(person),
                 group = isGroup,
-                preview = last?.content?.let { content -> author?.let { "$it: $content" } ?: content },
-                brief = last?.content?.let { content ->
+                preview = if (fromBlocked) BLOCKED_PREVIEW else last?.content?.let { content -> author?.let { "$it: $content" } ?: content },
+                brief = if (fromBlocked) BLOCKED_PREVIEW else last?.content?.let { content ->
                     val text = if (content == WORLD_INVITE_MESSAGE) "Sent a world invite" else content
                     if (mine) "You: $text" else author?.let { "$it: $text" } ?: text
                 },

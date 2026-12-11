@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
+import org.polyfrost.polyplus.client.network.http.responses.RelationshipStatus
+import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.FriendsRepository
@@ -93,20 +96,24 @@ internal fun ColumnScope.ConversationBody(
 }
 
 @Composable
-private fun directLock(group: GroupSummary, selfId: String): ComposerLock? {
+internal fun directLock(group: GroupSummary, selfId: String): ComposerLock? {
     if (group.kind != GroupKind.Dm) return null
     val friends by FriendsRepository.friends.collectAsState()
     val blocked by FriendsRepository.blocked.collectAsState()
-    val more by FriendsRepository.friendsPaging.hasMore.collectAsState()
-    val loading by FriendsRepository.friendsPaging.loading.collectAsState()
+    val changes by FriendsRepository.relationshipChanges.collectAsState()
     val peer = group.members.firstOrNull { !PartyRepository.samePlayer(it, selfId) } ?: return null
+    val listedFriend = friends.any { PartyRepository.samePlayer(it.player, peer) }
+    val listedBlocked = blocked.any { PartyRepository.samePlayer(it.player, peer) }
+    val relationship by produceState<RelationshipStatus?>(null, peer, listedFriend, listedBlocked, changes) {
+        value = if (listedFriend || listedBlocked) null else SocialApi.relationship(peer).getOrNull()?.relationship
+    }
     val name = PlayerNamesRepository.displayName(peer)
     return when {
         group.peerUnavailable -> ComposerLock("You can't message $name anymore.")
-        blocked.any { PartyRepository.samePlayer(it.player, peer) } -> ComposerLock("You blocked $name.", "Unblock") { SocialPageState.open(SocialDialog.Unblock(name) { FriendsRepository.unblock(peer) }) }
-        !more && !loading && friends.none { PartyRepository.samePlayer(it.player, peer) } ->
-            ComposerLock("You're not friends with $name anymore.", "Add friend", "user-plus-01") { FriendsRepository.sendRequest(peer) }
-        else -> null
+        listedBlocked || relationship == RelationshipStatus.Blocked ->
+            ComposerLock("You blocked $name.", "Unblock") { SocialPageState.open(SocialDialog.Unblock(name) { FriendsRepository.unblock(peer) }) }
+        listedFriend || relationship == null || relationship == RelationshipStatus.Friend -> null
+        else -> ComposerLock("You're not friends with $name anymore.", "Add friend", "user-plus-01") { FriendsRepository.sendRequest(peer) }
     }
 }
 

@@ -107,7 +107,7 @@ internal class ListPaging(val more: Boolean, val loading: Boolean, val loaded: I
 private enum class ScrollReach { Away, Short, End }
 
 @Composable
-private fun PageOnScroll(scroll: ScrollState, paging: ListPaging) {
+internal fun PageOnScroll(scroll: ScrollState, paging: ListPaging) {
     val reach = with(LocalDensity.current) { NEAR_END.toPx() }
     val current by rememberUpdatedState(paging)
     val position by remember(scroll, reach) {
@@ -395,7 +395,7 @@ internal fun friendshipMenuItem(state: SocialPageState, snapshot: SocialSnapshot
 
 internal fun personMenuItems(state: SocialPageState, snapshot: SocialSnapshot, person: SocialPerson): List<MenuAction> = when {
     snapshot.isBlocked(person.id) -> blockedMenuItems(state, person)
-    snapshot.isFriend(person.id) -> listOfNotNull(
+    snapshot.isFriend(person.id) || FriendsRepository.isIndexedFriend(person.id) -> listOfNotNull(
         partyInviteItem(person.id).takeIf { person.online },
         worldInviteItem(state, person),
     ) + friendMenuItems(state, person)

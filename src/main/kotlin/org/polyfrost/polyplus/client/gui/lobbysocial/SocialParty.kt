@@ -284,7 +284,7 @@ internal fun memberLeaderItems(party: Party, cell: PartyCell, onClose: () -> Uni
 
 internal fun memberSocialItems(cell: PartyCell): List<MenuAction> {
     if (cell.self) return emptyList()
-    if (FriendsRepository.blocked.value.any { PartyRepository.samePlayer(it.player, cell.id) }) return emptyList()
+    if (FriendsRepository.isBlocked(cell.id)) return emptyList()
     val friend = FriendsRepository.friends.value.any { PartyRepository.samePlayer(it.player, cell.id) }
     val requested = (FriendsRepository.incomingRequests.value + FriendsRepository.outgoingRequests.value).any { PartyRepository.samePlayer(it.player, cell.id) }
     val add = MenuAction(

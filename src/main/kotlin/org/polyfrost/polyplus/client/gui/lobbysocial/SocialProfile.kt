@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,11 +62,13 @@ import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
+import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.Activity
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.network.http.responses.Profile
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
+import org.polyfrost.polyplus.client.network.http.responses.RelationshipStatus
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.FriendLimits
@@ -109,10 +112,20 @@ internal fun ProfileCard(state: SocialPageState, snapshot: SocialSnapshot, liste
     val resolved = profile?.name ?: PlayerNamesRepository.displayName(listed.id)
     val person = if (resolved == listed.name) listed else listed.copy(name = resolved)
     val own = PartyRepository.samePlayer(person.id, ChatIdentity.localId())
-    val friend = snapshot.isFriend(person.id)
+    val changes by FriendsRepository.relationshipChanges.collectAsState()
+    FriendsRepository.blockedIds.collectAsState().value
+    val listedFriend = snapshot.isFriend(person.id)
+    val indexedFriend = FriendsRepository.isIndexedFriend(person.id)
+    val serverFriend = key(person.id) {
+        produceState(false, own, listedFriend, indexedFriend, changes) {
+            if (own || listedFriend || indexedFriend) return@produceState
+            SocialApi.relationship(person.id).onSuccess { value = it.relationship == RelationshipStatus.Friend }
+        }.value
+    }
+    val friend = listedFriend || indexedFriend || serverFriend
     val view = when {
         own -> ProfileView.Own
-        snapshot.isBlocked(person.id) -> ProfileView.Blocked
+        snapshot.isBlocked(person.id) || FriendsRepository.isBlocked(person.id) -> ProfileView.Blocked
         load is ProfileLoad.Loaded -> ProfileView.Full
         load == ProfileLoad.Hidden && friend -> ProfileView.Basic
         load == ProfileLoad.Hidden -> ProfileView.Missing
@@ -238,10 +251,11 @@ private fun ProfileMenu(items: List<MenuEntry>) {
 private fun StatusText(person: SocialPerson, profile: Profile?) {
     val palette = shellPalette()
     val status = statusLine(person, profile)
+    val presence = if (person.livePresence) person.presence else profile?.status ?: person.presence
     val color = when {
         status == "Offline" || status.startsWith("Offline · ") -> ShellOffline
-        person.presence == PlayerStatus.Busy || profile?.status == PlayerStatus.Busy -> ShellBusy
-        person.presence == PlayerStatus.Away || profile?.status == PlayerStatus.Away -> ShellAway
+        presence == PlayerStatus.Busy -> ShellBusy
+        presence == PlayerStatus.Away -> ShellAway
         else -> ShellOnline
     }
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -250,7 +264,11 @@ private fun StatusText(person: SocialPerson, profile: Profile?) {
     }
 }
 
+private val SocialPerson.livePresence: Boolean
+    get() = presenceKnown && presence != PlayerStatus.Unknown
+
 private fun statusLine(person: SocialPerson, profile: Profile?): String {
+    if (person.livePresence) return if (person.online) person.headline else offlineLine(person.lastSeenAt ?: profile?.lastSeenAt)
     (profile?.customStatus ?: person.customStatus?.takeIf { person.online })?.let { return it }
     val activity = profile?.activity?.takeUnless { it.kind == "menu" && (person.presence == PlayerStatus.Away || person.presence == PlayerStatus.Busy) }?.label
     if (person.presenceKnown) return if (person.online) activity ?: person.status else offlineLine(profile?.lastSeenAt ?: person.lastSeenAt)
@@ -270,7 +288,7 @@ private fun offlineLine(lastSeenAt: String?): String {
 }
 
 private fun nowPlaying(person: SocialPerson, profile: Profile?): Activity? {
-    val activity = profile?.activity ?: person.nowPlaying ?: return null
+    val activity = (if (person.livePresence) person.nowPlaying else profile?.activity ?: person.nowPlaying) ?: return null
     if (person.presenceKnown && !person.online) return null
     if (activity.kind == null || activity.kind == "menu") return null
     return activity

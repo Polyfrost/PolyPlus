@@ -147,7 +147,7 @@ private fun RosterPane(state: SocialPageState, snapshot: SocialSnapshot, onBack:
             filter == FriendFilter.Requests -> RequestList(state, snapshot, body)
             filter == FriendFilter.Blocked -> BlockedList(state, snapshot, body)
             snapshot.friends.isEmpty() -> NoFriendsWithRecent(state, snapshot, 10.dp, body.padding(horizontal = 12.dp))
-            else -> Roster(state, visibleFriends(state, snapshot, filter), body, state.paging(snapshot, filter == FriendFilter.All, SocialList.Friends)) {
+            else -> Roster(state, visibleFriends(state, snapshot, filter), body, state.paging(snapshot, true, SocialList.Friends)) {
                 if (filter == FriendFilter.All) RecentlyPlayedSection(state, snapshot, 10.dp)
             }
         }
