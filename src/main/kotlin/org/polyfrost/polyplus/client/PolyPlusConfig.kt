@@ -28,11 +28,14 @@ import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.VoiceAnnouncer
 import org.polyfrost.polyplus.client.party.VoiceInputMode
+import org.polyfrost.polyplus.client.party.VoiceProviderChoice
 import org.polyfrost.polyplus.client.party.soundboard.Soundboard
 import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
+import org.polyfrost.polyplus.client.social.MutedFriendsOption
 import org.polyfrost.polyplus.client.social.SocialOverlay
+import org.polyfrost.polyplus.client.social.SocialSettingsRepository
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -341,6 +344,30 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Friend online pop-ups",
+        description = "Show a notification when a friend comes online.",
+        category = "Social",
+    )
+    var friendOnlinePopups = true
+
+    @JvmStatic
+    @Switch(
+        title = "Only best friends",
+        description = "Skip pop-ups for everyone else. Mark best friends from their menu in Friends.",
+        category = "Social",
+    )
+    var friendOnlineBestOnly = false
+
+    @JvmStatic
+    @MutedFriendsOption(
+        title = "Muted friends",
+        description = "Friends you muted from their menu never cause a pop-up.",
+        category = "Social",
+    )
+    var mutedFriends = 0
+
+    @JvmStatic
+    @Switch(
         title = "Enable Party Voice",
         description = "Talk with your party. Changing this needs a restart.",
         category = "Multiplayer",
@@ -356,6 +383,16 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Voice",
     )
     var voiceAutoJoin = false
+
+    @JvmStatic
+    @Dropdown(
+        title = "Voice Provider",
+        description = "How party voice connects. Automatic picks what works for the whole party.",
+        options = ["Automatic", "Standard", "Direct"],
+        category = "Multiplayer",
+        subcategory = "Voice",
+    )
+    var voiceProvider: VoiceProviderChoice = VoiceProviderChoice.AUTOMATIC
 
     @JvmStatic
     @Dropdown(
@@ -748,6 +785,16 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         hideIf("watermarkColor") { !watermarkEnabled || watermarkAccentColor }
 
         addCallback("oneClientWindowTitle") { OneClientWindowTitle.refresh() }
+
+        addCallback<Boolean>("friendOnlinePopups") { enabled ->
+            SocialSettingsRepository.onPopupsSwitched(enabled == true)
+            false
+        }
+
+        addCallback<Boolean>("friendOnlineBestOnly") { enabled ->
+            SocialSettingsRepository.onBestOnlySwitched(enabled == true)
+            false
+        }
 
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
