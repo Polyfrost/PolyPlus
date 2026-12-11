@@ -47,6 +47,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+//? if > 1.8.9 {
+import net.minecraft.client.gui.screens.Screen
+//?} else {
+/*import net.minecraft.client.gui.screen.Screen
+*///?}
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -149,7 +154,7 @@ internal fun KeyBindsKeymap(state: KeyBindsState, refresh: Int) {
 }
 
 @Composable
-internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
+internal fun KeyBindsSection(state: KeyBindsState, refresh: Int, parent: () -> Screen?) {
     var query by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(KeyBindSearch.Name) }
     var view by remember { mutableStateOf(KeyBindView.All) }
@@ -274,13 +279,13 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
             }
         } else if (flat) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target) } }
+                shown.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target, parent) } }
             }
         } else {
             shown.groupBy { it.category }.forEach { (title, groupRows) ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title, Modifier.padding(start = 4.dp, top = 4.dp), contentPadding = PaddingValues(0.dp))
-                    groupRows.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target) } }
+                    groupRows.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target, parent) } }
                 }
             }
         }
@@ -303,7 +308,7 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
 }
 
 @Composable
-private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
+private fun KeyBindCard(row: KeyBindRow, capturing: Boolean, parent: () -> Screen?) {
     val theme = PolyTheme.current
     val conflict = row.conflicts.isNotEmpty() && !capturing
     val source = remember { MutableInteractionSource() }
@@ -370,6 +375,11 @@ private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
             capturing -> "Press a key or mouse button. Click this again to cancel. Escape unbinds."
             conflict -> row.conflictText
             else -> null
+        }
+        row.pad?.let { pad ->
+            TooltipBox("Controller bind. Click to change it.", placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
+                PadChip(row.name, pad) { KeyBindsPlatform.editPad(row.id, parent()) }
+            }
         }
         TooltipBox(hint, placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
             KeyChip(row, capturing, conflict)
@@ -444,6 +454,48 @@ private fun KeyChip(row: KeyBindRow, capturing: Boolean, conflict: Boolean) {
             Icon("keyboard", null, Modifier.size(16.dp), tint = content)
         }
         Text(label, color = content, style = theme.typography.smallMedium, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun PadChip(name: String, label: String, onClick: () -> Unit) {
+    val theme = PolyTheme.current
+    val source = remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    val shape = theme.shapes.field
+    val border by animateColorAsState(if (hovered) theme.textColor.copy(alpha = 0.25f) else theme.borderColor, tween(Motion.standard))
+    val content = if (label == "-") theme.textColorSecondary else theme.textColor
+    Row(
+        Modifier
+            .widthIn(min = ChipMinWidth)
+            .height(ChipHeight)
+            .background(theme.componentBackground, shape)
+            .border(1.dp, border, shape)
+            .control("$name controller bind", onClick, shape = shape, indication = false, interactionSource = source)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    ) {
+        PadGlyph(content)
+        Text(if (label == "-") "Not bound" else label, color = content, style = theme.typography.smallMedium, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun PadGlyph(color: Color) {
+    Canvas(Modifier.size(16.dp)) {
+        val stroke = 1.4.dp.toPx()
+        val w = size.width * 0.9f
+        val h = size.height * 0.56f
+        val left = (size.width - w) / 2f
+        val top = (size.height - h) / 2f
+        drawRoundRect(color, Offset(left, top), Size(w, h), CornerRadius(h / 2f), style = Stroke(stroke))
+        val cy = top + h / 2f
+        val cx = left + w * 0.28f
+        val arm = h * 0.22f
+        drawLine(color, Offset(cx - arm, cy), Offset(cx + arm, cy), stroke)
+        drawLine(color, Offset(cx, cy - arm), Offset(cx, cy + arm), stroke)
+        drawCircle(color, stroke * 0.8f, Offset(left + w * 0.72f, cy))
     }
 }
 

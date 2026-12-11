@@ -74,7 +74,7 @@ internal object InputSettingsPages : SettingsPageProvider {
     @Composable
     override fun Page(category: SettingsCategory, parent: () -> Screen?) {
         when (category) {
-            SettingsCategory.Controls -> ControlsPage()
+            SettingsCategory.Controls -> ControlsPage(parent)
             SettingsCategory.Skin -> SkinSettingsPage { InputSettingsPlatform.skinSections() }
             SettingsCategory.Accessibility -> AccessibilityPage(parent)
             SettingsCategory.Language -> LanguagePage()
@@ -125,17 +125,19 @@ private fun OptionsPage(title: String, subtitle: String, sections: () -> List<Se
 }
 
 @Composable
-private fun ControlsPage() {
+private fun ControlsPage(parent: () -> Screen?) {
     val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
     val sections = remember(refresh, revision) { InputSettingsPlatform.controlsSections() }
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
     InputPageScroll { columns ->
-        InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
+        InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.") {
+            if (KeyBindsPlatform.pads) TextButton("Controller settings", { KeyBindsPlatform.padSettings(parent()) })
+        }
         KeyBindsKeymap(keys, refresh)
         sections.forEach { SectionBlock(it, columns, changed) }
-        KeyBindsSection(keys, refresh)
+        KeyBindsSection(keys, refresh, parent)
     }
 }
 
