@@ -107,28 +107,29 @@ internal object ServerListModButtons {
     private fun isOwn(widget: Any, own: Set<Any>, mod: String?): Boolean = widget in own || (mod != null && mod == self)
 
     //? if > 1.8.9 {
-    private val VANILLA_KEYS = mapOf(
-        "selectServer.select" to "join server",
-        "selectServer.join" to "join server",
-        "selectServer.direct" to "direct connection",
-        "selectServer.add" to "add server",
-        "selectServer.edit" to "edit",
-        "selectServer.delete" to "delete",
-        "selectServer.refresh" to "refresh",
-        "gui.back" to "back",
-        "gui.done" to "done",
-        "gui.cancel" to "cancel",
+    private val VANILLA_ACTIONS = listOf(
+        mapOf("selectServer.select" to "join server", "selectServer.join" to "join server"),
+        mapOf("selectServer.direct" to "direct connection"),
+        mapOf("selectServer.add" to "add server"),
+        mapOf("selectServer.edit" to "edit"),
+        mapOf("selectServer.delete" to "delete"),
+        mapOf("selectServer.refresh" to "refresh"),
+        mapOf("gui.back" to "back", "gui.done" to "done", "gui.cancel" to "cancel"),
     )
+
+    private val VANILLA_KEYS = VANILLA_ACTIONS.flatMapTo(HashSet()) { it.keys }
 
     private fun translationKey(button: AbstractButton): String? = (button.message.contents as? TranslatableContents)?.key
 
     private fun replacedVanillaLabels(buttons: List<AbstractButton>): Set<String> {
         val present = buttons.filter { it.visible }.mapNotNullTo(HashSet(), ::translationKey)
         val replaced = HashSet<String>()
-        for ((key, english) in VANILLA_KEYS) {
-            if (key in present) continue
-            replaced += english
-            replaced += I18n.get(key).lowercase()
+        for (group in VANILLA_ACTIONS) {
+            if (group.keys.any { it in present }) continue
+            for ((key, english) in group) {
+                replaced += english
+                replaced += I18n.get(key).lowercase()
+            }
         }
         return replaced
     }
