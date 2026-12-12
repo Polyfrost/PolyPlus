@@ -14,9 +14,7 @@ import java.lang.reflect.Modifier
 //? if > 1.8.9 {
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.resources.language.ClientLanguage
 import net.minecraft.client.resources.language.I18n
-import net.minecraft.locale.Language
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.WidgetPress
@@ -65,19 +63,19 @@ internal object ServerListModButtons {
     }
 
     private fun pressInVanilla(parent: Screen, type: Class<*>, key: String, label: String, index: Int) {
-        ClientPlatform.runOnMain {
+        ClientPlatform.runNextTick {
             MainMenuReplacement.openVanillaServerList(JoinMultiplayerScreen(parent))
             val screen = ClientPlatform.currentScreen() as? JoinMultiplayerScreen
             if (screen == null) {
                 logger.warn("Couldn't open the vanilla server list for {}", label)
-                return@runOnMain
+                return@runNextTick
             }
             val candidates = read(screen)
             val match = candidates.firstOrNull { it.type == type && it.key == key }
                 ?: candidates.getOrNull(index)?.takeIf { it.type == type }
             if (match == null) {
                 logger.warn("Couldn't find {} on the vanilla server list", label)
-                return@runOnMain
+                return@runNextTick
             }
             match.press()
         }
@@ -109,37 +107,51 @@ internal object ServerListModButtons {
     private fun isOwn(widget: Any, own: Set<Any>, mod: String?): Boolean = widget in own || (mod != null && mod == self)
 
     //? if > 1.8.9 {
-    private val VANILLA_KEYS = setOf(
-        "selectServer.select", "selectServer.join", "selectServer.direct", "selectServer.add", "selectServer.edit",
-        "selectServer.delete", "selectServer.refresh", "gui.back", "gui.done", "gui.cancel",
+    private val VANILLA_KEYS = mapOf(
+        "selectServer.select" to "join server",
+        "selectServer.join" to "join server",
+        "selectServer.direct" to "direct connection",
+        "selectServer.add" to "add server",
+        "selectServer.edit" to "edit",
+        "selectServer.delete" to "delete",
+        "selectServer.refresh" to "refresh",
+        "gui.back" to "back",
+        "gui.done" to "done",
+        "gui.cancel" to "cancel",
     )
 
-    private val englishVanillaLabels: Set<String> by lazy {
-        val english = runCatching {
-            ClientLanguage.loadFrom(Minecraft.getInstance().resourceManager, listOf(Language.DEFAULT), false)
-        }.onFailure { logger.warn("Couldn't load the English server list labels", it) }.getOrNull()
-        english?.let { language -> VANILLA_KEYS.mapTo(HashSet()) { language.getOrDefault(it).lowercase() } }.orEmpty()
+    private fun translationKey(button: AbstractButton): String? = (button.message.contents as? TranslatableContents)?.key
+
+    private fun replacedVanillaLabels(buttons: List<AbstractButton>): Set<String> {
+        val present = buttons.filter { it.visible }.mapNotNullTo(HashSet(), ::translationKey)
+        val replaced = HashSet<String>()
+        for ((key, english) in VANILLA_KEYS) {
+            if (key in present) continue
+            replaced += english
+            replaced += I18n.get(key).lowercase()
+        }
+        return replaced
     }
 
-    private fun isVanillaAction(button: AbstractButton): Boolean {
-        val key = (button.message.contents as? TranslatableContents)?.key
-        if (key != null) return key in VANILLA_KEYS
-        val label = button.message.string.trim().lowercase()
-        return label in englishVanillaLabels || VANILLA_KEYS.any { I18n.get(it).lowercase() == label }
+    private fun isVanillaAction(button: AbstractButton, replaced: Set<String>): Boolean {
+        val key = translationKey(button)
+        return if (key != null) key in VANILLA_KEYS else button.message.string.trim().lowercase() in replaced
     }
 
     private fun <T> keepingInputState(block: () -> T): T = block()
 
     private fun read(screen: JoinMultiplayerScreen): List<Found> {
         val own = ownWidgets(screen)
-        return screen.children().filterIsInstance<AbstractButton>()
-            .filter { it.visible && !isVanillaAction(it) }
+        val buttons = screen.children().filterIsInstance<AbstractButton>()
+        val replaced = replacedVanillaLabels(buttons)
+        return buttons
+            .filter { it.visible && !isVanillaAction(it, replaced) }
             .mapNotNull { button ->
                 val handler = (button as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`() }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)
                 if (isOwn(button, own, mod)) return@mapNotNull null
                 val text = Platform.i18n().getUnformattedText(button.message).ifBlank { WidgetPress.tooltip(button).orEmpty() }
-                val key = (button.message.contents as? TranslatableContents)?.key ?: text
+                val key = translationKey(button) ?: text
                 Found(button.javaClass, key, named(text, mod), mod) { WidgetPress.press(button) }
             }
     }

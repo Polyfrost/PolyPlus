@@ -112,6 +112,17 @@ object ClientPlatform {
         }
     }
 
+    fun runNextTick(action: () -> Unit) {
+        val client = Minecraft.getInstance()
+        //? if >= 1.21.4 {
+        client.schedule(Runnable(action))
+        //?} elif > 1.8.9 {
+        /*client.tell(Runnable(action))
+        *///?} else {
+        /*Multithreading.submit { client.execute(action) }
+        *///?}
+    }
+
     fun <T> runOnMainSync(action: () -> T): T {
         val client = Minecraft.getInstance()
         if (client.isSameThread) {
