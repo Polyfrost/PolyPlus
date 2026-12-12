@@ -14,6 +14,7 @@ data class CosmeticVariant(
     val hash: String,
     @SerialName("cover_url") val coverUrl: String? = null,
     @SerialName("variant_key") val variantKey: String? = null,
+    val tintable: Boolean = true,
 )
 
 data class CosmeticGroupKey(val id: Int, val grouped: Boolean) {
@@ -47,6 +48,7 @@ data class CosmeticGroupResponse(
                 model = variant.model,
                 coverUrl = variant.coverUrl,
                 variantKey = variant.variantKey,
+                tintable = variant.tintable,
             )
         }
 }

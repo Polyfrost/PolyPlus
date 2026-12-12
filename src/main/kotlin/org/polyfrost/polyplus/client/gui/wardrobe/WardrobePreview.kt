@@ -182,6 +182,7 @@ internal fun PreviewPanel(
 private fun legacyAura(item: CosmeticUiItem?, variantId: Int?): Boolean {
     CosmeticAssetCache.installs
     val id = item?.let { it.variant(variantId)?.pieces?.firstOrNull() ?: variantId } ?: return false
+    if (CosmeticCatalog.getCosmeticDefinition(id)?.tintable == false) return false
     return CosmeticAssetCache.getAttachedCosmetic(id)?.let { it.scene.asset == null } ?: true
 }
 

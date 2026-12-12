@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.resources.Identifier
 import org.joml.Matrix4f
 import org.polyfrost.polyplus.client.bedrock.render.BedrockAttachedModelRenderer
+import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.assets.RemoteTextures
 import org.polyfrost.polyplus.client.cosmetics.colors.CosmeticColors
@@ -328,7 +329,7 @@ object CosmeticRenderer {
             val cosmetic = equipment.get(slot)?.cosmetic ?: continue
             val bits = if (wearer.preview) events or PreviewTryOn.equipEvents(cosmetic.cosmeticId) else events
             if (cosmetic.slot in hiddenSlots) continue
-            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
+            val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null && CosmeticCatalog.getCosmeticDefinition(cosmetic.cosmeticId)?.tintable != false }
             val backOffset = when {
                 chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
                 // only vanilla's cape layer gets the armor shift; engine capes stay put

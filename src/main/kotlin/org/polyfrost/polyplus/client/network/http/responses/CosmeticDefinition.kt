@@ -19,6 +19,7 @@ data class CosmeticDefinition(
     val model: String? = null,
     val coverUrl: String? = null,
     val variantKey: String? = null,
+    val tintable: Boolean = true,
 ) {
     val groupKey: CosmeticGroupKey get() = CosmeticGroupKey(groupId, grouped)
 
