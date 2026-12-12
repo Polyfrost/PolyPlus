@@ -7,7 +7,6 @@ import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.gui.pausescreen.PausePlatform
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage
 
 object EmoteCamera {
     private const val FRONT = 2
@@ -27,10 +26,10 @@ object EmoteCamera {
     internal fun started(controller: EmoteController) {
         if (owner != null || !PolyPlusCosmeticsConfig.emoteFrontCamera || controller !== localController()) return
         owner = controller
-        val mode = PauseStage.restingCameraMode
+        val mode = PausePlatform.cameraMode
         if (PausePlatform.firstPerson(mode)) {
             restore = mode
-            PauseStage.restingCameraMode = FRONT
+            PausePlatform.cameraMode = FRONT
         }
     }
 
@@ -43,7 +42,7 @@ object EmoteCamera {
         owner = null
         val previous = restore ?: return
         restore = null
-        if (!PausePlatform.firstPerson(PauseStage.restingCameraMode)) PauseStage.restingCameraMode = previous
+        if (!PausePlatform.firstPerson(PausePlatform.cameraMode)) PausePlatform.cameraMode = previous
     }
 
     private fun localController(): EmoteController? =
