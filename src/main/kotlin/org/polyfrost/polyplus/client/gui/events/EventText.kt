@@ -85,6 +85,8 @@ internal fun RequirementProgress.label(): String = when (type) {
     RequirementType.Friends -> "Have ${plural(target, "friend")}"
     RequirementType.HostWorld -> "Host a world for ${seconds(target)}"
     RequirementType.LinkedAccount -> "Link your ${providerName(provider)} account"
+    RequirementType.Referrals -> "Get ${plural(target, "friend")} to use your referral code"
+    RequirementType.TotalReferrals -> "Have ${plural(target, "friend")} use your referral code"
     RequirementType.Unknown -> "Finish a task"
 }
 

@@ -5,7 +5,13 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.http.responses.BlockedPlayer
 import org.polyfrost.polyplus.client.network.http.responses.Friend
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequest
+import org.polyfrost.polyplus.client.network.http.responses.RedeemReferralRequest
+import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
+import org.polyfrost.polyplus.client.network.http.responses.ReferralRedeemed
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
+import org.polyfrost.polyplus.libs.ktor.client.request.setBody
+import org.polyfrost.polyplus.libs.ktor.http.ContentType
+import org.polyfrost.polyplus.libs.ktor.http.contentType
 
 object SocialApi {
     suspend fun friendsPage(cursor: String?): Result<CursorPage<Friend>> =
@@ -52,4 +58,14 @@ object SocialApi {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/social/blocked/$player")
         Unit
     }
+
+    suspend fun referral(): Result<ReferralInfo> =
+        PolyPlusClient.HTTP.getBodyAuthorized("${PolyPlusConfig.apiUrl}/v1/social/referral")
+
+    /** Befriends the code's owner. */
+    suspend fun redeemReferral(code: String): Result<ReferralRedeemed> =
+        PolyPlusClient.HTTP.postBodyAuthorized("${PolyPlusConfig.apiUrl}/v1/social/referral/redeem") {
+            contentType(ContentType.Application.Json)
+            setBody(RedeemReferralRequest(code))
+        }
 }

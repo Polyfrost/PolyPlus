@@ -40,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlSize
@@ -71,6 +73,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rightColumn
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
+import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.EventSlot
 import org.polyfrost.polyplus.client.network.http.responses.PlayerEvent
 import org.polyfrost.polyplus.client.network.http.responses.RequirementProgress
@@ -272,13 +275,27 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
             Text(if (open) "$done of ${requirements.size} done" else plural(requirements.size.toLong(), "task"), color = theme.mutedText, style = theme.typography.small, maxLines = 1, softWrap = false)
         }
         requirements.forEach { RequirementRow(it, open, onLinkAccount) }
-        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount }) {
+        if (requirements.any { it.type == RequirementType.Referrals || it.type == RequirementType.TotalReferrals }) ReferralCodeHint()
+        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount && it.type != RequirementType.TotalReferrals }) {
             Text(
                 if (open) "Only progress since it opened counts." else "Only progress made after it opens will count.",
                 color = theme.mutedText,
                 style = theme.typography.small,
             )
         }
+    }
+}
+
+@Composable
+private fun ReferralCodeHint() {
+    var code by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        code = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()?.code
+    }
+    val theme = PolyTheme.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("New players enter your code in Social → Add friend.", Modifier.weight(1f), color = theme.mutedText, style = theme.typography.small)
+        code?.let { TextButton(it, { copyCode(it) }, size = ControlSize.Compact) }
     }
 }
 

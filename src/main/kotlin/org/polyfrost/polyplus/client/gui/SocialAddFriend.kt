@@ -2,12 +2,16 @@
 
 package org.polyfrost.polyplus.client.gui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,13 +26,16 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.events.CouponCode
 import org.polyfrost.polyplus.client.network.http.PlayersApi
 import org.polyfrost.polyplus.client.network.http.SocialApi
+import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.SocialErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.OffsetDateTime
 
 @Composable
 internal fun AddFriendDialog(onDismiss: () -> Unit) {
@@ -98,5 +105,71 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             onSubmit = { submit() },
         )
         error?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
+        ReferralSection(onDismiss)
     }
+}
+
+@Composable
+private fun ReferralSection(onDismiss: () -> Unit) {
+    var info by remember { mutableStateOf<ReferralInfo?>(null) }
+    var code by remember { mutableStateOf("") }
+    var redeeming by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        info = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
+    }
+    val referral = info ?: return
+
+    fun redeem() {
+        val entered = code.trim()
+        if (entered.isEmpty() || redeeming) return
+        redeeming = true
+        scope.launch {
+            withContext(Dispatchers.IO) { SocialApi.redeemReferral(entered) }
+                .onSuccess {
+                    FriendsRepository.refreshAll()
+                    SocialNotices.emit("Referral code used")
+                    onDismiss()
+                }
+                .onFailure { SocialErrors.emit("Couldn't use that referral code", it) }
+            redeeming = false
+        }
+    }
+
+    val label = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal)
+    Text("Your referral code", color = SocialTextSecondary, style = label)
+    CouponCode(referral.code)
+    Text(
+        "Give this to a friend who just got OneClient. They can enter it here for a few days after they first join.",
+        color = SocialTextSecondary,
+        style = PolyTheme.current.typography.small,
+    )
+    if (referral.canRedeem()) {
+        Text("Got a friend's referral code?", color = SocialTextSecondary, style = label)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = code,
+                onValueChange = { code = it },
+                modifier = Modifier.weight(1f),
+                size = ControlSize.Large,
+                placeholder = "Referral code",
+                maxLength = 32,
+                fontSize = 14.sp,
+                onSubmit = { redeem() },
+            )
+            TextButton(
+                text = if (redeeming) "Using…" else "Use",
+                onClick = { redeem() },
+                style = ControlStyle.Primary,
+                enabled = code.isNotBlank() && !redeeming,
+                size = ControlSize.Large,
+            )
+        }
+    }
+}
+
+private fun ReferralInfo.canRedeem(): Boolean {
+    if (referredBy != null) return false
+    val until = redeemableUntil?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() } ?: return false
+    return OffsetDateTime.now().isBefore(until)
 }
