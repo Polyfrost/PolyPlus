@@ -32,6 +32,8 @@ interface ShellWidget {
 
     fun isAvailable(surface: WidgetSurface): Boolean = true
 
+    fun unavailableReason(surface: WidgetSurface): String? = null
+
     @Composable
     fun Content(scope: WidgetScope)
 }

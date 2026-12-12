@@ -533,7 +533,7 @@ object LobbySceneStore {
         val mode = root?.let { runCatching { it["mode"]?.jsonPrimitive?.content }.getOrNull() }?.let(::modeOf)?.takeUnless { it == SceneMode.PICK } ?: SceneMode.AUTOMATIC
         val lastWorld = root?.let { runCatching { it["lastWorld"]?.jsonPrimitive?.contentOrNull }.getOrNull() }
         return State(
-            capture = root != null && runCatching { root["capture"]?.jsonPrimitive?.boolean }.getOrNull() != false,
+            capture = root?.let { runCatching { it["capture"]?.jsonPrimitive?.boolean }.getOrNull() } != false,
             servers = servers,
             serverPolicies = policies,
             mode = mode.name,
