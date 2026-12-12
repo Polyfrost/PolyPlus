@@ -38,7 +38,6 @@ object EmoteCamera {
         if (owner === controller) release()
     }
 
-    /** Frees the camera when the local controller is dropped without stopping, on respawn or world unload. */
     @JvmStatic
     fun release() {
         owner = null
