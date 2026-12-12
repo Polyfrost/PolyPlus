@@ -67,3 +67,18 @@ data class BlockedPlayer(
     val player: String,
     val since: String,
 )
+
+@Serializable
+data class ReferralInfo(
+    val code: String,
+    val referrals: Long = 0,
+    @SerialName("referred_by") val referredBy: String? = null,
+    /** ISO-8601; null once the player has used a code, or if they can't. */
+    @SerialName("redeemable_until") val redeemableUntil: String? = null,
+)
+
+@Serializable
+data class RedeemReferralRequest(val code: String)
+
+@Serializable
+data class ReferralRedeemed(val player: String)

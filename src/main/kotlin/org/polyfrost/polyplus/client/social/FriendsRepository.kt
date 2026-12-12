@@ -59,6 +59,7 @@ object FriendsRepository {
                     notifyFriendRequest(packet.requestId, packet.sender)
                 }
                 is ClientboundPacket.FriendRequestUpdated -> onRequestUpdated(packet)
+                is ClientboundPacket.ReferralRedeemed -> onReferralRedeemed(packet.player)
                 is ClientboundPacket.FriendRemoved -> friendsPaging.removeIf { PartyRepository.samePlayer(it.player, packet.player) }
                 is ClientboundPacket.PlayerPresence -> onPresence(packet)
                 else -> {}
@@ -80,6 +81,16 @@ object FriendsRepository {
         incomingPaging.removeIf { it.id == packet.requestId }
         outgoingPaging.removeIf { it.id == packet.requestId }
         if (packet.status == ACCEPTED) friendsPaging.syncHead()
+    }
+
+    private fun onReferralRedeemed(player: String) {
+        val same = samePlayer(player)
+        incomingPaging.removeIf { same(it.player) }
+        outgoingPaging.removeIf { same(it.player) }
+        friendsPaging.syncHead()
+        val text = { name: String -> "$name used your referral code" }
+        val notice = Notifications.info("PolyPlus", text(PlayerNamesRepository.nameOr(player)))
+        PlayerNamesRepository.whenResolved(player) { notice.update(message = text(it)) }
     }
 
     fun refreshAll() {

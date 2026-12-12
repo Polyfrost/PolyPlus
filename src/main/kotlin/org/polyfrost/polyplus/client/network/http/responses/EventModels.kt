@@ -57,6 +57,8 @@ enum class RequirementType(val serializedName: String) {
     Friends("friends"),
     HostWorld("host_world"),
     LinkedAccount("linked_account"),
+    Referrals("referrals"),
+    TotalReferrals("total_referrals"),
     Unknown("unknown");
 
     internal object Serializer : KSerializer<RequirementType> by ApiEnumSerializer(
