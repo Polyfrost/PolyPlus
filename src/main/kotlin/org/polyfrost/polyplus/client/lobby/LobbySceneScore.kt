@@ -516,7 +516,7 @@ object LobbySceneScore {
     private const val MAX_ROOM_WATER = 0.5
     private const val MAX_ROOM_LAVA = 0.06
     private const val NETHER_MAX_LAVA = 0.35
-    private const val NETHER_MIN_LIGHT = 3.0
+    private const val CAVE_MIN_LIGHT = 3.0
     private const val CAVE_BUILT = 0.12
     private const val ROOM_FULL = 170.0
     private const val ROOM_BUILT_FULL = 0.25
@@ -621,7 +621,7 @@ object LobbySceneScore {
         val rejection = when {
             stage.second < MIN_HEAD_SHARE -> Rejection.LOW_CEILING
             !cameraFits(room, cellX, cellZ, height) -> Rejection.CAMERA
-            area.light / area.open.coerceAtLeast(1) < (if (nether) NETHER_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
+            area.light / area.open.coerceAtLeast(1) < (if (profile == Profile.CAVE) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
             breakdown.total < passPoints -> Rejection.DULL
             else -> null
         }
