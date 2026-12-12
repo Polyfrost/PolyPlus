@@ -256,6 +256,45 @@ class OnboardingFeaturesTest {
     }
 
     @Test
+    fun `a choice made on one version reaches the other version's mod`() {
+        assertTrue(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = true, siblingToggledOff = false))
+        assertTrue(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = false, siblingToggledOff = true))
+        assertFalse(OnboardingFeatures.carriesChoiceOff(currentOn = true, siblingHeld = false, siblingToggledOff = false))
+        assertFalse(OnboardingFeatures.carriesChoiceOff(currentOn = false, siblingHeld = true, siblingToggledOff = true))
+    }
+
+    @Test
+    fun `every choice mod pairs with the other version's mod of its card`() {
+        for (mod in OnboardingFeatures.ChoiceMod.entries) {
+            assertEquals(mod.card, mod.sibling.card)
+            assertEquals(!mod.legacy, mod.sibling.legacy)
+            assertSame(mod, mod.sibling.sibling)
+        }
+    }
+
+    @Test
+    fun `a declined sync is retried once the other version holds the choice`() {
+        val modern = OnboardingFeatures.ChoiceMod.WAVEY_CAPES
+        val legacy = OnboardingFeatures.ChoiceMod.LEGACY_WAVEY_CAPES
+        assertTrue(OnboardingFeatures.choiceSyncPending(modern, applied = 0, declined = 0))
+        assertFalse(OnboardingFeatures.choiceSyncPending(modern, applied = 0, declined = modern.flag))
+        assertTrue(OnboardingFeatures.choiceSyncPending(modern, applied = legacy.flag, declined = modern.flag))
+        assertFalse(OnboardingFeatures.choiceSyncPending(modern, applied = modern.flag or legacy.flag, declined = 0))
+        assertTrue(OnboardingFeatures.choiceSyncPending(legacy, applied = modern.flag, declined = 0))
+        val unoffered = modern.flag or legacy.flag
+        assertFalse(OnboardingFeatures.choiceSyncPending(modern, applied = 0, declined = unoffered))
+        assertFalse(OnboardingFeatures.choiceSyncPending(legacy, applied = 0, declined = unoffered))
+    }
+
+    @Test
+    fun `legacy capes only wave when enabled and not on vanilla movement`() {
+        assertTrue(OnboardingFeatures.legacyWaveyWaving(enabled = true, movement = "BASIC_SIMULATION_3D"))
+        assertTrue(OnboardingFeatures.legacyWaveyWaving(enabled = null, movement = "BASIC_SIMULATION_3D"))
+        assertFalse(OnboardingFeatures.legacyWaveyWaving(enabled = true, movement = "VANILLA"))
+        assertFalse(OnboardingFeatures.legacyWaveyWaving(enabled = false, movement = "BASIC_SIMULATION_3D"))
+    }
+
+    @Test
     fun `skipped motion blur choice counts as applied without touching PolyBlur`() {
         assertTrue(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_KEEP, 3))
         assertFalse(OnboardingFeatures.applyMotionBlur(OnboardingFeatures.MOTION_BLUR_UNSET, 3))

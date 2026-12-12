@@ -284,6 +284,12 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingSkinLayersSettled = false
 
     @JvmStatic @Include
+    var onboardingChoiceAppliedMods = 0
+
+    @JvmStatic @Include
+    var onboardingChoiceDeclinedMods = 0
+
+    @JvmStatic @Include
     var onboardingDynamicLightsMode = 0
 
     @JvmStatic @Include
