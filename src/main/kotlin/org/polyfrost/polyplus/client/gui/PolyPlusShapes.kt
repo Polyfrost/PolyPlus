@@ -109,6 +109,7 @@ internal fun registerPolyPlusPixelIcons() {
         for ((name, pixel) in MinecraftIcons) icons["$directory$name.svg"] = pixel
         for ((name, pixel) in PolyPlusPixelIcons) icons["$directory$name.svg"] = "assets/polyplus/mainmenu/minecraft/$pixel.svg"
     }
+    for (name in listOf("folder", "undo")) icons[name] = "assets/polyplus/mainmenu/minecraft/$name.svg"
     PolyTheme.registerPixelIcons(icons)
 }
 
