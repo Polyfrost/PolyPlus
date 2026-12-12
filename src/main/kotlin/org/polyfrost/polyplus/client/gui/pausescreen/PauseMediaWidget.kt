@@ -125,6 +125,7 @@ internal data class PauseMediaTrack(
     val positionMs: Long,
     val lengthMs: Long,
     val sampledAtMs: Long,
+    val rate: Double,
     val canPrevious: Boolean,
     val canNext: Boolean,
     val canToggle: Boolean,
@@ -133,7 +134,7 @@ internal data class PauseMediaTrack(
     val artAverage: Int?,
 ) {
     fun positionAt(nowMs: Long): Long {
-        val elapsed = if (playing) (nowMs - sampledAtMs).coerceAtLeast(0L) else 0L
+        val elapsed = if (playing) ((nowMs - sampledAtMs).coerceAtLeast(0L) * rate).toLong() else 0L
         val position = positionMs + elapsed
         return if (lengthMs > 0) position.coerceAtMost(lengthMs) else position
     }
