@@ -79,7 +79,7 @@ internal object GeneralSettingsPages : SettingsPageProvider {
 
 @Composable
 private fun GeneralHeader(title: String) {
-    SettingsPageHeader(title, "Changes apply as you make them.")
+    SettingsPageHeader(title, SettingsLabels.own("polyplus.settings.liveChanges", "Changes apply as you make them."))
 }
 
 @Composable

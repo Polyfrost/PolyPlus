@@ -51,7 +51,7 @@ private val TwoColumnWidth = 620.dp
 private val SectionGap = 20.dp
 private const val REFRESH_MILLIS = 500L
 private const val MAX_QUERY = 64
-internal const val KEYBINDS_TITLE = "Keybinds"
+internal val keybindsTitle: String get() = SettingsLabels.own("polyplus.settings.keybinds", "Keybinds")
 
 internal object InputSettingsPages : SettingsPageProvider {
     private val categories = setOf(SettingsCategory.Controls, SettingsCategory.Skin, SettingsCategory.Accessibility, SettingsCategory.Language)
@@ -132,7 +132,7 @@ private fun ControlsPage() {
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
     InputPageScroll { columns ->
-        InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
+        InputPageHeader(keybindsTitle, SettingsLabels.own("polyplus.settings.liveChanges", "Changes apply as you make them."))
         KeyBindsKeymap(keys, refresh)
         sections.forEach { SectionBlock(it, columns, changed) }
         KeyBindsSection(keys, refresh)
@@ -146,7 +146,7 @@ private fun AccessibilityPage(parent: () -> Screen?) {
     val sections = remember(refresh, revision) { InputSettingsPlatform.accessibilitySections() }
     val changed: () -> Unit = { revision++ }
     InputPageScroll { columns ->
-        InputPageHeader("Accessibility", "Changes apply as you make them.") {
+        InputPageHeader(SettingsCategory.Accessibility.label, SettingsLabels.own("polyplus.settings.liveChanges", "Changes apply as you make them.")) {
             TextButton(InputSettingsPlatform.accessibilityGuideLabel(), { parent()?.let(InputSettingsPlatform::openAccessibilityGuide) })
         }
         sections.forEach { SectionBlock(it, columns, changed) }
@@ -163,13 +163,13 @@ private fun LanguagePage() {
     var query by remember { mutableStateOf("") }
     val languages = remember(revision) { InputSettingsPlatform.languages() }
     val font = remember(refresh, revision) { InputSettingsPlatform.fontSection() }
-    val warning = remember(revision) { InputSettingsPlatform.languageWarning() }
+    val warning = remember(refresh, revision) { InputSettingsPlatform.languageWarning() }
     val needle = query.trim().lowercase()
     val shown = if (needle.isEmpty()) languages else languages.filter { needle in it.search }
     InputPageScroll { columns ->
-        InputPageHeader("Language", warning) {
+        InputPageHeader(SettingsCategory.Language.label, warning) {
             TextButton(
-                "Apply",
+                SettingsLabels.own("polyplus.settings.apply", "Apply"),
                 {
                     InputSettingsPlatform.applyLanguage(pending)
                     revision++
@@ -186,12 +186,12 @@ private fun LanguagePage() {
                     query,
                     { query = it.take(MAX_QUERY) },
                     Modifier.weight(1f),
-                    placeholder = "Search languages",
+                    placeholder = SettingsLabels.own("polyplus.settings.language.search", "Search languages"),
                     size = ControlSize.Regular,
                 )
             }
             if (shown.isEmpty()) {
-                EmptyState("No languages match", Modifier.fillMaxWidth().height(160.dp), text = "Try a different search.")
+                EmptyState(SettingsLabels.own("polyplus.settings.language.noMatches", "No languages match"), Modifier.fillMaxWidth().height(160.dp), text = SettingsLabels.own("polyplus.settings.language.noMatches.description", "Try a different search."))
             } else {
                 Column(Modifier.fillMaxWidth().card(14.dp).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     shown.forEach { language ->
@@ -214,7 +214,7 @@ private fun LanguagePage() {
                                 overflow = TextOverflow.Ellipsis,
                                 softWrap = false,
                             )
-                            if (language.code == current) Badge("Current", tone = BadgeTone.Neutral)
+                            if (language.code == current) Badge(SettingsLabels.own("polyplus.settings.language.current", "Current"), tone = BadgeTone.Neutral)
                         }
                     }
                 }
