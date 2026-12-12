@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.Screen
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
 //? if > 1.8.9 {
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.OptionInstance
 import net.minecraft.client.Options
@@ -17,6 +18,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputAccessibilityAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputControlsAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsInputFontAccessor
+import java.util.LinkedList
 import java.util.Locale
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.options.GameOptions
@@ -104,10 +106,24 @@ internal object InputSettingsPlatform {
     fun applyLanguage(code: String) {
         val manager = mc.languageManager
         if (code == manager.selected) return
+        if (applyWithLanguageReload(code)) return
         manager.selected = code
         options.languageCode = code
         options.save()
         mc.reloadResourcePacks()
+    }
+
+    // LanguageReload replaces vanilla's en_us fallback with its own list, which only its own language screen
+    // updates. Setting the language directly leaves that list empty, so keys the chosen language lacks show raw.
+    private fun applyWithLanguageReload(code: String): Boolean {
+        if (!FabricLoader.getInstance().isModLoaded("languagereload")) return false
+        return runCatching {
+            val fallbacks = LinkedList<String>()
+            if (code != "en_us") fallbacks.add("en_us")
+            Class.forName("jerozgen.languagereload.LanguageReload")
+                .getMethod("setLanguage", String::class.java, LinkedList::class.java)
+                .invoke(null, code, fallbacks)
+        }.isSuccess
     }
 
     fun openAccessibilityGuide(parent: Screen) {
