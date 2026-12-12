@@ -203,7 +203,7 @@ internal object SparkCompat {
     }
 
     private fun broadcastField(platform: Any): Pair<Any, Field>? {
-        val manager = call(platform, "getCommandManager") ?: return null
+        val manager = runCatching { call(platform, "getCommandManager") }.getOrNull() ?: return null
         return manager to (Reflect.field(manager.javaClass, "disableResponseBroadcast") ?: return null)
     }
 

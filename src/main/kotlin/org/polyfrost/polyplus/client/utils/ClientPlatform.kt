@@ -37,9 +37,11 @@ import net.minecraft.world.entity.player.PlayerModelType
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
 
-//? if < 1.21.4 && > 1.8.9 {
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
-*///?} elif = 1.8.9 {
+*///?} else {
 /*import org.lwjgl.opengl.Display
 *///?}
 
@@ -92,6 +94,16 @@ object ClientPlatform {
         *///?} else {
         /*!Display.isVisible()
         *///?}
+
+    fun focusWindow() {
+        //? if >= 26.3 {
+        SDLVideo.SDL_RaiseWindow(Minecraft.getInstance().window.handle())
+        //?} elif >= 1.21.10 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.handle())
+        *///?} elif > 1.8.9 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.window)
+        *///?}
+    }
 
     fun menuFrameLimit(limit: Int): Int =
         if (!inWorld() && windowMinimized()) minOf(limit, MINIMIZED_FRAME_LIMIT) else limit
