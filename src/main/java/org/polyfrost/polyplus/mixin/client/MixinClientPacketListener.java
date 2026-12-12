@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
+import org.polyfrost.polyplus.client.emotes.EmoteCamera;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -47,6 +48,7 @@ public class MixinClientPacketListener {
     @Inject(method = "handleRespawn", at = @At("TAIL"))
     private void polyplus$respawnBreaksRings(ClientboundRespawnPacket packet, CallbackInfo ci) {
         WearerJumps.localRespawned();
+        EmoteCamera.release();
     }
 
     @Inject(
@@ -87,6 +89,7 @@ import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
+import org.polyfrost.polyplus.client.emotes.EmoteCamera;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.polyfrost.polyplus.client.serverapi.OneClientServerApi;
@@ -145,6 +148,7 @@ public class MixinClientPacketListener {
     @Inject(method = "handlePlayerRespawn", at = @At("TAIL"))
     private void polyplus$respawnBreaksRings(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
         WearerJumps.localRespawned();
+        EmoteCamera.release();
     }
 
     @Inject(

@@ -150,6 +150,13 @@ object PauseStage {
     @JvmStatic
     fun hidesHud(): Boolean = phase != Phase.IDLE && amount >= HAND_SHARE
 
+    /** The camera mode outside the pause staging, which puts it back on return. */
+    var restingCameraMode: Int
+        get() = if (switched) savedMode else PausePlatform.cameraMode
+        set(value) {
+            if (switched) savedMode = value else PausePlatform.cameraMode = value
+        }
+
     @JvmStatic
     fun animating(): Boolean = phase == Phase.RETURNING || (phase == Phase.STAGED && amount < 1f)
 

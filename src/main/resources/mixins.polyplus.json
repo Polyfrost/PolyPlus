@@ -305,6 +305,7 @@
     "client.cosmetics.MixinPlayerModel",
     //? if = 1.21.1 || = 1.8.9
     //"client.cosmetics.PlayerRendererPoseInvoker",
+    "client.emotes.MixinEmoteCameraToggle",
     "client.emotes.MixinMarkerGhostRender",
     //? if >= 1.21.10
     "client.pets.MixinPetExtract",

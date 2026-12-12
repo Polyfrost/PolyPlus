@@ -246,10 +246,10 @@ object PolyPlusCosmeticsConfig : Config(
     @JvmStatic
     @Switch(
         title = "Front Camera While Emoting",
-        description = "Switch from first person to the front view while you emote, then go back to first person.",
+        description = "Switch from first person to the front view while you emote, keep F5 in third person, then go back to first person.",
         subcategory = "Emotes",
     )
-    var emoteFrontCamera = true
+    var emoteFrontCamera = false
 
     @JvmStatic
     fun isVisible(slot: BodySlot, owner: UUID): Boolean = when (visibilityFor(slot)) {

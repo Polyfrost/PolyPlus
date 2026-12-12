@@ -20,6 +20,7 @@ import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalRecord
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
 import org.polyfrost.polyplus.client.emotes.Emote
 import org.polyfrost.polyplus.client.emotes.EmoteApi
+import org.polyfrost.polyplus.client.emotes.EmoteCamera
 import org.polyfrost.polyplus.client.emotes.EmoteRole
 import org.polyfrost.polyplus.client.emotes.EmoteServerClock
 import org.polyfrost.polyplus.client.emotes.EndedEmote
@@ -144,6 +145,7 @@ class EmoteController(private val preview: Boolean = false) {
         playingStartTime = startTime
         playingDev = dev
         playingRequests = EmoteApi.playRequestCount()
+        if (!preview) EmoteCamera.started(this)
         return true
     }
 
@@ -370,6 +372,7 @@ class EmoteController(private val preview: Boolean = false) {
 
     private fun beginStop() {
         if (emote == null || stopping) return
+        EmoteCamera.stopped(this)
         stopping = true
         stoppedAt = EmoteClock.seconds()
     }
