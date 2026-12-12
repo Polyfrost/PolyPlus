@@ -52,6 +52,7 @@ itemphysiclite
 oitemphysic.json
 lootbeams
 lootbeams.json
+lootbeams-oneconfig.json
 status-effect-bars
 effecttimerplus
 ukus-armor-hud
@@ -71,6 +72,7 @@ rendertweaks
 rendertweaksv2.json
 vignettetweaks.json
 overflowanimations.json
+overflowanimations-1.8.9.json
 betterhurtcam.toml
 glintcolorizer.json
 zoomify
@@ -83,6 +85,7 @@ polyplus-mainmenu.json
 polyplus-lobby.json
 polyplus-party.json
 polyplus-pause.json
+polyplus-screens.json
 polyplus.json
 polyplus-cosmetics.json
 chatblock.json
