@@ -542,6 +542,8 @@
     "compat.sodium.MixinDefaultChunkRendererLobby",
     //? if sodium
     "compat.sodium.MixinRenderSectionManager",
+    //? if sodium
+    "compat.sodium.MixinRenderSectionManagerTeardown",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderChunkRendererLobby",
     //? if sodium && < 26.2
