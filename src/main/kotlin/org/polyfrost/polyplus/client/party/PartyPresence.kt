@@ -45,6 +45,7 @@ object PartyPresence {
     @Volatile private var cachedServerKey: ServerKey? = null
     @Volatile private var cachedHostedSession: String? = null
     @Volatile private var cachedHostedKey = ""
+    @Volatile private var cachedOutbound: Pair<MemberState, MemberState>? = null
 
     fun tick() {
         val location = location()
@@ -63,14 +64,31 @@ object PartyPresence {
             lastSentParty = null
             return
         }
-        if (next == lastSent && partyId == lastSentParty) return
+        val outbound = outbound(next)
+        if (outbound == lastSent && partyId == lastSentParty) return
         val now = System.currentTimeMillis()
         if (now - lastSentAt < MIN_INTERVAL_MS || !PolyConnection.isConnected) return
-        if (PolyConnection.sendPacket(ServerboundPacket.SetPartyState(next)).isSuccess) {
-            lastSent = next
+        if (PolyConnection.sendPacket(ServerboundPacket.SetPartyState(outbound)).isSuccess) {
+            lastSent = outbound
             lastSentParty = partyId
             lastSentAt = now
         }
+    }
+
+    private fun outbound(state: MemberState): MemberState {
+        val location = state.location
+        if (location.kind != LocationKind.Server || PolyPlusPartyConfig.partyShareServer || location.key == null) return state
+        cachedOutbound?.takeIf { it.first === state }?.let { return it.second }
+        return state.copy(location = location.copy(key = null)).also { cachedOutbound = state to it }
+    }
+
+    fun hidesServer(): Boolean = !PolyPlusPartyConfig.partyShareServer && location().kind == LocationKind.Server
+
+    fun setShareServer(share: Boolean) {
+        if (PolyPlusPartyConfig.partyShareServer == share) return
+        PolyPlusPartyConfig.partyShareServer = share
+        PolyPlusPartyConfig.save()
+        forceSend()
     }
 
     private fun shared(kind: LocationKind, key: String? = null, display: String? = null): MemberLocation {

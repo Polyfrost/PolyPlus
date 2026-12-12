@@ -97,7 +97,7 @@ object PartyPings {
 
     fun sharesPings(): Boolean = refreshContext() != null && canShare()
 
-    private fun canShare(): Boolean = PartyRepository.party.value != null && PolyConnection.isConnected
+    private fun canShare(): Boolean = PartyRepository.party.value != null && PolyConnection.isConnected && !PartyPresence.hidesServer()
 
     fun clear(id: String) {
         val removed = synchronized(lock) {
