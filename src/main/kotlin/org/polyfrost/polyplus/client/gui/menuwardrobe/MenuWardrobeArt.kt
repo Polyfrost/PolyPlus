@@ -29,6 +29,7 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
+import org.polyfrost.polyplus.client.cosmetics.assets.AttachedCosmeticParser
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
@@ -127,8 +128,13 @@ private object Portraits {
         sprites[id]?.let { return it }
         val scene = CosmeticAssetCache.getAttachedCosmetic(id)?.scene ?: return null
         val quad = scene.particleUv() ?: return AuraIcon.Model.also { sprites[id] = it }
-        val file = (if (scene.asset == null) CosmeticAssetCache.wornTextureFile(id) else null) ?: CosmeticAssetCache.primaryTextureFile(id) ?: return null
-        val image = PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap() ?: return null
+        val image = scene.asset?.let { asset ->
+            val base = AttachedCosmeticParser.baseTexture(asset) ?: return null
+            PolyBitmap(base.width, base.height, base.rgba).asComposeImageBitmap()
+        } ?: run {
+            val file = CosmeticAssetCache.wornTextureFile(id) ?: CosmeticAssetCache.primaryTextureFile(id) ?: return null
+            PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap() ?: return null
+        }
         val sprite = crop(
             image,
             (quad[0] * image.width).roundToInt(),
