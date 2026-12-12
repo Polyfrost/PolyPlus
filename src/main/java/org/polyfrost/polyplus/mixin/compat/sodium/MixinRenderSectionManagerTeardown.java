@@ -54,9 +54,6 @@ public class MixinRenderSectionManagerTeardown {
             } catch (RuntimeException error) {
                 if (first == null) first = error;
                 dropped++;
-                //? if >= 26.1 {
-                result.clearJobFromSection();
-                //?}
                 results.remove();
             }
         }
