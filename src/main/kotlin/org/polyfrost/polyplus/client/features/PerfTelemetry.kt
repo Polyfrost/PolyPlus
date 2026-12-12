@@ -315,6 +315,7 @@ object PerfTelemetry {
     private fun cpuName(): String? = runCatching { SystemInfo().hardware.processor.processorIdentifier.name.trim() }.getOrNull()
 
     private fun gpuNames(): List<String>? = runCatching {
+        //~ if >= 26.4 'SystemInfo()' -> 'SystemInfoFactory.create()'
         SystemInfo().hardware.graphicsCards.take(MAX_GPUS).map { it.name.trim().take(MAX_GPU_NAME) }.ifEmpty { null }
     }.getOrNull()
     //?} else {
