@@ -875,7 +875,7 @@ object LobbyGift {
         val floor = cell.floor
         val x = cell.x + 0.5
         val z = cell.z + 0.5
-        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive, extras)
+        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, if (extras.presents) piece.offsets.size else 0), seed, festive, extras)
         if (piece.tree != null && model != null) {
             val yaw = facing(x, z, camera.x, camera.z)
             spot.tree = Prop(null, model, spawn(level, model, x, floor, z, yaw), x, floor, z, yaw, null, model.shape.half)
@@ -970,11 +970,11 @@ object LobbyGift {
     }
 
     private fun sync(spot: Placed, force: Boolean, initial: Boolean = false) {
-        val now = if (spot.extras.presents) doors else emptyList()
+        val now = doors
         if (!force && now == spot.doors) return
         spot.doors = now
         val change = spot.pile.sync(now)
-        if (change.added.isEmpty() && change.removed.isEmpty()) {
+        if (change.added.isEmpty() && change.removed.isEmpty() && !initial) {
             glowing(spot)
             return
         }
