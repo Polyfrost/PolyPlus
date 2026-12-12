@@ -38,7 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -307,14 +309,25 @@ internal fun ConnectionMessage(text: String) {
 }
 
 @Composable
-internal fun ConnectionAction(label: String, primary: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun ConnectionAction(
+    label: String,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    tone: Color = Color.Unspecified,
+    onClick: () -> Unit,
+) {
     TextButton(
         text = label,
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        style = if (primary) ControlStyle.Primary else ControlStyle.Secondary,
+        style = when {
+            tone.isSpecified -> ControlStyle.Danger
+            primary -> ControlStyle.Primary
+            else -> ControlStyle.Secondary
+        },
         size = ControlSize.Large,
         enabled = enabled,
+        dangerColor = tone,
     )
 }
 

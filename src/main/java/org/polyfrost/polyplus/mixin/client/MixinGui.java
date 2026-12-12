@@ -10,6 +10,8 @@ import org.polyfrost.polyplus.client.gui.pausescreen.PauseRouter;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.gui.screens.Routed;
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter;
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.gui.screens.flashback.FlashbackPrompts;
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor;
@@ -75,13 +77,24 @@ public class MixinGui {
         screen = routed.getScreen();
         if (MainMenuReplacement.enabled() && polyplus$opensTitleScreen(screen)) {
             if (!MainMenuReplacement.alreadyOpen()) {
-                original.call(MainMenuReplacement.create());
+                Screen menu = MainMenuReplacement.create();
+                if (!polyplus$openFlashbackOver(menu)) original.call(menu);
             }
             return;
         }
+        if (MainMenuReplacement.isMenu(screen) && polyplus$openFlashbackOver(screen)) return;
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
         if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).polyplus$setAttackDelay(0);
+    }
+
+    @Unique
+    private static boolean polyplus$openFlashbackOver(Screen menu) {
+        //? if > 1.8.9 {
+        return FlashbackPrompts.openOver(menu);
+        //?} else {
+        /*return false;
+        *///?}
     }
 
     @Unique
