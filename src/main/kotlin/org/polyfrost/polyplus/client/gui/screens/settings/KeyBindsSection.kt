@@ -76,6 +76,7 @@ import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
 private val ChipMinWidth = 104.dp
 private val ChipHeight = 30.dp
+private val PadChipMaxWidth = 180.dp
 private val RowMinHeight = 56.dp
 private const val MAX_QUERY = 64
 private const val MOUSE_PREFIX = "key.mouse."
@@ -377,7 +378,7 @@ private fun KeyBindCard(row: KeyBindRow, capturing: Boolean, parent: () -> Scree
             else -> null
         }
         row.pad?.let { pad ->
-            TooltipBox("Controller bind. Click to change it.", placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
+            TooltipBox("Controller bind: $pad. Click to change it.", placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp) {
                 PadChip(row.name, pad) { KeyBindsPlatform.editPad(row.id, parent()) }
             }
         }
@@ -464,10 +465,9 @@ private fun PadChip(name: String, label: String, onClick: () -> Unit) {
     val hovered by source.collectIsHoveredAsState()
     val shape = theme.shapes.field
     val border by animateColorAsState(if (hovered) theme.textColor.copy(alpha = 0.25f) else theme.borderColor, tween(Motion.standard))
-    val content = if (label == "-") theme.textColorSecondary else theme.textColor
     Row(
         Modifier
-            .widthIn(min = ChipMinWidth)
+            .widthIn(min = ChipMinWidth, max = PadChipMaxWidth)
             .height(ChipHeight)
             .background(theme.componentBackground, shape)
             .border(1.dp, border, shape)
@@ -476,8 +476,16 @@ private fun PadChip(name: String, label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        PadGlyph(content)
-        Text(if (label == "-") "Not bound" else label, color = content, style = theme.typography.smallMedium, maxLines = 1, softWrap = false)
+        PadGlyph(theme.textColor)
+        Text(
+            label,
+            Modifier.weight(1f, fill = false),
+            color = theme.textColor,
+            style = theme.typography.smallMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+        )
     }
 }
 

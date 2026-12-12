@@ -56,6 +56,10 @@ object SettingsMemory {
         liveSelection = null
     }
 
+    @JvmStatic
+    fun showingControls(): Boolean =
+        liveScreen === ClientPlatform.currentScreen() && liveSelection?.tab == SettingsCategory.Controls.entryId
+
     fun openReturningTo(host: Screen?, open: () -> Unit) {
         val live = liveSelection
         if (host != null && host === liveScreen && live != null) leaving(live, liveParent) else leaving(SettingsCategory.Video.entryId, host)
