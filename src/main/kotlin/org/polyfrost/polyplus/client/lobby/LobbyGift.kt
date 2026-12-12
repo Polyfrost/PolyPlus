@@ -782,6 +782,7 @@ object LobbyGift {
         val owners = HashMap<GiftShape, Model>()
         val extras = extras()
         val shownTrees = if (extras.tree) trees else emptyList()
+        val around = { round: Double -> if (extras.presents) GiftArc.plan(round, radius, seed) else emptyList() }
         if (festive) {
             val board = boardFootprint()
             if (board != null) {
@@ -793,7 +794,7 @@ object LobbyGift {
                                 val lateral = side * if (back) (option.shape.round + half) * BOARD_BACK_SHARE else option.shape.round + half + BOARD_GAP
                                 val toward = if (back) BOARD_BACK else BOARD_TOWARD
                                 val stand = GiftBoard(lateral, toward, half, board.depth * scale, board.height * scale, scale)
-                                pieces += GiftPiece(option.shape, GiftArc.plan(option.shape.round, radius, seed), radius, height, board = stand)
+                                pieces += GiftPiece(option.shape, around(option.shape.round), radius, height, board = stand)
                                 owners[option.shape] = option
                             }
                         }
@@ -801,7 +802,7 @@ object LobbyGift {
                 }
             }
             for (option in shownTrees) {
-                pieces += GiftPiece(option.shape, GiftArc.plan(option.shape.round, radius, seed), radius, height)
+                pieces += GiftPiece(option.shape, around(option.shape.round), radius, height)
                 owners[option.shape] = option
             }
         }
@@ -809,7 +810,7 @@ object LobbyGift {
         val reasons = GiftReasons()
         val figures = listOf(self) + present
         val sees = { x: Double, y: Double, z: Double -> seen(level, camera, Vec3(x, y, z)) }
-        var scene = GiftStage.choose(view, self, cells, figures, SCREEN_LEFT, pieces, reserved, layout(), reasons, sees = sees)
+        var scene = GiftStage.choose(view, self, cells, figures, SCREEN_LEFT, pieces, reserved, layout(), reasons, single = extras.presents, sees = sees)
         var path = "normal"
         var claim: LobbySlot? = null
         var stray: GiftSlotScene? = null
@@ -854,7 +855,7 @@ object LobbyGift {
                     val first = beside(view, self, cells, figures, reserved, stand, radius, height, reasons, sees)
                     if (first != null) {
                         val props = figures + occupied(view, first.scene)
-                        val rest = GiftStage.choose(view, self, cells, props, SCREEN_LEFT, pieces.filter { it.board == null }, reserved, layout(), reasons, sees = sees)
+                        val rest = GiftStage.choose(view, self, cells, props, SCREEN_LEFT, pieces.filter { it.board == null }, reserved, layout(), reasons, single = extras.presents, sees = sees)
                         if (rest != null) {
                             scene = rest
                             stray = first
@@ -875,7 +876,7 @@ object LobbyGift {
         val floor = cell.floor
         val x = cell.x + 0.5
         val z = cell.z + 0.5
-        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, if (extras.presents) piece.offsets.size else 0), seed, festive, extras)
+        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive, extras)
         if (piece.tree != null && model != null) {
             val yaw = facing(x, z, camera.x, camera.z)
             spot.tree = Prop(null, model, spawn(level, model, x, floor, z, yaw), x, floor, z, yaw, null, model.shape.half)

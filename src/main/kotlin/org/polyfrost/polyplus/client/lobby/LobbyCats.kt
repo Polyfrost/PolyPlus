@@ -192,6 +192,13 @@ object LobbyCats {
 
     fun tick(level: ClientLevel, still: Boolean) {
         quiet = still
+        if (!PolyPlusLobbyConfig.showCats()) {
+            if (pending != null || cats.isNotEmpty()) {
+                cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+                stop()
+            }
+            return
+        }
         try {
             pending?.let { if (LobbyScene.revealStarted() && !LobbyScene.unrevealed(floor(it.center.x).toInt(), floor(it.center.z).toInt())) spawn(level, it) }
             if (cats.removeAll { it.body.isRemoved }) cats.forEach { if (it.mate?.body?.isRemoved == true) it.mate = null }

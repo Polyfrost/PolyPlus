@@ -205,6 +205,7 @@ object LobbyScene {
         val captured: Long,
         val posts: MutableList<Pair<BlockPos, BlockState>>,
     ) {
+        var lanterns = PolyPlusLobbyConfig.showLanterns()
         var nextAvatarId = FIRST_AVATAR_ID + avatars.size
         var friendTicks = 0
         var extracted = false
@@ -1217,12 +1218,14 @@ object LobbyScene {
     private fun syncTime(scene: Live) {
         if (scene.mood.realm != LobbyRealm.OVERWORLD) return
         val clock = sceneClock(scene.captured)
-        if (clock == scene.mood.clock) return
+        val lanterns = PolyPlusLobbyConfig.showLanterns()
+        if (clock == scene.mood.clock && lanterns == scene.lanterns) return
         val level = scene.level
         val known = scene.mood.lanterns.takeIf { LobbyMood.darkAt(clock) == scene.mood.dark }
         val next = if (scene.stage.interior) scene.mood.copy(clock = clock) else LobbyMood.of(level, LobbyCompat.blockAt(scene.stage.aim), clock, knownLanterns = known)
         val mood = if (next.dark == scene.mood.dark) next.copy(lanterns = scene.mood.lanterns) else next
-        if (next.dark != scene.mood.dark) {
+        if (next.dark != scene.mood.dark || lanterns != scene.lanterns) {
+            scene.lanterns = lanterns
             for ((pos, state) in scene.posts.asReversed()) level.setBlock(pos, state, DRESS_FLAGS)
             scene.posts.clear()
             scene.posts += hang(level, scene.stage, mood.lanterns)
