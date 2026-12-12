@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.compat
 
+import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
@@ -31,7 +32,7 @@ object SteamifyCompat {
 
     val available: Boolean get() = api != null && !hook.broken
 
-    fun label(key: Any): Any? = use(null) { it.label.invoke(null, key) }
+    fun label(key: Any): String? = use(null) { (it.label.invoke(null, key) as Component).string }
 
     fun customized(): Boolean = use(false) { it.customized.invoke(null) as Boolean }
 

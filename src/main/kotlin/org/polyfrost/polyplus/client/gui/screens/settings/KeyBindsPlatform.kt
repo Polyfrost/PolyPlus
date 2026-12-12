@@ -176,10 +176,6 @@ internal object KeyBindsPlatform {
 
     private fun chordTarget(): KeyMapping? = KeyBindCapture.target?.let(::find)?.takeIf(::mirrored)
 
-    private fun comboText(key: KeyMapping, base: String): String = runCatching {
-        bridge()?.bindFor(key)?.let { MinecraftKeybindBridgeImpl.comboLabel(it, Component.literal(base))?.string }
-    }.getOrNull() ?: base
-
     private fun resetChord() {
         KeyBindCapture.overChip = false
         chordKeys.clear()
@@ -326,11 +322,7 @@ internal object KeyBindsPlatform {
         return KeyBindRow(
             id,
             Component.translatable(key.name).string,
-            when {
-                key.isUnbound -> ""
-                SteamifyCompat.available -> keyLabel(key.saveString())?.let { comboText(key, it) } ?: key.translatedKeyMessage.string
-                else -> key.translatedKeyMessage.string
-            },
+            if (key.isUnbound) "" else key.translatedKeyMessage.string,
             key.saveString(),
             //? if >= 1.21.10 {
             key.category.label().string,
@@ -346,7 +338,7 @@ internal object KeyBindsPlatform {
             text,
             mirrored(key),
             chordIds(key),
-            SteamifyCompat.label(key)?.let { (it as Component).string },
+            SteamifyCompat.label(key),
         )
     }
 
