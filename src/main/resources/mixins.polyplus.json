@@ -360,6 +360,10 @@
     //"client.lobby.MixinLevelRendererSections",
     //? if < 1.21.11 && > 1.8.9
     //"client.lobby.MixinLightTexture",
+    //? if > 1.8.9 && < 26.1
+    //"client.lobby.MixinLightTextureBrightness",
+    //? if >= 26.1
+    "client.lobby.MixinLightmapRenderStateExtractor",
     //? if > 1.8.9
     "client.lobby.MixinInitialScreens",
     //? if > 1.8.9
