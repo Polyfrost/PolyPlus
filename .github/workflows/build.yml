@@ -46,7 +46,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - run: chmod +x ./gradlew
+      - run: |
+          chmod +x ./gradlew
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+
       - name: Build Stonecutter version
         run: |
           ./gradlew ":${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}:build"
