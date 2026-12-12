@@ -16,6 +16,7 @@ import org.polyfrost.polyplus.client.gui.MessagesKeptSheet
 import org.polyfrost.polyplus.client.gui.ReportDialog
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.SocialSettingsDialog
+import org.polyfrost.polyplus.client.gui.NoticeDialog
 import org.polyfrost.polyplus.client.gui.UnblockDialog
 import org.polyfrost.polyplus.client.gui.messageClock
 import org.polyfrost.polyplus.client.gui.conversationTitle
@@ -34,6 +35,7 @@ import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.HiddenConversations
 import org.polyfrost.polyplus.client.social.PagedList
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+import org.polyfrost.polyplus.client.social.RecentPlayersRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SocialRefresh
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
@@ -52,8 +54,10 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 private const val MINUTES_PER_HOUR = 60L
 private const val HOURS_PER_DAY = 24L
 private const val INVITE_PENDING = "pending"
+private const val RECENT_PICK_LIMIT = 10
 private const val INVITE_ACCEPTED = "accepted"
 private const val WORLD_INVITE_MESSAGE = "Invited you to their world"
+private const val BLOCKED_PREVIEW = "Message from someone you blocked"
 
 private const val DAYS_PER_WEEK = 7L
 
@@ -102,7 +106,7 @@ private class LiveConversation(override val id: Int, override val title: String)
         val local = ChatIdentity.localId()
         return messages.takeLast(CHAT_LINES).map { message ->
             val fallback = if (message.sender == local) ClientPlatform.localPlayerName() else PlayerNamesRepository.nameOr(message.sender)
-            ChatLine(names[message.sender] ?: fallback, message.content)
+            ChatLine(names[message.sender] ?: fallback, message)
         }
     }
 
@@ -147,6 +151,7 @@ internal class LiveSocialSource : SocialSource {
         val incoming by FriendsRepository.incomingRequests.collectAsState()
         val outgoing by FriendsRepository.outgoingRequests.collectAsState()
         val blocked by FriendsRepository.blocked.collectAsState()
+        val blockedIds by FriendsRepository.blockedIds.collectAsState()
         val groups by GroupsRepository.groups.collectAsState()
         val invites by SessionsRepository.incomingInvites.collectAsState()
         val names by PlayerNamesRepository.names.collectAsState()
@@ -168,7 +173,7 @@ internal class LiveSocialSource : SocialSource {
             )
         }
         LaunchedEffect(groups, hidden) { HiddenConversations.reveal(groups) }
-        return remember(friends, incoming, outgoing, blocked, groups, invites, names, hosted, worldInvited, actAs, delegations, special, responded, scanning, partyInvites, party, hidden, paging) {
+        return remember(friends, incoming, outgoing, blocked, blockedIds, groups, invites, names, hosted, worldInvited, actAs, delegations, special, responded, scanning, partyInvites, party, hidden, paging) {
             val byId = friends.associateBy { it.player }
             val inviters = invites.filter { it.status == INVITE_PENDING }.map { it.sender } + partyInvites.map { it.sender }
             val person = { id: String -> personOf(id, byId[id], party, names, inviters) }
@@ -226,15 +231,16 @@ internal class LiveSocialSource : SocialSource {
         return groups.sortedByDescending { it.lastMessage?.sentAt.orEmpty() }.map { group ->
             val last = group.lastMessage
             val isGroup = group.kind != GroupKind.Dm
-            val author = last?.sender?.takeIf { isGroup && it != self }?.let { names[it] ?: PlayerNamesRepository.nameOr(it) }
+            val fromBlocked = isGroup && last != null && last.sender != self && FriendsRepository.isBlocked(last.sender)
+            val author = last?.sender?.takeIf { isGroup && it != self && !fromBlocked }?.let { names[it] ?: PlayerNamesRepository.nameOr(it) }
             val mine = last?.sender == self
             SocialThread(
                 id = group.id,
                 title = conversationTitle(group, self) { names[it] ?: PlayerNamesRepository.nameOr(it) },
                 people = group.members.filterNot { it == self }.map(person),
                 group = isGroup,
-                preview = last?.content?.let { content -> author?.let { "$it: $content" } ?: content },
-                brief = last?.content?.let { content ->
+                preview = if (fromBlocked) BLOCKED_PREVIEW else last?.content?.let { content -> author?.let { "$it: $content" } ?: content },
+                brief = if (fromBlocked) BLOCKED_PREVIEW else last?.content?.let { content ->
                     val text = if (content == WORLD_INVITE_MESSAGE) "Sent a world invite" else content
                     if (mine) "You: $text" else author?.let { "$it: $text" } ?: text
                 },
@@ -245,6 +251,7 @@ internal class LiveSocialSource : SocialSource {
                 unreadCount = group.unreadCount ?: 0,
                 special = group.special,
                 responded = group.id in responded,
+                muted = group.muted,
             )
         }
     }
@@ -268,10 +275,20 @@ internal class LiveSocialSource : SocialSource {
                 val groups by GroupsRepository.groups.collectAsState()
                 val group = groups.firstOrNull { it.id == dialog.groupId }
                 LaunchedEffect(group == null) { if (group == null) onDismiss() }
+                val recent by RecentPlayersRepository.players.collectAsState()
+                val blockedIds by FriendsRepository.blockedIds.collectAsState()
+                LaunchedEffect(Unit) { RecentPlayersRepository.refreshHead() }
                 group?.let {
                     InviteToGroupDialog(
+                        groupName = it.name?.takeIf { name -> name.isNotBlank() } ?: "this group",
                         friends = friends.filterNot { friend -> friend.player in it.members },
-                        onInvite = { player -> GroupsRepository.addMember(it.id, player) },
+                        recent = recent.filter { entry ->
+                            entry.player !in it.members &&
+                                friends.none { friend -> PartyRepository.samePlayer(friend.player, entry.player) } &&
+                                blockedIds.none { id -> PartyRepository.samePlayer(id, entry.player) }
+                        },
+                        recentLimit = RECENT_PICK_LIMIT,
+                        onAdd = { players -> players.forEach { player -> GroupsRepository.addMember(it.id, player) } },
                         onDismiss = onDismiss,
                     )
                 }
@@ -281,6 +298,7 @@ internal class LiveSocialSource : SocialSource {
             is SocialDialog.DeleteMessage -> DeleteMessageDialog(dialog.request, onDismiss)
             is SocialDialog.Block -> BlockDialog(dialog, onDismiss)
             is SocialDialog.Unblock -> UnblockDialog(dialog, onDismiss)
+            is SocialDialog.Notice -> NoticeDialog(dialog, onDismiss)
             SocialDialog.Settings -> SocialSettingsDialog(onDismiss)
             SocialDialog.EditProfile -> EditProfileDialog(onDismiss)
             SocialDialog.SwitchAccount -> SwitchAccountDialog(onDismiss)

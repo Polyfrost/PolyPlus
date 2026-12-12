@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +36,11 @@ import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.network.http.responses.Friend
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
+import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+
+internal const val CLOSED_TO_ADDS_ALPHA = 0.5f
 
 @Composable
 internal fun CreateGroupDialog(friends: List<Friend>, onCreate: (name: String, members: List<String>) -> Unit, onDismiss: () -> Unit) {
@@ -76,20 +81,32 @@ internal fun CreateGroupDialog(friends: List<Friend>, onCreate: (name: String, m
             ScrollContainer(scroll, Modifier.fillMaxWidth().height(240.dp), scrollbar = false) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     friends.forEach { friend ->
-                        val checked = friend.player in selected
+                        val closed = !friend.acceptsGroupAdds
+                        val checked = !closed && friend.player in selected
                         val displayName = PlayerNamesRepository.displayName(friend.player)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(44.dp)
-                                .selectableRow(checked, { selected = if (checked) selected - friend.player else selected + friend.player }, displayName, shape = SocialFieldShape)
+                                .then(
+                                    if (closed) {
+                                        Modifier.alpha(CLOSED_TO_ADDS_ALPHA)
+                                    } else {
+                                        Modifier.selectableRow(checked, { selected = if (checked) selected - friend.player else selected + friend.player }, displayName, shape = SocialFieldShape)
+                                    },
+                                )
                                 .padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             SocialAvatar(friend.player, 26.dp)
                             val ink = SelectionDefaults.itemContentColor(checked)
-                            Text(displayName, modifier = Modifier.weight(1f), color = ink, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+                            Column(Modifier.weight(1f)) {
+                                Text(displayName, color = ink, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+                                if (closed) {
+                                    Text(GroupsRepository.groupAddsRefusal(displayName, GroupAddsFrom.Nobody), color = SocialTextSecondary, style = PolyTheme.current.typography.caption, maxLines = 1)
+                                }
+                            }
                             if (checked) {
                                 ThemedIcon(SOCIAL_ASSETS + "check.svg", if (SelectionDefaults.itemStyle == ItemSelectionStyle.Accent) ink else PolyTheme.accent, 16.dp)
                             }

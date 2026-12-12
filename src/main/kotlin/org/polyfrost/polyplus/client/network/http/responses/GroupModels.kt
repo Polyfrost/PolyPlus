@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.network.http.responses
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable(with = GroupKind.Serializer::class)
 enum class GroupKind(val serializedName: String) {
@@ -38,8 +39,22 @@ data class GroupSummary(
     val special: Boolean = false,
     val owner: String? = null,
     @SerialName("peer_unavailable") val peerUnavailable: Boolean = false,
+    @SerialName("added_by") val addedBy: String? = null,
+    @SerialName("muted_until") val mutedUntil: String? = null,
 ) {
     val hasUnread: Boolean get() = unreadCount?.let { it > 0 } ?: unread
+
+    val mutedUntilInstant: Instant? get() = mutedUntil?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+    val muted: Boolean get() = mutedUntilInstant?.isAfter(Instant.now()) == true
+
+    val mutedForever: Boolean get() = mutedUntilInstant?.let { !it.isBefore(MUTED_FOREVER) } == true
+
+    val lightsDots: Boolean get() = hasUnread && !muted
+
+    companion object {
+        val MUTED_FOREVER: Instant = Instant.parse("9999-12-31T23:59:59Z")
+    }
 }
 
 @Serializable
@@ -59,10 +74,19 @@ data class GroupMessage(
     @SerialName("session_invite") val sessionInvite: GroupMessageSessionInvite? = null,
     @SerialName("deleted_at") val deletedAt: String? = null,
     @SerialName("deleted_by") val deletedBy: MessageDeletedBy? = null,
+    @SerialName("sent_by_staff") val sentByStaff: Boolean = false,
 ) {
     val deleted: Boolean
         get() = deletedAt != null || deletedBy != null
 }
+
+const val DEFAULT_EDIT_WINDOW_SECS = 900L
+
+@Serializable
+data class GroupHistory(
+    val messages: List<GroupMessage> = emptyList(),
+    @SerialName("edit_window_secs") val editWindowSecs: Long = DEFAULT_EDIT_WINDOW_SECS,
+)
 
 @Serializable(with = MessageDeletedBy.Serializer::class)
 enum class MessageDeletedBy(val serializedName: String, val tombstone: String) {
@@ -106,4 +130,47 @@ data class GroupUnread(
     @SerialName("group_id") val groupId: Int,
     val unread: Int = 0,
     val total: Int = 0,
+    @SerialName("unmuted_total") val unmutedTotal: Int = 0,
+)
+
+@Serializable
+data class RefusedGroupAdd(
+    val player: String,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom = GroupAddsFrom.Friends,
+    val message: String = "",
+)
+
+@Serializable
+data class CreatedGroupRefusals(
+    val refused: List<RefusedGroupAdd> = emptyList(),
+)
+
+@Serializable
+data class GroupOwnerRequest(
+    val player: String,
+)
+
+@Serializable(with = MuteDuration.Serializer::class)
+enum class MuteDuration(val serializedName: String, val label: String) {
+    OneHour("1h", "For 1 hour"),
+    EightHours("8h", "For 8 hours"),
+    Forever("forever", "Until I turn it back on");
+
+    internal object Serializer : KSerializer<MuteDuration> by ApiEnumSerializer(
+        "MuteDuration",
+        MuteDuration.entries,
+        Forever,
+        MuteDuration::serializedName,
+    )
+}
+
+@Serializable
+data class GroupMuteRequest(
+    val duration: MuteDuration,
+)
+
+@Serializable
+data class GroupMuteState(
+    @SerialName("group_id") val groupId: Int,
+    @SerialName("muted_until") val mutedUntil: String? = null,
 )

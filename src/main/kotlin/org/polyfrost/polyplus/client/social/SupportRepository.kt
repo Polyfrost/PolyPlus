@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.social
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,6 +127,8 @@ object SupportRepository {
         val attachLog: Boolean = false,
         val projectId: String? = null,
         val incident: SupportIncidentChoice? = null,
+        val voice: JsonObject? = null,
+        val attachVoice: Boolean = true,
     ) {
         val title: String get() = content.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: "New ticket"
     }
@@ -820,6 +823,8 @@ object SupportRepository {
         val projectId: String?,
         val incident: SupportIncidentChoice?,
         val idempotencyKey: String,
+        val voice: JsonObject? = null,
+        val attachVoice: Boolean = true,
     )
 
     sealed interface CreateResult {
@@ -859,7 +864,7 @@ object SupportRepository {
             category = form.category,
             content = form.content,
             attachmentIds = form.files.mapNotNull { uploaded[it.name] },
-            clientInfo = SupportClientInfo.build(),
+            clientInfo = SupportClientInfo.build(form.voice?.takeIf { form.attachVoice }),
             projectId = form.projectId,
             language = language(),
             incidentChoice = form.incident,
@@ -904,6 +909,8 @@ object SupportRepository {
                                 attachLog = form.files.any { it.kind == SupportFiles.Kind.LOG },
                                 projectId = form.projectId,
                                 incident = form.incident,
+                                voice = form.voice,
+                                attachVoice = form.attachVoice,
                             ),
                         )
                         CreateResult.Queued

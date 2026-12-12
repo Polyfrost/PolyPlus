@@ -18,6 +18,7 @@ import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.client.social.ChatIdentity
 import org.polyfrost.polyplus.client.social.NotificationDedup
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+import org.polyfrost.polyplus.client.social.PlayerStatusRepository
 import org.polyfrost.polyplus.client.social.SocialErrors
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.events.WebSocketMessage
@@ -34,6 +35,7 @@ object PartyRepository {
     private val LOGGER = LogManager.getLogger()
 
     const val MAX_MEMBERS = 8
+    private const val CANT_JOIN_VOICE = "cant_join_voice"
 
     private val _party = MutableStateFlow<Party?>(null)
     val party = _party.asStateFlow()
@@ -73,6 +75,7 @@ object PartyRepository {
                 is ClientboundPacket.PartyInviteReceived -> onInviteReceived(packet.invite)
                 is ClientboundPacket.PartyInviteUpdated -> onInviteUpdated(packet.inviteId, packet.status)
                 is ClientboundPacket.PartyVoiceElsewhere -> PartyVoice.onVoiceElsewhere(packet.active)
+                is ClientboundPacket.Error -> if (packet.code == CANT_JOIN_VOICE) PartyVoice.onCantJoinVoice()
                 else -> Unit
             }
         }
@@ -207,6 +210,7 @@ object PartyRepository {
     private fun onInviteReceived(invite: PartyInvite) {
         addInvite(_incomingInvites, invite)
         if (SocialOverlay.isShowing()) return
+        if (PlayerStatusRepository.isBusy()) return
         if (!NotificationDedup.shouldNotify("party_invite:${invite.id}")) return
         val text = { name: String -> "$name invited you to their party" }
         val notice = PartyNotices.send(

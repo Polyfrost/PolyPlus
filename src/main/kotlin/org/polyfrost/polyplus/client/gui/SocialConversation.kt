@@ -191,9 +191,13 @@ internal fun MessageTimeline(
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
     val historyStarts by GroupsRepository.historyStarts.collectAsState()
     val showStart = flat && (messages.isEmpty() || conversationId in historyStarts)
+    val notes by GroupsRepository.notes.collectAsState()
+    val lines = notes[conversationId].orEmpty()
     if (messages.isEmpty() && flat) {
         Column(modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.Bottom) {
             ChatStart(context.group, selfId)
+            AddedYouLine(context.group, selfId)
+            lines.forEach { GroupNoteRow(it) }
         }
         return
     }
@@ -201,10 +205,13 @@ internal fun MessageTimeline(
         Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("No messages yet. Say hello!", color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
             ChatIntroLine(inset = false)
+            AddedYouLine(context.group, selfId)
+            lines.forEach { GroupNoteRow(it) }
         }
         return
     }
     FriendsRepository.blocked.collectAsState().value
+    FriendsRepository.blockedIds.collectAsState().value
     val failedSends by GroupsRepository.failedSends.collectAsState()
     val scrollState = remember(conversationId) { ScrollState(0) }
     var pinned by remember(conversationId) { mutableStateOf(true) }
@@ -235,9 +242,17 @@ internal fun MessageTimeline(
         ) {
             if (!flat) ChatIntroLine(inset = false)
             if (showStart) ChatStart(context.group, selfId)
+            AddedYouLine(context.group, selfId)
             var lastDate: String? = null
             var lastSender: String? = null
+            var nextLine = 0
             messages.forEach { message ->
+                val sent = runCatching { Instant.parse(message.sentAt) }.getOrNull()
+                while (sent != null && nextLine < lines.size && lines[nextLine].at.isBefore(sent)) {
+                    GroupNoteRow(lines[nextLine])
+                    nextLine++
+                    lastSender = null
+                }
                 val date = dateSeparatorFor(message.sentAt)
                 if (date != lastDate) {
                     if (flat) DayLabel(message.sentAt) else DateSeparator(date)
@@ -266,7 +281,21 @@ internal fun MessageTimeline(
                 }
                 lastSender = message.sender.takeUnless { context.collapsed(message) }
             }
+            lines.drop(nextLine).forEach { GroupNoteRow(it) }
             Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun GroupNoteRow(note: GroupsRepository.GroupNote) {
+    when (note) {
+        is GroupsRepository.GroupNote.OwnerChanged -> SystemLineRow("${PlayerNamesRepository.displayName(note.owner)} is now the group owner.", SOCIAL_ASSETS + "users-01.svg")
+        is GroupsRepository.GroupNote.NotAdded -> NotAddedBox(note.refused)
+        is GroupsRepository.GroupNote.MemberLeft -> {
+            val name = PlayerNamesRepository.displayName(note.player)
+            val text = note.removedBy?.let { "${PlayerNamesRepository.displayName(it)} removed $name" } ?: "$name left the group"
+            SystemLineRow(text, SOCIAL_ASSETS + "log-out-04.svg")
         }
     }
 }
@@ -320,7 +349,10 @@ private fun DayLabel(sentAt: String) {
 private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites: List<SessionInvite>, showSender: Boolean, failed: Boolean, groupId: Int) {
     val invite = message.sessionInvite
     if (invite != null && !message.deleted) {
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { InviteMessageCard(message, invite, outgoing, incomingInvites) }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            InviteMessageCard(message, invite, outgoing, incomingInvites)
+            if (message.sentByStaff) StaffSentTag()
+        }
         return
     }
     val palette = shellPalette()
@@ -362,17 +394,18 @@ private fun MessageRow(message: GroupMessage, outgoing: Boolean, incomingInvites
                     EditedMark(message)
                     if (pending && !failed) ShellLine("Sending", 11.sp, Modifier.padding(start = 2.dp, bottom = 3.dp), color = palette.faint)
                 }
+                if (message.sentByStaff) StaffSentTag()
                 if (failed) FailedSendLine(groupId, message.id)
             }
         }
     }
 }
 
-private const val PENDING_ALPHA = 0.5f
-private const val FAILED_ALPHA = 0.6f
+internal const val PENDING_ALPHA = 0.5f
+internal const val FAILED_ALPHA = 0.6f
 
 @Composable
-private fun FailedSendLine(groupId: Int, messageId: Long) {
+internal fun FailedSendLine(groupId: Int, messageId: Long) {
     val palette = shellPalette()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         ShellIcon("alert-circle", palette.danger, 12.dp)
@@ -396,7 +429,10 @@ private fun MessageBubble(
 ) {
     val invite = message.sessionInvite
     if (invite != null && !message.deleted) {
-        InviteMessageCard(message, invite, outgoing, incomingInvites)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
+            InviteMessageCard(message, invite, outgoing, incomingInvites)
+            if (message.sentByStaff) StaffSentTag()
+        }
         return
     }
 
@@ -445,6 +481,7 @@ private fun MessageBubble(
                         SocialEmojiText(message.content, fontSize = 14.sp, color = if (outgoing) PolyTheme.current.accentTextColor else SocialTextPrimary)
                     }
                 }
+                if (message.sentByStaff) StaffSentTag()
                 if (failed) FailedSendLine(groupId, message.id)
             }
         }
@@ -512,41 +549,44 @@ internal fun MessageComposer(
     lock: ComposerLock? = null,
     onSend: (String) -> Unit,
 ) {
-    var value by remember { mutableStateOf(TextFieldValue("")) }
+    var draftValue by remember { mutableStateOf(TextFieldValue("")) }
+    var editValue by remember { mutableStateOf(TextFieldValue("")) }
     val flat = LocalSocialLook.current.timeline == SocialTimeline.Rows
     if (lock != null) {
         LockedComposer(lock, flat)
         return
     }
     val disabled = disabledReason != null
-    val ready = !disabled && value.text.isNotBlank()
     val edit = context?.edit
     val editing = edit?.editing
+    fun composerValue() = if (editing != null) editValue else draftValue
+    fun setComposerValue(next: TextFieldValue) {
+        if (editing != null) editValue = next else draftValue = next
+    }
+    val ready = !disabled && composerValue().text.isNotBlank()
     val focus = LocalComposerFocus.current ?: remember { FocusRequester() }
     val groupId = context?.group?.id
     val tooFastHeld by GroupsRepository.tooFast.collectAsState()
     val tooFast = groupId?.let { tooFastHeld[it] }
     val actionErrors by GroupsRepository.actionErrors.collectAsState()
     val actionError = groupId?.let { actionErrors[it] }
-    LaunchedEffect(tooFast) {
-        if (tooFast != null && value.text.isBlank()) value = TextFieldValue(tooFast.text, TextRange(tooFast.text.length))
-    }
+    HeldDraftEffect(groupId, draftValue.text) { draftValue = TextFieldValue(it, TextRange(it.length)) }
     val loadText = edit?.loadText
     LaunchedEffect(loadText) {
         if (loadText != null) {
-            value = TextFieldValue(loadText, TextRange(loadText.length))
+            editValue = TextFieldValue(loadText, TextRange(loadText.length))
             edit?.loadText = null
             runCatching { focus.requestFocus() }
         }
     }
-    val clear = { value = TextFieldValue("") }
+    val clear = { setComposerValue(TextFieldValue("")) }
     val cancelEdit = {
         edit?.finish()
         clear()
     }
     val trySend = {
-        if (!disabled && value.text.isNotBlank() && (tooFast == null || editing != null)) {
-            val text = EmojiRegistry.toShortcodes(value.text.trim())
+        if (!disabled && composerValue().text.isNotBlank() && (tooFast == null || editing != null)) {
+            val text = EmojiRegistry.toShortcodes(composerValue().text.trim())
             if (editing != null && context != null) {
                 when {
                     context.edit.windowClosed -> Unit
@@ -560,13 +600,14 @@ internal fun MessageComposer(
         }
     }
     val sendAsNew = {
-        if (value.text.isNotBlank()) onSend(EmojiRegistry.toShortcodes(value.text.trim()))
+        if (composerValue().text.isNotBlank()) onSend(EmojiRegistry.toShortcodes(composerValue().text.trim()))
         cancelEdit()
     }
     val insertNewline = {
-        val selection = value.selection
-        if (value.text.length - (selection.max - selection.min) < COMPOSER_MAX_LENGTH) {
-            value = TextFieldValue(value.text.replaceRange(selection.min, selection.max, "\n"), TextRange(selection.min + 1))
+        val current = composerValue()
+        val selection = current.selection
+        if (current.text.length - (selection.max - selection.min) < COMPOSER_MAX_LENGTH) {
+            setComposerValue(TextFieldValue(current.text.replaceRange(selection.min, selection.max, "\n"), TextRange(selection.min + 1)))
         }
     }
     val enterKeys = Modifier.onPreviewKeyEvent { event ->
@@ -581,7 +622,7 @@ internal fun MessageComposer(
                 cancelEdit()
                 true
             }
-            down && event.key == Key.DirectionUp && editing == null && value.text.isEmpty() && context != null -> {
+            down && event.key == Key.DirectionUp && editing == null && composerValue().text.isEmpty() && context != null -> {
                 lastEditable(messages, context)?.let(context.edit::start) != null
             }
             else -> false
@@ -591,8 +632,8 @@ internal fun MessageComposer(
         EmojiPickerButton { alias ->
             if (!disabled) {
                 val insert = ":$alias:"
-                val text = value.text + insert
-                if (text.length <= COMPOSER_MAX_LENGTH) value = TextFieldValue(text, TextRange(text.length))
+                val text = composerValue().text + insert
+                if (text.length <= COMPOSER_MAX_LENGTH) setComposerValue(TextFieldValue(text, TextRange(text.length)))
             }
         }
     }
@@ -629,13 +670,13 @@ internal fun MessageComposer(
             ) {
                 EmojiPickerButton(icon = SHELL_ICONS + "face-smile.svg", tint = palette.faint, iconSize = 20.dp) { alias ->
                     if (!disabled) {
-                        val text = value.text + ":$alias:"
-                        if (text.length <= COMPOSER_MAX_LENGTH) value = TextFieldValue(text, TextRange(text.length))
+                        val text = composerValue().text + ":$alias:"
+                        if (text.length <= COMPOSER_MAX_LENGTH) setComposerValue(TextFieldValue(text, TextRange(text.length)))
                     }
                 }
                 TextField(
-                    value = value,
-                    onValueChange = { if (!disabled) value = it },
+                    value = composerValue(),
+                    onValueChange = { if (!disabled) setComposerValue(it) },
                     modifier = Modifier.weight(1f).heightIn(max = ComposerMaxHeight).then(enterKeys),
                     placeholder = fieldPlaceholder,
                     singleLine = false,
@@ -665,8 +706,8 @@ internal fun MessageComposer(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TextField(
-                value = value,
-                onValueChange = { if (!disabled) value = it },
+                value = composerValue(),
+                onValueChange = { if (!disabled) setComposerValue(it) },
                 modifier = Modifier.weight(1f).heightIn(max = ComposerMaxHeight).then(enterKeys),
                 size = ControlSize.Large,
                 placeholder = fieldPlaceholder,
@@ -689,6 +730,24 @@ internal fun MessageComposer(
                 frameSize = 34.dp,
             )
         }
+    }
+}
+
+@Composable
+internal fun HeldDraftEffect(groupId: Int?, draft: String, restore: (String) -> Unit) {
+    val heldDrafts by GroupsRepository.heldDrafts.collectAsState()
+    val heldDraft = groupId?.let { heldDrafts[it] }
+    var keepingDraft by remember(groupId) { mutableStateOf(false) }
+    LaunchedEffect(groupId, heldDraft) {
+        if (heldDraft == null) {
+            keepingDraft = false
+            return@LaunchedEffect
+        }
+        if (heldDraft != draft) restore(if (keepingDraft || draft.isBlank()) heldDraft else "$heldDraft\n$draft")
+        keepingDraft = true
+    }
+    LaunchedEffect(groupId, draft, keepingDraft) {
+        if (keepingDraft && groupId != null) GroupsRepository.updateHeldDraft(groupId, draft)
     }
 }
 

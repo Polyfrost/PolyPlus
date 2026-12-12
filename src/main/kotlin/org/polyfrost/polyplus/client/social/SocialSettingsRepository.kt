@@ -12,6 +12,7 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.SocialSettings
+import org.polyfrost.polyplus.client.network.http.responses.SocialSettingsPatch
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.events.WebSocketMessage
 
@@ -19,6 +20,12 @@ object SocialSettingsRepository {
     private val LOGGER = LogManager.getLogger()
 
     private val lock = Mutex()
+
+    private val state = Any()
+
+    private var confirmed: SocialSettings? = null
+
+    private var pending = listOf<PendingChange>()
 
     private val _settings = MutableStateFlow<SocialSettings?>(null)
     val settings: StateFlow<SocialSettings?> = _settings.asStateFlow()
@@ -48,18 +55,22 @@ object SocialSettingsRepository {
     }
 
     fun update(change: (SocialSettings) -> SocialSettings) {
-        val before = current
-        val after = change(before)
-        if (after == before) return
-        applyLocal(after)
+        val queued = synchronized(state) {
+            val before = current
+            val after = change(before)
+            if (after == before) return
+            if (confirmed == null) confirmed = before
+            PendingChange(SocialSettingsPatch.between(before, after)).also { pending += it }
+        }
+        publish(recordingChanged = false)
         PolyPlusClient.SCOPE.launch {
             lock.withLock {
-                SocialApi.putSocialSettings(after)
-                    .onSuccess { saved -> if (_settings.value == after) applyRemote(saved) }
+                SocialApi.putSocialSettings(queued.patch)
+                    .onSuccess { saved -> settle(queued, saved) }
                     .onFailure {
                         LOGGER.error("Failed to save social settings", it)
                         SocialErrors.emit("Couldn't save your social settings", it)
-                        if (_settings.value == after) applyRemote(before)
+                        settle(queued, null)
                     }
             }
         }
@@ -74,12 +85,32 @@ object SocialSettingsRepository {
     }
 
     private fun applyRemote(settings: SocialSettings) {
-        applyLocal(settings)
-        RecentPlayersRepository.onRecordingChanged(settings.recordEncounters)
+        synchronized(state) { confirmed = settings }
+        publish(recordingChanged = true)
     }
 
+    private fun settle(change: PendingChange, saved: SocialSettings?) {
+        synchronized(state) {
+            pending -= change
+            if (saved != null) confirmed = saved
+        }
+        publish(recordingChanged = true)
+    }
+
+    private fun publish(recordingChanged: Boolean) {
+        val shown = synchronized(state) {
+            val base = confirmed ?: return
+            pending.fold(base) { settings, change -> change.patch.applyTo(settings) }.also {
+                _settings.value = it
+                applyLocal(it)
+            }
+        }
+        if (recordingChanged) RecentPlayersRepository.onRecordingChanged(shown.recordEncounters)
+    }
+
+    private class PendingChange(val patch: SocialSettingsPatch)
+
     private fun applyLocal(settings: SocialSettings) {
-        _settings.value = settings
         if (PolyPlusConfig.friendOnlinePopups == settings.notifyFriendsOnline &&
             PolyPlusConfig.friendOnlineBestOnly == settings.notifyBestFriendsOnly
         ) {

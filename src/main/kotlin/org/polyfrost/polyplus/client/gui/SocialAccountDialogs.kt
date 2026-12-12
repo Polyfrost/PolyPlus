@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -42,21 +43,23 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbysocial.ProfilePreview
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialDialog
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
+import org.polyfrost.polyplus.client.gui.lobbysocial.VoiceProviderList
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
 import org.polyfrost.polyplus.client.network.http.socialFailure
-import org.polyfrost.polyplus.client.party.VoiceProviderChoice
+import org.polyfrost.polyplus.client.party.VoiceProviderMode
 import org.polyfrost.polyplus.client.party.VoiceProviders
 import org.polyfrost.polyplus.client.social.FriendsRepository
+import org.polyfrost.polyplus.client.social.OwnProfileSettings
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SocialSettingsRepository
 import org.polyfrost.polyplus.client.social.DiscordLink
@@ -108,10 +111,9 @@ private fun SettingLinkRow(title: String, detail: String?, value: String? = null
 internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
     val stored by SocialSettingsRepository.settings.collectAsState()
     val settings = stored ?: SocialSettingsRepository.current
-    val friends by FriendsRepository.friends.collectAsState()
-    val muted = friends.filter { !it.notifyOnline }
+    val muted by FriendsRepository.mutedFriends.collectAsState()
     var showMuted by remember { mutableStateOf(false) }
-    var voice by remember { mutableStateOf(PolyPlusConfig.voiceProvider) }
+    var voice by remember { mutableStateOf(VoiceProviders.mode()) }
     LaunchedEffect(Unit) { SocialSettingsRepository.refresh() }
 
     ModalDialog(
@@ -140,11 +142,11 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
                         if (muted.isEmpty()) {
                             Text("No muted friends.", color = SocialTextSecondary, style = PolyTheme.current.typography.small)
                         }
-                        muted.forEach { friend ->
+                        muted.forEach { player ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                SocialAvatar(friend.player, 24.dp)
-                                Text(PlayerNamesRepository.displayName(friend.player), modifier = Modifier.weight(1f))
-                                TextButton(text = "Unmute", onClick = { FriendsRepository.setNotifyOnline(friend.player, true) }, size = ControlSize.Compact)
+                                SocialAvatar(player, 24.dp)
+                                Text(PlayerNamesRepository.displayName(player), modifier = Modifier.weight(1f))
+                                TextButton(text = "Unmute", onClick = { FriendsRepository.setNotifyOnline(player, true) }, size = ControlSize.Compact)
                             }
                         }
                     }
@@ -165,6 +167,15 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
                         label = { it.label },
                     )
                 }
+                SettingRow("Who can add you to group chats", "Groups you're already in stay. Party chat and support chats aren't affected.") {
+                    Select(
+                        selected = settings.groupAddsFrom,
+                        options = GroupAddsFrom.entries.toList(),
+                        onSelect = { from -> SocialSettingsRepository.update { it.copy(groupAddsFrom = from) } },
+                        modifier = Modifier.width(SettingControlWidth),
+                        label = { it.label },
+                    )
+                }
                 SettingLinkRow("Profile privacy", "Who sees your profile, friends and activity.") { SocialPageState.open(SocialDialog.EditProfile) }
                 SettingLinkRow("Message privacy", "How your messages are stored.") { SocialPageState.open(SocialDialog.MessagesKept) }
             }
@@ -174,15 +185,16 @@ internal fun SocialSettingsDialog(onDismiss: () -> Unit) {
                 SettingRow("Voice provider", voice.detail, first = true) {
                     Select(
                         selected = voice,
-                        options = VoiceProviderChoice.entries.toList(),
-                        onSelect = { choice ->
-                            voice = choice
-                            VoiceProviders.choose(choice)
+                        options = VoiceProviderMode.entries.toList(),
+                        onSelect = { mode ->
+                            voice = mode
+                            VoiceProviders.setMode(mode)
                         },
                         modifier = Modifier.width(SettingControlWidth),
                         label = { it.label },
                     )
                 }
+                VoiceProviderList(voice, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
             }
         }
     }
@@ -202,8 +214,15 @@ internal fun EditProfileDialog(onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(ProfileSettings()) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var blockedSave by remember { mutableStateOf(false) }
+    var saveRetryAt by remember { mutableStateOf(0L) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(saveRetryAt) {
+        if (saveRetryAt == 0L) return@LaunchedEffect
+        delay(saveRetryAt - System.currentTimeMillis())
+        saveRetryAt = 0L
+        error = null
+    }
 
     fun load() {
         state = ProfileEditState.Loading
@@ -218,6 +237,14 @@ internal fun EditProfileDialog(onDismiss: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { load() }
+
+    LaunchedEffect(Unit) {
+        OwnProfileSettings.changes.collect { remote ->
+            val ready = state as? ProfileEditState.Ready ?: return@collect
+            if (draft == ready.saved) draft = remote
+            state = ProfileEditState.Ready(remote)
+        }
+    }
 
     fun save() {
         if (saving) return
@@ -234,7 +261,7 @@ internal fun EditProfileDialog(onDismiss: () -> Unit) {
                     val parsed = failure.socialFailure()
                     if (SocialFailure.isRateLimited(parsed)) {
                         val minutes = parsed.minutesToWait()
-                        blockedSave = true
+                        saveRetryAt = parsed.retryAt()
                         error = "You can save your profile 10 times an hour." +
                             if (minutes != null) " Try again in $minutes ${if (minutes == 1L) "minute" else "minutes"}." else " Try again later."
                     } else {
@@ -255,7 +282,7 @@ internal fun EditProfileDialog(onDismiss: () -> Unit) {
                 text = "Save",
                 onClick = ::save,
                 style = ControlStyle.Primary,
-                enabled = ready != null && draft != ready.saved && !saving && !blockedSave,
+                enabled = ready != null && draft != ready.saved && !saving && saveRetryAt == 0L,
                 size = ControlSize.Large,
             )
         },

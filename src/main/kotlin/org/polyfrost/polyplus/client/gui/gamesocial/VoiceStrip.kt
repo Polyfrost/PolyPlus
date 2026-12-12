@@ -49,7 +49,7 @@ internal fun VoiceStrip(window: SocialWindowState, modifier: Modifier = Modifier
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("In voice", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                Text(stripDetail(party), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(if (voice.connectFailed) "Couldn't connect" else stripDetail(party), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
             VoiceButtons(party, leave = false)
             IconButton(icon = SOUNDBOARD_ICON, contentDescription = "Soundboard", onClick = window::showSoundboard, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)

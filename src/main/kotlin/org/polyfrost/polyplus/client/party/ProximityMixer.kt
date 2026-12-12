@@ -10,11 +10,12 @@ internal object ProximityMixer {
         val locallyMixed = session?.provider?.capabilities?.mixesLocally == true
         if (session != null) {
             for (member in others) {
-                val puid = member.eosProductUserId ?: continue
+                if (member.eosProductUserId == null) continue
+                val player = member.uuid() ?: continue
                 val proximity = gains[member.player]
                 val gain = (proximity?.gain ?: 1f) * PartyVoiceSettings.volumeOf(member.player)
                 val silenced = PartyVoiceSettings.isMuted(member.player) || (locallyMixed && member.voiceHardMuted)
-                session.setParticipantGain(puid, gain, proximity?.pan ?: 0f, silenced)
+                session.setParticipantGain(player, gain, proximity?.pan, silenced)
             }
         }
         val othersGain = PartyVoiceSettings.soundboardOthers() / 100f

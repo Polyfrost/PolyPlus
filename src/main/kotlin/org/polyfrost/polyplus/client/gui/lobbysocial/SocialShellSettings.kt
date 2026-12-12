@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -46,18 +47,19 @@ import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.network.http.ProfileApi
 import org.polyfrost.polyplus.client.network.http.SocialFailure
 import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
+import org.polyfrost.polyplus.client.network.http.responses.GroupAddsFrom
 import org.polyfrost.polyplus.client.network.http.responses.ProfileSettings
 import org.polyfrost.polyplus.client.network.http.responses.ProfileVisibility
 import org.polyfrost.polyplus.client.network.http.responses.Pronoun
 import org.polyfrost.polyplus.client.network.http.socialFailure
-import org.polyfrost.polyplus.client.party.VoiceProviderChoice
+import org.polyfrost.polyplus.client.party.VoiceProviderMode
 import org.polyfrost.polyplus.client.party.VoiceProviders
 import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.social.FriendsRepository
+import org.polyfrost.polyplus.client.social.OwnProfileSettings
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SocialSettingsRepository
 
@@ -70,6 +72,12 @@ private fun requestsFromDetail(from: FriendRequestsFrom): String = when (from) {
     FriendRequestsFrom.Everyone -> "Anyone with PolyPlus"
     FriendRequestsFrom.FriendsOfFriends -> "People who share a friend with you"
     FriendRequestsFrom.Nobody -> "You can still send requests"
+}
+
+private fun groupAddsDetail(from: GroupAddsFrom): String = when (from) {
+    GroupAddsFrom.Friends -> "People on your friends list"
+    GroupAddsFrom.FriendsOfFriends -> "Friends, and people who share a friend with you"
+    GroupAddsFrom.Nobody -> "You can still make your own groups"
 }
 
 @Composable
@@ -136,10 +144,9 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
     val palette = shellPalette()
     val stored by SocialSettingsRepository.settings.collectAsState()
     val settings = stored ?: SocialSettingsRepository.current
-    val friends by FriendsRepository.friends.collectAsState()
-    val muted = friends.filter { !it.notifyOnline }
+    val muted by FriendsRepository.mutedFriends.collectAsState()
     var showMuted by remember { mutableStateOf(false) }
-    var voice by remember { mutableStateOf(PolyPlusConfig.voiceProvider) }
+    var voice by remember { mutableStateOf(VoiceProviders.mode()) }
     LaunchedEffect(Unit) { SocialSettingsRepository.refresh() }
     Column(modifier.background(palette.main)) {
         TopBar { TopTitle("Social settings", null, Modifier.weight(1f)) }
@@ -163,11 +170,11 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
                             HLine()
                             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (muted.isEmpty()) ShellLine("No muted friends.", 13.sp, color = palette.sub)
-                                muted.forEach { friend ->
+                                muted.forEach { player ->
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        ShellHead(seedOf(friend.player), 24.dp)
-                                        ShellLine(PlayerNamesRepository.displayName(friend.player), 14.sp, Modifier.weight(1f), color = palette.text)
-                                        ShellButton("Unmute", { FriendsRepository.setNotifyOnline(friend.player, true) }, small = true)
+                                        ShellHead(seedOf(player), 24.dp)
+                                        ShellLine(PlayerNamesRepository.displayName(player), 14.sp, Modifier.weight(1f), color = palette.text)
+                                        ShellButton("Unmute", { FriendsRepository.setNotifyOnline(player, true) }, small = true)
                                     }
                                 }
                             }
@@ -182,18 +189,28 @@ internal fun SettingsPage(state: SocialPageState, modifier: Modifier, onVoice: (
                                 SocialSettingsRepository.update { it.copy(friendRequestsFrom = from) }
                             }
                         }
+                        OptionRow("Who can add you to group chats", null, false) {
+                            ShellSelect(settings.groupAddsFrom, GroupAddsFrom.entries.toList(), { it.label }, ::groupAddsDetail, RequestsMenuWidth) { from ->
+                                SocialSettingsRepository.update { it.copy(groupAddsFrom = from) }
+                            }
+                        }
                         OptionRow("Profile privacy", "Who sees your profile, friends and activity.", false, { state.showSection(SocialSection.EditProfile) }) { Chevron() }
                         OptionRow("Message privacy", "How your messages are stored.", false, { SocialPageState.open(SocialDialog.MessagesKept) }) { Chevron() }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ShellIcon("info", palette.sub, 13.dp, Modifier.padding(top = 2.dp))
+                        ShellLine("Groups you're already in stay. Party chat and support chats aren't affected.", 12.sp, Modifier.weight(1f), color = palette.sub, line = 16.sp, maxLines = 3)
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     SettingsGroup("Voice") {
                         OptionRow("Voice provider", null, true) {
-                            ShellSelect(voice, VoiceProviderChoice.entries.toList(), { it.label }) { choice ->
-                                voice = choice
-                                VoiceProviders.choose(choice)
+                            ShellSelect(voice, VoiceProviderMode.entries.toList(), { it.label }, { it.detail }, ProviderMenuWidth) { mode ->
+                                voice = mode
+                                VoiceProviders.setMode(mode)
                             }
                         }
+                        VoiceProviderList(voice, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp))
                         if (onVoice != null) {
                             OptionRow("Voice and devices", "Microphone, speakers, noise suppression.", false, onVoice) { Chevron() }
                         }
@@ -222,8 +239,15 @@ internal fun EditProfilePage(state: SocialPageState, modifier: Modifier) {
     var load by remember { mutableStateOf<ProfileLoad>(ProfileLoad.Loading) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var blockedSave by remember { mutableStateOf(false) }
+    var saveRetryAt by remember { mutableStateOf(0L) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(saveRetryAt) {
+        if (saveRetryAt == 0L) return@LaunchedEffect
+        delay(saveRetryAt - System.currentTimeMillis())
+        saveRetryAt = 0L
+        error = null
+    }
 
     fun reload() {
         load = ProfileLoad.Loading
@@ -238,6 +262,14 @@ internal fun EditProfilePage(state: SocialPageState, modifier: Modifier) {
     }
 
     LaunchedEffect(Unit) { reload() }
+
+    LaunchedEffect(Unit) {
+        OwnProfileSettings.changes.collect { remote ->
+            val ready = load as? ProfileLoad.Ready ?: return@collect
+            if (ProfileDraft.draft == ready.saved) ProfileDraft.draft = remote
+            load = ProfileLoad.Ready(remote)
+        }
+    }
 
     fun close() = state.showSection(SocialSection.Friends)
 
@@ -261,7 +293,7 @@ internal fun EditProfilePage(state: SocialPageState, modifier: Modifier) {
                     val parsed = failure.socialFailure()
                     if (SocialFailure.isRateLimited(parsed)) {
                         val minutes = parsed.minutesToWait()
-                        blockedSave = true
+                        saveRetryAt = parsed.retryAt()
                         error = "You can save your profile 10 times an hour." +
                             if (minutes != null) " Try again in $minutes ${if (minutes == 1L) "minute" else "minutes"}." else " Try again later."
                     } else {
@@ -278,7 +310,7 @@ internal fun EditProfilePage(state: SocialPageState, modifier: Modifier) {
             TopTitle("Edit profile", "What others see when they open your profile", Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ShellButton("Cancel", ::close)
-                ShellButton("Save", ::save, kind = ShellButtonKind.Primary, enabled = ready != null && !saving && !blockedSave)
+                ShellButton("Save", ::save, kind = ShellButtonKind.Primary, enabled = ready != null && !saving && saveRetryAt == 0L)
             }
         }
         PageScroll(Modifier.fillMaxWidth().weight(1f)) {

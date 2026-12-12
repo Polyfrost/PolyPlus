@@ -145,7 +145,7 @@ internal fun VoicePane(window: SocialWindowState, modifier: Modifier) {
     Column(modifier.background(palette.main)) {
         TopBar {
             if (back) BackButton(window::closeVoice)
-            TopTitle("Voice and devices", voiceStatus(party, voice.inVoice), Modifier.weight(1f))
+            TopTitle("Voice and devices", voiceStatus(party, voice), Modifier.weight(1f))
             if (party != null) VoiceButtons(party)
             if (!back) ToolButton("close", "Close voice settings", window::closeVoice)
         }
@@ -394,10 +394,13 @@ private fun LevelMeter(threshold: Float?) {
     }
 }
 
-private fun voiceStatus(party: Party?, inVoice: Boolean): String = when {
+private fun voiceStatus(party: Party?, voice: PartyVoice.Ui): String = when {
     !PartyVoiceSettings.voiceAvailable() -> "Voice isn't available here"
     party == null -> "Join a party to use voice"
-    inVoice -> "Connected"
+    voice.inVoice && voice.connectFailed -> "Couldn't connect to voice"
+    voice.inVoice -> "Connected"
+    voice.elsewhere -> "Voice is active in another client"
+    voice.cantJoin -> "Can't join voice"
     else -> "Not in voice"
 }
 

@@ -67,6 +67,7 @@ data class Friend(
     @Serializable(with = ActivitySerializer::class) val activity: Activity? = null,
     @SerialName("custom_status") @Serializable(with = CustomStatusTextSerializer::class) val customStatus: String? = null,
     @SerialName("last_seen_at") val lastSeenAt: String? = null,
+    @SerialName("accepts_group_adds") val acceptsGroupAdds: Boolean = true,
 )
 
 @Serializable
@@ -111,13 +112,55 @@ enum class FriendRequestsFrom(val serializedName: String, val label: String) {
     )
 }
 
+@Serializable(with = GroupAddsFrom.Serializer::class)
+enum class GroupAddsFrom(val serializedName: String, val label: String) {
+    Friends("friends", "Friends"),
+    FriendsOfFriends("friends_of_friends", "Friends of friends"),
+    Nobody("nobody", "Nobody");
+
+    internal object Serializer : KSerializer<GroupAddsFrom> by ApiEnumSerializer(
+        "GroupAddsFrom",
+        GroupAddsFrom.entries,
+        Friends,
+        GroupAddsFrom::serializedName,
+    )
+}
+
 @Serializable
 data class SocialSettings(
     @SerialName("notify_friends_online") val notifyFriendsOnline: Boolean = true,
     @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean = false,
     @SerialName("record_encounters") val recordEncounters: Boolean = true,
     @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom = FriendRequestsFrom.Everyone,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom = GroupAddsFrom.Friends,
 )
+
+@Serializable
+data class SocialSettingsPatch(
+    @SerialName("notify_friends_online") val notifyFriendsOnline: Boolean? = null,
+    @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean? = null,
+    @SerialName("record_encounters") val recordEncounters: Boolean? = null,
+    @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom? = null,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom? = null,
+) {
+    fun applyTo(settings: SocialSettings): SocialSettings = SocialSettings(
+        notifyFriendsOnline ?: settings.notifyFriendsOnline,
+        notifyBestFriendsOnly ?: settings.notifyBestFriendsOnly,
+        recordEncounters ?: settings.recordEncounters,
+        friendRequestsFrom ?: settings.friendRequestsFrom,
+        groupAddsFrom ?: settings.groupAddsFrom,
+    )
+
+    companion object {
+        fun between(before: SocialSettings, after: SocialSettings): SocialSettingsPatch = SocialSettingsPatch(
+            after.notifyFriendsOnline.takeIf { it != before.notifyFriendsOnline },
+            after.notifyBestFriendsOnly.takeIf { it != before.notifyBestFriendsOnly },
+            after.recordEncounters.takeIf { it != before.recordEncounters },
+            after.friendRequestsFrom.takeIf { it != before.friendRequestsFrom },
+            after.groupAddsFrom.takeIf { it != before.groupAddsFrom },
+        )
+    }
+}
 
 @Serializable
 data class FriendNotifyBody(@SerialName("notify_online") val notifyOnline: Boolean)
@@ -155,6 +198,28 @@ enum class EncounterRelationship(val serializedName: String) {
     )
 }
 
+@Serializable(with = RelationshipStatus.Serializer::class)
+enum class RelationshipStatus(val serializedName: String) {
+    Friend("friend"),
+    Blocked("blocked"),
+    IncomingRequest("incoming_request"),
+    OutgoingRequest("outgoing_request"),
+    None("none");
+
+    internal object Serializer : KSerializer<RelationshipStatus> by ApiEnumSerializer(
+        "RelationshipStatus",
+        RelationshipStatus.entries,
+        None,
+        RelationshipStatus::serializedName,
+    )
+}
+
+@Serializable
+data class Relationship(
+    val relationship: RelationshipStatus = RelationshipStatus.None,
+    @SerialName("request_id") val requestId: Int? = null,
+)
+
 @Serializable
 data class RecentPlayer(
     val player: String,
@@ -162,6 +227,8 @@ data class RecentPlayer(
     val context: EncounterContext = EncounterContext.Unknown,
     val relationship: EncounterRelationship = EncounterRelationship.None,
     @SerialName("accepts_friend_requests") val acceptsFriendRequests: Boolean = true,
+    @SerialName("accepts_group_adds") val acceptsGroupAdds: Boolean = true,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom? = null,
 )
 
 @Serializable
@@ -171,6 +238,8 @@ data class SocialErrorBody(
     @SerialName("retry_after") val retryAfter: Long? = null,
     val max: Int? = null,
     @SerialName("window_minutes") val windowMinutes: Long? = null,
+    val player: String? = null,
+    @SerialName("group_adds_from") val groupAddsFrom: GroupAddsFrom? = null,
 )
 
 @Serializable

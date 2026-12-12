@@ -118,7 +118,10 @@ internal class PartyCell(
     val speaking: Boolean,
     val muted: Boolean,
     val link: VoiceLink? = null,
+    val cantJoinVoice: Boolean = false,
 )
+
+internal const val CANT_JOIN_VOICE = "Can't join voice"
 
 internal fun locationLabel(state: MemberState?, online: Boolean): String {
     if (!online) return "Offline"
@@ -154,6 +157,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
         it.copy(voice = it.voice.copy(inVoice = voice.inVoice, muted = voice.muted, deafened = voice.deafened, micBlocked = voice.micBlocked))
     }
     val selfId = self?.player ?: PartyRepository.localId()
+    val selfBlocked = !voice.inVoice && voice.cantJoin
     val local = PartyCell(
         id = selfId,
         name = ClientPlatform.localPlayerName(),
@@ -161,14 +165,20 @@ internal fun partyCells(party: Party): List<PartyCell> {
         leader = PartyRepository.isSelf(party.leader),
         member = self,
         state = selfState,
-        detail = voiceLabel(self, selfState) ?: "You",
+        detail = if (selfBlocked) CANT_JOIN_VOICE else voiceLabel(self, selfState) ?: "You",
         speaking = voice.talking,
         muted = voice.inVoice && (voice.muted || voice.deafened || voice.micBlocked),
+        cantJoinVoice = selfBlocked,
     )
     val others = PartyRepository.others(party).map { member ->
         val state = member.state
         val link = member.eosProductUserId?.let { links[it] }.takeIf { voice.inVoice && state?.voice?.inVoice == true }
-        val base = if (!member.online) "Offline" else voiceLabel(member, state) ?: locationLabel(state, true)
+        val blocked = member.online && !member.canJoinVoice && state?.voice?.inVoice != true
+        val base = when {
+            !member.online -> "Offline"
+            blocked -> CANT_JOIN_VOICE
+            else -> voiceLabel(member, state) ?: locationLabel(state, true)
+        }
         PartyCell(
             id = member.player,
             name = names[member.player] ?: PlayerNamesRepository.nameOr(member.player),
@@ -180,6 +190,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
             speaking = member.player in voice.speaking,
             muted = state?.voice?.let { it.inVoice && (it.muted || it.deafened || it.micBlocked) } == true || member.voiceHardMuted,
             link = link,
+            cantJoinVoice = blocked,
         )
     }
     return listOf(local) + others
@@ -284,7 +295,7 @@ internal fun memberLeaderItems(party: Party, cell: PartyCell, onClose: () -> Uni
 
 internal fun memberSocialItems(cell: PartyCell): List<MenuAction> {
     if (cell.self) return emptyList()
-    if (FriendsRepository.blocked.value.any { PartyRepository.samePlayer(it.player, cell.id) }) return emptyList()
+    if (FriendsRepository.isBlocked(cell.id)) return emptyList()
     val friend = FriendsRepository.friends.value.any { PartyRepository.samePlayer(it.player, cell.id) }
     val requested = (FriendsRepository.incomingRequests.value + FriendsRepository.outgoingRequests.value).any { PartyRepository.samePlayer(it.player, cell.id) }
     val add = MenuAction(
@@ -292,8 +303,19 @@ internal fun memberSocialItems(cell: PartyCell): List<MenuAction> {
         { FriendsRepository.sendRequest(cell.id) { SocialNotices.emit("Friend request sent to ${cell.name}") } },
         icon = PartyIcons.INVITE,
     ).takeUnless { friend || requested }
-    val profile = MenuAction("View profile", { SocialJumps.go(SocialJump.Profile(cell.id)) }, icon = SOCIAL_ASSETS + "user-01.svg")
-    return listOfNotNull(profile, add, blockMenuItem(cell.name) { FriendsRepository.block(cell.id) }, reportMenuItem(cell.id))
+    return listOfNotNull(memberProfileItem(cell), add, blockMenuItem(cell.name) { FriendsRepository.block(cell.id) }, reportMenuItem(cell.id))
+}
+
+internal fun memberProfileItem(cell: PartyCell, onClose: () -> Unit = {}): MenuAction? {
+    if (cell.self || FriendsRepository.isBlocked(cell.id)) return null
+    return MenuAction(
+        "View profile",
+        {
+            onClose()
+            SocialJumps.go(SocialJump.Profile(cell.id))
+        },
+        icon = SOCIAL_ASSETS + "user-01.svg",
+    )
 }
 
 internal fun memberMenuItems(host: SocialHost, party: Party, cell: PartyCell): List<MenuAction> =
@@ -318,7 +340,7 @@ internal fun MemberPopoverContent(host: SocialHost, party: Party, cell: PartyCel
     val soundMute = memberSoundMuteItem(cell)
     val joinIcon = join?.icon
     val muteIcon = mute?.icon
-    val leaderItems = memberLeaderItems(party, cell, onClose)
+    val listItems = listOfNotNull(memberProfileItem(cell, onClose)) + memberLeaderItems(party, cell, onClose)
     Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PlayerHead(seedOf(cell.id), 38.dp, Modifier.then(if (cell.speaking) Modifier.border(1.dp, SocialSuccessColor, headShape(38.dp)) else Modifier), shape = headShape(38.dp))
@@ -345,9 +367,9 @@ internal fun MemberPopoverContent(host: SocialHost, party: Party, cell: PartyCel
             MemberSoundVolume(cell.id)
             OptionalIconTextButton(it.label, it.icon, it.onClick, Modifier.fillMaxWidth(), ControlStyle.Secondary, true)
         }
-        if (leaderItems.isNotEmpty()) {
+        if (listItems.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                leaderItems.forEach { item ->
+                listItems.forEach { item ->
                     MenuItem(item.label, item.onClick, size = MenuItemSize.Compact, enabled = item.enabled, danger = item.danger)
                 }
             }

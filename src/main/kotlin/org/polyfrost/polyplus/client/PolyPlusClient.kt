@@ -262,8 +262,8 @@ object PolyPlusClient {
                         refreshCosmetics()
                     }
 
-                    FriendsRepository.refreshAll()
-                    GroupsRepository.refreshGroups()
+                    FriendsRepository.refreshAll(reindex = true)
+                    GroupsRepository.onConnected()
                     // GlobalChatRepository.refreshHistory() // Global chat is disabled for now.
                     SessionsRepository.refreshIncoming()
                     PartyRepository.refresh()
@@ -286,6 +286,7 @@ object PolyPlusClient {
     // Full reset of auth caches and API data
     fun refresh() {
         runCatching { SupportRepository.syncAccount() }
+        GroupsRepository.accountRefreshed()
         if (!PrivacyConsent.allowsOnlineServices()) return
         LOGGER.info("Refreshing PolyPlus Client...")
 

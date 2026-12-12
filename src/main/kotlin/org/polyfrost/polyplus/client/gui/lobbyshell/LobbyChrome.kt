@@ -485,7 +485,7 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
         Modifier
     }
     Box(Modifier.clip(shape).revealWidth(width, panelWidth).then(action)) {
-        ChatPanel(open, panelWidth, fill)
+        ChatPanel(open, panelWidth, fill) { lobby.openSocial() }
     }
 }
 
@@ -519,7 +519,7 @@ private fun Navbar(lobby: LobbyShell, screen: Screen) {
     val requests by FriendsRepository.incomingRequests.collectAsState()
     val invites by SessionsRepository.incomingInvites.collectAsState()
     val partyInvites by PartyRepository.incomingInvites.collectAsState()
-    val unread = groups.any { it.hasUnread } || requests.isNotEmpty() || partyInvites.isNotEmpty() || invites.any { it.status == INVITE_PENDING }
+    val unread = groups.any { it.lightsDots } || requests.isNotEmpty() || partyInvites.isNotEmpty() || invites.any { it.status == INVITE_PENDING }
     NavbarRow(lobby, screen, unread)
 }
 

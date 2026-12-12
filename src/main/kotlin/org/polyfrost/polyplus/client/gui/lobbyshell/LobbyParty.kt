@@ -92,6 +92,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.PartyIcons
 import org.polyfrost.polyplus.client.gui.lobbysocial.PartyInviteCard
 import org.polyfrost.polyplus.client.gui.lobbysocial.PartyMenu
 import org.polyfrost.polyplus.client.gui.lobbysocial.PartyPopoverWidth
+import org.polyfrost.polyplus.client.gui.lobbysocial.SHELL_ICONS
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHost
 import org.polyfrost.polyplus.client.gui.lobbysocial.partyCells
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAbove
@@ -104,6 +105,8 @@ import org.polyfrost.polyplus.client.party.LeaderFollow
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.PartyVoiceSettings
+import org.polyfrost.polyplus.client.party.VoiceHelp
+import org.polyfrost.polyplus.client.party.VoiceHelpReason
 import org.polyfrost.polyplus.client.gui.lobbysocial.memberMenuItems
 import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,6 +125,7 @@ private val CardStackMinHeight = 96.dp
 private const val LEAVE_VOICE = SOCIAL_ASSETS + "log-out-04.svg"
 private const val WARNING = "alert-circle"
 private const val JOIN_VOICE = "Join voice"
+internal const val USE_VOICE_HERE = "Use voice here"
 
 private enum class RosterTier(val width: Dp, val gap: Dp) {
     Full(124.dp, 8.dp),
@@ -223,6 +227,7 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
                         Text(cell.name, color = if (cell.speaking) SocialSuccessText else SocialTextPrimary, style = PolyTheme.current.typography.body.copy(fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         if (!compact) Text(if (cell.leader) "Leader · ${cell.detail}" else cell.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
+                    if (cell.cantJoinVoice && !compact) ThemedIcon(SHELL_ICONS + "info.svg", PolyTheme.current.mutedText, 16.dp)
                 }
             }
         },
@@ -364,7 +369,7 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
             )
             if (leave) LeaveVoiceButton()
         } else if (party != null && PartyVoiceSettings.voiceAvailable()) {
-            TextButton(text = JOIN_VOICE, icon = PartyIcons.MIC, onClick = PartyVoice::join, size = ControlSize.Large, style = ControlStyle.Secondary)
+            TextButton(text = if (voice.elsewhere) USE_VOICE_HERE else JOIN_VOICE, icon = PartyIcons.MIC, onClick = PartyVoice::join, size = ControlSize.Large, style = ControlStyle.Secondary)
         }
     }
 }
@@ -387,6 +392,10 @@ private fun MicBlockedButton(notice: String, blocked: Boolean) {
             TextButton(text = "Try again", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
                 close()
                 PartyVoice.retryMic()
+            })
+            TextButton(text = "Get help", icon = SOCIAL_ASSETS + "life-buoy-01.svg", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
+                close()
+                VoiceHelp.open(if (blocked) VoiceHelpReason.MicBlocked else VoiceHelpReason.MicSilent)
             })
         }
     }

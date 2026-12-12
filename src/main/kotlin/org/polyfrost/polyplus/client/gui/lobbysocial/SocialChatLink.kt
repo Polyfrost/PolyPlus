@@ -19,14 +19,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.polyplus.client.gui.BlockedLine
+import org.polyfrost.polyplus.client.gui.EditedMark
+import org.polyfrost.polyplus.client.gui.FAILED_ALPHA
+import org.polyfrost.polyplus.client.gui.FailedSendLine
+import org.polyfrost.polyplus.client.gui.MessageContext
+import org.polyfrost.polyplus.client.gui.PENDING_ALPHA
 import org.polyfrost.polyplus.client.gui.SocialEmojiText
+import org.polyfrost.polyplus.client.gui.TombstoneText
 import org.polyfrost.polyplus.client.gui.formatCooldown
 import org.polyfrost.polyplus.client.gui.rememberCooldownRemaining
+import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
+import org.polyfrost.polyplus.client.social.FriendsRepository
+import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
 import org.polyfrost.design.ui.theme.PolyTheme
 
@@ -34,7 +45,7 @@ internal const val CHAT_LINES = 5
 private const val CHIP_TITLE_LENGTH = 12
 private val ChatNameWidth = 120.dp
 
-internal class ChatLine(val name: String, val text: String)
+internal class ChatLine(val name: String, val message: GroupMessage)
 
 internal interface ChatConversation {
     val id: Int
@@ -68,7 +79,10 @@ internal fun cooldownReason(conversationId: Int): String? {
 }
 
 @Composable
-internal fun ChatLines(lines: List<ChatLine>, modifier: Modifier) {
+internal fun ChatLines(lines: List<ChatLine>, conversationId: Int, context: MessageContext?, modifier: Modifier) {
+    FriendsRepository.blocked.collectAsState().value
+    FriendsRepository.blockedIds.collectAsState().value
+    val failedSends by GroupsRepository.failedSends.collectAsState()
     Box(modifier.clipToBounds(), contentAlignment = Alignment.BottomStart) {
         if (lines.isEmpty()) {
             Text("No messages yet", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -78,19 +92,40 @@ internal fun ChatLines(lines: List<ChatLine>, modifier: Modifier) {
             Modifier.fillMaxWidth().wrapContentHeight(Alignment.Bottom, unbounded = true),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            lines.forEach { ChatLineRow(it) }
+            lines.forEach { line ->
+                if (context != null && context.collapsed(line.message)) {
+                    BlockedLine(context, line.message, 0.dp)
+                } else {
+                    ChatLineRow(line, conversationId, line.message.id in failedSends)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ChatLineRow(line: ChatLine) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row {
-            Text(line.name, modifier = Modifier.widthIn(max = ChatNameWidth), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(":", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+private fun ChatLineRow(line: ChatLine, conversationId: Int, failed: Boolean) {
+    val pending = GroupsRepository.isPending(line.message.id)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().graphicsLayer { alpha = if (failed) FAILED_ALPHA else if (pending) PENDING_ALPHA else 1f },
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row {
+                Text(line.name, modifier = Modifier.widthIn(max = ChatNameWidth), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(":", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            }
+            if (line.message.deleted) {
+                TombstoneText(line.message)
+            } else {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SocialEmojiText(line.message.content, 14.sp, Modifier.weight(1f, fill = false))
+                    EditedMark(line.message)
+                }
+            }
         }
-        SocialEmojiText(line.text, 14.sp, Modifier.weight(1f))
+        if (failed && !line.message.deleted) FailedSendLine(conversationId, line.message.id)
     }
 }
 

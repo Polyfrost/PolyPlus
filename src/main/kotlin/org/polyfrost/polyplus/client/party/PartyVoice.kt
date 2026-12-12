@@ -31,6 +31,12 @@ object PartyVoice {
     private const val LEVEL_EVERY_FRAMES = 3
     private const val SPEECH_PROBABILITY = 0.5f
     private const val AUTO_FLOOR = 0.001f
+    private const val CONNECT_TIMEOUT_MS = 20_000L
+
+    private val ECHO_TAP_FAILED = VoiceAvailability.Unavailable("Doesn't work with echo cancellation on this computer")
+    private val NOT_ON_SYSTEM = VoiceAvailability.Unavailable("Not available on this system")
+    private val RETRYING = VoiceAvailability.Unavailable("Couldn't connect. Trying again soon")
+    private val CHECKING = VoiceAvailability.Unavailable("Checking your audio devices")
 
     data class Ui(
         val inVoice: Boolean = false,
@@ -46,6 +52,10 @@ object PartyVoice {
         val micTest: Boolean = false,
         val micTestFailed: Boolean = false,
         val soundsReady: Boolean = false,
+        val elsewhere: Boolean = false,
+        val cantJoin: Boolean = false,
+        val connectFailed: Boolean = false,
+        val waiting: Int = 0,
     )
 
     private val _ui = MutableStateFlow(Ui())
@@ -88,6 +98,33 @@ object PartyVoice {
     private var speakingPlayers: Set<String> = emptySet()
     private var autoJoinedParty: String? = null
     private var voicePartyId: String? = null
+    @Volatile private var elsewhere = false
+    @Volatile private var rejected = false
+    @Volatile private var rejectedParty: Party? = null
+    @Volatile private var cantJoin = false
+    @Volatile private var connectFailed = false
+    @Volatile private var waiting = 0
+    @Volatile private var lastLinkedAt = 0L
+    @Volatile private var lastErrorCode: String? = null
+    @Volatile private var lastErrorSource: String? = null
+    @Volatile private var lastErrorAt = 0L
+
+    internal class Diagnostics(
+        val provider: VoiceProvider?,
+        val pending: VoiceProvider?,
+        val micHeard: Boolean,
+        val lastErrorCode: String?,
+        val lastErrorSource: String?,
+        val lastErrorAt: Long,
+    )
+
+    internal fun diagnostics(): Diagnostics = Diagnostics(session?.provider, pending?.provider, micHeard, lastErrorCode, lastErrorSource, lastErrorAt)
+
+    private fun recordError(code: String, source: String) {
+        lastErrorCode = code
+        lastErrorSource = source
+        lastErrorAt = System.currentTimeMillis()
+    }
 
     private val launcher: String? by lazy {
         runCatching {
@@ -108,6 +145,11 @@ object PartyVoice {
         if (inVoice) return
         LOGGER.info("Joining party voice for party {}", party.id)
         startSoundClock()
+        elsewhere = false
+        rejected = false
+        rejectedParty = null
+        connectFailed = false
+        lastLinkedAt = System.currentTimeMillis()
         inVoice = true
         voicePartyId = party.id
         micBlocked = false
@@ -138,6 +180,17 @@ object PartyVoice {
         VoiceAnnouncer.reset()
         talking = false
         speakingPlayers = emptySet()
+        connectFailed = false
+        waiting = 0
+        publish()
+    }
+
+    fun retryConnect() {
+        if (!inVoice) return
+        LOGGER.info("Retrying the party voice connection")
+        connectFailed = false
+        lastLinkedAt = System.currentTimeMillis()
+        stopTransport()
         publish()
     }
 
@@ -180,13 +233,25 @@ object PartyVoice {
     }
 
     fun onVoiceElsewhere(active: Boolean) {
-        if (!active) return
         ClientPlatform.runOnMain {
-            if (!inVoice) return@runOnMain
-            LOGGER.info("Party voice moved to another connection of this account")
-            leave()
-            runCatching { Notifications.builder("Party Voice", "You joined voice somewhere else, so you left it here.").send() }
-                .onFailure { LOGGER.warn("Could not show the party voice notification", it) }
+            elsewhere = active
+            if (active && inVoice) {
+                LOGGER.info("Party voice moved to another connection of this account")
+                leave()
+            }
+            publish()
+        }
+    }
+
+    fun onCantJoinVoice() {
+        ClientPlatform.runOnMain {
+            LOGGER.info("Party voice join rejected: no voice provider in common")
+            recordError("no_common_provider", "backend")
+            rejected = true
+            rejectedParty = PartyRepository.party.value
+            cantJoin = true
+            if (inVoice) leave()
+            publish()
         }
     }
 
@@ -288,6 +353,7 @@ object PartyVoice {
             return
         }
         LOGGER.warn("The microphone gave nothing; party voice is listen-only until you retry")
+        recordError("mic_capture_failed", "microphone")
         micBlocked = true
         talking = false
         session?.stopTransmit()
@@ -300,13 +366,20 @@ object PartyVoice {
         PolyPlusClient.SCOPE.launch { RtcVoice.applyOutputDevice(PartyVoiceSettings.outputDevice()) }
     }
 
-    fun rtcCapable(): Boolean {
-        if (PolyPlusConfig.voiceEchoCancellation && EchoReference.tapFailed) return false
-        if (rtcSessionFailed || P2PSessionManager.activeBridge?.rtcEnabled != true) return false
-        if (System.currentTimeMillis() - rtcFailedAt <= RTC_RETRY_MS) return false
-        if (!EosRtcSupport.isLinux) return true
+    fun rtcCapable(): Boolean = rtcAvailability() == VoiceAvailability.Available
+
+    internal fun rtcAvailability(): VoiceAvailability {
+        if (PolyPlusConfig.voiceEchoCancellation && EchoReference.tapFailed) return ECHO_TAP_FAILED
+        if (rtcSessionFailed) return NOT_ON_SYSTEM
+        val bridge = P2PSessionManager.activeBridge
+        if (bridge?.rtcEnabled != true) {
+            val eos = MeshVoiceProvider.eosAvailability()
+            return if (bridge == null && eos is VoiceAvailability.Unavailable) eos else NOT_ON_SYSTEM
+        }
+        if (System.currentTimeMillis() - rtcFailedAt <= RTC_RETRY_MS) return RETRYING
+        if (!EosRtcSupport.isLinux) return VoiceAvailability.Available
         checkLinuxRtc()
-        return linuxRtcReady
+        return if (linuxRtcReady) VoiceAvailability.Available else CHECKING
     }
 
     private fun checkLinuxRtc() {
@@ -463,7 +536,10 @@ object PartyVoice {
     private fun setMicSilent(silent: Boolean) {
         if (micSilent == silent) return
         micSilent = silent
-        if (silent) LOGGER.warn("The microphone has sent only silence so far; macOS may be blocking it")
+        if (silent) {
+            LOGGER.warn("The microphone has sent only silence so far; macOS may be blocking it")
+            recordError("mic_silent", "microphone")
+        }
         publish()
     }
 
@@ -490,12 +566,14 @@ object PartyVoice {
         }
         stopTransport()
         session = provider.join(VoiceRoom(party.id), ::onRtcEnded)
+        lastLinkedAt = System.currentTimeMillis()
         LOGGER.info("Party voice transport is now {}", provider.id.serializedName)
     }
 
     private fun onRtcEnded(outcome: RtcVoice.Outcome) {
         val reason = (outcome as? RtcVoice.Outcome.Failed)?.reason ?: outcome.javaClass.simpleName
         LOGGER.warn("EOS party voice ended ({}); moving to peer-to-peer voice", reason)
+        recordError(reason, VoiceProviderId.EosRtc.serializedName)
         markRtcFailed(outcome !is RtcVoice.Outcome.WrongTransport)
         PartyPresence.forceSend()
     }
@@ -505,6 +583,7 @@ object PartyVoice {
         session?.leave()
         session = joined
         pending = null
+        lastLinkedAt = System.currentTimeMillis()
         LOGGER.info("Party voice transport is now {}", joined.provider.id.serializedName)
     }
 
@@ -513,11 +592,21 @@ object PartyVoice {
         val party = PartyRepository.party.value
         if (party == null) {
             autoJoinedParty = null
+            elsewhere = false
+            rejected = false
+            rejectedParty = null
+            cantJoin = false
             if (inVoice) leave()
             if (noticeOpen) dismissNotice()
             return
         }
         if (inVoice && voicePartyId != party.id) leave()
+        val self = PartyRepository.self(party)
+        if (rejected && party !== rejectedParty && self?.canJoinVoice != false) {
+            rejected = false
+            rejectedParty = null
+        }
+        cantJoin = rejected || self?.canJoinVoice == false
         if (autoJoinedParty != party.id) {
             autoJoinedParty = party.id
             if (PolyPlusConfig.voiceAutoJoin && PolyPlusConfig.voiceNoticeAccepted) join()
@@ -533,7 +622,7 @@ object PartyVoice {
             desired != current -> startTransport(desired, party)
             current == MeshVoiceProvider && pending?.running == true -> dropPending()
         }
-        selfHardMuted = PartyRepository.self(party)?.voiceHardMuted == true
+        selfHardMuted = self?.voiceHardMuted == true
         mixPeers(party)
         publish()
     }
@@ -553,18 +642,26 @@ object PartyVoice {
         ProximityMixer.mix(party, others, current, deafened, outputGain)
         val byPuid = others.mapNotNull { member -> member.eosProductUserId?.let { it to member.player } }.toMap()
         SoundboardStream.retain(byPuid.keys)
-        val linked = when {
-            current == null -> emptySet()
-            current.provider.capabilities.mixesLocally -> current.participants()
-            else -> current.participants().filterTo(HashSet()) { it in byPuid }
-        }
-        VoiceLinks.tick(active, linked)
-        if (current != null && !current.provider.capabilities.mixesLocally) EchoReference.checkTap(linked.isNotEmpty())
         VoiceAnnouncer.update(talkers.associate { it.player to PlayerNamesRepository.nameOr(it.player) })
         pending?.setDeafened(deafened)
         current?.setDeafened(deafened)
         current?.applyMix(outputGain, talkers.mapNotNullTo(HashSet()) { it.eosProductUserId })
         current?.setMuted(muted)
+        val present = current?.participants?.value.orEmpty()
+        val linked = when {
+            current == null -> emptySet()
+            current.provider.capabilities.mixesLocally -> present.mapTo(HashSet()) { it.productUserId }
+            else -> present.mapNotNullTo(HashSet()) { participant -> participant.productUserId.takeIf { it in byPuid } }
+        }
+        VoiceLinks.tick(active, linked)
+        if (current != null && !current.provider.capabilities.mixesLocally) EchoReference.checkTap(linked.isNotEmpty())
+        val now = System.currentTimeMillis()
+        val reachable = talkers.count { it.eosProductUserId != null }
+        if (reachable == 0 || linked.isNotEmpty()) lastLinkedAt = now
+        waiting = reachable
+        val failed = current != null && now - lastLinkedAt > CONNECT_TIMEOUT_MS
+        if (failed && !connectFailed) recordError("connect_timeout", current.provider.id.serializedName)
+        connectFailed = failed
         val speaking = current?.speaking().orEmpty()
         speakingPlayers = speaking.mapNotNullTo(HashSet()) { byPuid[it] }.toSet()
     }
@@ -612,11 +709,14 @@ object PartyVoice {
         val transport = if (inVoice) active else null
         val silent = micSilent && !micBlocked
         val notice = noticeNow()
+        val failed = inVoice && connectFailed
+        val waitingNow = if (inVoice) waiting else 0
         val current = _ui.value
         if (current.inVoice == inVoice && current.transport == transport && current.muted == muted &&
             current.deafened == deafened && current.micBlocked == micBlocked && current.micSilent == silent &&
             current.blockedNotice == notice && current.talking == talkingNow && current.speaking == speaking &&
-            current.noticeOpen == noticeOpen
+            current.noticeOpen == noticeOpen && current.elsewhere == elsewhere && current.cantJoin == cantJoin &&
+            current.connectFailed == failed && current.waiting == waitingNow
         ) {
             return
         }
@@ -634,6 +734,10 @@ object PartyVoice {
             micTest = micTest,
             micTestFailed = micTestFailed,
             soundsReady = canSendSounds(),
+            elsewhere = elsewhere,
+            cantJoin = cantJoin,
+            connectFailed = failed,
+            waiting = waitingNow,
         )
     }
 }

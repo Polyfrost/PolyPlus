@@ -118,6 +118,7 @@ internal fun ShellSidebar(
         }
         val threads = snapshot.threads.filter { !it.party && (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
         val scroll = rememberScrollState()
+        val paging = if (query.isBlank()) listPaging(state.source, snapshot, true, SocialList.Threads) else null
         ScrollContainer(scroll, Modifier.fillMaxWidth().weight(1f), scrollbar = false) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 threads.forEach { thread ->
@@ -127,8 +128,10 @@ internal fun ShellSidebar(
                     snapshot.friends.filter { friend -> friend.name.contains(query.trim(), ignoreCase = true) && threads.none { !it.group && it.people.any { p -> p.id == friend.id } } }
                         .forEach { friend -> FriendSearchRow(friend) { state.source.message(friend) } }
                 }
+                if (paging?.loading == true) PageLoadingRow()
             }
         }
+        if (paging != null) PageOnScroll(scroll, paging)
         AccountPanel(snapshot, stale, invites, onSwitchAccount)
     }
 }
@@ -235,12 +238,15 @@ private fun ChatRow(thread: SocialThread, selected: Boolean, reconnecting: Boole
         }
         Column(Modifier.weight(1f).alpha(if (reconnecting) STALE_ALPHA else 1f)) {
             val ink = if (selected || thread.unread) palette.text else palette.sub
-            ShellLine(thread.title, 15.sp, color = ink, weight = if (thread.unread) FontWeight.SemiBold else FontWeight.Medium, line = 19.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ShellLine(thread.title, 15.sp, Modifier.weight(1f, fill = false), color = ink, weight = if (thread.unread) FontWeight.SemiBold else FontWeight.Medium, line = 19.sp)
+                if (thread.muted) ShellIcon("bell-off", palette.faint, 14.dp)
+            }
             ShellLine(line, 12.sp, color = palette.faint, line = 15.sp)
         }
         when {
-            thread.unreadCount > 0 -> CountBadge(thread.unreadCount)
-            thread.unread -> Box(Modifier.size(10.dp).clip(PolyTheme.current.circleShape).background(ShellBusy))
+            thread.unreadCount > 0 -> CountBadge(thread.unreadCount, muted = thread.muted)
+            thread.unread -> Box(Modifier.size(10.dp).clip(PolyTheme.current.circleShape).background(if (thread.muted) palette.faint else ShellBusy))
         }
     }
 }
@@ -506,8 +512,9 @@ private fun BellButton(invites: List<InboxItem>) {
 
 @Composable
 internal fun ShellMenu(entries: List<MenuEntry>, close: () -> Unit, modifier: Modifier = Modifier) {
+    var opened by remember(entries) { mutableStateOf<MenuAction?>(null) }
     MenuCard(modifier) {
-        entries.forEach { entry ->
+        (opened?.children ?: entries).forEach { entry ->
             when (entry) {
                 is MenuAction -> MenuRow(
                     entry.label,
@@ -515,12 +522,17 @@ internal fun ShellMenu(entries: List<MenuEntry>, close: () -> Unit, modifier: Mo
                     danger = entry.danger,
                     enabled = entry.enabled,
                     trailingText = entry.shortcutHint,
+                    trailingIcon = "chevron-right".takeIf { entry.children.isNotEmpty() },
                     detail = entry.detail,
                     height = 34.dp,
                 ) {
-                    if (entry.enabled) {
-                        close()
-                        entry.onClick()
+                    when {
+                        !entry.enabled -> Unit
+                        entry.children.isNotEmpty() -> opened = entry
+                        else -> {
+                            close()
+                            entry.onClick()
+                        }
                     }
                 }
                 MenuSeparator -> MenuSep()

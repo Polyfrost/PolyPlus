@@ -288,7 +288,7 @@ object PartyPings {
     private fun allowed(from: String, party: Party): Boolean {
         if (PartyRepository.isSelf(from)) return false
         if (party.members.none { PartyRepository.samePlayer(it.player, from) }) return false
-        if (FriendsRepository.blocked.value.any { PartyRepository.samePlayer(it.player, from) }) return false
+        if (FriendsRepository.isBlocked(from)) return false
         return !PartyVoiceSettings.isMuted(from)
     }
 

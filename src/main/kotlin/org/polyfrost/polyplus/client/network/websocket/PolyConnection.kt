@@ -52,7 +52,7 @@ object PolyConnection {
 
     private const val MAX_UNKNOWN_TYPES = 64
 
-    private val FEATURES = listOf("friend_presence", "voice_provider")
+    internal val FEATURES = listOf("friend_presence", "voice_provider")
 
     private val closeListeners = CopyOnWriteArrayList<() -> Unit>()
 

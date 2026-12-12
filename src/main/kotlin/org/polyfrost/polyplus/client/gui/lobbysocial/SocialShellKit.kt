@@ -243,20 +243,23 @@ internal fun Hub(icon: String, on: Boolean, size: Dp = 32.dp, iconSize: Dp = 16.
 }
 
 @Composable
-internal fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+internal fun CountBadge(count: Int, modifier: Modifier = Modifier, muted: Boolean = false) {
     if (count <= 0) return
+    val palette = shellPalette()
     Box(
         modifier
             .defaultMinSize(minWidth = 18.dp)
             .height(18.dp)
             .clip(PolyTheme.shape(9.dp))
-            .background(ShellBusy)
+            .background(if (muted) palette.text.copy(alpha = MUTED_BADGE_ALPHA) else ShellBusy)
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        ShellLine(count.toString(), 11.sp, color = Color.White, weight = FontWeight.SemiBold)
+        ShellLine(count.toString(), 11.sp, color = if (muted) palette.sub else Color.White, weight = FontWeight.SemiBold)
     }
 }
+
+private const val MUTED_BADGE_ALPHA = 0.16f
 
 @Composable
 internal fun SectionLabel(text: String, modifier: Modifier = Modifier, count: Int? = null, trailing: (@Composable () -> Unit)? = null) {

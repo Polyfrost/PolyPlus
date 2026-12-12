@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonObject
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.components.Checkbox
@@ -84,6 +85,8 @@ import org.polyfrost.polyplus.client.social.SupportFiles
 import org.polyfrost.polyplus.client.social.SupportNavigation
 import org.polyfrost.polyplus.client.social.SupportRepository
 import org.polyfrost.polyplus.client.social.SupportRoute
+import org.polyfrost.polyplus.client.social.SupportTicketPrefill
+import org.polyfrost.polyplus.client.party.VoiceHelp
 import java.io.File
 import java.util.UUID
 import androidx.compose.foundation.Image
@@ -123,8 +126,12 @@ private class NewTicketState(category: String?) {
     var askOpen by mutableStateOf(false)
     var newConfirmed by mutableStateOf(false)
     var reused by mutableStateOf<SupportRepository.QueuedOpening?>(null)
+    var voice by mutableStateOf<JsonObject?>(null)
+    var attachVoice by mutableStateOf(true)
+    var showVoice by mutableStateOf(true)
     private var restoredChoice: SupportIncidentChoice? = null
     private var restoredProject: String? = null
+    private var restoredModId: String? = null
     private var key = UUID.randomUUID().toString()
     private var sent: SupportRepository.NewTicket? = null
 
@@ -143,11 +150,29 @@ private class NewTicketState(category: String?) {
         project = null
         restoredProject = opening.projectId
         restoredChoice = opening.incident
+        voice = opening.voice
+        attachVoice = opening.attachVoice
+        showVoice = opening.attachVoice
         reused = opening
         restoreProject(projects)
     }
 
+    fun prefill(prefill: SupportTicketPrefill, projects: List<SupportProject>) {
+        pick(prefill.category)
+        voice = prefill.voice
+        attachVoice = true
+        showVoice = true
+        restoredProject = null
+        restoredModId = prefill.projectModId
+        restoreProject(projects)
+    }
+
     fun restoreProject(projects: List<SupportProject>) {
+        restoredModId?.let { modId ->
+            project = projects.firstOrNull { modId in it.modIds } ?: return
+            restoredModId = null
+            return
+        }
         val id = restoredProject ?: return
         project = projects.firstOrNull { it.id == id } ?: return
         restoredProject = null
@@ -155,6 +180,7 @@ private class NewTicketState(category: String?) {
 
     fun chooseProject(choice: SupportProject?) {
         restoredProject = null
+        restoredModId = null
         project = choice
     }
 
@@ -184,9 +210,13 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
     }
     val block = newTicketBlock()
     val reuse by SupportRepository.reuse.collectAsState()
+    val prefill by SupportNavigation.prefill.collectAsState()
 
     LaunchedEffect(reuse) {
         if (reuse != null) SupportRepository.takeReuse()?.let { state.reuse(it, projects) }
+    }
+    LaunchedEffect(prefill) {
+        if (prefill != null) SupportNavigation.takePrefill()?.let { state.prefill(it, projects) }
     }
     LaunchedEffect(projects) { state.restoreProject(projects) }
     LaunchedEffect(state.category, state.project) {
@@ -266,10 +296,10 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
                 }
                 if (state.pickingScreens) ScreenshotList(state)
                 Field("Files") { LogFile(state) }
+                state.voice?.let { summary -> VoiceDetails(state, summary) }
                 if (inlineSent) SentWithTicketSection()
                 if (state.articles.isNotEmpty()) Suggestions(state.articles)
                 if (state.askOpen) OpenTicketPrompt(state)
-                state.error?.let { Text(it, color = SocialDangerText, style = supportStyle(13)) }
             }
         }
         Divider()
@@ -278,7 +308,15 @@ internal fun NewTicketForm(initialCategory: String?, modifier: Modifier, inlineS
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SupportNote("Support will see your Minecraft name and the files above.", modifier = Modifier.weight(1f))
+            val error = state.error
+            if (error != null) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(supportIcon("alert-circle"), null, Modifier.padding(top = 2.dp).size(14.dp), tint = SocialDangerText)
+                    Text(error, Modifier.weight(1f), color = SocialDangerText, style = supportStyle(13, line = 18), legacyFormatting = false)
+                }
+            } else {
+                SupportNote("Support will see your Minecraft name and the files above.", modifier = Modifier.weight(1f))
+            }
             SupportButton("Cancel", { SupportNavigation.go(SupportRoute.Home) })
             SupportButton(
                 if (state.busy) "Sending…" else "Send ticket",
@@ -473,6 +511,66 @@ private fun ScreenshotList(state: NewTicketState) {
 }
 
 @Composable
+private fun VoiceDetails(state: NewTicketState, summary: JsonObject) {
+    val lines = remember(summary) { VoiceHelp.lines(summary) }
+    val features = remember(summary) { VoiceHelp.features(summary) }
+    var listFeatures by remember(summary) { mutableStateOf(false) }
+    val toggle: @Composable () -> Unit = {
+        Row(
+            Modifier.control(if (state.showVoice) "Hide" else "Show what's in it", { state.showVoice = !state.showVoice }),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(if (state.showVoice) "Hide" else "Show what's in it", color = PolyTheme.accent, style = supportStyle(12, FontWeight.Medium))
+            Icon(supportIcon(if (state.showVoice) "chevron-up" else "chevron-down"), null, Modifier.size(12.dp), tint = PolyTheme.accent)
+        }
+    }
+    SupportCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Checkbox(
+                checked = state.attachVoice,
+                onCheckedChange = { on ->
+                    state.attachVoice = on
+                    if (!on) state.showVoice = false
+                },
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Attach voice details", color = SocialTextPrimary, style = supportStyle(14, FontWeight.SemiBold))
+                Text(
+                    if (state.attachVoice) "Your voice setup and what went wrong, so we don't have to ask." else "Not attached. Support won't see your voice setup.",
+                    color = SocialTextSecondary,
+                    style = supportStyle(12, line = 17),
+                )
+                if (!state.attachVoice) Box(Modifier.padding(top = 4.dp)) { toggle() }
+            }
+            if (state.attachVoice) toggle()
+        }
+        if (state.showVoice) {
+            val half = (lines.size + 1) / 2
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                listOf(lines.take(half), lines.drop(half)).forEach { column ->
+                    Column(Modifier.weight(1f)) {
+                        column.forEach { (label, value) ->
+                            if (label == "Game features" && features.isNotEmpty()) {
+                                KeyValueRow(label, padding = 7.dp) {
+                                    Text(value, color = SocialTextPrimary, style = supportStyle(13, FontWeight.Medium))
+                                    LinkText(if (listFeatures) "Hide" else "List", { listFeatures = !listFeatures })
+                                }
+                            } else {
+                                KeyValueText(label, value, 7.dp)
+                            }
+                        }
+                    }
+                }
+            }
+            if (listFeatures) {
+                Text(features.joinToString(", "), Modifier.padding(top = 6.dp), color = SocialTextSecondary, style = supportStyle(12, line = 17))
+            }
+        }
+    }
+}
+
+@Composable
 private fun LogFile(state: NewTicketState) {
     val log = remember { SupportFiles.latestLog() }
     when {
@@ -530,7 +628,7 @@ private fun OpenTicketPrompt(state: NewTicketState) {
         )
         Text(detail, Modifier.padding(top = 3.dp), color = SocialTextSecondary, style = supportStyle(13, line = 19), legacyFormatting = false)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SupportButton("Continue", { SupportRepository.continueTicket(open.id, state.text) }, primary = true, small = true)
+            SupportButton("Continue", { SupportRepository.continueTicket(open.id, continueText(state)) }, primary = true, small = true)
             SupportButton(
                 "Open a new one anyway",
                 {
@@ -542,6 +640,12 @@ private fun OpenTicketPrompt(state: NewTicketState) {
             )
         }
     }
+}
+
+private fun continueText(state: NewTicketState): String {
+    val voice = state.voice?.takeIf { state.attachVoice } ?: return state.text
+    val details = VoiceHelp.draftLines(voice).joinToString("\n") { (label, value) -> "$label: $value" }
+    return listOf(state.text.trim(), "Voice details:\n$details").filter { it.isNotBlank() }.joinToString("\n\n")
 }
 
 private class ModOption(val project: SupportProject, val modId: String, val version: String)
@@ -678,6 +782,8 @@ private fun submit(state: NewTicketState) {
         projectId = state.project?.id,
         incident = if (incident != null && choice != null) SupportIncidentChoice(incident.id, choice) else null,
         idempotencyKey = "",
+        voice = state.voice,
+        attachVoice = state.attachVoice,
     )
     SupportRepository.createTicket(state.keyed(form)) { result ->
         state.busy = false

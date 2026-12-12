@@ -27,6 +27,10 @@ object ActivityReporter {
     @Volatile private var lastSentAt = 0L
 
     fun setSharing(on: Boolean) {
+        if (on && sharing != true) {
+            lastSent = null
+            lastSentAt = 0L
+        }
         sharing = on
     }
 
