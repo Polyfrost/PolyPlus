@@ -57,9 +57,8 @@ public class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        original.call(graphics, font, name, x + offset, y, color);
+        original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
     }
     //?} elif >= 1.21.8 {
     /*private void polyplus$tabBadge(
@@ -72,9 +71,8 @@ public class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        original.call(graphics, font, name, x + offset, y, color);
+        original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
     }
     *///?} else {
     /*private int polyplus$tabBadge(
@@ -87,9 +85,9 @@ public class MixinPlayerTabOverlay {
         Operation<Integer> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
-        return original.call(graphics, font, name, x + offset, y, color);
+        int result = original.call(graphics, font, name, x, y, color);
+        if (polyplus$badgeOffset(info) != 0) PolyPlusBadge.blitTab(graphics, x + font.width(name), y);
+        return result;
     }
     *///?}
 
@@ -149,9 +147,8 @@ public class MixinPlayerTabOverlay {
         }
     )
     private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) polyplus$queueBadge((int) x, (int) y);
-        return original.call(font, text, x + offset, y, color);
+        if (polyplus$badgeOffset(info) != 0) polyplus$queueBadge((int) x + font.getWidth(text), (int) y);
+        return original.call(font, text, x, y, color);
     }
 
     // argentum batches the backgrounds until render returns, so draw badges after its wrapper
