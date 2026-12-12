@@ -334,7 +334,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     LaunchedEffect(claiming) { EventsStage.settleCharge() }
     Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
         LobbyPage.Home -> {
-            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
+            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null || LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
             SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
         }
@@ -831,17 +831,28 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
             if (size.width <= 0 || size.height <= 0) continue
             val at = event.changes.firstOrNull()?.position ?: continue
             when (event.type) {
-                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) LobbyGift.hover(sceneX(at), sceneY(at, notch)) else LobbyGift.leave()
-                PointerEventType.Exit -> LobbyGift.leave()
+                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) {
+                    val gift = LobbyGift.hover(sceneX(at), sceneY(at, notch))
+                    if (gift?.gift == true) LobbyAdvent.leave() else if (LobbyAdvent.hover(sceneX(at), sceneY(at, notch)) != null) LobbyGift.leave()
+                } else {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
+                PointerEventType.Exit -> {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
             }
             if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
-            val gift = if (lobby.calm()) LobbyGift.hit(sceneX(at), sceneY(at, notch)) else null
-            if (gift != null) {
+            if (!lobby.calm()) continue
+            val gift = LobbyGift.hit(sceneX(at), sceneY(at, notch))
+            val door = if (gift?.gift == true) null else LobbyAdvent.hit(sceneX(at), sceneY(at, notch))
+            if (door != null || gift != null) {
                 event.changes.forEach { it.consume() }
-                EventsStage.openGift(gift.key) { lobby.show(LobbyPage.Events) }
+                LobbyAdvent.leave()
+                EventsStage.openGift(door ?: gift?.key) { lobby.show(LobbyPage.Events) }
                 continue
             }
-            if (!lobby.calm()) continue
             if (!LobbyGrab.touches(sceneX(at), sceneY(at, notch))) {
                 if (LobbyLights.click(sceneX(at), sceneY(at, notch))) event.changes.forEach { it.consume() }
                 continue
