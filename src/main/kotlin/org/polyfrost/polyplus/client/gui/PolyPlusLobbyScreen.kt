@@ -115,6 +115,10 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
             /*return true
             *///?}
         }
+        if (key == InputConstants.KEY_F5 && lobby.page == LobbyPage.Multiplayer && lobby.calm()) {
+            lobby.refreshServers()
+            return true
+        }
         val enter = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER
         val keyboardOnly = !Controllers.isDispatching && (!keyNavigated || !LobbyA11y.keyboardFocused())
         if (enter && (lobby.tour != null || keyboardOnly) && lobby.openSocial()) return true
