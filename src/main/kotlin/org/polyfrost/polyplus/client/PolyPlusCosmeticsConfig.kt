@@ -244,6 +244,14 @@ object PolyPlusCosmeticsConfig : Config(
     var duoEmoteRequests: DuoEmoteRequests = DuoEmoteRequests.EVERYONE
 
     @JvmStatic
+    @Switch(
+        title = "Front Camera While Emoting",
+        description = "Switch from first person to the front view while you emote, keep F5 in third person, then go back to first person.",
+        subcategory = "Emotes",
+    )
+    var emoteFrontCamera = false
+
+    @JvmStatic
     fun isVisible(slot: BodySlot, owner: UUID): Boolean = when (visibilityFor(slot)) {
         CosmeticVisibility.EVERYONE -> true
         CosmeticVisibility.FRIENDS -> isSelf(owner) || FriendsRepository.isFriend(owner)

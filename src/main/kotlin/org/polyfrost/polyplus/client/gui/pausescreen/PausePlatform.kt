@@ -160,8 +160,12 @@ internal object PausePlatform {
         set(value) {
             //? if > 1.8.9 {
             Minecraft.getInstance().options.setCameraType(CameraType.entries[value])
+            //? if < 26.2
+            /*Minecraft.getInstance().levelRenderer.needsUpdate()*/
             //?} else {
-            /*Minecraft.getInstance().options.perspective = value
+            /*val mc = Minecraft.getInstance()
+            mc.options.perspective = value
+            mc.worldRenderer?.onViewChanged()
             *///?}
         }
 
