@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,32 +58,32 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuCustomItem
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItem
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.ToastDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.liquidGlass
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.popupMaxHeight
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.MenuCustomItem
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuHeading
+import org.polyfrost.design.ui.components.MenuItem
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.ToastDefaults
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.polyGlassSurface
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.popupMaxHeight
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.trackScreenFocus
 import org.polyfrost.polyplus.client.gui.PanelSurface
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
@@ -99,10 +98,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialToastHost
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.screens.settings.PauseSettingsLayer
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayTogetherHooks
@@ -179,7 +179,7 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize()) {
                 val narrow = widthPx / scale < COMPACT_WIDTH
-                val away by Motion.animateFloatAsState(if (screen.settingsOpen) 1f else 0f, tween(SETTINGS_MILLIS, easing = FastOutSlowInEasing))
+                val away by animateFloatAsState(if (screen.settingsOpen) 1f else 0f, fadeSpec(tween(SETTINGS_MILLIS, easing = FastOutSlowInEasing)))
                 when {
                     screen.stepBack -> StepBackScreen(screen, narrow, away)
                     screen.classic -> ClassicScreen(screen, narrow, away)
@@ -198,41 +198,41 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
 private fun BoxScope.Curtain() {
     val frame by rememberFrame()
     val shade = if (frame == 0L) 0f else PauseStage.curtain
-    if (shade > 0f) Box(Modifier.matchParentSize().background(OneConfigTheme.current.pageBackground.copy(alpha = shade)))
+    if (shade > 0f) Box(Modifier.matchParentSize().background(PolyTheme.current.pageBackground.copy(alpha = shade)))
 }
 
 @Composable
 internal fun Modifier.pauseGlass(radius: Dp = 20.dp): Modifier {
-    val shape = OneConfigTheme.shape(radius)
+    val shape = PolyTheme.shape(radius)
     val surface = PanelSurface
-    val glass = liquidGlassTheme
+    val glass = polyGlassTheme
     return this
-        .then(if (glass) Modifier.liquidGlass(shape, frosted = true) else Modifier)
+        .then(if (glass) Modifier.polyGlassSurface(shape, frosted = true) else Modifier)
         .background(if (glass) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
         .border(1.dp, SocialBorderColor, shape)
 }
 
 @Composable
 internal fun PauseStateLine(state: PauseState) {
-    val dot = if (state.paused) OneConfigTheme.current.mutedText else SocialSuccessColor
+    val dot = if (state.paused) PolyTheme.current.mutedText else SocialSuccessColor
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (state.paused) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(2) { Box(Modifier.width(2.dp).height(10.dp).background(dot)) }
             }
         } else {
-            Box(Modifier.size(8.dp).background(dot, OneConfigTheme.current.circleShape))
+            Box(Modifier.size(8.dp).background(dot, PolyTheme.current.circleShape))
         }
         Text(
             state.label,
-            color = if (state.paused) OneConfigTheme.current.mutedText else SocialTextPrimary,
-            style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+            color = if (state.paused) PolyTheme.current.mutedText else SocialTextPrimary,
+            style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
         state.detail?.let {
-            Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -277,18 +277,18 @@ internal fun MenuRow(
     val hovered = hover.hovered
     val dangerInk = if (danger) SocialDangerText else null
     val ink = dangerInk ?: SocialTextPrimary
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
     TooltipBox(tooltip, placement = TooltipPlacement.AboveCenter, maxWidth = 320.dp, delayMillis = 0) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(height)
-                .then(if (dangerInk != null && liquidGlassTheme) Modifier.liquidGlass(SocialFieldShape, frosted = false) else Modifier)
+                .then(if (dangerInk != null && polyGlassTheme) Modifier.polyGlassSurface(SocialFieldShape, frosted = false) else Modifier)
                 .then(if (dangerInk != null) Modifier.background(dangerInk.copy(alpha = if (hovered && enabled) DANGER_HOVER_TINT else DANGER_REST_TINT), SocialFieldShape) else Modifier)
                 .rowFrame(false, hovered && enabled)
                 .graphicsLayer { alpha = if (enabled) 1f else disabledAlpha }
                 .hoverable(interaction)
-                .oneConfigClickable(label, onClick, enabled = enabled, indication = false, interactionSource = interaction)
+                .control(label, onClick, enabled = enabled, indication = false, interactionSource = interaction)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -298,13 +298,13 @@ internal fun MenuRow(
                 label,
                 Modifier.weight(1f),
                 ink,
-                OneConfigTheme.current.typography.body.copy(fontSize = size, fontWeight = FontWeight.Medium),
+                PolyTheme.current.typography.body.copy(fontSize = size, fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
             detail?.let {
-                Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
     }
@@ -479,42 +479,11 @@ private fun uncapturedHint(count: Int): String? = when (count) {
 
 @Composable
 internal fun BoxScope.MoreDismiss(screen: OneClientPauseScreen) {
-    Box(Modifier.matchParentSize().notFocusable().oneConfigClickable(null, { screen.moreOpen = false }, indication = false, pointerIcon = null))
+    Box(Modifier.matchParentSize().notFocusable().control(null, { screen.moreOpen = false }, indication = false, pointerIcon = null))
 }
 
 internal val POPUP_EDGE = 20.dp
 private val SIDE_GAP = 14.dp
-private val CARD_ROW = 34.dp
-
-@Composable
-internal fun CardRow(
-    modifier: Modifier = Modifier,
-    tooltip: String? = null,
-    active: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    label: String? = tooltip,
-    content: @Composable RowScope.(lit: Boolean) -> Unit,
-) {
-    val hover = rememberHoverState()
-    val interaction = hover.interactionSource
-    val hovered = hover.hovered
-    val lit = (hovered || active) && onClick != null
-    TooltipBox(tooltip, placement = TooltipPlacement.AboveCenter, delayMillis = 0) {
-        Row(
-            modifier
-                .fillMaxWidth()
-                .height(CARD_ROW)
-                .rowFrame(false, lit, OneConfigTheme.shape(10.dp))
-                .hoverable(interaction)
-                .then(if (onClick != null) Modifier.oneConfigClickable(label, onClick, indication = false, interactionSource = interaction, focusRing = false) else Modifier)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            content(lit)
-        }
-    }
-}
 
 @Composable
 internal fun TabularLabel(
@@ -529,7 +498,7 @@ internal fun TabularLabel(
         text,
         modifier,
         color,
-        OneConfigTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
+        PolyTheme.typography.body.copy(fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum"),
         maxLines = 1,
         overflow = TextOverflow.Clip,
         softWrap = false,

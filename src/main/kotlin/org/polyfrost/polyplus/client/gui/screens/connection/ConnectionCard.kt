@@ -1,13 +1,15 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.connection
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -48,19 +50,20 @@ import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.MenuScale
 import org.polyfrost.polyplus.client.gui.PanelSurface
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
-import org.polyfrost.polyplus.client.gui.liquidGlassTheme
+import org.polyfrost.polyplus.client.gui.polyGlassTheme
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerIcon
@@ -188,11 +191,11 @@ internal class SceneHold(private val owner: Any) {
 
 @Composable
 internal fun HeldSceneFrame(hold: SceneHold, cover: Boolean = false, content: @Composable () -> Unit) {
-    val fade = remember { Animatable(if (Motion.reduced) 1f else hold.start) }
+    val fade = remember { Animatable(hold.start) }
     LaunchedEffect(Unit) {
-        if (fade.value < 1f) fade.animateTo(1f, tween(SETTLE_MILLIS, easing = FastOutSlowInEasing))
+        if (fade.value < 1f) fade.animateTo(1f, fadeSpec(tween(SETTLE_MILLIS, easing = FastOutSlowInEasing)))
     }
-    val covered by Motion.animateFloatAsState(if (cover) 1f else 0f, tween(COVER_MILLIS, easing = FastOutSlowInEasing))
+    val covered by animateFloatAsState(if (cover) 1f else 0f, fadeSpec(tween(COVER_MILLIS, easing = FastOutSlowInEasing)))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
@@ -200,7 +203,7 @@ internal fun HeldSceneFrame(hold: SceneHold, cover: Boolean = false, content: @C
         val outer = LocalDensity.current
         val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
-        val ink = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(
                 Modifier.fillMaxSize().drawBehind {
@@ -240,7 +243,7 @@ internal fun ConnectionCard(
             Text(
                 title,
                 color = SocialTextPrimary,
-                style = OneConfigTheme.current.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                style = PolyTheme.current.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -249,8 +252,8 @@ internal fun ConnectionCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     it,
-                    color = OneConfigTheme.current.mutedText,
-                    style = OneConfigTheme.current.typography.small,
+                    color = PolyTheme.current.mutedText,
+                    style = PolyTheme.current.typography.small,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -272,12 +275,12 @@ internal fun ConnectionSteps(label: String, step: Int, total: Int, progress: Flo
         Text(
             label,
             color = SocialTextSecondary,
-            style = OneConfigTheme.current.typography.body,
+            style = PolyTheme.current.typography.body,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val theme = OneConfigTheme.current
+        val theme = PolyTheme.current
         val fill by Motion.animateFloatAsState(((step + (progress?.coerceIn(0f, 1f) ?: 1f)) / total).coerceIn(0f, 1f), tween(Motion.standard * 2))
         val shape = theme.shapes.pill
         Box(Modifier.fillMaxWidth().height(StepHeight).clip(shape).background(theme.componentBackground, shape)) {
@@ -298,7 +301,7 @@ internal fun ConnectionMessage(text: String) {
     Text(
         text,
         color = SocialTextSecondary,
-        style = OneConfigTheme.current.typography.body,
+        style = PolyTheme.current.typography.body,
         textAlign = TextAlign.Center,
     )
 }
@@ -317,14 +320,14 @@ internal fun ConnectionAction(label: String, primary: Boolean = false, enabled: 
 
 @Composable
 private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
-    val shape = OneConfigTheme.shape(CardRadius)
+    val shape = PolyTheme.shape(CardRadius)
     return when (shell) {
         ScreenShell.Lobby -> panel(CardRadius)
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
                 .clip(shape)
-                .background(if (liquidGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
+                .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
         ScreenShell.InGame -> pauseGlass(CardRadius).clip(shape)
@@ -424,7 +427,7 @@ object TerrainCard {
         val current = shown ?: return
         val claim = current.claim
         val glass = remember { MenuGlass() }
-        val ink = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         CompositionLocalProvider(LocalGlassRegistry provides glass) {
             if (claim.shell == ScreenShell.Menu) {
                 if (!MenuPanorama.panoramaBackdrop()) MenuBackdrop(Modifier.fillMaxSize(), glass)

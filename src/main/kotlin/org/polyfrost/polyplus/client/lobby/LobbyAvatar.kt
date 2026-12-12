@@ -22,11 +22,12 @@ import net.minecraft.world.entity.player.PlayerSkin
 import net.minecraft.world.phys.Vec3
 //? if = 1.8.9
 /*import net.minecraft.entity.Entity*/
-import org.polyfrost.polyplus.client.cosmetics.CapeResolver
-//? if = 1.8.9
-/*import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache*/
-//? if = 1.8.9
-/*import org.polyfrost.polyplus.client.cosmetics.MojangCapeService*/
+//? if > 1.8.9 {
+import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess
+//?} else {
+/*import org.polyfrost.polyplus.client.cosmetics.access.VanillaCapeLookup
+*///?}
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
 import kotlin.math.hypot
@@ -42,7 +43,11 @@ class LobbyAvatar(
     val isLocal: Boolean,
     rest: LobbySlot,
     private val skinSource: () -> PlayerSkin,
+//? if > 1.8.9 {
 ) : RemotePlayer(level, profile) {
+//?} else {
+/*) : RemotePlayer(level, profile), VanillaCapeLookup {
+*///?}
     enum class Arrival { WAITING, ARRIVING, LANDED }
 
     var rest = rest
@@ -79,9 +84,14 @@ class LobbyAvatar(
     *///?}
 
     //? if > 1.8.9 {
+    private var capeSkinCache: PlayerSkinCache? = null
+
+    private fun capeSkins(): PlayerSkinCache =
+        capeSkinCache ?: PlayerSkinCache((this as PlayerCapeAccess).`polyplus$capeCache`()).also { capeSkinCache = it }
+
     override fun getSkin(): PlayerSkin {
-        if (!isLocal) return CapeResolver.applyCape(uuid, gameProfile, skinSource())
-        val skin = CapeResolver.applyCape(uuid, LocalAccountSkin.profile(), LocalAccountSkin.skin())
+        if (!isLocal) return capeSkins().cape(uuid, gameProfile, skinSource())
+        val skin = capeSkins().cape(uuid, LocalAccountSkin.profile(), LocalAccountSkin.skin())
         val chosen = LobbyWardrobe.preview?.skin?.let { LocalSkinOverride.withSkin(skin, it) } ?: LocalSkinOverride.apply(uuid, skin)
         return LobbyWardrobe.withPreviewCape(chosen)
     }
@@ -107,15 +117,10 @@ class LobbyAvatar(
 
     override fun getCapeTextureLocation(): Identifier? {
         if (isLocal) LobbyWardrobe.previewCape()?.let { return it }
-        val game = super.getCapeTextureLocation()
-        if (game != null && CapeResolver.keepsModCape(game.namespace)) return game
-        CosmeticAssetCache.getCapeTexture(uuid)?.let { return it }
-        if (isLocal && MojangCapeService.overridesLocalCape(uuid)) {
-            MojangCapeService.localCapeTexture()?.let { return it }
-            if (MojangCapeService.localCapeHidden()) return null
-        }
-        return account()?.cape ?: game
+        return super.getCapeTextureLocation()
     }
+
+    override fun `polyplus$vanillaCape`(): Any? = account()?.cape
 
     var scale = 1f
         private set

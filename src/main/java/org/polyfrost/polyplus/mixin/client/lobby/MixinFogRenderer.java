@@ -39,29 +39,6 @@ public class MixinFogRenderer {
         RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0f);
     }
 }
-*///?} elif < 1.21.8 && > 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.FogParameters;
-import net.minecraft.client.renderer.FogRenderer;
-import org.joml.Vector4f;
-import org.polyfrost.polyplus.client.lobby.LobbyScene;
-import org.polyfrost.polyplus.client.lobby.LobbySky;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-
-@Mixin(FogRenderer.class)
-public class MixinFogRenderer {
-    @ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
-    private static FogParameters polyplus$shapeLobbyFog(FogParameters fog, Camera camera, FogRenderer.FogMode mode) {
-        return LobbyScene.shapeFog(fog, mode);
-    }
-
-    @ModifyReturnValue(method = "computeFogColor", at = @At("RETURN"))
-    private static Vector4f polyplus$lobbyFogColor(Vector4f color) {
-        return LobbyScene.terrainActive() ? LobbySky.fogColor(color) : color;
-    }
-}
 *///?} elif < 26.1 && > 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -81,12 +58,5 @@ public class MixinFogRenderer {
     private void polyplus$shapeLobbyFog(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog) {
         LobbyScene.onFogBuilt(fog);
     }
-
-    //? if < 1.21.11 {
-    /^@ModifyExpressionValue(method = "computeFogColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/environment/FogEnvironment;getBaseColor(Lnet/minecraft/client/multiplayer/ClientLevel;Lnet/minecraft/client/Camera;IF)I"))
-    private int polyplus$lobbyFogColor(int color) {
-        return LobbyScene.terrainActive() ? LobbySky.fogColor(color) : color;
-    }
-    ^///?}
 }
 *///?}

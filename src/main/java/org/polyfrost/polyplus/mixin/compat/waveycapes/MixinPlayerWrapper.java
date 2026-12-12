@@ -14,10 +14,6 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer;
 import org.spongepowered.asm.mixin.injection.At;
 //?}
 
-//? if = 1.21.10 {
-/*import net.minecraft.resources.Identifier;
-*///?}
-
 @Pseudo
 @Mixin(targets = "dev.tr7zw.transition.mc.entitywrapper.PlayerWrapper", remap = false)
 public class MixinPlayerWrapper {

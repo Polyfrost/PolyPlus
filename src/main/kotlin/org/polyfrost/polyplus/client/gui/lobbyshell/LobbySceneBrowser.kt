@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -28,24 +28,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuRadioGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuHeading
+import org.polyfrost.design.ui.components.MenuRadioGroup
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.lobby.LobbyPacks
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -121,7 +122,7 @@ internal fun SceneBrowser(state: SceneBrowserState, modifier: Modifier = Modifie
 
 @Composable
 private fun SceneTools(state: SceneBrowserState, captures: List<LobbySceneEntry>) {
-    Crossfade(state.selecting, Modifier.fillMaxWidth(), Motion.finiteSpec(tween(SCENE_FADE_MILLIS)), "Scene tools") { selecting ->
+    Crossfade(state.selecting, Modifier.fillMaxWidth(), fadeSpec(tween(SCENE_FADE_MILLIS)), "Scene tools") { selecting ->
         Row(Modifier.fillMaxWidth().height(ToolHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (selecting) SelectionBar(state, captures) else ViewBar(state, captures)
         }
@@ -150,7 +151,7 @@ private fun RowScope.SelectionBar(state: SceneBrowserState, captures: List<Lobby
     Text(
         if (picked.isEmpty()) "None selected" else "${picked.size} selected",
         Modifier.weight(1f).padding(start = 4.dp),
-        style = OneConfigTheme.current.typography.label,
+        style = PolyTheme.current.typography.label,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         softWrap = false,
@@ -178,7 +179,7 @@ private fun RowScope.SelectionBar(state: SceneBrowserState, captures: List<Lobby
 @Composable
 private fun SceneViewMenu(state: SceneBrowserState, captures: List<LobbySceneEntry>, modifier: Modifier) {
     var open by remember { mutableStateOf(false) }
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val value = listOfNotNull(state.filter.label.takeIf { state.filter != SceneFilter.ALL }, state.sort.label).joinToString(", ")
     val chevron by Motion.animateFloatAsState(if (open) 180f else 0f, tween(SCENE_FADE_MILLIS))
     val filters = SceneFilter.entries.filter { it == SceneFilter.ALL || it == state.filter || captures.any(it::matches) }
@@ -223,7 +224,7 @@ private fun SceneList(state: SceneBrowserState, items: List<SceneItem>, canPick:
 private fun SceneListItem(state: SceneBrowserState, item: SceneItem, canPick: Boolean) {
     when (item) {
         SceneItem.Automatic -> SceneCard(state, null, canPick)
-        SceneItem.NoCaptures -> Box(Modifier.padding(horizontal = 4.dp)) { SceneNote("Good spots are saved here after you play your worlds.", OneConfigTheme.current.mutedText) }
+        SceneItem.NoCaptures -> Box(Modifier.padding(horizontal = 4.dp)) { SceneNote("Good spots are saved here after you play your worlds.", PolyTheme.current.mutedText) }
         is SceneItem.Header -> SectionHeader(item.title, Modifier.padding(start = 4.dp, top = 10.dp), rule = true)
         is SceneItem.Scene -> SceneCard(state, item.entry, canPick)
     }

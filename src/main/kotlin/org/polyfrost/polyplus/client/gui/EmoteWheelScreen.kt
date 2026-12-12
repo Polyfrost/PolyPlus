@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -10,13 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
+import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PageDots
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.PageDots
+import org.polyfrost.design.ui.components.RadialMenuItem
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
@@ -31,6 +32,7 @@ import org.polyfrost.polyplus.client.emotes.context.ContextEmotes
 import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.EmotecraftCompat
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -55,6 +57,13 @@ object EmoteWheelOverlay {
 
     private var mainWheel: WheelSession? = null
 
+    private var emotecraftPages by mutableStateOf(emptyList<List<EmotecraftCompat.Emote>>())
+
+    var emotecraftPage by mutableStateOf(-1)
+        private set
+
+    val pageCount: Int get() = EmoteWheels.wheelCount + emotecraftPages.size
+
     init {
         eventHandler<WorldEvent.Load> { cancelPending() }
         eventHandler<WorldEvent.Unload> { cancelPending() }
@@ -71,6 +80,7 @@ object EmoteWheelOverlay {
 
     fun open(): Boolean {
         preloadActive()
+        loadEmotecraft()
         val wheel = session(::play, lobby = false)
         if (!WheelOverlay.open(wheel)) return false
         mainWheel = wheel
@@ -79,6 +89,8 @@ object EmoteWheelOverlay {
 
     fun openOverLobby(): Boolean {
         preloadActive()
+        emotecraftPages = emptyList()
+        emotecraftPage = -1
         val wheel = session(::playInLobby, lobby = true)
         if (!WheelOverlay.openOverLobby(wheel)) return false
         mainWheel = wheel
@@ -92,19 +104,53 @@ object EmoteWheelOverlay {
             onPick(slot)
         },
         onScroll = { step ->
-            EmoteWheels.cycle(step)
+            cyclePages(step)
             preloadActive()
         },
-        content = { session -> EmoteWheelContent(session, lobby) },
+        content = { session ->
+            if (emotecraftPage >= 0) EmotecraftWheelContent(session) else EmoteWheelContent(session, lobby)
+        },
     )
+
+    private fun loadEmotecraft() {
+        emotecraftPages = EmotecraftCompat.emotes().chunked(EmoteWheels.SLOT_COUNT)
+        emotecraftPage = when {
+            emotecraftPages.isEmpty() -> -1
+            emotecraftPage >= emotecraftPages.size -> emotecraftPages.lastIndex
+            emotecraftPage < 0 && EmoteWheels.slots().all { it == null } -> 0
+            else -> emotecraftPage
+        }
+    }
+
+    private fun cyclePages(step: Int) {
+        val own = EmoteWheels.wheelCount
+        val total = own + emotecraftPages.size
+        if (total <= 1) return
+        val current = if (emotecraftPage >= 0) own + emotecraftPage else EmoteWheels.activeIndex
+        val next = Math.floorMod(current + step, total)
+        emotecraftPage = if (next < own) -1 else next - own
+        if (next < own) EmoteWheels.setActive(next)
+    }
+
+    fun emotecraftEmotes(page: Int): List<EmotecraftCompat.Emote> = emotecraftPages.getOrNull(page).orEmpty()
 
     private fun preloadActive() {
         DuoEmotes.preload(EmoteWheels.slots(EmoteWheels.activeIndex).filterNotNull())
     }
 
     private fun play(slot: Int) {
+        if (emotecraftPage >= 0) {
+            playEmotecraft(slot)
+            return
+        }
         val emoteId = EmoteWheels.slots(EmoteWheels.activeIndex).getOrNull(slot) ?: return
         pick(emoteId, false)
+    }
+
+    private fun playEmotecraft(slot: Int) {
+        val emote = emotecraftEmotes(emotecraftPage).getOrNull(slot) ?: return
+        DuoEmotes.stopAll()
+        if (EmotecraftCompat.play(emote)) Minecraft.getInstance().player?.let(EmoteApi::stop)
     }
 
     fun pick(emoteId: Int, later: Boolean) {
@@ -161,6 +207,7 @@ object EmoteWheelOverlay {
         }
         if (DevBundles.playEmote(emoteId, null)) return
         DuoEmotes.cancelForSoloPlay()
+        EmotecraftCompat.stop()
         val ticket = EmoteApi.playTicket()
         PolyPlusClient.SCOPE.launch {
             CosmeticService.playEmote(emoteId, ticket = ticket).onFailure {
@@ -215,7 +262,7 @@ object EmoteWheelOverlay {
 @Composable
 private fun EmoteWheelContent(session: WheelSession, lobby: Boolean) {
     val wheelIndex = EmoteWheels.activeIndex
-    val wheelCount = EmoteWheels.wheelCount
+    val wheelCount = EmoteWheelOverlay.pageCount
     val slotIds = remember(wheelIndex, wheelCount) { EmoteWheels.slots(wheelIndex) }
     val emoteIcon = if (isMinecraftTheme) PIXEL_EMOTE_ICON else EMOTE_ICON
     val duoIcon = if (isMinecraftTheme) PIXEL_EMOTE_ICON else DUO_ICON
@@ -270,10 +317,33 @@ private fun EmoteWheelContent(session: WheelSession, lobby: Boolean) {
         title = title,
         subtitle = subtitle,
         below = if (wheelCount > 1) {
-            { PageDots(wheelCount, wheelIndex, framed = true, glass = liquidGlassTheme && hudBackdropGlass) }
+            { PageDots(wheelCount, wheelIndex, framed = true, glass = polyGlassTheme && hudBackdropGlass) }
         } else {
             null
         },
+    )
+}
+
+@Composable
+private fun EmotecraftWheelContent(session: WheelSession) {
+    val page = EmoteWheelOverlay.emotecraftPage
+    val pages = EmoteWheelOverlay.pageCount
+    val index = EmoteWheels.wheelCount + page
+    val emotes = EmoteWheelOverlay.emotecraftEmotes(page)
+    val icon = if (isMinecraftTheme) PIXEL_EMOTE_ICON else EMOTE_ICON
+    val entries = remember(emotes, icon) {
+        emotes.map { RadialMenuItem(label = it.name, icon = icon, detail = "Release to play") }
+    }
+    HudRadialMenu(
+        items = entries,
+        session = session,
+        title = "Emotecraft",
+        subtitle = if (Controllers.isActive) {
+            "Wheel ${index + 1} of $pages"
+        } else {
+            "Wheel ${index + 1} of $pages · Scroll for more"
+        },
+        below = { PageDots(pages, index, framed = true, glass = polyGlassTheme && hudBackdropGlass) },
     )
 }
 
@@ -323,7 +393,7 @@ private fun PartnerWheelContent(session: WheelSession, pages: PartnerPages) {
             "Click to ask, right click to cancel"
         },
         below = if (pages.count > 1) {
-            { PageDots(pages.count, page, framed = true, glass = liquidGlassTheme && hudBackdropGlass) }
+            { PageDots(pages.count, page, framed = true, glass = polyGlassTheme && hudBackdropGlass) }
         } else {
             null
         },

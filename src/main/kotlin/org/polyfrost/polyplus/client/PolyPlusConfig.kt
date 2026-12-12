@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -32,7 +33,6 @@ import org.polyfrost.polyplus.client.party.soundboard.SoundboardKeybind
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
 import org.polyfrost.polyplus.client.social.SocialOverlay
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -98,7 +98,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Share Performance Stats",
-        description = "Send your in-game FPS stats, basic hardware info (CPU, GPU, RAM), video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
+        description = "Send your in-game FPS stats, the server you play on, basic hardware info (CPU, GPU, RAM), screen resolution, video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
     )
     var performanceTelemetry = true
 
@@ -153,6 +153,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Watermark",
     )
     var watermarkEnabled = false
+
+    @JvmStatic
+    @Switch(
+        title = "OneClient Window Title",
+        description = "Show OneClient and your Minecraft version in the game window's title.",
+        subcategory = "Watermark",
+    )
+    var oneClientWindowTitle = true
 
     @JvmStatic
     @Dropdown(
@@ -572,6 +580,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var voiceSensitivityMigrated = false
 
     @JvmStatic @Include
+    var socialsKeybindMigrated = false
+
+    @JvmStatic @Include
     var voiceSoundMemberVolumes = ""
 
     @JvmStatic @Include
@@ -595,7 +606,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Accept Terms of Service & Privacy Policy",
-        description = "Required for crash reporting and online features (cosmetics, client indicator, etc.). ",
+        description = "Required for crash reports and Polyfrost's online features, like cosmetics and the client indicator. Minecraft multiplayer still works without it.",
         category = "Privacy",
     )
     var acceptedLegalTerms = true
@@ -605,7 +616,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Keybinds",
         description = "Open the PolyPlus Socials menu",
     )
-    var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT, 0L) { state ->
+    var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_K), null, KeyModifiers.SHIFT, 0L) { state ->
         if (state) {
             SocialOverlay.toggle()
         }
@@ -721,21 +732,22 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     init {
         hideIf("apiUrl") { !PolyPlusConstants.IS_DEV_ENV }
 
-        hideIf("watermarkEnabled") { !LauncherEnvironment.isOneClient }
         for (option in listOf("watermarkPosition", "watermarkScale", "watermarkAccentColor")) {
-            hideIf(option) { !watermarkShown() }
+            hideIf(option) { !watermarkEnabled }
         }
         hideIf("watermarkOffsetX") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_TOP_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_BOTTOM_CENTER
         }
         hideIf("watermarkOffsetY") {
-            !watermarkShown() ||
+            !watermarkEnabled ||
                 watermarkPosition == ClientWatermark.POSITION_LEFT_CENTER ||
                 watermarkPosition == ClientWatermark.POSITION_RIGHT_CENTER
         }
-        hideIf("watermarkColor") { !watermarkShown() || watermarkAccentColor }
+        hideIf("watermarkColor") { !watermarkEnabled || watermarkAccentColor }
+
+        addCallback("oneClientWindowTitle") { OneClientWindowTitle.refresh() }
 
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
@@ -764,7 +776,26 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         }
     }
 
-    private fun watermarkShown(): Boolean = LauncherEnvironment.isOneClient && watermarkEnabled
+    fun migrateSocialsKeybind() {
+        if (socialsKeybindMigrated) return
+        socialsKeybindMigrated = true
+        if (moveOffOldSocialsDefault(socialsMenuKeybind)) {
+            LOGGER.info("Moved the Socials keybind off Shift + ` to {}", socialsMenuKeybind.displayName())
+            KeybindManager.refreshMinecraftBinding(socialsMenuKeybind)
+        }
+        save()
+    }
+}
+
+internal fun moveOffOldSocialsDefault(bind: OneConfigKeybind): Boolean {
+    val onOldDefault = !bind.hasUnresolvedInputs &&
+        bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
+        bind.mouseBtns?.isNotEmpty() != true &&
+        bind.mods == KeyModifiers.SHIFT &&
+        bind.durationNanos == 0L
+    if (!onOldDefault) return false
+    bind.keyCodes = intArrayOf(InputConstants.KEY_K)
+    return true
 }
 
 /** Folds the pre-split polyplus.json into one of the configs made out of it. */

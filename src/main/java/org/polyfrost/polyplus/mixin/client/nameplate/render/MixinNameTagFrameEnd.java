@@ -33,12 +33,7 @@ public class MixinNameTagFrameEnd {
         NameTagCanvas.endFrame();
         CosmeticRenderer.endFrame();
     }
-    //?} elif >= 1.21.8 {
-    /*@Inject(method = "reset", at = @At("TAIL"))
-    private void polyplus$endNameTagFrame(CallbackInfo ci) {
-        NameTags.endFrame();
-    }
-    *///?} else {
+    //?} else {
     /*@Inject(method = "flipFrame", at = @At("TAIL"))
     private static void polyplus$endNameTagFrame(CallbackInfo ci) {
         NameTags.endFrame();

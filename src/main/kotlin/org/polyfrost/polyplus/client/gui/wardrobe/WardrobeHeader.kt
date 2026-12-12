@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -21,20 +21,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 
 @Composable
 internal fun WardrobeHeader(
@@ -52,8 +53,9 @@ internal fun WardrobeHeader(
     onToggleHistory: () -> Unit,
     onRefresh: () -> Unit,
     onCart: () -> Unit,
+    onRedeem: () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().height(33.dp),
@@ -62,7 +64,7 @@ internal fun WardrobeHeader(
         ) {
             val sectionScroll = rememberScrollState()
             val tabs = sections.map { TabItem<WardrobeSection?>(it, it.label, it.icon) }
-            ScrollContainer(sectionScroll, Modifier.weight(1f), orientation = Orientation.Horizontal, scrollbar = false) {
+            ScrollContainer(sectionScroll, Modifier.weight(1f).wheelScrollsHorizontally(sectionScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                 TabRow(
                     tabs = tabs,
                     selected = if (showingHistory) null else selected,
@@ -82,10 +84,10 @@ internal fun WardrobeHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showingHistory) {
-                Text("Purchase history", modifier = Modifier.weight(1f), color = theme.textColor, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+                Text("Purchase history", modifier = Modifier.weight(1f), color = theme.textColor, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
             } else {
                 val anchorScroll = rememberScrollState()
-                ScrollContainer(anchorScroll, Modifier.weight(1f), orientation = Orientation.Horizontal, scrollbar = false) {
+                ScrollContainer(anchorScroll, Modifier.weight(1f).wheelScrollsHorizontally(anchorScroll), orientation = Orientation.Horizontal, scrollbar = false, smoothWheel = false, fadingEdges = true) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (anchors.size > 1) {
                             for ((label, index) in anchors) {
@@ -94,6 +96,9 @@ internal fun WardrobeHeader(
                         }
                     }
                 }
+            }
+            if (storeEnabled) {
+                TextButton("Redeem code", onRedeem, sound = null)
             }
             if (storeEnabled && !showingHistory) {
                 TextButton(sort.label, "align", onCycleSort, sound = null)
@@ -124,14 +129,14 @@ internal fun WardrobeHeader(
 @Composable
 private fun AnchorChip(label: String, active: Boolean, onClick: () -> Unit) {
     val hover = rememberHoverState()
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(6.dp)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(6.dp)
     Box(
         modifier = Modifier.height(26.dp)
             .clip(shape)
             .background(if (active) theme.chipBackground else Color.Transparent)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(label, onClick, selected = active, shape = shape, indication = false, sound = null, interactionSource = hover.interactionSource)
+            .control(label, onClick, selected = active, shape = shape, indication = false, sound = null, interactionSource = hover.interactionSource)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
@@ -6,6 +6,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+//import net.minecraft.core.Holder
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.phys.Vec3
 //? if > 1.8.9 {
@@ -14,8 +16,8 @@ import net.minecraft.sounds.SoundEvent
 //?}
 //? if = 1.8.9
 /*import net.minecraft.resource.Identifier*/
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import kotlin.math.PI
 import kotlin.math.cos
@@ -488,6 +490,7 @@ object LobbyCelebration {
             ChimeSound.BLAST -> SoundEvents.FIREWORK_ROCKET_BLAST
             ChimeSound.TWINKLE -> SoundEvents.FIREWORK_ROCKET_TWINKLE
         }
+        //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, note.pitch, note.volume))
     }
     //?} else {

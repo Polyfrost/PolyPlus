@@ -1,21 +1,21 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeColors
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.LocalAnnounceTitles
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeColors
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.LocalAnnounceTitles
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -35,12 +35,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState as KitEmptyState
+import org.polyfrost.design.ui.components.EmptyState as KitEmptyState
 
 internal object LobbyIcons {
     const val BACK = "left-arrow"
@@ -57,7 +57,7 @@ internal object LobbyIcons {
 
 @Composable
 internal fun PageScrim() {
-    Box(Modifier.fillMaxSize().background(OneConfigTheme.current.scrimColor))
+    Box(Modifier.fillMaxSize().background(PolyTheme.current.scrimColor))
 }
 
 @Composable
@@ -66,12 +66,12 @@ internal fun PageTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun pageTitleStyle(): TextStyle = OneConfigTheme.current.typography.title.copy(fontSize = 24.sp)
+internal fun pageTitleStyle(): TextStyle = PolyTheme.current.typography.title.copy(fontSize = 24.sp)
 
 @Composable
 internal fun PanelTitle(text: String, modifier: Modifier = Modifier) {
     if (LocalAnnounceTitles.current) Announce(text)
-    Text(text, modifier, style = OneConfigTheme.current.typography.title, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+    Text(text, modifier, style = PolyTheme.current.typography.title, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
 }
 
 @Composable
@@ -88,8 +88,8 @@ internal fun EmptyState(title: String, modifier: Modifier = Modifier, text: Stri
 internal fun Modifier.rowFrame(selected: Boolean, hovered: Boolean, shape: Shape = SocialFieldShape): Modifier =
     this
         .clip(shape)
-        .background(if (selected) OneConfigTheme.accent else Color.Transparent)
-        .border(1.dp, if (hovered && !selected) OneConfigTheme.current.borderColor else Color.Transparent, shape)
+        .background(if (selected) PolyTheme.accent else Color.Transparent)
+        .border(1.dp, if (hovered && !selected) PolyTheme.current.borderColor else Color.Transparent, shape)
 
 internal fun leftColumn(): Modifier = Modifier
     .padding(start = LobbyLayout.Margin, top = LobbyLayout.Top, bottom = LobbyLayout.PageBottom)
@@ -108,9 +108,9 @@ internal fun BoxScope.rightColumn(): Modifier = Modifier
 
 @Composable
 internal fun Modifier.cardFrame(selected: Boolean, hovered: Boolean): Modifier {
-    val shape = OneConfigTheme.shape(16.dp)
+    val shape = PolyTheme.shape(16.dp)
     val border = when {
-        selected -> OneConfigTheme.accent
+        selected -> PolyTheme.accent
         hovered -> SocialHoverBorder
         else -> SocialBorderColor
     }
@@ -142,9 +142,9 @@ internal fun DangerTag(text: String, modifier: Modifier = Modifier) {
         colors = BadgeColors(
             container = Color.Black.copy(alpha = 0.6f),
             content = SocialDangerColor,
-            border = OneConfigTheme.current.textColorSecondary.copy(alpha = 0.7f),
+            border = PolyTheme.current.textColorSecondary.copy(alpha = 0.7f),
         ),
-        shape = OneConfigTheme.shape(5.dp),
+        shape = PolyTheme.shape(5.dp),
         labelStyle = TextStyle(fontSize = 10.sp),
         contentPadding = PaddingValues(horizontal = 8.dp),
     )

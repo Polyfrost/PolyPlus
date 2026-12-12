@@ -1,21 +1,21 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyValueRow
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.KeyValueRow
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,15 +31,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.BadgeStyle
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val DAYS_IN_WEEK = 7L
@@ -135,9 +135,9 @@ internal fun LastPlayedStrip(
             .fillMaxWidth()
             .height(StripHeight)
             .cardFrame(selected, hover.hovered)
-            .then(wash ?: Modifier.background(Brush.horizontalGradient(listOf(OneConfigTheme.accent.copy(alpha = STRIP_WASH_ALPHA), Color.Transparent))))
+            .then(wash ?: Modifier.background(Brush.horizontalGradient(listOf(PolyTheme.accent.copy(alpha = STRIP_WASH_ALPHA), Color.Transparent))))
             .contextMenu(entries = menu)
-            .oneConfigClickable("$tag, $name", onClick, selected = selected.takeIf { it }, shape = OneConfigTheme.shape(16.dp), interactionSource = hover.interactionSource)
+            .control("$tag, $name", onClick, selected = selected.takeIf { it }, shape = PolyTheme.shape(16.dp), interactionSource = hover.interactionSource)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -149,7 +149,7 @@ internal fun LastPlayedStrip(
                     Badge(tag.uppercase(), tone = BadgeTone.Accent, style = BadgeStyle.Solid)
                     tags()
                 }
-                Text(name, Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.heading, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(name, Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.heading, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
             detail()
         }

@@ -1,11 +1,12 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.minecraft.client.multiplayer.ServerData
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
 import org.polyfrost.polyplus.client.gui.lobbysocial.LeaderJoinEffect
@@ -55,7 +56,7 @@ import org.polyfrost.polyplus.client.party.ServerCheck
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private val BannerWidth = 640.dp
@@ -178,12 +179,12 @@ internal fun PlayTogetherBanner(modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PlayerHead(playerId = seedOf(current.leader), size = 36.dp, modifier = Modifier, shape = headShape(36.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(bannerTitle(current, seconds, where), style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                bannerDetail(current)?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+                Text(bannerTitle(current, seconds, where), style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                bannerDetail(current)?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
             }
             BannerActions(current)
         }
-        current.warning?.let { Text(it, color = SocialDangerText, style = OneConfigTheme.current.typography.small) }
+        current.warning?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
         if (current.leading) LeaderStatus(current)
     }
 }
@@ -230,8 +231,8 @@ private fun LeaderStatus(play: PlayTogether.Active) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PlayerHead(playerId = seedOf(member.player), size = 22.dp, modifier = Modifier, shape = headShape(22.dp))
                     Column {
-                        Text(names[member.player] ?: PlayerNamesRepository.nameOr(member.player), style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        Text(label, color = statusColor(response), style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(names[member.player] ?: PlayerNamesRepository.nameOr(member.player), style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                        Text(label, color = statusColor(response), style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     }
                 }
             }
@@ -254,7 +255,7 @@ private fun statusText(response: PlayResponse?, reason: PlayReason?): String = w
 private fun statusColor(response: PlayResponse?) = when (response) {
     PlayResponse.Joined -> SocialSuccessText
     PlayResponse.Incompatible, PlayResponse.Failed -> SocialDangerText
-    else -> OneConfigTheme.current.mutedText
+    else -> PolyTheme.current.mutedText
 }
 
 @Composable

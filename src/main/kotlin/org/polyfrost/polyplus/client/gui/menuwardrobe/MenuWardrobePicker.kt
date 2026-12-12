@@ -1,7 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalLayoutApi::class)
 
 package org.polyfrost.polyplus.client.gui.menuwardrobe
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
@@ -54,33 +55,30 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.polyfrost.compose.host.controller.controllerArrows
 import org.polyfrost.compose.host.controller.isFromController
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlIndication
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.polyplus.client.cosmetics.MojangCape
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlIndication
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.colors.ColourSaves
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.CustomizeKit
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
-import org.polyfrost.polyplus.client.gui.lobbyshell.PanelHint
 import org.polyfrost.polyplus.client.gui.lobbyshell.Segmented
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.wardrobe.AuraColorPopup
@@ -93,7 +91,6 @@ import org.polyfrost.polyplus.client.gui.wardrobe.customPieces
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberCustomColours
 import org.polyfrost.polyplus.client.gui.wardrobe.useDesignedColours
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticUiItem
-import org.polyfrost.polyplus.client.gui.wardrobe.ForceCapesToggle
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 
 private const val GRID_COLUMNS = 3
@@ -103,7 +100,7 @@ private val TileGap = 8.dp
 private val TileRadius = 12.dp
 internal val OutlineOnHover = ControlIndication(hoverAlpha = 0f, hoverBorder = true)
 
-internal class PickerEntry(val key: String, val name: String, val equipped: Boolean, val item: CosmeticUiItem?, val cape: MojangCape?)
+internal class PickerEntry(val key: String, val name: String, val equipped: Boolean, val item: CosmeticUiItem?)
 
 internal class AuraChoice(val color: Int?, val onPreview: (Int) -> Unit, val onCommit: (Int?) -> Unit)
 
@@ -121,8 +118,6 @@ internal class PickerModel(
     val onClose: () -> Unit,
     val onMarketplace: (() -> Unit)?,
     val aura: AuraChoice?,
-    val forceToggle: Boolean,
-    val note: String?,
     val status: String? = null,
     val picksToWheel: Boolean = false,
     val onStatus: (String) -> Unit = {},
@@ -131,22 +126,16 @@ internal class PickerModel(
 private enum class PickerFilter(val label: String) {
     All("All"),
     Equipped("Equipped"),
-    PolyPlus("PolyPlus"),
-    Minecraft("Minecraft"),
 }
 
 private enum class ApplyAction { Equip, Unequip, Equipped }
 
-private fun filtersFor(type: CosmeticType): List<PickerFilter> =
-    if (type == CosmeticType.Cape) listOf(PickerFilter.All, PickerFilter.PolyPlus, PickerFilter.Minecraft)
-    else listOf(PickerFilter.All, PickerFilter.Equipped)
+private val PickerFilters = listOf(PickerFilter.All, PickerFilter.Equipped)
 
 private fun PickerEntry.matches(filter: PickerFilter, query: String): Boolean {
     val passes = when (filter) {
         PickerFilter.All -> true
         PickerFilter.Equipped -> equipped
-        PickerFilter.PolyPlus -> item != null
-        PickerFilter.Minecraft -> cape != null
     }
     return passes && (query.isBlank() || name.contains(query.trim(), ignoreCase = true))
 }
@@ -163,13 +152,9 @@ private fun PickerModel.applyAction(): ApplyAction? {
 private fun PickerModel.variantItem(): CosmeticUiItem? = (selected ?: target)?.item?.takeIf { it.hasVariants }
 
 @Composable
-private fun EntryArt(entry: PickerEntry, model: PickerModel, modifier: Modifier) {
-    val item = entry.item
-    val cape = entry.cape
-    when {
-        item != null -> CosmeticArt(item, model.variantOf(item), modifier)
-        cape != null -> MojangCapeArt(cape, modifier)
-    }
+private fun EntryArt(entry: PickerEntry, model: PickerModel, animate: Boolean, modifier: Modifier) {
+    val item = entry.item ?: return
+    CosmeticArt(item, model.variantOf(item), modifier, animate)
 }
 
 @Composable
@@ -188,7 +173,7 @@ internal fun OutlineIconButton(icon: String, modifier: Modifier = Modifier, onCl
         "close" -> "Close"
         else -> icon.replace('-', ' ')
     }
-    val text = OneConfigTheme.current.textColor
+    val text = PolyTheme.current.textColor
     IconButton(
         icon = icon,
         contentDescription = description,
@@ -212,7 +197,6 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
     val grid = remember(model.type) { LazyGridState() }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val filters = filtersFor(model.type)
     val shown = model.entries.filter { it.matches(filter, query) }
 
     LaunchedEffect(model.selected?.key) { model.selected?.key?.let { cursor = it } }
@@ -292,8 +276,7 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
                     placeholder = "Search ${model.type.displayName.lowercase()}",
                     size = ControlSize.Regular,
                 )
-                Segmented(filters, filter, { filter = it }, label = { it.label })
-                model.note?.let { PanelHint(it) }
+                Segmented(PickerFilters, filter, { filter = it }, label = { it.label })
             }
             Box(
                 Modifier
@@ -396,12 +379,12 @@ private fun PickerGrid(
 private fun PickerTile(entry: PickerEntry, model: PickerModel, selected: Boolean, onFocus: () -> Unit, onClick: () -> Unit) {
     val hover = rememberHoverState()
     TryOnWhileHovered(entry, hover.hovered, model.onHover)
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(TileRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(TileRadius)
     Column(
         Modifier
             .fillMaxWidth()
-            .then(if (entry.equipped && !selected) Modifier.border(1.5.dp, OneConfigTheme.accent, shape) else Modifier)
+            .then(if (entry.equipped && !selected) Modifier.border(1.5.dp, PolyTheme.accent, shape) else Modifier)
             .hoverable(hover.interactionSource)
             .onFocusChanged { if (it.isFocused) onFocus() }
             .selectableRow(selected, onClick, entry.name, shape, style = ItemSelectionStyle.Accent, interactionSource = hover.interactionSource)
@@ -413,9 +396,9 @@ private fun PickerTile(entry: PickerEntry, model: PickerModel, selected: Boolean
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(8.dp), glass = false),
+                .themedSurface(SurfaceKind.Field, PolyTheme.shape(8.dp), glass = false),
         ) {
-            EntryArt(entry, model, Modifier.fillMaxSize().padding(6.dp))
+            EntryArt(entry, model, hover.hovered || selected, Modifier.fillMaxSize().padding(6.dp))
             if (entry.equipped) EquippedCheck(Modifier.align(Alignment.TopEnd).padding(4.dp))
         }
         Text(
@@ -434,7 +417,7 @@ private fun PickerTile(entry: PickerEntry, model: PickerModel, selected: Boolean
 @Composable
 private fun EquippedCheck(modifier: Modifier) {
     Box(
-        modifier.size(18.dp).clip(CircleShape).background(OneConfigTheme.accent),
+        modifier.size(18.dp).clip(CircleShape).background(PolyTheme.accent),
         contentAlignment = Alignment.Center,
     ) {
         LobbyIcon("check", SelectionDefaults.itemContentColor(true, ItemSelectionStyle.Accent), 12.dp)
@@ -443,19 +426,19 @@ private fun EquippedCheck(modifier: Modifier) {
 
 @Composable
 private fun GetMoreTile(highlighted: Boolean, onClick: () -> Unit) {
-    val theme = OneConfigTheme.current
-    val color = if (highlighted) OneConfigTheme.accent else theme.textColorSecondary
-    val shape = OneConfigTheme.shape(TileRadius)
+    val theme = PolyTheme.current
+    val color = if (highlighted) PolyTheme.accent else theme.textColorSecondary
+    val shape = PolyTheme.shape(TileRadius)
     Column(
         Modifier
             .fillMaxWidth()
             .aspectRatio(0.8f)
             .clip(shape)
             .then(
-                if (highlighted) Modifier.border(1.5.dp, OneConfigTheme.accent, shape)
+                if (highlighted) Modifier.border(1.5.dp, PolyTheme.accent, shape)
                 else Modifier.border(1.dp, theme.textColorSecondary.copy(alpha = 0.25f), shape),
             )
-            .oneConfigClickable("Get more in the Marketplace", onClick, shape = shape, recipe = OutlineOnHover)
+            .control("Get more in the Marketplace", onClick, shape = shape, recipe = OutlineOnHover)
             .padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
@@ -468,7 +451,7 @@ private fun GetMoreTile(highlighted: Boolean, onClick: () -> Unit) {
 @Composable
 private fun NoMatches(modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.TopCenter) {
-        Text("Nothing matches", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text("Nothing matches", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
     }
 }
 
@@ -477,8 +460,8 @@ private fun EmptySlot(model: PickerModel, modifier: Modifier) {
     val name = model.type.displayName.lowercase()
     Box(modifier, contentAlignment = Alignment.Center) {
         EmptyState(
-            title = if (model.type == CosmeticType.Cape) "No capes yet" else "No $name yet",
-            text = model.note ?: "You don't own any $name yet. Find one you like in the Marketplace.",
+            title = "No $name yet",
+            text = "You don't own any $name yet. Find one you like in the Marketplace.",
             action = model.onMarketplace?.let { open ->
                 { TextButton(text = "Open Marketplace", onClick = open, style = ControlStyle.Primary) }
             },
@@ -494,7 +477,7 @@ private fun PickerFooter(model: PickerModel) {
     val colourItem = (model.selected ?: model.target)?.item
     val colourVariant = colourItem?.let(model.variantOf)
     val custom = rememberCustomColours(colourItem?.let { customPieces(it, colourVariant) }, colourItem?.owned == true)
-    if (variantItem == null && custom == null && aura == null && !model.forceToggle && action == null) return
+    if (variantItem == null && custom == null && aura == null && action == null) return
     val targetItem = model.target?.item
     val coloursBusy = (variantItem?.let(::coloursSaving) ?: false) || custom?.saving == true
     val equipBusy = action == ApplyAction.Equip && targetItem != null && coloursSaving(targetItem)
@@ -542,7 +525,6 @@ private fun PickerFooter(model: PickerModel) {
         }
         if (custom != null) CustomColoursPanel(custom, model.onStatus)
         if (aura != null) AuraControl(aura)
-        if (model.forceToggle) ForceCapesToggle()
         val target = model.target
         if (action != null && target != null) {
             TextButton(
@@ -576,5 +558,5 @@ private fun AuraControl(aura: AuraChoice) {
 
 @Composable
 internal fun SlotPlaceholder() {
-    ThemedIcon("plus", OneConfigTheme.current.textColorSecondary, 14.dp)
+    ThemedIcon("plus", PolyTheme.current.textColorSecondary, 14.dp)
 }

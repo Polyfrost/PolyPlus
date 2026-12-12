@@ -44,6 +44,7 @@ import org.polyfrost.polyplus.client.features.ModpackDiff
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaHold
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.launcher.SessionAccounts
@@ -51,6 +52,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.legal.LegalDocuments
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate
 import org.polyfrost.polyplus.client.network.http.PolyAuthorization
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.network.websocket.ServerboundPacket
@@ -84,9 +86,12 @@ import org.polyfrost.polyplus.client.gui.screens.settings.OneClientSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
+import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
 import org.polyfrost.polyplus.compat.WWaypointsCompat
+//? if > 1.8.9
+import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
 //? if >= 1.21.11 {
 import org.polyfrost.polyplus.client.gui.panorama.CustomPanorama
@@ -177,6 +182,8 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
+        step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
         step("screens config preload") { PolyPlusScreensConfig.preload() }
         step("startup sounds") { StartupSounds.prepare() }
@@ -216,8 +223,11 @@ object PolyPlusClient {
         step("status page") { StatusPage.start() }
         step("oneclient server api") { OneClientServerApi.initialize() }
         step("moments") { Moments.initialize() }
+        step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
         step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //? if > 1.8.9
+        step("wavey capes compat") { WaveyCapesCompat.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("early init CosmeticSync") { CosmeticSync.earlyInitialize() }
@@ -235,6 +245,7 @@ object PolyPlusClient {
         step("player preview") { PlayerPreviewRenderer.initialize() }
         step("vanilla menu button") { VanillaMenuButton.register() }
         step("pause menu panel") { PauseMenuPanel.register() }
+        step("pause media") { PauseMediaHold.initialize() }
 
         step("websocket") {
             PolyConnection.initialize {
@@ -327,7 +338,7 @@ object PolyPlusClient {
             runSuspendCatching { CosmeticCatalog.refreshCatalog() }
                 .onFailure { LOGGER.error("Cosmetic catalog refresh failed", it) }
             runSuspendCatching { CosmeticCatalog.refreshPlayer().getOrThrow() }
-                .onFailure { LOGGER.error("Player cosmetics refresh failed", it) }
+                .onFailure { if (!it.isSignInBlocked()) LOGGER.error("Player cosmetics refresh failed", it) }
             //? if >= 1.21.1 {
             runSuspendCatching { CosmeticService.syncLocalActive() }
                 .onFailure { LOGGER.error("Local active cosmetics sync failed", it) }

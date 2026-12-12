@@ -590,7 +590,12 @@ private class CosmeticSoundInstance(
         this.z = z
     }
 
-    //? if >= 26.3 {
+    //? if >= 26.4 {
+    /*override fun resolveAndSelectSound(manager: SoundManager): Boolean {
+        soundEvent = resolved()
+        return true
+    }
+    *///?} elif >= 26.3 {
     override fun getOrResolve(manager: SoundManager): WeighedSoundEvents = resolved()
     //?} else {
     /*override fun resolve(manager: SoundManager): WeighedSoundEvents = resolved()
@@ -599,6 +604,7 @@ private class CosmeticSoundInstance(
     private fun resolved(): WeighedSoundEvents {
         val file = Sound(id, ConstantFloat.of(1f), ConstantFloat.of(1f), 1, Sound.Type.FILE, false, false, ATTENUATION_BLOCKS)
         sound = file
+        //~ if >= 26.4 'WeighedSoundEvents(id, null)' -> 'WeighedSoundEvents(null)'
         return WeighedSoundEvents(id, null).also { it.addSound(file) }
     }
 

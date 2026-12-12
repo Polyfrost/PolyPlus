@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -48,19 +48,19 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.UiSound
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.playUiSound
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.withItemMoved
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.polyplus.client.RecentServer
 import org.polyfrost.polyplus.client.gui.ThemedIcon
@@ -271,10 +271,10 @@ private suspend fun AwaitPointerEventScope.awaitSlop(pointer: PointerId, origin:
 
 @Composable
 private fun Modifier.chipLift(reorder: ChipReorder, id: String): Modifier {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val elevation by animateDpAsState(if (reorder.dragging == id) LiftElevation else 0.dp)
     if (!theme.shadowEnabled || elevation <= 0.dp) return this
-    return shadow(elevation, OneConfigTheme.shape(ChipRadius), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
+    return shadow(elevation, PolyTheme.shape(ChipRadius), clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
 }
 
 private sealed interface PinChip {
@@ -345,7 +345,7 @@ private fun PinnedChip(lobby: LobbyShell, entry: ServerEntry, index: Int, count:
                 .cardFrame(false, hover.hovered || reorder.dragging == id)
                 .contextMenu { pinnedMenuItems(lobby, entry, index, count) }
                 .hoverable(hover.interactionSource)
-                .oneConfigClickable("Join $name", {
+                .control("Join $name", {
                     if (reorder.dragged == id) reorder.dragged = null else lobby.join(data)
                 })
                 .then(drag)
@@ -354,7 +354,7 @@ private fun PinnedChip(lobby: LobbyShell, entry: ServerEntry, index: Int, count:
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ServerIcon(data, servers.revision, ChipIcon)
-            Text(name, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(name, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -382,7 +382,7 @@ private fun RealmChip(lobby: LobbyShell, chip: RealmPinChip, index: Int, count: 
                 .cardFrame(false, hover.hovered || reorder.dragging == id)
                 .contextMenu { realmPinMenuItems(lobby, chip, index, count) }
                 .hoverable(hover.interactionSource)
-                .oneConfigClickable("Join $name", {
+                .control("Join $name", {
                     if (reorder.dragged == id) reorder.dragged = null else lobby.playRealm(chip.pin.realm)
                 })
                 .then(drag)
@@ -390,8 +390,8 @@ private fun RealmChip(lobby: LobbyShell, chip: RealmPinChip, index: Int, count: 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (realm != null) RealmHead(realm, ChipIcon) else ThemedIcon(REALM_ICON, OneConfigTheme.current.mutedText, ChipIcon)
-            Text(name, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            if (realm != null) RealmHead(realm, ChipIcon) else ThemedIcon(REALM_ICON, PolyTheme.current.mutedText, ChipIcon)
+            Text(name, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -411,5 +411,5 @@ private fun realmPinMenuItems(lobby: LobbyShell, chip: RealmPinChip, index: Int,
 
 @Composable
 internal fun PinnedMark() {
-    ThemedIcon(PINNED_ICON, OneConfigTheme.accent, MarkSize)
+    ThemedIcon(PINNED_ICON, PolyTheme.accent, MarkSize)
 }

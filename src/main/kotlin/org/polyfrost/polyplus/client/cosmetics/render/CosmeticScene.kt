@@ -28,6 +28,7 @@ import java.io.File
 import java.lang.ref.Cleaner
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 //? if > 1.8.9 {
@@ -75,7 +76,7 @@ class CosmeticScene private constructor(
     private val detailOffset: Int
     private val rootOffset: Int
     private val playOffset: Int
-    private val skin: CosmeticSkin
+    internal val skin: CosmeticSkin
     private val outputStride: Int
     private val colorwayAt: Int
     private val probe: FloatArray
@@ -208,6 +209,7 @@ class CosmeticScene private constructor(
                 renderer.skinRuns(),
                 renderer.skinBoneCount(),
             )
+            if (slot == BodySlot.Boots) fitOverPants(skin)
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             outputStride = output[Renderer.LAYOUT_STRIDE]
@@ -693,6 +695,9 @@ class CosmeticScene private constructor(
         }
     }
 
+    /** See [particleQuadUv]. */
+    internal fun particleUv(): FloatArray? = particleQuadUv(skin.normals, skin.uvs)
+
     /** Frees the scene early. Only for one that was never handed out. */
     fun close() {
         closed = true
@@ -1137,6 +1142,44 @@ class CosmeticScene private constructor(
     }
     *///?}
 
+    private fun fitOverPants(skin: CosmeticSkin) {
+        val positions = skin.positions
+        val bones = skin.bones
+        val vertices = positions.size / 3
+        val boneX = FloatArray(skin.boneCount)
+        for (i in 0 until vertices) boneX[bones[i]] += positions[i * 3]
+        val walls = FloatArray(8) { Float.MAX_VALUE }
+        for (i in 0 until vertices) {
+            val leg = if (boneX[bones[i]] < 0f) 0 else 4
+            val dx = positions[i * 3] - legAxis(leg)
+            val dz = positions[i * 3 + 2]
+            val xSide = if (dx < 0f) leg else leg + 1
+            val zSide = if (dz < 0f) leg + 2 else leg + 3
+            if (abs(dx) >= LEG_WRAP) walls[xSide] = min(walls[xSide], abs(dx))
+            if (abs(dz) >= LEG_WRAP) walls[zSide] = min(walls[zSide], abs(dz))
+        }
+        for (i in walls.indices) walls[i] = max(0f, (if (i == 1 || i == 4) LEG_X else PANTS_CLEARANCE) - walls[i])
+        for (i in 0 until vertices) {
+            val leg = if (boneX[bones[i]] < 0f) 0 else 4
+            val axis = legAxis(leg)
+            val dx = positions[i * 3] - axis
+            val dz = positions[i * 3 + 2]
+            val z = pushOut(dz, walls[if (dz < 0f) leg + 2 else leg + 3])
+            val inner = (dx < 0f) == (leg == 4)
+            val tuck = if (inner) (max(0f, LEG_Y - positions[i * 3 + 1]) + abs(z)) * LEG_SPLAY else 0f
+            positions[i * 3] = axis + pushOut(dx, walls[if (dx < 0f) leg else leg + 1] + tuck)
+            positions[i * 3 + 2] = z
+        }
+    }
+
+    private fun pushOut(offset: Float, shift: Float): Float {
+        val distance = abs(offset)
+        val moved = if (distance >= LEG_WRAP) distance + shift else distance * (LEG_WRAP + shift) / LEG_WRAP
+        return if (offset < 0f) -moved else moved
+    }
+
+    private fun legAxis(side: Int): Float = if (side == 0) -LEG_X else LEG_X
+
     private fun emissive(base: Int, level: Int): Int {
         if (level == 0) return base
         val block = maxOf((base shr 4) and 0xF, level)
@@ -1158,12 +1201,14 @@ class CosmeticScene private constructor(
         const val MAX_PLAYS = 64
         const val HELD_INTS = 3
         const val HELD_FLOATS = 5
-        // plusrenderer steps a sheet every 0.2 s, so this is mid second frame
-        const val SECOND_SHEET_FRAME_SECONDS = 0.3f
+        // plusrenderer steps a sheet every 0.1 s, so this is mid second frame
+        const val SECOND_SHEET_FRAME_SECONDS = 0.15f
         const val ARM_X = 5f
         const val ARM_Y = 2f
         const val LEG_X = 1.9f
         const val LEG_Y = 12f
+        const val LEG_WRAP = 1.5f
+        const val PANTS_CLEARANCE = 2.4f
         val CLEANER: Cleaner = Cleaner.create()
 
         fun closer(renderer: Renderer, asset: CosmeticAsset?): Runnable = Runnable {
@@ -1230,6 +1275,12 @@ internal object CosmeticRows {
     private const val ROOT_SHIFT_TOLERANCE = 1e-3f
 }
 
+// vanilla rolls and yaws each leg by this many radians, opening a wedge between boots that only meet at the center
+//? if > 1.8.9 {
+internal const val LEG_SPLAY = 0.005f
+//?} else
+//internal const val LEG_SPLAY = 0f
+
 private fun bodySlotName(slot: BodySlot): String = (if (slot == BodySlot.Tail) BodySlot.Backpack else slot).serializedName
 
 internal class CustomColors(val slots: IntArray, val rgb: IntArray) {
@@ -1251,6 +1302,31 @@ internal class CustomColors(val slots: IntArray, val rgb: IntArray) {
         }
     }
 }
+
+/**
+ * The first quad's texture area as `[u0, v0, u1, v1]`, or null when the quads face different ways, as a solid
+ * model's do. Particle auras are flat quads that all face one way, and one texture can hold several particles.
+ */
+internal fun particleQuadUv(normals: FloatArray, uvs: FloatArray): FloatArray? {
+    if (uvs.size < 8 || normals.size < 3) return null
+    val (x, y, z) = Triple(normals[0], normals[1], normals[2])
+    for (i in 3 until normals.size step 3) {
+        if (abs(x * normals[i] + y * normals[i + 1] + z * normals[i + 2]) < PARALLEL) return null
+    }
+    var u0 = 1f
+    var v0 = 1f
+    var u1 = 0f
+    var v1 = 0f
+    for (i in 0 until 4) {
+        u0 = min(u0, uvs[i * 2])
+        u1 = max(u1, uvs[i * 2])
+        v0 = min(v0, uvs[i * 2 + 1])
+        v1 = max(v1, uvs[i * 2 + 1])
+    }
+    return floatArrayOf(u0, v0, u1, v1)
+}
+
+private const val PARALLEL = 0.999f
 
 internal class CosmeticSkin(
     val positions: FloatArray,

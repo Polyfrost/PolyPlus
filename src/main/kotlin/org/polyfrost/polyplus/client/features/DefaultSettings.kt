@@ -9,6 +9,12 @@ import net.minecraft.client.KeyMapping
 /*import net.minecraft.client.options.KeyBinding as KeyMapping
 import org.lwjgl.opengl.Display
 *///?}
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
+/*import org.lwjgl.glfw.GLFW
+import org.lwjgl.system.MemoryStack
+*///?}
 //? if >= 1.21.4
 import net.minecraft.client.InactivityFpsLimit
 import net.minecraft.client.Minecraft
@@ -26,6 +32,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readLines
 import kotlin.io.path.writeText
+import kotlin.math.roundToInt
 
 object DefaultSettings {
     private val logger = LogManager.getLogger("PolyPlus/DefaultSettings")
@@ -132,6 +139,15 @@ object DefaultSettings {
             ),
         )
         //?}
+        add(
+            Task(
+                id = "vanilla-gui-scale",
+                label = "Minecraft GUI scale",
+                isPresent = { !PolyPlusConfig.onboardingCompleted && !Mods.guiSlider },
+                apply = ::applyMonitorGuiScale,
+                coveredByLegacyFlag = false,
+            ),
+        )
         UNBIND_ALL_NAMESPACES.forEach { namespace ->
             add(unbindTask(namespace) { key -> namespace in key.split('.') })
         }
@@ -383,6 +399,59 @@ object DefaultSettings {
         options.save()
         *///?}
     }
+
+    fun applyMonitorGuiScale() {
+        val options = Minecraft.getInstance().options ?: return
+        //? if > 1.8.9 {
+        if (options.guiScale().get() != 0) return
+        //?} else {
+        /*if (options.guiScale != 0) return
+        *///?}
+        val (width, height) = monitorPixels() ?: return
+        OnboardingFeatures.applyGuiScale(recommendedGuiScale(width, height))
+    }
+
+    internal fun recommendedGuiScale(width: Int, height: Int): Int =
+        minOf(width / 640.0, height / 360.0).roundToInt().coerceAtLeast(1)
+
+    private fun monitorPixels(): Pair<Int, Int>? {
+        //? if >= 26.3 {
+        val display = SDLVideo.SDL_GetDisplayForWindow(Minecraft.getInstance().window.handle())
+            .takeIf { it != 0 } ?: SDLVideo.SDL_GetPrimaryDisplay()
+        val mode = SDLVideo.SDL_GetDesktopDisplayMode(display) ?: return null
+        val density = mode.pixel_density().coerceAtLeast(1f)
+        return (mode.w() * density).roundToInt() to (mode.h() * density).roundToInt()
+        //?} elif > 1.8.9 {
+        /*val monitor = Minecraft.getInstance().window.findBestMonitor() ?: return null
+        //? if >= 26.2 {
+        val mode = monitor.currentMode()
+        val handle = monitor.monitor()
+        //?} else {
+        /^val mode = monitor.currentMode
+        val handle = monitor.monitor
+        ^///?}
+        val scale = if (ClientPlatform.isMac) MemoryStack.stackPush().use { stack ->
+            val x = stack.mallocFloat(1)
+            GLFW.glfwGetMonitorContentScale(handle, x, stack.mallocFloat(1))
+            x.get(0).coerceAtLeast(1f)
+        } else 1f
+        return (mode.width * scale).roundToInt() to (mode.height * scale).roundToInt()
+        *///?} else {
+        /*val mode = Display.getDesktopDisplayMode() ?: return null
+        val density = pylonPixelDensity()
+        return (mode.width * density).roundToInt() to (mode.height * density).roundToInt()
+        *///?}
+    }
+
+    //? if <= 1.8.9 {
+    /*private fun pylonPixelDensity(): Float = runCatching {
+        val display = Class.forName("pl.tomgirl.pylon.window.DisplaySdl")
+        val instance = display.getMethod("instance").invoke(null)
+        if (display.getMethod("isHighPixelDensity").invoke(instance) as Boolean) {
+            (display.getMethod("getPixelDensity").invoke(instance) as Float).coerceAtLeast(1f)
+        } else 1f
+    }.getOrDefault(1f)
+    *///?}
 
     //? if >= 1.21.4 {
     private fun reduceFpsOnlyWhenMinimized() {

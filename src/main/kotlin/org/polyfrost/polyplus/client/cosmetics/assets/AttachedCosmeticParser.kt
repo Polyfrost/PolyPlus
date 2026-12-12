@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.client.cosmetics.colors.CosmeticPalettes
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticScene
 import org.polyfrost.polyplus.client.cosmetics.runtime.AttachedCosmetic
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
@@ -45,6 +46,7 @@ internal object AttachedCosmeticParser {
         revision: CosmeticRevision = CosmeticRevision.of(hash, null, variantKey),
         bundleFailure: () -> Unit = {},
     ): ParsedAttachedCosmetic? {
+        if (!PlusRendererNatives.available) return null
         val prefix = "$name/${revision.tag}"
         when (val worn = CosmeticBundles.parseWorn(cosmeticId, hash, root)) {
             is CosmeticBundles.Worn.Loaded -> return parseAsset(cosmeticId, name, prefix, root, worn.parsed, slot, scale, variantKey, bundleFailure)
@@ -89,7 +91,11 @@ internal object AttachedCosmeticParser {
             }
             findAnimation(root)?.let { animate(scene, it, cosmeticId) }
 
-            val texture = RemoteTextures.stagePng(Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"), textureFile)
+            val texture = RemoteTextures.stagePng(
+                Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"),
+                textureFile,
+                checkColor = slot == BodySlot.Aura,
+            )
             ParsedAttachedCosmetic(
                 AttachedCosmetic(
                     id = attachedId(name),

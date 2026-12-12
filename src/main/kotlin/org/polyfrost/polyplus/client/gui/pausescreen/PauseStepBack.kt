@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -6,7 +6,7 @@ import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerVerticallyExact
 import androidx.compose.foundation.layout.fillMaxHeight
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
+import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,14 +41,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.gui.MENU_PREVIEW_YAW
 import org.polyfrost.polyplus.client.gui.menuPreviewSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyDarkChrome
@@ -58,6 +60,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.NavTabRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.navTabBadge
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
+import org.polyfrost.polyplus.client.gui.lobbyshell.PartyBarLayout
+import org.polyfrost.polyplus.client.gui.lobbyshell.partyRosterMinWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
@@ -68,7 +72,7 @@ import org.polyfrost.polyplus.client.social.GroupsRepository
 import org.polyfrost.polyplus.client.social.SocialOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.roundToInt
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private val CLASSIC_ROW = 44.dp
@@ -82,6 +86,7 @@ private val FLAT_PREVIEW_COLUMN = 300.dp
 private val FLAT_TAG_ROOM = 56.dp
 private val FLAT_TAG_GAP = 4.dp
 private val BAR_HEAD = 30.dp
+private val BAR_GAP = 12.dp
 private val AWAY_SHIFT = 48.dp
 
 private enum class PauseNavTab { Game, Wardrobe, Social }
@@ -92,7 +97,7 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
     val place = rememberPlace()
     val state = rememberPauseState()
     LobbyDarkChrome {
-        val ink = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         if (!screen.staged) Box(Modifier.matchParentSize().graphicsLayer { alpha = reveal }.background(ink.copy(alpha = FLAT_DIM)))
         Box(
             Modifier
@@ -116,14 +121,14 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             val scroll = rememberScrollState()
             ScrollContainer(scroll, Modifier.align(Alignment.CenterEnd).padding(end = if (narrow) 28.dp else 72.dp, top = 68.dp).width(if (narrow) 340.dp else 400.dp).graphicsLayer {
                 alpha = 1f - away
-                translationX = away * AWAY_SHIFT.toPx()
+                translationX = motionDistance(away * AWAY_SHIFT.toPx())
             }, scrollbar = false) {
                 Column(Modifier.fillMaxWidth()) {
                     SectionHeader(place.eyebrow, contentPadding = PaddingValues(0.dp))
                     Spacer(Modifier.height(6.dp))
-                    Text(place.title, style = OneConfigTheme.current.typography.body.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+                    Text(place.title, style = PolyTheme.current.typography.body.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
                     Spacer(Modifier.height(2.dp))
-                    if (place.detail.isNotBlank()) Text(place.detail, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    if (place.detail.isNotBlank()) Text(place.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     Spacer(Modifier.height(6.dp))
                     PauseStateLine(state)
                     Spacer(Modifier.height(if (narrow) 12.dp else 18.dp))
@@ -178,7 +183,11 @@ private fun StepBackRows(screen: OneClientPauseScreen, rowHeight: Dp) {
     Spacer(Modifier.height(6.dp))
     Divider()
     Spacer(Modifier.height(6.dp))
-    capture.entry(PauseSlot.QUIT)?.let { MenuRow(it.glyph, it.label, height = rowHeight, danger = true, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }
+    capture.entry(PauseSlot.QUIT)?.let {
+        Box(Modifier.onGloballyPositioned { c -> screen.quitPositioned(c) }) {
+            MenuRow(it.glyph, it.label, height = rowHeight, danger = true, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press)
+        }
+    }
 }
 
 @Composable
@@ -209,7 +218,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
             CustomizeButton(screen)
             IconButton(icon = "settings", contentDescription = "Settings", onClick = screen::openSettings)
             Spacer(Modifier.width(2.dp))
-            Text(ClientPlatform.localPlayerName(), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(ClientPlatform.localPlayerName(), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
         }
     }
@@ -221,23 +230,29 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
     Row(
         modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val current = party
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            if (current != null) {
-                PartyRoster(PauseHost, current, maxWidth)
-            } else {
-                Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BAR_HEAD, modifier = Modifier.centerVerticallyExact(), shape = headShape(BAR_HEAD))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(ClientPlatform.localPlayerName(), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                        Text("You", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        PartyBarLayout(
+            Modifier.weight(1f),
+            BAR_GAP,
+            partyRosterMinWidth(current),
+            roster = {
+                BoxWithConstraints(Modifier.fillMaxHeight()) {
+                    if (current != null) {
+                        PartyRoster(PauseHost, current, maxWidth)
+                    } else {
+                        Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BAR_HEAD, modifier = Modifier.centerVerticallyExact(), shape = headShape(BAR_HEAD))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(ClientPlatform.localPlayerName(), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                                Text("You", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            }
+                        }
                     }
                 }
-            }
-        }
-        Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) }
+            },
+            controls = { Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) } },
+        )
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }
@@ -272,7 +287,8 @@ private fun BoxScope.FlatAvatar(where: String, maxWidth: Dp, maxHeight: Dp, menu
     val height = minOf(roomHeight * FLAT_AVATAR_SHARE, roomWidth / aspect)
     if (height < FLAT_AVATAR_MIN) return
     val width = height * aspect
-    val centre = (maxWidth * FLAT_AVATAR_X).coerceIn(LobbyLayout.Margin + width / 2, right - width / 2)
+    val minCentre = LobbyLayout.Margin + width / 2
+    val centre = (maxWidth * FLAT_AVATAR_X).coerceIn(minCentre, maxOf(minCentre, right - width / 2))
     Box(Modifier.matchParentSize().padding(top = top, bottom = bottom)) {
         Column(
             Modifier.align(Alignment.CenterStart).offset(x = centre - width / 2).width(width),
@@ -304,9 +320,9 @@ private fun AvatarTagCard(where: String, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(ClientPlatform.localPlayerName(), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text("You", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(ClientPlatform.localPlayerName(), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("You", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
-        Text(where, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(where, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }

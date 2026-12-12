@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.PaddingValues
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeColors
+import org.polyfrost.design.ui.components.BadgeColors
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,17 +28,19 @@ import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.transparencyCheckerboard
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.transparencyCheckerboard
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
+import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.rememberCoverImage
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
@@ -52,14 +54,18 @@ internal fun CosmeticThumbnail(
     modifier: Modifier,
     checker: Boolean = true,
     coverAssetId: Int? = null,
+    emoteId: Int? = null,
+    animate: Boolean = false,
 ) {
     val framing = cosmeticPreviewFraming(type)
     Box(modifier) {
         if (checker) CheckerThumbnail(Modifier.fillMaxSize())
-        if (source == null && coverAssetId != null) {
-            CoverThumbnail(coverAssetId, Modifier.fillMaxSize())
-        }
-        if (source != null) {
+        val emote = emoteId?.takeIf { type == CosmeticType.Emote }
+        if (emote != null) {
+            EmoteThumbnail(emote, animate, Modifier.fillMaxSize())
+        } else if (source == null && coverAssetId != null) {
+            CoverThumbnail(coverAssetId, Modifier.fillMaxSize(), checker = false)
+        } else if (source != null) {
             PlayerPreview(
                 Modifier.fillMaxSize(),
                 source = source,
@@ -73,6 +79,36 @@ internal fun CosmeticThumbnail(
             )
         }
     }
+}
+
+@Composable
+internal fun EmoteThumbnail(emoteId: Int, animate: Boolean, modifier: Modifier) {
+    EnsureEmoteLoaded(emoteId)
+    val loaded = CosmeticAssetCache.installs.let { CosmeticAssetCache.getEmote(emoteId) != null }
+    if (!loaded) {
+        Box(modifier)
+        return
+    }
+    val framing = cosmeticPreviewFraming(CosmeticType.Emote)
+    val source = remember(emoteId, animate) {
+        val emote = if (animate) {
+            PreviewEmote(emoteId, PreviewEmotes.nextPlay(), channel = "card-$emoteId")
+        } else {
+            PreviewEmote(emoteId, still = true)
+        }
+        PlayerPreviewSource.Override(CosmeticEquipment(), emote = emote)
+    }
+    PlayerPreview(
+        modifier,
+        source = source,
+        autoSpin = false,
+        allowDrag = false,
+        modelScale = framing.modelScale,
+        verticalAnchor = framing.verticalAnchor,
+        initialYaw = framing.yawDeg,
+        previewKey = "emote-pose-$emoteId",
+        live = animate,
+    )
 }
 
 private fun needsLivePreview(type: CosmeticType, source: PlayerPreviewSource): Boolean {
@@ -154,14 +190,14 @@ internal fun BoxScope.OwnershipBadge(owned: Boolean, createdAt: String, modifier
         isNewItem(createdAt) -> "NEW"
         else -> return
     }
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Badge(
         label,
         modifier.align(Alignment.TopStart),
         tone = if (owned) BadgeTone.Success else BadgeTone.Accent,
         style = BadgeStyle.Solid,
-        colors = if (owned) BadgeColors(container = SocialSuccessColor, content = Color.White) else BadgeColors(container = OneConfigTheme.accent, content = theme.accentTextColor),
-        shape = OneConfigTheme.shape(5.dp),
+        colors = if (owned) BadgeColors(container = SocialSuccessColor, content = Color.White) else BadgeColors(container = PolyTheme.accent, content = theme.accentTextColor),
+        shape = PolyTheme.shape(5.dp),
         labelStyle = TextStyle(fontSize = 10.sp),
         contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp),
     )
@@ -182,17 +218,17 @@ internal fun isNewItem(createdAt: String): Boolean {
 }
 
 @Composable
-internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier) {
+internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier, checker: Boolean = true) {
     val cover = rememberCoverImage(coverAssetId)
     Box(modifier) {
-        CheckerThumbnail(Modifier.fillMaxSize())
+        if (checker) CheckerThumbnail(Modifier.fillMaxSize())
         if (cover != null) {
             Image(
                 bitmap = cover,
                 contentDescription = null,
                 filterQuality = FilterQuality.None,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().clip(OneConfigTheme.shape(5.dp)),
+                modifier = Modifier.fillMaxSize().clip(PolyTheme.shape(5.dp)),
             )
         }
     }
@@ -200,10 +236,10 @@ internal fun CoverThumbnail(coverAssetId: Int?, modifier: Modifier) {
 
 @Composable
 private fun CheckerThumbnail(modifier: Modifier) {
-    val shape = OneConfigTheme.shape(5.dp)
+    val shape = PolyTheme.shape(5.dp)
     Box(
         modifier.clip(shape)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .transparencyCheckerboard(9.dp),
     )
 }

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.wardrobe
 
@@ -18,14 +18,14 @@ import androidx.compose.ui.unit.dp
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
@@ -74,11 +74,11 @@ internal fun TryOnBar(info: TryInfo, tryOn: PreviewTryOn, modifier: Modifier = M
     if (info.actions.isEmpty()) return
     Column(
         modifier = modifier.fillMaxWidth()
-            .themedSurface(SurfaceKind.Field, OneConfigTheme.shape(12.dp), glass = false)
+            .themedSurface(SurfaceKind.Field, PolyTheme.shape(12.dp), glass = false)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Try it", color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Text("Try it", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         val scroll = rememberScrollState()
         ScrollContainer(scroll, Modifier.fillMaxWidth().heightIn(max = MAX_ACTIONS_HEIGHT), scrollbar = false) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -102,7 +102,7 @@ internal fun TryOnLines(info: TryInfo) {
     if (info.lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (line in info.lines) {
-            Text(line, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+            Text(line, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
         }
     }
 }
@@ -183,8 +183,12 @@ private fun read(meta: JsonObject, actions: MutableMap<String, TryAction>, lines
     }
 }
 
-private fun clipNames(meta: JsonObject): Set<String> =
-    objects(meta.array("clips")).mapNotNullTo(HashSet()) { it.string("name")?.substringAfterLast('.')?.lowercase() }
+private fun clipNames(meta: JsonObject): Set<String> {
+    val names = objects(meta.array("clips")).mapNotNull { it.string("name") }
+    val own = meta.string("id")?.let { ".$it." }
+    val mine = names.filter { own != null && own in it }.ifEmpty { names }
+    return mine.mapTo(HashSet()) { it.substringAfterLast('.').lowercase() }
+}
 
 private fun plays(clips: Set<String>, signal: Int): Boolean =
     PET_CLIPS[signal]?.any { it in clips } ?: true

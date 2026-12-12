@@ -1,7 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -45,25 +47,25 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SegmentedChips
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.cardSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SegmentedChips
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.cardSurface
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
@@ -194,7 +196,7 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
     }
     val shown = sorted(filtered, sort)
     val flat = sort != KeyBindSort.Default
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
 
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -302,7 +304,7 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
 
 @Composable
 private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val conflict = row.conflicts.isNotEmpty() && !capturing
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
@@ -377,33 +379,36 @@ private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
 
 @Composable
 private fun KeyChip(row: KeyBindRow, capturing: Boolean, conflict: Boolean) {
-    val theme = OneConfigTheme.current
-    val accent = OneConfigTheme.accent
+    val theme = PolyTheme.current
+    val accent = PolyTheme.accent
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val shape = theme.shapes.field
-    val fill by Motion.animateColorAsState(
+    val fill by animateColorAsState(
         when {
             capturing -> accent.copy(alpha = 0.2f)
             conflict -> theme.error.copy(alpha = 0.12f)
             else -> theme.componentBackground
         },
+        tween(Motion.standard),
     )
-    val border by Motion.animateColorAsState(
+    val border by animateColorAsState(
         when {
             capturing -> accent
             conflict -> theme.error
             hovered -> theme.textColor.copy(alpha = 0.25f)
             else -> theme.borderColor
         },
+        tween(Motion.standard),
     )
-    val content by Motion.animateColorAsState(
+    val content by animateColorAsState(
         when {
             capturing -> accent
             conflict -> theme.error
             row.unbound -> theme.textColorSecondary
             else -> theme.textColor
         },
+        tween(Motion.standard),
     )
     if (capturing) {
         DisposableEffect(hovered) {
@@ -422,7 +427,7 @@ private fun KeyChip(row: KeyBindRow, capturing: Boolean, conflict: Boolean) {
             .height(ChipHeight)
             .background(fill, shape)
             .border(1.dp, border, shape)
-            .oneConfigClickable(
+            .control(
                 row.name,
                 { if (capturing) KeyBindsPlatform.stop() else KeyBindsPlatform.start(row.id) },
                 shape = shape,

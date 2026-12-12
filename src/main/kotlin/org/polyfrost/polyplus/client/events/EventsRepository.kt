@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.events
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,11 +13,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
+import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.lobby.LobbySeason
 import org.polyfrost.polyplus.client.network.http.EventsApi
+import org.polyfrost.polyplus.client.network.http.PolyAuthorization
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ResponseException
 import org.polyfrost.polyplus.client.network.http.responses.EventGrant
 import org.polyfrost.polyplus.client.network.http.responses.EventSlot
@@ -94,12 +96,19 @@ internal object EventsRepository {
             return
         }
         if (!force && loaded && System.currentTimeMillis() - fetchedAt < if (failed) RETRY_MS else REFRESH_MS) return
+        if (!force && PolyAuthorization.isSignInBlocked()) {
+            if (!loaded) failed = true
+            return
+        }
         loading = true
         inFlight = true
         val launched = generation
         job = PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val result = EventsApi.active()
-            result.exceptionOrNull()?.let { LOGGER.warn("Failed to load events", it) }
+            result.exceptionOrNull()?.let {
+                if (it.isSignInBlocked()) LOGGER.debug("Failed to load events: {}", it.toString())
+                else LOGGER.warn("Failed to load events", it)
+            }
             ClientPlatform.runOnMain {
                 if (launched != generation) return@runOnMain
                 inFlight = false

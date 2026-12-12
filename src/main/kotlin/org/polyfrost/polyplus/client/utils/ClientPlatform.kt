@@ -37,14 +37,16 @@ import net.minecraft.world.entity.player.PlayerModelType
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
 
-//? if < 1.21.4 && > 1.8.9 {
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
-*///?} elif = 1.8.9 {
+*///?} else {
 /*import org.lwjgl.opengl.Display
 *///?}
 
 object ClientPlatform {
-    private const val MAIN_SYNC_TIMEOUT_SECONDS = 30L
+    private const val MAIN_SYNC_PROBE_SECONDS = 5L
     private const val VANILLA_UNLIMITED_FRAMERATE = 260
     private const val MAX_UNLIMITED_FRAMERATE = 10_000
     private const val MINIMIZED_FRAME_LIMIT = 10
@@ -93,6 +95,16 @@ object ClientPlatform {
         /*!Display.isVisible()
         *///?}
 
+    fun focusWindow() {
+        //? if >= 26.3 {
+        SDLVideo.SDL_RaiseWindow(Minecraft.getInstance().window.handle())
+        //?} elif >= 1.21.10 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.handle())
+        *///?} elif > 1.8.9 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.window)
+        *///?}
+    }
+
     fun menuFrameLimit(limit: Int): Int =
         if (!inWorld() && windowMinimized()) minOf(limit, MINIMIZED_FRAME_LIMIT) else limit
 
@@ -133,11 +145,13 @@ object ClientPlatform {
             }
         }
         // Minecraft#disconnect drops queued tasks, which would otherwise leave this waiting forever
-        if (!latch.await(MAIN_SYNC_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            if (claimed.compareAndSet(false, true)) {
-                throw IllegalStateException("Main thread did not run the task within $MAIN_SYNC_TIMEOUT_SECONDS seconds")
+        while (!latch.await(MAIN_SYNC_PROBE_SECONDS, TimeUnit.SECONDS)) {
+            client.execute {
+                if (claimed.compareAndSet(false, true)) {
+                    error.set(IllegalStateException("Main thread dropped the task before running it"))
+                    latch.countDown()
+                }
             }
-            latch.await()
         }
         error.get()?.let { throw it }
         return result.get()

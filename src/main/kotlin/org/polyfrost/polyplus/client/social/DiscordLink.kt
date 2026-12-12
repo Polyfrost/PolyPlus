@@ -45,6 +45,7 @@ object DiscordLink {
         val loaded: Boolean = false,
         val loading: Boolean = false,
         val waiting: Boolean = false,
+        val url: String? = null,
         val unlinking: Boolean = false,
         val unavailable: Unavailable? = null,
         val joinServer: Boolean = true,
@@ -86,6 +87,7 @@ object DiscordLink {
                     report("Couldn't start linking Discord", it)
                     return@launch
                 }
+                _state.update { it.copy(url = attempt.url) }
                 ClientPlatform.openUri(attempt.url)
                 val before = _state.value.link?.let { it.providerUserId to it.linkedAt }
                 val deadline = System.currentTimeMillis() + WAIT_MS
@@ -121,11 +123,12 @@ object DiscordLink {
                     if (_state.value.joinServer) ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL)
                     return@launch
                 }
+                LOGGER.warn("Discord link wasn't completed within {} seconds", WAIT_MS / 1000)
                 notify("Didn't hear back from Discord. Try linking again.")
             } finally {
                 if (waitJob === coroutineContext.job) {
                     waitJob = null
-                    _state.update { it.copy(waiting = false) }
+                    _state.update { it.copy(waiting = false, url = null) }
                 }
             }
         }
@@ -140,7 +143,7 @@ object DiscordLink {
     fun cancelLink() {
         waitJob?.cancel()
         waitJob = null
-        _state.update { it.copy(waiting = false) }
+        _state.update { it.copy(waiting = false, url = null) }
     }
 
     fun unlink() {
