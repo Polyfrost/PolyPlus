@@ -48,7 +48,7 @@ import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -326,7 +326,7 @@ private fun NavRow(modifier: Modifier) {
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
     }
 }
 
