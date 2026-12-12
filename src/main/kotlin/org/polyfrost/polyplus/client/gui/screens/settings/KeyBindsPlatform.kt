@@ -22,6 +22,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.SteamifyCompat
 import java.util.Collections
 import java.util.WeakHashMap
 import java.util.function.BooleanSupplier
@@ -29,6 +30,7 @@ import java.util.function.BooleanSupplier
 /*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.options.GameOptions
+import net.minecraft.client.gui.screen.Screen
 import net.minecraft.client.options.KeyBinding
 import net.minecraft.client.resource.language.I18n
 import org.lwjgl.input.Keyboard
@@ -55,6 +57,7 @@ internal class KeyBindRow(
     val conflictText: String?,
     val chord: Boolean = false,
     val chordIds: List<String> = emptyList(),
+    val pad: String? = null,
 ) {
     fun uses(id: String): Boolean = keyId == id || id in chordIds
 
@@ -109,7 +112,22 @@ internal object KeyBindsPlatform {
 
     fun text(key: String): String = Component.translatable(key).string
 
-    fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault }
+    fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault } || SteamifyCompat.customized()
+
+    val pads: Boolean get() = SteamifyCompat.available
+
+    fun editPad(id: String, host: Screen?) {
+        val key = find(id) ?: return
+        openPad(host) { SteamifyCompat.bindScreen(it, key) }
+    }
+
+    fun padSettings(host: Screen?) = openPad(host) { SteamifyCompat.optionsScreen(it, mc.options) }
+
+    private fun openPad(host: Screen?, screen: (Screen) -> Any?) {
+        val next = host?.let(screen) as? Screen ?: return
+        stop()
+        SettingsMemory.openFrom(host, SettingsCategory.Controls.entryId, next)
+    }
 
     fun reset(id: String) {
         val key = find(id) ?: return
@@ -126,6 +144,7 @@ internal object KeyBindsPlatform {
 
     fun resetAll() {
         mc.options.keyMappings.forEach { it.setKey(it.defaultKey) }
+        SteamifyCompat.resetAll()
         commit()
     }
 
@@ -303,7 +322,11 @@ internal object KeyBindsPlatform {
         return KeyBindRow(
             id,
             Component.translatable(key.name).string,
-            if (key.isUnbound) "" else key.translatedKeyMessage.string,
+            when {
+                key.isUnbound -> ""
+                SteamifyCompat.available -> keyLabel(key.saveString()) ?: key.translatedKeyMessage.string
+                else -> key.translatedKeyMessage.string
+            },
             key.saveString(),
             //? if >= 1.21.10 {
             key.category.label().string,
@@ -319,6 +342,7 @@ internal object KeyBindsPlatform {
             text,
             mirrored(key),
             chordIds(key),
+            SteamifyCompat.label(key)?.let { (it as Component).string },
         )
     }
 
@@ -480,6 +504,12 @@ internal object KeyBindsPlatform {
     }
 
     fun anyChanged(): Boolean = bindings().any { !isDefault(it) }
+
+    val pads: Boolean get() = false
+
+    fun editPad(id: String, host: Screen?) {}
+
+    fun padSettings(host: Screen?) {}
 
     fun reset(id: String) {
         val key = find(id) ?: return
