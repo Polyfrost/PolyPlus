@@ -5,9 +5,13 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.8] - 2026-12-12
+
+### Added
+- Referral codes: share yours from Social → Add friend or the events page, and new players can enter a friend's code there
 
 ### Fixed
+- 1.8.9 name tags stay hidden behind water again with PolyNametag
 - The lobby keeps mod data with Lithostitched and other mods that add their own data registries
 - The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
 
