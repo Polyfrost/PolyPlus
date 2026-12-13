@@ -40,7 +40,7 @@ internal class AccountActions(private val scope: CoroutineScope) {
     suspend fun reload() {
         val (list, accessError) = withContext(Dispatchers.IO) { OneLauncherAccounts.list() to OneLauncherAccounts.accessError() }
         accounts = list
-        accessError?.let { error = it }
+        if (error == null) error = accessError
     }
 
     fun clearError() {

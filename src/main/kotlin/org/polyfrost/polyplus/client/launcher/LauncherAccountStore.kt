@@ -53,7 +53,7 @@ object LauncherAccountStore {
 
     fun saveOrThrow(store: CredentialsStore) {
         val file = authFileForWrite() ?: throw IOException("No writable launcher directory found")
-        file.parentFile?.mkdirs()
+        file.parentFile?.let { Files.createDirectories(it.toPath()) }
         val tmp = File(file.parentFile, "$AUTH_FILE.tmp")
         Files.write(tmp.toPath(), PolyPlusClient.JSON.encodeToString(CredentialsStore.serializer(), store).toByteArray(Charsets.UTF_8))
         runCatching {
