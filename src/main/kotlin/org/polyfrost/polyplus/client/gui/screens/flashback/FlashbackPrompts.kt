@@ -241,7 +241,8 @@ internal class SaveReplayPrompt(
 
     private fun save() = guarded {
         hooks.save.invoke(vanilla)
-        ClientPlatform.setScreen(parent)
+        // A missing record folder makes Flashback open its error screen and keep the pending save.
+        if (ClientPlatform.currentScreen() === this) ClientPlatform.setScreen(parent)
     }
 
     private fun delete() = guarded {
@@ -254,7 +255,7 @@ internal class SaveReplayPrompt(
         val deleteLabel = Component.translatable("flashback.delete_replay").string
         if (confirmDelete) {
             ConnectionCard(shell, title, content = { ConnectionMessage(Component.translatable("flashback.confirm_delete_replay_message").string) }) {
-                ConnectionAction(deleteLabel, primary = true, onClick = ::delete)
+                ConnectionAction(deleteLabel, tone = PolyTheme.current.error, onClick = ::delete)
                 ConnectionAction(CommonComponents.GUI_CANCEL.string) { confirmDelete = false }
             }
             return
