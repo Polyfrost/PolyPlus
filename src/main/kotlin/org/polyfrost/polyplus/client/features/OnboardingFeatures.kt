@@ -70,7 +70,7 @@ object OnboardingFeatures {
         MOUNT(1),
         CAPES(6),
         SKIN_LAYERS(6),
-        GAMMA(2),
+        GAMMA(7),
         // 5: re-offered, onboarding used to seed it with CBH's own defaults instead of vanilla
         BLOCK_HIGHLIGHT(5),
         DYNAMIC_LIGHTS(4),
@@ -722,7 +722,7 @@ object OnboardingFeatures {
 
     fun currentGammaToggled(): Float? = runCatching {
         if (!gammaUtilsAvailable) {
-            return@runCatching betterGammaBrightness(betterGamma()).coerceIn(GAMMA_MIN, GAMMA_MAX)
+            return@runCatching betterGammaBrightness(betterGamma())
         }
         val gamma = gammaSettings()
         ((gamma.javaClass.getMethod("getToggledValue").invoke(gamma) as Double) * 100.0).toFloat()
@@ -766,10 +766,12 @@ object OnboardingFeatures {
     fun applyGamma(percent: Float, toggled: Float, smooth: Boolean): Boolean = runCatching {
         if (!gammaUtilsAvailable) {
             val config = betterGamma()
-            val brightness = toggled.coerceIn(GAMMA_MIN, GAMMA_MAX)
-            config.javaClass.getMethod("setSmoothFade", Boolean::class.javaPrimitiveType).invoke(config, smooth)
-            if (brightness != betterGammaBrightness(config).coerceIn(GAMMA_MIN, GAMMA_MAX)) {
-                config.javaClass.getMethod("setBrightness", Float::class.javaPrimitiveType).invoke(config, brightness)
+            if (smooth != config.javaClass.getMethod("getSmoothFade").invoke(config)) {
+                config.javaClass.getMethod("setSmoothFade", Boolean::class.javaPrimitiveType).invoke(config, smooth)
+            }
+            if (toggled != betterGammaBrightness(config).coerceIn(GAMMA_MIN, GAMMA_MAX)) {
+                config.javaClass.getMethod("setBrightness", Float::class.javaPrimitiveType).invoke(config, toggled)
+                config.javaClass.getMethod("setEnabled", Boolean::class.javaPrimitiveType).invoke(config, true)
             }
             config.javaClass.getMethod("save").invoke(config)
             return@runCatching true
@@ -879,7 +881,7 @@ object OnboardingFeatures {
         loadWithoutInit(className).getField(fieldName).type
     }.getOrNull().let { it == java.lang.Double.TYPE || it == java.lang.Float.TYPE }
 
-    const val MOD_SETTINGS_VERSION = 6
+    const val MOD_SETTINGS_VERSION = 7
     const val UI_STYLE_POLYFROSTED = 0
     const val UI_STYLE_MINECRAFT = 1
     const val UI_STYLE_POLYGLASS = 2

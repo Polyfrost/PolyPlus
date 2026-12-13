@@ -14,11 +14,7 @@ import org.polyfrost.polyplus.client.gui.modGuidePaths
 
 class OnboardingFeaturesTest {
     private val everyCard = OnboardingFeatures.ModCard.entries.toList()
-    private val newestCards = listOf(
-        OnboardingFeatures.ModCard.GRASS,
-        OnboardingFeatures.ModCard.CAPES,
-        OnboardingFeatures.ModCard.SKIN_LAYERS,
-    )
+    private val newestCards = listOf(OnboardingFeatures.ModCard.GAMMA)
 
     @Test
     fun `a first run is offered every card its mods support`() {
