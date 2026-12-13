@@ -776,7 +776,20 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         }
     }
 
-    fun migrateSocialsKeybind() {
+    fun installSocialsKeybindMigration() {
+        migrateSocialsKeybind()
+        ConfigManager.addProfileChangeListener(object : ConfigManager.ProfileChangeListener {
+            override fun onProfileUnloading(profile: String) {
+                socialsKeybindMigrated = false
+            }
+
+            override fun onProfileChanged(newProfile: String) {
+                migrateSocialsKeybind()
+            }
+        })
+    }
+
+    private fun migrateSocialsKeybind() {
         if (socialsKeybindMigrated) return
         socialsKeybindMigrated = true
         if (moveOffOldSocialsDefault(socialsMenuKeybind)) {
