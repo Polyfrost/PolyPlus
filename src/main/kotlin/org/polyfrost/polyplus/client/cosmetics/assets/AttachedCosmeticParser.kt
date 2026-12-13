@@ -91,11 +91,7 @@ internal object AttachedCosmeticParser {
             }
             findAnimation(root)?.let { animate(scene, it, cosmeticId) }
 
-            val texture = RemoteTextures.stagePng(
-                Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"),
-                textureFile,
-                checkColor = slot == BodySlot.Aura,
-            )
+            val texture = RemoteTextures.stagePng(Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"), textureFile)
             ParsedAttachedCosmetic(
                 AttachedCosmetic(
                     id = attachedId(name),
