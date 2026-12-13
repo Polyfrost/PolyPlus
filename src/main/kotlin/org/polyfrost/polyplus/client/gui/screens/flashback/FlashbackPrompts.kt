@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
@@ -24,6 +27,7 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.screens.Routed
+import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionAction
@@ -102,10 +106,11 @@ object FlashbackPrompts {
     }
 
     fun route(screen: Screen, origin: ScreenShell?): Routed? {
-        if (origin == null || !Mods.flashback || failures.broken) return null
+        if (!Mods.flashback || failures.broken) return null
+        val shell = origin ?: ScreenRouter.contextShell()
         val custom: Screen? = when (screen.javaClass.name) {
-            SAVE_SCREEN -> saveHooks?.let { SaveReplayPrompt(origin, screen, it) }
-            RECOVER_SCREEN -> recoverHooks?.let { RecoverRecordingsPrompt(origin, screen, it) }
+            SAVE_SCREEN -> saveHooks?.let { SaveReplayPrompt(shell, screen, it) }
+            RECOVER_SCREEN -> recoverHooks?.let { RecoverRecordingsPrompt(shell, screen, it) }
             else -> null
         }
         return custom?.let { Routed.show(it) }
@@ -192,6 +197,7 @@ internal class SaveReplayPrompt(
             }
             return
         }
+        val nameFocus = remember { FocusRequester() }
         ConnectionCard(
             shell,
             title,
@@ -202,8 +208,10 @@ internal class SaveReplayPrompt(
                     modifier = Modifier.fillMaxWidth(),
                     label = Component.translatable("flashback.replay_name").string,
                     maxLength = MAX_NAME,
+                    focusRequester = nameFocus,
                     onSubmit = ::save,
                 )
+                LaunchedEffect(Unit) { runCatching { nameFocus.requestFocus() } }
                 Spacer(Modifier.height(12.dp))
                 val theme = PolyTheme.current
                 Text(Component.translatable("flashback.filename").string, color = theme.mutedText, style = theme.typography.small, modifier = Modifier.fillMaxWidth())
