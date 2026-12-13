@@ -71,7 +71,6 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     override fun init() {
         hold.attach(shell)
         super.init()
-        // other mods (auto reconnect etc.) add their buttons in the vanilla init, so run it off-screen and mirror them
         //? if >= 1.21.11 {
         vanilla.init(width, height)
         //?} else {
@@ -92,7 +91,6 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         return super.handleKeyPressed(key, modifiers)
     }
 
-    /** Lets a screen change made by another mod's Escape handler play our leave transition first. */
     fun interceptLeave(next: Screen?): Boolean {
         if (!forwardingEscape) return false
         forwardingEscape = false

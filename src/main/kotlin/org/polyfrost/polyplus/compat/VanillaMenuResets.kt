@@ -10,11 +10,6 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
 import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 
-/**
- * Auto reconnect mods forget their saved server when a vanilla menu (title, server list, world list, Realms)
- * opens. PolyPlus shows its own menus instead, so their check never matches and they would rejoin a stale
- * target; this runs their reset whenever one of our menus stands in for a vanilla one.
- */
 object VanillaMenuResets {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/VanillaMenuResets"))
 

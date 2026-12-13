@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 1.8.9 name tags stay hidden behind water again with PolyNametag
 - The lobby keeps mod data with Lithostitched and other mods that add their own data registries
 - The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
+- Auto reconnect mods (Auto Reconnect Reforged) now work on PolyPlus' disconnect screen
 
 ## [2.6.7] - 2026-12-11
 
