@@ -151,7 +151,7 @@ object SessionRefresh {
         refreshProbe = probe
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val target = refreshableActiveTarget() ?: return@launch
-            if (!LauncherAccountStore.isExpired(target.account.expires)) return@launch
+            if (!LauncherAccountStore.needsRefresh(target.account)) return@launch
             if (automaticRefresh(target) == null) return@launch
             LOGGER.info("Session for {} has expired; refreshing it before joining the server", target.account.username)
         }.invokeOnCompletion { probe.complete(Unit) }
@@ -210,7 +210,7 @@ object SessionRefresh {
         if (!PolyPlusConfig.autoRefreshSession) return@launch
         val target = refreshableActiveTarget() ?: return@launch
         withTimeoutOrNull(PREPARE_TIMEOUT_MS) {
-            if (LauncherAccountStore.isExpired(target.account.expires)) {
+            if (LauncherAccountStore.needsRefresh(target.account)) {
                 automaticRefresh(target)?.let { awaitRefresh(target, it) }
             }
             repeat(PREPARE_PROBES) {
@@ -340,7 +340,7 @@ object SessionRefresh {
 
     internal fun refreshAfterSwitch(account: LauncherAccountStore.StoredAccount) {
         if (!PolyPlusConfig.autoRefreshSession) return
-        if (!LauncherAccountStore.isRefreshable(account) || !LauncherAccountStore.isExpired(account.expires)) return
+        if (!LauncherAccountStore.isRefreshable(account) || !LauncherAccountStore.needsRefresh(account)) return
         val target = refreshTarget(account) ?: return
         if (automaticRefresh(target) == null) return
         LOGGER.info("Session for {} has expired; refreshing it in the background", account.username)

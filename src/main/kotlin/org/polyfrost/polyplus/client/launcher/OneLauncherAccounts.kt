@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.launcher
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -37,12 +38,12 @@ object OneLauncherAccounts {
                 refreshable = LauncherAccountStore.isRefreshable(stored),
                 active = id == activeId,
                 // The launch account has no refresh token so it can never be refreshed
-                expired = microsoft && stored !== session && LauncherAccountStore.isExpired(stored.expires),
+                expired = stored !== session && LauncherAccountStore.needsRefresh(stored),
             )
         }
     }
 
-    fun switchTo(id: UUID): Boolean {
+    suspend fun switchTo(id: UUID): Boolean {
         SessionAccounts.capture()
         val store = LauncherAccountStore.load()
         val stored = store.users[id.toString()]
@@ -57,10 +58,11 @@ object OneLauncherAccounts {
                 LOGGER.warn("Cannot switch: account {} not in store", id)
                 return false
             }
-        if (!AccountSwitch.apply(stored)) return false
-        SessionAccounts.markActive(stored.id)
-        LauncherAccountStore.save(store.copy(defaultUser = stored.id))
-        SessionRefresh.refreshAfterSwitch(stored)
+        val account = signIn(stored) ?: return false
+        if (!AccountSwitch.apply(account)) return false
+        SessionAccounts.markActive(account.id)
+        LauncherAccountStore.save(LauncherAccountStore.load().copy(defaultUser = account.id))
+        SessionRefresh.refreshAfterSwitch(account)
         PolyPlusClient.refresh()
         return true
     }
@@ -94,11 +96,8 @@ object OneLauncherAccounts {
             "Only Microsoft accounts can be refreshed"
         }
 
-        val refreshed = MicrosoftAuth.refreshAccount(stored)
-
+        val refreshed = refreshStored(key, stored)
         val current = LauncherAccountStore.load()
-        val users = current.users.toMutableMap().apply { put(key, refreshed) }
-        LauncherAccountStore.save(current.copy(users = users))
 
         val isDefault = SessionAccounts.activeId?.let { LauncherAccountStore.parseUuid(it) == id }
             ?: (current.defaultUser == key)
@@ -134,6 +133,27 @@ object OneLauncherAccounts {
         return account.toAccount(active = false)
     }
 
+    private suspend fun signIn(stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount? {
+        if (!LauncherAccountStore.isSignedOut(stored)) return stored
+        if (!LauncherAccountStore.isRefreshable(stored)) {
+            LOGGER.warn("Cannot switch: {} is signed out of the launcher", stored.username)
+            return null
+        }
+        val key = LauncherAccountStore.load().users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == LauncherAccountStore.parseUuid(stored.id) }
+            ?: stored.id
+        return runSuspendCatching { refreshStored(key, stored) }
+            .onFailure { LOGGER.warn("Cannot switch: could not sign {} back in", stored.username, it) }
+            .getOrNull()
+    }
+
+    private suspend fun refreshStored(key: String, stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount {
+        val refreshed = MicrosoftAuth.refreshAccount(stored)
+        val current = LauncherAccountStore.load()
+        val users = current.users.toMutableMap().apply { put(key, refreshed) }
+        LauncherAccountStore.save(current.copy(users = users))
+        return refreshed
+    }
+
     private fun commit(account: LauncherAccountStore.StoredAccount, makeDefaultIfNone: Boolean) {
         val store = LauncherAccountStore.load()
         val users = store.users.toMutableMap().apply { put(account.id, account) }
@@ -147,6 +167,6 @@ object OneLauncherAccounts {
         microsoft = LauncherAccountStore.isMicrosoft(this),
         refreshable = LauncherAccountStore.isRefreshable(this),
         active = active,
-        expired = LauncherAccountStore.isMicrosoft(this) && LauncherAccountStore.isExpired(expires),
+        expired = LauncherAccountStore.needsRefresh(this),
     )
 }
