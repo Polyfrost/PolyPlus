@@ -25,13 +25,17 @@ import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.gui.WidgetPress
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.AutoReconnectCompat
 import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
+
+private data class ModAction(val button: Button, val label: String, val enabled: Boolean)
 
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
     ShellScreen(shell, (vanilla as ConnectionDisconnectedScreenAccessor).polyplusParent()) {
@@ -42,10 +46,13 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server?.takeIf { it.ip != P2PSessionManager.P2P_PLACEHOLDER_IP }
     private val serverName = server?.let { ConnectionTarget.title() }
+    private val p2p = ConnectionTarget.server?.ip == P2PSessionManager.P2P_PLACEHOLDER_IP
 
     private var refreshLabel by mutableStateOf<String?>(null)
     private var refreshEnabled by mutableStateOf(false)
     private var canRejoin by mutableStateOf(P2PSessionManager.canRejoin())
+    private var modActions by mutableStateOf(emptyList<ModAction>())
+    private var vanillaButtons: Set<Button> = emptySet()
 
     init {
         if (prompt != null && promptButton != null) prompt.attach(promptButton, this)
@@ -61,9 +68,20 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     override fun init() {
         hold.attach(shell)
         super.init()
+        if (p2p) return
+        //? if >= 1.21.11 {
+        vanilla.init(width, height)
+        //?} else {
+        /*vanilla.init(Minecraft.getInstance(), width, height)
+        *///?}
+        val buttons = vanilla.children().filterIsInstance<Button>()
+        val back = buttons.indexOfLast { it.message.string == leaveLabel() || it.message.string == Component.translatable("gui.toWorld").string }
+        vanillaButtons = if (back < 0) buttons.toSet() else buttons.take(back + 1).toSet()
+        syncModActions()
     }
 
     override fun removed() {
+        if (!p2p) vanilla.removed()
         hold.detach()
         super.removed()
     }
@@ -90,6 +108,15 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         hold.tick()
         syncPrompt()
         canRejoin = P2PSessionManager.canRejoin()
+        syncModActions()
+    }
+
+    private fun syncModActions() {
+        modActions = vanilla.children()
+            .filterIsInstance<Button>()
+            //~ if >= 26.4 'it.visible' -> 'it.isVisible'
+            .filter { it.visible && it !in vanillaButtons }
+            .map { ModAction(it, it.message.string, it.active) }
     }
 
     private fun syncPrompt() {
@@ -99,6 +126,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     private fun leave() {
+        AutoReconnectCompat.cancel()
         hold.leave {
             if (Minecraft.getInstance().allowsMultiplayer()) ClientPlatform.setScreen(parent)
             else ClientPlatform.setScreen(TitleScreen())
@@ -108,6 +136,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private fun reconnect() {
         val data = server ?: return
         val back = parent ?: return
+        AutoReconnectCompat.cancelActive()
         ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(data.ip), data, false, null)
     }
 
@@ -147,6 +176,9 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
                 ConnectionAction(label, enabled = refreshEnabled) { prompt?.onPress() }
             }
             if (canRejoin) ConnectionAction("Rejoin world", primary = true) { P2PSessionManager.rejoin() }
+            modActions.forEach { action ->
+                ConnectionAction(action.label, enabled = action.enabled) { WidgetPress.press(action.button) }
+            }
             if (server != null) ConnectionAction(Component.translatable("polyplus.reconnect").string, onClick = ::reconnect)
             ConnectionAction(leaveLabel(), primary = !canRejoin, onClick = ::leave)
         }
