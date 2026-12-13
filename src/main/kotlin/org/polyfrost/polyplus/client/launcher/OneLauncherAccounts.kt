@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.client.launcher
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusClient
-import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -43,7 +42,7 @@ object OneLauncherAccounts {
         }
     }
 
-    suspend fun switchTo(id: UUID): Boolean {
+    fun switchTo(id: UUID): Boolean {
         SessionAccounts.capture()
         val store = LauncherAccountStore.load()
         val stored = store.users[id.toString()]
@@ -58,11 +57,10 @@ object OneLauncherAccounts {
                 LOGGER.warn("Cannot switch: account {} not in store", id)
                 return false
             }
-        val account = signIn(stored)
-        if (!AccountSwitch.apply(account)) return false
-        SessionAccounts.markActive(account.id)
-        LauncherAccountStore.save(LauncherAccountStore.load().copy(defaultUser = account.id))
-        SessionRefresh.refreshAfterSwitch(account)
+        if (!AccountSwitch.apply(stored)) return false
+        SessionAccounts.markActive(stored.id)
+        LauncherAccountStore.save(store.copy(defaultUser = stored.id))
+        SessionRefresh.refreshAfterSwitch(stored)
         PolyPlusClient.refresh()
         return true
     }
@@ -96,8 +94,11 @@ object OneLauncherAccounts {
             "Only Microsoft accounts can be refreshed"
         }
 
-        val refreshed = refreshStored(key, stored)
+        val refreshed = MicrosoftAuth.refreshAccount(stored)
+
         val current = LauncherAccountStore.load()
+        val users = current.users.toMutableMap().apply { put(key, refreshed) }
+        LauncherAccountStore.save(current.copy(users = users))
 
         val isDefault = SessionAccounts.activeId?.let { LauncherAccountStore.parseUuid(it) == id }
             ?: (current.defaultUser == key)
@@ -131,23 +132,6 @@ object OneLauncherAccounts {
 
         commit(account, makeDefaultIfNone = false)
         return account.toAccount(active = false)
-    }
-
-    private suspend fun signIn(stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount {
-        if (!LauncherAccountStore.isSignedOut(stored) || !LauncherAccountStore.isRefreshable(stored)) return stored
-        val key = LauncherAccountStore.load().users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == LauncherAccountStore.parseUuid(stored.id) }
-            ?: stored.id
-        return runSuspendCatching { refreshStored(key, stored) }
-            .onFailure { LOGGER.warn("Could not sign {} back in; switching without a token", stored.username, it) }
-            .getOrDefault(stored)
-    }
-
-    private suspend fun refreshStored(key: String, stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount {
-        val refreshed = MicrosoftAuth.refreshAccount(stored)
-        val current = LauncherAccountStore.load()
-        val users = current.users.toMutableMap().apply { put(key, refreshed) }
-        LauncherAccountStore.save(current.copy(users = users))
-        return refreshed
     }
 
     private fun commit(account: LauncherAccountStore.StoredAccount, makeDefaultIfNone: Boolean) {
