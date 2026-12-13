@@ -228,7 +228,7 @@ internal class MarketplaceState {
                 if (cleared) shown.forEach { (slot, piece) -> if (look[slot] !in ids) fitting.remove(slot, piece) }
             }
         }
-        val wornPair = item.variant(item.equippedVariantId)?.takeIf { it.pieces.size > 1 && ids.containsAll(it.pieces) }
+        val wornPair = item.variant(item.equippedVariantId)?.takeIf { it.pieces.size > 1 }
         if (worn) unequip(item, wornPair?.id ?: variant.id, done) else equip(item, variant.id, done)
     }
 
