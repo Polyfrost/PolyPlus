@@ -273,7 +273,8 @@ private fun ExtrasSection() {
             "Scene extras",
             extras.master,
             {
-                PolyPlusLobbyConfig.sceneExtras = it
+                val property = PolyPlusLobbyConfig.getTree()?.getProp("sceneExtras")
+                if (property != null) property.setAs(it) else PolyPlusLobbyConfig.sceneExtras = it
                 PolyPlusLobbyConfig.save()
                 extras = sceneExtras()
             },
