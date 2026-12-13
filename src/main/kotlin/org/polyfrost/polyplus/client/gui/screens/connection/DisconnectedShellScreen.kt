@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.3 {
 import com.mojang.blaze3d.Blaze3D
 //?} elif >= 1.21.11 {
@@ -23,11 +22,7 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
-//? if >= 1.21.9 {
-import net.minecraft.client.input.KeyEvent
-//?}
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.gui.WidgetPress
@@ -37,7 +32,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.compat.VanillaMenuResets
+import org.polyfrost.polyplus.compat.AutoReconnectCompat
 import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
 
 private data class ModAction(val button: Button, val label: String, val enabled: Boolean)
@@ -51,12 +46,13 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server?.takeIf { it.ip != P2PSessionManager.P2P_PLACEHOLDER_IP }
     private val serverName = server?.let { ConnectionTarget.title() }
+    private val p2p = ConnectionTarget.server?.ip == P2PSessionManager.P2P_PLACEHOLDER_IP
 
     private var refreshLabel by mutableStateOf<String?>(null)
     private var refreshEnabled by mutableStateOf(false)
     private var canRejoin by mutableStateOf(P2PSessionManager.canRejoin())
     private var modActions by mutableStateOf(emptyList<ModAction>())
-    private var forwardingEscape = false
+    private var vanillaButtons: Set<Button> = emptySet()
 
     init {
         if (prompt != null && promptButton != null) prompt.attach(promptButton, this)
@@ -72,43 +68,20 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     override fun init() {
         hold.attach(shell)
         super.init()
+        if (p2p) return
         //? if >= 1.21.11 {
         vanilla.init(width, height)
         //?} else {
         /*vanilla.init(Minecraft.getInstance(), width, height)
         *///?}
+        val buttons = vanilla.children().filterIsInstance<Button>()
+        val back = buttons.indexOfLast { it.message.string == leaveLabel() || it.message.string == Component.translatable("gui.toWorld").string }
+        vanillaButtons = if (back < 0) buttons.toSet() else buttons.take(back + 1).toSet()
         syncModActions()
     }
 
-    override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
-        if (key == InputConstants.KEY_ESCAPE) {
-            forwardingEscape = true
-            try {
-                if (vanillaEscape(modifiers)) return true
-            } finally {
-                forwardingEscape = false
-            }
-        }
-        return super.handleKeyPressed(key, modifiers)
-    }
-
-    fun interceptLeave(next: Screen?): Boolean {
-        if (!forwardingEscape) return false
-        forwardingEscape = false
-        VanillaMenuResets.reset()
-        hold.leave { ClientPlatform.setScreen(next) }
-        return true
-    }
-
-    private fun vanillaEscape(modifiers: Int): Boolean =
-        //? if >= 1.21.9 {
-        //~ if >= 26.4 'modifiers)' -> 'modifiers, false)'
-        vanilla.keyPressed(KeyEvent(InputConstants.KEY_ESCAPE, 0, modifiers))
-        //?} else {
-        /*vanilla.keyPressed(InputConstants.KEY_ESCAPE, 0, modifiers)
-        *///?}
-
     override fun removed() {
+        if (!p2p) vanilla.removed()
         hold.detach()
         super.removed()
     }
@@ -135,8 +108,15 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         hold.tick()
         syncPrompt()
         canRejoin = P2PSessionManager.canRejoin()
-        vanilla.tick()
         syncModActions()
+    }
+
+    private fun syncModActions() {
+        modActions = vanilla.children()
+            .filterIsInstance<Button>()
+            //~ if >= 26.4 'it.visible' -> 'it.isVisible'
+            .filter { it.visible && it !in vanillaButtons }
+            .map { ModAction(it, it.message.string, it.active) }
     }
 
     private fun syncPrompt() {
@@ -145,19 +125,10 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         refreshEnabled = button.active
     }
 
-    private fun syncModActions() {
-        val base = (vanilla as DisconnectedScreenWidgets).polyplusBaseWidgets()
-        modActions = vanilla.children()
-            .filterIsInstance<Button>()
-            //~ if >= 26.4 'it.visible' -> 'it.isVisible'
-            .filter { it.visible && it !in base }
-            .map { ModAction(it, it.message.string, it.active) }
-    }
-
     private fun leave() {
-        VanillaMenuResets.reset()
+        AutoReconnectCompat.cancel()
         hold.leave {
-            if (Minecraft.getInstance().allowsMultiplayer()) ClientPlatform.setScreen(access.polyplusParent())
+            if (Minecraft.getInstance().allowsMultiplayer()) ClientPlatform.setScreen(parent)
             else ClientPlatform.setScreen(TitleScreen())
         }
     }
@@ -165,7 +136,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private fun reconnect() {
         val data = server ?: return
         val back = parent ?: return
-        VanillaMenuResets.cancelCountdowns()
+        AutoReconnectCompat.cancelActive()
         ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(data.ip), data, false, null)
     }
 
