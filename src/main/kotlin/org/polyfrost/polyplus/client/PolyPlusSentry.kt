@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client
 
 import com.google.common.collect.MapMaker
+import org.polyfrost.polyplus.client.features.LagSpikes
 import org.polyfrost.polyplus.libs.ktor.client.network.sockets.ConnectTimeoutException
 import org.polyfrost.polyplus.libs.ktor.client.network.sockets.SocketTimeoutException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
@@ -556,7 +557,9 @@ object PolyPlusSentry {
         if (!seen.add(throwable)) return
         if (!allowBySignature(throwable)) return
 
-        CrashOutcomeTracker.track { kind -> deliver(throwable, kind, description, crashed) }
+        // Read now: a recovered crash returns to the title screen, whose telemetry flush clears the window
+        val lagSpikes = runCatching { LagSpikes.crashSummary() }.getOrNull()
+        CrashOutcomeTracker.track { kind -> deliver(throwable, kind, description, crashed, lagSpikes) }
     }
 
     private fun isNetworkThreadFailure(throwable: Throwable, thread: Thread): Boolean {
@@ -568,7 +571,7 @@ object PolyPlusSentry {
         }.getOrDefault(false)
     }
 
-    private fun deliver(throwable: Throwable, kind: CrashKind, description: String?, thread: Thread) {
+    private fun deliver(throwable: Throwable, kind: CrashKind, description: String?, thread: Thread, lagSpikes: String?) {
         val rated = if (kind == CrashKind.HARD_CRASH && isNetworkThreadFailure(throwable, thread)) {
             CrashKind.CAUGHT_CRASH
         } else {
@@ -590,6 +593,7 @@ object PolyPlusSentry {
                 )
                 event.fingerprints = explicit + rated.tag
             }
+            lagSpikes?.let { event.setExtra("lag_spikes", it) }
         }
         PolyPlusCrashLogUploader.recordHandledCrash(throwable)
         activeHub()?.flush(5_000)

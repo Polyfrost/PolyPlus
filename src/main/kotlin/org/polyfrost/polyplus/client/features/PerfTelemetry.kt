@@ -124,8 +124,12 @@ object PerfTelemetry {
 
         val last = lastFrameNanos
         lastFrameNanos = now
-        if (last == 0L) return markGc()
+        if (last == 0L) {
+            LagSpikes.frameEnded(now, 0L)
+            return markGc()
+        }
         val delta = now - last
+        if (delta > 0L) LagSpikes.frameEnded(now, delta)
         if (delta <= 0L || delta >= MAX_FRAME_NANOS) return
         histogram[bucket(delta)]++
         frames++
@@ -159,6 +163,7 @@ object PerfTelemetry {
     }
 
     private fun reset() {
+        LagSpikes.clear()
         histogram.fill(0)
         frames = 0
         sampledNanos = 0L
@@ -216,6 +221,7 @@ object PerfTelemetry {
     }
 
     private fun pauseSampling() {
+        LagSpikes.pause()
         if (lastFrameNanos != 0L) takeGc()
         lastFrameNanos = 0L
     }
@@ -242,6 +248,7 @@ object PerfTelemetry {
             gcMillis = gcMillisSum.toInt(),
             shaders = runCatching { shaderChecks.any { it() } }.getOrNull(),
             afk = runCatching { AfkProfiler.drainDiagnostics() }.getOrNull(),
+            spikes = runCatching { LagSpikes.drain() }.getOrNull(),
         )
         reset()
         val settings = runCatching { settings() }.getOrNull()
@@ -260,6 +267,7 @@ object PerfTelemetry {
         val gcMillis: Int?,
         val shaders: Boolean?,
         val afk: Map<String, Int>?,
+        val spikes: LagSpikes.Report?,
     )
 
     private class Settings(
@@ -414,6 +422,7 @@ object PerfTelemetry {
             vsync = settings?.vsync,
             shaders = window.shaders,
             afk = window.afk,
+            spikes = window.spikes,
             modCount = modCount,
             packHash = packHash,
             mods = if (modsSent) null else mods,
@@ -462,6 +471,7 @@ object PerfTelemetry {
         val vsync: Boolean?,
         val shaders: Boolean?,
         val afk: Map<String, Int>?,
+        val spikes: LagSpikes.Report?,
         @SerialName("mod_count") val modCount: Int,
         @SerialName("pack_hash") val packHash: String,
         val mods: Map<String, String>?,
