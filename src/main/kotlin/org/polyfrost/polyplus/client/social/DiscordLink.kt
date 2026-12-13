@@ -115,6 +115,10 @@ object DiscordLink {
                             notify("Discord linking was cancelled.")
                             return@launch
                         }
+                        HttpStatusCode.UnprocessableEntity -> {
+                            notify("Discord linking failed. Try linking again.")
+                            return@launch
+                        }
                     }
                     val link = result.getOrNull()?.discord() ?: continue
                     if ((link.providerUserId to link.linkedAt) == before) continue
