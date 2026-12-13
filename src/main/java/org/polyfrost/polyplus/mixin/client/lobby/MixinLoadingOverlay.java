@@ -56,9 +56,10 @@ public class MixinLoadingOverlay {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimInitialLoad(CallbackInfo ci) {
-        LobbyScene.noteReload(reload::isDone);
-        polyplus$branded = StartupOverlay.begin(fadeIn, minecraft.isGameLoadFinished());
+        boolean loaded = minecraft.isGameLoadFinished();
+        polyplus$branded = StartupOverlay.begin(fadeIn, loaded);
         if (!polyplus$branded && StartupOverlay.ownsReload(fadeIn)) polyplus$reloadState = new StartupOverlay.ReloadState();
+        if (!loaded || polyplus$branded || polyplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
     }
 
     //? if >= 26.4 {
