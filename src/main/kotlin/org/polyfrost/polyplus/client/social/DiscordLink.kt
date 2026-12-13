@@ -59,21 +59,28 @@ object DiscordLink {
 
     @Volatile private var loadedFor: UUID? = null
 
+    @Volatile private var loadJob: Job? = null
+
     fun available(): Boolean = PrivacyConsent.allowsOnlineServices()
 
     fun refresh() {
         if (!available()) {
-            cancelLink()
-            _state.value = State()
+            reset()
             return
         }
         val owner = ClientPlatform.localPlayerUuid()
         if (owner != loadedFor) {
-            cancelLink()
-            _state.value = State()
+            reset()
             loadedFor = owner
         }
-        PolyPlusClient.SCOPE.launch { lock.withLock { load() } }
+        if (loadJob?.isActive == true) return
+        loadJob = PolyPlusClient.SCOPE.launch { lock.withLock { load() } }
+    }
+
+    private fun reset() {
+        cancelLink()
+        loadJob?.cancel()
+        _state.value = State()
     }
 
     fun startLink() {
@@ -102,6 +109,8 @@ object DiscordLink {
                     val link = AccountApi.links().getOrNull()?.discord() ?: continue
                     if ((link.providerUserId to link.linkedAt) == before) continue
                     _state.update { it.copy(link = link, loaded = true, unavailable = null) }
+                    // Linking can grant cosmetics; don't rely on the websocket to deliver them.
+                    PolyPlusClient.refreshCosmetics()
                     notify("Discord linked as ${link.label()}")
                     if (_state.value.joinServer) ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL)
                     return@launch
