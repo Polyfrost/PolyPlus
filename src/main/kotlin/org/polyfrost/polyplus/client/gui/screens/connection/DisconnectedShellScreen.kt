@@ -72,7 +72,11 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         hold.attach(shell)
         super.init()
         // other mods (auto reconnect etc.) add their buttons in the vanilla init, so run it off-screen and mirror them
+        //? if >= 1.21.11 {
         vanilla.init(width, height)
+        //?} else {
+        /*vanilla.init(Minecraft.getInstance(), width, height)
+        *///?}
         syncModActions()
     }
 
@@ -145,6 +149,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         val base = (vanilla as DisconnectedScreenWidgets).polyplusBaseWidgets()
         modActions = vanilla.children()
             .filterIsInstance<Button>()
+            //~ if >= 26.4 'it.visible' -> 'it.isVisible'
             .filter { it.visible && it !in base }
             .map { ModAction(it, it.message.string, it.active) }
     }
