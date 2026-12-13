@@ -110,8 +110,12 @@ private fun ReferralSection(onDismiss: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val redeeming by FriendsRepository.redeemingReferral.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { SocialApi.referral() }.onSuccess { info = it }.onFailure { failed = true }
+    // Keyed on redeeming so a dialog reopened mid-redemption reloads once it lands.
+    LaunchedEffect(redeeming) {
+        if (redeeming) return@LaunchedEffect
+        withContext(Dispatchers.IO) { SocialApi.referral() }
+            .onSuccess { info = it; failed = false }
+            .onFailure { failed = true }
     }
     if (failed) Text("Couldn't load referral code", color = SocialDangerText, style = PolyTheme.current.typography.small)
     val referral = info ?: return
