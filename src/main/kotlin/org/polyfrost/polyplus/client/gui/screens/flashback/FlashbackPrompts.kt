@@ -14,11 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-//? if >= 26.1 {
-import net.minecraft.client.gui.GuiGraphicsExtractor
-//?} else {
-/*import net.minecraft.client.gui.GuiGraphics
-*///?}
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
@@ -29,13 +24,11 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.screens.Routed
-import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionAction
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionCard
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionMessage
-import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 import org.polyfrost.polyplus.compat.Reflect
@@ -44,13 +37,11 @@ import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Consumer
 
 object FlashbackPrompts {
     private const val SAVE_SCREEN = "com.moulberry.flashback.screen.SaveReplayScreen"
     private const val RECOVER_SCREEN = "com.moulberry.flashback.screen.RecoverRecordingsScreen"
-    private const val FLASHBACK = "com.moulberry.flashback.Flashback"
     private val FILE_DIALOGS = listOf(
         "com.moulberry.flashback.utils.AsyncFileDialogs",
         "com.moulberry.flashback.exporting.AsyncFileDialogs",
@@ -58,21 +49,6 @@ object FlashbackPrompts {
 
     private val logger = LogManager.getLogger("PolyPlus/FlashbackPrompts")
     internal val failures = ReflectiveHook(logger)
-    private val openFailures = ReflectiveHook(logger)
-    private var openingOver: ScreenShell? = null
-
-    private class OpenHooks(val pendingSave: Field, val openNewScreen: Method)
-
-    private val openHooks: OpenHooks? by lazy {
-        openFailures.attempt("Flashback prompt opener changed, waiting for Flashback to open it", null) {
-            val type = Class.forName(FLASHBACK, false, FlashbackPrompts::class.java.classLoader)
-            OpenHooks(
-                pendingSave = Reflect.declared(type, "pendingReplaySave"),
-                openNewScreen = type.getDeclaredMethod("openNewScreen", AtomicReference::class.java, Screen::class.java)
-                    .also { it.isAccessible = true },
-            )
-        }
-    }
 
     internal class SaveHooks(
         val replayName: Field,
@@ -125,25 +101,7 @@ object FlashbackPrompts {
         }
     }
 
-    @JvmStatic
-    fun openOver(menu: Screen): Boolean {
-        if (!Mods.flashback || failures.broken || openFailures.broken || openingOver != null) return false
-        val hooks = openHooks ?: return false
-        val shell = ScreenRouter.originOf(menu) ?: return false
-        val before = ClientPlatform.currentScreen()
-        openingOver = shell
-        try {
-            openFailures.attempt("Flashback prompt opener failed, waiting for Flashback to open it", Unit) {
-                if ((hooks.pendingSave.get(null) as List<*>).isNotEmpty()) hooks.openNewScreen.invoke(null, AtomicReference<String>(), menu)
-            }
-        } finally {
-            openingOver = null
-        }
-        return ClientPlatform.currentScreen() !== before
-    }
-
-    fun route(screen: Screen, current: ScreenShell?): Routed? {
-        val origin = current ?: openingOver
+    fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (origin == null || !Mods.flashback || failures.broken) return null
         val custom: Screen? = when (screen.javaClass.name) {
             SAVE_SCREEN -> saveHooks?.let { SaveReplayPrompt(origin, screen, it) }
@@ -159,38 +117,12 @@ abstract class FlashbackPromptScreen(shell: ScreenShell, parent: Screen?, protec
 
     override val chrome: Boolean get() = false
 
-    private val awaitsLobby: Boolean get() = shell == ScreenShell.Lobby && !LobbyScene.cannotRun()
-
-    override val panoramaBackground: Boolean get() = !awaitsLobby && super.panoramaBackground
-
-    private fun startLobby(): Boolean {
-        if (!awaitsLobby) return false
-        LobbyScene.start()
-        return !LobbyScene.showing() || !LobbyScene.revealStarted()
-    }
-
     protected fun guarded(action: () -> Unit) {
         val ok = FlashbackPrompts.failures.attempt("Flashback prompt failed, using its own screen", false) {
             action()
             true
         }
         if (!ok) ClientPlatform.setScreen(vanilla)
-    }
-
-    //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-        if (startLobby()) ctx.fill(0, 0, width, height, LOADING_FILL)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-    }
-    //?} else {
-    /*override fun render(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
-        if (startLobby()) ctx.fill(0, 0, width, height, LOADING_FILL)
-        super.render(ctx, mouseX, mouseY, tickDelta)
-    }
-    *///?}
-
-    private companion object {
-        const val LOADING_FILL = 0xFF0B1013.toInt()
     }
 }
 
