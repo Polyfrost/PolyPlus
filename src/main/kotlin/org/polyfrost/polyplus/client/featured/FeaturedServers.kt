@@ -4,6 +4,7 @@ import org.polyfrost.polyplus.libs.ktor.client.request.get
 import org.polyfrost.polyplus.libs.ktor.client.statement.bodyAsText
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.io.File
@@ -90,7 +91,7 @@ object FeaturedServers {
             try {
                 val body = fetchCatalogBody()
                 require(body.toByteArray(Charsets.UTF_8).size <= MAX_CATALOG_BYTES) { "catalog exceeds 1 MiB" }
-                val decoded = FeaturedServerCatalogCodec.decode(body)
+                val decoded = FeaturedServerCatalogCodec.decode(body, PolyPlusConstants.MINECRAFT_VERSION)
                 decoded.warnings.forEach { logger.warn(it) }
                 val fetchedAt = System.currentTimeMillis()
                 val snapshot = synchronized(lock) {
@@ -239,7 +240,7 @@ object FeaturedServers {
         }.getOrNull() ?: return
         val expiresAt = FeaturedServerCachePolicy.expiresAt(envelope.fetchedAtMillis)
         if (!FeaturedServerCachePolicy.isFresh(envelope.fetchedAtMillis, System.currentTimeMillis())) return
-        val decoded = runCatching { FeaturedServerCatalogCodec.decode(envelope.body) }
+        val decoded = runCatching { FeaturedServerCatalogCodec.decode(envelope.body, PolyPlusConstants.MINECRAFT_VERSION) }
             .onFailure { logger.warn("Ignoring invalid featured-server cache", it) }
             .getOrNull() ?: return
         decoded.warnings.forEach { logger.warn(it) }
