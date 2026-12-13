@@ -12,6 +12,7 @@ import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
 import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionRoutes
+import org.polyfrost.polyplus.client.gui.screens.connection.DisconnectedShellScreen
 import org.polyfrost.polyplus.client.gui.screens.packs.PackRoutes
 import org.polyfrost.polyplus.client.gui.screens.realms.RealmsRoutes
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsRoutes
@@ -32,6 +33,8 @@ class Routed(val screen: Screen?, val consumed: Boolean) {
 object ScreenRouter {
     @JvmStatic
     fun route(screen: Screen?): Routed {
+        //? if > 1.8.9
+        if ((ClientPlatform.currentScreen() as? DisconnectedShellScreen)?.interceptLeave(screen) == true) return Routed.Consumed
         if (screen == null) WorldRoutes.forget()
         if (screen == null || screen is ShellScreen) return Routed.show(screen)
         WorldRoutes.wrapperOf(screen)?.let { return it }

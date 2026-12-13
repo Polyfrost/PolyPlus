@@ -20,6 +20,9 @@ import org.spongepowered.asm.mixin.Unique;
 import net.minecraft.client.gui.Gui;
 //?}
 
+//? if > 1.8.9
+import org.polyfrost.polyplus.compat.VanillaMenuResets;
+
 //? if = 26.2 {
 /*import net.minecraft.client.gui.screens.MultiplayerOptionsScreen;
 *///?}
@@ -49,6 +52,7 @@ public class MixinGui {
     /*@WrapMethod(method = "openScreen")
     *///?}
     private void polyplus$replaceScreen(Screen screen, Operation<Void> original) {
+        Screen requested = screen;
         // on 26.3+ the LAN controls live inside World Options, so MixinWorldOptionsScreen handles them instead
         //? if = 26.2 {
         /*if (PolyPlusPauseConfig.getReplacePauseLanButton() && PrivacyConsent.allowsOnlineServices() && screen instanceof MultiplayerOptionsScreen) {
@@ -74,12 +78,16 @@ public class MixinGui {
         if (routed.getConsumed()) return;
         screen = routed.getScreen();
         if (MainMenuReplacement.enabled() && polyplus$opensTitleScreen(screen)) {
+            //? if > 1.8.9
+            VanillaMenuResets.reset();
             if (!MainMenuReplacement.alreadyOpen()) {
                 original.call(MainMenuReplacement.create());
             }
             return;
         }
         boolean leavingPause = PauseRouter.leaving(screen);
+        //? if > 1.8.9
+        VanillaMenuResets.onShown(requested, screen);
         original.call(screen);
         if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).polyplus$setAttackDelay(0);
     }

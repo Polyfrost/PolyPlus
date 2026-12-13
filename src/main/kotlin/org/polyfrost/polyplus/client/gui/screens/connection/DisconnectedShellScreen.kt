@@ -23,6 +23,7 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 //? if >= 1.21.9 {
 import net.minecraft.client.input.KeyEvent
@@ -54,6 +55,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private var refreshEnabled by mutableStateOf(false)
     private var canRejoin by mutableStateOf(P2PSessionManager.canRejoin())
     private var modActions by mutableStateOf(emptyList<ModAction>())
+    private var forwardingEscape = false
 
     init {
         if (prompt != null && promptButton != null) prompt.attach(promptButton, this)
@@ -75,8 +77,23 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
-        if (key == InputConstants.KEY_ESCAPE && vanillaEscape(modifiers)) return true
+        if (key == InputConstants.KEY_ESCAPE) {
+            forwardingEscape = true
+            try {
+                if (vanillaEscape(modifiers)) return true
+            } finally {
+                forwardingEscape = false
+            }
+        }
         return super.handleKeyPressed(key, modifiers)
+    }
+
+    /** Lets a screen change made by another mod's Escape handler play our leave transition first. */
+    fun interceptLeave(next: Screen?): Boolean {
+        if (!forwardingEscape) return false
+        forwardingEscape = false
+        hold.leave { ClientPlatform.setScreen(next) }
+        return true
     }
 
     private fun vanillaEscape(modifiers: Int): Boolean =
