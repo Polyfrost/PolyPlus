@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.PolyPlusClient
 import java.nio.file.AccessDeniedException
+import java.nio.file.FileSystemException
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -73,7 +74,7 @@ object OneLauncherAccounts {
             ?: return SessionAccounts.dismiss(id)
         val users = store.users.toMutableMap().apply { remove(key) }
         val default = if (store.defaultUser == key) users.keys.firstOrNull() else store.defaultUser
-        LauncherAccountStore.save(store.copy(users = users, defaultUser = default))
+        persist(store.copy(users = users, defaultUser = default), store.users[key]?.username.orEmpty())
         return true
     }
 
@@ -142,12 +143,16 @@ object OneLauncherAccounts {
         val store = LauncherAccountStore.load()
         val users = store.users.toMutableMap().apply { put(account.id, account) }
         val default = if (makeDefaultIfNone && store.defaultUser == null) account.id else store.defaultUser
+        persist(store.copy(users = users, defaultUser = default), account.username)
+    }
+
+    private fun persist(store: LauncherAccountStore.CredentialsStore, username: String) {
         try {
-            LauncherAccountStore.saveOrThrow(store.copy(users = users, defaultUser = default))
+            LauncherAccountStore.saveOrThrow(store)
         } catch (e: Exception) {
             LOGGER.warn("Failed to write launcher auth file", e)
-            val message = if (e is AccessDeniedException) accessDeniedMessage(e.file)
-            else Platform.i18n().translateString("polyplus.accounts.saveFailed", account.username)
+            val message = if (e is AccessDeniedException || (e is FileSystemException && e.reason == "Operation not permitted")) accessDeniedMessage(e.file)
+            else Platform.i18n().translateString("polyplus.accounts.saveFailed", username)
             throw IllegalStateException(message, e)
         }
     }
