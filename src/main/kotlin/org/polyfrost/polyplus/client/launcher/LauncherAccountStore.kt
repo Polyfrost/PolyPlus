@@ -5,6 +5,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Instant
@@ -47,20 +48,26 @@ object LauncherAccountStore {
     }
 
     fun save(store: CredentialsStore) {
-        val file = authFileForWrite() ?: run {
-            LOGGER.warn("No writable launcher directory found; cannot save accounts")
-            return
-        }
+        runCatching { saveOrThrow(store) }.onFailure { LOGGER.warn("Failed to write launcher auth file", it) }
+    }
+
+    fun saveOrThrow(store: CredentialsStore) {
+        val file = authFileForWrite() ?: throw IOException("No writable launcher directory found")
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, "$AUTH_FILE.tmp")
+        Files.write(tmp.toPath(), PolyPlusClient.JSON.encodeToString(CredentialsStore.serializer(), store).toByteArray(Charsets.UTF_8))
         runCatching {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, "$AUTH_FILE.tmp")
-            tmp.writeText(PolyPlusClient.JSON.encodeToString(CredentialsStore.serializer(), store))
-            runCatching {
-                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
-            }.getOrElse {
-                Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
-        }.onFailure { LOGGER.warn("Failed to write launcher auth file at {}", file, it) }
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        }.getOrElse {
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    fun deniedAuthFile(): File? {
+        authFile()?.let { return it.takeUnless { file -> Files.isReadable(file.toPath()) } }
+        return platformLauncherDirs().map { File(it, AUTH_FILE) }.firstOrNull {
+            !Files.exists(it.toPath()) && !Files.notExists(it.toPath())
+        }
     }
 
     fun isMicrosoft(account: StoredAccount): Boolean = account.kind.equals("microsoft", ignoreCase = true)

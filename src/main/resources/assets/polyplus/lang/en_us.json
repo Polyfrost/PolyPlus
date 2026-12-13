@@ -36,5 +36,8 @@
   "polyplus.controller.pushToTalk": "Push to Talk",
   "polyplus.controller.toggleMute": "Toggle Mute",
   "polyplus.controller.toggleDeafen": "Toggle Deafen",
-  "polyplus.controller.joinLeaveVoice": "Join or Leave Voice"
+  "polyplus.controller.joinLeaveVoice": "Join or Leave Voice",
+  "polyplus.accounts.pandoraSandbox": "Pandora Launcher's sandbox is blocking access to your OneClient accounts. Turn off Sandbox in this instance's security settings to switch accounts.",
+  "polyplus.accounts.accessDenied": "Access to your OneClient accounts was denied (%s). A launcher sandbox or antivirus may be blocking it.",
+  "polyplus.accounts.saveFailed": "Couldn't save %s to your OneClient accounts."
 }

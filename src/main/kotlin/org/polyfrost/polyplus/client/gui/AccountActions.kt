@@ -38,7 +38,9 @@ internal class AccountActions(private val scope: CoroutineScope) {
     val idle: Boolean get() = busy == null
 
     suspend fun reload() {
-        accounts = withContext(Dispatchers.IO) { OneLauncherAccounts.list() }
+        val (list, accessError) = withContext(Dispatchers.IO) { OneLauncherAccounts.list() to OneLauncherAccounts.accessError() }
+        accounts = list
+        accessError?.let { error = it }
     }
 
     fun clearError() {
