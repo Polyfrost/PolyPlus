@@ -1,11 +1,15 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.polyfrost.polyplus.client.gui.screens.connection.DisconnectedScreenWidgets;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.launcher.SessionRefreshPrompt;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
@@ -18,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DisconnectedScreen.class)
-public abstract class MixinDisconnectedScreen extends Screen {
+public abstract class MixinDisconnectedScreen extends Screen implements DisconnectedScreenWidgets {
     private MixinDisconnectedScreen(Component title) {
         super(title);
     }
@@ -32,6 +36,19 @@ public abstract class MixinDisconnectedScreen extends Screen {
 
     @Unique
     private SessionRefreshPrompt polyplus$prompt;
+
+    @Unique
+    private final Set<AbstractWidget> polyplus$baseWidgets = new HashSet<>();
+
+    @Override
+    public Set<AbstractWidget> polyplusBaseWidgets() {
+        return this.polyplus$baseWidgets;
+    }
+
+    @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/layouts/LinearLayout;arrangeElements()V"))
+    private void polyplus$recordBaseWidgets(CallbackInfo ci) {
+        this.layout.visitWidgets(this.polyplus$baseWidgets::add);
+    }
 
     @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;allowsMultiplayer()Z"))
     private void polyplus$addRefreshSessionButton(CallbackInfo ci) {
