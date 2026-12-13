@@ -1358,20 +1358,24 @@ private fun FullbrightCard(
         modCardTitle(ModCard.GAMMA),
         "assets/polyplus/ico/stars.svg",
         "Raise the brightness past vanilla's limit so caves and night stop hiding what is in front of you.",
-        { GammaPreview(gamma) },
+        { GammaPreview(if (OnboardingFeatures.gammaUtilsAvailable) gamma else toggled) },
     ) {
         val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
-        CardSlider("Brightness", (gamma - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
-            onGamma(OnboardingFeatures.GAMMA_MIN + it * span)
+        if (OnboardingFeatures.gammaUtilsAvailable) {
+            CardSlider("Brightness", (gamma - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
+                onGamma(OnboardingFeatures.GAMMA_MIN + it * span)
+            }
         }
         CardSlider("Toggles to", (toggled - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
             onToggled(OnboardingFeatures.GAMMA_MIN + it * span)
         }
         CardToggle("Smooth", smooth, onEnabled = onSmooth)
-        Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
-            CardLabel("Toggle key")
-            Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
-            ToggleKeyButton()
+        if (OnboardingFeatures.gammaToggleKey() != null) {
+            Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
+                CardLabel("Toggle key")
+                Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
+                ToggleKeyButton()
+            }
         }
     }
 }
@@ -2671,13 +2675,13 @@ private class ModReads(
                 layers = ifAvailable(OnboardingFeatures.skinLayersAvailable) {
                     OnboardingFeatures.currentSkinLayers()
                 },
-                gamma = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                gamma = ifAvailable(OnboardingFeatures.gammaAvailable) {
                     OnboardingFeatures.currentGamma()
                 },
-                gammaToggled = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                gammaToggled = ifAvailable(OnboardingFeatures.gammaAvailable) {
                     OnboardingFeatures.currentGammaToggled()
                 },
-                gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
+                gammaSmooth = ifAvailable(OnboardingFeatures.gammaAvailable) {
                     OnboardingFeatures.currentGammaSmooth()
                 },
                 // Always open on the vanilla preset; an existing CBH config is only replaced if the page is edited

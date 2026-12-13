@@ -56,6 +56,8 @@ object OnboardingFeatures {
         classExists(SKIN_LAYERS_MOD_BASE) || classExists(LEGACY_SKIN_LAYERS_CONFIG)
     }
     val gammaUtilsAvailable: Boolean by lazy { classExists(GAMMA_UTILS) }
+    val betterGammaAvailable: Boolean by lazy { classExists(BETTER_GAMMA_CONFIG) }
+    val gammaAvailable: Boolean get() = gammaUtilsAvailable || betterGammaAvailable
     val dynamicLightsAvailable: Boolean by lazy { classExists(LDL_MOD) }
     val shieldHeightAvailable: Boolean by lazy {
         hasFloatingField(OVERLAY_TWEAKS_CONFIG, SHIELD_HEIGHT)
@@ -82,7 +84,7 @@ object OnboardingFeatures {
             ModCard.MOUNT -> mountOpacityAvailable
             ModCard.CAPES -> waveyCapesAvailable
             ModCard.SKIN_LAYERS -> skinLayersAvailable
-            ModCard.GAMMA -> gammaUtilsAvailable && currentGamma() != null
+            ModCard.GAMMA -> gammaAvailable && currentGamma() != null
             ModCard.BLOCK_HIGHLIGHT -> BlockHighlightPresets.available
             ModCard.DYNAMIC_LIGHTS -> dynamicLightsAvailable
         }
@@ -702,7 +704,15 @@ object OnboardingFeatures {
         return config.javaClass.getField("gamma").get(config) ?: error("Gamma Utils has no gamma settings")
     }
 
+    private fun betterGamma(): Any = Class.forName(BETTER_GAMMA_CONFIG).getField("INSTANCE").get(null)
+
+    private fun betterGammaBrightness(config: Any): Float = config.javaClass.getMethod("getBrightness").invoke(config) as Float
+
     fun currentGamma(): Float? = runCatching {
+        if (!gammaUtilsAvailable) {
+            betterGamma()
+            return@runCatching GAMMA_MIN
+        }
         val gamma = gammaSettings()
         if (gamma.javaClass.getMethod("isDynamicEnabled").invoke(gamma) as Boolean) {
             error("Gamma Utils is running dynamic gamma")
@@ -711,11 +721,18 @@ object OnboardingFeatures {
     }.getOrNull()
 
     fun currentGammaToggled(): Float? = runCatching {
+        if (!gammaUtilsAvailable) {
+            return@runCatching betterGammaBrightness(betterGamma()).coerceIn(GAMMA_MIN, GAMMA_MAX)
+        }
         val gamma = gammaSettings()
         ((gamma.javaClass.getMethod("getToggledValue").invoke(gamma) as Double) * 100.0).toFloat()
     }.getOrNull()
 
     fun currentGammaSmooth(): Boolean? = runCatching {
+        if (!gammaUtilsAvailable) {
+            val config = betterGamma()
+            return@runCatching config.javaClass.getMethod("getSmoothFade").invoke(config) as Boolean
+        }
         val gamma = gammaSettings()
         gamma.javaClass.getMethod("isSmoothTransitionEnabled").invoke(gamma) as Boolean
     }.getOrNull()
@@ -747,6 +764,16 @@ object OnboardingFeatures {
     }.getOrDefault(false)
 
     fun applyGamma(percent: Float, toggled: Float, smooth: Boolean): Boolean = runCatching {
+        if (!gammaUtilsAvailable) {
+            val config = betterGamma()
+            val brightness = toggled.coerceIn(GAMMA_MIN, GAMMA_MAX)
+            config.javaClass.getMethod("setSmoothFade", Boolean::class.javaPrimitiveType).invoke(config, smooth)
+            if (brightness != betterGammaBrightness(config).coerceIn(GAMMA_MIN, GAMMA_MAX)) {
+                config.javaClass.getMethod("setBrightness", Float::class.javaPrimitiveType).invoke(config, brightness)
+            }
+            config.javaClass.getMethod("save").invoke(config)
+            return@runCatching true
+        }
         val gamma = gammaSettings()
         gamma.javaClass.getMethod("setSmoothTransitionStatus", Boolean::class.javaPrimitiveType)
             .invoke(gamma, smooth)
@@ -941,6 +968,7 @@ object OnboardingFeatures {
     private const val GAMMA_UTILS = "io.github.sjouwer.gammautils.GammaUtils"
     private const val GAMMA_MANAGER = "io.github.sjouwer.gammautils.GammaManager"
     private const val GAMMA_TOGGLE_KEY = "key.gammautils.gammaToggle"
+    private const val BETTER_GAMMA_CONFIG = "dev.deftu.bettergamma.config.BetterGammaConfig"
     const val GAMMA_MIN = 100f
     const val GAMMA_MAX = 1500f
 
