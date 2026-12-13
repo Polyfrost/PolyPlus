@@ -365,6 +365,8 @@
     //? if >= 26.1
     "client.lobby.MixinLightmapRenderStateExtractor",
     //? if > 1.8.9
+    "client.lobby.MixinFogNightVision",
+    //? if > 1.8.9
     "client.lobby.MixinInitialScreens",
     //? if > 1.8.9
     "client.lobby.MixinLoadingOverlay",
