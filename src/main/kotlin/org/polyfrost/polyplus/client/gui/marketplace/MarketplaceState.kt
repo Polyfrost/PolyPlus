@@ -218,17 +218,18 @@ internal class MarketplaceState {
         notice = if (worn) "Unequipping ${item.name}..." else "Equipping ${item.name}..."
         val shown = fitting.filterValues { it.info.id == info.id && it.variantId == variant.id }
         val before = look
+        val ids = sameLabelIds(info, variant)
         val done: (String) -> Unit = { message ->
             equipPending = false
             notice = message
             syncPlayer()
             if (worn) {
-                val ids = sameLabelIds(info, variant)
                 val cleared = before.any { (slot, id) -> id in ids && look[slot] !in ids }
                 if (cleared) shown.forEach { (slot, piece) -> if (look[slot] !in ids) fitting.remove(slot, piece) }
             }
         }
-        if (worn) unequip(item, variant.id, done) else equip(item, variant.id, done)
+        val wornPair = item.variant(item.equippedVariantId)?.takeIf { it.pieces.size > 1 && ids.containsAll(it.pieces) }
+        if (worn) unequip(item, wornPair?.id ?: variant.id, done) else equip(item, variant.id, done)
     }
 
     private fun pruneOwned() {
