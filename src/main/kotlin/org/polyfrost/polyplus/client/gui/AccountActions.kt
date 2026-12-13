@@ -78,8 +78,9 @@ internal class AccountActions(private val scope: CoroutineScope) {
     fun switchTo(account: OneLauncherAccounts.Account) {
         if (account.active) return
         runBusy("Switching…") {
-            val ok = withContext(Dispatchers.IO) { OneLauncherAccounts.switchTo(account.id) }
-            if (!ok) error = "Couldn't switch to that account"
+            runSuspendCatching { withContext(Dispatchers.IO) { OneLauncherAccounts.switchTo(account.id) } }
+                .onSuccess { if (!it) error = "Couldn't switch to that account" }
+                .onFailure { fail(it, "Couldn't switch to that account") }
         }
     }
 

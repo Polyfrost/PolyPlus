@@ -58,7 +58,7 @@ object OneLauncherAccounts {
                 LOGGER.warn("Cannot switch: account {} not in store", id)
                 return false
             }
-        val account = signIn(stored) ?: return false
+        val account = signIn(stored)
         if (!AccountSwitch.apply(account)) return false
         SessionAccounts.markActive(account.id)
         LauncherAccountStore.save(LauncherAccountStore.load().copy(defaultUser = account.id))
@@ -133,17 +133,17 @@ object OneLauncherAccounts {
         return account.toAccount(active = false)
     }
 
-    private suspend fun signIn(stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount? {
+    private suspend fun signIn(stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount {
         if (!LauncherAccountStore.isSignedOut(stored)) return stored
         if (!LauncherAccountStore.isRefreshable(stored)) {
             LOGGER.warn("Cannot switch: {} is signed out of the launcher", stored.username)
-            return null
+            throw MicrosoftAuthErrors.forStep(MsaAuthStep.AuthCodeExchange)
         }
         val key = LauncherAccountStore.load().users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == LauncherAccountStore.parseUuid(stored.id) }
             ?: stored.id
         return runSuspendCatching { refreshStored(key, stored) }
             .onFailure { LOGGER.warn("Cannot switch: could not sign {} back in", stored.username, it) }
-            .getOrNull()
+            .getOrThrow()
     }
 
     private suspend fun refreshStored(key: String, stored: LauncherAccountStore.StoredAccount): LauncherAccountStore.StoredAccount {
