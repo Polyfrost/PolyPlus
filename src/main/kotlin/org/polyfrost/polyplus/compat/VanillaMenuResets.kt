@@ -13,12 +13,17 @@ import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 object VanillaMenuResets {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/VanillaMenuResets"))
 
+    private val autoReconnect: Class<*>? by lazy {
+        if (Mods.loaded("autoreconnectrf")) Class.forName("dev.terminalmc.autoreconnectrf.AutoReconnect") else null
+    }
+
+    private val cancelCountdown: (() -> Unit)? by lazy {
+        autoReconnect?.getMethod("cancelActiveReconnect")?.let { cancel -> { cancel.invoke(null); Unit } }
+    }
+
     private val resets: List<() -> Unit> by lazy {
         listOfNotNull(
-            if (Mods.loaded("autoreconnectrf")) {
-                val cancel = Class.forName("dev.terminalmc.autoreconnectrf.AutoReconnect").getMethod("cancelAutoReconnect")
-                ({ cancel.invoke(null) })
-            } else null,
+            autoReconnect?.getMethod("cancelAutoReconnect")?.let { cancel -> { cancel.invoke(null); Unit } },
             if (Mods.loaded("autorelog")) {
                 val type = Class.forName("com.scubakay.autorelog.util.Reconnect")
                 val instance = type.getMethod("getInstance")
@@ -39,6 +44,14 @@ object VanillaMenuResets {
         if (hook.broken) return
         hook.attempt("Could not reset another mod's saved server; it may reconnect to an old target", Unit) {
             resets.forEach { it() }
+        }
+    }
+
+    @JvmStatic
+    fun cancelCountdowns() {
+        if (hook.broken) return
+        hook.attempt("Could not stop another mod's reconnect countdown; it may reconnect twice", Unit) {
+            cancelCountdown?.invoke()
         }
     }
 

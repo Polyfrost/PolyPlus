@@ -37,6 +37,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.VanillaMenuResets
 import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
 
 private data class ModAction(val button: Button, val label: String, val enabled: Boolean)
@@ -94,6 +95,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     fun interceptLeave(next: Screen?): Boolean {
         if (!forwardingEscape) return false
         forwardingEscape = false
+        VanillaMenuResets.reset()
         hold.leave { ClientPlatform.setScreen(next) }
         return true
     }
@@ -153,6 +155,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     private fun leave() {
+        VanillaMenuResets.reset()
         hold.leave {
             if (Minecraft.getInstance().allowsMultiplayer()) ClientPlatform.setScreen(access.polyplusParent())
             else ClientPlatform.setScreen(TitleScreen())
@@ -162,6 +165,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     private fun reconnect() {
         val data = server ?: return
         val back = parent ?: return
+        VanillaMenuResets.cancelCountdowns()
         ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(data.ip), data, false, null)
     }
 

@@ -1,10 +1,15 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,9 +50,20 @@ public abstract class MixinDisconnectedScreen extends Screen implements Disconne
         return this.polyplus$baseWidgets;
     }
 
-    @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/layouts/LinearLayout;arrangeElements()V"))
-    private void polyplus$recordBaseWidgets(CallbackInfo ci) {
-        this.layout.visitWidgets(this.polyplus$baseWidgets::add);
+    @WrapOperation(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/layouts/LinearLayout;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;"))
+    private LayoutElement polyplus$recordBaseWidget(LinearLayout layout, LayoutElement child, Operation<LayoutElement> original) {
+        child.visitWidgets(this.polyplus$baseWidgets::add);
+        return original.call(layout, child);
+    }
+
+    @WrapOperation(method = "init", at = @At(value = "INVOKE", target = "Ljava/util/Optional;ifPresent(Ljava/util/function/Consumer;)V"))
+    private void polyplus$recordBaseWidgets(Optional<?> optional, Consumer<?> action, Operation<Void> original) {
+        Set<AbstractWidget> before = new HashSet<>();
+        this.layout.visitWidgets(before::add);
+        original.call(optional, action);
+        this.layout.visitWidgets(widget -> {
+            if (!before.contains(widget)) this.polyplus$baseWidgets.add(widget);
+        });
     }
 
     @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;allowsMultiplayer()Z"))
@@ -61,6 +77,7 @@ public abstract class MixinDisconnectedScreen extends Screen implements Disconne
             return;
         }
         Button button = Button.builder(prompt.label(), pressed -> prompt.onPress()).width(200).build();
+        this.polyplus$baseWidgets.add(button);
         this.layout.addChild(button);
         prompt.attach(button, this);
     }
@@ -70,9 +87,11 @@ public abstract class MixinDisconnectedScreen extends Screen implements Disconne
         if (!P2PSessionManager.canRejoin()) {
             return;
         }
-        this.layout.addChild(Button.builder(Component.literal("Rejoin world"), pressed -> {
+        Button button = Button.builder(Component.literal("Rejoin world"), pressed -> {
             P2PSessionManager.rejoin();
-        }).width(200).build());
+        }).width(200).build();
+        this.polyplus$baseWidgets.add(button);
+        this.layout.addChild(button);
     }
 }
 //?} else {
