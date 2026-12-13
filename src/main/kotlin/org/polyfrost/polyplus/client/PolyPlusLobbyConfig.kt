@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureFrequency
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureView
 import org.polyfrost.polyplus.client.lobby.LobbyEffects
+import org.polyfrost.polyplus.client.lobby.LobbyExtras
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -245,15 +246,7 @@ object PolyPlusLobbyConfig : Config(
         inheritMusicVolume()
     }
 
-    fun showLanterns(): Boolean = sceneExtras && sceneLanterns
-
-    fun showPresents(): Boolean = sceneExtras && scenePresents
-
-    fun showTree(): Boolean = sceneExtras && sceneTree
-
-    fun showAdventCalendar(): Boolean = sceneExtras && sceneAdventCalendar
-
-    fun showCats(): Boolean = sceneExtras && sceneCats
+    fun extras(): LobbyExtras = if (!sceneExtras) LobbyExtras.NONE else LobbyExtras(sceneLanterns, scenePresents, sceneTree, sceneAdventCalendar, sceneCats)
 
     fun inheritMusicVolume() {
         if (lobbyMusicVolumeInherited || OneConfigConfig.INSTANCE?.getTree() == null) return

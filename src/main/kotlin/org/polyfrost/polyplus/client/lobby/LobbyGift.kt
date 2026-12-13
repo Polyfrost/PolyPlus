@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.LightBlock
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
-import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.events.SlotKey
 import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.io.InputStream
@@ -390,10 +389,6 @@ object LobbyGift {
         var proxy = false
     }
 
-    private data class Extras(val presents: Boolean, val tree: Boolean, val board: Boolean) {
-        fun any(festive: Boolean): Boolean = presents || festive && (tree || board)
-    }
-
     private class Placed(
         val level: ClientLevel,
         val pos: BlockPos,
@@ -407,7 +402,6 @@ object LobbyGift {
         val pile: GiftPile,
         val seed: Long,
         val festive: Boolean,
-        val extras: Extras,
     ) {
         var tree: Prop? = null
         val gifts = ArrayList<Prop>()
@@ -436,6 +430,7 @@ object LobbyGift {
     private var redo = false
     private var failedInputs: List<Any>? = null
     private var partialInputs: List<Any>? = null
+    private var extras = LobbyExtras.NONE
     private var homeMark: List<Int> = emptyList()
     private var steady = 0
 
@@ -553,12 +548,13 @@ object LobbyGift {
         if (pointed === prop) leave()
     }
 
-    internal fun tick(level: ClientLevel, stage: LobbyStage, avatars: List<LobbyAvatar>, eye: Vec3?, allowed: Boolean) {
+    internal fun tick(level: ClientLevel, stage: LobbyStage, avatars: List<LobbyAvatar>, eye: Vec3?, shown: LobbyExtras, allowed: Boolean) {
+        extras = shown
         settle()
         placed?.takeIf { it.level !== level }?.let { gone -> runCatching { restore(gone) }.onFailure { drop() } }
         val local = avatars.firstOrNull { it.isLocal }
         val current = placed
-        if (!wanted || !allowed || local == null || !extras().any(festive)) {
+        if (!wanted || !allowed || local == null || !extras.gifts(festive)) {
             if (current != null) restore(current)
             return
         }
@@ -583,7 +579,7 @@ object LobbyGift {
                 return
             }
         }
-        if (current.festive != festive || current.extras != extras() || current.tree?.entity?.removed == true || current.gifts.any { it.entity.removed } || LobbyAdvent.lost()) {
+        if (current.festive != festive || current.tree?.entity?.removed == true || current.gifts.any { it.entity.removed } || LobbyAdvent.lost()) {
             restore(current)
             return
         }
@@ -730,11 +726,13 @@ object LobbyGift {
         }
     }
 
-    private fun extras(): Extras = Extras(PolyPlusLobbyConfig.showPresents(), PolyPlusLobbyConfig.showTree(), PolyPlusLobbyConfig.showAdventCalendar())
+    internal fun reshow() {
+        placed?.let(::restore)
+    }
 
-    private fun boardFootprint(): AdventFootprint? = LobbyAdvent.footprint()?.takeIf { festive && extras().board }
+    private fun boardFootprint(): AdventFootprint? = LobbyAdvent.footprint()?.takeIf { festive && extras.board }
 
-    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, extras(), window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
+    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, extras.presents, extras.tree, extras.board, window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
 
     private fun covers(panels: List<GiftBox>): Boolean = placed?.screen?.any { box -> panels.any(box::overlaps) } == true
 
@@ -780,7 +778,6 @@ object LobbyGift {
         val height = models.maxOf { it.shape.height }
         val pieces = ArrayList<GiftPiece>(PILE_SIZES.size + TREE_SCALES.size)
         val owners = HashMap<GiftShape, Model>()
-        val extras = extras()
         val shownTrees = if (extras.tree) trees else emptyList()
         val around = { round: Double -> if (extras.presents) GiftArc.plan(round, radius, seed) else emptyList() }
         if (festive) {
@@ -876,7 +873,7 @@ object LobbyGift {
         val floor = cell.floor
         val x = cell.x + 0.5
         val z = cell.z + 0.5
-        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive, extras)
+        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive)
         if (piece.tree != null && model != null) {
             val yaw = facing(x, z, camera.x, camera.z)
             spot.tree = Prop(null, model, spawn(level, model, x, floor, z, yaw), x, floor, z, yaw, null, model.shape.half)

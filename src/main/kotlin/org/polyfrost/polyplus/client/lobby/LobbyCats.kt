@@ -19,7 +19,6 @@ import net.minecraft.world.entity.animal.feline.Cat
 //?} else {
 /*import net.minecraft.world.entity.animal.Cat
 *///?}
-import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -168,6 +167,7 @@ object LobbyCats {
         var beat = 0
     }
 
+    private var plan: Playground? = null
     private var pending: Playground? = null
     private var ground: Playground? = null
     private val cats = ArrayList<Kitty>()
@@ -178,13 +178,14 @@ object LobbyCats {
 
     private fun column(x: Double, z: Double): Long = BlockPos.asLong(floor(x).toInt(), 0, floor(z).toInt())
 
-    fun onSceneShown(level: ClientLevel, stage: LobbyStage, props: List<Entity>, aspect: Double) {
+    fun onSceneShown(level: ClientLevel, stage: LobbyStage, props: List<Entity>, aspect: Double, shown: Boolean) {
         stop()
         try {
             val forced = java.lang.Boolean.getBoolean(FORCE_PROPERTY)
-            if (!PolyPlusLobbyConfig.showCats() || !forced && Random.nextDouble() >= CHANCE) return
+            if (!forced && Random.nextDouble() >= CHANCE) return
             if (!village(level, LobbyCompat.blockAt(stage.aim), props)) return
-            pending = playground(level, stage, props, aspect)
+            plan = playground(level, stage, props, aspect)
+            if (shown) pending = plan
         } catch (error: Throwable) {
             failed("prepare", error)
         }
@@ -192,13 +193,6 @@ object LobbyCats {
 
     fun tick(level: ClientLevel, still: Boolean) {
         quiet = still
-        if (!PolyPlusLobbyConfig.showCats()) {
-            if (pending != null || cats.isNotEmpty()) {
-                cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
-                stop()
-            }
-            return
-        }
         try {
             pending?.let { if (LobbyScene.revealStarted() && !LobbyScene.unrevealed(floor(it.center.x).toInt(), floor(it.center.z).toInt())) spawn(level, it) }
             if (cats.removeAll { it.body.isRemoved }) cats.forEach { if (it.mate?.body?.isRemoved == true) it.mate = null }
@@ -229,7 +223,15 @@ object LobbyCats {
         }
     }
 
+    fun show(level: ClientLevel, shown: Boolean) {
+        cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+        cats.clear()
+        ground = null
+        pending = plan.takeIf { shown }
+    }
+
     fun stop() {
+        plan = null
         pending = null
         ground = null
         cats.clear()
