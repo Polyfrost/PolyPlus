@@ -126,22 +126,25 @@ private object Portraits {
 
     fun sprite(id: Int): AuraIcon? {
         sprites[id]?.let { return it }
-        val scene = CosmeticAssetCache.getAttachedCosmetic(id)?.scene ?: return null
-        val quad = scene.particleUv() ?: return AuraIcon.Model.also { sprites[id] = it }
-        val image = scene.asset?.let { asset ->
-            val base = AttachedCosmeticParser.baseTexture(asset) ?: return null
-            PolyBitmap(base.width, base.height, base.rgba).asComposeImageBitmap()
-        } ?: run {
+        val attached = CosmeticAssetCache.getAttachedCosmetic(id) ?: return null
+        val scene = attached.scene
+        val quad = scene.particleUv()
+        val effectOnly = scene.asset != null && scene.isEmpty
+        if (quad == null && !effectOnly) return AuraIcon.Model.also { sprites[id] = it }
+        val pixels = scene.asset?.let { if (effectOnly) AttachedCosmeticParser.firstEffectTexture(it) else AttachedCosmeticParser.baseTexture(it, attached.colorway) }
+        val image = pixels?.let { PolyBitmap(it.width, it.height, it.rgba).asComposeImageBitmap() } ?: run {
             val file = CosmeticAssetCache.wornTextureFile(id) ?: CosmeticAssetCache.primaryTextureFile(id) ?: return null
             PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap() ?: return null
         }
-        val sprite = crop(
-            image,
-            (quad[0] * image.width).roundToInt(),
-            (quad[1] * image.height).roundToInt(),
-            ((quad[2] - quad[0]) * image.width).roundToInt(),
-            ((quad[3] - quad[1]) * image.height).roundToInt(),
-        ) ?: return null
+        val sprite = quad?.let {
+            crop(
+                image,
+                (it[0] * image.width).roundToInt(),
+                (it[1] * image.height).roundToInt(),
+                ((it[2] - it[0]) * image.width).roundToInt(),
+                ((it[3] - it[1]) * image.height).roundToInt(),
+            )
+        } ?: crop(image) ?: return null
         return AuraIcon.Sprite(sprite).also { sprites[id] = it }
     }
 
