@@ -348,8 +348,8 @@
     "client.lobby.MixinEntityRenderer",
     //? if >= 1.21.11
     "client.lobby.MixinEnvironmentAttributeSystem",
-    //? if < 26.1 && > 1.8.9
-    //"client.lobby.MixinFogRenderer",
+    //? if > 1.8.9
+    "client.lobby.MixinFogRenderer",
     //? if = 1.8.9
     //"client.lobby.MixinGameGui",
     "client.lobby.MixinGameRenderer",
@@ -358,7 +358,7 @@
     //"client.lobby.MixinLevelRenderer",
     //? if < 1.21.8 && > 1.8.9
     //"client.lobby.MixinLevelRendererSections",
-    //? if < 1.21.11 && > 1.8.9
+    //? if < 26.1 && > 1.8.9
     //"client.lobby.MixinLightTexture",
     //? if > 1.8.9
     "client.lobby.MixinInitialScreens",
