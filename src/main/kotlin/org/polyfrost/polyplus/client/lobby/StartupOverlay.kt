@@ -7,8 +7,6 @@ import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import net.minecraft.client.Minecraft
-//? if > 1.8.9
-import net.minecraft.client.gui.screens.LoadingOverlay
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
@@ -45,7 +43,6 @@ object StartupOverlay {
     private const val HOLD_SHARE = 0.26f
     private const val PROMPT_DELAY_SECONDS = 1.0
     private const val RELOAD_FADE_SECONDS = 0.3f
-    private const val STALL_FRAMES = 10
 
     //? if >= 1.21.11 {
     private const val SCREEN_UNDER = true
@@ -79,7 +76,6 @@ object StartupOverlay {
 
     private var shownProgress = 0f
     private var overlayDrawn = false
-    private var framesSinceDraw = 0
     private var holdNanos = 0L
     private var startNanos = 0L
     private var fallbackNanos = 0L
@@ -110,37 +106,21 @@ object StartupOverlay {
         if (initial) {
             cardGrow = 0f
             overlayDrawn = false
-            framesSinceDraw = 0
             active = true
         } else if (active) {
             overlayDrawn = false
-            framesSinceDraw = 0
         }
         return initial
     }
 
     @JvmStatic
-    fun holdsOverlay(): Boolean = active && overlayDrawn && framesSinceDraw <= STALL_FRAMES
+    fun holdsOverlay(): Boolean = active && overlayDrawn
 
     @JvmStatic
     fun onFrame() {
         if (!active) return
         val mc = Minecraft.getInstance()
-        if (overlayDrawn && ++framesSinceDraw > STALL_FRAMES && loadFinished(mc)) {
-            LOBBY_LOGGER.warn("The startup overlay stopped drawing, closing it")
-            finished(mc)
-            closeOverlay(mc)
-            return
-        }
         if (!overlayHeld(mc) && loadFinished(mc) && ClientPlatform.currentScreen() !is PolyPlusLobbyScreen) finished(mc)
-    }
-
-    private fun closeOverlay(mc: Minecraft) {
-        //? if >= 26.2 {
-        if (mc.gui.overlay() is LoadingOverlay) mc.gui.setOverlay(null)
-        //?} elif > 1.8.9 {
-        /*if (mc.overlay is LoadingOverlay) mc.setOverlay(null)
-        *///?}
     }
 
     private fun overlayHeld(mc: Minecraft): Boolean = overlayDrawn && overlayOpen(mc)
@@ -185,7 +165,6 @@ object StartupOverlay {
     @JvmStatic
     fun frame(mc: Minecraft, g: StartupGraphics, partial: Float, reload: Float, holding: Boolean) {
         overlayDrawn = true
-        framesSinceDraw = 0
         StartupTextures.load(mc)
         enterHold(holding)
         val canvas = StartupCanvas(mc, g)
