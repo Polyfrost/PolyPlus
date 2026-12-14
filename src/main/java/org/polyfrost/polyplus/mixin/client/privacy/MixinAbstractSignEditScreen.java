@@ -44,9 +44,9 @@ public class MixinAbstractSignEditScreen {
     *///?}
         for (int i = 0; i < this.messages.length; i++) {
             //? if >= 26.3 {
-            this.messages[i] = RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i], polyplus$MAX_LINE_LENGTH);
+            this.messages[i] = RichTextPrivacy.cut(RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i]), polyplus$MAX_LINE_LENGTH);
             //?} else {
-            /*this.messages[i] = RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i], polyplus$MAX_LINE_LENGTH);
+            /*this.messages[i] = RichTextPrivacy.cut(RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i]), polyplus$MAX_LINE_LENGTH);
             *///?}
         }
     }

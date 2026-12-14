@@ -59,33 +59,10 @@ object RichTextPrivacy {
         unresolved(component, blocked).takeIf { it != component.string } ?: resolved
 
     internal fun unresolved(component: Component, blocked: Set<String>): String =
-        buildString { flatten(component, blocked) { append(it) } }
+        buildString { flatten(component, blocked, this) }
 
     @JvmStatic
-    fun unresolved(component: Component, resolved: String, maxLength: Int): String {
-        val line = unresolved(component, resolved)
-        if (line.length <= maxLength) return line
-        if (line == resolved && resolved != component.string) return cut(line, maxLength)
-        return fit(component, blockedKeys, maxLength)
-    }
-
-    internal fun fit(component: Component, blocked: Set<String>, maxLength: Int): String {
-        val out = StringBuilder()
-        var full = false
-        flatten(component, blocked) { piece ->
-            when {
-                full -> Unit
-                out.length + piece.length <= maxLength -> out.append(piece)
-                else -> {
-                    if (out.isEmpty()) out.append(cut(piece, maxLength))
-                    full = true
-                }
-            }
-        }
-        return out.toString()
-    }
-
-    internal fun cut(text: String, maxLength: Int): String {
+    fun cut(text: String, maxLength: Int): String {
         if (text.length <= maxLength) return text
         var end = maxLength
         if (Character.isHighSurrogate(text[end - 1])) end--
@@ -105,12 +82,12 @@ object RichTextPrivacy {
         }
     }
 
-    private fun flatten(component: Component, blocked: Set<String>, out: (String) -> Unit) {
+    private fun flatten(component: Component, blocked: Set<String>, out: StringBuilder) {
         when (val contents = component.contents) {
-            is TranslatableContents -> translate(contents, blocked, out)
+            is TranslatableContents -> out.append(translate(contents, blocked))
             // without the mod, its key mapping isn't registered and vanilla translates the name instead
             is KeybindContents ->
-                if (contents.name in blocked) formatMissing(TranslatableContents(contents.name, null, emptyArray()), out)
+                if (contents.name in blocked) out.append(formatMissing(TranslatableContents(contents.name, null, emptyArray())))
                 //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
                 else contents.visit(consumer(out))
 
@@ -120,31 +97,29 @@ object RichTextPrivacy {
         component.siblings.forEach { flatten(it, blocked, out) }
     }
 
-    private fun translate(contents: TranslatableContents, blocked: Set<String>, out: (String) -> Unit) {
+    private fun translate(contents: TranslatableContents, blocked: Set<String>): String {
         val args = contents.args.map { if (it is Component) unresolved(it, blocked) else it }.toTypedArray()
-        //~ if >= 26.4 '.visit(' -> '.visitUnbounded('
-        if (contents.key !in blocked) Component.translatableWithFallback(contents.key, contents.fallback, *args).visit(consumer(out))
-        else formatMissing(TranslatableContents(contents.key, contents.fallback, args), out)
+        if (contents.key !in blocked) return Component.translatableWithFallback(contents.key, contents.fallback, *args).string
+        return formatMissing(TranslatableContents(contents.key, contents.fallback, args))
     }
 
     // formats the key the way a client without the blocked mods would, using other packs' translation of it or else
     // the fallback, with the args filled in
-    private fun formatMissing(contents: TranslatableContents, out: (String) -> Unit) {
+    private fun formatMissing(contents: TranslatableContents): String {
         val unblocked = (Language.getInstance() as? UnblockedTranslationsAccess)?.`polyplus$unblockedTranslation`(contents.key)
         val template = unblocked ?: contents.fallback ?: contents.key
-        val pieces = ArrayList<String>()
-        try {
+        val out = StringBuilder()
+        return try {
             //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
-            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { pieces.add(it.string) }
+            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.string) }
+            out.toString()
         } catch (_: TranslatableFormatException) {
-            out(template)
-            return
+            template
         }
-        pieces.forEach(out)
     }
 
-    private fun consumer(out: (String) -> Unit) = FormattedText.ContentConsumer<Unit> { text ->
-        out(text)
+    private fun consumer(out: StringBuilder) = FormattedText.ContentConsumer<Unit> { text ->
+        out.append(text)
         Optional.empty()
     }
 
