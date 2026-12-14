@@ -24,7 +24,6 @@ import net.minecraft.client.renderer.BindGroupLayouts
 //?} else {
 /*import com.mojang.blaze3d.shaders.UniformType
 *///?}
-import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
 import net.minecraft.resources.Identifier
 //? if >= 26.4 {
@@ -42,12 +41,9 @@ object LobbyPipelines {
     private val failed = ConcurrentHashMap.newKeySet<RenderPipeline>()
     private val errors = ConcurrentHashMap<RenderPipeline, Throwable>()
 
-    private fun shadersLoaded(): Boolean = Minecraft.getInstance().isGameLoadFinished
-
     private fun usable(pipeline: RenderPipeline): Boolean {
         if (pipeline in failed) return false
         if (!RenderSystem.isOnRenderThread()) return true
-        if (!shadersLoaded()) return false
         val result = runCatching {
             //? if >= 26.4 {
             /*RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)) != null
@@ -65,7 +61,7 @@ object LobbyPipelines {
 
     private fun pick(lobby: RenderPipeline, original: RenderPipeline): RenderPipeline = if (usable(lobby)) lobby else original
 
-    fun compiled(): Boolean = !shadersLoaded() || terrain.all(::usable)
+    fun compiled(): Boolean = terrain.all(::usable)
 
     fun failure(): Pair<String, Throwable?> {
         val broken = terrain.filter { it in failed }
