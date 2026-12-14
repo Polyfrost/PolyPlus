@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The game no longer stays on a black screen after launch with TxFastLoad installed
 
 ## [2.6.8] - 2026-12-12
 
