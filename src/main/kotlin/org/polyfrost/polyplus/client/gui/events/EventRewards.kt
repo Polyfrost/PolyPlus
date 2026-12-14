@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,8 +72,9 @@ private object RewardViews {
 }
 
 @Composable
-private fun rememberCosmeticView(id: Int): CosmeticStoreView? =
-    produceState(RewardViews.cached(id), id) { if (value == null) value = RewardViews.get(id) }.value
+private fun rememberCosmeticView(id: Int): CosmeticStoreView? = key(id) {
+    produceState(RewardViews.cached(id)) { if (value == null) value = RewardViews.get(id) }.value
+}
 
 @Composable
 internal fun rewardTitle(reward: EventReward): String = when (reward.type) {
@@ -176,11 +178,11 @@ internal fun CouponCode(code: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(code, Modifier.weight(1f), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        IconButton(COPY_ICON, "Copy code", { copy(code) }, Modifier.size(30.dp))
+        IconButton(COPY_ICON, "Copy code", { copyCode(code) }, Modifier.size(30.dp))
     }
 }
 
-private fun copy(text: String) {
+internal fun copyCode(text: String) {
     runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)

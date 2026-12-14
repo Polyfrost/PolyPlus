@@ -54,10 +54,7 @@ val ploceus = if (isOrnithe) {
     null
 }
 
-run {
-    val (version, loader) = stonecutter.current.project.split("-", limit = 2)
-    stonecutter.properties.tags(version, loader)
-}
+stonecutter.properties.tags(mcVersion, loader)
 
 fun optionalProperty(vararg names: String): String? =
     names.firstNotNullOfOrNull { name -> findProperty(name)?.toString()?.takeIf { it.isNotBlank() } }
@@ -199,11 +196,16 @@ if (isOrnithe) {
     }
 }
 
-if (optionalProperty("deps.iris") == null) {
+// compat for mods that have no build for this version
+val missingCompat = buildList {
+    if (optionalProperty("deps.iris") == null) add("**/compat/iris/**")
+    if (optionalProperty("deps.sodium") == null) add("**/mixin/compat/sodium/**")
+    if (optionalProperty("deps.wwaypoints") == null) add("**/mixin/compat/wwaypoints/**")
+}
+if (missingCompat.isNotEmpty()) {
     sourceSets.main {
-        val excluded = listOf("**/compat/iris/**")
-        java.exclude(excluded)
-        kotlin.exclude(excluded)
+        java.exclude(missingCompat)
+        kotlin.exclude(missingCompat)
     }
 }
 
@@ -413,7 +415,8 @@ dependencies {
     }
 
     optionalProperty("deps.polynametag")?.let {
-        modCompileOnly("org.polyfrost:polynametag-$mcVersion:$it") { isTransitive = false }
+        val polynametagMcVersion = optionalProperty("deps.polynametag_mc") ?: mcVersion
+        modCompileOnly("org.polyfrost:polynametag-$polynametagMcVersion:$it") { isTransitive = false }
     }
 
     compileOnly("maven.modrinth:debugify:26.2.0.0") { isTransitive = false }

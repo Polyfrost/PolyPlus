@@ -94,11 +94,21 @@ object PolyAuthorization {
 
     private class JoinBackoff(val accessToken: String, val failures: Int, val retryAtMs: Long, val stopped: Boolean)
 
-    fun isSessionRejected(): Boolean = rejectedAccessToken.let { it != null && it == localAccessToken() }
+    fun isSessionRejected(): Boolean =
+        PolyPlusConfig.apiUrl != BackendUrl.LOCAL && rejectedAccessToken.let { it != null && it == localAccessToken() }
 
     fun isSignInPaused(): Boolean = signInPause() != null
 
     fun isMojangLimited(): Boolean = signInPause()?.mojang == true
+
+    fun isSignInBlocked(): Boolean = isSessionRejected() || isPausedNow()
+
+    private fun isPausedNow(): Boolean {
+        val now = System.currentTimeMillis()
+        if (loginPausedUntilMs > now) return true
+        val backoff = joinBackoff?.takeIf { it.accessToken == localAccessToken() } ?: return false
+        return backoff.stopped || backoff.retryAtMs > now
+    }
 
     fun resumeSignIn() {
         val backoff = joinBackoff ?: return
@@ -416,4 +426,8 @@ object PolyAuthorization {
     }
 
     private class Authorized(val profileId: UUID, val response: AuthResponse)
+}
+
+fun Throwable.isSignInBlocked(): Boolean = generateSequence(this) { it.cause }.any {
+    it is PolyAuthorization.SessionRejectedException || it is PolyAuthorization.LoginPausedException
 }

@@ -43,6 +43,8 @@ import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.OptionalDouble
+//? if >= 26.4
+//import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 //? if >= 26.2 {
@@ -389,6 +391,7 @@ object PlayerPreviewRenderer {
         val colorView = passColorView ?: return
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
                 { "polyplus_preview" },
                 colorView,
                 Optional.empty(),
@@ -482,12 +485,12 @@ object PlayerPreviewRenderer {
         /*RenderSystem.outputColorTextureOverride = colorView
         RenderSystem.outputDepthTextureOverride = depthView
         *///?}
-        //? if >= 26.1 {
+        //? if >= 26.1 && < 26.4 {
         val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x(); val scY = scissor.y(); val scW = scissor.width(); val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?} else {
+        //?} elif < 26.1 {
         /*RenderSystem.disableScissorForRenderTypeDraws()
         *///?}
         //? if >= 26.2 {
@@ -496,7 +499,6 @@ object PlayerPreviewRenderer {
         modelViewStack.identity()
         //?}
         return try {
-            previewCape = previewCapeTexture(mc, source)
             renderingPreview = true
             try {
                 PolyPlusSentry.handlingLocally {
@@ -528,7 +530,7 @@ object PlayerPreviewRenderer {
             RenderSystem.restoreProjectionMatrix()
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
-            //? if >= 26.1 {
+            //? if >= 26.1 && < 26.4 {
             if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
             //?}
         }
@@ -622,6 +624,7 @@ object PlayerPreviewRenderer {
         state.showRightPants = true
         previewSkin(source)?.let { state.skin = LocalSkinOverride.withSkin(state.skin, it) }
         state.skin = withPreviewCape(state.skin, source)
+        previewCape = CapeResolver.capeOf(state.skin)?.texturePath()
         state.showCape = CapeResolver.capeOf(state.skin) != null
         applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
@@ -787,6 +790,10 @@ object PlayerPreviewRenderer {
         val size = w.toLong() * h.toLong() * pixelSize
         val offset = 0L
         val buffer = device.createBuffer({ "polyplus_preview_readback" }, GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST, size)
+        //? if >= 26.4 {
+        /*device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
+        RenderSystem.queueFencedTask {
+        *///?} else
         device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
             runCatching {
                 //? if >= 26.2 {
@@ -801,6 +808,9 @@ object PlayerPreviewRenderer {
                 }
             }.onFailure { LOG.error("[preview] readback failed", it) }
             buffer.close()
+        //? if >= 26.4 {
+        /*}
+        *///?} else
         }, 0)
     }
     //?}
@@ -818,11 +828,6 @@ object PlayerPreviewRenderer {
 
     private fun withoutCape(skin: PlayerSkin): PlayerSkin =
         if (CapeResolver.capeOf(skin) == null) skin else CapeResolver.rebuilt(skin, null, CapeResolver.elytraOf(skin))
-
-    //? if >= 1.21.10 {
-    private fun previewCapeTexture(mc: Minecraft, source: PlayerPreviewSource): Identifier? =
-        localSkin(mc)?.let { CapeResolver.capeOf(withPreviewCape(it, source))?.texturePath() }
-    //?}
 
     //? if >= 1.21.10 {
     private fun withCape(skin: PlayerSkin, cape: Identifier): PlayerSkin =
@@ -1439,7 +1444,8 @@ object PlayerPreviewRenderer {
             part.render(MODEL_SCALE)
         }
 
-        capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }?.let { cape ->
+        val cape = capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }
+        if (cape != null) {
             mc.textureManager.bind(cape)
             GlStateManager.pushMatrix()
             GlStateManager.translatef(0f, 0f, 0.125f)
@@ -1470,6 +1476,7 @@ object PlayerPreviewRenderer {
                 equipment,
                 particleColor(source),
                 false,
+                cape != null,
                 emptySet(),
                 CosmeticWearers.previewWearer(),
             )
