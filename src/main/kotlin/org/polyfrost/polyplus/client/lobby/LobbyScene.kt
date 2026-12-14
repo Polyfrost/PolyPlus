@@ -301,6 +301,9 @@ object LobbyScene {
     private const val WALL_MARGIN = 0.4
     private const val MIN_WALL_DISTANCE = 1.5
     private const val WALL_RELEASE_RATE = 2.0
+    private const val BURIED_STEP = 0.125
+    private const val BURIED_EPSILON = 0.01
+    private const val MAX_BURIED_AIM = 2.0
     private const val DEPART_SECONDS = 0.75
     private const val LOOP_TICK = 23000L
     private const val LOOP_RESUME = 3000L
@@ -1922,10 +1925,22 @@ object LobbyScene {
     }
 
     private fun wallClamp(scene: Live, aim: Vec3, look: Vec3, distance: Double, elapsed: Double): Double {
-        val reach = LobbyStage.reach(scene.level, aim, aim.subtract(look.scale(distance + WALL_MARGIN))) - WALL_MARGIN
+        val far = aim.subtract(look.scale(distance + WALL_MARGIN))
+        val buried = buriedDepth(scene.level, aim, look)
+        val reach = buried + LobbyStage.reach(scene.level, aim.subtract(look.scale(buried)), far) - WALL_MARGIN
         val limit = reach.coerceAtLeast(MIN_WALL_DISTANCE)
         wallReach = if (limit < wallReach || !wallReach.isFinite()) limit else wallReach + (limit - wallReach) * (elapsed * WALL_RELEASE_RATE).coerceIn(0.0, 1.0)
         return minOf(distance, wallReach)
+    }
+
+    private fun buriedDepth(level: ClientLevel, aim: Vec3, look: Vec3): Double {
+        var depth = 0.0
+        while (depth < MAX_BURIED_AIM) {
+            val from = aim.subtract(look.scale(depth))
+            if (LobbyStage.reach(level, from, from.subtract(look.scale(BURIED_STEP))) > BURIED_EPSILON) return depth
+            depth += BURIED_STEP
+        }
+        return depth
     }
 
     private fun settlePointer(mc: Minecraft, scene: Live, elapsed: Double) {
