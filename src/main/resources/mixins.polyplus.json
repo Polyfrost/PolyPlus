@@ -152,7 +152,6 @@
     "client.MixinMinecraft",
     //? if = 1.8.9
     //"client.MixinMinecraftStartGame",
-    "client.MixinMinecraftSystemReport",
     "client.MixinMinecraftTitle",
     //? if > 1.8.9
     "client.MixinMouseHandler",
@@ -454,8 +453,6 @@
   ],
   "mixins": [
     "MixinCrashReport",
-    //? if > 1.8.9
-    "MixinSystemReport",
     //? if > 1.8.9
     "client.access.TranslatableContentsInvoker",
     "client.network.MixinConnection",
