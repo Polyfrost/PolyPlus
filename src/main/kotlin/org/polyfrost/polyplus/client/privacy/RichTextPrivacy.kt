@@ -61,15 +61,6 @@ object RichTextPrivacy {
     internal fun unresolved(component: Component, blocked: Set<String>): String =
         buildString { flatten(component, blocked, this) }
 
-    @JvmStatic
-    fun cut(text: String, maxLength: Int): String {
-        if (text.length <= maxLength) return text
-        var end = maxLength
-        if (Character.isHighSurrogate(text[end - 1])) end--
-        if (end > 0 && text[end - 1] == '\u00a7') end--
-        return text.substring(0, end)
-    }
-
     // other packs can translate the blocked keys too (a server's resource pack, for example), and a client without the
     // blocked mods would still show those translations
     @JvmStatic

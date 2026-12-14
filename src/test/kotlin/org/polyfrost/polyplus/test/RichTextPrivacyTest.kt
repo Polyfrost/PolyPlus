@@ -117,13 +117,5 @@ class RichTextPrivacyTest {
     fun `a blocked key overrides text adjusted by another mod`() {
         assertEquals("gui.done", RichTextPrivacy.unresolved(Component.translatable("gui.done"), "[adjusted]", setOf("gui.done")))
     }
-
-    @Test
-    fun `a line over the limit is cut without breaking a surrogate pair or a formatting code`() {
-        assertEquals("ab", RichTextPrivacy.cut("abcdef", 2))
-        assertEquals("abcdef", RichTextPrivacy.cut("abcdef", 6))
-        assertEquals("a", RichTextPrivacy.cut("a\uD83D\uDE00b", 2))
-        assertEquals("a", RichTextPrivacy.cut("a\u00a7cb", 2))
-    }
 }
 //?}
