@@ -453,7 +453,7 @@ object LobbySky {
         val skyFactor = skyLightFactor(darken * SKY_DARK_FLOOR + SKY_DARK_BASE)
         val blockFactor = flicker * 0.1f + BLOCK_FLICKER_BASE
         val skyTint = skyLight(Vector3f(darken, darken, 1f).lerp(Vector3f(1f, 1f, 1f), 0.35f))
-        val gamma = maxOf(Minecraft.getInstance().options.gamma, MIN_GAMMA)
+        val gamma = Minecraft.getInstance().options.gamma.coerceIn(MIN_GAMMA, 1f)
         val table = if (mood.realm == LobbyRealm.OVERWORLD) null else level.dimension.getBrightnessTable()
         for (sky in 0 until LIGHT_CELLS) {
             for (block in 0 until LIGHT_CELLS) {
