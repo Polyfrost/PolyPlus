@@ -37,7 +37,7 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         /*tested(SODIUM, "0.8");
         tested(IRIS, "1.8");
         *///?} else {
-        /*tested(ARGENTUM, "1.0", "1.1");
+        /*tested(ARGENTUM, "1.0", "1.1", "1.2");
         tested(CELERITAS, "2.5", "2.6");
         *///?}
 
