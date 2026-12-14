@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Needs PolyCompose 3.1.7
+
 ### Fixed
 - Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- Backing up a world from the lobby no longer leaves the lobby blank
 
 ## [2.6.8] - 2026-12-12
 
