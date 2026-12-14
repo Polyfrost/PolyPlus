@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The lobby no longer falls back to the vanilla menu when something checks its shaders before the game finished loading
 
 ## [2.6.8] - 2026-12-12
 
