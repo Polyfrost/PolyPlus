@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.BindGroupLayouts
 //?} else {
 /*import com.mojang.blaze3d.shaders.UniformType
 *///?}
+import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
 import net.minecraft.resources.Identifier
 //? if >= 26.4 {
@@ -44,6 +45,7 @@ object LobbyPipelines {
     private fun usable(pipeline: RenderPipeline): Boolean {
         if (pipeline in failed) return false
         if (!RenderSystem.isOnRenderThread()) return true
+        if (!Minecraft.getInstance().isGameLoadFinished) return false
         val result = runCatching {
             //? if >= 26.4 {
             /*RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)) != null

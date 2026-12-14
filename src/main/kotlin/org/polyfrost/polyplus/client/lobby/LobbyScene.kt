@@ -738,7 +738,7 @@ object LobbyScene {
         //? if = 1.8.9 {
         /*return LobbyLegacyRender.failed
         *///?} else {
-        return !LobbyPipelines.compiled()
+        return Minecraft.getInstance().isGameLoadFinished && !LobbyPipelines.compiled()
         //?}
     }
 
