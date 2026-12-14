@@ -5,6 +5,11 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- The tab list badge sits on the player head when heads are shown, so server tab layouts no longer shift
+
 ## [2.6.8] - 2026-12-12
 
 ### Added
