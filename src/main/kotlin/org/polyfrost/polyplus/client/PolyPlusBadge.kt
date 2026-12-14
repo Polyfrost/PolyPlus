@@ -25,6 +25,10 @@ import net.minecraft.client.renderer.RenderPipelines
 /*import net.minecraft.client.gui.GuiGraphics
 *///?}
 
+//? if < 1.21.8 && > 1.8.9 {
+/*import com.mojang.blaze3d.systems.RenderSystem
+*///?}
+
 //? if > 1.8.9 {
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
@@ -171,6 +175,11 @@ object PolyPlusBadge {
         /*profile.getId()
         *///?}
 
+    const val TAB_HEAD_ADVANCE = 9
+    private const val TAB_HEAD_SIZE = 8
+    private const val HEAD_BADGE_H = 5
+    private const val HEAD_BADGE_W = (HEAD_BADGE_H * TEX_W + TEX_H / 2) / TEX_H
+
     @JvmStatic
     //? if >= 26.1 {
     fun blitTab(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
@@ -179,41 +188,72 @@ object PolyPlusBadge {
     *///?} else {
     /*fun blitTab(x: Int, y: Int) {
     *///?}
-        val bx = x + PAD_LEFT
-        val by = y + BADGE_Y_OFFSET
+        //? if > 1.8.9 {
+        blitBadge(graphics, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H)
+        //?} else {
+        /*blitBadge(x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H)
+        *///?}
+    }
+
+    @JvmStatic
+    //? if >= 26.1 {
+    fun blitTabHead(graphics: GuiGraphicsExtractor, headX: Int, headY: Int) {
+    //?} elif > 1.8.9 {
+    /*fun blitTabHead(graphics: GuiGraphics, headX: Int, headY: Int) {
+    *///?} else {
+    /*fun blitTabHead(headX: Int, headY: Int) {
+    *///?}
+        val bx = headX + TAB_HEAD_SIZE - HEAD_BADGE_W + 1
+        val by = headY + TAB_HEAD_SIZE - HEAD_BADGE_H + 1
+        //? if > 1.8.9 {
+        blitBadge(graphics, bx, by, HEAD_BADGE_W, HEAD_BADGE_H)
+        //?} else {
+        /*blitBadge(bx, by, HEAD_BADGE_W, HEAD_BADGE_H)
+        *///?}
+    }
+
+    //? if >= 26.1 {
+    private fun blitBadge(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int) {
+    //?} elif > 1.8.9 {
+    /*private fun blitBadge(graphics: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
+    *///?} else {
+    /*private fun blitBadge(x: Int, y: Int, width: Int, height: Int) {
+    *///?}
         //? if >= 1.21.8 {
         graphics.blit(
             //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
             RenderPipelines.GUI_TEXTURED,
             BADGE_TEXTURE,
-            bx, by,
+            x, y,
             0f, 0f,
-            BADGE_W, BADGE_H,
+            width, height,
             TEX_W, TEX_H,
             TEX_W, TEX_H,
         )
         //?} elif > 1.8.9 {
-        /*graphics.blit(
+        /*RenderSystem.enableBlend()
+        graphics.blit(
             BADGE_TEXTURE,
-            bx, by,
-            BADGE_W, BADGE_H,
+            x, y,
+            width, height,
             0f, 0f,
             TEX_W, TEX_H,
             TEX_W, TEX_H,
         )
+        RenderSystem.disableBlend()
         *///?} else {
-        /*drawBadge(bx, by)
+        /*drawBadge(x, y, width, height)
         *///?}
     }
 
     //? if = 1.8.9 {
     /*@JvmStatic
-    fun drawBadge(x: Int, y: Int) {
+    fun drawBadge(x: Int, y: Int, width: Int, height: Int) {
         Minecraft.getInstance().textureManager.bind(BADGE_TEXTURE)
         GlStateManager.enableBlend()
         GlStateManager.blendFuncSeparate(770, 771, 1, 0)
         GlStateManager.color4f(1f, 1f, 1f, 1f)
-        GuiElement.drawTexture(x, y, 0f, 0f, TEX_W, TEX_H, BADGE_W, BADGE_H, TEX_W.toFloat(), TEX_H.toFloat())
+        GuiElement.drawTexture(x, y, 0f, 0f, TEX_W, TEX_H, width, height, TEX_W.toFloat(), TEX_H.toFloat())
     }
 
     const val LEGACY_CHAR = '\uE000'
