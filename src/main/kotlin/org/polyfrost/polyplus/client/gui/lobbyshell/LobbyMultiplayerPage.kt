@@ -730,12 +730,12 @@ internal fun serverActions(
         )
         ServerKind.UNSAVED -> listOf(save, pin)
         ServerKind.FEATURED -> {
-            val campaign = entry.featured?.featured?.takeIf { FeaturedServers.isMultiplayerDismissible(it.campaignId) }
-            listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it.campaignId) }, icon = LobbyIcons.CLOSE)) })
+            val key = entry.featured?.dismissalKey?.takeIf(FeaturedServers::isMultiplayerDismissible)
+            listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it) }, icon = LobbyIcons.CLOSE)) })
         }
         ServerKind.SPONSORED -> {
-            val campaign = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.featured
-            listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it.campaignId) })) })
+            val key = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.dismissalKey
+            listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it) })) })
         }
         ServerKind.LAN -> emptyList()
     }

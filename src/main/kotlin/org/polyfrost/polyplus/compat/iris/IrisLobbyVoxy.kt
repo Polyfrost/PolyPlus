@@ -4,15 +4,17 @@ import net.irisshaders.iris.uniforms.CapturedRenderingState
 import net.minecraft.client.Minecraft
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
-import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
+import org.lwjgl.opengl.GL12
+import org.lwjgl.opengl.GL15
+import org.lwjgl.opengl.GL21
 import org.lwjgl.opengl.GL30
-import org.lwjgl.opengl.GL44
-import org.lwjgl.opengl.GL45
+import org.lwjgl.system.MemoryUtil
 import org.polyfrost.polyplus.api.lobby.LobbyApi
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import java.util.function.IntSupplier
 import kotlin.math.atan
+import kotlin.math.roundToInt
 
 object IrisLobbyVoxy {
     private const val NEAR = 0.05f
@@ -23,6 +25,8 @@ object IrisLobbyVoxy {
     //?} else {
     /*private const val DEFAULT_FAR_DEPTH = 1f
     *///?}
+
+    private val UNPACK_STATE = intArrayOf(GL11.GL_UNPACK_ALIGNMENT, GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS)
 
     private var depthTexture = 0
     private var depthWidth = 0
@@ -58,15 +62,32 @@ object IrisLobbyVoxy {
     }
 
     private fun farDepth(): Int {
-        if (!GL.getCapabilities().OpenGL45) return 0
         val target = LobbyCompat.mainTarget(Minecraft.getInstance().gameRenderer)
         if (depthTexture != 0 && depthWidth == target.width && depthHeight == target.height) return depthTexture
         release()
         depthWidth = target.width
         depthHeight = target.height
-        depthTexture = GL45.glCreateTextures(GL11.GL_TEXTURE_2D)
-        GL45.glTextureStorage2D(depthTexture, 1, GL30.GL_R8, depthWidth, depthHeight)
-        GL44.glClearTexImage(depthTexture, 0, GL11.GL_RED, GL11.GL_FLOAT, floatArrayOf(voxyClearDepth()))
+        val pixels = MemoryUtil.memAlloc(depthWidth * depthHeight)
+        try {
+            MemoryUtil.memSet(MemoryUtil.memAddress(pixels), (voxyClearDepth() * 255f).roundToInt(), pixels.capacity().toLong())
+            val bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D)
+            val unpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING)
+            val unpack = UNPACK_STATE.map { GL11.glGetInteger(it) }
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0)
+            UNPACK_STATE.forEach { GL11.glPixelStorei(it, if (it == GL11.GL_UNPACK_ALIGNMENT) 1 else 0) }
+            depthTexture = GL11.glGenTextures()
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexture)
+            // Iris samples it with a mipmapped sampler, so a single level must count as complete.
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0)
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST)
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST)
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, depthWidth, depthHeight, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE, pixels)
+            UNPACK_STATE.forEachIndexed { i, it -> GL11.glPixelStorei(it, unpack[i]) }
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, unpackBuffer)
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound)
+        } finally {
+            MemoryUtil.memFree(pixels)
+        }
         return depthTexture
     }
 

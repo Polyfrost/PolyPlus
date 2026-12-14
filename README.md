@@ -73,7 +73,7 @@ The online features need you to accept the Polyfrost [Terms of Service](https://
 
 ## Compatibility
 
-PolyPlus doesn't work together with Auto Reauth or with wWaypoints older than 0.8.0.
+PolyPlus doesn't work together with Auto Reauth or with wWaypoints older than 0.9.0.
 
 ## Supported versions
 

@@ -152,8 +152,7 @@ public final class FeaturedServerVanillaRenderer {
                 row.y() + CONTENT_INSET + STATUS_ICON_HEIGHT + 4
             );
         }
-        var campaign = row.server().getFeatured();
-        boolean dismissible = campaign != null && FeaturedServers.isMultiplayerDismissible(campaign.getCampaignId());
+        boolean dismissible = FeaturedServers.isMultiplayerDismissible(row.server().getDismissalKey());
         boolean restorable = !row.promoted() && FeaturedServers.isMultiplayerRestorable(row.server());
         if (!(row.promoted() && dismissible) && !restorable) {
             row.dismissBounds(0, 0, 0, 0);
@@ -165,7 +164,7 @@ public final class FeaturedServerVanillaRenderer {
         var status = row.data().state() == ServerData.State.INCOMPATIBLE
             ? row.data().version
             : row.data().status;
-        int statusWidth = font.width(status);
+        int statusWidth = status == null ? 0 : font.width(status);
         int statusX = row.x() + row.width() - CONTENT_INSET - VANILLA_STATUS_RIGHT_GAP - statusWidth;
         int contentX = statusX - BUTTON_GAP - contentWidth;
         int contentY = row.y() + CONTENT_INSET + 1;
@@ -423,8 +422,7 @@ public final class FeaturedServerVanillaRenderer {
             int iconX = row.x() + row.width() - STATUS_ICON_RIGHT_GAP;
             drawStar(iconX + (STATUS_ICON_WIDTH - STAR_SIZE) / 2, row.y() + STATUS_ICON_HEIGHT + 4);
         }
-        var campaign = row.server().getFeatured();
-        boolean dismissible = campaign != null && FeaturedServers.isMultiplayerDismissible(campaign.getCampaignId());
+        boolean dismissible = FeaturedServers.isMultiplayerDismissible(row.server().getDismissalKey());
         boolean restorable = !row.promoted() && FeaturedServers.isMultiplayerRestorable(row.server());
         if (!(row.promoted() && dismissible) && !restorable) {
             row.dismissBounds(0, 0, 0, 0);

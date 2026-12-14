@@ -130,6 +130,8 @@
     "client.MixinGameNarrator",
     //? if > 1.8.9
     "client.MixinGenericMessageScreen",
+    //? if >= 1.21.10
+    "client.MixinDebugOptionsScreen",
     "client.MixinLevelLoadingScreen",
     "client.MixinGameRendererShellScene",
     "client.MixinMinecraftWorldLoad",
@@ -322,6 +324,8 @@
     //? if >= 1.21.8
     "client.lobby.MixinChunkSectionLayer",
     //? if >= 26.1
+    "client.lobby.MixinComponentInitializerLobby",
+    //? if >= 26.1
     "client.lobby.MixinLevelChunkLobby",
     //? if > 1.8.9
     "client.lobby.MixinBlockLightEngineLobby",
@@ -507,7 +511,6 @@
     "compat.evergreenhud.MixinEvergreenMediaHud",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
-    "compat.hotwire.MixinHotwireClientWarning",
     //? if iris {
     "compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
@@ -566,15 +569,11 @@
     //? if > 1.8.9
     "compat.waveycapes.MixinPlayerWrapper",
     //? if wwaypoints
-    "compat.wwaypoints.MixinLocalPlayer",
-    //? if wwaypoints
     "compat.wwaypoints.MixinServerFeaturePolicy",
     //? if wwaypoints
     "compat.wwaypoints.ServerFeaturePolicyInvoker",
     //? if wwaypoints
     "compat.wwaypoints.MixinSharingLiveConnection",
-    //? if wwaypoints
-    "compat.wwaypoints.MixinToggleSneakService",
     //? if wwaypoints
     "compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9

@@ -178,11 +178,11 @@ internal fun CouponCode(code: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(code, Modifier.weight(1f), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        IconButton(COPY_ICON, "Copy code", { copy(code) }, Modifier.size(30.dp))
+        IconButton(COPY_ICON, "Copy code", { copyCode(code) }, Modifier.size(30.dp))
     }
 }
 
-private fun copy(text: String) {
+internal fun copyCode(text: String) {
     runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)

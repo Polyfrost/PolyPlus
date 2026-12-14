@@ -36,6 +36,7 @@ object GenericModNames {
         "WaveyCapes" to "Wavey Capes",
         "LegacyWaveyCapes" to "Wavey Capes",
         "Gamma Utils" to "Fullbright",
+        "BetterGamma" to "Gamma (Fullbright)",
         "FullBright" to "Fullbright",
         "wWaypoints" to "Waypoints",
         "Detail Armor Bar" to "Detailed Armor Bar",

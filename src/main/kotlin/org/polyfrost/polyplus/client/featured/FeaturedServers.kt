@@ -137,14 +137,14 @@ object FeaturedServers {
 
     @JvmStatic
     @JvmOverloads
-    fun dismissMultiplayer(campaignId: String, force: Boolean = false) {
-        if (campaignId.isBlank()) return
+    fun dismissMultiplayer(dismissalKey: String, force: Boolean = false) {
+        if (dismissalKey.isBlank()) return
         ensureLoaded()
         val snapshot = synchronized(lock) {
             val current = committed
-            if (campaignId in current.multiplayerDismissedCampaignIds) return
-            if (!force && !current.isMultiplayerDismissible(campaignId)) return
-            val multiplayerDismissed = current.multiplayerDismissedCampaignIds + campaignId
+            if (dismissalKey in current.multiplayerDismissedCampaignIds) return
+            if (!force && !current.isMultiplayerDismissible(dismissalKey)) return
+            val multiplayerDismissed = current.multiplayerDismissedCampaignIds + dismissalKey
             val next = commitLocked(
                 current.servers,
                 current.expiresAtMillis,
@@ -158,13 +158,13 @@ object FeaturedServers {
     }
 
     @JvmStatic
-    fun restoreMultiplayer(campaignId: String) {
-        if (campaignId.isBlank()) return
+    fun restoreMultiplayer(dismissalKey: String) {
+        if (dismissalKey.isBlank()) return
         ensureLoaded()
         val snapshot = synchronized(lock) {
             val current = committed
-            if (campaignId !in current.multiplayerDismissedCampaignIds) return
-            val multiplayerDismissed = current.multiplayerDismissedCampaignIds - campaignId
+            if (dismissalKey !in current.multiplayerDismissedCampaignIds) return
+            val multiplayerDismissed = current.multiplayerDismissedCampaignIds - dismissalKey
             val next = commitLocked(
                 current.servers,
                 current.expiresAtMillis,
@@ -181,16 +181,15 @@ object FeaturedServers {
     fun isMultiplayerRestorable(server: FeaturedServer): Boolean = snapshot().isMultiplayerRestorable(server)
 
     @JvmStatic
-    fun isMultiplayerDismissible(campaignId: String): Boolean = snapshot().isMultiplayerDismissible(campaignId)
+    fun isMultiplayerDismissible(dismissalKey: String): Boolean = snapshot().isMultiplayerDismissible(dismissalKey)
 
     @JvmStatic
     fun dismissMultiplayerByAddress(address: String) {
         if (address.isBlank()) return
         val normalized = normalizeServerAddress(address)
-        val campaign = snapshot().visibleServers()
-            .firstOrNull { normalizeServerAddress(it.address) == normalized }
-            ?.featured ?: return
-        dismissMultiplayer(campaign.campaignId, force = true)
+        val server = snapshot().visibleServers()
+            .firstOrNull { normalizeServerAddress(it.address) == normalized } ?: return
+        dismissMultiplayer(server.dismissalKey, force = true)
     }
 
     @JvmStatic

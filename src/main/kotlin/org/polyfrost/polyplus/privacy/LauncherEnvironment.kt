@@ -35,7 +35,10 @@ object LauncherEnvironment {
     @Volatile
     private var acceptedTerms: Boolean? = null
 
+    private var settingsStamp = -1L to -1L
+
     private val termsPolling: Unit by lazy {
+        if (settingsFile == null) return@lazy
         refreshAcceptedTerms()
         Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "PolyPlus-LauncherTerms").apply { isDaemon = true }
@@ -54,13 +57,17 @@ object LauncherEnvironment {
     private fun refreshAcceptedTerms() {
         val settings = settingsFile ?: return
         if (!settings.isFile) {
+            settingsStamp = -1L to -1L
             acceptedTerms = null
             return
         }
+        val stamp = settings.lastModified() to settings.length()
+        if (stamp == settingsStamp) return
         val terms = runCatching {
             Json.parseToJsonElement(settings.readText())
                 .jsonObject["accepted_tos_version"]?.jsonPrimitive?.intOrNull
         }.getOrElse { return }
+        settingsStamp = stamp
         acceptedTerms = terms?.let { it > 0 }
     }
 

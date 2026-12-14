@@ -15,6 +15,7 @@ object NameplatePolyNametag {
     private const val MOD_ID = "polynametag"
     private const val API_VERSION = 1
     private const val BACKGROUND_API_VERSION = 2
+    private const val TRANSLUCENT_API_VERSION = 3
     private const val RGB = 0xFFFFFF
     private const val ALPHA = -0x1000000
     private const val VANILLA_RGB = 0xFFFFFF
@@ -34,6 +35,9 @@ object NameplatePolyNametag {
     @Volatile
     private var yieldable: Boolean = usable && version() >= BACKGROUND_API_VERSION
     private var yielded = false
+
+    @Volatile
+    private var translucentCheckable: Boolean = usable && version() >= TRANSLUCENT_API_VERSION
 
     var textRgb: Int = VANILLA_RGB
         private set
@@ -99,6 +103,17 @@ object NameplatePolyNametag {
         } catch (e: LinkageError) {
             yieldable = false
             LOGGER.warn("PolyNametag could not hand its name tag background to nameplates", e)
+        }
+    }
+
+    fun drawsOverTranslucent(): Boolean {
+        if (!translucentCheckable) return false
+        return try {
+            PolyNametagApi.drawsOverTranslucent()
+        } catch (e: LinkageError) {
+            translucentCheckable = false
+            LOGGER.warn("PolyNametag's translucent check could not be reached", e)
+            false
         }
     }
 

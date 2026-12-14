@@ -31,7 +31,6 @@ object RichTextPrivacy {
 
     private val BLOCKED_MODS = listOf(
         "debugify",
-        "wwaypoints",
     )
 
     // includes the mods they bundle, whose translations are blocked along with theirs

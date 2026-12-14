@@ -511,7 +511,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         private const val NO_PLAY = -1f
         private const val SLOT = 0
         private const val INITIAL_ROWS = 4
-        private const val STRIP_FRAME_SECONDS = 0.2
+        private const val STRIP_FRAME_SECONDS = 0.1
         private const val WHITE = -1
         private const val PREVIEW_BODY_BLOCKS = 0.5f
         private val PREVIEW_WEARERS = HashMap<Long, Long>()

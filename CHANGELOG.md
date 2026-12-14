@@ -5,6 +5,68 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.8] - 2026-12-12
+
+### Added
+- Referral codes: share yours from Social → Add friend or the events page, and new players can enter a friend's code there
+
+### Fixed
+- 1.8.9 name tags stay hidden behind water again with PolyNametag
+- The lobby keeps mod data with Lithostitched and other mods that add their own data registries
+- The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
+
+## [2.6.7] - 2026-12-11
+
+### Changed
+- BetterGamma now shows as "Gamma (Fullbright)" in the mod list
+
+## [2.6.6] - 2026-12-11
+
+### Changed
+- PolyPlus no longer works with wWaypoints versions older than 0.9.0
+
+### Fixed
+- The multiplayer screen no longer crashes while a sponsored server is still loading
+
+## [2.6.5] - 2026-12-11
+
+### Changed
+- Sponsored servers show at the top of the server list with a dismiss button. Dismissed ones move to the Sponsored section, where you can restore them
+
+## [2.6.4] - 2026-12-11
+
+### Added
+- Sponsored servers in the lobby server list sit in their own section that you can collapse or dismiss
+
+### Changed
+- Texture sheet cosmetics and lobby props play at 10 fps
+- Animated capes copy frames faster and use less memory
+- The launcher terms check no longer reads settings.json on every call
+- PolyPlus stops polling and EOS login while Mojang rejects your session
+
+### Fixed
+- Wings sit behind capes instead of clipping through them
+- No gap shows between the left and right boots
+- Colored auras keep their own colors instead of taking the aura tint
+- Aura icons in the wardrobe show the right particle
+- The lobby is no longer grey with Voxy-aware Iris shader packs
+- Lobby screens stay visible with Impact Frames
+- The lobby stays open across the F3+F6 debug screen
+- Bobby no longer touches the lobby and preview worlds
+- Dynamic FPS keeps its frame rate without flipping its state
+- The vanilla panorama shows on 26.4
+- Small caps in server MOTDs draw as scaled capitals
+- Esc dismisses chat emoji suggestions, and they stay dismissed until you leave the word
+- The pause menu skips Essential's menu build on the hidden capture screen
+- The player preview cape matches the rendered skin
+- Unequipping a cosmetic removes it from the marketplace preview
+- The server player list tooltip updates once a ping finishes
+- Event rewards and cover images reset when the event changes
+- Microsoft outages are no longer reported as a revoked sign-in
+- The launcher's signed-out flag is kept when accounts are saved
+- The saved token expiry is the Minecraft token's, not the Microsoft token's
+- Bundled mods missing from the mod order are sorted properly
+
 ## [2.6.3] - 2026-12-09
 
 ### Added
