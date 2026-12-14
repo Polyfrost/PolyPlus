@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.privacy;
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringUtil;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import org.polyfrost.polyplus.client.privacy.RichTextPrivacy;
@@ -44,9 +45,9 @@ public class MixinAbstractSignEditScreen {
     *///?}
         for (int i = 0; i < this.messages.length; i++) {
             //? if >= 26.3 {
-            this.messages[i] = RichTextPrivacy.cut(RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i]), polyplus$MAX_LINE_LENGTH);
+            this.messages[i] = StringUtil.truncateStringIfNecessary(RichTextPrivacy.unresolved(text.getMessages(filtered).get(i), this.messages[i]), polyplus$MAX_LINE_LENGTH, false);
             //?} else {
-            /*this.messages[i] = RichTextPrivacy.cut(RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i]), polyplus$MAX_LINE_LENGTH);
+            /*this.messages[i] = StringUtil.truncateStringIfNecessary(RichTextPrivacy.unresolved(text.getMessage(i, filtered), this.messages[i]), polyplus$MAX_LINE_LENGTH, false);
             *///?}
         }
     }
