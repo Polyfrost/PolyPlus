@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens
 
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -227,7 +228,7 @@ private fun RootSize(content: @Composable BoxScope.(widthPx: Float, heightPx: Fl
 internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
         val outer = LocalDensity.current
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize(), content = content)
