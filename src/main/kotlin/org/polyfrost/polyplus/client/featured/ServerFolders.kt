@@ -30,6 +30,7 @@ object ServerFolders {
         val collapsed: Set<String> = emptySet(),
         val sort: Sort = Sort.CUSTOM,
         val folderOrder: List<String> = emptyList(),
+        val sponsoredCollapsed: Boolean = false,
     )
 
     @JvmStatic
@@ -157,6 +158,16 @@ object ServerFolders {
     fun toggle(folder: String) {
         val current = load()
         save(current.copy(collapsed = if (folder in current.collapsed) current.collapsed - folder else current.collapsed + folder))
+    }
+
+    @JvmStatic
+    fun isSponsoredCollapsed(): Boolean = load().sponsoredCollapsed
+
+    @JvmStatic
+    @Synchronized
+    fun toggleSponsored() {
+        val current = load()
+        save(current.copy(sponsoredCollapsed = !current.sponsoredCollapsed))
     }
 
     private fun canonical(current: State, folder: String): String? {

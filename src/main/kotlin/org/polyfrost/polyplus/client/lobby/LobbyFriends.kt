@@ -16,6 +16,7 @@ import org.polyfrost.oneconfig.internal.legacy.PlayerSkin
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
+import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.social.FriendsRepository
@@ -60,7 +61,7 @@ object LobbyFriends {
     fun tick() {
         if (++ticks < REFRESH_TICKS) return
         ticks = 0
-        refresh()
+        if (!PolyAuthorization.isSignInBlocked()) refresh()
     }
 
     fun cast(): LobbyCast {

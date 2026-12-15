@@ -144,6 +144,7 @@ object PolyPlusOneConfigIntegration {
             "tntcountdown" -> "countdown"
             "itemphysicliteconfig.mixins", "oitemphysic" -> "itemphysiclite"
             "hypixelautotip" -> "tipper"
+            "lootbeams-oneconfig" -> "lootbeams"
             else -> base
         }
         if (id.startsWith("polyplus")) return MOD_ICONS + "polyplus.svg"

@@ -19,10 +19,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess
 //?}
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState
-*///?}
-
 //? if < 1.21.10 {
 /*import net.minecraft.client.renderer.MultiBufferSource
 *///?}
@@ -54,26 +50,7 @@ class EmotePropLayer(renderer: RenderLayerParent<AvatarRenderState, PlayerModel>
         }
     }
 }
-//?} elif >= 1.21.4 {
-/*class EmotePropLayer(renderer: RenderLayerParent<PlayerRenderState, PlayerModel>) :
-    RenderLayer<PlayerRenderState, PlayerModel>(renderer) {
-
-    override fun render(
-        poseStack: PoseStack,
-        bufferSource: MultiBufferSource,
-        lightCoords: Int,
-        state: PlayerRenderState,
-        yRot: Float,
-        xRot: Float,
-    ) {
-        if (state.isInvisible) return
-        val draw = controllerOf(state)?.props() ?: return
-        val overlay = LivingEntityRenderer.getOverlayCoords(state, 0f)
-        val buffer = bufferSource.getBuffer(BedrockAttachedModelRenderer.renderType(draw.texture, RemoteTextures.isTranslucent(draw.texture)))
-        EmoteProps.emit(draw, poseStack.last(), buffer, lightCoords, overlay, null)
-    }
-}
-*///?} else {
+//?} else {
 /*class EmotePropLayer(renderer: RenderLayerParent<AbstractClientPlayer, PlayerModel>) :
     RenderLayer<AbstractClientPlayer, PlayerModel>(renderer) {
 

@@ -6,6 +6,8 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+//import net.minecraft.core.Holder
 import net.minecraft.world.entity.Pose
 //? if = 1.8.9
 /*import net.minecraft.resource.Identifier*/
@@ -90,6 +92,7 @@ object LobbyAntics {
 
     private fun chime() {
         //? if > 1.8.9 {
+        //~ if >= 26.4 'SoundEvents.PLAYER_LEVELUP' -> 'Holder.direct(SoundEvents.PLAYER_LEVELUP)'
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, CHIME_PITCH, CHIME_VOLUME))
         //?} else {
         /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier("random.levelup"), CHIME_PITCH, CHIME_VOLUME))

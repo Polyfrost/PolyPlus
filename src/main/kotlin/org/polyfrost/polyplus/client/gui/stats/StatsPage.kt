@@ -169,7 +169,7 @@ private fun WeekBars(days: List<DayPlay>, modifier: Modifier) {
     val peak = days.maxOf { it.millis }.coerceAtLeast(1L)
     Row(modifier, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
         days.forEach { day ->
-            val share = (day.millis.toFloat() / peak).coerceAtLeast(MIN_BAR)
+            val share = if (day.millis > 0L) (day.millis.toFloat() / peak).coerceAtLeast(MIN_BAR) else 0f
             Column(
                 Modifier.semantics(mergeDescendants = true) {
                     contentDescription = "${day.label}: ${formatDuration(day.millis)}"

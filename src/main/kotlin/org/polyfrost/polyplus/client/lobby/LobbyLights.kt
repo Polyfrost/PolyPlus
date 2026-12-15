@@ -8,6 +8,8 @@ import net.minecraft.world.phys.Vec3
 //? if > 1.8.9 {
 import net.minecraft.core.SectionPos
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+//import net.minecraft.core.Holder
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.LightLayer
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
@@ -130,6 +132,7 @@ object LobbyLights {
     private fun sound(lighting: Boolean) {
         val pitch = if (lighting) ON_PITCH else OFF_PITCH
         //? if > 1.8.9 {
+        //~ if >= 26.4 'SoundEvents.LEVER_CLICK' -> 'Holder.direct(SoundEvents.LEVER_CLICK)'
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, pitch, CLICK_VOLUME))
         //?} else {
         /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier("random.click"), pitch, CLICK_VOLUME))

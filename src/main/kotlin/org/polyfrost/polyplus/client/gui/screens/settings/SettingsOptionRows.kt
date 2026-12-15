@@ -37,7 +37,10 @@ internal object SettingsOptionRows {
         }
     }
 
-    //? if >= 26.2 {
+    //? if >= 26.4 {
+    /*// cycle buttons set options directly on 26.4, without a value setter
+    private fun assign(option: OptionInstance<Any>, value: Any) = option.set(value)
+    *///?} elif >= 26.2 {
     @Suppress("UNCHECKED_CAST")
     private fun assign(option: OptionInstance<Any>, value: Any) {
         val values: Any = option.values()
@@ -78,19 +81,23 @@ internal object SettingsOptionRows {
     @Suppress("UNCHECKED_CAST")
     private fun kindOf(option: OptionInstance<Any>, caption: String): SettingKind? {
         val values: Any = option.values()
+        //? if < 26.4 {
         if (values is OptionInstance.SliderableOrCyclableValueSet<*> && !values.createCycleButton()) {
             return slider(option, values as OptionInstance.SliderableValueSet<Any>, caption)
         }
+        //?}
         if (values is OptionInstance.CycleableValueSet<*>) {
             val cycle = values as OptionInstance.CycleableValueSet<Any>
             val list = cycle.valueListSupplier().selectedList
             val current = option.get()
             if (current is Boolean && list.size == 2 && list.all { it is Boolean }) {
                 return SettingKind.Toggle(current) {
+                    //~ if >= 26.4 'cycle.valueSetter().set(option, it)' -> 'option.set(it)'
                     cycle.valueSetter().set(option, it)
                     save()
                 }
             }
+            //~ if >= 26.4 'cycle.valueSetter().set(option, it)' -> 'option.set(it)'
             return choice(option, list, caption) { cycle.valueSetter().set(option, it) }
         }
         if (values is OptionInstance.SliderableEnum<*>) return choice(option, values.values() as List<Any>, caption) { option.set(it) }
@@ -214,6 +221,7 @@ internal object SettingsOptionRows {
 
     private fun hint(option: OptionInstance<Any>): String? = runCatching {
         val tooltip = (option as Any as SettingsOptionInstanceAccessor).`polyplus$tooltip`().apply(option.get()) ?: return null
+        //~ if >= 26.4 '`polyplus$message`().string.takeIf' -> '`polyplus$messages`().firstOrNull()?.string?.takeIf'
         (tooltip as Any as SettingsTooltipAccessor).`polyplus$message`().string.takeIf { it.isNotBlank() }
     }.getOrNull()
 

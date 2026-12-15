@@ -54,7 +54,7 @@ data class LobbyMood(
             //?} else {
             /*val snow = biome.coldEnoughToSnow(aim)
             *///?}
-            val cold = if (snow) 1f else 1f - Mth.clamp(biome.baseTemperature / COLD_MAX, 0f, 1f)
+            val cold = if (snow) 1f else 1f - (biome.baseTemperature / COLD_MAX).coerceIn(0f, 1f)
             val lanterns = if (night > LANTERN_NIGHT) knownLanterns ?: (MAX_LANTERNS - litCells(level, aim) / LIT_SEEN).coerceIn(0, MAX_LANTERNS) else 0
             return LobbyMood(
                 clock,
@@ -68,8 +68,8 @@ data class LobbyMood(
         }
 
         private fun nightAmount(clock: Float): Float {
-            val intoNight = Mth.clamp((clock - SUNSET) / TWILIGHT, 0f, 1f)
-            val intoDay = Mth.clamp((clock - (SUNRISE - TWILIGHT)) / TWILIGHT, 0f, 1f)
+            val intoNight = ((clock - SUNSET) / TWILIGHT).coerceIn(0f, 1f)
+            val intoDay = ((clock - (SUNRISE - TWILIGHT)) / TWILIGHT).coerceIn(0f, 1f)
             return intoNight * (1f - intoDay)
         }
 
@@ -88,7 +88,7 @@ data class LobbyMood(
                 light += maxOf(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos))
             }
             val average = if (cells == 0) 0f else light.toFloat() / cells
-            return Mth.lerp(Mth.clamp(average / BRIGHT_ROOM, 0f, 1f), MAX_FILL, 1f)
+            return Mth.lerp((average / BRIGHT_ROOM).coerceIn(0f, 1f), MAX_FILL, 1f)
         }
 
         private fun litCells(level: ClientLevel, aim: BlockPos): Int {

@@ -14,11 +14,7 @@ import org.spongepowered.asm.mixin.Unique;
 
 //? if >= 1.21.9 {
 import net.minecraft.client.multiplayer.LevelLoadTracker;
-//? if >= 1.21.11 {
 import net.minecraft.util.Util;
-//?} else {
-/*import net.minecraft.Util;
-*///?}
 //?} else {
 /*import java.util.function.BooleanSupplier;
 *///?}
@@ -84,7 +80,9 @@ public abstract class MixinLevelLoadingScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         TerrainCard.Claim card = polyplus$card;
         //? if >= 1.21.9 {
@@ -124,7 +122,9 @@ public abstract class MixinLevelLoadingScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         if (!MainMenuReplacement.enabled() || Mods.INSTANCE.getSmoothLoadingScreen()) return;
         //? if >= 1.21.9 {

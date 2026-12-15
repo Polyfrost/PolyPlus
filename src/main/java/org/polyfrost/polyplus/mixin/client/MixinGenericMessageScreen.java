@@ -33,7 +33,9 @@ public class MixinGenericMessageScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         if (!MainMenuReplacement.enabled() || Minecraft.getInstance().level != null) return;
         Screen self = (Screen) (Object) this;

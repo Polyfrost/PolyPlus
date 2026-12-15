@@ -53,6 +53,13 @@ private class Portrait(val image: ImageBitmap, val offset: IntOffset, val size: 
 
 private class Framing(val yaw: Float, val scale: Float, val anchor: Float)
 
+private sealed interface AuraIcon {
+    class Sprite(val portrait: Portrait) : AuraIcon
+
+    /** An aura built from solid shapes rather than flat particle quads, drawn as a model portrait. */
+    data object Model : AuraIcon
+}
+
 private object BareSkin {
     val skin: PreviewSkin by lazy {
         val id = Identifier.fromNamespaceAndPath("polyplus", "lobby/bare_skin")
@@ -88,11 +95,11 @@ private class LruCache<K, V>(private val limit: Int) {
 
 private object Portraits {
     private val cache = LruCache<String, Portrait>(CACHE_LIMIT)
-    private val sprites = LruCache<Int, Portrait>(CACHE_LIMIT)
+    private val sprites = LruCache<Int, AuraIcon>(CACHE_LIMIT)
 
     fun cached(key: String): Portrait? = cache[key]
 
-    fun cachedSprite(id: Int): Portrait? = sprites[id]
+    fun cachedSprite(id: Int): AuraIcon? = sprites[id]
 
     suspend fun capture(key: String, source: PlayerPreviewSource, framing: Framing): Portrait? {
         PlayerPreviewRenderer.retain(key)
@@ -114,41 +121,54 @@ private object Portraits {
         }
     }
 
-    fun sprite(id: Int): Portrait? {
+    fun sprite(id: Int): AuraIcon? {
         sprites[id]?.let { return it }
-        val file = CosmeticAssetCache.primaryTextureFile(id) ?: return null
-        val sprite = PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap()?.let(::crop) ?: return null
-        sprites[id] = sprite
-        return sprite
+        val scene = CosmeticAssetCache.getAttachedCosmetic(id)?.scene ?: return null
+        val quad = if (scene.asset != null) null else scene.particleUv() ?: return AuraIcon.Model.also { sprites[id] = it }
+        val file = (if (scene.asset == null) CosmeticAssetCache.wornTextureFile(id) else null) ?: CosmeticAssetCache.primaryTextureFile(id) ?: return null
+        val image = PolyBitmap.decode(file.readBytes())?.asComposeImageBitmap() ?: return null
+        val sprite = quad?.let {
+            crop(
+                image,
+                (it[0] * image.width).roundToInt(),
+                (it[1] * image.height).roundToInt(),
+                ((it[2] - it[0]) * image.width).roundToInt(),
+                ((it[3] - it[1]) * image.height).roundToInt(),
+            )
+        } ?: crop(image) ?: return null
+        return AuraIcon.Sprite(sprite).also { sprites[id] = it }
     }
 
-    private fun crop(image: ImageBitmap): Portrait? {
-        val width = image.width
-        val height = image.height
+    private fun crop(image: ImageBitmap, x: Int = 0, y: Int = 0, w: Int = image.width, h: Int = image.height): Portrait? {
+        val regionX = x.coerceIn(0, image.width)
+        val regionY = y.coerceIn(0, image.height)
+        val width = w.coerceAtMost(image.width - regionX)
+        val height = h.coerceAtMost(image.height - regionY)
+        if (width <= 0 || height <= 0) return null
         val pixels = IntArray(width * height)
-        image.readPixels(pixels, 0, 0, width, height, 0, width)
+        image.readPixels(pixels, regionX, regionY, width, height, 0, width)
         val floor = ALPHA_FLOOR * 255f
         var left = width
         var top = height
         var right = -1
         var bottom = -1
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                if ((pixels[y * width + x] ushr 24) <= floor) continue
-                if (x < left) left = x
-                if (x > right) right = x
-                if (y < top) top = y
-                if (y > bottom) bottom = y
+        for (py in 0 until height) {
+            for (px in 0 until width) {
+                if ((pixels[py * width + px] ushr 24) <= floor) continue
+                if (px < left) left = px
+                if (px > right) right = px
+                if (py < top) top = py
+                if (py > bottom) bottom = py
             }
         }
         if (right < left) return null
         val cropWidth = right - left + 1
         val cropHeight = bottom - top + 1
         val out = ByteArray(cropWidth * cropHeight * 4)
-        for (y in 0 until cropHeight) {
-            for (x in 0 until cropWidth) {
-                val argb = pixels[(top + y) * width + left + x]
-                val di = (y * cropWidth + x) * 4
+        for (py in 0 until cropHeight) {
+            for (px in 0 until cropWidth) {
+                val argb = pixels[(top + py) * width + left + px]
+                val di = (py * cropWidth + px) * 4
                 out[di] = (argb ushr 16).toByte()
                 out[di + 1] = (argb ushr 8).toByte()
                 out[di + 2] = argb.toByte()
@@ -185,14 +205,19 @@ internal fun CosmeticArt(item: CosmeticUiItem, variantId: Int?, modifier: Modifi
     }
     val (source, tick) = rememberCosmeticPreviewSource(id, item.type)
     if (item.type == CosmeticType.Aura) {
-        AuraArt(id, tick, modifier)
+        AuraArt(id, tick, modifier) { ModelArt(id, tick, item.type, source, modifier) }
         return
     }
+    ModelArt(id, tick, item.type, source, modifier)
+}
+
+@Composable
+private fun ModelArt(id: Int, tick: Int, type: CosmeticType, source: PlayerPreviewSource?, modifier: Modifier) {
     val bare = remember(source) { (source as? PlayerPreviewSource.Override)?.copy(skin = BareSkin.skin) }
     val key = "portrait-$id-$tick"
     val portrait = remember(key, bare) { mutableStateOf(Portraits.cached(key)) }
     LaunchedEffect(portrait) {
-        if (portrait.value == null && bare != null) portrait.value = withContext(Dispatchers.Default) { Portraits.capture(key, bare, framing(item.type)) }
+        if (portrait.value == null && bare != null) portrait.value = withContext(Dispatchers.Default) { Portraits.capture(key, bare, framing(type)) }
     }
     val shown = portrait.value
     if (shown == null) {
@@ -226,12 +251,17 @@ private val AURA_SCATTER = listOf(
 )
 
 @Composable
-private fun AuraArt(id: Int, tick: Int, modifier: Modifier) {
+private fun AuraArt(id: Int, tick: Int, modifier: Modifier, model: @Composable () -> Unit) {
     val sprite = remember(id, tick) { mutableStateOf(Portraits.cachedSprite(id)) }
     LaunchedEffect(sprite) {
         if (sprite.value == null) sprite.value = withContext(Dispatchers.IO) { runCatching { Portraits.sprite(id) }.getOrNull() }
     }
-    val shown = sprite.value
+    val icon = sprite.value
+    if (icon == AuraIcon.Model) {
+        model()
+        return
+    }
+    val shown = (icon as? AuraIcon.Sprite)?.portrait
     if (shown == null) {
         Box(modifier)
         return

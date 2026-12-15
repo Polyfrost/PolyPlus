@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.client.access;
 
-//? if >= 1.21.5 {
+// 26.4 builds its pipelines on demand, so these snippets no longer exist there
+//? if >= 1.21.5 && < 26.4 {
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else {
