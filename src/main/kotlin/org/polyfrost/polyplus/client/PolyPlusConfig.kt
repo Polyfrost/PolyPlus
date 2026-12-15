@@ -295,15 +295,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic @Include
     var onboardingGuidesShown = 0
 
-    /** Gamma Utils' brightness as the mod stores it, where 100 is vanilla maximum. */
     @JvmStatic @Include
-    var onboardingGamma = 100f
+    var onboardingGammaEnabled = false
 
     @JvmStatic @Include
-    var onboardingGammaToggled = 1500f
+    var onboardingGamma = 1500f
 
     @JvmStatic @Include
-    var onboardingGammaSmooth = false
+    var onboardingGammaSmooth = true
 
     @JvmStatic @Include
     var onboardingGammaSettled = false
