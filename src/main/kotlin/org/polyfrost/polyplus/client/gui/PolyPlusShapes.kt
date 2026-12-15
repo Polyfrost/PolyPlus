@@ -80,6 +80,7 @@ private val MinecraftIcons = mapOf(
     "copy-01" to "copy",
     "link-external-01" to "external-link",
     "chevron-up" to "up",
+    "chevron-down" to "down",
     "chevron-right" to "right-arrow",
     "chevron-left" to "left-arrow",
     "check" to "tick",

@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.network.websocket
 
+import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
 import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.webSocket
@@ -284,8 +285,10 @@ object PolyConnection {
         return reason
     }
 
-    private fun isAuthFailure(error: Throwable): Boolean {
-        return generateSequence(error) { it.cause }.any { cause ->
+    internal fun isAuthFailure(error: Throwable): Boolean {
+        val chain = generateSequence(error) { it.cause }
+        if (chain.any { it is ServerResponseException }) return false
+        return chain.any { cause ->
             val message = cause.message ?: return@any false
             message.contains("401") || message.contains("Unauthorized", ignoreCase = true)
         }
@@ -299,7 +302,7 @@ object PolyConnection {
                 ?.groupValues?.getOrNull(1)
                 ?.toIntOrNull()
             if (status != null && status >= 500) return true
-            if (cause is IOException || cause is UnresolvedAddressException) return true
+            if (cause is ServerResponseException || cause is IOException || cause is UnresolvedAddressException) return true
             val next = cause.cause
             if (next === cause) break
             cause = next

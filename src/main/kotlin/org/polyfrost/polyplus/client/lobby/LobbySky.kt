@@ -24,11 +24,6 @@ import net.minecraft.client.render.PostChain
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.compat.CeraCompat
 *///?}
-//? if < 1.21.8 && >= 1.21.5 {
-/*import com.mojang.blaze3d.systems.RenderPass
-*///?} elif = 1.21.4 {
-/*import net.minecraft.client.renderer.CompiledShaderProgram
-*///?}
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.platform.GlUtil*/
 //? if < 1.21.8 {
@@ -55,7 +50,6 @@ import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.shader.DepthModel
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridge
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridges
-//? if >= 1.21.8 || < 1.21.5
 import org.polyfrost.polyplus.mixin.client.access.PostChainAccessor
 //? if >= 1.21.8 || = 1.21.4
 import org.polyfrost.polyplus.mixin.client.access.PostPassAccessor
@@ -65,13 +59,7 @@ object LobbySky {
     //? if >= 1.21.8 {
     val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby")
     private val REDUCED_POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_reduced")
-    //?} elif >= 1.21.5 {
-    /*val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_uniforms")
-    private val REDUCED_POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_uniforms_reduced")
-    *///?} elif >= 1.21.4 {
-    /*val POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_program")
-    private val REDUCED_POST_EFFECT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "lobby_program_reduced")
-    *///?}
+    //?}
 
     //? if >= 1.21.4 {
     @JvmStatic
@@ -148,6 +136,16 @@ object LobbySky {
     /*internal fun gpuName(): String = GlUtil.getRenderer()
     *///?} else {
     /*internal fun gpuName(): String = GL11.glGetString(GL11.GL_RENDERER).orEmpty()
+    *///?}
+
+    //? if >= 26.2 {
+    internal fun gpuDriver(): String = RenderSystem.getDevice().deviceInfo.driverInfo()
+    //?} elif >= 1.21.5 {
+    /*internal fun gpuDriver(): String = RenderSystem.getDevice().version
+    *///?} elif > 1.8.9 {
+    /*internal fun gpuDriver(): String = GlUtil.getOpenGLVersion()
+    *///?} else {
+    /*internal fun gpuDriver(): String = GL11.glGetString(GL11.GL_VERSION).orEmpty()
     *///?}
 
     private val untinted: Boolean get() = mood.interior || mood.realm != LobbyRealm.OVERWORLD
@@ -427,31 +425,10 @@ object LobbySky {
     /*fun process(renderer: GameRenderer, resources: GraphicsResourceAllocator) {
         if (effects == LobbyEffects.OFF) return
         val chain = Minecraft.getInstance().shaderManager.getPostChain(postEffect(), LevelTargetBundle.MAIN_TARGETS) ?: return
-        //? if >= 1.21.8 {
         val target = LobbyCompat.mainTarget(renderer)
         // VulkanMod on 26.1 leaves the main target without a depth view, which the chain's depth inputs require
         if (target.depthTextureView == null) return
         chain.process(target, resources)
-        //?} elif >= 1.21.5 {
-        /^glass.clear()
-        LobbyGlass.write(glass)
-        glass.flip()
-        chain.process(LobbyCompat.mainTarget(renderer), resources) { pass ->
-            setAll(pass, SKY_NAMES, data)
-            setAll(pass, GLASS_NAMES, glass)
-        }
-        ^///?} else {
-        /^glass.clear()
-        LobbyGlass.write(glass)
-        glass.flip()
-        for (pass in (chain as PostChainAccessor).`polyplus$passes`()) {
-            val shader = (pass as PostPassAccessor).`polyplus$shader`()
-            setAll(shader, SKY_NAMES, data)
-            setAll(shader, GLASS_NAMES, glass)
-        }
-        chain.process(LobbyCompat.mainTarget(renderer), resources)
-        LobbyCompat.mainTarget(renderer).bindWrite(true)
-        ^///?}
     }
     *///?}
 
@@ -476,7 +453,7 @@ object LobbySky {
         val skyFactor = skyLightFactor(darken * SKY_DARK_FLOOR + SKY_DARK_BASE)
         val blockFactor = flicker * 0.1f + BLOCK_FLICKER_BASE
         val skyTint = skyLight(Vector3f(darken, darken, 1f).lerp(Vector3f(1f, 1f, 1f), 0.35f))
-        val gamma = maxOf(Minecraft.getInstance().options.gamma, MIN_GAMMA)
+        val gamma = Minecraft.getInstance().options.gamma.coerceIn(MIN_GAMMA, 1f)
         val table = if (mood.realm == LobbyRealm.OVERWORLD) null else level.dimension.getBrightnessTable()
         for (sky in 0 until LIGHT_CELLS) {
             for (block in 0 until LIGHT_CELLS) {
@@ -496,35 +473,6 @@ object LobbySky {
             }
         }
         CeraCompat.applyLightmap(level, pixels, flicker, tickDelta, gamma)
-    }
-    *///?}
-
-    //? if = 1.21.4 {
-    /*private fun setAll(shader: CompiledShaderProgram, names: List<String>, source: ByteBuffer) {
-        names.forEachIndexed { index, name ->
-            val at = index * 4 * Float.SIZE_BYTES
-            shader.getUniform(name)?.set(source.getFloat(at), source.getFloat(at + 4), source.getFloat(at + 8), source.getFloat(at + 12))
-        }
-    }
-
-    @JvmStatic
-    fun nightUniform(shader: CompiledShaderProgram): CompiledShaderProgram {
-        shader.getUniform("LobbyNight")?.set(NIGHT_LIGHT.x, NIGHT_LIGHT.y, NIGHT_LIGHT.z, MOONLIGHT * mood.night)
-        return shader
-    }
-    *///?}
-
-    //? if < 1.21.8 && >= 1.21.5 {
-    /*private fun setAll(pass: RenderPass, names: List<String>, source: ByteBuffer) {
-        names.forEachIndexed { index, name ->
-            val at = index * 4 * Float.SIZE_BYTES
-            pass.setUniform(name, source.getFloat(at), source.getFloat(at + 4), source.getFloat(at + 8), source.getFloat(at + 12))
-        }
-    }
-
-    @JvmStatic
-    fun nightUniform(pass: RenderPass) {
-        pass.setUniform("LobbyNight", NIGHT_LIGHT.x, NIGHT_LIGHT.y, NIGHT_LIGHT.z, MOONLIGHT * mood.night)
     }
     *///?}
 

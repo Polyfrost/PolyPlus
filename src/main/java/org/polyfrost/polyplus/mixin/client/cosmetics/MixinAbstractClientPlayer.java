@@ -90,6 +90,8 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.entity.living.player.ClientPlayerEntity;
 import net.minecraft.client.network.PlayerInfo;
@@ -173,8 +175,9 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
         polyplus$emoteController().tick((ClientPlayerEntity) (Object) this);
     }
 
-    @ModifyReturnValue(method = "getCapeTextureLocation", at = @At("RETURN"))
-    private Identifier polyplus$replaceCapeTexture(Identifier original) {
+    @WrapMethod(method = "getCapeTextureLocation")
+    private Identifier polyplus$replaceCapeTexture(Operation<Identifier> operation) {
+        Identifier original = operation.call();
         ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
         String namespace = original == null ? null : original.getNamespace();
         CapeLook look = polyplus$capeCache.resolve(self.getUuid(), self.getGameProfile().getName(), namespace, this);

@@ -14,9 +14,7 @@ import net.minecraft.client.model.player.PlayerModel;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-//?} elif >= 1.21.4 {
-/*import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?} elif > 1.8.9 {
+//?} elif > 1.8.9 {
 /*import net.minecraft.world.entity.LivingEntity;
 *///?} else {
 /*import net.minecraft.client.render.model.entity.HumanoidModel;
@@ -37,12 +35,7 @@ public class MixinPetOwnerParts {
     private void polyplus$capturePetOwner(AvatarRenderState state, CallbackInfo ci) {
         PetOwnerParts.capture(state.id, (PlayerModel) (Object) this);
     }
-    //?} elif >= 1.21.4 {
-    /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
-    private void polyplus$capturePetOwner(PlayerRenderState state, CallbackInfo ci) {
-        PetOwnerParts.capture(state.id, (PlayerModel) (Object) this);
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$capturePetOwner(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
         if (entity == null) return;

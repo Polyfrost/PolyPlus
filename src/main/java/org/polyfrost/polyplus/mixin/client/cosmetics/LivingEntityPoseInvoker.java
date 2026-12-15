@@ -1,21 +1,6 @@
 package org.polyfrost.polyplus.mixin.client.cosmetics;
 
-//? if >= 1.21.4 && < 1.21.10 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Invoker;
-
-@Mixin(LivingEntityRenderer.class)
-public interface LivingEntityPoseInvoker {
-    @Invoker("setupRotations")
-    void polyplus$setupRotations(LivingEntityRenderState state, PoseStack poseStack, float bodyRot, float scale);
-
-    @Invoker("scale")
-    void polyplus$scale(LivingEntityRenderState state, PoseStack poseStack);
-}
-*///?} elif = 1.21.1 {
+//? if = 1.21.1 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;

@@ -268,11 +268,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
 }
 //?} else {
 /*private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
-    //? if >= 1.21.4 {
-    private val copy: GameRules = ui.gameRules.copy(ui.settings.dataConfiguration().enabledFeatures())
-    //?} else {
-    /^private val copy: GameRules = ui.gameRules.copy()
-    ^///?}
+    private val copy: GameRules = ui.gameRules.copy()
     private val toggles = HashMap<String, GameRules.Key<GameRules.BooleanValue>>()
     private val numbers = HashMap<String, Pair<GameRules.Key<GameRules.IntegerValue>, GameRules.Type<GameRules.IntegerValue>>>()
 
@@ -302,11 +298,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
                 add(key, WorldRuleKind.Number, type.createRule().serialize())
             }
         }
-        //? if >= 1.21.4 {
-        copy.visitGameRuleTypes(visitor)
-        //?} else {
-        /^GameRules.visitGameRuleTypes(visitor)
-        ^///?}
+        GameRules.visitGameRuleTypes(visitor)
         val categories = HashMap<String, String>()
         (toggles.values + numbers.values.map { it.first }).forEach { categories[it.id] = it.category.descriptionId }
         rules = found.sortedWith(compareBy({ categories[it.id] }, { it.label }))

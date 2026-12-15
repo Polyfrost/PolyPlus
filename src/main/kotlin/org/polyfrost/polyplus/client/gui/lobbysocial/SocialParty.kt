@@ -117,6 +117,7 @@ internal class PartyCell(
     val speaking: Boolean,
     val muted: Boolean,
     val link: VoiceLink? = null,
+    val focusName: String = name,
 )
 
 internal fun locationLabel(state: MemberState?, online: Boolean): String {
@@ -155,7 +156,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
     val selfId = self?.player ?: PartyRepository.localId()
     val local = PartyCell(
         id = selfId,
-        name = ClientPlatform.localPlayerName(),
+        name = ClientPlatform.localPlayerDisplayName(),
         self = true,
         leader = PartyRepository.isSelf(party.leader),
         member = self,
@@ -163,6 +164,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
         detail = voiceLabel(self, selfState) ?: "You",
         speaking = voice.talking,
         muted = voice.inVoice && (voice.muted || voice.deafened || voice.micBlocked),
+        focusName = ClientPlatform.localPlayerName(),
     )
     val others = PartyRepository.others(party).map { member ->
         val state = member.state

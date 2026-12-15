@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["1.8.9", "1.21.1", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.1", "26.2", "26.3"]
+        version: ["1.8.9", "1.21.1", "1.21.11", "26.1", "26.2", "26.3", "26.4"]
 
     steps:
       - uses: actions/checkout@v6
@@ -46,7 +46,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - run: chmod +x ./gradlew
+      - run: |
+          chmod +x ./gradlew
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+
       - name: Build Stonecutter version
         run: |
           ./gradlew ":${{ matrix.version }}-${{ matrix.version == '1.8.9' && 'ornithe' || 'fabric' }}:build"

@@ -78,30 +78,37 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
     Row(
         modifier.height(LobbyLayout.BarHeight).panel().padding(start = (LobbyLayout.BarHeight - BarHeadSize) / 2, end = BarPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BarGap),
     ) {
-        BoxWithConstraints(Modifier.weight(1f, fill = fill)) {
-            val current = party
-            if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
-        }
-        PartyControls(lobby, party, BarPadding + popupClearance)
+        PartyBarLayout(
+            Modifier.weight(1f, fill = fill),
+            BarGap,
+            partyRosterMinWidth(party),
+            roster = {
+                BoxWithConstraints {
+                    val current = party
+                    if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
+                }
+            },
+            controls = { PartyControls(party, BarPadding + popupClearance) },
+        )
+        PartyInviteCards(lobby)
     }
 }
 
 @Composable
 private fun SoloRoster() {
-    BarEntry(ClientPlatform.localPlayerName(), "You") { PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
+    BarEntry(ClientPlatform.localPlayerDisplayName(), ClientPlatform.localPlayerName(), "You") { PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
 }
 
 @Composable
-private fun BarEntry(name: String, detail: String, head: @Composable () -> Unit) {
+private fun BarEntry(name: String, focusName: String, detail: String, head: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         head()
-        Column(lobbyHover(name).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(lobbyHover(focusName).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
