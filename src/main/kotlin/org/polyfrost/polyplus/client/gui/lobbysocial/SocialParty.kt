@@ -452,7 +452,7 @@ private fun PartyMenuHeading(text: String) {
 
 @Composable
 private fun ShareServerChips() {
-    var share by remember { mutableStateOf(PolyPlusPartyConfig.partyShareServer) }
+    var share by remember(PolyPlusPartyConfig.partyShareServer) { mutableStateOf(PolyPlusPartyConfig.partyShareServer) }
     PartyMenuHeading("Show my server")
     val tabs = listOf(TabItem(true, "Show"), TabItem(false, "Hide"))
     TabRow(tabs, share, {
