@@ -97,11 +97,10 @@ object OnboardingFeatures {
         get() = availableCards.size
 
     @JvmStatic
-    fun needsModSettingsChoice(): Boolean =
-        newModCards(PolyPlusConfig.onboardingModSettingsVersion, availableCards).isNotEmpty()
+    fun needsModSettingsChoice(): Boolean = newModCards(availableCards).isNotEmpty()
 
-    internal fun newModCards(completedVersion: Int, available: List<ModCard>): List<ModCard> =
-        available.filter { it.introducedIn > completedVersion }
+    internal fun newModCards(available: List<ModCard>, answered: Set<String> = answeredCards): List<ModCard> =
+        available.filter { it.id !in answered }
 
     internal fun settledAfterRun(
         card: ModCard,
@@ -109,16 +108,35 @@ object OnboardingFeatures {
         available: List<ModCard>,
         touched: Set<ModCard>,
         current: Boolean,
-        completedVersion: Int,
+        answered: Boolean,
     ): Boolean = when {
         card in offered -> card !in touched
         card !in available -> true
-        card.introducedIn > completedVersion -> true
+        !answered -> true
         else -> current
     }
 
-    internal fun completedModSettingsVersion(completedVersion: Int, available: List<ModCard>): Int =
-        maxOf(completedVersion, available.maxOfOrNull { it.introducedIn } ?: completedVersion)
+    val ModCard.id: String
+        get() = "$name@$introducedIn"
+
+    val ModCard.answered: Boolean
+        get() = id in answeredCards
+
+    private val answeredCards: Set<String>
+        get() = answered(PolyPlusConfig.onboardingAnsweredCards, PolyPlusConfig.onboardingModSettingsVersion)
+
+    internal fun answered(saved: Collection<String>, legacyVersion: Int): Set<String> =
+        saved.toSet() + ModCard.entries.filter { it.introducedIn <= legacyVersion }.map { it.id }
+
+    internal fun answeredAfterRun(answered: Set<String>, available: Collection<ModCard>): Set<String> =
+        answered + available.map { it.id }
+
+    fun markAnswered(available: Collection<ModCard>) {
+        val saved = PolyPlusConfig.onboardingAnsweredCards
+        val answered = answeredAfterRun(saved.toSet(), available)
+        if (answered == saved.toSet()) return
+        PolyPlusConfig.onboardingAnsweredCards = answered.sorted().toMutableList()
+    }
 
     private val ModCard.settled: Boolean
         get() = when (this) {
@@ -134,7 +152,7 @@ object OnboardingFeatures {
         }
 
     private val ModCard.pending: Boolean
-        get() = !settled && PolyPlusConfig.onboardingModSettingsVersion >= introducedIn && available
+        get() = !settled && answered && available
 
     val guidedCards: List<ModCard> = listOf(
         ModCard.GRASS,
@@ -153,7 +171,7 @@ object OnboardingFeatures {
             guideNeeded(
                 card,
                 shown = PolyPlusConfig.onboardingGuidesShown,
-                completedVersion = PolyPlusConfig.onboardingModSettingsVersion,
+                answered = card.answered,
                 available = card.available,
                 movedFromDefault = card.movedFromDefault(),
             )
@@ -163,13 +181,13 @@ object OnboardingFeatures {
     internal fun guideNeeded(
         card: ModCard,
         shown: Int,
-        completedVersion: Int,
+        answered: Boolean,
         available: Boolean,
         movedFromDefault: Boolean,
     ): Boolean = card in guidedCards &&
         shown and guideFlag(card) == 0 &&
         available &&
-        completedVersion >= card.introducedIn &&
+        answered &&
         movedFromDefault
 
     @JvmStatic
@@ -500,13 +518,13 @@ object OnboardingFeatures {
         return instance to save
     }
 
-    internal fun overlayTweaksAccess(
-        configClass: Class<*> = Class.forName(OVERLAY_TWEAKS_CONFIG),
-    ): Pair<Any, () -> Unit> {
+    private fun overlayTweaksAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(OVERLAY_TWEAKS_CONFIG))
+
+    internal fun configAccess(configClass: Class<*>): Pair<Any, () -> Unit> {
         if (runCatching { configClass.getField("CONFIG") }.isSuccess) return handlerAccess(configClass)
 
         val instance = configClass.getField("INSTANCE").get(null)
-            ?: error("Overlay Tweaks config is unavailable")
+            ?: error("${configClass.simpleName} is unavailable")
         val save: () -> Unit = { configClass.getMethod("save").invoke(instance) }
         return instance to save
     }
@@ -572,7 +590,7 @@ object OnboardingFeatures {
         logModApplyFailure("overlay-tweaks", "Could not apply the Overlay Tweaks preference", it)
     }.getOrDefault(false)
 
-    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = handlerAccess(Class.forName(MOUNT_OPACITY_CONFIG))
+    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(MOUNT_OPACITY_CONFIG))
 
     fun currentHorseOpacity(): Float? = runCatching {
         val instance = mountOpacityAccess().first
@@ -852,7 +870,6 @@ object OnboardingFeatures {
         loadWithoutInit(className).getField(fieldName).type
     }.getOrNull().let { it == java.lang.Double.TYPE || it == java.lang.Float.TYPE }
 
-    const val MOD_SETTINGS_VERSION = 6
     const val UI_STYLE_POLYFROSTED = 0
     const val UI_STYLE_MINECRAFT = 1
     const val UI_STYLE_POLYGLASS = 2
