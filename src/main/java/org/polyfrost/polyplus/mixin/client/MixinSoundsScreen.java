@@ -33,12 +33,13 @@ public abstract class MixinSoundsScreen extends Screen {
     @Unique
     private void polyplus$place(ButtonWidget own) {
         int y = this.height / 6 - 12 + polyplus$ROW_HEIGHT * (1 + SoundCategory.values().length / 2);
+        int vanillaDoneY = this.height / 6 + 168;
         ButtonWidget done = null;
         for (ButtonWidget button : this.buttons) {
             if (!button.visible) continue;
             if (button.id == polyplus$DONE_BUTTON) {
                 done = button;
-            } else if (polyplus$sharesColumn(own, button)) {
+            } else if (button.y < vanillaDoneY && polyplus$sharesColumn(own, button)) {
                 y = Math.max(y, button.y + polyplus$ROW_HEIGHT);
             }
         }
