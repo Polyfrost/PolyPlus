@@ -138,6 +138,16 @@ object LobbySky {
     /*internal fun gpuName(): String = GL11.glGetString(GL11.GL_RENDERER).orEmpty()
     *///?}
 
+    //? if >= 26.2 {
+    internal fun gpuDriver(): String = RenderSystem.getDevice().deviceInfo.driverInfo()
+    //?} elif >= 1.21.5 {
+    /*internal fun gpuDriver(): String = RenderSystem.getDevice().version
+    *///?} elif > 1.8.9 {
+    /*internal fun gpuDriver(): String = GlUtil.getOpenGLVersion()
+    *///?} else {
+    /*internal fun gpuDriver(): String = GL11.glGetString(GL11.GL_VERSION).orEmpty()
+    *///?}
+
     private val untinted: Boolean get() = mood.interior || mood.realm != LobbyRealm.OVERWORLD
 
     private fun skyLight(color: Vector3f): Vector3f = if (untinted) color else color.lerp(NIGHT_LIGHT, 0.34f * mood.night)
@@ -443,7 +453,7 @@ object LobbySky {
         val skyFactor = skyLightFactor(darken * SKY_DARK_FLOOR + SKY_DARK_BASE)
         val blockFactor = flicker * 0.1f + BLOCK_FLICKER_BASE
         val skyTint = skyLight(Vector3f(darken, darken, 1f).lerp(Vector3f(1f, 1f, 1f), 0.35f))
-        val gamma = maxOf(Minecraft.getInstance().options.gamma, MIN_GAMMA)
+        val gamma = Minecraft.getInstance().options.gamma.coerceIn(MIN_GAMMA, 1f)
         val table = if (mood.realm == LobbyRealm.OVERWORLD) null else level.dimension.getBrightnessTable()
         for (sky in 0 until LIGHT_CELLS) {
             for (block in 0 until LIGHT_CELLS) {

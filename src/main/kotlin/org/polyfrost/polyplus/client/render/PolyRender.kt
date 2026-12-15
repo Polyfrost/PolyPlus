@@ -145,7 +145,6 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
             var srcAlpha = GL11.GL_ONE
             var dstAlpha = GL11.GL_ZERO
             var depthWrite = true
-            var culling = false
             var lighting = false
             if (blended) {
                 blending = GL11.glIsEnabled(GL11.GL_BLEND)
@@ -167,12 +166,12 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
                 alphaReference = stateFloats.get(0)
                 GlStateManager.alphaFunc(GL11.GL_GREATER, 0f)
             }
+            val culling = GL11.glIsEnabled(GL11.GL_CULL_FACE)
+            GlStateManager.disableCull()
             if (additive) {
                 depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK)
-                culling = GL11.glIsEnabled(GL11.GL_CULL_FACE)
                 lighting = GL11.glIsEnabled(GL11.GL_LIGHTING)
                 GlStateManager.depthMask(false)
-                GlStateManager.disableCull()
                 GlStateManager.disableLighting()
             }
             val tessellator = Tesselator.getInstance()
@@ -188,9 +187,9 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
                 }
             } finally {
                 tessellator.end()
+                if (culling) GlStateManager.enableCull()
                 if (additive) {
                     GlStateManager.depthMask(depthWrite)
-                    if (culling) GlStateManager.enableCull()
                     if (lighting) GlStateManager.enableLighting()
                 }
                 if (blended) {

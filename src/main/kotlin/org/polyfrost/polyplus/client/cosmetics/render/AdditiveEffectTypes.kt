@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.client.cosmetics.render
 import net.minecraft.resources.Identifier
 //?}
 
-//? if >= 1.21.5 {
+//? if >= 1.21.5 && < 26.4 {
 import net.minecraft.client.renderer.RenderPipelines
 //?}
 
@@ -13,6 +13,13 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.CompareOp
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
+//? if >= 26.4 {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import net.minecraft.client.renderer.BindGroupLayouts
+import org.polyfrost.polyplus.client.render.PipelineSnippets
+*///?} else
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} elif >= 26.2 {
 /*import com.mojang.blaze3d.PrimitiveTopology
@@ -60,7 +67,22 @@ internal object AdditiveEffectTypes {
 
     //? if >= 1.21.5 {
     private val pipeline: RenderPipeline by lazy {
-        //? if >= 26.3 {
+        //? if >= 26.4 {
+        /*RenderPipeline.builder(PipelineSnippets.matricesFog)
+            .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
+            .withVertexShader("core/entity")
+            .withFragmentShader("core/entity")
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build()
+        *///?} elif >= 26.3 {
         RenderPipeline.builder(RenderPipelines.ENTITY_NO_LIGHTMAP_SNIPPET, RenderPipelines.EYES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/effect_additive"))
             .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))

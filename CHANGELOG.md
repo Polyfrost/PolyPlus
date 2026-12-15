@@ -7,6 +7,120 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
+- The Mount Opacity card shows on 1.8.9
+- The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern
+
+## [2.7.0] - 2026-12-15
+
+### Fixed
+- The lobby, pause, social and connection screens get smaller at low GUI scales instead of always filling the window
+
+## [2.6.9] - 2026-12-15
+
+### Changed
+- Colored auras like Crystal Aura take the aura tint again
+
+### Fixed
+- Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The lobby wave reveal works with Argentum 1.2
+- Advent calendar door numbers no longer flicker on 1.8.9 with mods that force text shadows
+- MinecraftCapes capes follow your cape order on 1.8.9
+- Switching pages while a reward is showing, like Play → All, closes the reward instead of doing nothing
+- Closing Customize returns to the vanilla pause menu when the Unfocused style showed it
+- The emoji picker search gets typed characters on 1.21.1 and 1.21.11
+
+## [2.6.8] - 2026-12-12
+
+### Added
+- Referral codes: share yours from Social → Add friend or the events page, and new players can enter a friend's code there
+
+### Fixed
+- 1.8.9 name tags stay hidden behind water again with PolyNametag
+- The lobby keeps mod data with Lithostitched and other mods that add their own data registries
+- The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
+
+## [2.6.7] - 2026-12-11
+
+### Changed
+- BetterGamma now shows as "Gamma (Fullbright)" in the mod list
+
+## [2.6.6] - 2026-12-11
+
+### Changed
+- PolyPlus no longer works with wWaypoints versions older than 0.9.0
+
+### Fixed
+- The multiplayer screen no longer crashes while a sponsored server is still loading
+
+## [2.6.5] - 2026-12-11
+
+### Changed
+- Sponsored servers show at the top of the server list with a dismiss button. Dismissed ones move to the Sponsored section, where you can restore them
+
+## [2.6.4] - 2026-12-11
+
+### Added
+- Sponsored servers in the lobby server list sit in their own section that you can collapse or dismiss
+
+### Changed
+- Texture sheet cosmetics and lobby props play at 10 fps
+- Animated capes copy frames faster and use less memory
+- The launcher terms check no longer reads settings.json on every call
+- PolyPlus stops polling and EOS login while Mojang rejects your session
+
+### Fixed
+- Wings sit behind capes instead of clipping through them
+- No gap shows between the left and right boots
+- Colored auras keep their own colors instead of taking the aura tint
+- Aura icons in the wardrobe show the right particle
+- The lobby is no longer grey with Voxy-aware Iris shader packs
+- Lobby screens stay visible with Impact Frames
+- The lobby stays open across the F3+F6 debug screen
+- Bobby no longer touches the lobby and preview worlds
+- Dynamic FPS keeps its frame rate without flipping its state
+- The vanilla panorama shows on 26.4
+- Small caps in server MOTDs draw as scaled capitals
+- Esc dismisses chat emoji suggestions, and they stay dismissed until you leave the word
+- The pause menu skips Essential's menu build on the hidden capture screen
+- The player preview cape matches the rendered skin
+- Unequipping a cosmetic removes it from the marketplace preview
+- The server player list tooltip updates once a ping finishes
+- Event rewards and cover images reset when the event changes
+- Microsoft outages are no longer reported as a revoked sign-in
+- The launcher's signed-out flag is kept when accounts are saved
+- The saved token expiry is the Minecraft token's, not the Microsoft token's
+- Bundled mods missing from the mod order are sorted properly
+
+## [2.6.3] - 2026-12-09
+
+### Added
+- Added support for Minecraft 26.4
+- A new Cursor on Disconnect option puts the cursor on Disconnect (or Save and Quit) when you pause
+
+### Changed
+- Needs OneConfig 1.11.2 and PolyCompose 3.1.5
+- The Socials keybind now defaults to Shift + K, since Shift + ` also toggles Discord's overlay. If you never changed it, it moves to Shift + K for you
+- The startup timing notice says OneClient when you launch through the OneClient launcher (#596)
+- The Pet Play cosmetics option is now called Pet Interactions
+- Party presence no longer reads lobby scene files every tick
+- The OneConfig mod list shows LootBeams, EffectTimerPlus, and VignetteTweaks as Loot Beams, Effect Timer, and Vignette Tweaks
+
+### Fixed
+- Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
+- The game no longer crashes on startup with VulkanMod
+- The main menu account pill updates after you switch accounts
+- Flashback prompts open over the OneClient pause screen
+- The Spotlight pause stage gives the camera and HUD back when OneConfig's HUD editor opens
+- The party bar keeps the player head square when space is tight
+- Temporary server errors while connecting to PolyPlus no longer show raw error text
+- Weekdays without play show an empty bar in the Stats week chart
+- Cosmetics on 1.8.9 no longer lose faces after a stuck arrow's hitbox renders
+- The advent tree and gifts stay in the lobby when the event board doesn't fit
+- Lobby collisions for top slabs, signs, banners, pressure plates, and open fence gates are right on 1.8.9
+- Saved lobby scenes stay available with extra resource packs enabled
+
 ## [2.6.2] - 2026-12-07
 
 ### Changed

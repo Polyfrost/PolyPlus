@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -312,7 +313,7 @@ internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: 
         val widthPx = if (measured.width > 0) measured.width.toFloat() else maxWidth.value * outer.density
         val heightPx = if (measured.height > 0) measured.height.toFloat() else maxHeight.value * outer.density
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
-        val fit = min(widthPx / DESIGN_WIDTH, heightPx / DESIGN_HEIGHT)
+        val fit = minOf(widthPx / DESIGN_WIDTH, heightPx / DESIGN_HEIGHT, LocalMaxDensity.current)
         val factor = PolyPlusPartyConfig.socialMenuSize.factor
         val scale = max(fit * factor, MIN_SCALE * factor)
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
