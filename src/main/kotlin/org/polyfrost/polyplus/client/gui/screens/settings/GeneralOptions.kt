@@ -260,7 +260,7 @@ internal object GeneralOptions {
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOfNotNull(
             GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)),
-            if (Mods.soundFix) section("Output", listOf(SoundFixSettings.subtitlesRow())) else null,
+            if (Mods.soundFix) section("Output", SoundFixSettings.rows()) else null,
         )
         SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE)))
         SettingsCategory.Chat -> listOf(

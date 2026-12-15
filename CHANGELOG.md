@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- 1.8.9: the Sound settings page has SoundFix's Show Subtitles toggle again, so subtitles and the Closed Captions HUD can be turned on
+- 1.8.9: the Sound settings page has SoundFix's Output Device, Directional Audio and Show Subtitles settings again, so they can be changed and subtitles and the Closed Captions HUD can be turned on
 
 ## [2.6.2] - 2026-12-07
 
