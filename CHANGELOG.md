@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- The lobby, pause, social and connection screens get smaller when the GUI scale is set below Auto
+- The lobby, pause, social and connection screens are never bigger than vanilla's menus at the current GUI scale, so they get smaller at low GUI scales
 
 ## [2.6.9] - 2026-12-15
 
