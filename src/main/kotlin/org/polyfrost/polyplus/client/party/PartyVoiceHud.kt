@@ -162,6 +162,7 @@ class PartyVoiceHud : Hud(id = "party_voice.json", title = "Party Voice", catego
     }
 
     private fun visible(all: List<VoiceRow>): List<VoiceRow> {
+        if (all.isEmpty()) return all
         if (hideWhenAlone && all.none { !it.self }) return emptyList()
         return all.filter { (showSelf || !it.self) && (membersMode != MEMBERS_SPEAKING || it.speaking) }
     }
@@ -307,7 +308,7 @@ class PartyVoiceHud : Hud(id = "party_voice.json", title = "Party Voice", catego
 private fun sampleRows(): List<VoiceRow> {
     val face = faceOf(PartyRepository.localId())
     return listOf(
-        VoiceRow("sample-self", ClientPlatform.localPlayerName(), true, face, speaking = true, muted = false, deafened = false),
+        VoiceRow("sample-self", ClientPlatform.localPlayerDisplayName(), true, face, speaking = true, muted = false, deafened = false),
         VoiceRow("sample-speaking", SAMPLE_MEMBER, false, face, speaking = true, muted = false, deafened = false),
         VoiceRow("sample-muted", SAMPLE_MEMBER, false, face, speaking = false, muted = true, deafened = false),
         VoiceRow("sample-deafened", SAMPLE_MEMBER, false, face, speaking = false, muted = true, deafened = true),
@@ -322,7 +323,7 @@ private fun liveRows(): List<VoiceRow> {
     val selfId = self?.player ?: PartyRepository.localId()
     val own = VoiceRow(
         selfId,
-        ClientPlatform.localPlayerName(),
+        ClientPlatform.localPlayerDisplayName(),
         true,
         faceOf(selfId),
         ui.talking,

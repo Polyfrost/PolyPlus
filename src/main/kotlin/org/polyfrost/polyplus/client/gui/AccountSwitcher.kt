@@ -1,5 +1,5 @@
 // OneConfig's public UI API is still marked experimental
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -38,6 +38,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.controllerAction
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -54,22 +60,23 @@ import net.minecraft.client.Minecraft
 /*import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.a11y.notFocusable
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.a11y.notFocusable
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.lobbyshell.ConsentStep
 import org.polyfrost.polyplus.client.gui.lobbyshell.CustomizeKit
@@ -286,12 +293,32 @@ private fun AccountsHome(state: AccountsPanelState) {
 @Composable
 private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.Account) {
     val actions = state.actions
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val hover = rememberHoverState()
     var confirmRemove by remember { mutableStateOf(false) }
+    var confirmByController by remember { mutableStateOf(false) }
+    var refocusRow by remember { mutableIntStateOf(0) }
+    val rowFocus = remember { FocusRequester() }
+    val keepFocus = remember { FocusRequester() }
+    fun closeConfirm() {
+        confirmRemove = false
+        if (confirmByController) {
+            confirmByController = false
+            refocusRow++
+        }
+    }
+    LaunchedEffect(confirmRemove, confirmByController) {
+        if (confirmRemove && confirmByController) runCatching { keepFocus.requestFocus() }
+    }
+    LaunchedEffect(refocusRow) {
+        if (refocusRow > 0) runCatching { rowFocus.requestFocus() }
+    }
+    if (confirmRemove && confirmByController) EscapeCloses { closeConfirm() }
+    var focused by remember { mutableStateOf(false) }
+    val revealed = hover.hovered || focused
     val busy = actions.refreshingId == account.id || state.pendingId == account.id
     val idle = actions.idle
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     val kind = if (account.microsoft) "Microsoft" else "Offline"
     val subtitle = when {
         confirmRemove -> "Remove?"
@@ -305,6 +332,14 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
             .fillMaxWidth()
             .height(CustomizeKit.RowHeight)
             .graphicsLayer { alpha = if (idle || busy) 1f else theme.disabledAlpha }
+            .onFocusChanged { focused = it.hasFocus }
+            .focusRequester(rowFocus)
+            .controllerAction(ControllerButton.X, "Remove", enabled = idle && !busy && !confirmRemove) {
+                confirmByController = true
+                confirmRemove = true
+            }
+            .controllerAction(ControllerButton.Y, "Refresh", enabled = idle && !busy && !confirmRemove && account.refreshable) { state.refresh(account) }
+            .then(if (account.active) Modifier.focusableOnController() else Modifier)
             .hoverable(hover.interactionSource)
             .selectableRow(
                 false,
@@ -338,24 +373,27 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
             )
         }
         when {
-            busy -> Spinner(OneConfigTheme.accent)
+            busy -> Spinner(PolyTheme.accent)
             confirmRemove -> {
                 RowIcon("check", "Remove ${account.username}", SocialDangerText, idle) {
-                    confirmRemove = false
+                    closeConfirm()
                     state.remove(account)
                 }
-                RowIcon("x-close", "Keep ${account.username}", theme.textColorSecondary, true) { confirmRemove = false }
+                RowIcon("x-close", "Keep ${account.username}", theme.textColorSecondary, true, Modifier.focusRequester(keepFocus)) { closeConfirm() }
             }
             else -> {
                 if (account.expired && account.refreshable) {
                     TextButton(text = "Sign in again", onClick = { state.refresh(account) }, size = ControlSize.Compact, enabled = idle)
-                } else if (hover.hovered && account.refreshable) {
+                } else if (revealed && account.refreshable) {
                     RowIcon("refresh-cw-01", "Refresh ${account.username}", theme.textColorSecondary, idle) { state.refresh(account) }
                 }
-                if (hover.hovered) {
-                    RowIcon("trash-01", "Remove ${account.username}", theme.textColorSecondary, idle) { confirmRemove = true }
+                if (revealed) {
+                    RowIcon("trash-01", "Remove ${account.username}", theme.textColorSecondary, idle) {
+                        if (Controllers.isDispatching) confirmByController = true
+                        confirmRemove = true
+                    }
                 } else if (account.active) {
-                    LobbyIcon("check", OneConfigTheme.accent, 18.dp)
+                    LobbyIcon("check", PolyTheme.accent, 18.dp)
                 }
             }
         }
@@ -397,11 +435,11 @@ private fun DiscordRow() {
         else -> "Not linked"
     }
     ServiceRow("Discord", subtitle, confirmUnlink || signedOut) {
-        val theme = OneConfigTheme.current
+        val theme = PolyTheme.current
         when {
             signedOut -> TextButton(text = "Retry", onClick = DiscordLink::refresh, size = ControlSize.Compact)
             state.waiting -> TextButton(text = "Cancel", onClick = DiscordLink::cancelLink, size = ControlSize.Compact)
-            state.unlinking -> Spinner(OneConfigTheme.accent)
+            state.unlinking -> Spinner(PolyTheme.accent)
             confirmUnlink && link != null -> {
                 RowIcon("check", "Unlink Discord", SocialDangerText, true) {
                     confirmUnlink = false
@@ -414,6 +452,24 @@ private fun DiscordRow() {
             else -> Spinner(theme.textColorSecondary)
         }
     }
+    val url = state.url
+    if (state.waiting && url != null) {
+        PanelHint("Browser didn't open? Copy the link and paste it into your browser.")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(
+                text = "Copy link",
+                icon = ASSETS + "copy-01.svg",
+                onClick = { copyToClipboard(url) },
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                text = "Open again",
+                icon = ASSETS + "link-external-01.svg",
+                onClick = { ClientPlatform.openUri(url) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
     if (link == null && state.loaded && !signedOut) {
         PanelToggle("Join the Polyfrost Discord", state.joinServer, DiscordLink::setJoinServer)
     }
@@ -421,7 +477,7 @@ private fun DiscordRow() {
 
 @Composable
 private fun ServiceRow(title: String, subtitle: String, warn: Boolean, enabled: Boolean = true, trailing: @Composable () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -450,7 +506,7 @@ private fun ServiceRow(title: String, subtitle: String, warn: Boolean, enabled: 
 @Composable
 private fun MicrosoftPage(state: AccountsPanelState) {
     val actions = state.actions
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val session = actions.loginSession
     PanelPageColumn {
         when {
@@ -485,7 +541,7 @@ private fun MicrosoftPage(state: AccountsPanelState) {
                 }
                 PanelHint("If the page didn't open, go to this link and enter the code:")
                 SelectionContainer {
-                    Text(session.verificationUri, Modifier.fillMaxWidth(), color = OneConfigTheme.accent, style = theme.typography.small)
+                    Text(session.verificationUri, Modifier.fillMaxWidth(), color = PolyTheme.accent, style = theme.typography.small)
                 }
                 actions.busy?.let { BusyLine(it) }
             }
@@ -561,15 +617,15 @@ private fun DangerText(text: String, secondary: Boolean = false) {
         text,
         Modifier.fillMaxWidth(),
         color = if (secondary) SocialDangerText.copy(alpha = 0.8f) else SocialDangerText,
-        style = OneConfigTheme.current.typography.small,
+        style = PolyTheme.current.typography.small,
     )
 }
 
 @Composable
 private fun BusyLine(text: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Spinner(OneConfigTheme.accent)
-        Text(text, color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+        Spinner(PolyTheme.accent)
+        Text(text, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
     }
 }
 
@@ -580,8 +636,8 @@ private fun SkeletonRow() {
         target = SKELETON_HIGH,
         spec = infiniteRepeatable(tween(SKELETON_MS), RepeatMode.Reverse),
     )
-    val fill = OneConfigTheme.current.textColor.copy(alpha = pulse)
-    val bar = OneConfigTheme.shape(4.dp)
+    val fill = PolyTheme.current.textColor.copy(alpha = pulse)
+    val bar = PolyTheme.shape(4.dp)
     Row(
         Modifier.fillMaxWidth().height(CustomizeKit.RowHeight).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -606,11 +662,12 @@ private fun Spinner(color: Color, size: Dp = 16.dp) {
 }
 
 @Composable
-private fun RowIcon(icon: String, label: String, tint: Color, enabled: Boolean, onClick: () -> Unit) {
+private fun RowIcon(icon: String, label: String, tint: Color, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     IconButton(
         icon = "$ASSETS$icon.svg",
         contentDescription = label,
         onClick = onClick,
+        modifier = modifier,
         enabled = enabled,
         tooltip = null,
         tint = tint,

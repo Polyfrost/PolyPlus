@@ -48,15 +48,7 @@ public class MixinConnectScreen {
     private static boolean polyplus$keepLobbyScene(Minecraft minecraft, boolean stopSound) {
         return !LobbyScene.holdForJoin();
     }
-    //?} elif >= 1.21.8 {
-    /*@WrapWithCondition(
-        method = "startConnecting",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen()V")
-    )
-    private static boolean polyplus$keepLobbyScene(Minecraft minecraft) {
-        return !LobbyScene.holdForJoin();
-    }
-    *///?} else {
+    //?} else {
     /*@WrapWithCondition(
         method = "startConnecting",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnect()V")

@@ -8,9 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
@@ -41,9 +41,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
 @Mixin(ChatScreen.class)
-public abstract class MixinChatScreen {
+public abstract class MixinChatScreen extends Screen {
     @Shadow protected EditBox input;
     @Shadow private CommandSuggestions commandSuggestions;
+
+    protected MixinChatScreen(Component title) {
+        super(title);
+    }
 
     @Unique private static final Pattern POLYPLUS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
     @Unique private static final int POLYPLUS_MAX = 10;
@@ -56,6 +60,7 @@ public abstract class MixinChatScreen {
     @Unique private int polyplus$selected = 0;
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
+    @Unique private int polyplus$dismissedStart = -1;
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$installEmojiFormatter(CallbackInfo ci) {
@@ -92,9 +97,15 @@ public abstract class MixinChatScreen {
         int cursor = Math.min(input.getCursorPosition(), value.length());
         Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
         if (!m.find()) {
+            polyplus$dismissedStart = -1;
             polyplus$token = null;
             return;
         }
+        if (m.start() == polyplus$dismissedStart) {
+            polyplus$token = null;
+            return;
+        }
+        polyplus$dismissedStart = -1;
         String prefix = m.group(1);
         List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
         if (found.isEmpty()) {
@@ -144,6 +155,7 @@ public abstract class MixinChatScreen {
             case InputConstants.KEY_NUMPADENTER:
                 return polyplus$accept();
             case InputConstants.KEY_ESCAPE:
+                polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;
@@ -154,7 +166,9 @@ public abstract class MixinChatScreen {
     }
 
     @Inject(
-        //? if >= 26.1 {
+        //? if >= 26.4 {
+        /*method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
+        *///?} elif >= 26.1 {
         method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
         //?} else {
         /*method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
@@ -167,11 +181,20 @@ public abstract class MixinChatScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float delta, CallbackInfo ci
+        //? if < 26.4
+        int mouseX, int mouseY, float delta,
+        CallbackInfo ci
     ) {
+        // Vanilla draws chat lines in this same stratum, and text renders after all fills in a stratum,
+        // so without this the chat text shows on top of the picker panel and suggestion list.
+        //? if >= 1.21.6
+        graphics.nextStratum();
         Font font = Minecraft.getInstance().font;
         if (input != null && EmojiRegistry.enabled()) {
             polyplus$picker.layout(input.getX(), input.getY(), input.getWidth());
+            //? if >= 26.4 {
+            /*polyplus$picker.render(graphics, font, graphics.mouseX(), graphics.mouseY());
+            *///?} else
             polyplus$picker.render(graphics, font, mouseX, mouseY);
         }
         polyplus$refresh();
@@ -196,16 +219,14 @@ public abstract class MixinChatScreen {
     }
 
     //? if >= 1.21.10 {
+    @Override
     public boolean charTyped(CharacterEvent event) {
-        if (polyplus$picker.charTyped(event.codepoint())) return true;
-        GuiEventListener focused = ((Screen) (Object) this).getFocused();
-        return focused != null && focused.charTyped(event);
+        return polyplus$picker.charTyped(event.codepoint()) || super.charTyped(event);
     }
     //?} else {
-    /*public boolean charTyped(char codepoint, int modifiers) {
-        if (polyplus$picker.charTyped(codepoint)) return true;
-        GuiEventListener focused = ((Screen) (Object) this).getFocused();
-        return focused != null && focused.charTyped(codepoint, modifiers);
+    /*@Override
+    public boolean charTyped(char codepoint, int modifiers) {
+        return polyplus$picker.charTyped(codepoint) || super.charTyped(codepoint, modifiers);
     }
     *///?}
 
@@ -313,6 +334,7 @@ public abstract class MixinChatScreen extends Screen {
     @Unique private int polyplus$selected = 0;
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
+    @Unique private int polyplus$dismissedStart = -1;
 
     @Unique
     private void polyplus$layout() {
@@ -331,9 +353,15 @@ public abstract class MixinChatScreen extends Screen {
         int cursor = Math.min(chatField.getCursor(), value.length());
         Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
         if (!m.find()) {
+            polyplus$dismissedStart = -1;
             polyplus$token = null;
             return;
         }
+        if (m.start() == polyplus$dismissedStart) {
+            polyplus$token = null;
+            return;
+        }
+        polyplus$dismissedStart = -1;
         String prefix = m.group(1);
         List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
         if (found.isEmpty()) {
@@ -383,6 +411,7 @@ public abstract class MixinChatScreen extends Screen {
             case InputConstants.KEY_NUMPADENTER:
                 return polyplus$accept();
             case InputConstants.KEY_ESCAPE:
+                polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;

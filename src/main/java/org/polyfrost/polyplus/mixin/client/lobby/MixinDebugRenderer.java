@@ -17,12 +17,7 @@ public class MixinDebugRenderer {
     private void polyplus$hideInLobby(Frustum frustum, double x, double y, double z, float partialTicks, CallbackInfo ci) {
         if (LobbyScene.terrainActive()) ci.cancel();
     }
-    //?} elif >= 1.21.10 {
-    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void polyplus$hideInLobby(CallbackInfo ci) {
-        if (LobbyScene.terrainActive()) ci.cancel();
-    }
-    *///?} else {
+    //?} else {
     /*@Inject(method = { "render", "renderAfterTranslucents" }, at = @At("HEAD"), cancellable = true)
     private void polyplus$hideInLobby(CallbackInfo ci) {
         if (LobbyScene.terrainActive()) ci.cancel();

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -12,10 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.GridReorderState
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberGridReorderState
-import org.polyfrost.oneconfig.api.ui.v1.components.withItemMoved
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.GridReorderState
+import org.polyfrost.design.ui.components.rememberGridReorderState
+import org.polyfrost.design.ui.components.withItemMoved
 
 internal class ServerReorder(val entries: List<ServerEntry>, val state: GridReorderState) {
     val overlayEntry: ServerEntry? get() = state.overlayKey?.let { key -> entries.firstOrNull { it.key == key } }

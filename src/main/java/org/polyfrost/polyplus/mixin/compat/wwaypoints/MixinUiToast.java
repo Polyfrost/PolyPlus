@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Pseudo
-@IfModLoaded(value = "wwaypoints", minVersion = "0.8.1")
+@IfModLoaded(value = "wwaypoints")
 @Mixin(targets = "com.wwaypoints.client.screen.UiToast", remap = false)
 public class MixinUiToast {
     @ModifyArg(

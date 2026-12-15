@@ -8,15 +8,16 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.gui.widgets.ClockFormat
 import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureFrequency
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureView
+import org.polyfrost.polyplus.client.lobby.LobbyEffects
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 import org.polyfrost.polyplus.client.lobby.LobbyTime
-import org.polyfrost.polyplus.compat.Mods
-import org.polyfrost.polyplus.compat.SparkCompat
+import org.polyfrost.polyplus.client.media.SystemMedia
 import kotlin.math.roundToInt
 
 object PolyPlusLobbyConfig : Config(
@@ -35,6 +36,9 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic @Include
     var tourSeen = false
+
+    @JvmStatic @Include
+    var playSource = "Multiplayer"
 
     @JvmStatic
     @Dropdown(
@@ -58,6 +62,14 @@ object PolyPlusLobbyConfig : Config(
         description = "Darken the edges of the lobby background.",
     )
     var lobbyVignette = true
+
+    @JvmStatic
+    @Dropdown(
+        title = "Lobby Effects",
+        description = "Turn these down if the lobby lags. Auto uses Reduced on weaker graphics cards.",
+        options = ["Auto", "Full", "Reduced", "Off"],
+    )
+    var lobbyEffects: LobbyEffects = LobbyEffects.AUTO
 
     @JvmStatic
     @Dropdown(
@@ -132,6 +144,17 @@ object PolyPlusLobbyConfig : Config(
     @JvmStatic @Include
     var widgetsMigrated = false
 
+    @JvmStatic @Include
+    var performanceWidgetDefaultApplied = false
+
+    @JvmStatic
+    @Dropdown(
+        title = "Clock Format",
+        description = "Show the clock widget in 12-hour or 24-hour time. Automatic uses your system's region format.",
+        options = ["Automatic", "12-hour", "24-hour"],
+    )
+    var clockFormat: ClockFormat = ClockFormat.AUTOMATIC
+
     @JvmStatic
     @Dropdown(
         title = "Scene Capture",
@@ -162,12 +185,13 @@ object PolyPlusLobbyConfig : Config(
         preload()
         migrateFromSplitConfigs()
         migrateWidgets()
+        hidePerformanceWidgetByDefault()
         LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt()
         addCallback("sceneCaptureLimit") { LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt() }
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
-        hideIf("muteAmbienceDuringMedia") { !Mods.evergreenHud }
+        hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
         inheritMusicVolume()
     }
 
@@ -188,8 +212,15 @@ object PolyPlusLobbyConfig : Config(
 
     private fun migrateWidgets() {
         if (widgetsMigrated) return
-        lobbyWidgets = WidgetMigration.lobby(lobbyWidgets, lobbyMediaWidget, SparkCompat.installed)
+        lobbyWidgets = WidgetMigration.lobby(lobbyWidgets, lobbyMediaWidget)
         widgetsMigrated = true
+        save()
+    }
+
+    private fun hidePerformanceWidgetByDefault() {
+        if (performanceWidgetDefaultApplied) return
+        if (lobbyWidgetOrder.isEmpty()) lobbyWidgets = WidgetMigration.withoutPerformance(lobbyWidgets)
+        performanceWidgetDefaultApplied = true
         save()
     }
 }

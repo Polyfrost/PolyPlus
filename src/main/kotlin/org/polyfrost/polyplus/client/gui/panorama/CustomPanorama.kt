@@ -55,7 +55,9 @@ object CustomPanorama {
     private const val VANILLA_PACK_ID = "vanilla"
 
     private val PACK: PanoramaPack? =
-        //? if >= 26.3 {
+        //? if >= 26.4 {
+        /*null
+        *///?} elif >= 26.3 {
         PanoramaPack(
             cacheKey = "wilderness-bound-1.0.0",
             url = "https://cdn.modrinth.com/data/qelvBItP/versions/fgtTJ04S/Wilderness%20Bound%20Panorama.zip",
@@ -217,6 +219,12 @@ object CustomPanorama {
         val loaded = ClientPlatform.runOnMainSync {
             val textureManager = Minecraft.getInstance().textureManager
             runCatching {
+                //? if >= 26.4 {
+                /*val cubeMap = DiskCubeMapTexture(dir)
+                textureManager.registerProvider(CUBE_MAP_ID, cubeMap)
+                textureManager.getTexture(CUBE_MAP_ID)
+                cubeMap.failure?.let { throw it }
+                *///?} else
                 textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
                 cubeMapReady = true
 

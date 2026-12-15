@@ -1,9 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -43,25 +47,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Slider
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleControl
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.playUiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.compose.host.controller.controllerFocusScope
+import org.polyfrost.compose.host.controller.focusEntry
+import org.polyfrost.compose.host.controller.focusWhenShown
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.Slider
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.ToggleControl
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import kotlin.math.roundToInt
 
@@ -91,7 +96,7 @@ internal fun DockedPanel(
     onEscape: () -> Unit = onClose,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val progress by Motion.animateFloatAsState(if (open) 1f else 0f, tween(PANEL_MILLIS, easing = FastOutSlowInEasing))
+    val progress by animateFloatAsState(if (open) 1f else 0f, fadeSpec(tween(PANEL_MILLIS, easing = FastOutSlowInEasing)))
     DisposableEffect(Unit) { onDispose { LobbyFraming.panelInset = 0f } }
     LaunchedEffect(open) { if (!open) LobbyFraming.panelInset = 0f }
     if (!open && progress <= 0f) return
@@ -105,16 +110,17 @@ internal fun DockedPanel(
                 .padding(top = LobbyLayout.Top, end = LobbyLayout.Margin, bottom = LobbyLayout.Margin)
                 .width(CustomizeKit.PanelWidth)
                 .fillMaxHeight()
-                .offset { IntOffset(((1f - progress) * (CustomizeKit.PanelWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
+                .offset { IntOffset(motionDistance((1f - progress) * (CustomizeKit.PanelWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
                 .graphicsLayer { alpha = progress }
                 .onGloballyPositioned {
                     if (open && root.width > 0f) LobbyFraming.panelInset = ((it.size.width + marginPx) / root.width).coerceIn(0f, MAX_INSET)
                 }
                 .panel(PANEL_RADIUS)
+                .controllerFocusScope(open)
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
         ) {
             PanelHeader(title, onClose, onBack)
-            Box(Modifier.weight(1f).fillMaxWidth(), content = content)
+            Box(Modifier.weight(1f).fillMaxWidth().focusWhenShown(open, title), content = content)
         }
     }
 }
@@ -130,8 +136,8 @@ internal fun PanelHeader(title: String, onClose: () -> Unit, onBack: (() -> Unit
         Text(
             title,
             Modifier.weight(1f),
-            color = OneConfigTheme.current.textColor,
-            style = OneConfigTheme.current.typography.titleSmall,
+            color = PolyTheme.current.textColor,
+            style = PolyTheme.current.typography.titleSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
@@ -143,13 +149,13 @@ internal fun PanelHeader(title: String, onClose: () -> Unit, onBack: (() -> Unit
 @Composable
 internal fun <T> PanelPageSwitch(page: T, forward: Boolean, content: @Composable (T) -> Unit) {
     key(page) {
-        val enter = remember { Animatable(if (Motion.reduced) 1f else 0f) }
-        LaunchedEffect(Unit) { enter.animateTo(1f, tween(PAGE_MILLIS, easing = FastOutSlowInEasing)) }
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, fadeSpec(tween(PAGE_MILLIS, easing = FastOutSlowInEasing))) }
         val direction = if (forward) 1f else -1f
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = enter.value
-                translationX = (1f - enter.value) * direction * PAGE_SHIFT.toPx()
+                translationX = motionDistance((1f - enter.value) * direction * PAGE_SHIFT.toPx())
             },
         ) { content(page) }
     }
@@ -178,7 +184,7 @@ internal fun PanelSection(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (divider) Divider(Modifier.fillMaxWidth().padding(bottom = 6.dp))
         if (title != null || trailing != null) {
@@ -201,7 +207,7 @@ internal fun PanelSection(
 
 @Composable
 internal fun PanelHint(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.fillMaxWidth(), color = OneConfigTheme.current.textColorSecondary, style = OneConfigTheme.current.typography.small)
+    Text(text, modifier.fillMaxWidth(), color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
 }
 
 @Composable
@@ -213,8 +219,8 @@ internal fun DrillRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     Row(
         modifier
             .fillMaxWidth()
@@ -287,8 +293,7 @@ internal fun PanelSlider(
         enabled = enabled,
         label = label,
         valueText = valueText,
-        onValueChangeFinished = { onValueChangeFinished().also { playUiSound(UiSound.Click) } },
-        sound = null,
+        onValueChangeFinished = onValueChangeFinished,
     )
 }
 
@@ -302,14 +307,16 @@ internal fun <T> Segmented(
     columns: Int = options.size,
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val perRow = columns.coerceAtLeast(1)
-    val itemShape = OneConfigTheme.shape(8.dp)
+    val itemShape = PolyTheme.shape(8.dp)
+    val selectedFocus = remember { FocusRequester() }
     Column(
         modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else theme.disabledAlpha)
             .card(11.dp)
+            .focusEntry(selectedFocus, enabled && selected in options)
             .padding(3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -322,6 +329,7 @@ internal fun <T> Segmented(
                         Modifier
                             .weight(1f)
                             .height(CustomizeKit.SegmentHeight)
+                            .then(if (on) Modifier.focusRequester(selectedFocus) else Modifier)
                             .selectableRow(on, { if (!on) onSelect(option) }, text, itemShape, enabled, ItemSelectionStyle.Accent, A11yRole.RadioButton),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -349,8 +357,8 @@ internal fun ResetRow(
     label: String = "Reset to default",
     enabled: Boolean = true,
 ) {
-    val theme = OneConfigTheme.current
-    val shape = OneConfigTheme.shape(CustomizeKit.RowRadius)
+    val theme = PolyTheme.current
+    val shape = PolyTheme.shape(CustomizeKit.RowRadius)
     Row(
         modifier
             .fillMaxWidth()

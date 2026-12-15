@@ -145,7 +145,7 @@ internal object SettingsPages {
         val base = tabs.map { (entry, _) -> entry.tabLabel ?: entry.label }
         val owned = base.mapIndexed { index, label ->
             val owner = tabs[index].first.owner.name
-            val clash = base.count { it.equals(label, ignoreCase = true) } > 1
+            val clash = base.indexOfFirst { it.equals(label, ignoreCase = true) } != index
             if (clash && !label.contains(owner, ignoreCase = true)) "$owner $label" else label
         }
         val seen = mutableMapOf<String, Int>()

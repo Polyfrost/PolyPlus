@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -19,21 +19,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ItemSelectionStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogButtonLayout
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.ItemSelectionStyle
+import org.polyfrost.design.ui.components.DialogButtonLayout
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.network.http.responses.Friend
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 
@@ -89,9 +89,9 @@ internal fun CreateGroupDialog(friends: List<Friend>, onCreate: (name: String, m
                         ) {
                             SocialAvatar(friend.player, 26.dp)
                             val ink = SelectionDefaults.itemContentColor(checked)
-                            Text(displayName, modifier = Modifier.weight(1f), color = ink, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+                            Text(displayName, modifier = Modifier.weight(1f), color = ink, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
                             if (checked) {
-                                ThemedIcon(SOCIAL_ASSETS + "check.svg", if (SelectionDefaults.itemStyle == ItemSelectionStyle.Accent) ink else OneConfigTheme.accent, 16.dp)
+                                ThemedIcon(SOCIAL_ASSETS + "check.svg", if (SelectionDefaults.itemStyle == ItemSelectionStyle.Accent) ink else PolyTheme.accent, 16.dp)
                             }
                         }
                     }

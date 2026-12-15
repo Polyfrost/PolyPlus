@@ -10,18 +10,31 @@ import com.mojang.serialization.JsonOps
 *///?}
 //? if = 1.8.9
 //import org.polyfrost.polyplus.client.render.PoseStack
+import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.Multithreading
+import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
+import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
+import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
+import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.delay
 
+//? if > 1.8.9 {
+import net.minecraft.client.resources.DefaultPlayerSkin
+//?}
 //? if >= 1.21.10 {
 import net.minecraft.world.entity.player.PlayerModelType
 //?}
@@ -30,17 +43,21 @@ import net.minecraft.world.entity.player.PlayerModelType
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
 
-//? if < 1.21.4 && > 1.8.9 {
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
-*///?} elif = 1.8.9 {
+*///?} else {
 /*import org.lwjgl.opengl.Display
 *///?}
 
 object ClientPlatform {
-    private const val MAIN_SYNC_TIMEOUT_SECONDS = 30L
+    private const val MAIN_SYNC_PROBE_SECONDS = 5L
     private const val VANILLA_UNLIMITED_FRAMERATE = 260
     private const val MAX_UNLIMITED_FRAMERATE = 10_000
     private const val MINIMIZED_FRAME_LIMIT = 10
+    private const val SKIN_MODEL_WAIT_MS = 3_000L
+    private const val SKIN_MODEL_POLL_MS = 100L
 
     val isWindows: Boolean
         get() = System.getProperty("os.name").lowercase().contains("windows")
@@ -84,6 +101,16 @@ object ClientPlatform {
         /*!Display.isVisible()
         *///?}
 
+    fun focusWindow() {
+        //? if >= 26.3 {
+        SDLVideo.SDL_RaiseWindow(Minecraft.getInstance().window.handle())
+        //?} elif >= 1.21.10 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.handle())
+        *///?} elif > 1.8.9 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.window)
+        *///?}
+    }
+
     fun menuFrameLimit(limit: Int): Int =
         if (!inWorld() && windowMinimized()) minOf(limit, MINIMIZED_FRAME_LIMIT) else limit
 
@@ -124,11 +151,13 @@ object ClientPlatform {
             }
         }
         // Minecraft#disconnect drops queued tasks, which would otherwise leave this waiting forever
-        if (!latch.await(MAIN_SYNC_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            if (claimed.compareAndSet(false, true)) {
-                throw IllegalStateException("Main thread did not run the task within $MAIN_SYNC_TIMEOUT_SECONDS seconds")
+        while (!latch.await(MAIN_SYNC_PROBE_SECONDS, TimeUnit.SECONDS)) {
+            client.execute {
+                if (claimed.compareAndSet(false, true)) {
+                    error.set(IllegalStateException("Main thread dropped the task before running it"))
+                    latch.countDown()
+                }
             }
-            latch.await()
         }
         error.get()?.let { throw it }
         return result.get()
@@ -160,8 +189,13 @@ object ClientPlatform {
         *///?}
     }
 
+    fun openUri(uri: URI) {
+        // TODO: remove Multithreading.submit after OneConfig 1.10.0 is out
+        Multithreading.submit { DesktopHelper.browse(uri) }
+    }
+
     fun openUri(uri: String) {
-        Multithreading.submit { DesktopHelper.browse(URI(uri)) }
+        openUri(URI(uri))
     }
 
     @Volatile
@@ -181,14 +215,63 @@ object ClientPlatform {
 
     fun localPlayerName(): String = Minecraft.getInstance().user.name
 
-    fun localSkinSlim(): Boolean =
+    private val displayRevision = mutableIntStateOf(0)
+
+    init {
+        eventHandler<TickEvent.End> {
+            val revision = Platform.player().revision()
+            if (displayRevision.intValue != revision) displayRevision.intValue = revision
+        }
+    }
+
+    fun localPlayerDisplayName(): String {
+        displayRevision.intValue
+        return Platform.player().displayName()
+    }
+
+    fun displaySkin(playerId: UUID): PreviewSkin? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val location = player.displaySkinTexture(playerId) ?: return null
+        //? if > 1.8.9 {
+        val texture = Identifier.tryParse(location) ?: return null
+        //?} else
+        //val texture = Identifier(location)
+        return PreviewSkin(texture, player.displaySlimSkin(playerId))
+    }
+
+    fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()
+
+    fun localSkinSlim(): Boolean = knownLocalSkinSlim() ?: LocalAccountSkin.slim()
+
+    suspend fun awaitLocalSkinSlim(): Boolean? {
+        val deadline = System.currentTimeMillis() + SKIN_MODEL_WAIT_MS
+        while (true) {
+            runOnMainSync { knownLocalSkinSlim() }?.let { return it }
+            if (System.currentTimeMillis() >= deadline) return null
+            delay(SKIN_MODEL_POLL_MS)
+        }
+    }
+
+    fun knownLocalSkinSlim(): Boolean? =
+        MojangSkinService.localSkinModel(localPlayerUuid())?.let { it == SkinModel.Slim } ?: worldSkinSlim() ?: LocalAccountSkin.knownSlim()
+
+    private fun worldSkinSlim(): Boolean? {
+        val player = Minecraft.getInstance().player ?: return null
         //? if >= 1.21.10 {
-        Minecraft.getInstance().player?.skin?.model() == PlayerModelType.SLIM
+        val skin = player.skin
+        if (skin.body() == DefaultPlayerSkin.get(player.uuid).body()) return null
+        return skin.model() == PlayerModelType.SLIM
         //?} elif > 1.8.9 {
-        /*Minecraft.getInstance().player?.skin?.model() == PlayerSkin.Model.SLIM
+        /*val skin = player.skin
+        if (skin.texture() == DefaultPlayerSkin.get(player.uuid).texture()) return null
+        return skin.model() == PlayerSkin.Model.SLIM
         *///?} else {
-        /*Minecraft.getInstance().player?.modelType == "slim"
+        /*if (!player.hasSkinTexture()) return null
+        return player.modelType == "slim"
         *///?}
+    }
 }
 
 //? if = 1.8.9 {

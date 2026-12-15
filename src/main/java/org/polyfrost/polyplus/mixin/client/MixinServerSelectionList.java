@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 
 @Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
@@ -110,7 +111,10 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     @Override
     public void polyplus$rebuildFeaturedServers() {
         var self = (ServerSelectionList) (Object) this;
-        if (FeaturedServerRowRegistry.get(self.getSelected()) != null) self.setSelected(null);
+        var selectedRow = FeaturedServerRowRegistry.get(self.getSelected());
+        boolean keepHeader = selectedRow != null && selectedRow.header();
+        String keepFolder = keepHeader ? selectedRow.folder() : null;
+        if (selectedRow != null) self.setSelected(null);
         FeaturedServerRowRegistry.release(self);
 
         long now = System.currentTimeMillis();
@@ -150,13 +154,23 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         );
         if (hasUnsavedSponsored) {
             addHeader();
-            for (var server : sponsored) {
+            if (!ServerFolders.isSponsoredCollapsed()) for (var server : sponsored) {
                 if (!savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) {
                     addRemote(server, false);
                 }
             }
         }
         if (self.getSelected() != null && !mutableChildren().contains(self.getSelected())) self.setSelected(null);
+        // Header rows are recreated on every rebuild; reselect the replacement so keyboard navigation continues from it.
+        if (keepHeader) {
+            for (var entry : mutableChildren()) {
+                var row = FeaturedServerRowRegistry.get(entry);
+                if (row != null && row.header() && Objects.equals(row.folder(), keepFolder)) {
+                    self.setSelected(entry);
+                    break;
+                }
+            }
+        }
     }
 
     private void addRemote(FeaturedServer server, boolean promoted) {
@@ -358,10 +372,10 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         for (var server : snapshot.sponsoredServers(now)) {
             if (saved.contains(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) continue;
             if (!headerAdded) {
-                polyplus$featured.add(new FeaturedServerRowRegistry.Header());
+                polyplus$featured.add(new FeaturedServerRowRegistry.Header(self));
                 headerAdded = true;
             }
-            polyplus$addRemote(server, false);
+            if (!ServerFolders.isSponsoredCollapsed()) polyplus$addRemote(server, false);
         }
         self.setCurrentServerIndex(polyplus$indexOf(selection));
     }

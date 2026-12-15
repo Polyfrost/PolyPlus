@@ -92,7 +92,15 @@ data class FeaturedServer(
     val address: String,
     val outlineStyle: OutlineStyle,
     val featured: FeaturedCampaign?,
-)
+) {
+    val dismissalKey: String
+        get() = featured?.campaignId ?: "server:$id"
+
+    val dismissibleInServerList: Boolean
+        get() = featured?.dismissibleInServerList ?: true
+
+    fun isListedAtTop(nowMillis: Long): Boolean = featured?.isActive(nowMillis) ?: true
+}
 
 data class FeaturedServersSnapshot(
     val servers: List<FeaturedServer> = emptyList(),
@@ -108,7 +116,7 @@ data class FeaturedServersSnapshot(
         activeFeaturedServers(nowMillis) { !it.dismissibleInMainMenu || it.campaignId !in mainMenuDismissedCampaignIds }
 
     fun featuredServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
-        activeFeaturedServers(nowMillis) { it.campaignId !in multiplayerDismissedCampaignIds }
+        visibleServers(nowMillis).filter { it.isListedAtTop(nowMillis) && it.dismissalKey !in multiplayerDismissedCampaignIds }
 
     private inline fun activeFeaturedServers(
         nowMillis: Long,
@@ -122,16 +130,14 @@ data class FeaturedServersSnapshot(
     fun isMainMenuDismissible(campaignId: String): Boolean =
         campaignsWithId(campaignId).all(FeaturedCampaign::dismissibleInMainMenu)
 
-    fun isMultiplayerDismissible(campaignId: String): Boolean =
-        campaignsWithId(campaignId).all(FeaturedCampaign::dismissibleInServerList)
+    fun isMultiplayerDismissible(dismissalKey: String): Boolean =
+        servers.filter { it.dismissalKey == dismissalKey }.all(FeaturedServer::dismissibleInServerList)
 
     private fun campaignsWithId(campaignId: String): List<FeaturedCampaign> =
         servers.mapNotNull { it.featured }.filter { it.campaignId == campaignId }
 
-    fun isMultiplayerRestorable(server: FeaturedServer, nowMillis: Long = System.currentTimeMillis()): Boolean {
-        val campaign = server.featured ?: return false
-        return campaign.isActive(nowMillis) && campaign.campaignId in multiplayerDismissedCampaignIds
-    }
+    fun isMultiplayerRestorable(server: FeaturedServer, nowMillis: Long = System.currentTimeMillis()): Boolean =
+        server.isListedAtTop(nowMillis) && server.dismissalKey in multiplayerDismissedCampaignIds
 
     fun sponsoredServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> {
         val featuredIds = featuredServers(nowMillis).asSequence().map(FeaturedServer::id).toHashSet()

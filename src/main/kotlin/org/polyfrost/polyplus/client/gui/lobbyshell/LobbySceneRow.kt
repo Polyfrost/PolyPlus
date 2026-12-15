@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -34,41 +34,42 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Checkbox
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Checkbox
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
 import org.polyfrost.polyplus.client.gui.ThemedIcon
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.BadgeStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.polyplus.client.lobby.SceneMode
 
 internal const val AUTOMATIC_KEY = "automatic"
@@ -88,16 +89,16 @@ internal fun SceneCard(state: SceneBrowserState, entry: LobbySceneEntry?, canPic
     val inert = state.selecting && (entry == null || entry.bundled)
     val open = !state.selecting && state.expanded == key
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(12.dp)
+    val shape = PolyTheme.shape(12.dp)
     val border by animateColorAsState(
         when {
-            open || checked == true -> OneConfigTheme.accent
+            open || checked == true -> PolyTheme.accent
             hover.hovered && !inert -> SocialHoverBorder
             else -> SocialBorderColor
         },
-        Motion.finiteSpec(tween(SCENE_FADE_MILLIS)),
+        fadeSpec(tween(SCENE_FADE_MILLIS)),
     )
-    val tint = if (entry == null) Modifier.background(OneConfigTheme.accent.copy(alpha = 0.07f)) else Modifier
+    val tint = if (entry == null) Modifier.background(PolyTheme.accent.copy(alpha = 0.07f)) else Modifier
     Column(Modifier.fillMaxWidth().clip(shape).background(CardSurface).then(tint).border(1.dp, border, shape)) {
         val header = HeaderState(open, checked, inert)
         val click: () -> Unit = {
@@ -121,9 +122,9 @@ internal fun SceneCard(state: SceneBrowserState, entry: LobbySceneEntry?, canPic
 
 @Composable
 private fun SceneSwatch(entry: LobbySceneEntry?, inert: Boolean) {
-    val shape = OneConfigTheme.shape(6.dp)
-    val accent = OneConfigTheme.accent
-    val base = Modifier.size(SwatchWidth, SwatchHeight).alpha(if (inert) OneConfigTheme.current.disabledAlpha else 1f).clip(shape)
+    val shape = PolyTheme.shape(6.dp)
+    val accent = PolyTheme.accent
+    val base = Modifier.size(SwatchWidth, SwatchHeight).alpha(if (inert) PolyTheme.current.disabledAlpha else 1f).clip(shape)
     if (entry == null) {
         Box(base.background(accent.copy(alpha = 0.18f)).border(1.dp, accent.copy(alpha = 0.5f), shape), contentAlignment = Alignment.Center) {
             LobbyIcon("refresh-cw-01", accent, 14.dp)
@@ -144,7 +145,7 @@ private fun SceneCardHeader(
     onClick: () -> Unit,
     trailing: @Composable () -> Unit,
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val problem = entry?.let(::sceneProblem)
     val title = entry?.label ?: "Automatic"
     val detail = problem ?: entry?.let(::sceneLine)?.ifBlank { null } ?: if (entry == null) "Best recent scene" else "Polyfrost"
@@ -154,8 +155,8 @@ private fun SceneCardHeader(
     val narration = listOfNotNull(title, detail, age).joinToString(", ")
     val click = when {
         header.inert -> Modifier
-        checked != null -> Modifier.oneConfigClickable(narration, onClick, A11yRole.Checkbox, checked = checked, shape = shape, interactionSource = interaction)
-        else -> Modifier.oneConfigClickable(narration, onClick, selected = header.open.takeIf { it }, shape = shape, indication = !header.open, interactionSource = interaction)
+        checked != null -> Modifier.control(narration, onClick, A11yRole.Checkbox, checked = checked, shape = shape, interactionSource = interaction)
+        else -> Modifier.control(narration, onClick, selected = header.open.takeIf { it }, shape = shape, indication = !header.open, interactionSource = interaction)
     }
     Row(
         Modifier
@@ -197,7 +198,7 @@ private fun StatusLine(entry: LobbySceneEntry?, chosen: String?) {
     val picked = chosen == (entry?.id ?: AUTOMATIC_KEY)
     val showing = entry != null && LobbyScene.currentId == entry.id
     val unavailable = entry != null && !LobbySceneStore.usable(entry)
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.height(StatusHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
             picked -> Badge("Picked".uppercase(), tone = BadgeTone.Accent, style = BadgeStyle.Solid)
@@ -211,7 +212,7 @@ private fun StatusLine(entry: LobbySceneEntry?, chosen: String?) {
 
 @Composable
 private fun FactGrid(facts: List<Pair<String, String>>) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= WideGrid) WIDE_COLUMNS else NARROW_COLUMNS
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

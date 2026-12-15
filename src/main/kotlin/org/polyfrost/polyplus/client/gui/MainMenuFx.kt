@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.compose.minecraft.canvas.InlinePolyCanvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -30,10 +31,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import net.minecraft.client.Minecraft
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.GlassRegistry
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
+//? if >= 26.4
+//import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -139,7 +142,7 @@ private fun easedMenuMouse(): Offset {
 internal fun MenuBackdrop(modifier: Modifier, glass: MenuGlass) {
     var time by remember { mutableFloatStateOf(0f) }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val frosted = !OneConfigTheme.current.isMinecraftStyle
+    val frosted = !PolyTheme.current.isMinecraftStyle
     LaunchedEffect(Unit) {
         if (Motion.reduced) return@LaunchedEffect
         while (true) withFrameNanos { time = menuFxTime(it) }
@@ -192,7 +195,9 @@ private fun menuMouse(): Offset {
     //? if > 1.8.9 {
     val screenW = mc.window.screenWidth.coerceAtLeast(1)
     val screenH = mc.window.screenHeight.coerceAtLeast(1)
+    //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
     val x = (mc.mouseHandler.xpos() / screenW).toFloat()
+    //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
     val y = (mc.mouseHandler.ypos() / screenH).toFloat()
     //?} else {
     /*val w = mc.window.width.coerceAtLeast(1)

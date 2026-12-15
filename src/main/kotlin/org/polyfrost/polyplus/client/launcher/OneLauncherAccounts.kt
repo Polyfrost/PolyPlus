@@ -118,9 +118,10 @@ object OneLauncherAccounts {
         require(username.all { it.isLetterOrDigit() && it.code < 128 || it == '_' }) {
             "Username may only contain letters, digits, and underscores"
         }
-        require((store.users.values + listOfNotNull(session)).none { it.username.equals(username, ignoreCase = true) }) {
-            "An account named $username already exists"
+        val taken = (store.users.values + listOfNotNull(session)).any {
+            !LauncherAccountStore.isMicrosoft(it) && it.username.equals(username, ignoreCase = true)
         }
+        require(!taken) { "You already have an offline account named $username" }
 
         val account = LauncherAccountStore.StoredAccount(
             id = LauncherAccountStore.offlineUuid(username).toString(),

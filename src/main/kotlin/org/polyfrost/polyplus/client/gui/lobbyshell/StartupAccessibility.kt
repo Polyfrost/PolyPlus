@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -8,9 +8,10 @@ import androidx.compose.runtime.setValue
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
@@ -160,6 +161,7 @@ internal object StartupAccessibility {
 
     fun handleKey(key: Int, modifiers: Int): Boolean {
         val exit = leave ?: return OnboardingKeys.handle(key)
+        if (Controllers.isDispatching && key != InputConstants.KEY_ESCAPE) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> exit()
             InputConstants.KEY_TAB -> move(if (modifiers and SHIFT_MODIFIER != 0) -1 else 1)
@@ -290,9 +292,7 @@ internal object StartupAccessibility {
     private fun say(text: String, interrupt: Boolean) {
         //? if >= 1.21.10 {
         Narrator.getNarrator().say(text, interrupt, Minecraft.getInstance().options.getFinalSoundSourceVolume(SoundSource.VOICE))
-        //?} elif >= 1.21.5 {
-        /*Narrator.getNarrator().say(text, interrupt, 1f)
-        *///?} else {
+        //?} else {
         /*Narrator.getNarrator().say(text, interrupt)
         *///?}
     }

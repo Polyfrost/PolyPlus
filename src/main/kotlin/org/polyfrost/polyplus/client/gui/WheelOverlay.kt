@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -16,14 +16,17 @@ import org.lwjgl.system.windows.User32
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuInput
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuItem
-import org.polyfrost.oneconfig.api.ui.v1.components.RadialMenuState
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.RadialMenu
+import org.polyfrost.design.ui.components.RadialMenuDefaults
+import org.polyfrost.design.ui.components.RadialMenuInput
+import org.polyfrost.design.ui.components.RadialMenuItem
+import org.polyfrost.design.ui.components.RadialMenuState
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.hud.HudLayer
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
+import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.ping.PingGraphics
 import org.polyfrost.polyplus.client.ping.PingInput
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -36,6 +39,9 @@ class WheelSession(
     val content: @Composable (WheelSession) -> Unit,
 ) {
     val state = RadialMenuState()
+
+    var input: RadialMenuInput = RadialMenuInput.Steered
+        internal set
 }
 
 private const val WHEEL_SURFACE_ALPHA = 0.78f
@@ -49,17 +55,31 @@ fun HudRadialMenu(
     subtitle: String?,
     below: (@Composable () -> Unit)? = null,
 ) {
+    val pointer = session.input == RadialMenuInput.Pointer
+    val onSelect: ((Int) -> Unit)? = if (pointer) {
+        { WheelOverlay.settle(session, true) }
+    } else {
+        null
+    }
+    val onDismiss: (() -> Unit)? = if (pointer) {
+        { WheelOverlay.settle(session, false) }
+    } else {
+        null
+    }
     RadialMenu(
         items = items,
         state = session.state,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
         title = title,
         subtitle = subtitle,
-        input = RadialMenuInput.Steered,
-        glass = liquidGlassTheme && hudBackdropGlass,
+        input = session.input,
+        glass = polyGlassTheme && hudBackdropGlass,
         surfaceAlpha = WHEEL_SURFACE_ALPHA,
         hubAlpha = WHEEL_HUB_ALPHA,
         sounds = RadialMenuDefaults.silent,
         pixelRatio = hudPixelRatio,
+        onScroll = if (pointer) session.onScroll else null,
         below = below,
     )
 }
@@ -67,32 +87,66 @@ fun HudRadialMenu(
 object WheelOverlay {
     private const val SCROLL_NOTCH = 1.0
     private const val PULL_GAIN = 1.9
+    private const val STICK_DEAD = 0.35f
+    private const val STICK_REACH = 10_000f
 
     private var session: WheelSession? = null
     private var shown by mutableStateOf<WheelSession?>(null)
+    private var lobbyHost: PolyPlusLobbyScreen? = null
+    private var lobbyShown by mutableStateOf<WheelSession?>(null)
     private var fadeEndsAt = 0L
     private var scrollAccum = 0.0
     private var started = false
+    private var look: AutoCloseable? = null
+    private var stickUsed = false
 
     private val layer = HudLayer("radial_wheel", OneConfigComposeOptions) { Content() }.apply { acceptsInput = false }
 
     val isOpen: Boolean get() = session != null
+
+    val isOpenOverLobby: Boolean get() = session != null && lobbyHost != null
 
     fun open(next: WheelSession): Boolean {
         if (session != null || ClientPlatform.currentScreen() != null) return false
         if (Minecraft.getInstance().player == null) return false
         ensureStarted()
         scrollAccum = 0.0
+        next.input = RadialMenuInput.Steered
+        lobbyHost = null
         session = next
         shown = next
+        stickUsed = false
+        look = Controllers.captureGameplay()
+        return true
+    }
+
+    fun openOverLobby(next: WheelSession): Boolean {
+        if (session != null) return false
+        val host = ClientPlatform.currentScreen() as? PolyPlusLobbyScreen ?: return false
+        if (!host.emoteWheelReady()) return false
+        ensureStarted()
+        scrollAccum = 0.0
+        next.input = RadialMenuInput.Pointer
+        lobbyHost = host
+        session = next
+        lobbyShown = next
         return true
     }
 
     fun cancel() = finish(false)
 
+    internal fun settle(target: WheelSession, pick: Boolean) {
+        if (session === target) finish(pick)
+    }
+
+    fun page(step: Int) {
+        session?.onScroll?.invoke(step)
+    }
+
     @JvmStatic
     fun consumeLook(dx: Double, dy: Double): Boolean {
         val current = session ?: return PingInput.consumePendingLook(dx, dy)
+        if (lobbyHost != null) return false
         val scale = PULL_GAIN * sensitivityGain() / layer.density.coerceAtLeast(0.01f)
         current.state.steer((dx * scale).toFloat(), (dy * scale).toFloat())
         return true
@@ -164,16 +218,41 @@ object WheelOverlay {
 
     private fun update() {
         val current = session ?: return
-        if (Minecraft.getInstance().player == null || ClientPlatform.currentScreen() != null) {
+        val host = lobbyHost
+        val gone = if (host != null) {
+            ClientPlatform.currentScreen() !== host || !LobbyScene.showing()
+        } else {
+            Minecraft.getInstance().player == null || ClientPlatform.currentScreen() != null
+        }
+        if (gone) {
             cancel()
             return
         }
+        if (Controllers.isActive) steerWithStick(current) else stickUsed = false
         if (!current.held()) finish(true)
+    }
+
+    private fun expireLobby() {
+        if (session == null && lobbyShown != null && System.currentTimeMillis() >= fadeEndsAt) lobbyShown = null
+    }
+
+    private fun steerWithStick(current: WheelSession) {
+        val stick = Controllers.rightStick
+        if (stick.getDistance() >= STICK_DEAD) {
+            stickUsed = true
+            current.state.aimAt(stick.x * STICK_REACH, stick.y * STICK_REACH)
+        } else if (stickUsed) {
+            stickUsed = false
+            current.state.aimAt(0f, 0f)
+        }
     }
 
     private fun finish(pick: Boolean) {
         val current = session ?: return
         session = null
+        lobbyHost = null
+        look?.close()
+        look = null
         fadeEndsAt = System.currentTimeMillis() + if (Motion.reduced) 0L else RadialMenuDefaults.fadeMillis.toLong()
         if (!pick) {
             current.state.dismiss()
@@ -186,12 +265,21 @@ object WheelOverlay {
     private fun ensureStarted() {
         if (started) return
         started = true
-        eventHandler<TickEvent.End> { update() }
+        eventHandler<TickEvent.End> {
+            update()
+            expireLobby()
+        }
     }
 
     @Composable
     private fun Content() {
         val current = shown ?: return
+        key(current) { current.content(current) }
+    }
+
+    @Composable
+    fun LobbyLayer() {
+        val current = lobbyShown ?: return
         key(current) { current.content(current) }
     }
 }

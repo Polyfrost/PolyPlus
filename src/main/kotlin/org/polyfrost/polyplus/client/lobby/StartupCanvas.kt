@@ -20,17 +20,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 /*import net.minecraft.client.gui.GuiGraphics
 *///?}
 
-//? if >= 1.21.8 {
+//? if >= 26.4 {
+/*import net.minecraft.client.gui.GuiPipeline
+*///?} elif >= 1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
-//?} elif >= 1.21.4 {
-/*import net.minecraft.client.renderer.RenderType
-*///?}
+//?}
 
 //? if >= 1.21.11 {
 import net.minecraft.client.renderer.texture.MipmapStrategy
 //?}
 
-//? if >= 1.21.4 {
+//? if >= 26.4 {
+/*import net.minecraft.client.renderer.texture.TextureContents
+import net.minecraft.client.renderer.texture.TextureProvider2d
+*///?} elif >= 1.21.4 {
 import net.minecraft.client.renderer.texture.ReloadableTexture
 import net.minecraft.client.renderer.texture.TextureContents
 //?} elif > 1.8.9 {
@@ -51,15 +54,18 @@ internal class StartupArt(val name: String, val height: Int, val width: Int) {
 
 private fun openArt(path: String) = StartupArt::class.java.getResourceAsStream(path) ?: error("Missing startup art $path")
 
-//? if >= 1.21.4 {
+//? if >= 26.4 {
+/*private class StartupTexture(private val path: String) : TextureProvider2d() {
+    override fun prepareState(resourceManager: ResourceManager, identifier: Identifier): TextureContents {
+        val image = openArt(path).use { NativeImage.read(it) }
+        return TextureContents(image, TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0f))
+    }
+}
+*///?} elif >= 1.21.4 {
 private class StartupTexture(id: Identifier, private val path: String) : ReloadableTexture(id) {
     override fun loadContents(resourceManager: ResourceManager): TextureContents {
         val image = openArt(path).use { NativeImage.read(it) }
-        //? if >= 1.21.11 {
         return TextureContents(image, TextureMetadataSection(true, true, MipmapStrategy.MEAN, 0f))
-        //?} else {
-        /*return TextureContents(image, TextureMetadataSection(true, true))
-        *///?}
     }
 }
 //?} elif > 1.8.9 {
@@ -101,7 +107,10 @@ internal object StartupTextures {
     }
 
     private fun register(mc: Minecraft, art: StartupArt) {
-        //? if >= 1.21.4 {
+        //? if >= 26.4 {
+        /*mc.textureManager.registerProvider(art.id, StartupTexture(art.path))
+        mc.textureManager.getTexture(art.id)
+        *///?} elif >= 1.21.4 {
         mc.textureManager.registerAndLoad(art.id, StartupTexture(art.id, art.path))
         //?} elif > 1.8.9 {
         /*mc.textureManager.register(art.id, StartupTexture(art.id, art.path))
@@ -128,12 +137,12 @@ internal class StartupCanvas(private val mc: Minecraft, private val g: StartupGr
 
     fun drawScreenBelow(partial: Float) {
         val screen = ClientPlatform.currentScreen() ?: return
-        //? if >= 26.1 {
+        //? if >= 26.4 {
+        /*g.extractWithoutMouse { screen.extractRenderStateWithTooltipAndSubtitles(g) }
+        *///?} elif >= 26.1 {
         screen.extractRenderStateWithTooltipAndSubtitles(g, 0, 0, partial)
         //?} elif >= 1.21.10 {
         /*screen.renderWithTooltipAndSubtitles(g, 0, 0, partial)
-        *///?} elif >= 1.21.8 {
-        /*screen.renderWithTooltip(g, 0, 0, partial)
         *///?} else {
         /*screen.render(g, 0, 0, partial)
         *///?}
@@ -176,15 +185,10 @@ internal class StartupCanvas(private val mc: Minecraft, private val g: StartupGr
         g.pose().pushMatrix()
         g.pose().translate(x, y)
         g.pose().scale(w / texWidth, h / texHeight)
+        //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
         g.blit(RenderPipelines.GUI_TEXTURED, art.id, 0, 0, 0f, 0f, texWidth, texHeight, texWidth, texHeight, texWidth, texHeight, argb)
         g.pose().popMatrix()
-        //?} elif >= 1.21.4 {
-        /*g.pose().pushPose()
-        g.pose().translate(x, y, OVERLAY_DEPTH)
-        g.pose().scale(w / texWidth, h / texHeight, 1f)
-        g.blit(RenderType::guiTextured, art.id, 0, 0, 0f, 0f, texWidth, texHeight, texWidth, texHeight, texWidth, texHeight, argb)
-        g.pose().popPose()
-        *///?} else {
+        //?} else {
         /*g.setColor(
             (argb shr 16 and 0xFF) / 255f,
             (argb shr 8 and 0xFF) / 255f,

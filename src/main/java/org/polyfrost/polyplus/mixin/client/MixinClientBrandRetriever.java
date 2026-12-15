@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MixinClientBrandRetriever {
     @ModifyReturnValue(method = "getClientModName", at = @At("RETURN"))
     private static String polyplus$oneClientBrand(String original) {
-        //? if = 1.8.9 {
-        /*return "fabric".equals(original) ? "oneclient" : original;
-        *///?} else
-        return "fabric".equals(original) ? "oneclient (fabric)" : original;
+        // some 1.8.9 servers block "fabric" because of ViaFabricPlus
+        //? if = 1.8.9
+        //if ("fabric".equals(original)) return "oneclient";
+        return "oneclient (" + original + ")";
     }
 }

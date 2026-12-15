@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -28,9 +28,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.compose.host.controller.controllerFocusScope
+import org.polyfrost.compose.host.controller.hidesFocusRing
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,16 +52,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.A11yRegion
+import org.polyfrost.polyplus.client.gui.fadeSpec
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,12 +119,22 @@ internal fun Modifier.tourAnchor(anchors: MutableMap<TourAnchor, Rect>, anchor: 
 @Composable
 internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: () -> Unit) {
     EscapeCloses(onEnd)
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val appear = remember { Animatable(0f) }
+    var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(START_DELAY_MILLIS)
-        appear.animateTo(1f, Motion.finiteSpec(tween(APPEAR_MILLIS)))
+        started = true
+        appear.animateTo(1f, fadeSpec(tween(APPEAR_MILLIS)))
     }
+    val controller = Controllers.isActive
+    val blockFocus = remember { FocusRequester() }
+    LaunchedEffect(started, controller) {
+        if (started || !controller) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { blockFocus.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().controllerFocusScope().hidesFocusRing().focusRequester(blockFocus).focusable(enabled = controller))
     val density = LocalDensity.current
     val pad = with(density) { HolePad.toPx() }
     val gap = with(density) { CardGap.toPx() }
@@ -127,11 +146,20 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
         LobbyDarkChrome { Spotlight(hole) }
         key(tour.index) {
             val shown = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { shown.animateTo(1f, Motion.finiteSpec(tween(APPEAR_MILLIS))) }
+            LaunchedEffect(Unit) { shown.animateTo(1f, fadeSpec(tween(APPEAR_MILLIS))) }
+            val nextFocus = remember { FocusRequester() }
+            var cardFocused by remember { mutableStateOf(false) }
+            LaunchedEffect(started, controller, cardFocused) {
+                if (!started || !controller || cardFocused) return@LaunchedEffect
+                withFrameNanos { }
+                runCatching { nextFocus.requestFocus() }
+            }
             Announce("${tour.title()}. ${tour.text()}")
             Column(
                 Modifier
                     .placed { size -> cardOffset(anchor, hole, size, root, gap, margin) }
+                    .onFocusChanged { cardFocused = it.hasFocus }
+                    .controllerFocusScope()
                     .a11yRegion(A11yRegion.Tour)
                     .width(CardWidth)
                     .graphicsLayer { alpha = shown.value }
@@ -147,7 +175,7 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(text = "Skip tour", onClick = onEnd, size = ControlSize.Large)
                     Spacer(Modifier.weight(1f))
-                    TextButton(text = if (tour.last) "Done" else "Next", onClick = { if (!tour.next()) onEnd() }, size = ControlSize.Large, style = ControlStyle.Primary)
+                    TextButton(text = if (tour.last) "Done" else "Next", onClick = { if (!tour.next()) onEnd() }, modifier = Modifier.focusRequester(nextFocus), size = ControlSize.Large, style = ControlStyle.Primary)
                 }
             }
         }
@@ -192,8 +220,8 @@ private fun Modifier.placed(at: (IntSize) -> IntOffset): Modifier = layout { mea
 @Composable
 private fun Spotlight(hole: Rect) {
     val root = LocalRootSize.current
-    val scrim = OneConfigTheme.current.scrimColor
-    val shape = OneConfigTheme.shape(16.dp)
+    val scrim = PolyTheme.current.scrimColor
+    val shape = PolyTheme.shape(16.dp)
     Box(
         Modifier.pixels(Rect(0f, 0f, root.width, root.height)).pointerInput(Unit) { detectTapGestures { } }.drawBehind {
             val cut = Path().apply {
@@ -208,7 +236,7 @@ private fun Spotlight(hole: Rect) {
             drawPath(mask, scrim)
         },
     )
-    Box(Modifier.pixels(hole).border(1.dp, OneConfigTheme.accent, shape).pointerInput(Unit) { detectTapGestures { } })
+    Box(Modifier.pixels(hole).border(1.dp, PolyTheme.accent, shape).pointerInput(Unit) { detectTapGestures { } })
 }
 
 @Composable
