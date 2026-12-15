@@ -74,6 +74,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingModSettingsVersion = 0
 
     @JvmStatic @Include
+    var onboardingAnsweredCards = mutableListOf<String>()
+
+    @JvmStatic @Include
     var adaptiveBlurApplied = false
 
     @JvmStatic @Include

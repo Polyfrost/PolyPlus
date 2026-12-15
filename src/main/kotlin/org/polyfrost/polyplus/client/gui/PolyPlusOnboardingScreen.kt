@@ -108,6 +108,7 @@ import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
+import org.polyfrost.polyplus.client.features.OnboardingFeatures.answered
 import org.polyfrost.polyplus.client.gui.preview.BlockHighlightRenderer
 import org.polyfrost.polyplus.client.gui.preview.UnityMotionBlur
 import org.polyfrost.polyplus.client.gui.preview.VanillaTextures
@@ -246,7 +247,7 @@ internal fun OnboardingFlow(
     }
     val modReads = remember { ModReads.read(showsModSettings) }
     val offeredCards = remember {
-        OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
+        OnboardingFeatures.newModCards(modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
     val watermarkStep = remember { !PolyPlusConfig.watermarkAsked }
@@ -361,7 +362,6 @@ internal fun OnboardingFlow(
             if (alphabeticalMods != DefaultModOrder.alphabetical()) DefaultModOrder.select(alphabeticalMods)
         }
         if (showsModSettings) {
-            val startedAtVersion = PolyPlusConfig.onboardingModSettingsVersion
             fun <T> chosen(card: ModCard, value: T, stored: T): T = if (card in offeredCards) value else stored
             PolyPlusConfig.onboardingBetterGrassMode =
                 chosen(ModCard.GRASS, grassMode, PolyPlusConfig.onboardingBetterGrassMode)
@@ -393,7 +393,7 @@ internal fun OnboardingFlow(
             val available = OnboardingFeatures.availableCards
             fun settled(card: ModCard, current: Boolean) =
                 OnboardingFeatures.settledAfterRun(
-                    card, offeredCards, available, touched, current, startedAtVersion,
+                    card, offeredCards, available, touched, current, card.answered,
                 )
             PolyPlusConfig.onboardingBetterGrassSettled =
                 settled(ModCard.GRASS, PolyPlusConfig.onboardingBetterGrassSettled)
@@ -413,8 +413,7 @@ internal fun OnboardingFlow(
                 settled(ModCard.BLOCK_HIGHLIGHT, PolyPlusConfig.onboardingBlockHighlightSettled)
             PolyPlusConfig.onboardingDynamicLightsSettled =
                 settled(ModCard.DYNAMIC_LIGHTS, PolyPlusConfig.onboardingDynamicLightsSettled)
-            PolyPlusConfig.onboardingModSettingsVersion =
-                OnboardingFeatures.completedModSettingsVersion(startedAtVersion, available)
+            OnboardingFeatures.markAnswered(available)
         }
         if (needsBlurChoice && blurMode != OnboardingFeatures.MOTION_BLUR_UNSET) {
             PolyPlusConfig.onboardingMotionBlurMode = blurMode
