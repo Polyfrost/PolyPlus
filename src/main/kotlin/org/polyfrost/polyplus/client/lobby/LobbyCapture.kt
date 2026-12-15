@@ -190,7 +190,7 @@ object LobbyCapture {
     private const val SERVER_BLOCKS = "This server blocks scene capture"
     private const val SERVER_TURNED_OFF = "You turned off scene capture for this server"
     private const val SERVER_PACK = "Scene capture is off while a server resource pack is in use"
-    private const val SERVER_PACK_WARNING = "The resource pack won't show in this scene"
+    private const val SERVER_PACK_WARNING = "The server's resource pack won't show in this scene"
 
     @Volatile
     var busy = false
