@@ -12,6 +12,7 @@ import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -542,7 +543,7 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
             TabItem(tab.page, tab.label, badge = navTabBadge(dot != null), modifier = modifier, badgeDescription = dot)
         }
         val step: (Int) -> Unit = step@{ delta ->
-            if (StartupOverlay.active || lobby.skipIntro() || WheelOverlay.isOpenOverLobby) return@step
+            if (StartupOverlay.active || lobby.skipIntro() || WheelOverlay.isOpenOverLobby || TextInputFocus.isTyping) return@step
             val at = visible.indexOfFirst { it.activeOn(lobby.page) }
             val next = when {
                 at >= 0 -> Math.floorMod(at + delta, visible.size)
