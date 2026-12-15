@@ -320,7 +320,7 @@ private fun NavRow(modifier: Modifier) {
     ) {
         Box(Modifier.weight(1f)) { Wordmark() }
         Text(
-            ClientPlatform.localPlayerName(),
+            ClientPlatform.localPlayerDisplayName(),
             style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
