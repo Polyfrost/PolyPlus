@@ -929,29 +929,36 @@ object LobbyScene {
         }
         val mc = Minecraft.getInstance()
         val generation = loadGeneration
+        //? if > 1.8.9
+        val cached = cachedRegistries
         CompletableFuture.supplyAsync({
             val root = LobbySceneStore.read(entry)
             check(LobbySnapshot.compatible(root, entry.bundled)) { "Scene ${entry.id} was saved by another game version" }
-            val resolved = LobbySnapshot.withDimension(entry, root)
             //? if > 1.8.9 {
-            val registries = cachedRegistries ?: LobbyRegistries.load()
-            Loaded(resolved, root, registries)
+            root
             //?} else {
-            /*Loaded(resolved, root)
+            /*Loaded(LobbySnapshot.withDimension(entry, root), root)
             *///?}
-        }, Util.ioPool()).whenCompleteAsync({ loaded, error ->
-            if (generation != loadGeneration) {
-                LOBBY_LOGGER.debug("Scene {} load abandoned", entry.id)
-            } else if (error != null) {
-                fail(entry, error)
-            } else {
-                runCatching { enter(mc, loaded) }.onFailure {
-                    sceneLevel = live?.level
-                    detach(mc)
-                    fail(entry, it)
-                }
+        }, Util.ioPool())
+            //? if > 1.8.9 {
+            .thenCompose { root ->
+                val registries = if (cached != null) CompletableFuture.completedFuture(cached) else LobbyRegistries.load()
+                registries.thenApply { Loaded(LobbySnapshot.withDimension(entry, root), root, it) }
             }
-        }, LobbyCompat.mainExecutor(mc))
+            //?}
+            .whenCompleteAsync({ loaded, error ->
+                if (generation != loadGeneration) {
+                    LOBBY_LOGGER.debug("Scene {} load abandoned", entry.id)
+                } else if (error != null) {
+                    fail(entry, error)
+                } else {
+                    runCatching { enter(mc, loaded) }.onFailure {
+                        sceneLevel = live?.level
+                        detach(mc)
+                        fail(entry, it)
+                    }
+                }
+            }, LobbyCompat.mainExecutor(mc))
     }
 
     private fun fail(entry: LobbySceneEntry, error: Throwable) {
