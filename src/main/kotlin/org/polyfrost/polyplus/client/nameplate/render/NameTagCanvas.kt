@@ -39,11 +39,9 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.font.TextRenderable
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
-//?} elif >= 1.21.11 {
+//?} else {
 /*import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
-*///?} else {
-/*import net.minecraft.client.renderer.RenderType
 *///?}
 
 internal class NameTagCanvasEntry : PooledGeometry {
@@ -343,11 +341,7 @@ object NameTagCanvas {
         return (a shl 24) or (argb and 0xFFFFFF)
     }
 
-    //? if >= 1.21.11 {
     private fun imageRenderType(): RenderType = RenderTypes.text(NameplateAtlas.ID)
-    //?} else {
-    /*private fun imageRenderType(): RenderType = RenderType.text(NameplateAtlas.ID)
-    *///?}
 
     private fun additiveImageRenderType(): RenderType = MaterialDraws.additiveImages
 
@@ -418,11 +412,7 @@ object NameTagCanvas {
     }
     //?} else {
     /*private fun renderType(): RenderType =
-        //? if >= 1.21.11 {
         RenderTypes.textBackground()
-        //?} else {
-        /^RenderType.textBackground()
-        ^///?}
 
     private fun quad(matrix: Matrix4f, buffer: VertexConsumer, x0: Float, y0: Float, x1: Float, y1: Float, z: Float, argb: Int, light: Int) {
         buffer.addVertex(matrix, x0, y1, z).setColor(argb).setLight(light)

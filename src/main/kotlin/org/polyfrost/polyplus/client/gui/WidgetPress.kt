@@ -23,6 +23,7 @@ internal object WidgetPress {
             if (!widget.isActive) return@runOnMain
             if (widget is AbstractButton) {
                 //? if >= 1.21.9 {
+                //~ if >= 26.4 '0, 0)' -> '0, 0, false)'
                 widget.onPress(KeyEvent(InputConstants.KEY_RETURN, 0, 0))
                 //?} else {
                 /*widget.onPress()
@@ -44,6 +45,7 @@ internal object WidgetPress {
 
     fun tooltip(widget: AbstractWidget): String? {
         val tooltip = (widget as AbstractWidgetAccessor).`polyplus$tooltip`().get() ?: return null
+        //~ if >= 26.4 'PauseText.of((tooltip as TooltipAccessor).`polyplus$message`())' -> '(tooltip as TooltipAccessor).`polyplus$messages`().firstOrNull()?.let(PauseText::of)'
         return PauseText.of((tooltip as TooltipAccessor).`polyplus$message`())
     }
 }

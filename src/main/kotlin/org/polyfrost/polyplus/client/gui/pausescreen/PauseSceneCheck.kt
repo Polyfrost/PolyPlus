@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
@@ -55,17 +55,17 @@ import org.polyfrost.polyplus.client.lobby.LobbySpotAccess
 import org.polyfrost.polyplus.client.lobby.LobbySpotAction
 import org.polyfrost.polyplus.client.lobby.LobbySpotState
 import kotlin.math.roundToInt
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.popupMaxHeight
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.popupMaxHeight
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val ACCESS_TICK_MILLIS = 500L
@@ -135,7 +135,7 @@ internal fun SceneWidget() {
         val verdict = scene.blocked?.let { Verdict(it, Tone.NEUTRAL) } ?: verdict(scene.spot, done)
         val total = done?.report?.breakdown?.total
         val tone = toneColor(verdict.tone)
-        val disabledAlpha = OneConfigTheme.current.disabledAlpha
+        val disabledAlpha = PolyTheme.current.disabledAlpha
         WidgetFace(
             WidgetSize.BLOCK.height,
             Modifier.graphicsLayer { alpha = if (usable) 1f else disabledAlpha },
@@ -150,16 +150,16 @@ internal fun SceneWidget() {
             ) {
                 ScoreRing(if (working(scene.spot)) null else total, tone, BLOCK_RING, BLOCK_RING_TEXT, progress(scene.spot))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Scene check", style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    Text("Scene check", style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     Text(
                         verdict.text,
-                        color = if (verdict.tone == Tone.NEUTRAL) OneConfigTheme.current.mutedText else tone,
-                        style = OneConfigTheme.current.typography.small,
+                        color = if (verdict.tone == Tone.NEUTRAL) PolyTheme.current.mutedText else tone,
+                        style = PolyTheme.current.typography.small,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (usable) PauseGlyph(asset("chevron-right"), if (lit) SocialTextPrimary else OneConfigTheme.current.mutedText, 16.dp)
+                if (usable) PauseGlyph(asset("chevron-right"), if (lit) SocialTextPrimary else PolyTheme.current.mutedText, 16.dp)
             }
         }
     }
@@ -201,9 +201,9 @@ private fun ScenePanel(spot: LobbySpotState) {
 
 @Composable
 private fun toneColor(tone: Tone): Color = when (tone) {
-    Tone.PASS -> OneConfigTheme.accent
+    Tone.PASS -> PolyTheme.accent
     Tone.FAIL -> SocialDangerText
-    Tone.NEUTRAL -> OneConfigTheme.current.mutedText
+    Tone.NEUTRAL -> PolyTheme.current.mutedText
 }
 
 private fun extraScene(report: LobbySceneScore.Report): Boolean =
@@ -244,12 +244,12 @@ private fun Header(shown: LobbySpotState.Done?, verdict: Verdict) {
         ScoreRing(total, tone)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Scene check", Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text("Scene check", Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 shown?.let { ProfileTag(it.report.profile.label) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (shown?.saved == true) PauseGlyph(asset("check-circle"), tone, 13.dp)
-                Text(verdict.text, Modifier.weight(1f), color = if (verdict.tone == Tone.NEUTRAL) OneConfigTheme.current.mutedText else tone, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium))
+                Text(verdict.text, Modifier.weight(1f), color = if (verdict.tone == Tone.NEUTRAL) PolyTheme.current.mutedText else tone, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium))
             }
         }
     }
@@ -259,7 +259,7 @@ private fun Header(shown: LobbySpotState.Done?, verdict: Verdict) {
 private fun ScoreRing(total: Int?, tone: Color, diameter: Dp = RING_SIZE, text: TextUnit = RING_TEXT, progress: Float? = null) {
     val track = SocialBorderColor
     val fraction = progress?.coerceIn(0f, 1f) ?: ((total ?: 0).coerceIn(0, FULL_SCORE) / FULL_SCORE.toFloat())
-    val arcTone = if (progress != null) OneConfigTheme.accent else tone
+    val arcTone = if (progress != null) PolyTheme.accent else tone
     Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = RING_STROKE.toPx()
@@ -268,7 +268,7 @@ private fun ScoreRing(total: Int?, tone: Color, diameter: Dp = RING_SIZE, text: 
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
             if (fraction > 0f) drawArc(arcTone, -90f, 360f * fraction, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Text(total?.toString() ?: "--", color = if (total == null) OneConfigTheme.current.mutedText else SocialTextPrimary, style = OneConfigTheme.current.typography.body.copy(fontSize = text, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(total?.toString() ?: "--", color = if (total == null) PolyTheme.current.mutedText else SocialTextPrimary, style = PolyTheme.current.typography.body.copy(fontSize = text, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -316,7 +316,7 @@ private fun Categories(breakdown: LobbySceneScore.Breakdown) {
     }
     if (weak.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Ways to score higher", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("Ways to score higher", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             weak.map { Tip(tipFor(it), gain(it, breakdown)) }.forEach { TipRow(it) }
         }
     }
@@ -326,19 +326,19 @@ private fun Categories(breakdown: LobbySceneScore.Breakdown) {
 private fun RowScope.Meter(category: LobbySceneScore.Category, weak: Boolean) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(category.label, Modifier.weight(1f), color = if (weak) SocialTextPrimary else OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption.copy(fontWeight = if (weak) FontWeight.Medium else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text("${category.points.roundToInt()}/${category.max.roundToInt()}", style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(category.label, Modifier.weight(1f), color = if (weak) SocialTextPrimary else PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = if (weak) FontWeight.Medium else FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("${category.points.roundToInt()}/${category.max.roundToInt()}", style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
-        ProgressBar(share(category).toFloat(), tint = if (weak) OneConfigTheme.current.warning else OneConfigTheme.accent, trackColor = SocialBorderColor, thickness = METER_HEIGHT)
+        ProgressBar(share(category).toFloat(), tint = if (weak) PolyTheme.current.warning else PolyTheme.accent, trackColor = SocialBorderColor, thickness = METER_HEIGHT)
     }
 }
 
 @Composable
 private fun TipRow(tip: Tip) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(6.dp).background(OneConfigTheme.current.warning, OneConfigTheme.current.circleShape))
-        Text(tip.text, Modifier.weight(1f), style = OneConfigTheme.current.typography.small)
-        Text("+${tip.gain}", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Box(Modifier.size(6.dp).background(PolyTheme.current.warning, PolyTheme.current.circleShape))
+        Text(tip.text, Modifier.weight(1f), style = PolyTheme.current.typography.small)
+        Text("+${tip.gain}", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -354,7 +354,7 @@ private fun Requirements(done: LobbySpotState.Done) {
             failing.isNotEmpty() -> failing.forEach { FailRow(it) }
             !unchecked -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PauseGlyph(asset("check-circle"), SocialSuccessText, 13.dp)
-                Text("All requirements met", style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text("All requirements met", style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         notes.forEach { Footnote(it) }
@@ -368,15 +368,15 @@ private fun FailRow(check: LobbySceneScore.Check) {
             PauseGlyph(asset("alert-triangle"), SocialDangerText, 13.dp)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(check.label, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            check.reason?.let { Text(it, color = SocialDangerText, style = OneConfigTheme.current.typography.caption) }
+            Text(check.label, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            check.reason?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.caption) }
         }
     }
 }
 
 @Composable
 private fun Footnote(text: String) {
-    Text(text, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption)
+    Text(text, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption)
 }
 
 @Composable
@@ -400,8 +400,8 @@ private fun Actions(spot: LobbySpotState, shown: LobbySpotState.Done?) {
 private fun Progress(text: String, progress: Float) {
     Column(Modifier.fillMaxWidth().height(28.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text, Modifier.weight(1f), style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text("${(progress.coerceIn(0f, 1f) * FULL_SCORE).roundToInt()}%", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(text, Modifier.weight(1f), style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("${(progress.coerceIn(0f, 1f) * FULL_SCORE).roundToInt()}%", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         ProgressBar(progress)
     }

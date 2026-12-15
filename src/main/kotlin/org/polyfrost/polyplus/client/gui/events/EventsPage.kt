@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,17 +40,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.events.EventTheme
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.events.SlotKey
@@ -70,11 +73,13 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rightColumn
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
+import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.EventSlot
 import org.polyfrost.polyplus.client.network.http.responses.PlayerEvent
 import org.polyfrost.polyplus.client.network.http.responses.RequirementProgress
 import org.polyfrost.polyplus.client.network.http.responses.RequirementType
 import org.polyfrost.polyplus.client.network.http.responses.SlotStatus
+import org.polyfrost.polyplus.client.social.DiscordLink
 
 private const val PAGE_TICK_MS = 30_000L
 private const val PROGRESS_POLL_MS = 60_000L
@@ -177,7 +182,7 @@ private fun EventsHeader(event: PlayerEvent?, events: List<PlayerEvent>, now: In
                 }
             }
             event?.let {
-                Text("Ends in ${span(now, it.endsAt)}", Modifier.padding(horizontal = 8.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Text("Ends in ${span(now, it.endsAt)}", Modifier.padding(horizontal = 8.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             }
         },
     )
@@ -206,7 +211,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
     Column(modifier.panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PanelTitle(slot.label())
-            Text(detailStatus(slot, status, now), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2)
+            Text(detailStatus(slot, status, now), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2)
         }
         if (slot.requirements.isNotEmpty() && (status == SlotStatus.Claimable || status == SlotStatus.Upcoming)) {
             Box(Modifier.fillMaxWidth().heightIn(max = CHECKLIST_MAX_HEIGHT).verticalScroll(rememberScrollState())) {
@@ -216,8 +221,8 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         Box(Modifier.fillMaxWidth().weight(1f).card(16.dp), contentAlignment = Alignment.Center) {
             if (reward == null || status == SlotStatus.Upcoming) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(LOCK_ICON, null, Modifier.size(20.dp), OneConfigTheme.current.mutedText)
-                    Text("Revealed when it opens", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1)
+                    Icon(LOCK_ICON, null, Modifier.size(20.dp), PolyTheme.current.mutedText)
+                    Text("Revealed when it opens", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1)
                 }
             } else {
                 RewardArt(reward, Modifier.fillMaxSize().padding(8.dp))
@@ -225,7 +230,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         }
         if (reward != null) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(rewardTitle(reward), style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(rewardTitle(reward), style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (status != SlotStatus.Claimed) RewardBlurb(reward)
             }
         }
@@ -259,7 +264,7 @@ private fun detailStatus(slot: EventSlot, status: SlotStatus, now: Instant): Str
 
 @Composable
 private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatus, advent: Boolean, onLinkAccount: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val open = status == SlotStatus.Claimable
     val done = requirements.count { it.met }
     val finished = open && done == requirements.size
@@ -270,7 +275,8 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
             Text(if (open) "$done of ${requirements.size} done" else plural(requirements.size.toLong(), "task"), color = theme.mutedText, style = theme.typography.small, maxLines = 1, softWrap = false)
         }
         requirements.forEach { RequirementRow(it, open, onLinkAccount) }
-        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount }) {
+        if (requirements.any { it.type == RequirementType.Referrals || it.type == RequirementType.TotalReferrals }) ReferralCodeHint()
+        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount && it.type != RequirementType.TotalReferrals }) {
             Text(
                 if (open) "Only progress since it opened counts." else "Only progress made after it opens will count.",
                 color = theme.mutedText,
@@ -281,8 +287,40 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
 }
 
 @Composable
+private fun ReferralCodeHint() {
+    var code by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        code = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()?.code
+    }
+    val theme = PolyTheme.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("New players enter your code in Social → Add friend.", Modifier.weight(1f), color = theme.mutedText, style = theme.typography.small)
+        code?.let { TextButton(it, { copyCode(it) }, size = ControlSize.Compact) }
+    }
+}
+
+@Composable
+private fun LinkDiscordAction(onOpenAccounts: () -> Unit) {
+    val state by DiscordLink.state.collectAsState()
+    val online = DiscordLink.available()
+    LaunchedEffect(online) { if (online) DiscordLink.refresh() }
+    LaunchedEffect(state.link) { if (state.link != null) EventsRepository.refresh(force = true) }
+    when {
+        state.link != null -> Unit
+        online && !state.loaded -> Unit
+        state.waiting -> TextButton("Cancel", DiscordLink::cancelLink, size = ControlSize.Compact)
+        else -> TextButton(
+            "Link Discord",
+            { if (online) DiscordLink.startLink() else onOpenAccounts() },
+            size = ControlSize.Compact,
+            style = ControlStyle.Primary,
+        )
+    }
+}
+
+@Composable
 private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLinkAccount: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val met = requirement.met
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,8 +341,12 @@ private fun RequirementRow(requirement: RequirementProgress, open: Boolean, onLi
                 style = theme.typography.body.copy(fontWeight = if (met) FontWeight.Normal else FontWeight.Medium),
                 maxLines = 2,
             )
-            if (open && !met && requirement.type == RequirementType.LinkedAccount) {
-                TextButton("Link", onLinkAccount, size = ControlSize.Compact, style = ControlStyle.Primary)
+            if (!met && requirement.type == RequirementType.LinkedAccount) {
+                if (requirement.provider.equals("discord", ignoreCase = true)) {
+                    LinkDiscordAction(onLinkAccount)
+                } else if (open) {
+                    TextButton("Link", onLinkAccount, size = ControlSize.Compact, style = ControlStyle.Primary)
+                }
             } else requirement.progressText()?.let {
                 Text(it, color = if (met) theme.mutedText else theme.textColor, style = theme.typography.small, maxLines = 1, softWrap = false)
             }

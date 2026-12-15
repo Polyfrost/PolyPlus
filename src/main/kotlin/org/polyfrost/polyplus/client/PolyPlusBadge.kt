@@ -15,7 +15,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.FontDescription
 //?}
 
-//? if >= 1.21.8 {
+//? if >= 26.4 {
+/*import net.minecraft.client.gui.GuiPipeline
+*///?} elif >= 1.21.8 {
 import net.minecraft.client.renderer.RenderPipelines
 //?}
 
@@ -32,10 +34,6 @@ import net.minecraft.network.chat.Style
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.client.render.platform.GlStateManager
 import org.polyfrost.polyplus.client.emoji.EmojiFont
-*///?}
-
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.RenderType
 *///?}
 
 object PolyPlusBadge {
@@ -185,6 +183,7 @@ object PolyPlusBadge {
         val by = y + BADGE_Y_OFFSET
         //? if >= 1.21.8 {
         graphics.blit(
+            //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
             RenderPipelines.GUI_TEXTURED,
             BADGE_TEXTURE,
             bx, by,
@@ -193,17 +192,7 @@ object PolyPlusBadge {
             TEX_W, TEX_H,
             TEX_W, TEX_H,
         )
-        //?} else if >= 1.21.4 {
-        /*graphics.blit(
-            RenderType::guiTextured,
-            BADGE_TEXTURE,
-            bx, by,
-            0f, 0f,
-            BADGE_W, BADGE_H,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
-        )
-        *///?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
         /*graphics.blit(
             BADGE_TEXTURE,
             bx, by,

@@ -28,7 +28,12 @@ class CachedCape(
     sheet: BufferedImage,
     private val frames: Int,
     private val millisPerFrame: Long = DEFAULT_MILLIS_PER_FRAME,
+    val isTranslucent: Boolean = false,
+    glow: BufferedImage? = null,
+    private val name: String = id.toString(),
 ) {
+    private val glowLayer: CachedCape? = glow?.let { CachedCape(id, it, 1, name = "${id}_glow") }
+
     // a static cape is uploaded once, so its decoded copy is dropped after that
     private var sheet: BufferedImage? = sheet
     private val width = sheet.width
@@ -55,7 +60,7 @@ class CachedCape(
             val frame = NativeImage(width, frameHeight, true).also { image = it }
             val dynamic = DynamicTexture(
                 //?if >= 1.21.5 {
-                 { "polyplus:cape/$id" },
+                 { "polyplus:cape/$name" },
                 //?}
                 frame,
             )
@@ -69,7 +74,7 @@ class CachedCape(
             texture = dynamic
             location = Identifier.fromNamespaceAndPath(
                 PolyPlusConstants.ID,
-                "cape/$id",
+                "cape/$name",
             )
         }.onFailure {
             registerFailed = true
@@ -83,6 +88,7 @@ class CachedCape(
     }
 
     fun release() {
+        glowLayer?.release()
         if (texture == null) return
         //? if > 1.8.9 {
         Minecraft.getInstance().textureManager.release(texturePath())
@@ -116,6 +122,12 @@ class CachedCape(
         return location
     }
 
+    /** The registered texture of the full-bright overlay, or null when the cape has none. */
+    fun glowTexture(): Identifier? {
+        val glow = glowLayer ?: return null
+        return if (glow.asResource() != null) glow.texturePath() else null
+    }
+
     private fun drawFrame(frame: Int) {
         //? if > 1.8.9 {
         if (!Minecraft.getInstance().isSameThread) return
@@ -140,12 +152,12 @@ class CachedCape(
         //? if >= 1.21.10 {
         return Identifier.fromNamespaceAndPath(
             PolyPlusConstants.ID,
-            "textures/cape/$id.png",
+            "textures/cape/$name.png",
         )
         //?} else {
         /*return Identifier.fromNamespaceAndPath(
             PolyPlusConstants.ID,
-            "cape/$id",
+            "cape/$name",
         )
         *///?}
     }
@@ -165,5 +177,37 @@ internal fun capeMillisPerFrameFromName(fileName: String): Long {
 }
 
 private val CAPE_PACE_IN_NAME = Regex("""\.(\d{1,6})ms\.sheet$""", RegexOption.IGNORE_CASE)
+
+internal fun hasPartialAlpha(image: BufferedImage): Boolean {
+    if (!image.colorModel.hasAlpha()) return false
+    val row = IntArray(image.width)
+    for (y in 0 until image.height) {
+        image.getRGB(0, y, image.width, 1, row, 0, image.width)
+        for (argb in row) if ((argb ushr 24) in 1..254) return true
+    }
+    return false
+}
+
+/**
+ * Folds alpha into the colour and makes every pixel opaque, for additive blends that ignore source alpha.
+ * Only safe where fog fades the glow to black: fog that mixes toward its colour would light up the clear pixels.
+ */
+internal fun premultipliedOpaque(image: BufferedImage): BufferedImage {
+    val out = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
+    val row = IntArray(image.width)
+    for (y in 0 until image.height) {
+        image.getRGB(0, y, image.width, 1, row, 0, image.width)
+        for (x in row.indices) {
+            val argb = row[x]
+            val a = argb ushr 24
+            val r = (argb shr 16 and 0xFF) * a / 255
+            val g = (argb shr 8 and 0xFF) * a / 255
+            val b = (argb and 0xFF) * a / 255
+            row[x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        out.setRGB(0, y, image.width, 1, row, 0, image.width)
+    }
+    return out
+}
 
 internal fun capeFrameOffset(frameHeight: Int, frame: Int): Int = frameHeight * frame

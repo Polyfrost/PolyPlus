@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+//import net.minecraft.core.Holder
 import net.minecraft.util.Mth
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
@@ -25,8 +27,8 @@ import net.minecraft.world.level.block.LightBlock
 //?} else {
 /*import net.minecraft.entity.particle.ParticleType
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.events.SlotKey
 import org.polyfrost.polyplus.client.utils.PlusRendererNatives
@@ -845,9 +847,6 @@ object LobbyGift {
                             scene = rest
                             stray = first
                             path = "board first"
-                        } else {
-                            scene = first.scene
-                            path = "board alone"
                         }
                     }
                 }
@@ -1312,6 +1311,7 @@ object LobbyGift {
         level.addAlwaysVisibleParticle(ParticleTypes.POOF, x, y, z, vx, vy, vz)
 
     internal fun sound(open: Boolean) {
+        //~ if >= 26.4 'SoundEvents.BOOK_PUT' -> 'Holder.direct(SoundEvents.BOOK_PUT)'
         val event = if (open) SoundEvents.BOOK_PAGE_TURN else SoundEvents.BOOK_PUT
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME))
     }

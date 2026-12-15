@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalFoundationApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -23,9 +23,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.lobby.LobbyEffects
@@ -171,8 +171,8 @@ private fun AmbienceSection(state: CustomizeState) {
         }
     }
     val playing = !muted && music != LobbyMusic.OFF
-    val accent = OneConfigTheme.accent
-    val shape = OneConfigTheme.shape(14.dp)
+    val accent = PolyTheme.accent
+    val shape = PolyTheme.shape(14.dp)
     PanelSection(
         "Ambience & music",
         Modifier

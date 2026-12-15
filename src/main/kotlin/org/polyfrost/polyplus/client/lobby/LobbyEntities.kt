@@ -221,11 +221,7 @@ object LobbyEntities {
         val input = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data)
         val type = EntityType.by(input).orElse(null) ?: return null
         return EntityType.create(type, input, level, EntitySpawnReason.LOAD).orElse(null)
-        //?} elif >= 1.21.8 {
-        /*return EntityType.create(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data), level, EntitySpawnReason.LOAD).orElse(null)
-        *///?} elif >= 1.21.4 {
-        /*return EntityType.create(data, level, EntitySpawnReason.LOAD).orElse(null)
-        *///?} else {
+        //?} else {
         /*return EntityType.create(data, level).orElse(null)
         *///?}
     }

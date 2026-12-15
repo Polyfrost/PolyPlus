@@ -1,7 +1,9 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,19 +38,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.emoji.EmojiRecents
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import org.polyfrost.polyplus.client.gui.lobbyshell.popup
@@ -63,9 +65,9 @@ internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit
     if (!EmojiRegistry.enabled() || EmojiAtlas.bitmap == null) return
 
     var open by remember { mutableStateOf(false) }
-    val background by Motion.animateColorAsState(if (open) OneConfigTheme.accent.asSocialSelected else Color.Transparent)
+    val background by animateColorAsState(if (open) PolyTheme.accent.asSocialSelected else Color.Transparent, tween(Motion.standard))
     val buttonGlyph = remember { EmojiRegistry.resolve("smile") }
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
 
     Box {
         Box(
@@ -74,13 +76,13 @@ internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit
                 .graphicsLayer { alpha = if (enabled) 1f else disabledAlpha }
                 .clip(SocialFieldShape)
                 .background(background)
-                .oneConfigClickable("Emoji picker", { open = !open }, enabled = enabled, shape = SocialFieldShape, recipe = ControlDefaults.Media),
+                .control("Emoji picker", { open = !open }, enabled = enabled, shape = SocialFieldShape, recipe = ControlDefaults.Media),
             contentAlignment = Alignment.Center,
         ) {
             if (buttonGlyph != null) {
                 EmojiGlyph(buttonGlyph, Modifier.size(18.dp))
             } else {
-                ThemedIcon(SOCIAL_ASSETS + "stars.svg", if (open) OneConfigTheme.accent else SocialTextSecondary, 16.dp)
+                ThemedIcon(SOCIAL_ASSETS + "stars.svg", if (open) PolyTheme.accent else SocialTextSecondary, 16.dp)
             }
         }
         if (open) {
@@ -129,7 +131,7 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit) {
 
         if (results.isEmpty() && recents.isEmpty()) {
             Box(Modifier.fillMaxWidth().height(PickerGridHeight), contentAlignment = Alignment.Center) {
-                Text("No emoji match \"$query\"", color = SocialTextSecondary, style = OneConfigTheme.current.typography.small)
+                Text("No emoji match \"$query\"", color = SocialTextSecondary, style = PolyTheme.current.typography.small)
             }
         } else {
             val grid = rememberLazyGridState()
@@ -164,9 +166,9 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit) {
             val preview = hovered
             if (preview != null) {
                 EmojiGlyph(preview.glyph, Modifier.size(16.dp))
-                Text(":${preview.alias}:", color = SocialTextSecondary, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Text(":${preview.alias}:", color = SocialTextSecondary, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             } else {
-                Text("Pick an emoji", color = SocialTextSecondary, style = OneConfigTheme.current.typography.small, maxLines = 1, softWrap = false)
+                Text("Pick an emoji", color = SocialTextSecondary, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -185,7 +187,7 @@ private fun EmojiCell(
             .aspectRatio(1f)
             .clip(SocialFieldShape)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable(":${entry.alias}:", onClick, shape = SocialFieldShape, recipe = ControlDefaults.Media),
+            .control(":${entry.alias}:", onClick, shape = SocialFieldShape, recipe = ControlDefaults.Media),
         contentAlignment = Alignment.Center,
     ) {
         EmojiGlyph(entry.glyph, Modifier.fillMaxSize().padding(4.dp))

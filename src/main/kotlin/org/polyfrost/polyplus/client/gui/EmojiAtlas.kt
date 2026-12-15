@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -27,9 +28,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import kotlin.math.roundToInt
 
@@ -82,11 +83,17 @@ internal fun SocialEmojiText(
     fontWeight: FontWeight = FontWeight.Normal,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    if (maxLines == Int.MAX_VALUE && text.indexOf('\n') >= 0) {
+        Column(modifier) {
+            text.lines().forEach { SocialEmojiText(it.ifEmpty { " " }, fontSize, Modifier, color, fontWeight) }
+        }
+        return
+    }
     val segments = remember(text) {
         if (EmojiRegistry.enabled()) EmojiRegistry.segments(text) else listOf(EmojiRegistry.Segment.Text(text))
     }
     if (segments.none { it is EmojiRegistry.Segment.Emoji } || EmojiAtlas.bitmap == null) {
-        Text(text, modifier = modifier, color = color, style = OneConfigTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = maxLines, softWrap = maxLines != 1)
+        Text(text, modifier = modifier, color = color, style = PolyTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = maxLines, softWrap = maxLines != 1)
         return
     }
 
@@ -95,7 +102,7 @@ internal fun SocialEmojiText(
         Row(modifier.clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
             segments.forEach { segment ->
                 when (segment) {
-                    is EmojiRegistry.Segment.Text -> Text(segment.text, color = color, style = OneConfigTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = 1, softWrap = false)
+                    is EmojiRegistry.Segment.Text -> Text(segment.text, color = color, style = PolyTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = 1, softWrap = false)
                     is EmojiRegistry.Segment.Emoji -> EmojiGlyph(segment.glyph, Modifier.size(glyphSize))
                 }
             }
@@ -106,7 +113,7 @@ internal fun SocialEmojiText(
     BoxWithConstraints(modifier) {
         val widthPx = constraints.maxWidth
         val measurer = rememberTextMeasurer()
-        val fontFamily = OneConfigTheme.current.fontFamily
+        val fontFamily = PolyTheme.current.fontFamily
         val pieces = remember(segments, widthPx, fontSize, fontWeight, fontFamily) {
             val style = TextStyle(fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily)
             segments.flatMap { segment ->
@@ -122,7 +129,7 @@ internal fun SocialEmojiText(
         FlowRow(maxLines = maxLines) {
             pieces.forEach { piece ->
                 when (piece) {
-                    is EmojiRegistry.Segment.Text -> Text(piece.text, modifier = Modifier.align(Alignment.CenterVertically), color = color, style = OneConfigTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = 1, softWrap = false)
+                    is EmojiRegistry.Segment.Text -> Text(piece.text, modifier = Modifier.align(Alignment.CenterVertically), color = color, style = PolyTheme.current.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), maxLines = 1, softWrap = false)
                     is EmojiRegistry.Segment.Emoji -> EmojiGlyph(piece.glyph, Modifier.align(Alignment.CenterVertically).size(glyphSize))
                 }
             }

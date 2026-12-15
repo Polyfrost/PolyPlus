@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -40,16 +40,16 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.OffsetDateTime
 import kotlinx.coroutines.launch
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticService
@@ -59,6 +59,7 @@ import org.polyfrost.polyplus.client.events.eventStreak
 import org.polyfrost.polyplus.client.events.statusAt
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.lobbyshell.popup
@@ -106,7 +107,7 @@ private class RevealTimeline(days: Int) {
 }
 
 @Composable
-internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: EventTheme, onBrowse: (() -> Unit)?, onClose: () -> Unit) {
+internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: EventTheme, page: LobbyPage, onBrowse: (() -> Unit)?, onClose: () -> Unit) {
     val opened = remember(event.id, slot.slot) { Instant.now() }
     val total = event.slots.size
     val claimed = event.slots.count { it.statusAt(opened) == SlotStatus.Claimed }
@@ -137,6 +138,8 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
         }
     }
     EscapeCloses(close)
+    val openedOn = remember(event.id, slot.slot) { page }
+    LaunchedEffect(page) { if (page != openedOn) close() }
 
     val fade: () -> Float = { exit.value * eased(clock.value, 0, OPEN_MILLIS) }
     val root = LocalRootSize.current
@@ -150,13 +153,13 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
             .fillMaxHeight()
             .onGloballyPositioned { if (root.width > 0f) LobbyFraming.panelInset = ((it.size.width + marginPx) / root.width).coerceIn(0f, MAX_INSET) }
             .graphicsLayer { alpha = fade() }
-            .popup(OneConfigTheme.shape(20.dp))
+            .popup(PolyTheme.shape(20.dp))
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val muted = OneConfigTheme.current.mutedText
-        val small = OneConfigTheme.current.typography.small
+        val muted = PolyTheme.current.mutedText
+        val small = PolyTheme.current.typography.small
         val shown = remember(slot) { shownReward(slot.reward, slot.granted) }
         Text(slot.label(), Modifier.stage(clock, timeline.label), color = muted, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         Box(
@@ -170,7 +173,7 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
             RewardArt(shown, Modifier.fillMaxSize().padding(8.dp))
         }
         Column(Modifier.fillMaxWidth().stage(clock, timeline.name), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(shown?.let { rewardTitle(it) } ?: "Reward", style = OneConfigTheme.current.typography.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            Text(shown?.let { rewardTitle(it) } ?: "Reward", style = PolyTheme.current.typography.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             revealNote(slot.granted)?.let { Text(it, color = muted, style = small, maxLines = 2, textAlign = TextAlign.Center) }
         }
         if (slot.requirements.isNotEmpty()) {
@@ -193,8 +196,8 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
                 }
             }
             Row(Modifier.stage(clock, timeline.streak), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(STREAK_ICON, null, Modifier.size(14.dp), OneConfigTheme.accent)
-                Text(if (theme == EventTheme.Advent) "${plural(shown.toLong(), "day")} in a row" else "$shown in a row", style = OneConfigTheme.current.typography.body, maxLines = 1, softWrap = false)
+                Icon(STREAK_ICON, null, Modifier.size(14.dp), PolyTheme.accent)
+                Text(if (theme == EventTheme.Advent) "${plural(shown.toLong(), "day")} in a row" else "$shown in a row", style = PolyTheme.current.typography.body, maxLines = 1, softWrap = false)
             }
         }
         RevealActions(shown, slot.granted, theme, onBrowse?.let { browse -> { close(); browse() } }, close, Modifier.fillMaxWidth().stage(clock, timeline.actions))

@@ -1,7 +1,10 @@
 package org.polyfrost.polyplus.client.gui.screens.world
 
 //? if > 1.8.9 {
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 //? if >= 26.3 {
 import com.mojang.blaze3d.Blaze3D
@@ -14,7 +17,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.AlertScreen
 import net.minecraft.client.gui.screens.BackupConfirmScreen
 import net.minecraft.client.gui.screens.ConfirmScreen
+import net.minecraft.client.gui.screens.CreateFlatWorldScreen
 import net.minecraft.client.gui.screens.DirectJoinServerScreen
+import net.minecraft.client.gui.screens.PresetFlatWorldScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.components.toasts.SystemToast
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
@@ -22,11 +27,19 @@ import net.minecraft.client.gui.screens.worldselection.EditWorldScreen
 import net.minecraft.client.gui.screens.worldselection.OptimizeWorldScreen
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.network.chat.contents.TranslatableContents
+import net.minecraft.resources.ResourceKey
+import net.minecraft.tags.FlatLevelGeneratorPresetTags
 import net.minecraft.world.Difficulty
 import net.minecraft.world.flag.FeatureFlags
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings
 //? if >= 1.21.11 {
 import net.minecraft.util.FileUtil
 import net.minecraft.world.level.gamerules.GameRule
@@ -50,6 +63,7 @@ import org.polyfrost.polyplus.mixin.client.access.WorldConfirmAccessor
 import org.polyfrost.polyplus.mixin.client.access.WorldCreateScreenAccessor
 import org.polyfrost.polyplus.mixin.client.access.WorldDirectJoinAccessor
 import org.polyfrost.polyplus.mixin.client.access.WorldEditScreenAccessor
+import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -254,11 +268,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
 }
 //?} else {
 /*private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
-    //? if >= 1.21.4 {
-    private val copy: GameRules = ui.gameRules.copy(ui.settings.dataConfiguration().enabledFeatures())
-    //?} else {
-    /^private val copy: GameRules = ui.gameRules.copy()
-    ^///?}
+    private val copy: GameRules = ui.gameRules.copy()
     private val toggles = HashMap<String, GameRules.Key<GameRules.BooleanValue>>()
     private val numbers = HashMap<String, Pair<GameRules.Key<GameRules.IntegerValue>, GameRules.Type<GameRules.IntegerValue>>>()
 
@@ -288,11 +298,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
                 add(key, WorldRuleKind.Number, type.createRule().serialize())
             }
         }
-        //? if >= 1.21.4 {
-        copy.visitGameRuleTypes(visitor)
-        //?} else {
-        /^GameRules.visitGameRuleTypes(visitor)
-        ^///?}
+        GameRules.visitGameRuleTypes(visitor)
         val categories = HashMap<String, String>()
         (toggles.values + numbers.values.map { it.first }).forEach { categories[it.id] = it.category.descriptionId }
         rules = found.sortedWith(compareBy({ categories[it.id] }, { it.label }))
@@ -455,6 +461,112 @@ internal class DirectJoinDraft26(screen: DirectJoinServerScreen) : DirectJoinDra
     }
 
     override fun cancel() = access.polyplusCallback().accept(false)
+}
+
+private fun keyId(key: ResourceKey<*>): String {
+    //? if >= 1.21.11 {
+    return key.identifier().toString()
+    //?} else {
+    /*return key.location().toString()
+    *///?}
+}
+
+private fun keyName(key: ResourceKey<*>, prefix: String): String {
+    //? if >= 1.21.11 {
+    return Component.translatable(key.identifier().toLanguageKey(prefix)).string
+    //?} else {
+    /*return Component.translatable(key.location().toLanguageKey(prefix)).string
+    *///?}
+}
+
+internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : FlatWorldDraft {
+    private val access = screen as WorldFlatScreenAccessor
+    private val parent: CreateWorldScreen = access.polyplusParent()
+    private val registries = parent.uiState.settings.worldgenLoadContext()
+    private val features = parent.uiState.settings.dataConfiguration().enabledFeatures()
+    private var settings by mutableStateOf(screen.settings())
+
+    private val visible by lazy {
+        //? if >= 1.21.4 {
+        val tagged = registries.lookupOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET).getTagOrEmpty(FlatLevelGeneratorPresetTags.VISIBLE)
+        //?} else {
+        /*val tagged = registries.registryOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET).getTagOrEmpty(FlatLevelGeneratorPresetTags.VISIBLE)
+        *///?}
+        tagged.filter { holder -> holder.value().settings().layersInfo.all { it.blockState.block.isEnabled(features) } }
+    }
+
+    private val presetSettings: Map<String, FlatLevelGeneratorSettings> by lazy {
+        visible.map { it.value().settings() }.associateBy(::encode)
+    }
+
+    override val presets: List<FlatPreset> by lazy {
+        visible.map { holder ->
+            val preset = holder.value()
+            FlatPreset(
+                name = holder.unwrapKey().map { keyName(it, "flat_world_preset") }.orElse(PresetFlatWorldScreen.UNKNOWN_PRESET.string),
+                item = BuiltInRegistries.ITEM.getKey(preset.displayItem().value()).toString(),
+                biome = biomeName(preset.settings()),
+                code = encode(preset.settings()),
+            )
+        }
+    }
+
+    override val layers: List<FlatLayer> get() = settings.layersInfo.asReversed().map { layer(it.blockState, it.height) }
+
+    override val biome: String get() = biomeName(settings)
+
+    override val code: String get() = encode(settings)
+
+    private fun layer(state: BlockState, height: Int): FlatLayer {
+        val item = when {
+            state.block.asItem() != Items.AIR -> state.block.asItem()
+            state.`is`(Blocks.WATER) -> Items.WATER_BUCKET
+            state.`is`(Blocks.LAVA) -> Items.LAVA_BUCKET
+            else -> Items.AIR
+        }
+        return FlatLayer(BuiltInRegistries.ITEM.getKey(item).toString(), state.block.name.string, height)
+    }
+
+    private fun biomeName(source: FlatLevelGeneratorSettings): String =
+        source.biome.unwrapKey().map { keyName(it, "biome") }.orElse("Unknown")
+
+    private fun encode(source: FlatLevelGeneratorSettings): String {
+        val layers = source.layersInfo.joinToString(",")
+        val biome = source.biome.unwrapKey().map { keyId(it) }.orElse(null) ?: return layers
+        return "$layers;$biome"
+    }
+
+    override fun removeLayer(index: Int) {
+        val current = settings
+        val list = current.layersInfo.toMutableList()
+        val at = list.size - 1 - index
+        if (at !in list.indices) return
+        list.removeAt(at)
+        settings = current.withBiomeAndLayers(list, current.structureOverrides(), current.biome).also { it.updateLayers() }
+    }
+
+    override fun usePreset(code: String) {
+        settings = PresetFlatWorldScreen.fromString(
+            registries.lookupOrThrow(Registries.BLOCK).filterFeatures(features),
+            registries.lookupOrThrow(Registries.BIOME),
+            registries.lookupOrThrow(Registries.STRUCTURE_SET),
+            registries.lookupOrThrow(Registries.PLACED_FEATURE),
+            code,
+            presetSettings[code] ?: settings,
+        )
+    }
+
+    override fun done() {
+        access.polyplusApplySettings().accept(settings)
+        ClientPlatform.setScreen(parent)
+    }
+
+    override fun cancel() = ClientPlatform.setScreen(parent)
+
+    override fun useVanilla() {
+        screen.setConfig(settings)
+        WorldRoutes.openVanilla(screen)
+    }
 }
 
 private val DANGER_TITLES = setOf("selectWorld.deleteQuestion", "selectServer.deleteQuestion")

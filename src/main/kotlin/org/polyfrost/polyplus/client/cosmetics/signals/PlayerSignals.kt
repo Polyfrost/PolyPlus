@@ -300,11 +300,7 @@ object PlayerSignals {
     private fun snowsAt(level: ClientLevel, pos: BlockPos): Boolean {
         //? if >= 1.21.8 {
         return level.precipitationAt(pos) == Biome.Precipitation.SNOW
-        //?} elif >= 1.21.4 {
-        /*if (!level.isRaining || !level.canSeeSky(pos)) return false
-        if (level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).y > pos.y) return false
-        return level.getBiome(pos).value().getPrecipitationAt(pos, level.seaLevel) == Biome.Precipitation.SNOW
-        *///?} else {
+        //?} else {
         /*if (!level.isRaining || !level.canSeeSky(pos)) return false
         if (level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).y > pos.y) return false
         return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW

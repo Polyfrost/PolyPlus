@@ -1,15 +1,14 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.phys.Vec3
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.polyplus.client.bedrock.BedrockConstants
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.emotes.Emote
 import org.polyfrost.polyplus.client.emotes.EmoteBundles
@@ -22,6 +21,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 object LobbyGrab {
     private const val NANOS = 1_000_000_000.0
@@ -46,14 +46,25 @@ object LobbyGrab {
     private const val NEAR_HOME = 1.5
     private const val HEAD_HEIGHT = 1.6
     private const val TURN_AROUND = 180f
-    private const val BASE_TICKS = 10.0
+    private const val LOOP_SECONDS = 1.0
+    private const val SWING_QUERY = "lobby_swing"
     private const val FLAIL = 1.0
+    private const val CALM_FLAIL = 0.35
+    private const val CALM_SWING = 0.35
     private const val ARM_SWING = 30.0
     private const val ARM_SPREAD = 18.0
     private const val LEG_KICK = 32.0
     private const val HOP_ARC = 4.0
+    private const val FACEPLANT_CHANCE = 0.1
+    private const val STICK_CHANCE = 0.1
 
     private val DANGLE_ID = Identifier.fromNamespaceAndPath("polyplus", "lobby/dangle")
+
+    private val LANDINGS by lazy {
+        val json = LobbyGrab::class.java.getResourceAsStream("/assets/polyplus/lobby/landing.animation.json")
+            ?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return@lazy emptyMap()
+        EmoteBundles.fromAnimations(json) { Identifier.fromNamespaceAndPath("polyplus", "lobby/${it.substringAfterLast('.')}") }
+    }
 
     private var seen: LobbyAvatar? = null
     private var visible = false
@@ -75,9 +86,9 @@ object LobbyGrab {
     private var level: ClientLevel? = null
 
     private val dangling by lazy { emote(FLAIL) }
-    private val still by lazy { emote(0.0) }
+    private val calm by lazy { emote(CALM_FLAIL) }
 
-    private class Hold(val avatar: LobbyAvatar, val anchor: Vec3, val previousClock: (() -> Long)?) {
+    private class Hold(val avatar: LobbyAvatar, val anchor: Vec3) {
         var neckX = 0.0
         var neckY = 0.0
         var perRight = 1.0
@@ -93,12 +104,12 @@ object LobbyGrab {
         var swing = 0.0
         var lastSwing = 0.0
         var tickNanos = System.nanoTime()
-        var starting = false
     }
 
     private class Drop(val avatar: LobbyAvatar, val from: Vec3, val to: Vec3, val ticks: Int, val hop: Double, val home: Boolean) {
         var elapsed = 0
         var after = -1
+        var landing: Emote? = null
     }
 
     private fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
@@ -140,8 +151,7 @@ object LobbyGrab {
         if (abs(perRight) < MIN_SCALE || abs(perUp) < MIN_SCALE) return false
         if (avatar.arrival != LobbyAvatar.Arrival.LANDED) avatar.halt()
         strolling = null
-        val controller = controller(avatar)
-        val hold = Hold(avatar, avatar.position(), controller.clock)
+        val hold = Hold(avatar, avatar.position())
         hold.neckX = neckX
         hold.neckY = neckY
         hold.perRight = perRight
@@ -149,7 +159,6 @@ object LobbyGrab {
         drop = null
         held = hold
         aim(hold, x, y)
-        controller.clock = { clockMs(hold) }
         play(hold)
         return true
     }
@@ -163,8 +172,7 @@ object LobbyGrab {
         held = null
         val avatar = hold.avatar
         val controller = controller(avatar)
-        controller.clock = hold.previousClock
-        if (Motion.reduced) controller.stop() else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
+        if (Motion.reduced) pose()?.scene?.query(SWING_QUERY, 0f) else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
         val from = avatar.position()
         val rest = avatar.rest.pos
         val away = (from.x - rest.x) * (from.x - rest.x) + (from.z - rest.z) * (from.z - rest.z) > NEAR_HOME * NEAR_HOME
@@ -202,7 +210,6 @@ object LobbyGrab {
         drop = null
         val avatar = hold?.avatar ?: falling?.avatar ?: return
         val controller = controller(avatar)
-        if (hold != null) controller.clock = hold.previousClock
         if (ours(controller.playing)) controller.stop()
         avatar.pose = Pose.STANDING
         if (avatar.arrival != LobbyAvatar.Arrival.LANDED) return
@@ -213,8 +220,10 @@ object LobbyGrab {
     }
 
     fun steer(avatar: LobbyAvatar): Boolean {
-        val active = held?.avatar === avatar || drop?.avatar === avatar
+        val hold = held
+        val active = hold?.avatar === avatar || drop?.avatar === avatar
         if (!active) return false
+        if (hold != null) lean(hold)
         val yaw = cameraYaw + TURN_AROUND
         val head = avatar.position().add(0.0, HEAD_HEIGHT, 0.0)
         val flat = sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.z - head.z) * (eye.z - head.z))
@@ -246,15 +255,13 @@ object LobbyGrab {
     }
 
     private fun step(hold: Hold) {
-        val reduced = Motion.reduced
         val fromU = hold.u
         val fromV = hold.v
-        val follow = if (reduced) 1.0 else 1.0 - exp(-FOLLOW_RATE * TICK_SECONDS)
+        val follow = 1.0 - exp(-FOLLOW_RATE * TICK_SECONDS)
         hold.u += (hold.targetU - hold.u) * follow
         hold.v += (hold.targetV - hold.v) * follow
         hold.lastSwing = hold.swing
-        hold.swing = if (reduced) 0.0 else swing(hold, fromU, fromV)
-        if (reduced) hold.lastSwing = 0.0
+        hold.swing = swing(hold, fromU, fromV) * if (Motion.reduced) CALM_SWING else 1.0
         hold.tickNanos = System.nanoTime()
         val avatar = hold.avatar
         val head = avatar.yHeadRot
@@ -302,6 +309,7 @@ object LobbyGrab {
     private fun fall(falling: Drop) {
         val avatar = falling.avatar
         if (falling.after >= 0) {
+            if (falling.landing != null && controller(avatar).playing === falling.landing) return
             if (++falling.after == SQUASH_TICKS) avatar.pose = Pose.STANDING
             if (falling.after < if (falling.home) SQUASH_TICKS + DAZE_TICKS else SQUASH_TICKS) return
             drop = null
@@ -317,9 +325,16 @@ object LobbyGrab {
         avatar.place(Vec3(Mth.lerp(slide, falling.from.x, rest.x), y, Mth.lerp(slide, falling.from.z, rest.z)), avatar.yBodyRot)
         avatar.yHeadRot = head
         if (progress < 1.0) return
-        controller(avatar).stop()
-        avatar.pose = Pose.CROUCHING
-        falling.after = 0
+        val landing = landing()
+        if (landing == null) {
+            controller(avatar).stop()
+            avatar.pose = Pose.CROUCHING
+            falling.after = 0
+        } else {
+            controller(avatar).play(landing)
+            falling.landing = landing
+            falling.after = SQUASH_TICKS
+        }
         if (falling.home) level?.let { LobbyEntrance.land(it, rest, falling.from.y - rest.y) }
     }
 
@@ -332,26 +347,34 @@ object LobbyGrab {
     }
 
     private fun play(hold: Hold) {
-        val controller = controller(hold.avatar)
-        hold.starting = true
-        pose()?.let(controller::play)
-        hold.starting = false
+        val emote = pose() ?: return
+        emote.scene.query(SWING_QUERY, 0f)
+        controller(hold.avatar).play(emote)
     }
 
-    private fun pose(): Emote? = if (Motion.reduced) still else dangling
+    private fun pose(): Emote? = if (Motion.reduced) calm else dangling
 
-    private fun ours(emote: Emote?): Boolean = emote != null && (emote.id == DANGLE_ID || emote === LobbyEntrance.fallPose())
+    private fun ours(emote: Emote?): Boolean =
+        emote != null && (emote.id == DANGLE_ID || emote === LobbyEntrance.fallPose() || LANDINGS.containsValue(emote))
 
-    private fun clockMs(hold: Hold): Long {
-        if (hold.starting) return 0L
+    private fun landing(): Emote? {
+        if (Motion.reduced) return null
+        val roll = Random.nextDouble()
+        return when {
+            roll < FACEPLANT_CHANCE -> LANDINGS["animation.lobby.faceplant"]
+            roll < FACEPLANT_CHANCE + STICK_CHANCE -> LANDINGS["animation.lobby.stick"]
+            else -> null
+        }
+    }
+
+    private fun lean(hold: Hold) {
+        val emote = controller(hold.avatar).playing?.takeIf { it === pose() } ?: return
         val partial = ((System.nanoTime() - hold.tickNanos) / NANOS / TICK_SECONDS).coerceIn(0.0, 1.0)
         val roll = -Mth.lerp(partial, hold.lastSwing, hold.swing).coerceIn(-MAX_SWING, MAX_SWING)
-        return ((BASE_TICKS + MAX_SWING + roll) * BedrockConstants.MS_PER_TICK).toLong()
+        emote.scene.query(SWING_QUERY, roll.toFloat())
     }
 
     private fun emote(flail: Double): Emote? {
-        val start = BASE_TICKS / BedrockConstants.TICKS_PER_SECOND
-        val end = (BASE_TICKS + 2.0 * MAX_SWING) / BedrockConstants.TICKS_PER_SECOND
         val arm = ARM_SWING * flail
         val spread = ARM_SPREAD * flail
         val kick = LEG_KICK * flail
@@ -360,10 +383,10 @@ object LobbyGrab {
               "format_version": "1.8.0",
               "animations": {
                 "animation.lobby.dangle": {
-                  "loop": "hold_on_last_frame",
-                  "animation_length": $end,
+                  "loop": true,
+                  "animation_length": $LOOP_SECONDS,
                   "bones": {
-                    "root": {"rotation": {"$start": [0, 0, ${-MAX_SWING}], "$end": [0, 0, $MAX_SWING]}},
+                    "root": {"rotation": [0, 0, "q.$SWING_QUERY"]},
                     "rightArm": {"rotation": ["-25 + math.sin(q.life_time * 830) * $arm", 0, "60 + math.sin(q.life_time * 610) * $spread"]},
                     "leftArm": {"rotation": ["-25 - math.sin(q.life_time * 830) * $arm", 0, "-60 - math.sin(q.life_time * 610) * $spread"]},
                     "rightLeg": {"rotation": ["math.sin(q.life_time * 1000) * $kick", 0, 5]},

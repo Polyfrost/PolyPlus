@@ -57,6 +57,8 @@ enum class RequirementType(val serializedName: String) {
     Friends("friends"),
     HostWorld("host_world"),
     LinkedAccount("linked_account"),
+    Referrals("referrals"),
+    TotalReferrals("total_referrals"),
     Unknown("unknown");
 
     internal object Serializer : KSerializer<RequirementType> by ApiEnumSerializer(
@@ -114,6 +116,9 @@ data class EventGrant(
     val message: String? = null,
     @SerialName("preview_url") val previewUrl: String? = null,
 )
+
+@Serializable
+data class RedeemGiftCodeRequest(val code: String)
 
 @Serializable
 data class RequirementProgress(

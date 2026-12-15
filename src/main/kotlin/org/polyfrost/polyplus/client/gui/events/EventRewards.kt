@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.events
 
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,14 +32,14 @@ import net.minecraft.client.Minecraft
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.screens.Screen
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
 import org.polyfrost.polyplus.client.gui.SocialNotices
@@ -71,8 +72,9 @@ private object RewardViews {
 }
 
 @Composable
-private fun rememberCosmeticView(id: Int): CosmeticStoreView? =
-    produceState(RewardViews.cached(id), id) { if (value == null) value = RewardViews.get(id) }.value
+private fun rememberCosmeticView(id: Int): CosmeticStoreView? = key(id) {
+    produceState(RewardViews.cached(id)) { if (value == null) value = RewardViews.get(id) }.value
+}
 
 @Composable
 internal fun rewardTitle(reward: EventReward): String = when (reward.type) {
@@ -86,7 +88,7 @@ internal fun rewardTitle(reward: EventReward): String = when (reward.type) {
 internal fun RewardArt(reward: EventReward?, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         when (reward?.type) {
-            null, RewardType.Unknown -> Icon(LOCK_ICON, null, Modifier.size(20.dp), OneConfigTheme.current.mutedText)
+            null, RewardType.Unknown -> Icon(LOCK_ICON, null, Modifier.size(20.dp), PolyTheme.current.mutedText)
             RewardType.Cosmetic -> reward.cosmeticId?.let { CosmeticArt(it, Modifier.fillMaxSize()) }
             RewardType.Coupon -> CouponArt(reward)
             RewardType.External -> ExternalArt(reward.previewUrl, Modifier.fillMaxSize())
@@ -99,7 +101,7 @@ private fun CosmeticArt(id: Int, modifier: Modifier) {
     val view = rememberCosmeticView(id)
     val type = view?.type ?: CosmeticCatalog.getDefinition(id)?.type ?: CosmeticType.Unknown
     val (source, tick) = rememberCosmeticPreviewSource(id, type)
-    CosmeticThumbnail(source, type, "event-$id-$tick", modifier, checker = false, coverAssetId = view?.coverAssetId)
+    CosmeticThumbnail(source, type, "event-$id-$tick", modifier, checker = false, coverAssetId = view?.coverAssetId, emoteId = id)
 }
 
 @Composable
@@ -107,11 +109,11 @@ private fun CouponArt(reward: EventReward) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             (reward.discountText() ?: "Discount").replaceFirstChar(Char::uppercaseChar),
-            style = OneConfigTheme.current.typography.title.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+            style = PolyTheme.current.typography.title.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             textAlign = TextAlign.Center,
         )
-        Text("Marketplace coupon", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1)
+        Text("Marketplace coupon", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1)
     }
 }
 
@@ -119,10 +121,10 @@ private fun CouponArt(reward: EventReward) {
 private fun ExternalArt(url: String?, modifier: Modifier) {
     val image = rememberRemoteImage(url)
     if (image == null) {
-        Box(modifier, contentAlignment = Alignment.Center) { Icon(STAR_ICON, null, Modifier.size(20.dp), OneConfigTheme.current.mutedText) }
+        Box(modifier, contentAlignment = Alignment.Center) { Icon(STAR_ICON, null, Modifier.size(20.dp), PolyTheme.current.mutedText) }
         return
     }
-    Image(image, null, modifier.padding(12.dp).clip(OneConfigTheme.shape(6.dp)), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None)
+    Image(image, null, modifier.padding(12.dp).clip(PolyTheme.shape(6.dp)), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None)
 }
 
 @Composable
@@ -136,7 +138,7 @@ internal fun RewardBlurb(reward: EventReward, modifier: Modifier = Modifier) {
         RewardType.External -> reward.message ?: "We'll get this one to you outside the game."
         RewardType.Unknown -> "Update PolyPlus to see this reward."
     }
-    Text(text, modifier, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
+    Text(text, modifier, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
 }
 
 @Composable
@@ -144,7 +146,7 @@ internal fun GrantDetails(grant: EventGrant, onWardrobe: () -> Unit, onMarketpla
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when (grant.type) {
             RewardType.Cosmetic -> {
-                Text("It's in your wardrobe now.", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
+                Text("It's in your wardrobe now.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
                 TextButton("Open wardrobe", onWardrobe, Modifier.fillMaxWidth(), style = ControlStyle.Secondary, size = ControlSize.Large, fillWidth = true)
             }
             RewardType.Coupon -> {
@@ -152,35 +154,35 @@ internal fun GrantDetails(grant: EventGrant, onWardrobe: () -> Unit, onMarketpla
                 val expiry = grant.expiresAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
                 Text(
                     if (expiry != null) "Use it at checkout before ${shortDate(expiry)}." else "Use it at checkout. It doesn't expire.",
-                    color = OneConfigTheme.current.mutedText,
-                    style = OneConfigTheme.current.typography.small,
+                    color = PolyTheme.current.mutedText,
+                    style = PolyTheme.current.typography.small,
                 )
                 TextButton("Open Marketplace", onMarketplace, Modifier.fillMaxWidth(), style = ControlStyle.Secondary, size = ControlSize.Large, fillWidth = true)
             }
-            RewardType.External -> Text(grant.message ?: "We'll get this one to you outside the game.", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
-            RewardType.Unknown -> Text("Claimed. Update PolyPlus to see what you got.", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small)
+            RewardType.External -> Text(grant.message ?: "We'll get this one to you outside the game.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+            RewardType.Unknown -> Text("Claimed. Update PolyPlus to see what you got.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
         }
     }
 }
 
 @Composable
 internal fun CouponCode(code: String) {
-    val shape = OneConfigTheme.shape(8.dp)
+    val shape = PolyTheme.shape(8.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(OneConfigTheme.current.componentBackground)
-            .border(1.dp, OneConfigTheme.current.borderColor, shape)
+            .background(PolyTheme.current.componentBackground)
+            .border(1.dp, PolyTheme.current.borderColor, shape)
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(code, Modifier.weight(1f), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        IconButton(COPY_ICON, "Copy code", { copy(code) }, Modifier.size(30.dp))
+        Text(code, Modifier.weight(1f), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        IconButton(COPY_ICON, "Copy code", { copyCode(code) }, Modifier.size(30.dp))
     }
 }
 
-private fun copy(text: String) {
+internal fun copyCode(text: String) {
     runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)

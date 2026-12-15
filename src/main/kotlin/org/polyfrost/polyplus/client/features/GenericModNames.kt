@@ -36,6 +36,7 @@ object GenericModNames {
         "WaveyCapes" to "Wavey Capes",
         "LegacyWaveyCapes" to "Wavey Capes",
         "Gamma Utils" to "Fullbright",
+        "BetterGamma" to "Gamma (Fullbright)",
         "FullBright" to "Fullbright",
         "wWaypoints" to "Waypoints",
         "Detail Armor Bar" to "Detailed Armor Bar",
@@ -55,6 +56,9 @@ object GenericModNames {
         "HyBridge" to "Hypixel Bridge",
         "HyBedWars" to "Hypixel BedWars",
         "HyChatter" to "Hypixel Chat",
+        "LootBeams" to "Loot Beams",
+        "EffectTimerPlus" to "Effect Timer",
+        "VignetteTweaks" to "Vignette Tweaks",
     )
 
     fun initialize() {

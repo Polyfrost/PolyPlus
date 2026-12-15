@@ -43,12 +43,11 @@ object PolyPlusCosmeticsConfig : Config(
     )
     var hideFeetCosmeticsWithBoots = true
 
-    @JvmStatic
-    @Switch(
-        title = "Force PolyPlus Capes",
-        description = "Show the capes picked in the wardrobe even when another mod sets its own cape.",
-    )
-    var forcePolyPlusCapes = false
+    @JvmStatic @Include
+    var capeOrder = ""
+
+    @JvmStatic @Include
+    var disabledCapeProviders = ""
 
     @JvmStatic
     @Dropdown(
@@ -76,7 +75,7 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Pet Play",
+        title = "Pet Interactions",
         description = "Choose whose pets yours can greet, nap and play with when you stand near each other.",
         options = ["Everyone", "Friends Only", "Off"],
     )

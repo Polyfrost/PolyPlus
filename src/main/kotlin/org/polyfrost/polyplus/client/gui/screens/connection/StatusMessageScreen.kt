@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.connection
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 //? if > 1.8.9 {
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import net.minecraft.client.gui.screens.GenericMessageScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
+import org.polyfrost.design.ui.components.ProgressBar
 
 class StatusMessageScreen(shell: ScreenShell, val vanilla: GenericMessageScreen) : ShellScreen(shell, null) {
     private val world = TerrainCard.preparing(vanilla.title)

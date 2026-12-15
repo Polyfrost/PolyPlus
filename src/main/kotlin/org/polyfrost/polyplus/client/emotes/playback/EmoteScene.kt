@@ -110,6 +110,10 @@ internal class EmoteScene(asset: CosmeticAsset, meta: JsonObject?, private val l
         }
     }
 
+    fun query(name: String, value: Float) {
+        if (!failed) renderer.setQuery(name, value)
+    }
+
     fun clock(wearer: Long, wanted: Double, shift: Double, real: Double): Double =
         sceneClock.at(wearer, wanted, shift, real)
 

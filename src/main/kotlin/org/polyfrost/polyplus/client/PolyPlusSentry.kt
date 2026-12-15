@@ -404,6 +404,7 @@ object PolyPlusSentry {
         if (name.contains("UserBannedException")) return@any true
         if (name.contains("AuthenticationUnavailable")) return@any true
         if (cause is PolyAuthorization.SessionRejectedException) return@any true
+        if (cause is PolyAuthorization.LoginPausedException) return@any true
         if (name.startsWith(ESSENTIAL_AUTH_EXCEPTIONS)) return@any true
         if (cause is ClientRequestException) {
             when (cause.response.status) {

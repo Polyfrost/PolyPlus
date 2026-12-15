@@ -87,6 +87,30 @@ stonecutter parameters {
             replace("net\\.minecraft\\.resources\\.Identifier", "net.minecraft.resource.Identifier", "net\\.minecraft\\.resource\\.Identifier", "net.minecraft.resources.Identifier")
             replace("\\bIdentifier\\.fromNamespaceAndPath\\(", "Identifier(", "\\bIdentifier\\(", "Identifier.fromNamespaceAndPath(")
         }
+        string(eval(current.version, ">= 26.4")) {
+            replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines")
+            replace("RenderSetup.builder(", "RenderSetup.nonOitBuilder(")
+            // 26.4 removed DynamicTexture, so a stand-in keeps the call sites as they were
+            replace(
+                "import net.minecraft.client.renderer.texture.DynamicTexture",
+                "import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register",
+            )
+        }
+        // 26.4 screens read the mouse and partial tick from the extractor instead of taking them as arguments
+        regex(eval(current.version, ">= 26.4")) {
+            replace(
+                "fun (extractRenderState|extractBackground)\\(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float\\)",
+                "fun $1(ctx: GuiGraphicsExtractor)",
+                "fun (extractRenderState|extractBackground)\\(ctx: GuiGraphicsExtractor\\)",
+                "fun $1(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float)",
+            )
+            replace(
+                "super\\.(extractRenderState|extractBackground)\\(ctx, mouseX, mouseY, tickDelta\\)",
+                "super.$1(ctx)",
+                "super\\.(extractRenderState|extractBackground)\\(ctx\\)",
+                "super.$1(ctx, mouseX, mouseY, tickDelta)",
+            )
+        }
         string(eval(current.version, "= 1.8.9")) {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.oneconfig.internal.legacy.InputConstants")
             replace("net.minecraft.network.chat.contents.TranslatableContents", "org.polyfrost.oneconfig.internal.legacy.chat.TranslatableContents")
