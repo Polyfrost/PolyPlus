@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -50,6 +53,7 @@ import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.internal.components.LocalSearchFieldFocused
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.emoji.EmojiRecents
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
@@ -61,7 +65,7 @@ private val PickerWidth = 296.dp
 private val PickerGridHeight = 232.dp
 
 @Composable
-internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit) {
+internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusRequester? = null, onPick: (String) -> Unit) {
     if (!EmojiRegistry.enabled() || EmojiAtlas.bitmap == null) return
 
     var open by remember { mutableStateOf(false) }
@@ -86,23 +90,32 @@ internal fun EmojiPickerButton(enabled: Boolean = true, onPick: (String) -> Unit
             }
         }
         if (open) {
-            EscapeCloses { open = false }
+            val close: () -> Unit = {
+                open = false
+                runCatching { returnFocus?.requestFocus() }
+            }
+            EscapeCloses(close)
             Popup(
                 popupPositionProvider = rememberAnchoredPosition(Placement.AboveEnd),
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
-                EmojiPickerPanel(onPick = onPick)
+                CompositionLocalProvider(LocalSearchFieldFocused provides remember { mutableStateOf(false) }) {
+                    EmojiPickerPanel(onPick = onPick, onClose = close)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EmojiPickerPanel(onPick: (String) -> Unit) {
+private fun EmojiPickerPanel(onPick: (String) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var picks by remember { mutableIntStateOf(0) }
     var hovered by remember { mutableStateOf<EmojiRegistry.EmojiEntry?>(null) }
+    val searchFocused = LocalSearchFieldFocused.current
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { searchFocus.requestFocus() }
 
     val recents = remember(picks) { EmojiRecents.entries() }
     val results = remember(query) {
@@ -124,9 +137,11 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit) {
         SearchField(
             query = query,
             onQueryChange = { query = it.take(SEARCH_MAX_LENGTH) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { searchFocused?.value = it.hasFocus },
             placeholder = "Search emoji",
+            onSubmit = onClose,
             clearable = false,
+            focusRequester = searchFocus,
         )
 
         if (results.isEmpty() && recents.isEmpty()) {
