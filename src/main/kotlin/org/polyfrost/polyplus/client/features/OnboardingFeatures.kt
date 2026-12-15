@@ -518,13 +518,13 @@ object OnboardingFeatures {
         return instance to save
     }
 
-    internal fun overlayTweaksAccess(
-        configClass: Class<*> = Class.forName(OVERLAY_TWEAKS_CONFIG),
-    ): Pair<Any, () -> Unit> {
+    private fun overlayTweaksAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(OVERLAY_TWEAKS_CONFIG))
+
+    internal fun configAccess(configClass: Class<*>): Pair<Any, () -> Unit> {
         if (runCatching { configClass.getField("CONFIG") }.isSuccess) return handlerAccess(configClass)
 
         val instance = configClass.getField("INSTANCE").get(null)
-            ?: error("Overlay Tweaks config is unavailable")
+            ?: error("${configClass.simpleName} is unavailable")
         val save: () -> Unit = { configClass.getMethod("save").invoke(instance) }
         return instance to save
     }
@@ -590,7 +590,7 @@ object OnboardingFeatures {
         logModApplyFailure("overlay-tweaks", "Could not apply the Overlay Tweaks preference", it)
     }.getOrDefault(false)
 
-    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = handlerAccess(Class.forName(MOUNT_OPACITY_CONFIG))
+    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(MOUNT_OPACITY_CONFIG))
 
     fun currentHorseOpacity(): Float? = runCatching {
         val instance = mountOpacityAccess().first

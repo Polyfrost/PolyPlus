@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
+- The Mount Opacity card shows on 1.8.9
 
 ## [2.7.0] - 2026-12-15
 

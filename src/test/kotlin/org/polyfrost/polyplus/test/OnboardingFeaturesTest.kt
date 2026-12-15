@@ -202,7 +202,7 @@ class OnboardingFeaturesTest {
     fun `overlay tweaks legacy config handler remains supported`() {
         LegacyOverlayHandler.saved = false
 
-        val (instance, save) = OnboardingFeatures.overlayTweaksAccess(LegacyOverlayConfig::class.java)
+        val (instance, save) = OnboardingFeatures.configAccess(LegacyOverlayConfig::class.java)
 
         assertSame(LegacyOverlayHandler.instance, instance)
         save()
@@ -214,7 +214,7 @@ class OnboardingFeaturesTest {
         ModernOverlayConfig.saved = false
         ModernOverlayConfig.fireOverlayHeight = 0f
 
-        val (instance, save) = OnboardingFeatures.overlayTweaksAccess(ModernOverlayConfig::class.java)
+        val (instance, save) = OnboardingFeatures.configAccess(ModernOverlayConfig::class.java)
         OnboardingFeatures.writeFloatingField(instance, "fireOverlayHeight", -0.25)
 
         assertSame(ModernOverlayConfig.INSTANCE, instance)
