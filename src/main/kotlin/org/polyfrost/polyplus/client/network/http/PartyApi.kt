@@ -25,7 +25,9 @@ import org.polyfrost.polyplus.client.network.http.responses.PartyPlayerRequest
 import org.polyfrost.polyplus.client.network.http.responses.PartySettingsRequest
 import org.polyfrost.polyplus.client.network.http.responses.PartyVoiceMode
 import org.polyfrost.polyplus.client.network.http.responses.SessionInvite
+import org.polyfrost.polyplus.client.network.http.responses.VoiceCredentialsRequest
 import org.polyfrost.polyplus.client.network.http.responses.VoicePass
+import org.polyfrost.polyplus.client.network.http.responses.VoiceProviderId
 import org.polyfrost.polyplus.client.network.http.responses.VoiceToken
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 
@@ -34,9 +36,14 @@ class PartyApiException(val status: Int, val code: String?, message: String?, ca
 object PartyApi {
     private val base: String get() = "${PolyPlusConfig.apiUrl}/v1/party"
 
-    private suspend fun send(path: String, method: HttpMethod, block: HttpRequestBuilder.() -> Unit = {}): HttpResponse {
+    private val voiceBase: String get() = "${PolyPlusConfig.apiUrl}/v1/voice"
+
+    private suspend fun send(path: String, method: HttpMethod, block: HttpRequestBuilder.() -> Unit = {}): HttpResponse =
+        sendTo("$base$path", method, block)
+
+    private suspend fun sendTo(url: String, method: HttpMethod, block: HttpRequestBuilder.() -> Unit = {}): HttpResponse {
         val response = try {
-            PolyPlusClient.HTTP.requestAuthorized("$base$path", method, block)
+            PolyPlusClient.HTTP.requestAuthorized(url, method, block)
         } catch (exception: ResponseException) {
             val text = runSuspendCatching { exception.response.bodyAsText() }.getOrNull()
             val error = parseError(text) ?: parseError(exception.message?.substringAfter("Text: \"", "")?.removeSuffix("\""))
@@ -103,9 +110,15 @@ object PartyApi {
 
     suspend fun cancelInvite(id: String): Result<Unit> = unit("/invites/$id", HttpMethod.Delete)
 
-    suspend fun voiceToken(): Result<VoiceToken> = call("/voice/token", HttpMethod.Post)
+    suspend fun voiceToken(partyId: String): Result<VoiceToken> = credentials(VoiceProviderId.EosRtc, partyId)
 
-    suspend fun voicePass(): Result<VoicePass> = call("/voice/pass", HttpMethod.Post)
+    suspend fun voicePass(partyId: String): Result<VoicePass> = credentials(VoiceProviderId.EosP2p, partyId)
+
+    suspend fun partyPass(): Result<VoicePass> = call("/pass", HttpMethod.Post)
+
+    private suspend inline fun <reified T> credentials(provider: VoiceProviderId, partyId: String): Result<T> = runSuspendCatching {
+        sendTo("$voiceBase/${provider.serializedName}/credentials", HttpMethod.Post) { json(VoiceCredentialsRequest("party:$partyId")) }.body<T>()
+    }
 
     suspend fun inviteSession(sessionId: String): Result<List<SessionInvite>> = call("/sessions/$sessionId/invite", HttpMethod.Post)
 

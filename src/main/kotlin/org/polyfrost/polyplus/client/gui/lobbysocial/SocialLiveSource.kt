@@ -8,14 +8,22 @@ import androidx.compose.runtime.remember
 import org.polyfrost.polyplus.client.gui.AddFriendDialog
 import org.polyfrost.polyplus.client.gui.ConversationReadEffect
 import org.polyfrost.polyplus.client.gui.CreateGroupDialog
+import org.polyfrost.polyplus.client.gui.BlockDialog
+import org.polyfrost.polyplus.client.gui.DeleteMessageDialog
+import org.polyfrost.polyplus.client.gui.EditProfileDialog
 import org.polyfrost.polyplus.client.gui.InviteToGroupDialog
+import org.polyfrost.polyplus.client.gui.MessagesKeptSheet
+import org.polyfrost.polyplus.client.gui.ReportDialog
 import org.polyfrost.polyplus.client.gui.SocialNotices
+import org.polyfrost.polyplus.client.gui.SocialSettingsDialog
+import org.polyfrost.polyplus.client.gui.UnblockDialog
 import org.polyfrost.polyplus.client.gui.messageClock
 import org.polyfrost.polyplus.client.gui.conversationTitle
 import org.polyfrost.polyplus.client.network.http.responses.Friend
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.http.responses.Party
+import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.network.http.responses.SessionInvite
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.party.PartyJoin
@@ -77,7 +85,7 @@ private fun clockTime(sentAt: String): String? = runCatching {
     }
 }.getOrNull()
 
-private fun sinceLabel(since: String): String? = runCatching { SINCE_FORMAT.format(Instant.parse(since)) }.getOrNull()
+internal fun sinceLabel(since: String): String? = runCatching { SINCE_FORMAT.format(Instant.parse(since)) }.getOrNull()
 
 private fun buildLabel(invite: SessionInvite): String? {
     val parts = listOfNotNull(invite.minecraftVersion, invite.loader?.replaceFirstChar { it.uppercase() })
@@ -166,10 +174,10 @@ internal class LiveSocialSource : SocialSource {
             val person = { id: String -> personOf(id, byId[id], party, names, inviters) }
             val (concealed, shown) = groups.partition { HiddenConversations.isHidden(it, hidden) }
             SocialSnapshot(
-                friends = friends.map { person(it.player) }.sortedWith(compareByDescending<SocialPerson> { it.online }.thenBy { it.name.lowercase() }),
+                friends = friends.map { person(it.player) }.sortedWith(compareByDescending<SocialPerson> { it.online }.thenBy { presenceRank(it.presence) }.thenBy { it.name.lowercase() }),
                 requests = incoming.map { SocialRequest(it.id, person(it.player), incoming = true) } +
                     outgoing.map { SocialRequest(it.id, person(it.player), incoming = false) },
-                blocked = blocked.map { person(it.player) }.sortedBy { it.name.lowercase() },
+                blocked = blocked.map { person(it.player) },
                 threads = threadsOf(shown, person, names, responded),
                 worlds = invites.filter { it.status == INVITE_PENDING || it.status == INVITE_ACCEPTED }
                     .sortedBy { it.status == INVITE_ACCEPTED }
@@ -194,10 +202,17 @@ internal class LiveSocialSource : SocialSource {
             seed = seedOf(id),
             realSkin = true,
             online = online == true,
+            activity = friend?.activity?.label?.takeIf { online == true },
+            customStatus = friend?.customStatus?.takeIf { online == true },
+            nowPlaying = friend?.activity?.takeIf { online == true },
+            lastSeenAt = friend?.lastSeenAt?.takeIf { online != true },
             worldInvited = id in SocialHosting.invited(P2PSessionManager.currentSessionId),
             since = friend?.since?.let(::sinceLabel),
             presenceKnown = online != null,
             pendingInvite = inviters.any { PartyRepository.samePlayer(it, id) },
+            presence = friend?.status ?: PlayerStatus.Unknown,
+            bestFriend = friend?.bestFriend == true,
+            popupsMuted = friend?.notifyOnline == false,
         )
     }
 
@@ -226,7 +241,8 @@ internal class LiveSocialSource : SocialSource {
                 party = group.kind == GroupKind.Party,
                 time = last?.sentAt?.let(::relativeTime),
                 clock = last?.sentAt?.let(::clockTime),
-                unread = group.unread,
+                unread = group.hasUnread,
+                unreadCount = group.unreadCount ?: 0,
                 special = group.special,
                 responded = group.id in responded,
             )
@@ -260,6 +276,14 @@ internal class LiveSocialSource : SocialSource {
                     )
                 }
             }
+            is SocialDialog.Report -> ReportDialog(dialog.request, onDismiss)
+            SocialDialog.MessagesKept -> MessagesKeptSheet(onDismiss)
+            is SocialDialog.DeleteMessage -> DeleteMessageDialog(dialog.request, onDismiss)
+            is SocialDialog.Block -> BlockDialog(dialog, onDismiss)
+            is SocialDialog.Unblock -> UnblockDialog(dialog, onDismiss)
+            SocialDialog.Settings -> SocialSettingsDialog(onDismiss)
+            SocialDialog.EditProfile -> EditProfileDialog(onDismiss)
+            SocialDialog.SwitchAccount -> SwitchAccountDialog(onDismiss)
         }
     }
 
@@ -330,10 +354,18 @@ internal class LiveSocialSource : SocialSource {
     }
 
     override fun unblock(person: SocialPerson) {
-        FriendsRepository.unblock(person.id)
+        SocialPageState.open(SocialDialog.Unblock(person.name) { FriendsRepository.unblock(person.id) })
     }
 
     override fun chatAs(owner: String?) = ChatIdentity.switchTo(owner)
 
     override fun scanReplies() = SpecialChatResponses.refresh(GroupsRepository.groups.value, ChatIdentity.selfId())
+}
+
+private fun presenceRank(status: PlayerStatus): Int = when (status) {
+    PlayerStatus.Online -> 0
+    PlayerStatus.Mobile -> 1
+    PlayerStatus.Away -> 2
+    PlayerStatus.Busy -> 3
+    else -> 4
 }

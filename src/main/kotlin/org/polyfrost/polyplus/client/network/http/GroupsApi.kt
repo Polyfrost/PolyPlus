@@ -10,6 +10,8 @@ import org.polyfrost.polyplus.client.network.http.responses.CreateGroupRequest
 import org.polyfrost.polyplus.client.network.http.responses.EditGroupMessageRequest
 import org.polyfrost.polyplus.client.network.http.responses.GroupMessage
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
+import org.polyfrost.polyplus.client.network.http.responses.GroupUnread
+import org.polyfrost.polyplus.client.network.http.responses.MarkReadRequest
 import org.polyfrost.polyplus.client.network.http.responses.SendGroupMessageRequest
 import org.polyfrost.polyplus.client.social.ChatIdentity.applyActAs
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
@@ -66,10 +68,12 @@ object GroupsApi {
         Unit
     }
 
-    suspend fun markRead(groupId: Int, messageId: Long): Result<Unit> = runSuspendCatching {
-        PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/read/$messageId") { applyActAs() }
-        Unit
-    }
+    suspend fun markRead(groupId: Int, messageId: Long): Result<GroupUnread> =
+        PolyPlusClient.HTTP.postBodyAuthorized("${PolyPlusConfig.apiUrl}/v1/groups/$groupId/read") {
+            applyActAs()
+            contentType(ContentType.Application.Json)
+            setBody(MarkReadRequest(messageId))
+        }
 
     suspend fun claim(groupId: Int): Result<GroupSummary> =
         PolyPlusClient.HTTP.postBodyAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/claim") { applyActAs() }

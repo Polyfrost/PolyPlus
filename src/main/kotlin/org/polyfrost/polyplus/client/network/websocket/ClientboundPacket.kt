@@ -1,11 +1,16 @@
 package org.polyfrost.polyplus.client.network.websocket
 
+import org.polyfrost.polyplus.client.network.http.responses.Activity
+import org.polyfrost.polyplus.client.network.http.responses.ActivitySerializer
+import org.polyfrost.polyplus.client.network.http.responses.CustomStatusTextSerializer
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.BonusRef
 import org.polyfrost.polyplus.client.network.http.responses.EmoteAnchor
 import org.polyfrost.polyplus.client.network.http.responses.EmoteDefinition
+import org.polyfrost.polyplus.client.network.http.responses.FriendRequestsFrom
 import org.polyfrost.polyplus.client.network.http.responses.HostedJoinResult
 import org.polyfrost.polyplus.client.network.http.responses.MemberState
+import org.polyfrost.polyplus.client.network.http.responses.MessageDeletedBy
 import org.polyfrost.polyplus.client.network.http.responses.PlayDestination
 import org.polyfrost.polyplus.client.network.http.responses.PlayEndReason
 import org.polyfrost.polyplus.client.network.http.responses.PlayReason
@@ -17,6 +22,11 @@ import org.polyfrost.polyplus.client.network.http.responses.PartyLeftReason
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.network.http.responses.SharedEmote
 import org.polyfrost.polyplus.client.network.http.responses.SharedEmoteResult
+import org.polyfrost.polyplus.client.network.http.responses.SupportLinkNotice
+import org.polyfrost.polyplus.client.network.http.responses.SupportMessage
+import org.polyfrost.polyplus.client.network.http.responses.SupportRequest
+import org.polyfrost.polyplus.client.network.http.responses.SupportTestBuild
+import org.polyfrost.polyplus.client.network.http.responses.SocialSettings
 import org.polyfrost.polyplus.client.pets.PetPlay
 import org.polyfrost.polyplus.client.pets.PetPlaySerializer
 import org.polyfrost.polyplus.client.ping.PingKind
@@ -249,6 +259,35 @@ sealed interface ClientboundPacket {
     data class FriendRemoved(val player: String) : ClientboundPacket
 
     @Serializable
+    @SerialName("FriendPresenceChanged")
+    data class FriendPresenceChanged(
+        val player: String,
+        val status: PlayerStatus = PlayerStatus.Unknown,
+        val at: String? = null,
+        @Serializable(with = ActivitySerializer::class) val activity: Activity? = null,
+        @SerialName("custom_status") @Serializable(with = CustomStatusTextSerializer::class) val customStatus: String? = null,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("FriendSettingsChanged")
+    data class FriendSettingsChanged(
+        val friend: String,
+        @SerialName("notify_online") val notifyOnline: Boolean = true,
+        @SerialName("best_friend") val bestFriend: Boolean = false,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SocialSettingsChanged")
+    data class SocialSettingsChanged(
+        @SerialName("notify_friends_online") val notifyFriendsOnline: Boolean = true,
+        @SerialName("notify_best_friends_only") val notifyBestFriendsOnly: Boolean = false,
+        @SerialName("record_encounters") val recordEncounters: Boolean = true,
+        @SerialName("friend_requests_from") val friendRequestsFrom: FriendRequestsFrom = FriendRequestsFrom.Everyone,
+    ) : ClientboundPacket {
+        fun settings(): SocialSettings = SocialSettings(notifyFriendsOnline, notifyBestFriendsOnly, recordEncounters, friendRequestsFrom)
+    }
+
+    @Serializable
     @SerialName("GroupMessageReceived")
     data class GroupMessageReceived(
         @SerialName("group_id") val groupId: Int,
@@ -257,6 +296,7 @@ sealed interface ClientboundPacket {
         val content: String,
         @SerialName("session_invite_id") val sessionInviteId: Int? = null,
         @SerialName("session_invite_status") val sessionInviteStatus: String? = null,
+        @SerialName("sent_at") val sentAt: String? = null,
     ) : ClientboundPacket
 
     @Serializable
@@ -266,6 +306,15 @@ sealed interface ClientboundPacket {
         @SerialName("message_id") val messageId: Long,
         val content: String,
         @SerialName("session_invite_status") val sessionInviteStatus: String? = null,
+        @SerialName("edited_at") val editedAt: String? = null,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("GroupUnreadChanged")
+    data class GroupUnreadChanged(
+        @SerialName("group_id") val groupId: Int,
+        val unread: Int = 0,
+        val total: Int = 0,
     ) : ClientboundPacket
 
     @Serializable
@@ -273,6 +322,7 @@ sealed interface ClientboundPacket {
     data class GroupMessageDeleted(
         @SerialName("group_id") val groupId: Int,
         @SerialName("message_id") val messageId: Long,
+        @SerialName("deleted_by") val deletedBy: MessageDeletedBy = MessageDeletedBy.Sender,
     ) : ClientboundPacket
 
     @Serializable
@@ -400,6 +450,10 @@ sealed interface ClientboundPacket {
     ) : ClientboundPacket
 
     @Serializable
+    @SerialName("PartyVoiceElsewhere")
+    data class PartyVoiceElsewhere(val active: Boolean = false) : ClientboundPacket
+
+    @Serializable
     @SerialName("PartyPingCleared")
     data class PartyPingCleared(
         val id: String,
@@ -415,4 +469,84 @@ sealed interface ClientboundPacket {
         val reply: PingReply,
         @SerialName("sent_at") val sentAt: Long,
     ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportMessageReceived")
+    data class SupportMessageReceived(
+        @SerialName("ticket_id") val ticketId: String,
+        val message: SupportMessage,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportMessageUpdated")
+    data class SupportMessageUpdated(
+        @SerialName("ticket_id") val ticketId: String,
+        @SerialName("message_id") val messageId: Long,
+        val content: String? = null,
+        val deleted: Boolean = false,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportTicketUpdated")
+    data class SupportTicketUpdated(
+        @SerialName("ticket_id") val ticketId: String,
+        val status: String,
+        val resolution: String? = null,
+        val slot: Int? = null,
+        val unread: Long = 0,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportRequestAdded")
+    data class SupportRequestAdded(
+        @SerialName("ticket_id") val ticketId: String,
+        val request: SupportRequest,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportRequestUpdated")
+    data class SupportRequestUpdated(
+        @SerialName("ticket_id") val ticketId: String,
+        @SerialName("request_id") val requestId: String,
+        val status: String,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportQueuedMessageRefused")
+    data class SupportQueuedMessageRefused(
+        @SerialName("queue_id") val queueId: Long,
+        @SerialName("ticket_id") val ticketId: String? = null,
+        val reason: String,
+        val text: String,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportTyping")
+    data class SupportTyping(@SerialName("ticket_id") val ticketId: String) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportLinkPending")
+    data class SupportLinkPending(
+        @SerialName("discord_name") val discordName: String,
+        @SerialName("discord_avatar") val discordAvatar: String? = null,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportLinkNoticeUpdated")
+    data class SupportLinkNoticeUpdated(val notice: SupportLinkNotice? = null) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportTestBuildUpdated")
+    data class SupportTestBuildUpdated(
+        @SerialName("ticket_id") val ticketId: String,
+        @SerialName("test_build") val testBuild: SupportTestBuild,
+    ) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportOpenTicket")
+    data class SupportOpenTicket(@SerialName("ticket_id") val ticketId: String) : ClientboundPacket
+
+    @Serializable
+    @SerialName("SupportGameConnected")
+    data class SupportGameConnected(val connected: Boolean) : ClientboundPacket
 }

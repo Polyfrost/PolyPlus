@@ -52,6 +52,8 @@ object PolyConnection {
 
     private const val MAX_UNKNOWN_TYPES = 64
 
+    private val FEATURES = listOf("friend_presence", "voice_provider")
+
     private val closeListeners = CopyOnWriteArrayList<() -> Unit>()
 
     private val unknownPacketTypes = ConcurrentHashMap.newKeySet<String>()
@@ -242,7 +244,7 @@ object PolyConnection {
         val token = PolyAuthorization.current()
         val owner = currentCoroutineContext()[Job]
         var reason: CloseReason? = null
-        PolyPlusClient.HTTP.webSocket("${apiUrl}/websocket", request = {
+        PolyPlusClient.HTTP.webSocket("${apiUrl}/websocket?features=${FEATURES.joinToString(",")}", request = {
             bearerAuth(token)
             timeout { socketTimeoutMillis = 60_000 }
         }) {

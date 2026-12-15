@@ -69,6 +69,8 @@ import org.polyfrost.polyplus.client.party.VoiceLink
 import org.polyfrost.polyplus.client.party.VoiceLinks
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+import org.polyfrost.polyplus.client.social.SocialJump
+import org.polyfrost.polyplus.client.social.SocialJumps
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.roundToInt
 import org.polyfrost.polyplus.client.party.LeaderFollow
@@ -290,7 +292,8 @@ internal fun memberSocialItems(cell: PartyCell): List<MenuAction> {
         { FriendsRepository.sendRequest(cell.id) { SocialNotices.emit("Friend request sent to ${cell.name}") } },
         icon = PartyIcons.INVITE,
     ).takeUnless { friend || requested }
-    return listOfNotNull(add, blockMenuItem(cell.name) { FriendsRepository.block(cell.id) })
+    val profile = MenuAction("View profile", { SocialJumps.go(SocialJump.Profile(cell.id)) }, icon = SOCIAL_ASSETS + "user-01.svg")
+    return listOfNotNull(profile, add, blockMenuItem(cell.name) { FriendsRepository.block(cell.id) }, reportMenuItem(cell.id))
 }
 
 internal fun memberMenuItems(host: SocialHost, party: Party, cell: PartyCell): List<MenuAction> =
@@ -527,7 +530,7 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
 private fun VoiceMenuPage(onBack: () -> Unit) {
     val voice by PartyVoice.ui.collectAsState()
     DisposableEffect(Unit) { onDispose { PartyVoice.setMicTest(false) } }
-    PartyMenuPanel("Voice settings", onBack) { VoiceOptions(voice, null) }
+    PartyMenuPanel("Voice settings", onBack) { VoiceOptions(voice) }
 }
 
 @Composable

@@ -143,7 +143,7 @@ internal object SceneTransfer {
     private suspend fun ownPass(partyId: String): String? {
         val current = pass
         if (current != null && passParty == partyId && passExpires - System.currentTimeMillis() > PASS_MARGIN_MS) return current
-        val fresh = PartyApi.voicePass().getOrNull() ?: return null
+        val fresh = PartyApi.partyPass().getOrNull() ?: return null
         if (PartyRepository.party.value?.id != partyId) return null
         pass = fresh.pass
         passParty = partyId

@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.polyfrost.polyplus.client.network.http.responses.CustomStatusBody
 import org.polyfrost.polyplus.client.network.http.responses.LinkedAccountInfo
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatus
 import org.polyfrost.polyplus.client.network.http.responses.PlayerStatusBody
@@ -39,6 +40,22 @@ object AccountApi {
             contentType(ContentType.Application.Json)
             setBody(PlayerStatusBody(status))
         }
+        check(response.status.isSuccess()) { "HTTP ${response.status.value}: ${response.bodyAsText()}" }
+    }
+
+    suspend fun customStatus(): Result<String?> =
+        PolyPlusClient.HTTP.getBodyAuthorized<CustomStatusBody?>("${PolyPlusConfig.apiUrl}/v1/account/custom-status").map { it?.text }
+
+    suspend fun setCustomStatus(text: String): Result<Unit> = runSuspendCatching {
+        val response = PolyPlusClient.HTTP.requestAuthorized("${PolyPlusConfig.apiUrl}/v1/account/custom-status", HttpMethod.Put) {
+            contentType(ContentType.Application.Json)
+            setBody(CustomStatusBody(text))
+        }
+        check(response.status.isSuccess()) { "HTTP ${response.status.value}: ${response.bodyAsText()}" }
+    }
+
+    suspend fun clearCustomStatus(): Result<Unit> = runSuspendCatching {
+        val response = PolyPlusClient.HTTP.requestAuthorized("${PolyPlusConfig.apiUrl}/v1/account/custom-status", HttpMethod.Delete)
         check(response.status.isSuccess()) { "HTTP ${response.status.value}: ${response.bodyAsText()}" }
     }
 

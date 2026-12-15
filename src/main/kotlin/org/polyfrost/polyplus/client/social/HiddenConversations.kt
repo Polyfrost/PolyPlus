@@ -48,7 +48,7 @@ object HiddenConversations {
         val known = GroupsRepository.newestMessage(group.id)?.takeIf { last == null || sameMessage(it, last) }
         val cutoff = Cutoff(known?.id, last?.sentAt ?: known?.sentAt, System.currentTimeMillis())
         edit(identity) { it + (group.id to cutoff) }
-        if (!group.unread) return
+        if (!group.hasUnread) return
         val notAfter = cutoff.sentAt?.let(::instantOf) ?: Instant.ofEpochMilli(cutoff.hiddenAt)
         GroupsRepository.acknowledge(group.id, known?.id, notAfter) { acked ->
             if (acked == null) {

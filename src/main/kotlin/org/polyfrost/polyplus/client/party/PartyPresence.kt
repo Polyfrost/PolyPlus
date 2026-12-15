@@ -122,7 +122,7 @@ object PartyPresence {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(digest).take(KEY_LENGTH)
     }
 
-    private fun split(address: String): Pair<String, Int> {
+    internal fun split(address: String): Pair<String, Int> {
         if (address.startsWith("[")) {
             val end = address.indexOf(']')
             if (end > 0) {

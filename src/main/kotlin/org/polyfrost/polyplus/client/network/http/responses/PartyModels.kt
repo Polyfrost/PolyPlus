@@ -46,6 +46,25 @@ enum class VoiceTransport(val serializedName: String) {
     )
 }
 
+@Serializable(with = VoiceProviderId.Serializer::class)
+enum class VoiceProviderId(val serializedName: String, val transport: VoiceTransport?) {
+    EosRtc("eos_rtc", VoiceTransport.Rtc),
+    EosP2p("eos_p2p", VoiceTransport.P2p),
+    Discord("discord", null),
+    Unknown("unknown", null);
+
+    internal object Serializer : KSerializer<VoiceProviderId> by ApiEnumSerializer(
+        "VoiceProviderId",
+        VoiceProviderId.entries,
+        Unknown,
+        VoiceProviderId::serializedName,
+    )
+
+    companion object {
+        fun of(transport: VoiceTransport?): VoiceProviderId? = entries.firstOrNull { it.transport != null && it.transport == transport }
+    }
+}
+
 @Serializable(with = LocationKind.Serializer::class)
 enum class LocationKind(val serializedName: String) {
     Menu("menu"),
@@ -110,6 +129,8 @@ data class MemberVoice(
     @SerialName("mic_blocked") val micBlocked: Boolean = false,
     val capabilities: List<VoiceTransport> = emptyList(),
     val transport: VoiceTransport? = null,
+    val providers: List<VoiceProviderId> = emptyList(),
+    val preference: List<VoiceProviderId> = emptyList(),
 )
 
 @Serializable(with = SceneKind.Serializer::class)
@@ -251,6 +272,7 @@ data class Party(
     @SerialName("chat_group_id") val chatGroupId: Int? = null,
     val voice: PartyVoiceInfo = PartyVoiceInfo(),
     val members: List<PartyMember> = emptyList(),
+    @SerialName("voice_provider") val voiceProvider: VoiceProviderId? = null,
 ) {
     fun member(player: String): PartyMember? = members.firstOrNull { it.player.equals(player, ignoreCase = true) }
 }
@@ -279,6 +301,11 @@ data class VoiceToken(
 data class VoicePass(
     val pass: String,
     @SerialName("expires_at") val expiresAt: String,
+)
+
+@Serializable
+data class VoiceCredentialsRequest(
+    val room: String,
 )
 
 @Serializable

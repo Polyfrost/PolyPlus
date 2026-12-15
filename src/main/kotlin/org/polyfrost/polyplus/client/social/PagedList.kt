@@ -28,6 +28,9 @@ class PagedList<T, K>(
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    private val _failed = MutableStateFlow(false)
+    val failed: StateFlow<Boolean> = _failed.asStateFlow()
+
     private val lock = Any()
     private val fetching = Mutex()
     private var cursor: String? = null
@@ -92,6 +95,7 @@ class PagedList<T, K>(
                 loaded = true
                 retryAt = 0L
             }
+            _failed.value = result.isFailure && _items.value.isEmpty()
         }
         result.onFailure { logFailure("Failed to load $label", it) }
     }

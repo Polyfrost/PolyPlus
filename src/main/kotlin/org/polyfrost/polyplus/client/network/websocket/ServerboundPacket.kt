@@ -114,6 +114,14 @@ sealed interface ServerboundPacket {
     ) : ServerboundPacket
 
     @Serializable
+    @SerialName("SetActivity")
+    data class SetActivity(
+        val kind: String?,
+        val server: String? = null,
+        val detail: String? = null,
+    ) : ServerboundPacket
+
+    @Serializable
     @SerialName("SetPartyState")
     data class SetPartyState(val state: MemberState) : ServerboundPacket
 

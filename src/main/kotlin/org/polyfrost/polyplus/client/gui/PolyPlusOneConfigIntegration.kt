@@ -4,6 +4,8 @@ package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import net.minecraft.client.gui.screens.TitleScreen
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSources
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -19,10 +21,14 @@ import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
+import org.polyfrost.polyplus.client.gui.support.HELP_ICON
+import org.polyfrost.polyplus.client.gui.support.SupportOneConfigPage
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory
+import org.polyfrost.polyplus.client.social.SupportRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 object PolyPlusOneConfigIntegration {
@@ -31,6 +37,7 @@ object PolyPlusOneConfigIntegration {
     private const val BRAND_ICON = "/assets/polyplus/mainmenu/logo.svg"
     private const val MOD_ICONS = "assets/polyplus/modicons/"
     private const val ONECLIENT_GROUP_ORDER = 150
+    private const val SUPPORT_PAGE_ORDER = 10_000
 
     private val modIcons = setOf(
         "betterhurtcam", "betternightvision", "betterscreens", "blur", "confirmdisconnect", "countdown", "crosshairtweaks",
@@ -50,6 +57,18 @@ object PolyPlusOneConfigIntegration {
 
         @Composable
         override fun Content() = ProvidePopupSounds(false) { PolyPlusCosmeticsScreen() }
+    }
+
+    private val supportPage = object : OneConfigPage(
+        "polyplus:support",
+        PageText.translatable("polyplus.page.support", "Support"),
+        HELP_ICON,
+        PageGroup.PERSONALIZATION,
+    ) {
+        override val order: Int get() = SUPPORT_PAGE_ORDER
+
+        @Composable
+        override fun Content() = ProvidePopupSounds(false) { SupportOneConfigPage() }
     }
 
     private val oneClientGroup = PageGroup.create(
@@ -95,6 +114,10 @@ object PolyPlusOneConfigIntegration {
 
     fun register() {
         if (OneConfigPages.byId(wardrobePage.id) == null) OneConfigPages.register(wardrobePage)
+        OneConfigPages.registerIfAbsent(supportPage)
+        SupportRepository.unread
+            .onEach { OneConfigPages.setBadge(supportPage.id, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
+            .launchIn(PolyPlusClient.SCOPE)
         oneClientPages.forEach { OneConfigPages.registerIfAbsent(it) }
         ModCardIcons.register { modId, defaultIcon -> modCardIcon(modId, defaultIcon) }
         ModSortModes.register(DefaultModOrder.recommendedMode)

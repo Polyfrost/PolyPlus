@@ -72,6 +72,7 @@ object PartyRepository {
                 is ClientboundPacket.PartyLeft -> onLeft(packet.partyId, packet.reason)
                 is ClientboundPacket.PartyInviteReceived -> onInviteReceived(packet.invite)
                 is ClientboundPacket.PartyInviteUpdated -> onInviteUpdated(packet.inviteId, packet.status)
+                is ClientboundPacket.PartyVoiceElsewhere -> PartyVoice.onVoiceElsewhere(packet.active)
                 else -> Unit
             }
         }

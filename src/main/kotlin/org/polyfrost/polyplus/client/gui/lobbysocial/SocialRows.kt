@@ -32,7 +32,6 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
-import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.SelectOpenStyle
 import org.polyfrost.design.ui.components.SelectValueAlignment
@@ -127,7 +126,7 @@ internal fun ThreadRow(thread: SocialThread, selected: Boolean, menu: () -> List
         Modifier
             .fillMaxWidth()
             .height(58.dp)
-            .contextMenu(entries = menu)
+            .socialContextMenu(menu)
             .socialSelectableRow(selected, onClick, if (thread.unread) "${thread.title}, unread" else thread.title)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -155,13 +154,16 @@ internal fun ThreadRow(thread: SocialThread, selected: Boolean, menu: () -> List
 }
 
 @Composable
-internal fun Roster(state: SocialPageState, people: List<SocialPerson>, modifier: Modifier, paging: ListPaging? = null) {
+internal fun Roster(state: SocialPageState, people: List<SocialPerson>, modifier: Modifier, paging: ListPaging? = null, footer: @Composable () -> Unit = {}) {
     if (people.isEmpty()) {
         FillWhenEmpty(paging)
         EmptyState("No friends match that filter", modifier)
         return
     }
-    ScrollFade(modifier.padding(horizontal = 12.dp), 0.dp, paging = paging) { RosterSections(state, people) }
+    ScrollFade(modifier.padding(horizontal = 12.dp), 0.dp, paging = paging) {
+        RosterSections(state, people)
+        footer()
+    }
 }
 
 @Composable
@@ -182,7 +184,7 @@ internal fun RosterRow(state: SocialPageState, person: SocialPerson) {
         socialHover(person.name)
             .fillMaxWidth()
             .height(if (narrow) NarrowRowHeight else RowHeight)
-            .contextMenu { friendRowItems(state, person) }
+            .socialContextMenu { friendRowItems(state, person) }
             .hoverable(hover.interactionSource)
             .socialSelectableRow(selected, { state.toggle(person) }, "${person.name}, ${person.status}")
             .padding(horizontal = if (narrow) 8.dp else 10.dp),
@@ -231,7 +233,7 @@ internal fun RequestList(state: SocialPageState, snapshot: SocialSnapshot, modif
     ScrollFade(modifier.padding(12.dp), 0.dp, paging = paging) {
         requests.forEach { request ->
             Row(
-                Modifier.fillMaxWidth().height(RowHeight + 8.dp).contextMenu { requestMenuItems(state, request) + blockMenuItem(state.source, request.person) }.padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().height(RowHeight + 8.dp).socialContextMenu { requestMenuItems(state, request) + blockMenuItem(state.source, request.person) }.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -278,7 +280,7 @@ internal fun BlockedList(state: SocialPageState, snapshot: SocialSnapshot, modif
     ScrollFade(modifier.padding(12.dp), 0.dp, paging = paging) {
         blocked.forEach { person ->
             Row(
-                Modifier.fillMaxWidth().height(RowHeight + 8.dp).contextMenu { blockedMenuItems(state, person) }.padding(horizontal = 10.dp),
+                Modifier.fillMaxWidth().height(RowHeight + 8.dp).socialContextMenu { blockedMenuItems(state, person) }.padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -293,7 +295,7 @@ internal fun BlockedList(state: SocialPageState, snapshot: SocialSnapshot, modif
 @Composable
 internal fun InboxLine(item: InboxItem) {
     Row(
-        Modifier.fillMaxWidth().height(46.dp).contextMenu(entries = item::menuItems),
+        Modifier.fillMaxWidth().height(46.dp).socialContextMenu(item::menuItems),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

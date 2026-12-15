@@ -35,12 +35,12 @@ import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
-import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.popup
 import org.polyfrost.polyplus.client.gui.lobbysocial.InboxItem
 import org.polyfrost.polyplus.client.gui.lobbysocial.PersonHead
 import org.polyfrost.polyplus.client.gui.lobbysocial.menuItems
+import org.polyfrost.polyplus.client.gui.lobbysocial.socialContextMenu
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.Divider
@@ -92,7 +92,7 @@ internal fun InvitesBell(items: List<InboxItem>) {
 internal fun InviteRow(item: InboxItem, divided: Boolean, roomy: Boolean = false) {
     if (divided) Divider()
     Row(
-        Modifier.fillMaxWidth().height(if (roomy) RoomyRowHeight else InviteRowHeight).contextMenu(entries = item::menuItems).padding(start = if (roomy) 16.dp else 12.dp, end = if (roomy) 12.dp else 6.dp),
+        Modifier.fillMaxWidth().height(if (roomy) RoomyRowHeight else InviteRowHeight).socialContextMenu(item::menuItems).padding(start = if (roomy) 16.dp else 12.dp, end = if (roomy) 12.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (roomy) 12.dp else 8.dp),
     ) {

@@ -2,31 +2,27 @@
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.remember
+import org.polyfrost.polyplus.client.gui.ComposerLock
+import org.polyfrost.polyplus.client.gui.ConversationEdit
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.MenuAction
-import org.polyfrost.design.ui.components.MenuList
-import org.polyfrost.design.ui.components.Text
-import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
+import org.polyfrost.polyplus.client.gui.MessageContext
 import org.polyfrost.polyplus.client.gui.MessageComposer
 import org.polyfrost.polyplus.client.gui.MessageTimeline
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -34,14 +30,15 @@ import org.polyfrost.polyplus.client.gui.WorldInviteBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.design.ui.components.Confirm
-import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
+import org.polyfrost.polyplus.client.network.http.responses.GroupKind
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
+import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.ChatIdentity
+import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
+import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.SpecialChatRepository
-import org.polyfrost.design.ui.components.Divider
-import org.polyfrost.design.ui.theme.PolyTheme
 
 private const val INVITE_PENDING = "pending"
 
@@ -59,13 +56,17 @@ internal fun ConversationPane(
     val groups by GroupsRepository.groups.collectAsState()
     val group = groups.firstOrNull { it.id == thread.id } ?: return
     val look = LocalSocialLook.current
-    val framed = look.surface == SocialSurface.None
-    if (look.backButton) EscapeCloses { if (SocialPageState.dialogOpen) SocialPageState.closeDialog() else SocialChatLink.close() }
-    Column(modifier.socialSurface()) {
-        ConversationHeader(state, thread, group, subtitle, actions, trailing)
-        if (framed) Divider()
-        ConversationBody(conversation, thread, group, if (framed) "Message ${thread.title}" else "Message ${thread.title}...", offlineReason)
+    if (look.backButton || look.escapeClosesChat) EscapeCloses { if (SocialPageState.dialogOpen) SocialPageState.closeDialog() else SocialChatLink.close() }
+    Column(modifier.background(shellPalette().main)) {
+        ConversationHeader(state, thread, group, ownedGroupLine(thread, group) ?: subtitle, offlineReason != null, actions, trailing)
+        ConversationBody(conversation, thread, group, "Message ${thread.title}")
     }
+}
+
+private fun ownedGroupLine(thread: SocialThread, group: GroupSummary): String? {
+    val owner = group.owner ?: return null
+    if (group.kind != GroupKind.Group || !PartyRepository.samePlayer(owner, ChatIdentity.selfId())) return null
+    return "${thread.people.size + 1} members · you own this group"
 }
 
 @Composable
@@ -74,17 +75,38 @@ internal fun ColumnScope.ConversationBody(
     thread: SocialThread,
     group: GroupSummary,
     placeholder: String,
-    offlineReason: String? = null,
 ) {
     val messages by GroupsRepository.messagesFlow(thread.id).collectAsState()
     val invites by SessionsRepository.incomingInvites.collectAsState()
     val inline = messages.mapNotNull { it.sessionInvite?.id }.toSet()
     val banners = invites.filter { it.sender in group.members && it.id !in inline && it.status == INVITE_PENDING }
     val cooldown = cooldownReason(thread.id)
+    val selfId = ChatIdentity.selfId()
+    val edit = remember(thread.id) { ConversationEdit() }
+    val context = remember(group, selfId, edit) { MessageContext(group, selfId, edit) }
+    val lock = directLock(group, selfId)
     if (LocalSocialLook.current.inviteBanner) banners.forEach { WorldInviteBanner(it) }
-    MessageTimeline(Modifier.weight(1f), messages, ChatIdentity.selfId(), thread.id, invites, thread.group)
+    MessageTimeline(Modifier.weight(1f), messages, selfId, thread.id, invites, thread.group, context)
     key(thread.id) {
-        MessageComposer(placeholder, offlineReason ?: cooldown, conversation::send)
+        MessageComposer(placeholder, cooldown, context, messages, lock, conversation::send)
+    }
+}
+
+@Composable
+private fun directLock(group: GroupSummary, selfId: String): ComposerLock? {
+    if (group.kind != GroupKind.Dm) return null
+    val friends by FriendsRepository.friends.collectAsState()
+    val blocked by FriendsRepository.blocked.collectAsState()
+    val more by FriendsRepository.friendsPaging.hasMore.collectAsState()
+    val loading by FriendsRepository.friendsPaging.loading.collectAsState()
+    val peer = group.members.firstOrNull { !PartyRepository.samePlayer(it, selfId) } ?: return null
+    val name = PlayerNamesRepository.displayName(peer)
+    return when {
+        group.peerUnavailable -> ComposerLock("You can't message $name anymore.")
+        blocked.any { PartyRepository.samePlayer(it.player, peer) } -> ComposerLock("You blocked $name.", "Unblock") { SocialPageState.open(SocialDialog.Unblock(name) { FriendsRepository.unblock(peer) }) }
+        !more && !loading && friends.none { PartyRepository.samePlayer(it.player, peer) } ->
+            ComposerLock("You're not friends with $name anymore.", "Add friend", "user-plus-01") { FriendsRepository.sendRequest(peer) }
+        else -> null
     }
 }
 
@@ -94,27 +116,40 @@ private fun ConversationHeader(
     thread: SocialThread,
     group: GroupSummary,
     subtitle: String?,
+    stale: Boolean,
     actions: @Composable RowScope.(GroupSummary) -> Unit,
     trailing: @Composable RowScope.() -> Unit,
 ) {
     val look = LocalSocialLook.current
-    Row(
-        Modifier.fillMaxWidth().height(if (look.surface == SocialSurface.None) 64.dp else 58.dp).padding(horizontal = look.paneEdge),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    val palette = shellPalette()
+    TopBar {
         if (look.backButton) BackButton(SocialChatLink::close)
-        ThreadFace(thread, 34.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PanelTitle(thread.title)
-            val status = subtitle ?: thread.people.firstOrNull()?.takeIf { !thread.group && it.presenceKnown }?.status
-            status?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+        val person = thread.people.firstOrNull().takeIf { !thread.group }
+        val gone = person != null && group.peerUnavailable
+        val blockedList by FriendsRepository.blocked.collectAsState()
+        val blockedPeer = person != null && blockedList.any { PartyRepository.samePlayer(it.player, person.id) }
+        when {
+            thread.group -> GroupFace(group.members.filterNot { PartyRepository.samePlayer(it, ChatIdentity.selfId()) }, 40.dp, palette.main)
+            gone || blockedPeer -> ShellHead(person.seed, 40.dp, status = ShellOffline, ring = palette.main, ghost = true)
+            person != null -> PersonFace(if (stale) person.copy(online = false) else person, 40.dp, palette.main)
+            else -> ThreadFace(thread, 40.dp)
         }
-        actions(group)
-        if (thread.group) {
-            GroupMenu(state, group)
+        val status = when {
+            gone -> "Profile not available"
+            blockedPeer -> null
+            else -> subtitle ?: person?.takeIf { it.presenceKnown }?.let { if (stale) "Last known: ${it.status}" else it.headline }
         }
-        trailing()
+        TopTitle(thread.title, status, Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            actions(group)
+            ToolButton(
+                if (thread.group) "users-01" else "user-01",
+                if (thread.group) "Members" else "Profile",
+                { if (state.selected != null) state.selected = null else state.asideOpen = !state.asideOpen },
+                on = state.asideOpen,
+            )
+            trailing()
+        }
     }
 }
 
@@ -152,12 +187,4 @@ internal fun threadMenuItems(state: SocialPageState, snapshot: SocialSnapshot, t
     if (thread.group) return listOf(open, hide) + group?.let { groupMenuItems(state, it) }.orEmpty()
     val person = thread.people.firstOrNull() ?: return listOf(open, hide)
     return listOf(open, hide) + personMenuItems(state, snapshot, person)
-}
-
-@Composable
-private fun GroupMenu(state: SocialPageState, group: GroupSummary) {
-    val status by SpecialChatRepository.status.collectAsState()
-    AnchoredPopupButton(LobbyIcons.MORE, "Group options") { close ->
-        LobbyUserTheme { MenuList(groupMenuItems(state, group, status?.isSpecialChatTarget == true), close) }
-    }
 }

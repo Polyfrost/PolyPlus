@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,6 +37,8 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PageScrim
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerColumn
 import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
+import org.polyfrost.polyplus.client.social.SocialJump
+import org.polyfrost.polyplus.client.social.SocialJumps
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
@@ -63,6 +69,48 @@ internal fun rememberAvailability(): SocialAvailability {
     return availability
 }
 
+internal enum class ShellLink {
+    Live,
+    Reconnecting,
+    Offline,
+    Reconnected,
+    SignInLimited,
+    ;
+
+    val stale: Boolean get() = this == Reconnecting || this == Offline || this == SignInLimited
+}
+
+internal val LocalShellLink = staticCompositionLocalOf { ShellLink.Live }
+
+private const val RECONNECTED_MILLIS = 3000L
+
+@Composable
+internal fun rememberShellLink(availability: SocialAvailability, reached: Boolean): ShellLink {
+    val paused = rememberSignInPaused()
+    var dropped by remember { mutableStateOf(false) }
+    var reconnected by remember { mutableStateOf(false) }
+    LaunchedEffect(availability, reached) {
+        if (!reached) return@LaunchedEffect
+        if (availability == SocialAvailability.Ready) {
+            if (dropped) {
+                dropped = false
+                reconnected = true
+                delay(RECONNECTED_MILLIS)
+                reconnected = false
+            }
+        } else if (availability != SocialAvailability.Declined) {
+            reconnected = false
+            dropped = true
+        }
+    }
+    return when {
+        availability == SocialAvailability.Connecting -> ShellLink.Reconnecting
+        availability == SocialAvailability.SignedOut -> if (paused) ShellLink.SignInLimited else ShellLink.Offline
+        reconnected -> ShellLink.Reconnected
+        else -> ShellLink.Live
+    }
+}
+
 @Composable
 internal fun rememberSignInPaused(): Boolean {
     val paused by produceState(PolyAuthorization.isMojangLimited()) {
@@ -80,6 +128,20 @@ internal fun rememberSocialPageState(): SocialPageState {
     val state = remember(source) { SocialPageState(source) }
     LaunchedEffect(source) { source.refresh() }
     DisposableEffect(Unit) { onDispose { state.dialog = null } }
+    val jump = SocialJumps.pending
+    LaunchedEffect(jump) {
+        when (val next = SocialJumps.take()) {
+            is SocialJump.Chat -> source.openDirect(next.player)
+            is SocialJump.Profile -> state.showProfile(next.player)
+            is SocialJump.OnlineFriends -> {
+                state.showSection(SocialSection.Friends)
+                state.arrivals = next.arrivals
+                state.friendFilter = FriendFilter.Online
+                state.showFriends = FriendFilter.Online
+            }
+            null -> Unit
+        }
+    }
     return state
 }
 
@@ -89,13 +151,19 @@ internal fun SocialDialogHost(state: SocialPageState) {
 }
 
 @Composable
-internal fun SocialPage(onBack: () -> Unit) {
+internal fun SocialPage(onBack: () -> Unit, onSwitchAccount: (() -> Unit)? = null) {
     val state = rememberSocialPageState()
     val availability = rememberAvailability()
+    var reached by remember { mutableStateOf(false) }
+    LaunchedEffect(availability) { if (availability == SocialAvailability.Ready) reached = true }
+    val link = rememberShellLink(availability, reached)
+    DisposableEffect(Unit) { onDispose { LobbySocialLayout.playShown = true } }
     Box(Modifier.fillMaxSize()) {
         PageScrim()
-        if (availability == SocialAvailability.Ready) {
-            SocialDirectory(state, state.source.snapshot(), onBack)
+        if (reached && availability != SocialAvailability.Declined) {
+            CompositionLocalProvider(LocalShellLink provides link) {
+                LobbySocialPanels(state, state.source.snapshot(), link.stale, onSwitchAccount)
+            }
         } else {
             BlockedMessage(availability, state.source, onBack, centerColumn())
         }
