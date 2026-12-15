@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.compose.host.LocalGuiScaleFactor
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.components.rememberHoverState
@@ -250,7 +251,7 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
         StartupOverlay.rootWidth = widthPx
         val fullscreen = MacSafeArea.fullscreen()
         val notchPx = remember(widthPx, heightPx, fullscreen) { MacSafeArea.topShare() * heightPx }
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, (heightPx - notchPx) / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, (heightPx - notchPx) / LobbyLayout.DESIGN_HEIGHT) * LocalGuiScaleFactor.current)
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         val notch = with(density) { notchPx.toDp() }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
