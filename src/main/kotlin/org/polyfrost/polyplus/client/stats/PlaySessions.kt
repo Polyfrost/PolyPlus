@@ -36,6 +36,8 @@ internal data class PlaySpot(
     val millis: Long = 0L,
     val sessions: Int = 0,
     val lastPlayed: Long = 0L,
+    val deaths: Long = 0L,
+    val playerKills: Long = 0L,
 )
 
 @Serializable
@@ -56,6 +58,7 @@ internal object PlaySessions {
         var pending = 0L
         var savedAt = 0L
         var counted = false
+        var counts = ServerCounts()
     }
 
     const val WORLD_PREFIX = "world:"
@@ -77,6 +80,7 @@ internal object PlaySessions {
     private val file: File by lazy { File(FabricLoader.getInstance().gameDir.toFile(), "polyplus/play_sessions.json") }
 
     fun initialize() {
+        ServerStats.init()
         eventHandler<TickEvent.End> { tick() }
         eventHandler<ShutdownEvent> { stop() }
     }
@@ -88,7 +92,10 @@ internal object PlaySessions {
     private fun tick() {
         val mc = Minecraft.getInstance()
         val place = currentPlace(mc)
+        ServerStats.tick(mc)
+        val counts = ServerStats.drain()
         val open = session
+        if (open != null && open.place.server && !counts.empty) open.counts += counts
         if (open != null && open.place.key != place?.key) {
             advance(open, mc)
             flush(open)
@@ -122,32 +129,37 @@ internal object PlaySessions {
     }
 
     private fun flush(open: Session, async: Boolean = true) {
-        if (open.elapsed < MIN_SESSION_MILLIS) return
-        val millis = open.pending
-        val started = !open.counted
+        val short = open.elapsed < MIN_SESSION_MILLIS
+        if (short && open.counts.empty) return
+        val millis = if (short) 0L else open.pending
+        val started = !short && !open.counted
         val place = open.place
-        open.pending = 0L
-        open.savedAt = open.elapsed
-        open.counted = true
+        val counts = open.counts
+        open.counts = ServerCounts()
+        if (!short) {
+            open.pending = 0L
+            open.savedAt = open.elapsed
+            open.counted = true
+        }
         if (async) {
-            PolyPlusClient.SCOPE.launch(Dispatchers.IO) { record(open.player, place, millis, started) }
+            PolyPlusClient.SCOPE.launch(Dispatchers.IO) { record(open.player, place, millis, started, counts) }
         } else {
-            record(open.player, place, millis, started)
+            record(open.player, place, millis, started, counts)
         }
     }
 
-    private fun record(player: UUID, place: Place, millis: Long, started: Boolean) {
+    private fun record(player: UUID, place: Place, millis: Long, started: Boolean, counts: ServerCounts) {
         synchronized(lock) {
             val current = loaded()
             val id = player.toString()
             val log = current.players[id] ?: PlayLog()
-            val next = current.copy(players = current.players + (id to logged(log, place, millis, started)))
+            val next = current.copy(players = current.players + (id to logged(log, place, millis, started, counts)))
             state = next
             runCatching { write(next) }.onFailure { LOGGER.warn("Could not save play sessions", it) }
         }
     }
 
-    private fun logged(log: PlayLog, place: Place, millis: Long, started: Boolean): PlayLog {
+    private fun logged(log: PlayLog, place: Place, millis: Long, started: Boolean, counts: ServerCounts): PlayLog {
         val spot = log.spots[place.key] ?: PlaySpot(place.name, place.server)
         val today = LocalDate.now().toEpochDay()
         val updated = spot.copy(
@@ -155,6 +167,8 @@ internal object PlaySessions {
             millis = spot.millis + millis,
             sessions = spot.sessions + if (started) 1 else 0,
             lastPlayed = System.currentTimeMillis(),
+            deaths = spot.deaths + counts.deaths,
+            playerKills = spot.playerKills + counts.playerKills,
         )
         return PlayLog(
             log.spots + (place.key to updated),

@@ -73,18 +73,25 @@ internal object LocalStats {
         return StatsReport(
             player,
             rankedWorlds(worlds, log),
-            log.spots.filter { it.value.server }
+            log.spots.filter { it.value.server && it.value.millis > 0L }
                 .map { (key, spot) -> RankedPlace(key.removePrefix(PlaySessions.SERVER_PREFIX), spot.name, spot.millis) }
                 .sortedByDescending { it.millis },
             lastWeek(log),
             log.spots.values.sumOf { it.sessions },
             log.spots.values.sumOf { it.millis },
-            VanillaStat.entries.associateWith { stat -> tallies.sumOf { it.values[stat] ?: 0L } },
+            VanillaStat.entries.associateWith { stat -> tallies.sumOf { it.values[stat] ?: 0L } + log.spots.values.sumOf { serverCount(it, stat) } },
             tallies.sumOf { it.mined.values.sum() },
             tallies.sumOf { it.crafted },
             top(tallies.map { it.mined }),
             top(tallies.map { it.killed }),
         )
+    }
+
+    private fun serverCount(spot: PlaySpot, stat: VanillaStat): Long = when {
+        !spot.server -> 0L
+        stat == VanillaStat.Deaths -> spot.deaths
+        stat == VanillaStat.PlayerKills -> spot.playerKills
+        else -> 0L
     }
 
     private fun rankedWorlds(worlds: Map<String, StatTally>, log: PlayLog): List<RankedPlace> {
