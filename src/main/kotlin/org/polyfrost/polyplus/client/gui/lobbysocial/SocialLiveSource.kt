@@ -93,7 +93,7 @@ private class LiveConversation(override val id: Int, override val title: String)
         LaunchedEffect(messages) { PlayerNamesRepository.resolve(messages.map { it.sender }.distinct()) }
         val local = ChatIdentity.localId()
         return messages.takeLast(CHAT_LINES).map { message ->
-            val fallback = if (message.sender == local) ClientPlatform.localPlayerName() else PlayerNamesRepository.nameOr(message.sender)
+            val fallback = if (message.sender == local) ClientPlatform.localPlayerDisplayName() else PlayerNamesRepository.nameOr(message.sender)
             ChatLine(names[message.sender] ?: fallback, message.content)
         }
     }
