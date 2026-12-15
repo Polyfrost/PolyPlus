@@ -435,7 +435,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         CustomizePanel(lobby)
         AccountsDock(lobby)
     }
-    EventRevealHost(if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
+    EventRevealHost(lobby.page, if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
     if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
     if (lobby.page != LobbyPage.Social) {
         SocialToastHost(Modifier.padding(top = LobbyLayout.Top - ToastDefaults.margin))
