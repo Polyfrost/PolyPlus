@@ -5,10 +5,19 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.9] - 2026-12-15
+
+### Changed
+- Colored auras like Crystal Aura take the aura tint again
 
 ### Fixed
 - Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The lobby wave reveal works with Argentum 1.2
+- Advent calendar door numbers no longer flicker on 1.8.9 with mods that force text shadows
+- MinecraftCapes capes follow your cape order on 1.8.9
+- Switching pages while a reward is showing, like Play → All, closes the reward instead of doing nothing
+- Closing Customize returns to the vanilla pause menu when the Unfocused style showed it
+- The emoji picker search gets typed characters on 1.21.1 and 1.21.11
 
 ## [2.6.8] - 2026-12-12
 
