@@ -9,7 +9,7 @@ import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -657,12 +657,12 @@ private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
             .rowFrame(false, hover.hovered || lobby.accountsOpen)
             .hoverable(hover.interactionSource)
             .control("Accounts, ${ClientPlatform.localPlayerName()}", lobby::toggleAccounts)
-            .padding(start = 6.dp),
+            .padding(start = 6.dp, top = 3.dp, end = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(ClientPlatform.localPlayerName(), Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 32.dp, modifier = Modifier, shape = headShape(32.dp))
     }
 }
 
@@ -762,7 +762,7 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
 @Composable
 private fun QuitPortrait(player: UUID) {
     Box {
-        PlayerHead(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
+        PlayerFace(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
         Box(
             Modifier
                 .align(Alignment.BottomEnd)

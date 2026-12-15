@@ -17,9 +17,9 @@ import org.polyfrost.compose.composables.clip
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.minecraft.mc.McHeadStyle
 import org.polyfrost.compose.minecraft.mc.McPlayerFaces
-import org.polyfrost.compose.render.FilterQuality
-import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.minecraft.mc.NodeMcPlayerFace
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
@@ -36,6 +36,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.network.http.responses.LocationKind
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import java.util.UUID
 
 private const val UPDATE_NANOS = 100_000_000L
 private const val DEFAULT_PADDING = 4f
@@ -64,7 +65,7 @@ private data class VoiceRow(
     val id: String,
     val name: String,
     val self: Boolean,
-    val face: PolyBitmap?,
+    val head: UUID,
     val speaking: Boolean,
     val muted: Boolean,
     val deafened: Boolean,
@@ -216,10 +217,7 @@ class PartyVoiceHud : Hud(id = "party_voice.json", title = "Party Voice", catego
         val centered = PolyModifier.align(PolyAlign.Center)
         val names = showNames || !showHeads
         NodeRow(ENTRY_GAP * scale, PolyModifier.align(align)) {
-            if (showHeads) {
-                val side = headSize * scale
-                NodeCanvas(centered.size(side, side)) { x, y, width, _ -> drawHead(row, x, y, width, scale) }
-            }
+            if (showHeads) Head(row, headSize * scale, scale, speakingColor.takeIf { row.speaking }, centered)
             if (names) Label(row.name, PolyColor(textColor, textChroma, textChromaSpeed), scale)
             if (showMutedIcon && row.muted) Icon(micOff, scale)
             if (showDeafenedIcon && row.deafened) Icon(headphonesOff, scale)
@@ -269,20 +267,26 @@ class PartyVoiceHud : Hud(id = "party_voice.json", title = "Party Voice", catego
         NodeCanvas(PolyModifier.align(PolyAlign.Center).size(side, side)) { x, y, width, _ -> drawStrokes(strokes, x, y, width) }
     }
 
-    private fun RenderContext.drawHead(row: VoiceRow, x: Float, y: Float, side: Float, scale: Float) {
-        val inset = scale.coerceAtLeast(1f)
-        val inner = side - inset * 2f
-        val radius = side * HEAD_RADIUS_RATIO
-        val face = row.face
-        if (face != null) {
-            save()
-            clipRRect(x + inset, y + inset, inner, inner, radius)
-            image(face, x + inset, y + inset, inner, inner, FilterQuality.None)
-            restore()
-        } else {
-            rect(x + inset, y + inset, inner, inner, PLACEHOLDER, radius)
+    /**
+     * Every face is [face] wide. The slot around it leaves room for a 3D head's hair and the ring on every row, so faces
+     * and names line up whatever the skin and whether or not the ring shows
+     */
+    @Composable
+    private fun Head(row: VoiceRow, face: Float, scale: Float, ring: PolyColor?, modifier: PolyModifier) {
+        val ringWidth = scale.coerceAtLeast(1f)
+        val margin = face / 16f + ringWidth
+        val slot = face + margin * 2f
+        val radius = face * HEAD_RADIUS_RATIO
+        val layers = McPlayerFaces.revision.let { McPlayerFaces.layers(row.head) }
+        if (layers == null) {
+            NodeCanvas(modifier.size(slot, slot)) { x, y, _, _ ->
+                rect(x + margin, y + margin, face, face, PLACEHOLDER, radius)
+                val half = ringWidth / 2f
+                if (ring != null) rectStroke(x + margin - half, y + margin - half, face + ringWidth, face + ringWidth, ring, ringWidth, if (radius > 0f) radius + half else 0f)
+            }
+            return
         }
-        if (row.speaking) rectStroke(x, y, side, side, speakingColor, inset, radius)
+        NodeMcPlayerFace(row.head, McHeadStyle.LAYERED, slot, modifier.padding(margin), radius = radius, ring = ring, ringWidth = ringWidth)
     }
 
     private fun RenderContext.drawStrokes(strokes: List<FloatArray>, x: Float, y: Float, side: Float) {
@@ -345,7 +349,7 @@ private fun liveRows(): List<VoiceRow> {
     return listOf(own) + members
 }
 
-private fun faceOf(player: String): PolyBitmap? = McPlayerFaces.face(seedOf(player))
+private fun faceOf(player: String): UUID = seedOf(player)
 
 private fun iconStrokes(resource: String): List<FloatArray> = runCatching {
     val svg = VoiceRow::class.java.classLoader.getResourceAsStream(resource)!!.use { it.readBytes().decodeToString() }
