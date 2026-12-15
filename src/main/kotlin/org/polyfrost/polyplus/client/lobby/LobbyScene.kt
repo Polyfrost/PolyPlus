@@ -941,10 +941,10 @@ object LobbyScene {
             *///?}
         }, Util.ioPool())
             //? if > 1.8.9 {
-            .thenCompose { root ->
+            .thenComposeAsync({ root ->
                 val registries = if (cached != null) CompletableFuture.completedFuture(cached) else LobbyRegistries.load()
                 registries.thenApply { Loaded(LobbySnapshot.withDimension(entry, root), root, it) }
-            }
+            }, Util.ioPool())
             //?}
             .whenCompleteAsync({ loaded, error ->
                 if (generation != loadGeneration) {
