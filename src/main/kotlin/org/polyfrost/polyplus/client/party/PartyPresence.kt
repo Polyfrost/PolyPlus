@@ -84,13 +84,6 @@ object PartyPresence {
 
     fun hidesServer(): Boolean = !PolyPlusPartyConfig.partyShareServer && location().kind == LocationKind.Server
 
-    fun setShareServer(share: Boolean) {
-        if (PolyPlusPartyConfig.partyShareServer == share) return
-        PolyPlusPartyConfig.partyShareServer = share
-        PolyPlusPartyConfig.save()
-        forceSend()
-    }
-
     private fun shared(kind: LocationKind, key: String? = null, display: String? = null): MemberLocation {
         val cached = cachedLocation
         if (cached.kind == kind && cached.key == key && cached.display == display) return cached
