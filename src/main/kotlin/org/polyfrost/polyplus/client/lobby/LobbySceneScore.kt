@@ -59,7 +59,7 @@ class LobbyRoom(val origin: BlockPos, val biome: String, val realm: LobbyRealm =
     val light = FloatArray(CELLS)
     val lit = BooleanArray(CELLS)
     val crafted = BooleanArray(CELLS)
-    val sky = BooleanArray(CELLS)
+    val natural = BooleanArray(CELLS)
     val beauty = IntArray(CELLS)
 
     fun index(cellX: Int, cellZ: Int): Int = (cellX + RADIUS) * SIDE + cellZ + RADIUS
@@ -519,6 +519,7 @@ object LobbySceneScore {
     private const val NETHER_MAX_LAVA = 0.35
     private const val CAVE_MIN_LIGHT = 3.0
     private const val CAVE_BUILT = 0.12
+    private const val CAVE_NATURAL = 0.9
     private const val ROOM_FULL = 170.0
     private const val ROOM_BUILT_FULL = 0.25
     private const val ROOM_LIGHT_FULL = 12.0
@@ -560,7 +561,7 @@ object LobbySceneScore {
         var lava = 0
         var lavaNear = 0
         var crafted = 0
-        var sky = 0
+        var natural = 0
         var lights = 0
         var light = 0.0
         var beauty = 0.0
@@ -623,7 +624,7 @@ object LobbySceneScore {
         val rejection = when {
             stage.second < MIN_HEAD_SHARE -> Rejection.LOW_CEILING
             !cameraFits(room, cellX, cellZ, height) -> Rejection.CAMERA
-            area.light / area.open.coerceAtLeast(1) < (if (nether || (builtShare < CAVE_BUILT && area.sky == 0)) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
+            area.light / area.open.coerceAtLeast(1) < (if (nether || area.natural >= area.open * CAVE_NATURAL) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
             breakdown.total < passPoints -> Rejection.DULL
             else -> null
         }
@@ -674,7 +675,7 @@ object LobbySceneScore {
             }
             area.open++
             area.light += room.light[index]
-            if (room.sky[index]) area.sky++
+            if (room.natural[index]) area.natural++
             val standable = kind == LobbySurvey.NATURAL || kind == LobbySurvey.BUILT
             if (standable && abs(room.floor[index] - height) <= ROOM_FLAT_RISE && room.headroom[index] >= STAND_HEADROOM) area.floor++
         }

@@ -823,7 +823,7 @@ object LobbyCapture {
         room.block[index] = System.identityHashCode(floor.block)
         room.crown[index] = ceiling?.let { System.identityHashCode(it.block) } ?: 0
         room.light[index] = (lightAt(level, cursor.set(x, y, z)) + lightAt(level, cursor.set(x, y + maxOf(head - 1, 0), z))) / 2f
-        room.sky[index] = level.getBrightness(LightLayer.SKY, cursor.set(x, y, z)) > 0
+        room.natural[index] = natural(floor) && (ceiling == null || natural(ceiling))
         room.lit[index] = lit
         room.beauty[index] = beauty
         room.crafted[index] = crafted(floor) || (ceiling != null && crafted(ceiling))
@@ -886,8 +886,19 @@ object LobbyCapture {
     }
 
     private fun caveLook(state: BlockState, realm: LobbyRealm): Int = (if (realm == LobbyRealm.NETHER) netherBlocks else caveBlocks)[state.block] ?: 0
+
+    private fun natural(state: BlockState): Boolean = state.`is`(BlockTags.BASE_STONE_OVERWORLD) ||
+        state.`is`(BlockTags.DIRT) ||
+        state.`is`(Blocks.GRAVEL) ||
+        state.`is`(Blocks.CLAY) ||
+        state.`is`(Blocks.CALCITE) ||
+        state.`is`(Blocks.SMOOTH_BASALT) ||
+        state.`is`(Blocks.SCULK) ||
+        state.block in caveBlocks
     //?} else {
     /*private fun caveLook(state: BlockState, realm: LobbyRealm): Int = 0
+
+    private fun natural(state: BlockState): Boolean = state.block === Blocks.STONE || state.block === Blocks.DIRT || state.block === Blocks.GRAVEL
     *///?}
 
     private fun sampleGround(level: ClientLevel, survey: LobbySurvey, index: Int, cursor: BlockPos.MutableBlockPos) {

@@ -168,6 +168,9 @@ object LobbyBlocks {
     val BRICKS: Block = FeatherBlocks.BRICKS
     val STONE_BRICKS: Block = FeatherBlocks.STONE_BRICKS
     val COBBLESTONE: Block = FeatherBlocks.COBBLESTONE
+    val STONE: Block = FeatherBlocks.STONE
+    val DIRT: Block = FeatherBlocks.DIRT
+    val GRAVEL: Block = FeatherBlocks.GRAVEL
 }
 
 class LobbyTag(val matches: (Block) -> Boolean)
