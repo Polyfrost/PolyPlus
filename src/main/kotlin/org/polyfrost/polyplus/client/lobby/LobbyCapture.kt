@@ -823,6 +823,7 @@ object LobbyCapture {
         room.block[index] = System.identityHashCode(floor.block)
         room.crown[index] = ceiling?.let { System.identityHashCode(it.block) } ?: 0
         room.light[index] = (lightAt(level, cursor.set(x, y, z)) + lightAt(level, cursor.set(x, y + maxOf(head - 1, 0), z))) / 2f
+        room.sky[index] = level.getBrightness(LightLayer.SKY, cursor.set(x, y, z)) > 0
         room.lit[index] = lit
         room.beauty[index] = beauty
         room.crafted[index] = crafted(floor) || (ceiling != null && crafted(ceiling))

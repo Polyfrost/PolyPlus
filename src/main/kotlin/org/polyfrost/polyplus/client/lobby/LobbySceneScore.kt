@@ -59,6 +59,7 @@ class LobbyRoom(val origin: BlockPos, val biome: String, val realm: LobbyRealm =
     val light = FloatArray(CELLS)
     val lit = BooleanArray(CELLS)
     val crafted = BooleanArray(CELLS)
+    val sky = BooleanArray(CELLS)
     val beauty = IntArray(CELLS)
 
     fun index(cellX: Int, cellZ: Int): Int = (cellX + RADIUS) * SIDE + cellZ + RADIUS
@@ -559,6 +560,7 @@ object LobbySceneScore {
         var lava = 0
         var lavaNear = 0
         var crafted = 0
+        var sky = 0
         var lights = 0
         var light = 0.0
         var beauty = 0.0
@@ -621,7 +623,7 @@ object LobbySceneScore {
         val rejection = when {
             stage.second < MIN_HEAD_SHARE -> Rejection.LOW_CEILING
             !cameraFits(room, cellX, cellZ, height) -> Rejection.CAMERA
-            area.light / area.open.coerceAtLeast(1) < (if (profile == Profile.CAVE) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
+            area.light / area.open.coerceAtLeast(1) < (if (nether || (builtShare < CAVE_BUILT && area.sky == 0)) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
             breakdown.total < passPoints -> Rejection.DULL
             else -> null
         }
@@ -672,6 +674,7 @@ object LobbySceneScore {
             }
             area.open++
             area.light += room.light[index]
+            if (room.sky[index]) area.sky++
             val standable = kind == LobbySurvey.NATURAL || kind == LobbySurvey.BUILT
             if (standable && abs(room.floor[index] - height) <= ROOM_FLAT_RISE && room.headroom[index] >= STAND_HEADROOM) area.floor++
         }
