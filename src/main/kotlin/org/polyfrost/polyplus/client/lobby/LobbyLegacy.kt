@@ -168,14 +168,35 @@ object LobbyBlocks {
     val BRICKS: Block = FeatherBlocks.BRICKS
     val STONE_BRICKS: Block = FeatherBlocks.STONE_BRICKS
     val COBBLESTONE: Block = FeatherBlocks.COBBLESTONE
-    val STONE: Block = FeatherBlocks.STONE
-    val DIRT: Block = FeatherBlocks.DIRT
-    val GRAVEL: Block = FeatherBlocks.GRAVEL
 }
 
 class LobbyTag(val matches: (Block) -> Boolean)
 
 object LobbyBlockTags {
+    private val NATURAL_BLOCKS: Set<Block> = setOf(
+        FeatherBlocks.STONE,
+        FeatherBlocks.DIRT,
+        FeatherBlocks.GRAVEL,
+        FeatherBlocks.SAND,
+        FeatherBlocks.SANDSTONE,
+        FeatherBlocks.CLAY,
+        FeatherBlocks.HARDENED_CLAY,
+        FeatherBlocks.STAINED_HARDENED_CLAY,
+        FeatherBlocks.SNOW,
+        FeatherBlocks.ICE,
+        FeatherBlocks.PACKED_ICE,
+        FeatherBlocks.BEDROCK,
+        FeatherBlocks.COAL_ORE,
+        FeatherBlocks.IRON_ORE,
+        FeatherBlocks.GOLD_ORE,
+        FeatherBlocks.DIAMOND_ORE,
+        FeatherBlocks.EMERALD_ORE,
+        FeatherBlocks.LAPIS_ORE,
+        FeatherBlocks.REDSTONE_ORE,
+        FeatherBlocks.LIT_REDSTONE_ORE,
+    )
+
+    val NATURAL = LobbyTag { it in NATURAL_BLOCKS }
     val LEAVES = LobbyTag { it is AbstractLeavesBlock }
     val LOGS = LobbyTag { it is AbstractLogBlock }
     val FENCES = LobbyTag { it is FenceBlock || it is FenceGateBlock }

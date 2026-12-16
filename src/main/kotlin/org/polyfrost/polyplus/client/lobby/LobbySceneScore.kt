@@ -624,7 +624,7 @@ object LobbySceneScore {
         val rejection = when {
             stage.second < MIN_HEAD_SHARE -> Rejection.LOW_CEILING
             !cameraFits(room, cellX, cellZ, height) -> Rejection.CAMERA
-            area.light / area.open.coerceAtLeast(1) < (if (nether || area.natural >= area.open * CAVE_NATURAL) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
+            area.light / area.open.coerceAtLeast(1) < (if (nether || (profile == Profile.CAVE && builtShare < CAVE_BUILT && area.natural >= area.open * CAVE_NATURAL)) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
             breakdown.total < passPoints -> Rejection.DULL
             else -> null
         }
