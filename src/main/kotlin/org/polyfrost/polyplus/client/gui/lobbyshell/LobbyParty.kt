@@ -303,9 +303,9 @@ internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, anchor: 
     val policy = remember(joinShown) { PartyActionsPolicy(joinShown) }
     Layout({
         Box { if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
-        Box { VoiceButtons(party) }
+        Box { VoiceButtons(party, anchor = anchor) }
         Box { if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join) }
-        Box { PartyButtons(party, onVoice) }
+        Box { PartyButtons(party, onVoice, anchor) }
     }, measurePolicy = policy)
 }
 
