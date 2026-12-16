@@ -155,12 +155,13 @@ object PlayTogether {
         start(serverDestination(address, address))
     }
 
-    fun canJoinLate(current: Active): Boolean =
+    fun canJoinLate(current: Active): Boolean = offeredLate(current) && !alreadyThere(current)
+
+    private fun offeredLate(current: Active): Boolean =
         (current.response == PlayResponse.Busy || (current.offered && current.response == PlayResponse.Cancelled)) &&
             current.stage == Stage.DONE &&
             current.destination.kind == PlayDestinationKind.Server &&
-            current.destination.address != null &&
-            !alreadyThere(current)
+            current.destination.address != null
 
     fun joinLate() {
         val current = active?.takeIf(::canJoinLate) ?: return
@@ -381,7 +382,7 @@ object PlayTogether {
 
     private fun onEnded(id: String, reason: PlayEndReason) {
         val current = active?.takeIf { it.id == id } ?: return
-        if (canJoinLate(current)) {
+        if (offeredLate(current)) {
             active = null
             return
         }
