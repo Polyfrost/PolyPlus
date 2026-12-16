@@ -155,9 +155,7 @@ object PlayTogether {
         start(serverDestination(address, address))
     }
 
-    fun canJoinLate(current: Active): Boolean = offeredLate(current) && !alreadyThere(current)
-
-    private fun offeredLate(current: Active): Boolean =
+    fun canJoinLate(current: Active): Boolean =
         (current.response == PlayResponse.Busy || (current.offered && current.response == PlayResponse.Cancelled)) &&
             current.stage == Stage.DONE &&
             current.destination.kind == PlayDestinationKind.Server &&
@@ -228,7 +226,7 @@ object PlayTogether {
         active = current
         val where = destination.name
         if (alreadyThere(current)) {
-            respond(current, if (PartyPresence.hidesServer()) PlayResponse.Busy else PlayResponse.Joined)
+            respond(current, PlayResponse.Joined)
             current.stage = Stage.DONE
             current.message = "You're already on $where"
             return
@@ -382,7 +380,7 @@ object PlayTogether {
 
     private fun onEnded(id: String, reason: PlayEndReason) {
         val current = active?.takeIf { it.id == id } ?: return
-        if (offeredLate(current)) {
+        if (canJoinLate(current)) {
             active = null
             return
         }
@@ -476,7 +474,7 @@ object PlayTogether {
         }
         val destination = current.destination
         if (alreadyThere(current)) {
-            respond(current, if (PartyPresence.hidesServer()) PlayResponse.Busy else PlayResponse.Joined)
+            respond(current, PlayResponse.Joined)
             finish(current, if (current.leading) "Your party is on its way to ${destination.name}" else "You're already on ${destination.name}")
             return
         }

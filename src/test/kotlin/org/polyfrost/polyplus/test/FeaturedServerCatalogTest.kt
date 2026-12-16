@@ -19,6 +19,20 @@ import kotlinx.serialization.json.JsonObject
 
 class FeaturedServerCatalogTest {
     @Test
+    fun `skips servers that do not support the running minecraft version`() {
+        val body = """{"schema_version":1,"servers":[
+          {"id":"all","name":"All","address":"all.example","outline_color":"#ffffff"},
+          {"id":"modern","name":"Modern","address":"modern.example","outline_color":"#ffffff","minecraft_versions":[">=1.9"]},
+          {"id":"legacy","name":"Legacy","address":"legacy.example","outline_color":"#ffffff","minecraft_versions":["1.8.9","26.1.x"]}
+        ]}"""
+
+        assertEquals(listOf("all", "legacy"), FeaturedServerCatalogCodec.decode(body, "1.8.9").servers.map { it.id })
+        assertEquals(listOf("all", "modern"), FeaturedServerCatalogCodec.decode(body, "1.21.11").servers.map { it.id })
+        assertEquals(listOf("all", "modern", "legacy"), FeaturedServerCatalogCodec.decode(body, "26.1.2").servers.map { it.id })
+        assertEquals(listOf("all", "modern", "legacy"), FeaturedServerCatalogCodec.decode(body).servers.map { it.id })
+    }
+
+    @Test
     fun `decodes solid rainbow and future outline styles independently`() {
         val result = FeaturedServerCatalogCodec.decode(
             """

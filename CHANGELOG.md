@@ -8,10 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Turning off Share My Server With Party hides your server from party members on other servers, while pings, proximity voice and Play together keep working with members on your server
+
+## [2.7.1] - 2026-12-15
+
+### Changed
+- Sponsored servers can be shown only on the Minecraft versions they support
+
+### Fixed
+- Typing in chat no longer re-checks the whole message for emoji every frame
 - Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
 - The Mount Opacity card shows on 1.8.9
 - The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern
-- Turning off Share My Server With Party also stops sending your server's hash to your party; in proximity voice, party members then only hear you when you're near them
 
 ## [2.7.0] - 2026-12-15
 
