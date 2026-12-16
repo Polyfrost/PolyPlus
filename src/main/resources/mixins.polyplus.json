@@ -285,6 +285,8 @@
     "client.cosmetics.MixinAvatarRenderState",
     //? if >= 1.21.10
     "client.cosmetics.MixinCustomGeometryPose",
+    //? if >= 1.21.10
+    "client.cosmetics.MixinEntityRenderDispatcherSkinModel",
     //? if > 1.8.9
     "client.cosmetics.MixinCapeLayer",
     //? if = 1.8.9

@@ -225,6 +225,11 @@ class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private var built: Built? = null
     private var last: Entry? = null
 
+    companion object {
+        @JvmStatic
+        fun overridesSkin(playerId: UUID): Boolean = LocalSkinOverride.forPlayer(playerId) != null
+    }
+
     fun apply(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         val caped = cape(playerId, profile, original)
         val skin = LocalSkinOverride.forPlayer(playerId)?.takeIf { MojangSkinService.isStaleLocalSkin(playerId, bodyId(original)) }

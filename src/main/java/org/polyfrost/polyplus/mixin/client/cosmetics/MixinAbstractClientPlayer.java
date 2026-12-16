@@ -10,6 +10,7 @@ import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerSkinModelAccess;
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 import org.polyfrost.polyplus.compat.LinkedModOutfits;
@@ -20,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.UUID;
 
 //? if >= 1.21.10 {
@@ -31,9 +33,12 @@ import net.minecraft.world.entity.player.PlayerSkin;
 *///?}
 
 @Mixin(value = AbstractClientPlayer.class, priority = 1500)
-public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess {
+public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, PlayerSkinModelAccess {
     @Shadow
     private PlayerInfo playerInfo;
+
+    @Unique
+    private boolean polyplus$skinModelOnly;
 
     @Unique
     private EmoteController polyplus$emoteController;
@@ -69,6 +74,11 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
         return polyplus$skinCache.getCapes();
     }
 
+    @Override
+    public void polyplus$setSkinModelOnly(boolean modelOnly) {
+        polyplus$skinModelOnly = modelOnly;
+    }
+
     @Inject(method = "tick", at = @At("RETURN"))
     private void polyplus$tickEmote(CallbackInfo ci) {
         AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
@@ -85,6 +95,9 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
         GameProfile profile = this.playerInfo.getProfile();
         //~ if >= 1.21.10 'getId' -> 'id'
         UUID player = profile.id();
+        if (polyplus$skinModelOnly && RenderSystem.isOnRenderThread() && !PlayerSkinCache.overridesSkin(player)) {
+            return original;
+        }
         return polyplus$skinCache.apply(player, profile, original);
     }
 }
