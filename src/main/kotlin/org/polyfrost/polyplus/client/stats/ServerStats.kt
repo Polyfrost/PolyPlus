@@ -124,7 +124,8 @@ internal object ServerStats {
 
     private fun onChat(chat: Incoming.Chat) {
         if (chat.victim != null) {
-            if (chat.killer != null && isOnlinePlayer(chat.victim)) countKill(chat.victim, chat.killer)
+            if (ownNames().any { it.equals(chat.victim, ignoreCase = true) }) deathSignal()
+            else if (chat.killer != null && isOnlinePlayer(chat.victim)) countKill(chat.victim, chat.killer)
             return
         }
         val line = FORMATTING.replace(chat.text, "").trim()
@@ -147,20 +148,21 @@ internal object ServerStats {
         val end = start + victim.length
         if (line.getOrNull(end) != ' ') return
         val by = line.indexOf(" by ", end)
+        if (by < 0) return
         val how = line.substring(end, by)
         if (how.any { it in CHAT_MARKS } || !DEATH_VERB.containsMatchIn(how)) return
         val after = line.substring(by + 4)
         val killer = NAME.matchAt(after, NAME_PREFIX.find(after)?.value?.length ?: 0)?.value ?: return
-        if (isOnlinePlayer(victim)) countKill(victim, killer)
+        if (ownNames().any { it.equals(victim, ignoreCase = true) }) deathSignal()
+        else if (isOnlinePlayer(victim)) countKill(victim, killer)
     }
 
     private fun countKill(victim: String, killer: String) {
         val own = ownNames()
         if (own.none { it.equals(killer, ignoreCase = true) }) return
-        if (own.any { it.equals(victim, ignoreCase = true) }) return
         val now = System.currentTimeMillis()
         recentKills.entries.removeIf { now - it.value > KILL_DEDUPE_MILLIS }
-        if (recentKills.put(victim.lowercase(), now) == null) playerKills++
+        if (recentKills.putIfAbsent(victim.lowercase(), now) == null) playerKills++
     }
 
     private fun deathSignal(countdown: Int? = null) {
