@@ -25,6 +25,15 @@ internal class ServerCounts(
     operator fun plus(other: ServerCounts) = ServerCounts(deaths + other.deaths, playerKills + other.playerKills)
 }
 
+internal object PitLines {
+    private val KILL = Regex("^(?:(?:DOUBLE|TRIPLE|QUADRA|PENTA|MULTI) )?KILL! (?:\\(\\d+\\) )?on (?:\\[[^\\]]*] )*([A-Za-z0-9_]{1,16})(?: |$)")
+    private val DEATH = Regex("^DEATH!(?: |$)")
+
+    fun killVictim(line: String): String? = KILL.find(line)?.groupValues?.get(1)
+
+    fun isDeath(line: String): Boolean = DEATH.containsMatchIn(line)
+}
+
 internal object ServerStats {
     private const val DEATH_GAP_MILLIS = 4_000L
     private const val KILL_DEDUPE_MILLIS = 5_000L
@@ -129,6 +138,14 @@ internal object ServerStats {
             return
         }
         val line = FORMATTING.replace(chat.text, "").trim()
+        PitLines.killVictim(line)?.let {
+            recordKill(it)
+            return
+        }
+        if (PitLines.isDeath(line)) {
+            deathSignal()
+            return
+        }
         val countdown = RESPAWN_COUNTDOWN.find(line)?.groupValues?.get(1)?.toIntOrNull()
         if (countdown != null) {
             deathSignal(countdown)
@@ -160,6 +177,10 @@ internal object ServerStats {
     private fun countKill(victim: String, killer: String) {
         val own = ownNames()
         if (own.none { it.equals(killer, ignoreCase = true) }) return
+        recordKill(victim)
+    }
+
+    private fun recordKill(victim: String) {
         val now = System.currentTimeMillis()
         recentKills.entries.removeIf { now - it.value > KILL_DEDUPE_MILLIS }
         if (recentKills.putIfAbsent(victim.lowercase(), now) == null) playerKills++
