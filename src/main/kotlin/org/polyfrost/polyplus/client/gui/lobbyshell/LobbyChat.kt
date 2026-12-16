@@ -152,6 +152,13 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
         ChatLines(lines, Modifier.weight(1f).fillMaxWidth())
         val cooldown = cooldownReason(conversation.id)
         val field = remember { FocusRequester() }
+        val submit = {
+            val text = draft.trim()
+            if (cooldown == null && text.isNotEmpty()) {
+                conversation.send(EmojiRegistry.toShortcodes(text))
+                draft = ""
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextField(
                 value = draft,
@@ -162,15 +169,9 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
                 size = ControlSize.Large,
                 fontSize = 14.sp,
                 focusRequester = field,
-                onSubmit = {
-                    val text = draft.trim()
-                    if (cooldown == null && text.isNotEmpty()) {
-                        conversation.send(EmojiRegistry.toShortcodes(text))
-                        draft = ""
-                    }
-                },
+                onSubmit = submit,
             )
-            EmojiPickerButton(returnFocus = field) { alias ->
+            EmojiPickerButton(returnFocus = field, onSubmit = submit) { alias ->
                 val insert = ":$alias:"
                 if (cooldown == null && draft.length + insert.length <= MESSAGE_LIMIT) draft += insert
             }

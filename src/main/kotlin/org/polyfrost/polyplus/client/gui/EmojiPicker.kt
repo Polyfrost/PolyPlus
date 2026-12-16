@@ -38,6 +38,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -65,7 +69,7 @@ private val PickerWidth = 296.dp
 private val PickerGridHeight = 232.dp
 
 @Composable
-internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusRequester? = null, onPick: (String) -> Unit) {
+internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusRequester? = null, onSubmit: () -> Unit = {}, onPick: (String) -> Unit) {
     if (!EmojiRegistry.enabled() || EmojiAtlas.bitmap == null) return
 
     var open by remember { mutableStateOf(false) }
@@ -101,7 +105,13 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
                 properties = PopupProperties(focusable = true),
             ) {
                 CompositionLocalProvider(LocalSearchFieldFocused provides remember { mutableStateOf(false) }) {
-                    EmojiPickerPanel(onPick = onPick, onClose = close)
+                    EmojiPickerPanel(
+                        onPick = onPick,
+                        onSubmit = {
+                            close()
+                            onSubmit()
+                        },
+                    )
                 }
             }
         }
@@ -109,7 +119,7 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
 }
 
 @Composable
-private fun EmojiPickerPanel(onPick: (String) -> Unit, onClose: () -> Unit) {
+private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var picks by remember { mutableIntStateOf(0) }
     var hovered by remember { mutableStateOf<EmojiRegistry.EmojiEntry?>(null) }
@@ -137,9 +147,12 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit, onClose: () -> Unit) {
         SearchField(
             query = query,
             onQueryChange = { query = it.take(SEARCH_MAX_LENGTH) },
-            modifier = Modifier.fillMaxWidth().onFocusChanged { searchFocused?.value = it.hasFocus },
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { searchFocused?.value = it.hasFocus }
+                .onPreviewKeyEvent { it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter) },
             placeholder = "Search emoji",
-            onSubmit = onClose,
+            onSubmit = onSubmit,
             clearable = false,
             focusRequester = searchFocus,
         )
