@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.1] - 2026-12-15
+
+### Changed
+- Sponsored servers can be shown only on the Minecraft versions they support
+
 ### Fixed
+- Typing in chat no longer re-checks the whole message for emoji every frame
 - Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
 - The Mount Opacity card shows on 1.8.9
 - The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern
