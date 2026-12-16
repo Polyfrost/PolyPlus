@@ -246,7 +246,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
         val label = runCatching { text(call(optionName, option)) }.getOrDefault(key)
         val enabled = runCatching { call(optionAvailable, option) as Boolean }.getOrDefault(true)
         val hint = runCatching { hint(option) }.getOrNull()
-        return SodiumAction(key, label, hint ?: "Opens in Sodium's own settings screen.", enabled) { host -> openSodium(host) }
+        return SodiumAction(key, label, hint ?: SettingsLabels.own("polyplus.settings.opensInModSettings", "Opens in %s's own settings screen.", "Sodium"), enabled) { host -> openSodium(host) }
     }
 
     private fun openSodium(parent: Screen?) {
@@ -266,7 +266,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
         call(optionImpact, option)?.let { impact ->
             parts += Component.translatable(IMPACT_KEY, call(impactName, impact) as Component).string
         }
-        if (restarts(option)) parts += "Needs a game restart to take effect."
+        if (restarts(option)) parts += SettingsLabels.own("polyplus.settings.needsRestart", "Needs a game restart to take effect.")
         return parts.joinToString("\n\n").ifBlank { null }
     }
 

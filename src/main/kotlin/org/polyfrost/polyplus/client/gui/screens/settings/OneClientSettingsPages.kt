@@ -119,7 +119,7 @@ internal object OneClientSettingsPages : SettingsEntryProvider {
     private fun OneClientHeader(title: String, searchable: Boolean) {
         SettingsPageHeader(
             title,
-            "Changes apply as you make them.",
+            SettingsLabels.own("polyplus.settings.liveChanges", "Changes apply as you make them."),
             Modifier.padding(horizontal = OneClientGutter),
             owner = SettingsOwner.OneClient,
         ) {
@@ -128,7 +128,7 @@ internal object OneClientSettingsPages : SettingsEntryProvider {
                     shell.search.query,
                     { shell.search.update(it) },
                     Modifier.width(OneClientSearchWidth),
-                    placeholder = "Search",
+                    placeholder = SettingsLabels.own("polyplus.settings.searchShort", "Search"),
                     size = ControlSize.Regular,
                 )
             }
@@ -138,13 +138,13 @@ internal object OneClientSettingsPages : SettingsEntryProvider {
     @Composable
     private fun OneClientMissing(id: String) {
         EmptyState(
-            "These settings are not loaded",
+            SettingsLabels.own("polyplus.settings.notLoaded", "These settings are not loaded"),
             Modifier.fillMaxSize(),
             icon = "settings",
-            text = "They may still be loading, or open in OneConfig instead.",
+            text = SettingsLabels.own("polyplus.settings.notLoaded.description", "They may still be loading, or open in OneConfig instead."),
             action = {
                 TextButton(
-                    "Open in OneConfig",
+                    SettingsLabels.own("polyplus.settings.openInOneConfig", "Open in OneConfig"),
                     { OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(id))) },
                     style = ControlStyle.Primary,
                     size = ControlSize.Large,

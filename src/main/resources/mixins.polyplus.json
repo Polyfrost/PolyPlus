@@ -39,6 +39,8 @@
     //? if = 1.8.9
     //"client.PackResourcePacksMixin",
     //? if = 1.8.9
+    //"client.SettingsLocaleMixin",
+    //? if = 1.8.9
     //"client.PackUnopenedPackMixin",
     //? if = 1.8.9
     //"client.access.PackResourcePacksScreenAccessor",

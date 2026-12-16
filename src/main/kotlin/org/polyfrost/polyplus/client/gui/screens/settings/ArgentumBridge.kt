@@ -220,7 +220,7 @@ internal class ArgentumBridge private constructor() {
         val label = runCatching { text(call(optionName, option)) }.getOrDefault(key)
         val enabled = runCatching { call(optionAvailable, option) as Boolean }.getOrDefault(true)
         val hint = runCatching { hint(option) }.getOrNull()
-        return ArgentumAction(key, label, hint ?: "Opens in Argentum's own settings screen.", enabled) { host -> openArgentum(host) }
+        return ArgentumAction(key, label, hint ?: SettingsLabels.own("polyplus.settings.opensInModSettings", "Opens in %s's own settings screen.", "Argentum"), enabled) { host -> openArgentum(host) }
     }
 
     private fun set(option: Any, value: Any) {
@@ -233,9 +233,9 @@ internal class ArgentumBridge private constructor() {
         call(optionImpact, option)?.let { impact ->
             val name = text(call(impactName, impact))
             val line = I18n.translate(IMPACT_KEY, name)
-            parts += if (line == IMPACT_KEY) "Performance impact: $name" else line
+            parts += if (line == IMPACT_KEY) SettingsLabels.own("polyplus.settings.performanceImpact", "Performance impact: %s", name) else line
         }
-        if ((call(optionFlags, option) as? Collection<*>).orEmpty().any { it.toString() == GAME_RESTART }) parts += "Needs a game restart to take effect."
+        if ((call(optionFlags, option) as? Collection<*>).orEmpty().any { it.toString() == GAME_RESTART }) parts += SettingsLabels.own("polyplus.settings.needsRestart", "Needs a game restart to take effect.")
         return parts.joinToString("\n\n").ifBlank { null }
     }
 

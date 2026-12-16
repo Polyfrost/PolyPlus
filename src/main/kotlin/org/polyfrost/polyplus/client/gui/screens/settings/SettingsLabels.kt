@@ -3,12 +3,17 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 import java.util.Locale
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.resource.language.I18n
 *///?}
 
 internal object SettingsLabels {
+    private const val CATEGORY_PREFIX = "polyplus.settings.category."
+    private const val GROUP_PREFIX = "polyplus.settings.group."
+    private val nonWord = Regex("[^a-z0-9]+")
+
     private val english = mapOf(
         "options.notifications.display_time" to "Minecraft toast duration",
         "options.narrator" to "Minecraft narrator",
@@ -55,10 +60,12 @@ internal object SettingsLabels {
         SettingsCategory.Chat to listOf("options.chat.title"),
         SettingsCategory.Online to listOf("options.online.title"),
         SettingsCategory.Packs to listOf("resourcePack.title"),
+        SettingsCategory.Mods to listOf("polyplus.settings.moreFromMods"),
     )
 
     fun category(category: SettingsCategory): String {
         if (isEnglish()) return category.english
+        own(CATEGORY_PREFIX + category.name.lowercase(Locale.ROOT), "").takeIf { it.isNotEmpty() }?.let { return it }
         val keys = categoryKeys[category] ?: return category.english
         for (key in keys) {
             val translated = runCatching { translate(key) }.getOrNull() ?: continue
@@ -71,16 +78,25 @@ internal object SettingsLabels {
 
     fun label(key: String, fallback: String): String = if (isEnglish()) english[key] ?: fallback else fallback
 
+    fun own(key: String, fallback: String, vararg args: Any): String =
+        runCatching { translate(key, *args) }.getOrNull()?.takeIf { it.isNotBlank() && it != key } ?: if (args.isEmpty()) fallback else fallback.format(*args)
+
+    fun group(english: String): String = own(GROUP_PREFIX + english.lowercase(Locale.ROOT).replace(nonWord, "_").trim('_'), english)
+
     //? if > 1.8.9 {
     fun text(key: String): String = label(key, translate(key))
 
-    private fun translate(key: String): String = Component.translatable(key).string
+    fun language(): Any? = Language.getInstance()
+
+    private fun translate(key: String, vararg args: Any): String = Component.translatable(key, *args).string
 
     private fun isEnglish(): Boolean = isEnglishCode(runCatching { Minecraft.getInstance().languageManager.selected }.getOrNull())
     //?} elif = 1.8.9 {
     /*fun text(key: String): String = label(key, translate(key))
 
-    private fun translate(key: String): String = I18n.translate(key)
+    fun language(): Any? = SettingsLegacyOptions.languageRevision
+
+    private fun translate(key: String, vararg args: Any): String = I18n.translate(key, *args)
 
     private fun isEnglish(): Boolean = SettingsLegacyOptions.isEnglish()
     *///?}

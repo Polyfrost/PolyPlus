@@ -15,10 +15,11 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 @Composable
 internal fun SettingsLobbyPage(lobby: LobbyShell) {
+    rememberLanguage()
     Box(Modifier.fillMaxSize()) {
         PageScrim()
         ShellPanel(
-            "Settings",
+            SettingsLabels.own("polyplus.settings.title", "Settings"),
             { lobby.show(LobbyPage.Home) },
             ScreenShell.Lobby,
             Modifier

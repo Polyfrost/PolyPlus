@@ -127,16 +127,16 @@ private fun ArgentumPage(entry: SettingsEntry, parent: () -> Screen?) {
 
 @Composable
 private fun ArgentumHeader(entry: SettingsEntry, dirty: Boolean, changed: () -> Unit) {
-    val subtitle = if (dirty) "You have changes that are not applied yet." else "Changes apply when you press Apply or leave ${SettingsCategory.Video.label}."
+    val subtitle = if (dirty) SettingsLabels.own("polyplus.settings.pendingChanges", "You have changes that are not applied yet.") else SettingsLabels.own("polyplus.settings.applyOnLeave", "Changes apply when you press Apply or leave %s.", SettingsCategory.Video.label)
     SettingsPageHeader(entry.tabLabel ?: entry.label, subtitle, owner = entry.owner) {
-        if (ArgentumBridge.restartPending) Badge(SettingsPlatform.restartNotice().ifBlank { "Restart needed" }, tone = BadgeTone.Warning)
+        if (ArgentumBridge.restartPending) Badge(SettingsPlatform.restartNotice().ifBlank { SettingsLabels.own("polyplus.settings.restartNeeded", "Restart needed") }, tone = BadgeTone.Warning)
         if (dirty) {
-            TextButton("Undo", {
+            TextButton(SettingsLabels.own("polyplus.settings.undo", "Undo"), {
                 ArgentumBridge.guard(Unit) { it.undo() }
                 changed()
             }, style = ControlStyle.Ghost, size = ControlSize.Regular)
         }
-        TextButton("Apply", {
+        TextButton(SettingsLabels.own("polyplus.settings.apply", "Apply"), {
             ArgentumBridge.guard(Unit) { it.apply() }
             changed()
         }, style = ControlStyle.Primary, size = ControlSize.Regular, enabled = dirty)
@@ -183,10 +183,10 @@ private fun ArgentumFallback(parent: () -> Screen?) {
         "$name handles video settings",
         Modifier.fillMaxSize(),
         icon = SettingsCategory.Video.icon,
-        text = "Video settings open in $name's own screen.",
+        text = SettingsLabels.own("polyplus.settings.video.external.description", "Video settings open in %s's own screen.", name),
         action = {
             TextButton(
-                "Open video settings",
+                SettingsLabels.own("polyplus.settings.video.open", "Open video settings"),
                 { ArgentumBridge.openArgentum(parent()) },
                 style = ControlStyle.Primary,
                 size = ControlSize.Large,
