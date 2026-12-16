@@ -37,7 +37,10 @@ class OnboardingFeaturesTest {
             ),
             newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 1)),
         )
-        assertTrue(newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 6)).isEmpty())
+        assertEquals(
+            listOf(OnboardingFeatures.ModCard.GAMMA),
+            newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 6)),
+        )
     }
 
     @Test
