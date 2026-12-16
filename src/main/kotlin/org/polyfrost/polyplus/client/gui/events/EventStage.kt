@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.client.events.day
 import org.polyfrost.polyplus.client.events.readyAt
 import org.polyfrost.polyplus.client.events.statusAt
 import org.polyfrost.polyplus.client.events.theme
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.lobby.BoardDoor
 import org.polyfrost.polyplus.client.lobby.DoorLook
 import org.polyfrost.polyplus.client.lobby.GiftDoor
@@ -130,7 +131,7 @@ internal object EventsStage {
 }
 
 @Composable
-internal fun BoxScope.EventRevealHost(onBrowse: (() -> Unit)?) {
+internal fun BoxScope.EventRevealHost(page: LobbyPage, onBrowse: (() -> Unit)?) {
     val (event, slot) = EventsStage.reveal() ?: return
-    ClaimReveal(event, slot, event.theme, onBrowse) { EventsStage.dismiss() }
+    ClaimReveal(event, slot, event.theme, page, onBrowse) { EventsStage.dismiss() }
 }

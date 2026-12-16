@@ -263,7 +263,7 @@ class OneClientPauseScreen(
 
     internal fun closeCustomize() {
         customizeOpen = false
-        if (fromVanilla && PolyPlusPauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
+        if (fromVanilla && PauseRouter.shownStyle() == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
     }
 
     internal fun restyle(next: PauseScreenStyle) {

@@ -235,7 +235,9 @@ object PlayerPreviewRenderer {
     }
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
     // readbacks land frames after capture, so only keys an on-screen preview still retains get cached
@@ -1567,7 +1569,9 @@ object PlayerPreviewRenderer {
         if (source == PlayerPreviewSource.LocalLive) mc.options.getPlayerModelParts() else null
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private fun particleColor(source: PlayerPreviewSource): Int? {
         val tint = (source as? PlayerPreviewSource.Override)?.tint

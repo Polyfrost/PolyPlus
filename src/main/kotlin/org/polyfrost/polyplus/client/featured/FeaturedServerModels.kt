@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.client.featured
 
+import net.fabricmc.loader.api.Version
+import net.fabricmc.loader.api.metadata.version.VersionPredicate
 import org.apache.logging.log4j.LogManager
 import java.awt.Color
 import java.net.URI
@@ -156,7 +158,7 @@ object FeaturedServerCatalogCodec {
         isLenient = true
     }
 
-    fun decode(body: String): DecodedFeaturedServers {
+    fun decode(body: String, minecraftVersion: String? = null): DecodedFeaturedServers {
         val root = json.parseToJsonElement(body).jsonObject
         require(root["schema_version"]?.jsonPrimitive?.intOrNull == 1) { "Unsupported featured-server schema_version" }
         val elements = root["servers"]?.jsonArray ?: error("Featured-server catalog has no servers array")
@@ -164,7 +166,10 @@ object FeaturedServerCatalogCodec {
         val ids = mutableSetOf<String>()
         val servers = elements.mapIndexedNotNull { index, element ->
             runCatching { json.decodeFromJsonElement(ServerWire.serializer(), element) }
-                .mapCatching { wire -> wire.toDomain(index, warnings) }
+                .mapCatching { wire ->
+                    wire.takeIf { minecraftVersion == null || it.supports(minecraftVersion, index, warnings) }
+                        ?.toDomain(index, warnings)
+                }
                 .onFailure { warnings += "servers[$index] skipped: ${it.message ?: it.javaClass.simpleName}" }
                 .getOrNull()
                 ?.takeIf { server ->
@@ -175,6 +180,16 @@ object FeaturedServerCatalogCodec {
                 }
         }
         return DecodedFeaturedServers(servers, warnings)
+    }
+
+    private fun ServerWire.supports(minecraftVersion: String, index: Int, warnings: MutableList<String>): Boolean {
+        if (minecraftVersions.isEmpty()) return true
+        val version = runCatching { Version.parse(minecraftVersion) }.getOrNull() ?: return true
+        return minecraftVersions.any { predicate ->
+            runCatching { VersionPredicate.parse(predicate).test(version) }
+                .onFailure { warnings += "servers[$index].minecraft_versions has invalid predicate $predicate" }
+                .getOrDefault(false)
+        }
     }
 
     private fun ServerWire.toDomain(index: Int, warnings: MutableList<String>): FeaturedServer {
@@ -227,6 +242,7 @@ object FeaturedServerCatalogCodec {
         @Serializable(with = OutlineStyleSerializer::class)
         val outlineColor: OutlineStyle = OutlineStyle.Unsupported(JsonNull),
         val featured: CampaignWire? = null,
+        @SerialName("minecraft_versions") val minecraftVersions: List<String> = emptyList(),
     )
 
     @Serializable

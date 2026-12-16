@@ -2050,6 +2050,9 @@ object LobbyScene {
             //? if >= 26.3
             state.shouldRenderLevel = true
             access.`polyplus$lightmapExtractor`().extract(state.lightmapRenderState, 1f)
+            // Fullbright mods shouldn't affect the lobby
+            state.lightmapRenderState.brightness = mc.options.gamma().get().toFloat().coerceIn(0f, 1f)
+            state.lightmapRenderState.nightVisionEffectIntensity = 0f
             //? if >= 26.3 {
             access.`polyplus$extractCamera`(deltaTracker, partialTicks)
             //?} else {

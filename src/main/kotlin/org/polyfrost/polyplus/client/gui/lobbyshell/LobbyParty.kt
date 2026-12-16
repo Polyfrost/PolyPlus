@@ -212,7 +212,7 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
                     .rowFrame(false, hover.hovered, PolyTheme.shape(8.dp))
                     .contextMenu { memberMenuItems(host, party, cell) }
                     .hoverable(hover.interactionSource)
-                    .then(socialHover(cell.name))
+                    .then(socialHover(cell.focusName))
                     .control(label, toggle, shape = PolyTheme.shape(8.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),

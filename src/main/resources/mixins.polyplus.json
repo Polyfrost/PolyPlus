@@ -152,7 +152,6 @@
     "client.MixinMinecraft",
     //? if = 1.8.9
     //"client.MixinMinecraftStartGame",
-    "client.MixinMinecraftSystemReport",
     "client.MixinMinecraftTitle",
     //? if > 1.8.9
     "client.MixinMouseHandler",
@@ -348,8 +347,8 @@
     "client.lobby.MixinEntityRenderer",
     //? if >= 1.21.11
     "client.lobby.MixinEnvironmentAttributeSystem",
-    //? if < 26.1 && > 1.8.9
-    //"client.lobby.MixinFogRenderer",
+    //? if > 1.8.9
+    "client.lobby.MixinFogRenderer",
     //? if = 1.8.9
     //"client.lobby.MixinGameGui",
     "client.lobby.MixinGameRenderer",
@@ -358,7 +357,7 @@
     //"client.lobby.MixinLevelRenderer",
     //? if < 1.21.8 && > 1.8.9
     //"client.lobby.MixinLevelRendererSections",
-    //? if < 1.21.11 && > 1.8.9
+    //? if < 26.1 && > 1.8.9
     //"client.lobby.MixinLightTexture",
     //? if > 1.8.9
     "client.lobby.MixinInitialScreens",
@@ -454,8 +453,6 @@
   ],
   "mixins": [
     "MixinCrashReport",
-    //? if > 1.8.9
-    "MixinSystemReport",
     //? if > 1.8.9
     "client.access.TranslatableContentsInvoker",
     "client.network.MixinConnection",
