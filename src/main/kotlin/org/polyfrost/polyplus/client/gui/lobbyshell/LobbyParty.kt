@@ -114,7 +114,9 @@ private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
 private val PartyPopupGap = 14.dp
 
-internal class PartyPopupAnchor(val placement: Placement, val gap: Dp)
+internal class PartyPopupAnchor(val placement: Placement, val gap: Dp) {
+    fun leftBy(distance: Dp) = if (placement == Placement.End) PartyPopupAnchor(placement, gap + distance) else this
+}
 
 private val PartyPopupAbove = PartyPopupAnchor(Placement.AboveEnd, PartyPopupGap)
 
@@ -303,7 +305,7 @@ internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, anchor: 
     val policy = remember(joinShown) { PartyActionsPolicy(joinShown) }
     Layout({
         Box { if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
-        Box { VoiceButtons(party, anchor = anchor) }
+        Box { VoiceButtons(party) }
         Box { if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join) }
         Box { PartyButtons(party, onVoice, anchor) }
     }, measurePolicy = policy)
@@ -347,11 +349,11 @@ internal fun LeaveVoiceButton() {
 }
 
 @Composable
-internal fun VoiceButtons(party: Party?, leave: Boolean = true, anchor: PartyPopupAnchor = PartyPopupAbove) {
+internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
     val voice by PartyVoice.ui.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party != null && voice.inVoice) {
-            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked, anchor)
+            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked)
             NavIconButton(
                 icon = if (voice.muted) PartyIcons.MIC_OFF else PartyIcons.MIC,
                 contentDescription = if (voice.muted) "Unmute" else "Mute",
@@ -377,16 +379,16 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true, anchor: PartyPop
 
 @Composable
 internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        InviteButton(party, anchor)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartyActionGap)) {
+        InviteButton(party, if (party != null) anchor.leftBy(NavButtonSize + PartyActionGap) else anchor)
         if (party != null) PartyMenuButton(party, onVoice, anchor)
     }
 }
 
 @Composable
-private fun MicBlockedButton(notice: String, blocked: Boolean, anchor: PartyPopupAnchor) {
+private fun MicBlockedButton(notice: String, blocked: Boolean) {
     val warning = if (blocked) "Can't talk" else "No sound yet"
-    PartyPopupButton(WARNING, warning, anchor, SocialDangerColor) { close ->
+    PartyPopupButton(WARNING, warning, PartyPopupAbove, SocialDangerColor) { close ->
         Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
