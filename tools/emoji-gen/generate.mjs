@@ -187,13 +187,16 @@ const sortedExtra = Object.fromEntries(Object.entries(extraShortcodes).sort(([a]
 fs.writeFileSync(OUT_SHORTCODES_EXTRA, JSON.stringify(sortedExtra, null, 0) + '\n');
 console.log(`wrote ${path.relative(process.cwd(), OUT_SHORTCODES_EXTRA)} (${Object.keys(sortedExtra).length} aliases)`);
 
-// Unicode map: also add a variant with the U+FE0F emoji variation selector stripped, so both
-// the fully-qualified (picker output) and unqualified forms match. Longer keys win at match time.
+// Unicode map: emoji-presentation sequences only, so text-default symbols (©, ™, ♥, keycaps) match
+// only with U+FE0F and plain text keeps them. Longer keys win at match time.
 const FE0F = String.fromCodePoint(0xFE0F);
+const ZWJ = '‍';
+const isEmojiPresentation = (seq) => seq.includes(FE0F) || seq.includes(ZWJ) || /^\p{Emoji_Presentation}/u.test(seq);
 for (const [emoji, glyph] of Object.entries({ ...unicodeMap })) {
+  if (!isEmojiPresentation(emoji)) delete unicodeMap[emoji];
   if (emoji.includes(FE0F)) {
     const bare = emoji.split(FE0F).join('');
-    if (bare.length > 0 && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
+    if (bare.length > 0 && isEmojiPresentation(bare) && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
   }
 }
 // Sort keys by length descending so callers matching this map try longer (ZWJ) sequences first.

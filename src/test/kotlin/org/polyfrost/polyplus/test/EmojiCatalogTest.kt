@@ -46,6 +46,16 @@ class EmojiCatalogTest {
     }
 
     @Test
+    fun `text-default symbols stay text unless they carry U+FE0F`() {
+        for (text in listOf("\u00A9", "\u00AE", "\u2122", "\u2764", "\u2714", "\u2660", "#\u20E3", "1\u20E3")) {
+            assertEquals(text, EmojiRegistry.toShortcodes(text, always = true))
+            assertTrue(EmojiRegistry.segments(text).none { it is EmojiRegistry.Segment.Emoji }) { "matched $text" }
+        }
+        assertEquals(":heart:", EmojiRegistry.toShortcodes("\u2764\uFE0F", always = true))
+        assertEquals(":hash:", EmojiRegistry.toShortcodes("#\uFE0F\u20E3", always = true))
+    }
+
+    @Test
     fun `atlasIndex rejects text that is not one of our glyphs`() {
         assertEquals(-1, EmojiRegistry.atlasIndex(""))
         assertEquals(-1, EmojiRegistry.atlasIndex("a"))
