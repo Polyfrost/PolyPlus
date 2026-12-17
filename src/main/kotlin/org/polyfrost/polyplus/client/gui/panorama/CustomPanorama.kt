@@ -223,9 +223,11 @@ object CustomPanorama {
                 /*val cubeMap = DiskCubeMapTexture(dir)
                 textureManager.registerProvider(CUBE_MAP_ID, cubeMap)
                 textureManager.getTexture(CUBE_MAP_ID)
+                *///?} else {
+                val cubeMap = DiskCubeMapTexture(CUBE_MAP_ID, dir)
+                textureManager.registerAndLoad(CUBE_MAP_ID, cubeMap)
+                //?}
                 cubeMap.failure?.let { throw it }
-                *///?} else
-                textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
                 cubeMapReady = true
 
                 val overlay = dir.resolve(OVERLAY_FILE)
@@ -250,6 +252,15 @@ object CustomPanorama {
         }
         LOGGER.info("Custom main menu panorama loaded from {}", dir)
         return true
+    }
+
+    internal fun discardAfterReload(dir: Path, error: Throwable) {
+        if (!cubeMapReady) return
+        cubeMapReady = false
+        overlayReady = false
+        LOGGER.warn("Discarding main menu panorama pack at {} after it failed to reload", dir, error)
+        purge(dir)
+        started.set(false)
     }
 
     private fun purge(dir: Path) {

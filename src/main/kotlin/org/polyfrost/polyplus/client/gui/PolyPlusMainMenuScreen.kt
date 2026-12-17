@@ -812,7 +812,7 @@ private fun ServerRow(
 private fun AccountPill(onClick: () -> Unit) {
     AccountSwitch.revision
     val name = playerName()
-    val localId = runCatching { Minecraft.getInstance().user.profileId }.getOrNull()
+    val localId = runCatching { ClientPlatform.localPlayerUuid() }.getOrNull()
     val headShape = PolyTheme.current.checkBoxShape
     val hover = rememberHoverState()
     val ink = ButtonDefaults.contentColor(ControlStyle.Secondary)

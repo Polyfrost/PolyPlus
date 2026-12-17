@@ -377,7 +377,7 @@ private fun rememberRaster(path: String): ImageBitmap? =
     if (MainMenuRasterAssets.ready) MainMenuRasterAssets.cached(path) else null
 
 fun playerName(): String = runCatching {
-    Minecraft.getInstance().user.name
+    ClientPlatform.localPlayerDisplayName()
 }.getOrDefault("Player")
 
 internal fun platformLabel(): String = runCatching {

@@ -8,9 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
@@ -41,9 +41,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
 @Mixin(ChatScreen.class)
-public abstract class MixinChatScreen {
+public abstract class MixinChatScreen extends Screen {
     @Shadow protected EditBox input;
     @Shadow private CommandSuggestions commandSuggestions;
+
+    protected MixinChatScreen(Component title) {
+        super(title);
+    }
 
     @Unique private static final Pattern POLYPLUS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
     @Unique private static final int POLYPLUS_MAX = 10;
@@ -215,16 +219,14 @@ public abstract class MixinChatScreen {
     }
 
     //? if >= 1.21.10 {
+    @Override
     public boolean charTyped(CharacterEvent event) {
-        if (polyplus$picker.charTyped(event.codepoint())) return true;
-        GuiEventListener focused = ((Screen) (Object) this).getFocused();
-        return focused != null && focused.charTyped(event);
+        return polyplus$picker.charTyped(event.codepoint()) || super.charTyped(event);
     }
     //?} else {
-    /*public boolean charTyped(char codepoint, int modifiers) {
-        if (polyplus$picker.charTyped(codepoint)) return true;
-        GuiEventListener focused = ((Screen) (Object) this).getFocused();
-        return focused != null && focused.charTyped(codepoint, modifiers);
+    /*@Override
+    public boolean charTyped(char codepoint, int modifiers) {
+        return polyplus$picker.charTyped(codepoint) || super.charTyped(codepoint, modifiers);
     }
     *///?}
 

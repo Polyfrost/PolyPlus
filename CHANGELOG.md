@@ -10,6 +10,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The tab list badge sits on the player head when heads are shown, so server tab layouts no longer shift
 
+## [2.7.2] - 2026-12-16
+
+### Changed
+- LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
+
+### Fixed
+- A broken panorama cache no longer drops resource packs
+
+## [2.7.1] - 2026-12-15
+
+### Changed
+- Sponsored servers can be shown only on the Minecraft versions they support
+
+### Fixed
+- Typing in chat no longer re-checks the whole message for emoji every frame
+- Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
+- The Mount Opacity card shows on 1.8.9
+- The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern
+
+## [2.7.0] - 2026-12-15
+
+### Fixed
+- The lobby, pause, social and connection screens get smaller at low GUI scales instead of always filling the window
+
+## [2.6.9] - 2026-12-15
+
+### Changed
+- Colored auras like Crystal Aura take the aura tint again
+
+### Fixed
+- Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The lobby wave reveal works with Argentum 1.2
+- Advent calendar door numbers no longer flicker on 1.8.9 with mods that force text shadows
+- MinecraftCapes capes follow your cape order on 1.8.9
+- Switching pages while a reward is showing, like Play → All, closes the reward instead of doing nothing
+- Closing Customize returns to the vanilla pause menu when the Unfocused style showed it
+- The emoji picker search gets typed characters on 1.21.1 and 1.21.11
+
 ## [2.6.8] - 2026-12-12
 
 ### Added

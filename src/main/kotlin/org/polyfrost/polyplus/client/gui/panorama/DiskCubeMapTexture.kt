@@ -24,17 +24,23 @@ internal class DiskCubeMapTexture
     //?}
 {
     //? if >= 1.21.11 {
-    //? if >= 26.4 {
-    /*// TextureManager logs load failures and shows the missing texture instead, so they are kept to discard the pack
     var failure: Throwable? = null
         private set
 
+    //? if >= 26.4 {
+    /*// TextureManager logs load failures and shows the missing texture instead, so they are kept to discard the pack
     override fun prepareState(resourceManager: ResourceManager, identifier: Identifier): TextureContents =
-        runCatching { loadContents(resourceManager) }.onFailure { failure = it }.getOrThrow()
+        runCatching { loadFaces(resourceManager) }.onFailure { failure = it }.getOrThrow()
+    *///?} else {
+    override fun loadContents(resourceManager: ResourceManager): TextureContents =
+        runCatching { loadFaces(resourceManager) }.getOrElse {
+            failure = it
+            CustomPanorama.discardAfterReload(dir, it)
+            TextureContents(NativeImage(1, FACE_ORDER.size, false), METADATA)
+        }
+    //?}
 
-    private fun loadContents(resourceManager: ResourceManager): TextureContents {
-    *///?} else
-    override fun loadContents(resourceManager: ResourceManager): TextureContents {
+    private fun loadFaces(resourceManager: ResourceManager): TextureContents {
         CustomPanorama.refreshPackOverride(resourceManager)
         var stacked: NativeImage? = null
         var width = 0
@@ -63,7 +69,7 @@ internal class DiskCubeMapTexture
             throw t
         }
 
-        return TextureContents(stacked!!, TextureMetadataSection(true, false, MipmapStrategy.MEAN, 0.0f))
+        return TextureContents(stacked!!, METADATA)
     }
 
     private fun readFace(index: Int): NativeImage =
@@ -71,6 +77,7 @@ internal class DiskCubeMapTexture
 
     private companion object {
         val FACE_ORDER = intArrayOf(1, 3, 5, 4, 0, 2)
+        val METADATA = TextureMetadataSection(true, false, MipmapStrategy.MEAN, 0.0f)
     }
     //?}
 }
