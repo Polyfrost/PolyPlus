@@ -207,12 +207,14 @@ object PartyRepository {
 
     private fun onInviteReceived(invite: PartyInvite) {
         addInvite(_incomingInvites, invite)
-        PlayerNamesRepository.resolve(listOf(invite.sender))
         if (SocialOverlay.isShowing()) return
         if (!NotificationDedup.shouldNotify("party_invite:${invite.id}")) return
         val alert = PolyPlusPartyConfig.partyInviteAlert
         if (alert.sound) ClientPlatform.runOnMain(PartyInviteAlert::playSound)
-        if (!alert.popup) return
+        if (!alert.popup) {
+            PlayerNamesRepository.resolve(listOf(invite.sender))
+            return
+        }
         val text = { name: String -> "$name invited you to their party" }
         val notice = PartyNotices.send(
             text(PlayerNamesRepository.nameOr(invite.sender)),
