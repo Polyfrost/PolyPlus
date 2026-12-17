@@ -110,6 +110,7 @@ data class FeaturedServersSnapshot(
     val multiplayerDismissedCampaignIds: Set<String> = emptySet(),
     val expiresAtMillis: Long = 0L,
     val revision: Long = 0L,
+    val sponsoredOrderSeed: Long? = null,
 ) {
     fun visibleServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
         if (nowMillis < expiresAtMillis) servers else emptyList()
@@ -143,7 +144,16 @@ data class FeaturedServersSnapshot(
 
     fun sponsoredServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> {
         val featuredIds = featuredServers(nowMillis).asSequence().map(FeaturedServer::id).toHashSet()
-        return visibleServers(nowMillis).filterNot { it.id in featuredIds }
+        val sponsored = visibleServers(nowMillis).filterNot { it.id in featuredIds }
+        val seed = sponsoredOrderSeed ?: return sponsored
+        return sponsored.sortedWith(compareBy<FeaturedServer> { sponsoredOrderKey(seed, it.id) }.thenBy { it.id })
+    }
+
+    private fun sponsoredOrderKey(seed: Long, id: String): Long {
+        var z = seed + id.hashCode().toLong() * -0x61c8864680b583ebL
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
     }
 }
 
