@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.test
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
@@ -47,12 +48,26 @@ class EmojiCatalogTest {
 
     @Test
     fun `text-default symbols stay text unless they carry U+FE0F`() {
-        for (text in listOf("\u00A9", "\u00AE", "\u2122", "\u2764", "\u2714", "\u2660", "#\u20E3", "1\u20E3")) {
+        for (text in listOf("\u00A9", "\u00AE", "\u2122", "\u2714", "\u2660", "#\u20E3", "1\u20E3")) {
             assertEquals(text, EmojiRegistry.toShortcodes(text, always = true))
             assertTrue(EmojiRegistry.segments(text).none { it is EmojiRegistry.Segment.Emoji }) { "matched $text" }
         }
         assertEquals(":heart:", EmojiRegistry.toShortcodes("\u2764\uFE0F", always = true))
         assertEquals(":hash:", EmojiRegistry.toShortcodes("#\uFE0F\u20E3", always = true))
+    }
+
+    @Test
+    fun `bare hearts and arrows still match`() {
+        assertEquals(":heart:", EmojiRegistry.toShortcodes("\u2764", always = true))
+        assertEquals(":arrow_right:", EmojiRegistry.toShortcodes("\u27A1", always = true))
+    }
+
+    @Test
+    fun `flags need the flag_ prefix`() {
+        for (alias in listOf("ca", "no", "de", "us", "jp", "uk")) assertNull(EmojiRegistry.resolve(alias)) { alias }
+        assertNotNull(EmojiRegistry.resolve("flag_ca"))
+        assertNotNull(EmojiRegistry.resolve("flag-de"))
+        assertEquals(":flag-de:", EmojiRegistry.toShortcodes("\uD83C\uDDE9\uD83C\uDDEA", always = true))
     }
 
     @Test

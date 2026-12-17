@@ -55,13 +55,15 @@ const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
 const ALIAS = /^[a-z0-9_+\-]+$/;
 const bareHex = (unified) => unified.split('-').filter((h) => h !== 'FE0F' && h !== 'FE0E').join('-');
+// Bare two-letter flag aliases (:de:, :us:) are easy to type by accident; flag-xx and flag_xx cover them.
+const isBareFlag = (e, alias) => e.category === 'Flags' && alias.length <= 2;
 const extraAliases = (e) => {
   const out = [];
   for (const presets of EMOJIBASE_SHORTCODES) {
     const codes = presets[e.unified] ?? presets[bareHex(e.unified)];
     if (codes !== undefined) out.push(...[].concat(codes));
   }
-  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias));
+  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias) && !isBareFlag(e, alias));
 };
 
 const selected = [];
@@ -99,6 +101,7 @@ for (let i = 0; i < selected.length; i++) {
   const cp = PUA_START + i;
   const glyph = String.fromCodePoint(cp);
   for (const alias of e.short_names) {
+    if (isBareFlag(e, alias)) continue;
     if (shortcodes[alias] === undefined) shortcodes[alias] = glyph;
   }
   // The actual emoji character(s) from the unified codepoint sequence.
@@ -187,16 +190,29 @@ const sortedExtra = Object.fromEntries(Object.entries(extraShortcodes).sort(([a]
 fs.writeFileSync(OUT_SHORTCODES_EXTRA, JSON.stringify(sortedExtra, null, 0) + '\n');
 console.log(`wrote ${path.relative(process.cwd(), OUT_SHORTCODES_EXTRA)} (${Object.keys(sortedExtra).length} aliases)`);
 
-// Unicode map: emoji-presentation sequences only, so text-default symbols (©, ™, ♥, keycaps) match
-// only with U+FE0F and plain text keeps them. Longer keys win at match time.
+// Unicode map: emoji-presentation sequences, plus the text-default symbols in BARE_TEXT_DEFAULT,
+// also match without U+FE0F. Every other text-default symbol (©, ™, ♠, keycaps) needs U+FE0F, so
+// plain text keeps it. Longer keys win at match time.
+const BARE_TEXT_DEFAULT = new Set([
+  '1F336', '1F396', '1F397', '1F399', '1F39A', '1F39B', '1F39F', '1F3D4', '1F3D5', '1F3D6',
+  '1F3D7', '1F3D8', '1F3D9', '1F3DA', '1F3DB', '1F3DC', '1F3DD', '1F3DE', '1F3DF', '1F43F',
+  '1F441', '1F549', '1F54A', '1F573', '1F576', '1F590', '1F5E8', '1F5EF', '1F5FA', '1F6CD',
+  '2194', '2195', '2196', '2197', '2198', '2199', '21A9', '21AA', '23CF', '23ED',
+  '23EE', '23EF', '23F8', '23F9', '23FA', '25B6', '25C0', '260E', '261D', '2620',
+  '2622', '2623', '2626', '262A', '262E', '262F', '2638', '2639', '263A', '2640',
+  '2642', '269B', '26A0', '26D1', '26E9', '26F0', '270C', '270D', '271D', '2721',
+  '2763', '2764', '27A1', '2934', '2935', '2B05', '2B06', '2B07',
+]);
 const FE0F = String.fromCodePoint(0xFE0F);
-const ZWJ = '‍';
-const isEmojiPresentation = (seq) => seq.includes(FE0F) || seq.includes(ZWJ) || /^\p{Emoji_Presentation}/u.test(seq);
+const ZWJ = '\u200D';
+const toHex = (seq) => [...seq].map((c) => c.codePointAt(0).toString(16).toUpperCase()).join('-');
+const matchesBare = (seq) => seq.includes(FE0F) || seq.includes(ZWJ)
+  || /^\p{Emoji_Presentation}/u.test(seq) || BARE_TEXT_DEFAULT.has(toHex(seq));
 for (const [emoji, glyph] of Object.entries({ ...unicodeMap })) {
-  if (!isEmojiPresentation(emoji)) delete unicodeMap[emoji];
+  if (!matchesBare(emoji)) delete unicodeMap[emoji];
   if (emoji.includes(FE0F)) {
     const bare = emoji.split(FE0F).join('');
-    if (bare.length > 0 && isEmojiPresentation(bare) && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
+    if (bare.length > 0 && matchesBare(bare) && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
   }
 }
 // Sort keys by length descending so callers matching this map try longer (ZWJ) sequences first.
