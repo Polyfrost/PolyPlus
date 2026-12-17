@@ -152,7 +152,7 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
                 .onFocusChanged { searchFocused?.value = it.hasFocus }
                 .onPreviewKeyEvent { it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter) },
             placeholder = "Search emoji",
-            onSubmit = onSubmit,
+            onSubmit = { if (query.isBlank()) onSubmit() else results.firstOrNull()?.let(pick) },
             clearable = false,
             focusRequester = searchFocus,
         )
