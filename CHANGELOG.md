@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.2] - 2026-12-16
+
+### Changed
+- LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
+
+### Fixed
+- A broken panorama cache no longer drops resource packs
+
 ## [2.7.1] - 2026-12-15
 
 ### Changed
