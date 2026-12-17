@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
+
 ## [2.7.4] - 2026-12-17
 
 ### Fixed
