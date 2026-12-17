@@ -112,8 +112,13 @@ data class FeaturedServersSnapshot(
     val revision: Long = 0L,
     val sponsoredOrderSeed: Long? = null,
 ) {
+    private val orderedServers: List<FeaturedServer> by lazy {
+        val seed = sponsoredOrderSeed ?: return@lazy servers
+        servers.sortedWith(compareBy<FeaturedServer> { sponsoredOrderKey(seed, it.id) }.thenBy { it.id })
+    }
+
     fun visibleServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
-        if (nowMillis < expiresAtMillis) servers else emptyList()
+        if (nowMillis < expiresAtMillis) orderedServers else emptyList()
 
     fun mainMenuFeaturedServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
         activeFeaturedServers(nowMillis) { !it.dismissibleInMainMenu || it.campaignId !in mainMenuDismissedCampaignIds }
@@ -144,9 +149,7 @@ data class FeaturedServersSnapshot(
 
     fun sponsoredServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> {
         val featuredIds = featuredServers(nowMillis).asSequence().map(FeaturedServer::id).toHashSet()
-        val sponsored = visibleServers(nowMillis).filterNot { it.id in featuredIds }
-        val seed = sponsoredOrderSeed ?: return sponsored
-        return sponsored.sortedWith(compareBy<FeaturedServer> { sponsoredOrderKey(seed, it.id) }.thenBy { it.id })
+        return visibleServers(nowMillis).filterNot { it.id in featuredIds }
     }
 
     private fun sponsoredOrderKey(seed: Long, id: String): Long {

@@ -29,6 +29,7 @@ object FeaturedServers {
     private const val PRODUCTION_URL = "https://data-v2.polyfrost.org/oneclient/servers.json"
     private const val DEVELOPMENT_FILE_PROPERTY = "polyplus.featuredServers.file"
     private const val MAX_CATALOG_BYTES = 1_048_576
+    private const val SPONSORED_ORDER_REVISION = 2
 
     private val logger = LogManager.getLogger("PolyPlus/FeaturedServers")
     private val lock = Any()
@@ -314,11 +315,13 @@ object FeaturedServers {
             orderFile.takeIf(File::isFile)?.readText()?.let {
                 PolyPlusClient.JSON.decodeFromString(SponsoredOrder.serializer(), it)
             }
-        }.getOrNull()?.let { return it.seed }
+        }.getOrNull()?.takeIf { it.revision >= SPONSORED_ORDER_REVISION }?.let { return it.seed }
         val seed = SecureRandom().nextLong()
         runCatching {
             orderFile.parentFile?.mkdirs()
-            orderFile.writeText(PolyPlusClient.JSON.encodeToString(SponsoredOrder.serializer(), SponsoredOrder(seed)))
+            orderFile.writeText(
+                PolyPlusClient.JSON.encodeToString(SponsoredOrder.serializer(), SponsoredOrder(seed, SPONSORED_ORDER_REVISION))
+            )
         }.onFailure { logger.warn("Could not persist sponsored-server order", it) }
         return seed
     }
@@ -367,7 +370,7 @@ object FeaturedServers {
     )
 
     @Serializable
-    private data class SponsoredOrder(val seed: Long)
+    private data class SponsoredOrder(val seed: Long, val revision: Int = 1)
 
     @Serializable
     private data class Dismissals(
