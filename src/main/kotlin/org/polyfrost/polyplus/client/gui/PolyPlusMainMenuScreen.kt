@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -601,16 +602,19 @@ private fun ModIntegrationBar(
     modifier: Modifier,
     screen: Screen,
 ) {
-    val buttons = ModIntegrationButtons.available()
+    val buttons = ModIntegrationButtons.available() + MenuIntegrations.buttons()
     if (buttons.isEmpty()) return
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         buttons.forEach { button ->
-            MenuIconButton(
-                icon = button.icon,
-                label = button.tooltip,
-                tooltipPlacement = TooltipPlacement.AboveCenter,
-                onClick = { button.onClick(screen) },
-            )
+            ModIntegrationBadge(button) {
+                MenuIconButton(
+                    icon = button.icon,
+                    label = button.tooltip,
+                    tooltipPlacement = TooltipPlacement.AboveCenter,
+                    painter = button.painter,
+                    onClick = { button.onClick(screen) },
+                )
+            }
         }
     }
 }
@@ -847,6 +851,7 @@ private fun MenuIconButton(
     danger: Boolean = false,
     tooltip: String? = label,
     tooltipPlacement: TooltipPlacement = TooltipPlacement.BelowEnd,
+    painter: Painter? = null,
     onClick: () -> Unit = {},
 ) {
     val theme = PolyTheme.current
@@ -866,7 +871,8 @@ private fun MenuIconButton(
         restTint = theme.textColor,
         glass = false,
     ) { tint ->
-        Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
+        if (painter != null) OneConfigIcon(painter, null, Modifier.size(18.dp), tint)
+        else Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
     }
 }
 

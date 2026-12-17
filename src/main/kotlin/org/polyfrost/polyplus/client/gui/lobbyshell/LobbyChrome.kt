@@ -95,6 +95,7 @@ import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.ControlSize
@@ -122,6 +123,7 @@ import org.polyfrost.polyplus.client.gui.FooterBrandText
 import org.polyfrost.polyplus.client.gui.MainMenuRasterAssets
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.MenuScale
+import org.polyfrost.polyplus.client.gui.ModIntegrationBadge
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -559,6 +561,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
         NavIconButton(SOCIAL_ASSETS + "discord.svg", "Join our Discord", { ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL) })
         NotificationsButton()
         ModMenuSlot(screen)
+        MenuIntegrationSlots(screen)
         NavIconButton("settings", "Mods", { PolyPlusOneConfigIntegration.openMods() })
         NavIconButton("cog", "Minecraft settings", {
             //? if >= 26.3 || < 26.1 {
@@ -645,6 +648,23 @@ private fun ModMenuSlot(screen: Screen) {
                 restTint = SocialTextPrimary,
                 frameSize = NavButtonSize,
             ) { tint -> ModLogo(logo, MOD_LOGO_SIZE, tint) }
+        }
+    }
+}
+
+@Composable
+private fun MenuIntegrationSlots(screen: Screen) {
+    rememberMenuIntegrations().forEach { button ->
+        val painter = button.painter ?: return@forEach
+        ModIntegrationBadge(button) {
+            IconButton(
+                button.tooltip,
+                { button.onClick(screen) },
+                style = IconButtonStyle.Hairline,
+                tooltipPlacement = TooltipPlacement.BelowStart,
+                restTint = SocialTextPrimary,
+                frameSize = NavButtonSize,
+            ) { tint -> Icon(painter, null, Modifier.size(18.dp), tint) }
         }
     }
 }
