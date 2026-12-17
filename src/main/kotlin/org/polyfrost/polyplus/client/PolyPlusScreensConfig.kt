@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client
 
+import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
@@ -35,6 +36,23 @@ object PolyPlusScreensConfig : Config(
     var customConnecting = true
 
     @JvmStatic
+    @Switch(
+        title = "Hide server address",
+        description = "Hides server addresses while joining and in server lists. Same as hideServerAddress in options.txt.",
+        subcategory = "Privacy",
+    )
+    var hideServerAddress = false
+
+    @JvmStatic
+    fun applyHideServerAddress(hide: Boolean) {
+        hideServerAddress = hide
+        val options = Minecraft.getInstance().options ?: return
+        if (options.hideServerAddress == hide) return
+        options.hideServerAddress = hide
+        options.save()
+    }
+
+    @JvmStatic
     //? if > 1.8.9 {
     @Switch(
         title = "Realms",
@@ -66,5 +84,9 @@ object PolyPlusScreensConfig : Config(
 
     init {
         preload()
+        addCallback<Boolean>("hideServerAddress") {
+            applyHideServerAddress(it)
+            false
+        }
     }
 }

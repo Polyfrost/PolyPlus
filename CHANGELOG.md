@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Hide server address" toggle in Screens (OneClient) > Privacy and in OneClient's Online settings. It sets Minecraft's own hideServerAddress option, which had no button.
+
 ## [2.7.1] - 2026-12-15
 
 ### Changed

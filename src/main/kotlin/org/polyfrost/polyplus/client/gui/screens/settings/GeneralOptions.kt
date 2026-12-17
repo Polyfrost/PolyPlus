@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen
 //?} else {
 /*import net.minecraft.client.gui.screen.Screen
 *///?}
+import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -46,6 +47,13 @@ private fun soundTweaksActions(parent: () -> Screen?): List<GeneralAction> {
         ) { SoundTweaksCompat.openFromSettings(parent()) },
     )
 }
+
+private fun hideServerAddressRow(): SettingRow = SettingRow(
+    "polyplus.hideServerAddress",
+    "Hide server address",
+    "Hides server addresses while joining and in server lists.",
+    SettingKind.Toggle(PolyPlusScreensConfig.hideServerAddress) { PolyPlusScreensConfig.applyHideServerAddress(it) },
+)
 
 //? if > 1.8.9 {
 internal object GeneralOptions {
@@ -152,7 +160,7 @@ internal object GeneralOptions {
         ) { parent()?.let { SettingsRoutes.pass(TelemetryInfoScreen(it, options)) } }
         return listOf(
             GeneralSection(SettingSection(text("options.online.friends.header"), friends), listOf(xbox)),
-            GeneralSection(SettingSection(text("options.online.servers.header"), listOfNotNull(row(o.allowServerListing())))),
+            GeneralSection(SettingSection(text("options.online.servers.header"), listOfNotNull(row(o.allowServerListing()), hideServerAddressRow()))),
             GeneralSection(SettingSection(text("options.online.realms.header"), listOfNotNull(row(o.realmsNotifications())))),
             GeneralSection(SettingSection("Privacy", emptyList()), listOf(telemetry)),
         )
@@ -226,7 +234,7 @@ internal object GeneralOptions {
             telemetryAllowed,
         ) { parent()?.let { SettingsRoutes.pass(TelemetryInfoScreen(it, options)) } }
         return listOf(
-            GeneralSection(SettingSection("Servers", listOfNotNull(row(o.allowServerListing())))),
+            GeneralSection(SettingSection("Servers", listOfNotNull(row(o.allowServerListing()), hideServerAddressRow()))),
             GeneralSection(SettingSection("Realms", listOfNotNull(row(o.realmsNotifications())))),
             GeneralSection(SettingSection("Privacy", emptyList()), listOf(telemetry)),
         )
@@ -280,7 +288,10 @@ internal object GeneralOptions {
             ),
             section("Other", SettingsLegacyOptions.rows(GameOptions.Option.REDUCED_DEBUG_INFO)),
         )
-        SettingsCategory.Online -> listOf(section("Realms", SettingsLegacyOptions.rows(GameOptions.Option.REALMS_NOTIFICATIONS)))
+        SettingsCategory.Online -> listOf(
+            section("Servers", listOf(hideServerAddressRow())),
+            section("Realms", SettingsLegacyOptions.rows(GameOptions.Option.REALMS_NOTIFICATIONS)),
+        )
         else -> emptyList()
     }
 

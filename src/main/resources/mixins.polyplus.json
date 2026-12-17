@@ -165,6 +165,7 @@
     //? if = 1.8.9
     //"client.MixinOptionsScreenButton",
     "client.MixinOnlineServerEntry",
+    "client.MixinOptionsHideServerAddress",
     "client.ping.MixinPingHud",
     "client.ping.MixinPingPick",
     "client.ping.MixinPingWheelKeys",
