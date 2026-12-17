@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.4] - 2026-12-17
+
+### Fixed
+- Partner servers at the top of the server list now show in each player's own random order too. Everyone gets a new order once with this update
+
 ## [2.7.3] - 2026-12-17
 
 ### Changed
