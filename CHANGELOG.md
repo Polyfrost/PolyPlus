@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.3] - 2026-12-17
+
+### Changed
+- Sponsored servers show in a random order for each player, and the order stays the same between launches
+
 ## [2.7.2] - 2026-12-16
 
 ### Changed
