@@ -88,7 +88,7 @@ internal object MenuIntegrations {
             }
         }
 
-        val button = ModIntegrationButton(
+        val button get() = ModIntegrationButton(
             icon = spec.icon,
             tooltip = Component.translatableWithFallback(spec.tooltip, spec.tooltip).string,
             isPresent = { !broken },
@@ -141,7 +141,11 @@ internal object MenuIntegrations {
     @Suppress("UNCHECKED_CAST")
     private fun <T> instance(className: String): T = instances.getOrPut(className) {
         val type = Class.forName(className, true, MenuIntegrations::class.java.classLoader)
-        runCatching { type.getConstructor().newInstance() }.getOrElse { type.getField("INSTANCE").get(null) }
+        try {
+            type.getConstructor().newInstance()
+        } catch (e: NoSuchMethodException) {
+            type.getField("INSTANCE").get(null)
+        }
     } as T
 
     private val entries: List<Entry> by lazy {
@@ -192,6 +196,12 @@ internal object MenuIntegrations {
     *///?}
 }
 
+internal fun badgeLabel(count: Int): String? = when {
+    count <= 0 -> null
+    count > 9 -> "9+"
+    else -> count.toString()
+}
+
 @Composable
 internal fun ModIntegrationBadge(button: ModIntegrationButton, content: @Composable () -> Unit) {
     val count by produceState(0, button) {
@@ -202,9 +212,9 @@ internal fun ModIntegrationBadge(button: ModIntegrationButton, content: @Composa
     }
     Box {
         content()
-        if (count > 0) {
+        badgeLabel(count)?.let { label ->
             Badge(
-                if (count > 9) "9+" else count.toString(),
+                label,
                 Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp),
                 tone = BadgeTone.Danger,
                 style = BadgeStyle.Solid,

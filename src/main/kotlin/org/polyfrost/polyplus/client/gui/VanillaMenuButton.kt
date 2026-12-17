@@ -41,14 +41,15 @@ object VanillaMenuButton {
     fun register() {
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE)
         ScreenEvents.AFTER_INIT.register(LATE_PHASE) { _, screen, _, _ ->
-            if (screen is TitleScreen || MainMenuReplacement.isMenu(screen)) MenuIntegrations.onMenuInit(screen)
+            val vanillaTitle = screen is TitleScreen && !MainMenuReplacement.replacesTitleScreen()
+            if (vanillaTitle || MainMenuReplacement.isMenu(screen)) MenuIntegrations.onMenuInit(screen)
             val button = when {
                 screen is OptionsScreen -> optionsButton(screen.width)
-                screen is TitleScreen && !MainMenuReplacement.replacesTitleScreen() -> lobbyButton(screen.width)
+                vanillaTitle -> lobbyButton(screen.width)
                 else -> return@register
             }
             (screen as ScreenAccessor).polyplusAddRenderableWidget(button)
-            if (screen is TitleScreen) addMenuIntegrations(screen, button.x)
+            if (vanillaTitle) addMenuIntegrations(screen, button.x)
         }
     }
 
