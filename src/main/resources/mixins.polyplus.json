@@ -506,6 +506,8 @@
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
     "compat.evergreenhud.MixinEvergreenMediaHud",
+    //? if > 1.8.9 && < 26.1
+    //"compat.fixkeyboard.MixinFixKeyboardOnLinux",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
     //? if iris {

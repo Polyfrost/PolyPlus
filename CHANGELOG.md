@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Characters typed with Ctrl+Alt (like `@`, `[` and `]`) work again on Windows with Fix Keyboard on Linux installed, and so do Option characters on macOS (1.21.1 and 1.21.11)
+
 ## [2.7.4] - 2026-12-17
 
 ### Fixed
