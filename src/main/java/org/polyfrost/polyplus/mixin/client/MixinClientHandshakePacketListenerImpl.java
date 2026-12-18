@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 //? if >= 26.4 {
-/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.polyfrost.polyplus.client.network.ProtocolSpoof;
 import org.spongepowered.asm.mixin.injection.At;
-*///?}
+//?}
 
 @Mixin(ClientHandshakePacketListenerImpl.class)
 public class MixinClientHandshakePacketListenerImpl {
@@ -25,12 +25,12 @@ public class MixinClientHandshakePacketListenerImpl {
     private ServerData serverData;
 
     //? if >= 26.4 {
-    /*// the key exchange signs the protocol version, so it has to match the one in the handshake
+    // the key exchange signs the protocol version, so it has to match the one in the handshake
     @ModifyExpressionValue(method = "handleKey", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
     private int polyplus$spoofProtocol(int protocol) {
         return ProtocolSpoof.protocolFor(this.serverData, protocol);
     }
-    *///?}
+    //?}
 
     @Shadow
     @Final

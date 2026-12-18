@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.network
 
 //? if >= 26.4 {
-/*import net.minecraft.client.multiplayer.ServerData
+import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import org.polyfrost.polyplus.client.gui.serveredit.pingInto
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
@@ -50,4 +50,4 @@ object ProtocolSpoof {
     fun protocolFor(server: ServerData?, protocol: Int): Int =
         if (protocol == CLIENT_PROTOCOL && server != null && !server.isRealm && server.protocol == SERVER_PROTOCOL) SERVER_PROTOCOL else protocol
 }
-*///?}
+//?}

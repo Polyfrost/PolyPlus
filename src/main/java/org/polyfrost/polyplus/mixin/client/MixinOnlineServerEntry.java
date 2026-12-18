@@ -45,7 +45,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
 //? if >= 26.4
-//import org.polyfrost.polyplus.client.network.ProtocolSpoof;
+import org.polyfrost.polyplus.client.network.ProtocolSpoof;
 
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAccess {
@@ -60,12 +60,12 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Unique private FeaturedServerRowRegistry.Row polyplus$row;
 
     //? if >= 26.4 {
-    /*// the ping result callback, which marks the server as incompatible when its protocol differs
+    // the ping result callback, which marks the server as incompatible when its protocol differs
     @ModifyExpressionValue(method = "lambda$pingIfNeeded$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
     private int polyplus$spoofedProtocolIsCompatible(int protocol) {
         return ProtocolSpoof.protocolFor(this.serverData, protocol);
     }
-    *///?}
+    //?}
 
     @Override
     public FeaturedServerRowRegistry.Row polyplus$featuredRow() {
@@ -153,14 +153,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
     private void polyplus$beforeRender(
         //? if >= 26.4 {
-        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        *///?} else {
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
-        //?}
+        *///?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
@@ -171,14 +171,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
         //? if >= 26.4 {
-        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        *///?} else {
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
-        //?}
+        *///?}
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) FeaturedServerVanillaRenderer.after(graphics, row, mouseX, mouseY);
     }

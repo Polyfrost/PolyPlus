@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.mixin.client.network;
 
 //? if >= 26.4 {
-/*import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerData;
 import org.polyfrost.polyplus.client.network.ProtocolSpoof;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,4 +22,4 @@ public class MixinConnectScreenConnector {
         ProtocolSpoof.pingIfMissing(this.val$server);
     }
 }
-*///?}
+//?}
