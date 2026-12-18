@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.network.http.PartyApi
 import org.polyfrost.polyplus.client.network.http.PartyApiException
 import org.polyfrost.polyplus.client.network.http.responses.MemberState
@@ -20,6 +21,7 @@ import org.polyfrost.polyplus.client.social.NotificationDedup
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SocialErrors
 import org.polyfrost.polyplus.client.social.SocialOverlay
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.events.WebSocketMessage
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -207,6 +209,12 @@ object PartyRepository {
         addInvite(_incomingInvites, invite)
         if (SocialOverlay.isShowing()) return
         if (!NotificationDedup.shouldNotify("party_invite:${invite.id}")) return
+        val alert = PolyPlusPartyConfig.partyInviteAlert
+        if (alert.sound) ClientPlatform.runOnMain(PartyInviteAlert::playSound)
+        if (!alert.popup) {
+            PlayerNamesRepository.resolve(listOf(invite.sender))
+            return
+        }
         val text = { name: String -> "$name invited you to their party" }
         val notice = PartyNotices.send(
             text(PlayerNamesRepository.nameOr(invite.sender)),
