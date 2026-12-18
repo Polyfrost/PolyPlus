@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.network.http
 
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
+import org.polyfrost.polyplus.libs.ktor.client.request.parameter
 import org.polyfrost.polyplus.libs.ktor.client.request.setBody
 import org.polyfrost.polyplus.libs.ktor.client.statement.bodyAsText
 import org.polyfrost.polyplus.libs.ktor.http.ContentType
@@ -42,11 +43,13 @@ object AccountApi {
         check(response.status.isSuccess()) { "HTTP ${response.status.value}: ${response.bodyAsText()}" }
     }
 
-    suspend fun links(): Result<List<LinkedAccountInfo>> =
-        PolyPlusClient.HTTP.getBodyAuthorized<List<LinkedAccountInfo>>("${PolyPlusConfig.apiUrl}/account/links")
+    suspend fun links(attempt: String? = null): Result<List<LinkedAccountInfo>> =
+        PolyPlusClient.HTTP.getBodyAuthorized<List<LinkedAccountInfo>>("${PolyPlusConfig.apiUrl}/account/links") {
+            if (attempt != null) parameter("attempt", attempt)
+        }
 
-    suspend fun startDiscordLink(): Result<String> =
-        PolyPlusClient.HTTP.postBodyAuthorized<StartLinkResponse>("${PolyPlusConfig.apiUrl}/account/links/discord").map { it.url }
+    suspend fun startDiscordLink(): Result<StartLinkResponse> =
+        PolyPlusClient.HTTP.postBodyAuthorized<StartLinkResponse>("${PolyPlusConfig.apiUrl}/account/links/discord")
 
     suspend fun unlink(provider: String): Result<Unit> = runSuspendCatching {
         val response = PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/account/links/$provider")
