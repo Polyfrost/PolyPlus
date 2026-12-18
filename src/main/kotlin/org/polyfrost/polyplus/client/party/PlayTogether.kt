@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,7 +105,7 @@ object PlayTogether {
     }
 
     fun serverDestination(address: String, name: String) =
-        PlayDestination(PlayDestinationKind.Server, address.trim(), name.ifBlank { address }.take(MAX_NAME))
+        PlayDestination(PlayDestinationKind.Server, address.trim(), name.ifBlank { PolyPlusRecentServers.shownAddress(address) }.take(MAX_NAME))
 
     fun worldDestination(name: String) =
         PlayDestination(PlayDestinationKind.World, null, name.take(MAX_NAME), PartyScene.mcVersion, loader(), localMods())
@@ -152,7 +153,7 @@ object PlayTogether {
 
     fun bringHere() {
         val address = PartyJoin.serverAddress() ?: return
-        start(serverDestination(address, address))
+        start(serverDestination(address, ""))
     }
 
     fun canJoinLate(current: Active): Boolean =
