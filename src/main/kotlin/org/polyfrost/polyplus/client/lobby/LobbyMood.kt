@@ -16,7 +16,6 @@ data class LobbyMood(
     val lanterns: Int,
     val interior: Boolean = false,
     val realm: LobbyRealm = LobbyRealm.OVERWORLD,
-    /** 0..1 share of the cave ambient lift: full at [CAVE_LIFT_FULL] average light, none at [CAVE_LIFT_NONE]. */
     val caveLift: Float = 0f,
 ) {
     val dark: Boolean get() = night > LANTERN_NIGHT

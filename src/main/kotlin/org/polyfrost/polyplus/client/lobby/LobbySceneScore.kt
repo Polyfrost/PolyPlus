@@ -565,7 +565,6 @@ object LobbySceneScore {
         val blocks = HashSet<Int>()
     }
 
-    /** [manual] is a player's own check or capture, which lets dim unbuilt caves through; auto capture keeps [MIN_LIGHT]. */
     fun judgeRoom(room: LobbyRoom, manual: Boolean = false): Verdict {
         var best: Verdict? = null
         var worst: Verdict? = null
