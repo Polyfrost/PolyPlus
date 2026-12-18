@@ -301,7 +301,7 @@ private fun playTogetherItem(): InboxItem? {
         "play-${play.id}",
         "Party",
         leader,
-        destinationLabel(play.destination.kind, play.destination.name),
+        destinationLabel(play.destination.kind, PlayTogether.label(play.destination)),
         "${play.leaderName} started Play together",
         PartyCardText.JOIN.takeIf { PlayTogether.canJoinLate(play) },
         PlayTogether::joinLate,

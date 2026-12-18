@@ -172,7 +172,7 @@ internal fun PlayTogetherBanner(modifier: Modifier) {
     val current = PlayTogether.active ?: return
     val now = rememberNow()
     val seconds = ((current.startsAt - now + SECOND_MS - 1) / SECOND_MS).coerceAtLeast(0)
-    val where = destinationLabel(current.destination.kind, current.destination.name)
+    val where = destinationLabel(current.destination.kind, PlayTogether.label(current.destination))
     val framed = LocalSocialLook.current.surface == SocialSurface.None
     val shell = modifier.widthIn(max = BannerWidth).fillMaxWidth()
     LaunchedEffect(current.stage) { A11y.announce(bannerTitle(current, seconds, where)) }

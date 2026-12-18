@@ -104,8 +104,14 @@ object PlayTogether {
         return PartyRepository.isLeader(party) && party.members.size > 1 && active?.let { it.stage == Stage.DONE } != false
     }
 
+    /** [destination]'s name for display, hiding a name that is just the address while hideServerAddress is on. */
+    fun label(destination: PlayDestination): String {
+        val address = destination.address
+        return if (address != null && destination.name.equals(address, ignoreCase = true)) PolyPlusRecentServers.shownAddress(destination.name) else destination.name
+    }
+
     fun serverDestination(address: String, name: String) =
-        PlayDestination(PlayDestinationKind.Server, address.trim(), name.ifBlank { PolyPlusRecentServers.shownAddress(address) }.take(MAX_NAME))
+        PlayDestination(PlayDestinationKind.Server, address.trim(), name.ifBlank { address }.take(MAX_NAME))
 
     fun worldDestination(name: String) =
         PlayDestination(PlayDestinationKind.World, null, name.take(MAX_NAME), PartyScene.mcVersion, loader(), localMods())
@@ -153,7 +159,7 @@ object PlayTogether {
 
     fun bringHere() {
         val address = PartyJoin.serverAddress() ?: return
-        start(serverDestination(address, ""))
+        start(serverDestination(address, address))
     }
 
     fun canJoinLate(current: Active): Boolean =
@@ -225,7 +231,7 @@ object PlayTogether {
         current.partyId = party.id
         active?.check?.close()
         active = current
-        val where = destination.name
+        val where = label(destination)
         if (alreadyThere(current)) {
             respond(current, PlayResponse.Joined)
             current.stage = Stage.DONE
@@ -258,7 +264,7 @@ object PlayTogether {
     }
 
     private fun offerJoin(current: Active) {
-        val where = current.destination.name
+        val where = label(current.destination)
         if (canJoinLate(current)) {
             PartyNotices.send("${current.leaderName} started Play together on $where", PartyNotices.MOVE_MS, "Join", { joinFromNotice(current) })
         } else {
@@ -449,9 +455,9 @@ object PlayTogether {
             when (check.poll()) {
                 ServerCheck.Result.INCOMPATIBLE -> {
                     val needs = check.serverVersion.ifBlank { null }
-                    current.warning = needs?.let { "${current.destination.name} needs Minecraft $it and you're on ${PartyScene.mcVersion}" }
-                        ?: "${current.destination.name} needs a different Minecraft version than your ${PartyScene.mcVersion}"
-                    incompatible(current, PlayReason.Version, "Can't join ${current.destination.name}")
+                    current.warning = needs?.let { "${label(current.destination)} needs Minecraft $it and you're on ${PartyScene.mcVersion}" }
+                        ?: "${label(current.destination)} needs a different Minecraft version than your ${PartyScene.mcVersion}"
+                    incompatible(current, PlayReason.Version, "Can't join ${label(current.destination)}")
                 }
                 ServerCheck.Result.UNREACHABLE, ServerCheck.Result.OK -> current.check = null
                 ServerCheck.Result.PENDING -> if (now - current.checkAt > CHECK_TIMEOUT_MS) {
@@ -476,7 +482,7 @@ object PlayTogether {
         val destination = current.destination
         if (alreadyThere(current)) {
             respond(current, PlayResponse.Joined)
-            finish(current, if (current.leading) "Your party is on its way to ${destination.name}" else "You're already on ${destination.name}")
+            finish(current, if (current.leading) "Your party is on its way to ${label(destination)}" else "You're already on ${label(destination)}")
             return
         }
         if (destination.kind == PlayDestinationKind.Server) {
@@ -537,11 +543,11 @@ object PlayTogether {
             return
         }
         if (current.destination.kind == PlayDestinationKind.Server) followJoin(current, now)
-        if (current.stage == Stage.CONNECTING && now - current.connectAt > JOIN_TIMEOUT_MS) failed(current, "Couldn't join ${current.destination.name}")
+        if (current.stage == Stage.CONNECTING && now - current.connectAt > JOIN_TIMEOUT_MS) failed(current, "Couldn't join ${label(current.destination)}")
     }
 
     private fun followJoin(current: Active, now: Long) {
-        val where = current.destination.name
+        val where = label(current.destination)
         val ended = SessionRefresh.takeEndedAttempt()
         if (ended != null) {
             val failure = ended.failure
