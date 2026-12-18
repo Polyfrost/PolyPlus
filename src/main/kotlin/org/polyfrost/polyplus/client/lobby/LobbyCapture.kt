@@ -823,7 +823,6 @@ object LobbyCapture {
         room.block[index] = System.identityHashCode(floor.block)
         room.crown[index] = ceiling?.let { System.identityHashCode(it.block) } ?: 0
         room.light[index] = (lightAt(level, cursor.set(x, y, z)) + lightAt(level, cursor.set(x, y + maxOf(head - 1, 0), z))) / 2f
-        room.natural[index] = natural(floor) && (ceiling == null || natural(ceiling))
         room.lit[index] = lit
         room.beauty[index] = beauty
         room.crafted[index] = crafted(floor) || (ceiling != null && crafted(ceiling))
@@ -886,14 +885,8 @@ object LobbyCapture {
     }
 
     private fun caveLook(state: BlockState, realm: LobbyRealm): Int = (if (realm == LobbyRealm.NETHER) netherBlocks else caveBlocks)[state.block] ?: 0
-
-    private fun natural(state: BlockState): Boolean = !state.fluidState.isEmpty ||
-        state.`is`(BlockTags.SCULK_REPLACEABLE) ||
-        state.block in caveBlocks
     //?} else {
     /*private fun caveLook(state: BlockState, realm: LobbyRealm): Int = 0
-
-    private fun natural(state: BlockState): Boolean = !state.fluidState.isEmpty || state.`is`(BlockTags.NATURAL)
     *///?}
 
     private fun sampleGround(level: ClientLevel, survey: LobbySurvey, index: Int, cursor: BlockPos.MutableBlockPos) {
