@@ -16,6 +16,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.network.ClientboundPacketListener;
 import org.polyfrost.polyplus.client.network.ProtocolSpoof;
 import org.polyfrost.polyplus.mixin.client.access.ClientHandshakePacketListenerAccessor;
+import org.polyfrost.polyplus.mixin.client.access.ServerStatusListenerAccessor;
 //?}
 
 @Mixin(value = Connection.class, priority = 1001)
@@ -46,9 +47,9 @@ public abstract class MixinConnection {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I")
     )
     private int polyplus$spoofProtocol(int protocol, @Local(argsOnly = true) ClientboundPacketListener listener) {
-        return listener instanceof ClientHandshakePacketListenerAccessor handshake
-            ? ProtocolSpoof.protocolFor(handshake.polyplus$getServerData(), protocol)
-            : protocol;
+        if (listener instanceof ClientHandshakePacketListenerAccessor handshake) return ProtocolSpoof.protocolFor(handshake.polyplus$getServerData(), protocol);
+        if (listener instanceof ServerStatusListenerAccessor status) return ProtocolSpoof.protocolFor(status.polyplus$getData(), protocol);
+        return protocol;
     }
     //?}
 }
