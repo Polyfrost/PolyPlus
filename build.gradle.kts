@@ -645,8 +645,9 @@ fun currentChangelogSection(): String? {
 
 val validateChangelog = tasks.register("validateChangelog") {
     description = "Validates that the changelog is written for the current version."
+    val currentSection = currentChangelogSection()
     doLast {
-        if (currentChangelogSection() == null) {
+        if (currentSection == null) {
             throw GradleException("Changelog for version $modVersion not found.")
         }
     }
