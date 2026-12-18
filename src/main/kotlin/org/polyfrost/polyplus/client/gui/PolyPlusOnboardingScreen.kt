@@ -451,7 +451,7 @@ internal fun OnboardingFlow(
 
     val skipSetup = {
         if (needsBlurChoice && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET) {
-            blurMode = OnboardingFeatures.MOTION_BLUR_KEEP
+            blurMode = OnboardingFeatures.MOTION_BLUR_DISABLED
         }
         finish()
     }
