@@ -273,7 +273,11 @@ private fun ServerRows(lobby: LobbyShell, servers: List<RankedPlace>) {
         servers.take(MAX_ROWS).forEachIndexed { index, place ->
             val data = entries.firstOrNull { it.data.ip.equals(place.id, ignoreCase = true) }?.data
                 ?: remember(place.id) { ServerData(place.name, place.id, ServerData.Type.OTHER) }
-            val name = if (place.name == unnamed && !hideAddress) place.id else place.name
+            val name = when {
+                hideAddress && place.name.trim().equals(place.id, ignoreCase = true) -> unnamed
+                place.name == unnamed && !hideAddress -> place.id
+                else -> place.name
+            }
             RankRow(index + 1, name, place.millis, peak) { ServerIcon(data, revision, IconSize) }
         }
     }

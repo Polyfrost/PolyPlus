@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.foundation.layout.height
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import androidx.compose.foundation.border
@@ -125,7 +126,7 @@ internal fun locationLabel(state: MemberState?, online: Boolean): String {
     return when (location.kind) {
         LocationKind.Menu -> "In menu"
         LocationKind.Singleplayer -> "Singleplayer"
-        LocationKind.Server -> location.display?.let { "On $it" } ?: "On a server"
+        LocationKind.Server -> location.display?.let { "On ${PolyPlusRecentServers.shownAddress(it)}" } ?: "On a server"
         LocationKind.HostedWorld -> "In a hosted world"
         LocationKind.Unknown -> "Online"
     }
@@ -669,7 +670,7 @@ private fun ConfirmLeaveDialog() {
 private fun leaveWorldText(pending: PartyJoin.Pending): String = when (pending.here) {
     PartyJoin.Here.SINGLEPLAYER -> "Your world saves first, then you join ${pending.target}."
     PartyJoin.Here.HOSTING -> "Your world saves and closes for everyone in it, then you join ${pending.target}."
-    PartyJoin.Here.SERVER -> pending.address?.let { "You leave $it and join ${pending.target}." } ?: "You leave this world and join ${pending.target}."
+    PartyJoin.Here.SERVER -> pending.address?.takeUnless { PolyPlusRecentServers.addressHidden() }?.let { "You leave $it and join ${pending.target}." } ?: "You leave this world and join ${pending.target}."
 }
 
 @Composable

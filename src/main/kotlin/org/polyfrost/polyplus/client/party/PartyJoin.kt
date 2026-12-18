@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -72,7 +73,7 @@ object PartyJoin {
             connect(data)
             return
         }
-        ask(Pending(data.ip, here(), serverAddress(), data, before) { connect(data) })
+        ask(Pending(PolyPlusRecentServers.shownAddress(data.ip), here(), serverAddress(), data, before) { connect(data) })
     }
 
     fun world(name: String, join: () -> Unit) {
@@ -93,7 +94,7 @@ object PartyJoin {
         if (!current.ready || leaving != null) return
         pending = null
         current.before()
-        LOGGER.info("Leaving this world to join {}", current.target)
+        LOGGER.info("Leaving this world to join {}", current.server?.ip ?: current.target)
         left = false
         leaving = current.after
     }

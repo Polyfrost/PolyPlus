@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
@@ -80,7 +81,7 @@ internal fun LeaderMovedCard(host: SocialHost) {
     LeaderJoinEffect(host)
     PartyCard(
         card.leader,
-        card.address,
+        PolyPlusRecentServers.shownAddress(card.address),
         "${card.name} is playing on",
         PartyCardText.DISMISS,
         LeaderFollow::dismiss,
@@ -171,7 +172,7 @@ internal fun PlayTogetherBanner(modifier: Modifier) {
     val current = PlayTogether.active ?: return
     val now = rememberNow()
     val seconds = ((current.startsAt - now + SECOND_MS - 1) / SECOND_MS).coerceAtLeast(0)
-    val where = destinationLabel(current.destination.kind, current.destination.name)
+    val where = destinationLabel(current.destination.kind, PlayTogether.label(current.destination))
     val framed = LocalSocialLook.current.surface == SocialSurface.None
     val shell = modifier.widthIn(max = BannerWidth).fillMaxWidth()
     LaunchedEffect(current.stage) { A11y.announce(bannerTitle(current, seconds, where)) }

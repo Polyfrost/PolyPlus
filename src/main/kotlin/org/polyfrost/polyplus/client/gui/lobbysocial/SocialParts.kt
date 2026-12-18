@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.foundation.layout.height
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import androidx.compose.ui.text.style.TextOverflow
@@ -264,7 +265,7 @@ private fun leaderMovedItem(): InboxItem? {
         "leader-${card.key}",
         "Party",
         leader,
-        card.address,
+        PolyPlusRecentServers.shownAddress(card.address),
         if (incompatible) PartyCardText.needs(card.needs) else "${card.name} is playing here",
         when {
             incompatible -> null
@@ -300,7 +301,7 @@ private fun playTogetherItem(): InboxItem? {
         "play-${play.id}",
         "Party",
         leader,
-        destinationLabel(play.destination.kind, play.destination.name),
+        destinationLabel(play.destination.kind, PlayTogether.label(play.destination)),
         "${play.leaderName} started Play together",
         PartyCardText.JOIN.takeIf { PlayTogether.canJoinLate(play) },
         PlayTogether::joinLate,
