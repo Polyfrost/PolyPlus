@@ -113,6 +113,14 @@ private val OverflowWidth = 32.dp
 private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
 private val PartyPopupGap = 14.dp
+
+internal class PartyPopupAnchor(val placement: Placement, val gap: Dp) {
+    fun leftBy(distance: Dp) = if (placement == Placement.End) PartyPopupAnchor(placement, gap + distance) else this
+}
+
+private val PartyPopupAbove = PartyPopupAnchor(Placement.AboveEnd, PartyPopupGap)
+
+internal fun partyPopupBeside(clearance: Dp) = PartyPopupAnchor(Placement.End, PartyPopupGap + clearance)
 private val PartyActionGap = 6.dp
 private val CaptionMinWidth = 40.dp
 private const val MAX_INVITE_CARDS = 3
@@ -259,8 +267,8 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
 }
 
 @Composable
-internal fun PartyControls(party: Party?) {
-    Box(Modifier.centerVerticallyExact()) { PartyActions(party) }
+internal fun PartyControls(party: Party?, popupClearance: Dp = 0.dp) {
+    Box(Modifier.centerVerticallyExact()) { PartyActions(party, anchor = partyPopupBeside(popupClearance)) }
 }
 
 internal fun partyRosterMinWidth(party: Party?): Dp {
@@ -291,7 +299,7 @@ internal fun PartyBarLayout(modifier: Modifier, gap: Dp, rosterMin: Dp, roster: 
 }
 
 @Composable
-internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null) {
+internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
     val inVoice = party != null && PartyVoice.ui.collectAsState().value.inVoice
     val joinShown = party != null && !inVoice && PartyVoiceSettings.voiceAvailable()
     val policy = remember(joinShown) { PartyActionsPolicy(joinShown) }
@@ -299,7 +307,7 @@ internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null) {
         Box { if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         Box { VoiceButtons(party) }
         Box { if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join) }
-        Box { PartyButtons(party, onVoice) }
+        Box { PartyButtons(party, onVoice, anchor) }
     }, measurePolicy = policy)
 }
 
@@ -370,17 +378,17 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
 }
 
 @Composable
-internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        InviteButton(party)
-        if (party != null) PartyMenuButton(party, onVoice)
+internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, anchor: PartyPopupAnchor = PartyPopupAbove) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartyActionGap)) {
+        InviteButton(party, if (party != null) anchor.leftBy(NavButtonSize + PartyActionGap) else anchor)
+        if (party != null) PartyMenuButton(party, onVoice, anchor)
     }
 }
 
 @Composable
 private fun MicBlockedButton(notice: String, blocked: Boolean) {
     val warning = if (blocked) "Can't talk" else "No sound yet"
-    PartyPopupButton(WARNING, warning, SocialDangerColor) { close ->
+    PartyPopupButton(WARNING, warning, PartyPopupAbove, SocialDangerColor) { close ->
         Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
@@ -393,9 +401,9 @@ private fun MicBlockedButton(notice: String, blocked: Boolean) {
 }
 
 @Composable
-internal fun InviteButton(party: Party?) {
+internal fun InviteButton(party: Party?, anchor: PartyPopupAnchor = PartyPopupAbove) {
     if (!PartyRepository.canInvite(party)) return
-    PartyPopupButton(PartyIcons.INVITE, "Invite to party") { InvitePicker(party) }
+    PartyPopupButton(PartyIcons.INVITE, "Invite to party", anchor) { InvitePicker(party) }
 }
 
 @Composable
@@ -415,19 +423,19 @@ internal fun SceneTagInvite(player: String) {
 }
 
 @Composable
-private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?) {
-    PartyPopupButton(PartyIcons.MORE, "Party") { close -> PartyMenu(party, onVoice, close) }
+private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, anchor: PartyPopupAnchor) {
+    PartyPopupButton(PartyIcons.MORE, "Party", anchor) { close -> PartyMenu(party, onVoice, close) }
 }
 
 @Composable
-private fun PartyPopupButton(icon: String, contentDescription: String, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
+private fun PartyPopupButton(icon: String, contentDescription: String, anchor: PartyPopupAnchor, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
     AnchoredPopupButton(
         contentDescription,
         { open, toggle, triggerModifier ->
             NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
         },
-        placement = Placement.AboveEnd,
-        gap = PartyPopupGap,
+        placement = anchor.placement,
+        gap = anchor.gap,
         content = content,
     )
 }
