@@ -180,9 +180,10 @@ object DefaultModOrder {
                     defaults = remote
                     logger.info("Fetched a new mod order ({} entries)", remote.size)
                     AdvancedModCards.initialize()
-                    if (PolyPlusConfig.alphabeticalModOrder) return@runOnMain
-                    initialize()
-                    refreshOneConfig()
+                    if (alphabetical()) return@runOnMain
+                    val current = ModCardOrder.current()
+                    val merged = merge(current, remote)
+                    if (current.isNotEmpty() && merged != current) ModCardOrder.replace(merged)
                 }
             }.onFailure { logger.warn("Could not fetch the mod order from {}", REMOTE_URL, it) }
         }
