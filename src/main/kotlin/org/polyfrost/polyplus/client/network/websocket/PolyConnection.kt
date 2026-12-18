@@ -48,8 +48,6 @@ object PolyConnection {
 
     private const val NOTIFY_AFTER_OUTAGE_MS = 15_000L
 
-    private const val RECONNECT_STABLE_MS = 30_000L
-
     private val HANDSHAKE_STATUS = Regex("expected status code 101 but was (\\d{3})")
 
     private const val MAX_UNKNOWN_TYPES = 64
@@ -76,9 +74,6 @@ object PolyConnection {
 
     @Volatile
     private var handshakeSucceeded = false
-
-    @Volatile
-    private var reconnectNotice: Job? = null
 
     val isConnected: Boolean
         get() = session != null
@@ -110,8 +105,6 @@ object PolyConnection {
         closing = true
         disconnectNotified = false
         disconnectedSinceMs = 0L
-        reconnectNotice?.cancel()
-        reconnectNotice = null
         val wasRunning = job != null
         synchronized(this) {
             job?.cancel()
@@ -223,7 +216,6 @@ object PolyConnection {
                     synchronized(this@PolyConnection) {
                         if (job === self) {
                             session = null
-                            reconnectNotice?.cancel()
                             drainOutgoing()
                         }
                     }
@@ -348,16 +340,11 @@ object PolyConnection {
     private fun notifyReconnected() {
         disconnectedSinceMs = 0L
         if (!disconnectNotified) return
-        reconnectNotice?.cancel()
-        reconnectNotice = PolyPlusClient.SCOPE.launch {
-            delay(RECONNECT_STABLE_MS)
-            if (session == null || !disconnectNotified) return@launch
-            disconnectNotified = false
-            if (!PolyPlusConfig.connectionNotifications) return@launch
-            runCatching {
-                Notifications.success("PolyPlus", "Reconnected to PolyPlus.")
-            }.onFailure { LOGGER.error("Failed to show reconnect notification", it) }
-        }
+        disconnectNotified = false
+        if (!PolyPlusConfig.connectionNotifications) return
+        runCatching {
+            Notifications.success("PolyPlus", "Reconnected to PolyPlus.")
+        }.onFailure { LOGGER.error("Failed to show reconnect notification", it) }
     }
 
     private fun process(message: String) {

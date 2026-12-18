@@ -131,6 +131,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         title = "Connection Notifications",
         description = "Show a notification when the connection to PolyPlus drops or comes back.",
     )
+    @Volatile
     var connectionNotifications = true
 
     @JvmStatic
