@@ -85,7 +85,7 @@ object LobbySky {
     private const val MOONLIGHT = 0.34f
     private const val CAVE_AMBIENT = 0.1f
     //? if >= 26.1
-    private val CAVE_AMBIENT_COLOR = Vector3f(0.15f, 0.15f, 0.15f)
+    private val CAVE_AMBIENT_COLOR = Vector3f(CAVE_AMBIENT, CAVE_AMBIENT, CAVE_AMBIENT)
     private const val DEPTH_OF_FIELD = 0.9f
     private const val PACK_DEPTH_OF_FIELD = 0.35f
     private const val INTERIOR_DEPTH_OF_FIELD = 0.45f
