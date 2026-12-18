@@ -44,6 +44,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
+//? if >= 26.4
+//import org.polyfrost.polyplus.client.network.ProtocolSpoof;
+
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAccess {
     //? if >= 26.1 {
@@ -55,6 +58,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Shadow @Final private JoinMultiplayerScreen screen;
     @Shadow @Final private ServerData serverData;
     @Unique private FeaturedServerRowRegistry.Row polyplus$row;
+
+    //? if >= 26.4 {
+    /*// the ping result callback, which marks the server as incompatible when its protocol differs
+    @ModifyExpressionValue(method = "lambda$pingIfNeeded$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
+    private int polyplus$spoofedProtocolIsCompatible(int protocol) {
+        return ProtocolSpoof.protocolFor(this.serverData, protocol);
+    }
+    *///?}
 
     @Override
     public FeaturedServerRowRegistry.Row polyplus$featuredRow() {
