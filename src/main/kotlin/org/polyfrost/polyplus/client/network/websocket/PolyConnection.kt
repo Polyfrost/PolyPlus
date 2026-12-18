@@ -48,6 +48,8 @@ object PolyConnection {
 
     private const val NOTIFY_AFTER_OUTAGE_MS = 15_000L
 
+    private const val STABLE_CONNECTION_MS = 30_000L
+
     private val HANDSHAKE_STATUS = Regex("expected status code 101 but was (\\d{3})")
 
     private const val MAX_UNKNOWN_TYPES = 64
@@ -73,7 +75,7 @@ object PolyConnection {
     private var disconnectedSinceMs = 0L
 
     @Volatile
-    private var handshakeSucceeded = false
+    private var connectedAtMs = 0L
 
     val isConnected: Boolean
         get() = session != null
@@ -170,7 +172,7 @@ object PolyConnection {
             var tokenRefreshed = false
             var transientFailures = 0
             while (isActive) {
-                handshakeSucceeded = false
+                connectedAtMs = 0L
                 try {
                     val reason = connectOnce()
                     if (closing || !isActive) break
@@ -221,11 +223,12 @@ object PolyConnection {
                     }
                 }
 
-                if (handshakeSucceeded) {
-                    attempt = 0
+                if (connectedAtMs != 0L) {
                     tokenRefreshed = false
                     transientFailures = 0
                 }
+                // a socket that drops right after the handshake keeps backing off, so a flapping backend isn't hammered
+                if (connectionWasStable(connectedAtMs, System.currentTimeMillis())) attempt = 0
 
                 attempt++
                 val backoff = reconnectDelay(attempt)
@@ -253,7 +256,7 @@ object PolyConnection {
                 true
             }
             if (!published) return@webSocket
-            handshakeSucceeded = true
+            connectedAtMs = System.currentTimeMillis()
             notifyReconnected()
 
             coroutineScope {
@@ -335,6 +338,10 @@ object PolyConnection {
 
     internal fun outageIsWorthNotifying(since: Long, now: Long): Boolean {
         return now - since >= NOTIFY_AFTER_OUTAGE_MS
+    }
+
+    internal fun connectionWasStable(connectedAt: Long, now: Long): Boolean {
+        return connectedAt != 0L && now - connectedAt >= STABLE_CONNECTION_MS
     }
 
     private fun notifyReconnected() {
