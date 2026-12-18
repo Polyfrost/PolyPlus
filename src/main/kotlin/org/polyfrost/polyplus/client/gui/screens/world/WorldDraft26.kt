@@ -29,14 +29,19 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries
+import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.ResourceKey
+import net.minecraft.server.packs.repository.Pack
+import net.minecraft.server.packs.repository.PackRepository
+import net.minecraft.server.packs.repository.PackSource
 import net.minecraft.tags.FlatLevelGeneratorPresetTags
 import net.minecraft.world.Difficulty
 import net.minecraft.world.flag.FeatureFlags
 import net.minecraft.world.item.Items
+import net.minecraft.world.level.WorldDataConfiguration
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings
@@ -217,7 +222,42 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
 
     override fun openDataPacks() = access.polyplusOpenDataPacks(ui.settings.dataConfiguration())
 
-    override fun openExperiments() = access.polyplusOpenExperiments(ui.settings.dataConfiguration())
+    override fun editExperiments(): WorldExperiments? = experimentsFor(ui.settings.dataConfiguration())
+
+    private fun experimentsFor(configuration: WorldDataConfiguration): WorldExperiments? {
+        val repository = access.polyplusDataPackSettings(configuration)?.second ?: return null
+        return WorldExperiments26(repository)
+    }
+
+    private inner class WorldExperiments26(private val repository: PackRepository) : WorldExperiments {
+        private val packs = repository.availablePacks.filter { it.packSource == PackSource.FEATURE }
+
+        override val entries: List<WorldExperiment> = packs.map { pack ->
+            val key = "dataPack.${pack.id}.name"
+            val description = pack.description.string
+            WorldExperiment(
+                id = pack.id,
+                label = if (Language.getInstance().has(key)) Component.translatable(key).string else pack.title.string,
+                description = description.takeIf { it.isNotBlank() },
+                enabled = pack in repository.selectedPacks,
+            )
+        }
+
+        override fun apply(enabled: Set<String>, onRetry: (WorldExperiments?) -> Unit) {
+            val selected = ArrayList(repository.selectedPacks)
+            val features = ArrayList<Pack>()
+            packs.forEach { pack ->
+                selected.remove(pack)
+                if (pack.id in enabled) features.add(pack)
+            }
+            selected.addAll(features.asReversed())
+            repository.setSelected(selected.map { it.id })
+            access.polyplusTryApplyNewDataPacks(repository, false) { configuration ->
+                onRetry(experimentsFor(configuration))
+                ClientPlatform.setScreen(screen)
+            }
+        }
+    }
 
     override fun create() = access.polyplusOnCreate()
 
