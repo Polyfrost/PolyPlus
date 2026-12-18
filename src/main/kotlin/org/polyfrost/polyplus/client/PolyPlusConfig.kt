@@ -129,7 +129,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Connection Notifications",
-        description = "Show a notification when the connection to PolyPlus drops or comes back, and when OneClient services report problems.",
+        description = "Show a notification when the connection to PolyPlus drops or comes back, and for OneClient service status and announcements.",
     )
     var connectionNotifications = true
 

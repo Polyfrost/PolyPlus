@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- "Connection Notifications" option to hide the PolyPlus connection and service status notifications
+- "Connection Notifications" option to hide the PolyPlus connection, service status and announcement notifications
 
 ### Fixed
 - A PolyPlus backend that keeps dropping during an outage no longer shows a new disconnected and reconnected notification each time
