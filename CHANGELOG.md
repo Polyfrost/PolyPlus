@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
+- 1.8.9: the Mouse settings page now has the Raw Input toggle (and Convert Sensitivity on Windows without Pylon), like the vanilla Controls screen
 
 ## [2.7.4] - 2026-12-17
 
