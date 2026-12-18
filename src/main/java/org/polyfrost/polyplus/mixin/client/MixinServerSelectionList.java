@@ -62,9 +62,11 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             int targetIndex = row.promoted() ? 0 : previousSize;
             if (moveDirection > 0 && targetIndex < previousSize) targetIndex++;
             if (moveDirection < 0 && targetIndex > 0) targetIndex--;
+            var added = servers.get(previousSize);
             for (int index = previousSize; index > targetIndex; index--) {
-                servers.swap(index, index - 1);
+                servers.replace(index, servers.get(index - 1));
             }
+            servers.replace(targetIndex, added);
             servers.save();
         }
 

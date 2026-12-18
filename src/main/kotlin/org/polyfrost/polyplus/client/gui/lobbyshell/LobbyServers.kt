@@ -240,7 +240,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
         val target = entry.savedIndex + direction
         if (entry.savedIndex < 0 || target !in 0 until list.size()) return
         list.swap(entry.savedIndex, target)
-        persistAndRebuild()
+        rebuild()
     }
 
     fun moveTo(entry: ServerEntry, target: Int) {
@@ -262,7 +262,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
         val target = siblings.getOrNull(siblings.indexOfFirst { it.data === entry.data } + direction) ?: return
         if (entry.savedIndex < 0 || target.savedIndex < 0) return
         list.swap(entry.savedIndex, target.savedIndex)
-        persistAndRebuild()
+        rebuild()
     }
 
     fun drop(entry: ServerEntry, folder: String?, after: ServerEntry?, before: ServerEntry?, toEnd: Boolean) {
