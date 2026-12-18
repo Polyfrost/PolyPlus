@@ -10,6 +10,7 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.io.File
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -28,6 +29,7 @@ object FeaturedServers {
     private const val PRODUCTION_URL = "https://data-v2.polyfrost.org/oneclient/servers.json"
     private const val DEVELOPMENT_FILE_PROPERTY = "polyplus.featuredServers.file"
     private const val MAX_CATALOG_BYTES = 1_048_576
+    private const val SPONSORED_ORDER_REVISION = 2
 
     private val logger = LogManager.getLogger("PolyPlus/FeaturedServers")
     private val lock = Any()
@@ -38,6 +40,8 @@ object FeaturedServers {
     private var loaded = false
     @Volatile
     private var committed = FeaturedServersSnapshot()
+    @Volatile
+    private var sponsoredOrderSeed: Long? = null
     private var expiryJob: Job? = null
 
     @JvmField
@@ -48,6 +52,9 @@ object FeaturedServers {
 
     private val dismissalFile: File
         get() = File(FabricLoader.getInstance().gameDir.toFile(), "polyplus/featured_server_dismissals.json")
+
+    private val orderFile: File
+        get() = File(FabricLoader.getInstance().gameDir.toFile(), "polyplus/featured_server_order.json")
 
     @JvmStatic
     fun warmUp() {
@@ -219,6 +226,7 @@ object FeaturedServers {
                     PolyPlusClient.JSON.decodeFromString(Dismissals.serializer(), it)
                 }
             }.getOrNull() ?: Dismissals()
+            sponsoredOrderSeed = loadOrCreateOrderSeed()
             val first = commitLocked(
                 emptyList(),
                 0L,
@@ -271,6 +279,7 @@ object FeaturedServers {
             multiplayerDismissed.toSet(),
             expiresAtMillis,
             committed.revision + 1,
+            sponsoredOrderSeed,
         )
         committed = snapshot
         expiryJob?.cancel()
@@ -300,6 +309,22 @@ object FeaturedServers {
         cacheFile.parentFile?.mkdirs()
         cacheFile.writeText(PolyPlusClient.JSON.encodeToString(CacheEnvelope.serializer(), envelope))
     }.onFailure { logger.warn("Could not persist featured-server cache", it) }
+
+    private fun loadOrCreateOrderSeed(): Long {
+        runCatching {
+            orderFile.takeIf(File::isFile)?.readText()?.let {
+                PolyPlusClient.JSON.decodeFromString(SponsoredOrder.serializer(), it)
+            }
+        }.getOrNull()?.takeIf { it.revision >= SPONSORED_ORDER_REVISION }?.let { return it.seed }
+        val seed = SecureRandom().nextLong()
+        runCatching {
+            orderFile.parentFile?.mkdirs()
+            orderFile.writeText(
+                PolyPlusClient.JSON.encodeToString(SponsoredOrder.serializer(), SponsoredOrder(seed, SPONSORED_ORDER_REVISION))
+            )
+        }.onFailure { logger.warn("Could not persist sponsored-server order", it) }
+        return seed
+    }
 
     private fun persistDismissals(dismissals: Dismissals) = runCatching {
         dismissalFile.parentFile?.mkdirs()
@@ -343,6 +368,9 @@ object FeaturedServers {
         @SerialName("fetched_at") val fetchedAtMillis: Long,
         val body: String,
     )
+
+    @Serializable
+    private data class SponsoredOrder(val seed: Long, val revision: Int = 1)
 
     @Serializable
     private data class Dismissals(
