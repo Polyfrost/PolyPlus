@@ -120,7 +120,7 @@ object LobbyCapture {
         val cells: Int
             get() = if (room != null) LobbyRoom.CELLS else LobbySurvey.CELLS
 
-        fun judge(): LobbySceneScore.Verdict = room?.let(LobbySceneScore::judgeRoom) ?: LobbySceneScore.judge(checkNotNull(survey))
+        fun judge(): LobbySceneScore.Verdict = room?.let { LobbySceneScore.judgeRoom(it, manual = source.action != null) } ?: LobbySceneScore.judge(checkNotNull(survey))
     }
 
     private class Copying(
@@ -823,6 +823,7 @@ object LobbyCapture {
         room.block[index] = System.identityHashCode(floor.block)
         room.crown[index] = ceiling?.let { System.identityHashCode(it.block) } ?: 0
         room.light[index] = (lightAt(level, cursor.set(x, y, z)) + lightAt(level, cursor.set(x, y + maxOf(head - 1, 0), z))) / 2f
+        room.natural[index] = ceiling != null && natural(floor) && natural(ceiling)
         room.lit[index] = lit
         room.beauty[index] = beauty
         room.crafted[index] = crafted(floor) || (ceiling != null && crafted(ceiling))
@@ -885,8 +886,52 @@ object LobbyCapture {
     }
 
     private fun caveLook(state: BlockState, realm: LobbyRealm): Int = (if (realm == LobbyRealm.NETHER) netherBlocks else caveBlocks)[state.block] ?: 0
+
+    private val naturalBlocks: Set<Block> by lazy {
+        setOf(
+            Blocks.GRAVEL,
+            Blocks.CLAY,
+            Blocks.CALCITE,
+            Blocks.SMOOTH_BASALT,
+            Blocks.SCULK,
+            Blocks.SANDSTONE,
+            Blocks.RED_SANDSTONE,
+            Blocks.SNOW,
+            Blocks.SNOW_BLOCK,
+            Blocks.POWDER_SNOW,
+            Blocks.ICE,
+            Blocks.PACKED_ICE,
+            Blocks.BLUE_ICE,
+            Blocks.OBSIDIAN,
+            Blocks.COAL_ORE,
+            Blocks.IRON_ORE,
+            Blocks.COPPER_ORE,
+            Blocks.GOLD_ORE,
+            Blocks.DIAMOND_ORE,
+            Blocks.EMERALD_ORE,
+            Blocks.LAPIS_ORE,
+            Blocks.REDSTONE_ORE,
+            Blocks.DEEPSLATE_COAL_ORE,
+            Blocks.DEEPSLATE_IRON_ORE,
+            Blocks.DEEPSLATE_COPPER_ORE,
+            Blocks.DEEPSLATE_GOLD_ORE,
+            Blocks.DEEPSLATE_DIAMOND_ORE,
+            Blocks.DEEPSLATE_EMERALD_ORE,
+            Blocks.DEEPSLATE_LAPIS_ORE,
+            Blocks.DEEPSLATE_REDSTONE_ORE,
+        ) + caveBlocks.keys
+    }
+
+    private fun natural(state: BlockState): Boolean = !state.fluidState.isEmpty ||
+        state.`is`(BlockTags.BASE_STONE_OVERWORLD) ||
+        state.`is`(BlockTags.DIRT) ||
+        state.`is`(BlockTags.SAND) ||
+        state.`is`(BlockTags.TERRACOTTA) ||
+        state.block in naturalBlocks
     //?} else {
     /*private fun caveLook(state: BlockState, realm: LobbyRealm): Int = 0
+
+    private fun natural(state: BlockState): Boolean = !state.fluidState.isEmpty || state.`is`(BlockTags.NATURAL)
     *///?}
 
     private fun sampleGround(level: ClientLevel, survey: LobbySurvey, index: Int, cursor: BlockPos.MutableBlockPos) {

@@ -163,16 +163,19 @@ object LobbySky {
     @JvmStatic
     fun skyLightFactor(value: Float): Float = value.coerceAtLeast(MOONLIGHT * mood.night)
 
-    private val litCave: Boolean get() = mood.cave && mood.realm == LobbyRealm.OVERWORLD
+    private val caveLift: Float get() = if (mood.realm == LobbyRealm.OVERWORLD) mood.caveLift else 0f
 
     @JvmStatic
-    fun caveAmbient(value: Float): Float = if (litCave) maxOf(value, CAVE_AMBIENT) else value
+    fun caveAmbient(value: Float): Float = maxOf(value, CAVE_AMBIENT * caveLift)
 
     @JvmStatic
-    fun caveBrightness(value: Float): Float = if (litCave) value + CAVE_AMBIENT * (1f - value) else value
+    fun caveBrightness(value: Float): Float = value + CAVE_AMBIENT * caveLift * (1f - value)
 
     //? if >= 26.1 {
-    private fun ambient(color: Vector3f): Vector3f = if (litCave) color.max(CAVE_AMBIENT_COLOR) else color
+    private fun ambient(color: Vector3f): Vector3f {
+        val lift = caveLift
+        return if (lift > 0f) color.max(Vector3f(CAVE_AMBIENT_COLOR).mul(lift)) else color
+    }
     //?}
 
     //? if >= 1.21.11 {
