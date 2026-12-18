@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -307,7 +308,7 @@ object PartyScene {
 
     private fun whereabouts(location: MemberLocation): String? = when (location.kind) {
         LocationKind.Menu -> null
-        LocationKind.Server -> location.display?.trim()?.takeIf { it.isNotEmpty() }?.let { "On $it" } ?: IN_A_WORLD
+        LocationKind.Server -> location.display?.trim()?.takeIf { it.isNotEmpty() }?.let { "On ${PolyPlusRecentServers.shownAddress(it)}" } ?: IN_A_WORLD
         else -> IN_A_WORLD
     }
 

@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
@@ -80,7 +81,7 @@ internal fun LeaderMovedCard(host: SocialHost) {
     LeaderJoinEffect(host)
     PartyCard(
         card.leader,
-        card.address,
+        PolyPlusRecentServers.shownAddress(card.address),
         "${card.name} is playing on",
         PartyCardText.DISMISS,
         LeaderFollow::dismiss,

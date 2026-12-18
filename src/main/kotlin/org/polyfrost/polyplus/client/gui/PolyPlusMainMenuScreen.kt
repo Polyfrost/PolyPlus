@@ -561,7 +561,7 @@ private fun LeftColumn(
 }
 
 private fun serverStatusText(server: ServerData): String {
-    val address = if (Minecraft.getInstance().options.hideServerAddress) "Multiplayer server" else server.ip
+    val address = PolyPlusRecentServers.shownAddress(server.ip)
     //? if > 1.8.9 {
     val players = server.players
     return when {
