@@ -101,7 +101,7 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
             EscapeCloses(close)
             Popup(
                 popupPositionProvider = rememberAnchoredPosition(Placement.AboveEnd),
-                onDismissRequest = { open = false },
+                onDismissRequest = close,
                 properties = PopupProperties(focusable = true),
             ) {
                 CompositionLocalProvider(LocalSearchFieldFocused provides remember { mutableStateOf(false) }) {
@@ -122,6 +122,7 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
 private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var picks by remember { mutableIntStateOf(0) }
+    var picked by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf<EmojiRegistry.EmojiEntry?>(null) }
     val searchFocused = LocalSearchFieldFocused.current
     val searchFocus = remember { FocusRequester() }
@@ -134,6 +135,7 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
     val pick: (EmojiRegistry.EmojiEntry) -> Unit = { entry ->
         EmojiRecents.record(entry.alias)
         picks++
+        picked = true
         onPick(entry.alias)
     }
 
@@ -146,13 +148,17 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
     ) {
         SearchField(
             query = query,
-            onQueryChange = { query = it.take(SEARCH_MAX_LENGTH) },
+            onQueryChange = {
+                val next = it.take(SEARCH_MAX_LENGTH)
+                if (next != query) picked = false
+                query = next
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { searchFocused?.value = it.hasFocus }
                 .onPreviewKeyEvent { it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter) },
             placeholder = "Search emoji",
-            onSubmit = { if (query.isBlank()) onSubmit() else results.firstOrNull()?.let(pick) },
+            onSubmit = { if (query.isBlank() || picked) onSubmit() else results.firstOrNull()?.let(pick) },
             clearable = false,
             focusRequester = searchFocus,
         )
