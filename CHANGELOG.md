@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
 
+### Fixed
+- A click made right as the pause menu opens no longer lands in the world after closing it
+
 ## [2.7.4] - 2026-12-17
 
 ### Fixed
