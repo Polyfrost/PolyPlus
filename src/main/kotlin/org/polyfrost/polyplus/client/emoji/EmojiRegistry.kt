@@ -357,10 +357,7 @@ object EmojiRegistry {
         return out
     }
 
-    /**
-     * [always] converts even when Chat Emoji is off, for surfaces that can never draw raw emoji.
-     * Returns [text] unchanged when the converted text would be longer than [limit], so the server doesn't cut it off.
-     */
+    /** [always] converts even when Chat Emoji is off, for surfaces that can never draw raw emoji. */
     @JvmStatic @JvmOverloads
     fun toShortcodes(text: String, always: Boolean = false, limit: Int = Int.MAX_VALUE): String {
         if (!(always || enabled()) || text.isEmpty()) return text
@@ -369,13 +366,17 @@ object EmojiRegistry {
         if (!matcher.find()) return text
         val sb = StringBuilder(text.length)
         var last = 0
+        var length = text.length
         do {
-            sb.append(text, last, matcher.start())
-            sb.append(unicodeToShortcode[matcher.group()])
+            val code = unicodeToShortcode[matcher.group()] ?: continue
+            val grown = length + code.length - (matcher.end() - matcher.start())
+            if (grown > limit) continue
+            sb.append(text, last, matcher.start()).append(code)
             last = matcher.end()
+            length = grown
         } while (matcher.find())
         sb.append(text, last, text.length)
-        return if (sb.length > limit) text else sb.toString()
+        return sb.toString()
     }
 
     private val TEXT_DATA_COMMANDS = setOf(

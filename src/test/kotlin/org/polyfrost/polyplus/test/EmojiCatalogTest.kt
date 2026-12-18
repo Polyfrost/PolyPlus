@@ -81,9 +81,9 @@ class EmojiCatalogTest {
     }
 
     @Test
-    fun `shortcodes past the chat limit keep the original text`() {
+    fun `emoji past the chat limit stay raw`() {
         val squares = "\u2B1B".repeat(13)
-        assertEquals(squares, EmojiRegistry.toShortcodes(squares, always = true, limit = 256))
+        assertEquals(":black_large_square:".repeat(12) + "\u2B1B", EmojiRegistry.toShortcodes(squares, always = true, limit = 256))
         assertTrue(EmojiRegistry.toShortcodes(squares, always = true).length > 256)
         assertEquals(":skull:", EmojiRegistry.toShortcodes("\uD83D\uDC80", always = true, limit = 100))
     }

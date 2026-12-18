@@ -55,8 +55,6 @@ const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
 const ALIAS = /^[a-z0-9_+\-]+$/;
 const bareHex = (unified) => unified.split('-').filter((h) => h !== 'FE0F' && h !== 'FE0E').join('-');
-// 1-2 letter aliases (:a:, :de:, :ok:) turn plain text like a:b:c into emoji, so only the ones players
-// already had are kept. Emoji left without an alias get their CLDR name (:a_button_blood_type:).
 const KEPT_SHORT = new Set(['+1', '-1', 'on', 'ox', 'v', 'wc', 'fu', 'om']);
 const tooShort = (alias) => alias.length <= 2 && !KEPT_SHORT.has(alias);
 const extraAliases = (e) => {
