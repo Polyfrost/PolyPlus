@@ -103,7 +103,10 @@ object WheelOverlay {
     private var look: AutoCloseable? = null
     private var stickUsed = false
     private var replayed: String? = null
+    private var pendingAim: ReplayAim? = null
     private var pendingPick: Int? = null
+
+    private class ReplayAim(val x: Float, val y: Float, val highlighted: Int)
 
     private const val CHANNEL = "polyplus:wheel"
     private const val SEPARATOR = "\u0000"
@@ -218,6 +221,7 @@ object WheelOverlay {
             replay()
         } else {
             replayed = null
+            pendingAim = null
             pendingPick = null
             update()
             if (session == null && shown != null && System.currentTimeMillis() >= fadeEndsAt) shown = null
@@ -234,7 +238,7 @@ object WheelOverlay {
         val current = shown ?: return null
         val replay = current.replay ?: return null
         val state = current.state
-        return (replay + listOf(state.pointer.x, state.pointer.y, state.closing, state.picked)).joinToString(SEPARATOR)
+        return (replay + listOf(state.pointer.x, state.pointer.y, state.highlighted, state.closing, state.picked)).joinToString(SEPARATOR)
     }
 
     private fun replay() {
@@ -247,27 +251,35 @@ object WheelOverlay {
     }
 
     private fun applyReplayed(value: String?) {
+        pendingAim = null
         pendingPick = null
         val fields = value?.split(SEPARATOR)
-        val replay = fields?.dropLast(4)
+        val replay = fields?.dropLast(5)
         val content = replay?.let(::replayContent)
         if (fields == null || content == null) {
             shown = null
             return
         }
-        val (x, y, closing, picked) = fields.takeLast(4)
+        val (x, y, highlighted, closing, picked) = fields.takeLast(5)
         val current = shown?.takeIf { it.replay == replay && !it.state.closing }
             ?: WheelSession(held = { true }, onPick = {}, replay = replay, content = content).also { shown = it }
-        current.state.aimAt(x.toFloat(), y.toFloat())
+        pendingAim = ReplayAim(x.toFloat(), y.toFloat(), highlighted.toInt())
         if (closing == "true") pendingPick = picked.toInt()
     }
 
-    // Applies the recorded pick rather than re-deriving it from the pointer, whose sector hysteresis
-    // depends on movement between samples. A fresh session has no sector layout until its first
-    // composition, so highlight() fails and the pick waits for a later frame.
+    // Applies the recorded highlight and pick rather than re-deriving them from the pointer, whose sector
+    // hysteresis depends on movement between samples. Highlighting first seeds the hysteresis with the
+    // recorded sector, so aiming at the recorded pointer keeps it. A fresh session has no sector layout
+    // until its first composition, so highlight() fails and both wait for a later frame.
     private fun settleReplay() {
-        val pick = pendingPick ?: return
         val state = shown?.state ?: return
+        val aim = pendingAim
+        if (aim != null) {
+            if (aim.highlighted >= 0 && !state.highlight(aim.highlighted)) return
+            state.aimAt(aim.x, aim.y)
+            pendingAim = null
+        }
+        val pick = pendingPick ?: return
         if (pick < 0) {
             state.dismiss()
         } else {
