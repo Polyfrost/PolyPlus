@@ -1183,7 +1183,7 @@ object LobbyScene {
         sample(mc)
         val root = loaded.root
         val stage = root.optCompound("stage")?.let { LobbyStage.restore(level, it) }
-            ?: LobbyStage.build(level, anchor)
+            ?: LobbyStage.build(level, anchor, loaded.entry.setting.interior)
             ?: error("Scene ${loaded.entry.id} has no place for the party")
         val captured = root.getLongOr("time", 0L)
         val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm)
