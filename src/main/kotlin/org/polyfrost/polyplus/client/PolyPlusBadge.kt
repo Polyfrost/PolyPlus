@@ -177,8 +177,9 @@ object PolyPlusBadge {
 
     const val TAB_HEAD_ADVANCE = 9
     private const val TAB_HEAD_SIZE = 8
-    private const val HEAD_BADGE_H = 5
-    private const val HEAD_BADGE_W = (HEAD_BADGE_H * TEX_W + TEX_H / 2) / TEX_H
+    private val HEAD_BADGE_TEXTURE: Identifier = Identifier.fromNamespaceAndPath("polyplus", "textures/badge_head.png")
+    private const val HEAD_TEX_SIZE = 80
+    private const val HEAD_BADGE_SIZE = 5
 
     @JvmStatic
     //? if >= 26.1 {
@@ -189,9 +190,9 @@ object PolyPlusBadge {
     /*fun blitTab(x: Int, y: Int) {
     *///?}
         //? if > 1.8.9 {
-        blitBadge(graphics, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H)
+        blitBadge(graphics, BADGE_TEXTURE, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H, TEX_W, TEX_H)
         //?} else {
-        /*blitBadge(x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H)
+        /*blitBadge(BADGE_TEXTURE, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H, TEX_W, TEX_H)
         *///?}
     }
 
@@ -203,57 +204,57 @@ object PolyPlusBadge {
     *///?} else {
     /*fun blitTabHead(headX: Int, headY: Int) {
     *///?}
-        val bx = headX + TAB_HEAD_SIZE - HEAD_BADGE_W + 1
-        val by = headY + TAB_HEAD_SIZE - HEAD_BADGE_H + 1
+        val bx = headX + TAB_HEAD_SIZE - HEAD_BADGE_SIZE + 1
+        val by = headY + TAB_HEAD_SIZE - HEAD_BADGE_SIZE + 1
         //? if > 1.8.9 {
-        blitBadge(graphics, bx, by, HEAD_BADGE_W, HEAD_BADGE_H)
+        blitBadge(graphics, HEAD_BADGE_TEXTURE, bx, by, HEAD_BADGE_SIZE, HEAD_BADGE_SIZE, HEAD_TEX_SIZE, HEAD_TEX_SIZE)
         //?} else {
-        /*blitBadge(bx, by, HEAD_BADGE_W, HEAD_BADGE_H)
+        /*blitBadge(HEAD_BADGE_TEXTURE, bx, by, HEAD_BADGE_SIZE, HEAD_BADGE_SIZE, HEAD_TEX_SIZE, HEAD_TEX_SIZE)
         *///?}
     }
 
     //? if >= 26.1 {
-    private fun blitBadge(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int) {
+    private fun blitBadge(graphics: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
     //?} elif > 1.8.9 {
-    /*private fun blitBadge(graphics: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
+    /*private fun blitBadge(graphics: GuiGraphics, texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
     *///?} else {
-    /*private fun blitBadge(x: Int, y: Int, width: Int, height: Int) {
+    /*private fun blitBadge(texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
     *///?}
         //? if >= 1.21.8 {
         graphics.blit(
             //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
             RenderPipelines.GUI_TEXTURED,
-            BADGE_TEXTURE,
+            texture,
             x, y,
             0f, 0f,
             width, height,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
+            texW, texH,
+            texW, texH,
         )
         //?} elif > 1.8.9 {
         /*RenderSystem.enableBlend()
         graphics.blit(
-            BADGE_TEXTURE,
+            texture,
             x, y,
             width, height,
             0f, 0f,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
+            texW, texH,
+            texW, texH,
         )
         RenderSystem.disableBlend()
         *///?} else {
-        /*drawBadge(x, y, width, height)
+        /*drawBadge(texture, x, y, width, height, texW, texH)
         *///?}
     }
 
     //? if = 1.8.9 {
     /*@JvmStatic
-    fun drawBadge(x: Int, y: Int, width: Int, height: Int) {
-        Minecraft.getInstance().textureManager.bind(BADGE_TEXTURE)
+    fun drawBadge(texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
+        Minecraft.getInstance().textureManager.bind(texture)
         GlStateManager.enableBlend()
         GlStateManager.blendFuncSeparate(770, 771, 1, 0)
         GlStateManager.color4f(1f, 1f, 1f, 1f)
-        GuiElement.drawTexture(x, y, 0f, 0f, TEX_W, TEX_H, width, height, TEX_W.toFloat(), TEX_H.toFloat())
+        GuiElement.drawTexture(x, y, 0f, 0f, texW, texH, width, height, texW.toFloat(), texH.toFloat())
     }
 
     const val LEGACY_CHAR = '\uE000'

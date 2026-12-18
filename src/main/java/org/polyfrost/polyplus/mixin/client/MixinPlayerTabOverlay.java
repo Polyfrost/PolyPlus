@@ -57,16 +57,14 @@ public class MixinPlayerTabOverlay {
         int y,
         int color,
         Operation<Void> original,
-        @Local PlayerInfo info,
-        @Local(ordinal = 0) boolean showHead
+        @Local PlayerInfo info
     ) {
         int offset = 0;
         if (polyplus$badged(info)) {
-            if (showHead) PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
-            else {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
                 PolyPlusBadge.blitTab(graphics, x, y);
                 offset = PolyPlusBadge.BADGE_ADVANCE;
-            }
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
         }
         original.call(graphics, font, name, x + offset, y, color);
     }
@@ -79,16 +77,14 @@ public class MixinPlayerTabOverlay {
         int y,
         int color,
         Operation<Void> original,
-        @Local PlayerInfo info,
-        @Local(ordinal = 0) boolean showHead
+        @Local PlayerInfo info
     ) {
         int offset = 0;
         if (polyplus$badged(info)) {
-            if (showHead) PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
-            else {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
                 PolyPlusBadge.blitTab(graphics, x, y);
                 offset = PolyPlusBadge.BADGE_ADVANCE;
-            }
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
         }
         original.call(graphics, font, name, x + offset, y, color);
     }
@@ -101,16 +97,14 @@ public class MixinPlayerTabOverlay {
         int y,
         int color,
         Operation<Integer> original,
-        @Local PlayerInfo info,
-        @Local(ordinal = 0) boolean showHead
+        @Local PlayerInfo info
     ) {
         int offset = 0;
         if (polyplus$badged(info)) {
-            if (showHead) PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
-            else {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
                 PolyPlusBadge.blitTab(graphics, x, y);
                 offset = PolyPlusBadge.BADGE_ADVANCE;
-            }
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
         }
         return original.call(graphics, font, name, x + offset, y, color);
     }
@@ -147,12 +141,16 @@ public class MixinPlayerTabOverlay {
     )
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
         if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        polyplus$nameColumn = maxNameWidth.get();
         polyplus$badgedNameWidth = 0;
         return showHead;
     }
 
     @Unique
     private int polyplus$badgedNameWidth;
+
+    @Unique
+    private int polyplus$nameColumn;
 
     @Unique
     private static boolean polyplus$badged(PlayerInfo info) {
@@ -192,6 +190,7 @@ public class MixinPlayerTabOverlay {
     @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 1) LocalIntRef maxNameWidth) {
         if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        polyplus$nameColumn = maxNameWidth.get();
         polyplus$badgedNameWidth = 0;
         return showHead;
     }
@@ -203,14 +202,13 @@ public class MixinPlayerTabOverlay {
             @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;drawWithShadow(Ljava/lang/String;FFI)I", ordinal = 2)
         }
     )
-    private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info, @Local(ordinal = 0) boolean showHead) {
+    private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
         int offset = 0;
         if (polyplus$badged(info)) {
-            if (showHead) polyplus$queueBadge((int) x - PolyPlusBadge.TAB_HEAD_ADVANCE, (int) y, 1);
-            else {
+            if (font.getWidth(text) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
                 polyplus$queueBadge((int) x, (int) y, 0);
                 offset = PolyPlusBadge.BADGE_ADVANCE;
-            }
+            } else polyplus$queueBadge((int) x - PolyPlusBadge.TAB_HEAD_ADVANCE, (int) y, 1);
         }
         return original.call(font, text, x + offset, y, color);
     }
@@ -249,6 +247,9 @@ public class MixinPlayerTabOverlay {
 
     @Unique
     private int polyplus$badgedNameWidth;
+
+    @Unique
+    private int polyplus$nameColumn;
 
     @Unique
     private static boolean polyplus$badged(PlayerInfo info) {
