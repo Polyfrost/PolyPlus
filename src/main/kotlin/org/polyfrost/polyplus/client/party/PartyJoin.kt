@@ -94,7 +94,7 @@ object PartyJoin {
         if (!current.ready || leaving != null) return
         pending = null
         current.before()
-        LOGGER.info("Leaving this world to join {}", current.target)
+        LOGGER.info("Leaving this world to join {}", current.server?.ip ?: current.target)
         left = false
         leaving = current.after
     }
