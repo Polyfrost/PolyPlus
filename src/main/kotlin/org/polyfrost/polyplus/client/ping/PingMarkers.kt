@@ -116,7 +116,7 @@ object PingMarkers {
             return
         }
         val canvas = PingCanvas(graphics)
-        val now = System.currentTimeMillis()
+        val now = PingReplay.now()
         val viewer = viewerPosition(partialTicks) ?: return
         val ids = pings.mapTo(HashSet()) { it.id }
         lastPositions.keys.retainAll(ids)
@@ -150,7 +150,7 @@ object PingMarkers {
 
     internal fun visiblePings(): List<Ping> {
         if (!PolyPlusPartyConfig.pingsEnabled) return emptyList()
-        val all = PartyPings.pings.value
+        val all = if (PingReplay.active) PingReplay.pings() else PartyPings.pings.value
         return if (PolyPlusPartyConfig.pingsShowOthers) all else all.filter { it.own }
     }
 
@@ -233,7 +233,7 @@ object PingMarkers {
             val id = entity.uuid.toString()
             if (id in wanted) byUuid[id] = entity
         }
-        val now = System.currentTimeMillis()
+        val now = PingReplay.now()
         for (ping in pings) {
             val target = ping.target ?: continue
             if (ping.id in lostTargets) continue
