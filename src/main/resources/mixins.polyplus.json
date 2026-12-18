@@ -508,8 +508,8 @@
     "compat.evergreenhud.MixinEvergreenMediaHud",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
-    //? if = 26.2
-    //"compat.flashback.MixinFlashbackImGuiEmptyScissor",
+    //? if >= 26.2 && < 26.4
+    "compat.flashback.MixinFlashbackImGuiEmptyScissor",
     //? if iris {
     "compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
