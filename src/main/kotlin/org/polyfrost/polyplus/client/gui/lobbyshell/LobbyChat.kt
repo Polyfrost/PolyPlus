@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -150,6 +151,14 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
         }
         ChatLines(lines, Modifier.weight(1f).fillMaxWidth())
         val cooldown = cooldownReason(conversation.id)
+        val field = remember { FocusRequester() }
+        val submit = {
+            val text = draft.trim()
+            if (cooldown == null && text.isNotEmpty()) {
+                conversation.send(EmojiRegistry.toShortcodes(text))
+                draft = ""
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextField(
                 value = draft,
@@ -159,15 +168,10 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
                 maxLength = MESSAGE_LIMIT,
                 size = ControlSize.Large,
                 fontSize = 14.sp,
-                onSubmit = {
-                    val text = draft.trim()
-                    if (cooldown == null && text.isNotEmpty()) {
-                        conversation.send(EmojiRegistry.toShortcodes(text))
-                        draft = ""
-                    }
-                },
+                focusRequester = field,
+                onSubmit = submit,
             )
-            EmojiPickerButton { alias ->
+            EmojiPickerButton(returnFocus = field, onSubmit = submit) { alias ->
                 val insert = ":$alias:"
                 if (cooldown == null && draft.length + insert.length <= MESSAGE_LIMIT) draft += insert
             }
