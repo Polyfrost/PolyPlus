@@ -21,7 +21,7 @@ public abstract class MixinOptionsHideServerAddress {
     @Shadow
     public boolean hideServerAddress;
 
-    @Inject(method = "load", at = @At("TAIL"))
+    @Inject(method = "load", at = @At("RETURN"))
     private void polyplus$mirrorHideServerAddress(CallbackInfo ci) {
         PolyPlusScreensConfig.setHideServerAddress(this.hideServerAddress);
     }

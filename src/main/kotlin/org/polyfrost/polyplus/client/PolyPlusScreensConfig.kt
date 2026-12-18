@@ -2,6 +2,8 @@ package org.polyfrost.polyplus.client
 
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -85,8 +87,12 @@ object PolyPlusScreensConfig : Config(
     init {
         preload()
         addCallback<Boolean>("hideServerAddress") {
-            applyHideServerAddress(it)
+            if (!ConfigManager.isRebindingProfiles()) applyHideServerAddress(it)
             false
         }
+    }
+
+    override fun onInitialized(tree: Tree) {
+        Minecraft.getInstance()?.options?.let { hideServerAddress = it.hideServerAddress }
     }
 }

@@ -7,8 +7,8 @@ import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
-//? if > 1.8.9 {
 import net.minecraft.client.Minecraft
+//? if > 1.8.9 {
 import net.minecraft.client.OptionInstance
 import net.minecraft.client.Options
 import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen
@@ -52,7 +52,7 @@ private fun hideServerAddressRow(): SettingRow = SettingRow(
     "polyplus.hideServerAddress",
     "Hide server address",
     "Hides server addresses while joining and in server lists.",
-    SettingKind.Toggle(PolyPlusScreensConfig.hideServerAddress) { PolyPlusScreensConfig.applyHideServerAddress(it) },
+    SettingKind.Toggle(Minecraft.getInstance().options.hideServerAddress) { PolyPlusScreensConfig.applyHideServerAddress(it) },
 )
 
 //? if > 1.8.9 {
