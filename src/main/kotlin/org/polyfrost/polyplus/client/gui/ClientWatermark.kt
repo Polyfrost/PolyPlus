@@ -31,7 +31,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if >= 26.4
-//import org.polyfrost.polyplus.client.lobby.LobbyCompat
+import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import kotlin.math.abs
 
 //? if > 1.8.9 {
@@ -105,9 +105,9 @@ object ClientWatermark {
         val window = mc.window
         return Pair(
             //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
-            (mc.mouseHandler.xpos() * screen.width / window.screenWidth.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseX(mc) * screen.width / window.screenWidth.coerceAtLeast(1)).toFloat(),
             //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
-            (mc.mouseHandler.ypos() * screen.height / window.screenHeight.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseY(mc) * screen.height / window.screenHeight.coerceAtLeast(1)).toFloat(),
         )
     }
 

@@ -25,7 +25,7 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.social.SocialOverlay
 //? if >= 26.4
-//import org.polyfrost.polyplus.client.lobby.LobbyCompat
+import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import org.polyfrost.polyplus.client.stats.PlaySessions
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
@@ -300,7 +300,7 @@ object PauseMenuPanel {
             val id = runCatching { proxy.javaClass.getMethod("getEssentialId").invoke(proxy) as String }.getOrNull()
             if (id !in ESSENTIAL_LEFT_SIDE_BAR) continue
             //~ if >= 26.4 'visible' -> 'isVisible'
-            proxy.visible = false
+            proxy.isVisible = false
             proxy.active = false
         }
     }
@@ -310,7 +310,7 @@ object PauseMenuPanel {
             if (screen !is PauseScreen || !screen.showsPauseMenu() || !vanillaMenuShown()) return@register
             val (essentialProxies, menuButtons) = screen.children().filterIsInstance<AbstractButton>()
                 //~ if >= 26.4 'visible' -> 'isVisible'
-                .filter { it.visible }
+                .filter { it.isVisible }
                 .partition(::drawnElsewhere)
             val menuLeft = menuButtons.minOfOrNull { it.x } ?: return@register
             val menuRight = menuButtons.maxOf { it.x + it.width }
@@ -352,14 +352,14 @@ object PauseMenuPanel {
             }
             // render-only, so it draws and highlights like the buttons around it but never gets the click or its sound
             //? if >= 26.4 {
-            /*// 26.4 has no render-only add, so the button goes into the screen's renderables directly
+            // 26.4 has no render-only add, so the button goes into the screen's renderables directly
             playtimeButtons[screen] = Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build()
                 .also { access.`polyplus$renderables`().add(it) }
-            *///?} else {
-            playtimeButtons[screen] = access.polyplusAddRenderableOnly(
+            //?} else {
+            /*playtimeButtons[screen] = access.polyplusAddRenderableOnly(
                 Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build(),
             )
-            //?}
+            *///?}
         }
     }
     //?} else {
@@ -510,9 +510,9 @@ object PauseMenuPanel {
         val window = mc.window
         return MouseState(
             //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
-            (mc.mouseHandler.xpos() / window.screenWidth.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseX(mc) / window.screenWidth.coerceAtLeast(1)).toFloat(),
             //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
-            (mc.mouseHandler.ypos() / window.screenHeight.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseY(mc) / window.screenHeight.coerceAtLeast(1)).toFloat(),
             leftButtonDown,
         )
         //?} else {

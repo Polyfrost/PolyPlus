@@ -13,7 +13,7 @@ import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexConsumer
-import net.minecraft.client.renderer.texture.DynamicTexture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.client.renderer.texture.TextureAtlas
 import org.joml.Matrix4f
@@ -52,7 +52,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 //? if >= 26.4 {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.pipeline.ShaderSource
 import net.minecraft.resources.FileToIdConverter
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout
@@ -61,17 +61,17 @@ import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant
 import net.minecraft.data.AtlasIds
 import org.polyfrost.polyplus.client.render.PipelineSnippets
 import org.polyfrost.polyplus.client.render.toBuilder
-*///?} else {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
+//?} else {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.pipeline.ShaderSource
-//?}
+*///?}
 import com.mojang.renderpearl.api.pipeline.ShaderType
 import com.mojang.renderpearl.api.pipeline.UniformType
 import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.backend.opengl.GlRenderPipeline
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 import net.minecraft.client.renderer.ShaderManager
 import net.minecraft.client.renderer.fog.FogRenderer
 import net.minecraft.client.renderer.SubmitNodeCollector
@@ -87,7 +87,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Optional
 //? if < 26.4
-import java.util.concurrent.Executor
+//import java.util.concurrent.Executor
 //?} elif >= 1.21.5 {
 /*import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.CompiledRenderPipeline
@@ -95,7 +95,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline
 import com.mojang.blaze3d.shaders.ShaderType
 import com.mojang.blaze3d.systems.RenderPass
 import com.mojang.blaze3d.vertex.VertexFormat
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.mixin.client.nameplate.NameplateGlPipelinesAccessor
 import com.mojang.blaze3d.opengl.GlProgram
@@ -164,10 +164,10 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private const val LIGHTMAP = "Sampler2"
     private const val FOG = "Fog"
     //? if >= 26.4 {
-    /*// nameplates draw in the world's color and depth pass, which vanilla keys its compiled pipelines by
+    // nameplates draw in the world's color and depth pass, which vanilla keys its compiled pipelines by
     private val SUBPASS: RenderPassLayout.Subpass = RenderPassLayouts.COLOR_DEPTH.subpass(0)
-    *///?} else
-    private val DIRECT = Executor { it.run() }
+    //?} else
+    //private val DIRECT = Executor { it.run() }
     private var additivePipeline: RenderPipeline? = null
     private var additiveCompiled: CompiledRenderPipeline? = null
     //?} elif >= 1.21.5 {
@@ -378,7 +378,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
             if (additiveFailed) return fallbackImages()
             return try {
                 //~ if >= 26.4 'RenderPipeline.builder(RenderPipelines.WORLD_TEXT_SNIPPET)' -> 'RenderPipelines.text(RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD, null)).toBuilder()'
-                val pipeline = RenderPipeline.builder(RenderPipelines.WORLD_TEXT_SNIPPET)
+                val pipeline = RenderPipelines.text(RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD, null)).toBuilder()
                     .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/nameplate_additive_images_" + pipelineSerial++))
                     .withColorTargetState(ColorTargetState(BlendFunction.LIGHTNING))
                     .build()
@@ -388,7 +388,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
                 additiveCompiled = compiled
                 RenderType.create(
                     "polyplus_nameplate_additive_images",
-                    RenderSetup.builder(pipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().createRenderSetup(),
+                    RenderSetup.nonOitBuilder(pipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().createRenderSetup(),
                 ).also { additive = it }
             } catch (e: RuntimeException) {
                 additiveFailed = true
@@ -422,9 +422,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
         RenderType.create(
             "polyplus_nameplate_additive_images",
             //? if >= 26.2 {
-            RenderSetup.builder(additivePipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().createRenderSetup(),
+            RenderSetup.nonOitBuilder(additivePipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().createRenderSetup(),
             //?} else {
-            /^RenderSetup.builder(additivePipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup(),
+            /^RenderSetup.nonOitBuilder(additivePipeline).withTexture("Sampler0", NameplateAtlas.ID).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup(),
             ^///?}
         )
     }
@@ -563,7 +563,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
         //? if >= 26.2 {
         layout.withUniform(MATERIAL_BLOCK, UniformType.UNIFORM_BUFFER)
         //~ if >= 26.4 'RenderPipelines.MATRICES_FOG_SNIPPET' -> 'PipelineSnippets.matricesFog'
-        val builder = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+        val builder = RenderPipeline.builder(PipelineSnippets.matricesFog)
             .withLocation(Identifier.fromNamespaceAndPath(NAMESPACE, "pipeline/$path"))
             .withVertexShader(shaderId)
             .withFragmentShader(shaderId)
@@ -592,10 +592,10 @@ object NameplateMaterialBackend : NameplatePackTarget {
         if (depthOnly) {
             builder.withDepthStencilState(DepthStencilState(DEPTH_TEST, true))
             //? if >= 26.2 && < 26.4 {
-            builder.withColorTargetState(ColorTargetState(Optional.empty(), ColorTargetState.DEFAULT.format(), ColorTargetState.WRITE_NONE))
-            //?} else {
-            /*builder.withColorTargetState(ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
-            *///?}
+            /*builder.withColorTargetState(ColorTargetState(Optional.empty(), ColorTargetState.DEFAULT.format(), ColorTargetState.WRITE_NONE))
+            *///?} else {
+            builder.withColorTargetState(ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
+            //?}
         } else {
             builder.withDepthStencilState(DepthStencilState(DEPTH_TEST, false))
             builder.withColorTargetState(ColorTargetState(if (shader.additive) BlendFunction.LIGHTNING else BlendFunction.TRANSLUCENT))
@@ -618,7 +618,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
             override fun getShader(id: Identifier, type: ShaderType): String? {
                 if (shader != null && id.namespace == NAMESPACE) return if (type == ShaderType.VERTEX) shader.vertex else shader.fragment
                 //~ if >= 26.4 'type.idConverter()' -> 'FileToIdConverter("shaders", type.extension)'
-                val file = type.idConverter().idToFile(id)
+                val file = FileToIdConverter("shaders", type.extension).idToFile(id)
                 return Minecraft.getInstance().resourceManager.getResource(file).orElse(null)?.openAsReader()?.use { it.readText() }
             }
 
@@ -627,9 +627,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
             override fun close() = Unit
         }
         //? if >= 26.4 {
-        /*val compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, SUBPASS, source).finishCompile()
-        *///?} else
-        val compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, DIRECT).join().finishCompile()
+        val compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, SUBPASS, source).finishCompile()
+        //?} else
+        //val compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, DIRECT).join().finishCompile()
         check(compiled != null && !compiled.isClosed) { "Nameplate effect pipeline ${pipeline.location} did not compile" }
         val backend = backendOf(compiled)
         if (backend is GlRenderPipeline) owned.add(backend) else foreignBackend = true
@@ -646,7 +646,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private fun ensure(pipeline: RenderPipeline?, compiled: CompiledRenderPipeline?) {
         if (pipeline == null || compiled == null) return
         //~ if >= 26.4 '(pipeline)' -> '(pipeline, SUBPASS)'
-        if (RenderSystem.getCompiledPipelineNullable(pipeline) == null) insert(pipeline, compiled)
+        if (RenderSystem.getCompiledPipelineNullable(pipeline, SUBPASS) == null) insert(pipeline, compiled)
     }
 
     private fun insert(pipeline: RenderPipeline, compiled: CompiledRenderPipeline) {
@@ -654,20 +654,20 @@ object NameplateMaterialBackend : NameplatePackTarget {
         val fallback: PipelineCache? = NameplatePipelineCacheAccessor.`polyplus$fallback`()
         check(current != null || fallback != null) { "No pipeline cache to hold nameplate effects" }
         //? if >= 26.4 {
-        /*current?.insert(PipelineCache.Key(pipeline, SUBPASS), compiled)
+        current?.insert(PipelineCache.Key(pipeline, SUBPASS), compiled)
         fallback?.insert(PipelineCache.Key(pipeline, SUBPASS), compiled)
-        *///?} else {
-        current?.insert(pipeline, compiled)
+        //?} else {
+        /*current?.insert(pipeline, compiled)
         fallback?.insert(pipeline, compiled)
-        //?}
+        *///?}
     }
 
     private fun discard(pipeline: RenderPipeline?, compiled: CompiledRenderPipeline?) {
         if (pipeline != null) {
             //? if >= 26.4 {
-            /*val key = PipelineCache.Key(pipeline, SUBPASS)
-            *///?} else
-            val key = pipeline
+            val key = PipelineCache.Key(pipeline, SUBPASS)
+            //?} else
+            //val key = pipeline
             val current = (NameplatePipelineCacheAccessor.`polyplus$current`() as NameplatePipelineCacheMapAccessor?)?.`polyplus$cache`()?.remove(key)
             val fallback = (NameplatePipelineCacheAccessor.`polyplus$fallback`() as NameplatePipelineCacheMapAccessor?)?.`polyplus$cache`()?.remove(key)
             if (current !== compiled) close(current)
@@ -892,9 +892,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
         val path = if (split < 0) name else name.substring(split + 1)
         //? if >= 1.21.5 {
         //? if >= 26.4 {
-        /*val atlas = Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.BLOCKS)
-        *///?} else
-        val atlas = Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS) as? TextureAtlas ?: return null
+        val atlas = Minecraft.getInstance().atlasManager.getAtlasOrThrow(AtlasIds.BLOCKS)
+        //?} else
+        //val atlas = Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS) as? TextureAtlas ?: return null
         val sprite = atlas.getSprite(Identifier.fromNamespaceAndPath(namespace, path))
         val contents = sprite.contents()
         if (contents.name() == MissingTextureAtlasSprite.getLocation()) return null
@@ -1027,7 +1027,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
                 else -> null
             } ?: continue
             //~ if >= 26.4 '.textureView,' -> '.textureView(),'
-            pass.setUniform(s.name, manager.getTexture(id).textureView, sampler)
+            pass.setUniform(s.name, manager.getTexture(id).textureView(), sampler)
         }
     }
     //?} elif >= 1.21.5 {
@@ -1064,7 +1064,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
         if (used == types.size) {
             val pipeline = (if (depthOnly) program.depth else program.color) ?: program.color
             val name = TYPE_PREFIX + pipeline.location.path.replace('/', '_') + "_" + used
-            types += RenderType.create(name, RenderSetup.builder(pipeline).useLightmap().createRenderSetup())
+            types += RenderType.create(name, RenderSetup.nonOitBuilder(pipeline).useLightmap().createRenderSetup())
             val slot = Slot(name)
             (if (depthOnly) program.depthSlots else program.colorSlots) += slot
             slots[name] = slot
@@ -1081,9 +1081,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
             val pipeline = (if (depthOnly) program.depth else program.color) ?: program.color
             val name = TYPE_PREFIX + pipeline.location.path.replace('/', '_') + "_" + used
             //? if >= 26.2 {
-            val type = RenderType.create(name, RenderSetup.builder(pipeline).useLightmap().createRenderSetup())
+            val type = RenderType.create(name, RenderSetup.nonOitBuilder(pipeline).useLightmap().createRenderSetup())
             //?} else {
-            /^val type = RenderType.create(name, RenderSetup.builder(pipeline).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup())
+            /^val type = RenderType.create(name, RenderSetup.nonOitBuilder(pipeline).useLightmap().bufferSize(BUFFER_SIZE).createRenderSetup())
             ^///?}
             types += type
             slots[type] = Slot()

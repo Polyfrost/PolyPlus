@@ -7,7 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 //? if >= 26.4
-//import net.minecraft.core.Holder
+import net.minecraft.core.Holder
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.phys.Vec3
 //? if > 1.8.9 {
@@ -491,7 +491,7 @@ object LobbyCelebration {
             ChimeSound.TWINKLE -> SoundEvents.FIREWORK_ROCKET_TWINKLE
         }
         //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, note.pitch, note.volume))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(event), note.pitch, note.volume))
     }
     //?} else {
     /*private fun spawn(level: ClientLevel, kind: CelebrationBeat, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {

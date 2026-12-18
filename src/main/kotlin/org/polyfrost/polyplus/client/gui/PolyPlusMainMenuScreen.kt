@@ -180,13 +180,13 @@ class PolyPlusMainMenuScreen :
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     *///?} elif >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         syncGuiScaleState()
         MenuPanorama.drawMenuPanorama(ctx, width, height)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?}
 

@@ -62,21 +62,21 @@ public class MixinLoadingOverlay {
     }
 
     //? if >= 26.4 {
-    /*@WrapMethod(method = "extractRenderState")
+    @WrapMethod(method = "extractRenderState")
     private void polyplus$drawReload(GuiGraphicsExtractor graphics, Operation<Void> original) {
         float partial = graphics.partialTicks();
-    *///?} elif >= 26.1 {
-    @WrapMethod(method = "extractRenderState")
+    //?} elif >= 26.1 {
+    /*@WrapMethod(method = "extractRenderState")
     private void polyplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
-    //?} else {
+    *///?} else {
     /*@WrapMethod(method = "render")
     private void polyplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
     *///?}
         if (polyplus$reloadState == null) {
             //? if >= 26.4 {
-            /*original.call(graphics);
-            *///?} else
-            original.call(graphics, mouseX, mouseY, partial);
+            original.call(graphics);
+            //?} else
+            //original.call(graphics, mouseX, mouseY, partial);
             return;
         }
         polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
@@ -86,13 +86,13 @@ public class MixinLoadingOverlay {
     }
 
     //? if >= 26.4 {
-    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void polyplus$drawStartup(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         float partial = graphics.partialTicks();
-    *///?} elif >= 26.1 {
-    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void polyplus$drawStartup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
-    //?} else {
+    *///?} else {
     /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void polyplus$drawStartup(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}

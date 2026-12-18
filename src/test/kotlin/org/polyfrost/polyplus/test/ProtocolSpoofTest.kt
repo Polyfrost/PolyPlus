@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.test
 
 //? if >= 26.4 {
-/*import net.minecraft.SharedConstants
+import net.minecraft.SharedConstants
 import net.minecraft.client.multiplayer.ServerData
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
@@ -36,4 +36,4 @@ class ProtocolSpoofTest {
         assertEquals(780, ProtocolSpoof.protocolFor(pinged(778), 780))
     }
 }
-*///?}
+//?}

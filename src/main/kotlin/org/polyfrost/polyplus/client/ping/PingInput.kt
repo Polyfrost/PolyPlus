@@ -366,7 +366,7 @@ object PingInput {
         if (!PolyPlusPartyConfig.pingsSound) return
         //? if > 1.8.9 {
         //~ if >= 26.4 'NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()' -> 'NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL'
-        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()
+        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         //?} else {
         /*val sound = Identifier.fromNamespaceAndPath(if (blocked) "note.bass" else "note.pling")
