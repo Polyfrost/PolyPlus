@@ -516,7 +516,7 @@ object LobbySceneScore {
     private const val MAX_ROOM_WATER = 0.5
     private const val MAX_ROOM_LAVA = 0.06
     private const val NETHER_MAX_LAVA = 0.35
-    private const val NETHER_MIN_LIGHT = 3.0
+    private const val CAVE_MIN_LIGHT = 3.0
     private const val CAVE_BUILT = 0.12
     private const val ROOM_FULL = 170.0
     private const val ROOM_BUILT_FULL = 0.25
@@ -565,14 +565,14 @@ object LobbySceneScore {
         val blocks = HashSet<Int>()
     }
 
-    fun judgeRoom(room: LobbyRoom): Verdict {
+    fun judgeRoom(room: LobbyRoom, manual: Boolean = false): Verdict {
         var best: Verdict? = null
         var worst: Verdict? = null
         var scored: Verdict? = null
         val accepted = ArrayList<Verdict>()
         for (cellX in -ROOM_REACH..ROOM_REACH step ROOM_STEP) {
             for (cellZ in -ROOM_REACH..ROOM_REACH step ROOM_STEP) {
-                val verdict = roomCandidate(room, cellX, cellZ) ?: continue
+                val verdict = roomCandidate(room, cellX, cellZ, manual) ?: continue
                 if (verdict.breakdown != null && verdict.score > (scored?.score ?: Double.NEGATIVE_INFINITY)) scored = verdict
                 if (verdict.rejection != null) {
                     if (cellX == 0 && cellZ == 0) worst = verdict
@@ -590,7 +590,7 @@ object LobbySceneScore {
 
     private fun fallback(room: LobbyRoom): Profile = if (room.realm == LobbyRealm.NETHER) Profile.CAVE else Profile.INDOOR
 
-    private fun roomCandidate(room: LobbyRoom, cellX: Int, cellZ: Int): Verdict? {
+    private fun roomCandidate(room: LobbyRoom, cellX: Int, cellZ: Int, manual: Boolean): Verdict? {
         val center = room.index(cellX, cellZ)
         val kind = room.kind[center]
         if (kind == LobbySurvey.UNLOADED) return null
@@ -621,7 +621,7 @@ object LobbySceneScore {
         val rejection = when {
             stage.second < MIN_HEAD_SHARE -> Rejection.LOW_CEILING
             !cameraFits(room, cellX, cellZ, height) -> Rejection.CAMERA
-            area.light / area.open.coerceAtLeast(1) < (if (nether) NETHER_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
+            area.light / area.open.coerceAtLeast(1) < (if (nether || (manual && profile == Profile.CAVE && builtShare < CAVE_BUILT)) CAVE_MIN_LIGHT else MIN_LIGHT) -> Rejection.DARK
             breakdown.total < passPoints -> Rejection.DULL
             else -> null
         }
