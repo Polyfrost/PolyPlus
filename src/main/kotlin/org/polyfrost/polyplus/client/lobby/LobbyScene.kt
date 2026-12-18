@@ -442,6 +442,8 @@ object LobbyScene {
 
     fun revealStarted(): Boolean = live?.started == true
 
+    fun sceneVisible(): Boolean = showing() && (revealStarted() || LobbyReveal.active.waves)
+
     fun emoteAvatar(uuid: UUID): LobbyAvatar? = live?.avatars?.firstOrNull { it.uuid == uuid && emoteReady(it) }
 
     private fun emoteReady(avatar: LobbyAvatar): Boolean = avatar.arrival == LobbyAvatar.Arrival.LANDED && !avatar.vanished
