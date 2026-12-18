@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.3 {
 import com.mojang.blaze3d.Blaze3D
 //?} elif >= 1.21.11 {
@@ -25,6 +26,7 @@ import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.chat.Component
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.polyplus.client.gui.WidgetPress
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
@@ -36,6 +38,8 @@ import org.polyfrost.polyplus.compat.AutoReconnectCompat
 import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
 
 private data class ModAction(val button: Button, val label: String, val enabled: Boolean)
+
+private const val AUTO_RECONNECT_CANCEL = "\u274c"
 
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
     ShellScreen(shell, (vanilla as ConnectionDisconnectedScreenAccessor).polyplusParent()) {
@@ -78,6 +82,18 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         val back = buttons.indexOfLast { it.message.string == leaveLabel() || it.message.string == Component.translatable("gui.toWorld").string }
         vanillaButtons = if (back < 0) buttons.toSet() else buttons.take(back + 1).toSet()
         syncModActions()
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
+        if (key == InputConstants.KEY_ESCAPE) {
+            val cancel = modActions.firstOrNull { it.enabled && it.label == AUTO_RECONNECT_CANCEL }
+            if (cancel != null) {
+                WidgetPress.press(cancel.button)
+                return true
+            }
+        }
+        return super.handleKeyPressed(key, modifiers)
     }
 
     override fun removed() {
