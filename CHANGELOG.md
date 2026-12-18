@@ -8,8 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-
 - "Hide server address" toggle in Screens (OneClient) > Privacy and in OneClient's Online settings. It sets Minecraft's own hideServerAddress option, which had no button.
+
+### Fixed
+- Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
+
+## [2.7.4] - 2026-12-17
+
+### Fixed
+- Partner servers at the top of the server list now show in each player's own random order too. Everyone gets a new order once with this update
+
+## [2.7.3] - 2026-12-17
+
+### Changed
+- Sponsored servers show in a random order for each player, and the order stays the same between launches
+
+## [2.7.2] - 2026-12-16
+
+### Changed
+- LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
+
+### Fixed
+- A broken panorama cache no longer drops resource packs
 
 ## [2.7.1] - 2026-12-15
 
