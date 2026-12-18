@@ -71,6 +71,24 @@ class EmojiCatalogTest {
     }
 
     @Test
+    fun `colon-separated letters stay text`() {
+        val kept = setOf("+1", "-1", "on", "ox", "v", "wc", "fu", "om")
+        for (alias in listOf("a", "b", "ab", "o", "x", "m", "id", "ok", "up", "tv", "vs")) assertNull(EmojiRegistry.resolve(alias)) { alias }
+        assertTrue(EmojiRegistry.catalog.flatMap { it.aliases }.none { it.length <= 2 && it !in kept })
+        assertTrue(EmojiRegistry.segments("a:b:c x:ok:up id:tv:0").none { it is EmojiRegistry.Segment.Emoji })
+        assertNotNull(EmojiRegistry.resolve("a_button_blood_type"))
+        assertNotNull(EmojiRegistry.resolve("cross_mark"))
+    }
+
+    @Test
+    fun `shortcodes past the chat limit keep the original text`() {
+        val squares = "\u2B1B".repeat(13)
+        assertEquals(squares, EmojiRegistry.toShortcodes(squares, always = true, limit = 256))
+        assertTrue(EmojiRegistry.toShortcodes(squares, always = true).length > 256)
+        assertEquals(":skull:", EmojiRegistry.toShortcodes("\uD83D\uDC80", always = true, limit = 100))
+    }
+
+    @Test
     fun `atlasIndex rejects text that is not one of our glyphs`() {
         assertEquals(-1, EmojiRegistry.atlasIndex(""))
         assertEquals(-1, EmojiRegistry.atlasIndex("a"))

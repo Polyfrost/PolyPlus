@@ -20,11 +20,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DS_ROOT = path.join(HERE, 'node_modules', 'emoji-datasource-twitter');
 const data = JSON.parse(fs.readFileSync(path.join(DS_ROOT, 'emoji.json'), 'utf8'));
 const IMG_DIR = path.join(DS_ROOT, 'img', 'twitter', '64');
-const EMOJIBASE_SHORTCODES = ['joypixels', 'github'].map((preset) =>
-  JSON.parse(fs.readFileSync(
-    path.join(HERE, 'node_modules', 'emojibase-data', 'en', 'shortcodes', `${preset}.json`), 'utf8',
-  )),
-);
+const readEmojibase = (preset) => JSON.parse(fs.readFileSync(
+  path.join(HERE, 'node_modules', 'emojibase-data', 'en', 'shortcodes', `${preset}.json`), 'utf8',
+));
+const EMOJIBASE_SHORTCODES = ['joypixels', 'github'].map(readEmojibase);
+const EMOJIBASE_CLDR = readEmojibase('cldr');
 
 const OUT_ASSETS = path.resolve(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'polyplus');
 const OUT_FONT = path.join(OUT_ASSETS, 'font', 'emoji.json');
@@ -55,15 +55,17 @@ const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
 const ALIAS = /^[a-z0-9_+\-]+$/;
 const bareHex = (unified) => unified.split('-').filter((h) => h !== 'FE0F' && h !== 'FE0E').join('-');
-// Bare two-letter flag aliases (:de:, :us:) are easy to type by accident; flag-xx and flag_xx cover them.
-const isBareFlag = (e, alias) => e.category === 'Flags' && alias.length <= 2;
+// 1-2 letter aliases (:a:, :de:, :ok:) turn plain text like a:b:c into emoji, so only the ones players
+// already had are kept. Emoji left without an alias get their CLDR name (:a_button_blood_type:).
+const KEPT_SHORT = new Set(['+1', '-1', 'on', 'ox', 'v', 'wc', 'fu', 'om']);
+const tooShort = (alias) => alias.length <= 2 && !KEPT_SHORT.has(alias);
 const extraAliases = (e) => {
   const out = [];
   for (const presets of EMOJIBASE_SHORTCODES) {
     const codes = presets[e.unified] ?? presets[bareHex(e.unified)];
     if (codes !== undefined) out.push(...[].concat(codes));
   }
-  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias) && !isBareFlag(e, alias));
+  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias) && !tooShort(alias));
 };
 
 const selected = [];
@@ -101,8 +103,13 @@ for (let i = 0; i < selected.length; i++) {
   const cp = PUA_START + i;
   const glyph = String.fromCodePoint(cp);
   for (const alias of e.short_names) {
-    if (isBareFlag(e, alias)) continue;
+    if (tooShort(alias)) continue;
     if (shortcodes[alias] === undefined) shortcodes[alias] = glyph;
+  }
+  if (!Object.values(shortcodes).includes(glyph)) {
+    const cldr = [].concat(EMOJIBASE_CLDR[e.unified] ?? EMOJIBASE_CLDR[bareHex(e.unified)] ?? [])
+      .find((alias) => ALIAS.test(alias) && !tooShort(alias) && shortcodes[alias] === undefined);
+    if (cldr !== undefined) shortcodes[cldr] = glyph;
   }
   // The actual emoji character(s) from the unified codepoint sequence.
   const emojiStr = e.unified.split('-').map((h) => String.fromCodePoint(parseInt(h, 16))).join('');
