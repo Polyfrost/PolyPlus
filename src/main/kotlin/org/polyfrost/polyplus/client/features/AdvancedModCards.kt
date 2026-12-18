@@ -18,10 +18,10 @@ object AdvancedModCards {
     )
 
     fun initialize() {
-        val order = DefaultModOrder.bundledOrder()
+        val order = DefaultModOrder.defaultOrder()
         val pivot = order.indexOf(PIVOT)
         if (pivot < 0) {
-            logger.warn("'{}' is missing from the bundled mod order, skipping the advanced group", PIVOT)
+            logger.warn("'{}' is missing from the mod order, skipping the advanced group", PIVOT)
             return
         }
 

@@ -206,6 +206,7 @@ object PolyPlusClient {
         step("widgets") { ShellWidgetRegistry.registerBuiltIns() }
         step("default mod order") { DefaultModOrder.initialize() }
         step("advanced mod cards") { AdvancedModCards.initialize() }
+        step("mod order refresh") { DefaultModOrder.refresh() }
         step("generic mod names") { GenericModNames.initialize() }
         step("onboarding") { OnboardingFeatures.initialize() }
         //? if < 1.21.4 && > 1.8.9
