@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A broken panorama cache no longer drops resource packs
 
+### Fixed
+- Turning off Share My Server With Party hides your server from party members on other servers, while pings, proximity voice and Play together keep working with members on your server
+
 ## [2.7.1] - 2026-12-15
 
 ### Changed
