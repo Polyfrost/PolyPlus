@@ -6,9 +6,9 @@ package org.polyfrost.polyplus.client.lobby
 import com.mojang.renderpearl.api.pipeline.BlendFunction
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 //? if >= 26.4 {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
-*///?} else
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import com.mojang.blaze3d.pipeline.RenderPipeline
+//?} else
+//import com.mojang.renderpearl.api.pipeline.RenderPipeline
 //?} elif >= 26.1 {
 /*import com.mojang.blaze3d.pipeline.BlendFunction
 import com.mojang.blaze3d.pipeline.ColorTargetState
@@ -27,11 +27,11 @@ import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer
 import net.minecraft.resources.Identifier
 //? if >= 26.4 {
-/*import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 import org.polyfrost.polyplus.client.render.PipelineSnippets
 import org.polyfrost.polyplus.client.render.toBuilder
-*///?} else
-import org.polyfrost.polyplus.mixin.client.access.RenderPipelinesAccessor
+//?} else
+//import org.polyfrost.polyplus.mixin.client.access.RenderPipelinesAccessor
 import java.util.concurrent.ConcurrentHashMap
 
 object LobbyPipelines {
@@ -46,10 +46,10 @@ object LobbyPipelines {
         if (!RenderSystem.isOnRenderThread()) return true
         val result = runCatching {
             //? if >= 26.4 {
-            /*RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)) != null
-            *///?} elif >= 26.3 {
-            RenderSystem.getCompiledPipelineNullable(pipeline) != null
-            //?} else {
+            RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)) != null
+            //?} elif >= 26.3 {
+            /*RenderSystem.getCompiledPipelineNullable(pipeline) != null
+            *///?} else {
             /*RenderSystem.getDevice().precompilePipeline(pipeline).isValid
             *///?}
         }
@@ -72,7 +72,7 @@ object LobbyPipelines {
     private val HOLOGRAM = Identifier.fromNamespaceAndPath("polyplus", "core/lobby_hologram")
 
     //? if >= 26.4 {
-    /*private val derived = ConcurrentHashMap<RenderPipeline, RenderPipeline>()
+    private val derived = ConcurrentHashMap<RenderPipeline, RenderPipeline>()
 
     // vanilla builds a terrain pipeline per fog, cloud and water mask setting, so the lobby copies whichever one it picked
     private fun lobby(original: RenderPipeline): RenderPipeline = derived.computeIfAbsent(original) {
@@ -84,8 +84,8 @@ object LobbyPipelines {
     }
 
     private val terrain by lazy { ChunkSectionLayer.entries.map { lobby(it.pipeline(false, false, false, false, null, false)) } }
-    *///?} else {
-    private fun pipeline(name: String, multiDraw: Boolean, cutout: Float?, translucent: Boolean): RenderPipeline {
+    //?} else {
+    /*private fun pipeline(name: String, multiDraw: Boolean, cutout: Float?, translucent: Boolean): RenderPipeline {
         //? if >= 26.3 {
         val snippet = if (multiDraw) RenderPipelinesAccessor.`polyplus$multidrawTerrainSnippet`() else RenderPipelinesAccessor.`polyplus$terrainSnippet`()
         //?} else {
@@ -122,11 +122,11 @@ object LobbyPipelines {
             /*tripwire,*/
         )
     }
-    //?}
+    *///?}
 
     private val hologram by lazy {
         //~ if >= 26.4 'RenderPipelinesAccessor.`polyplus$entitySnippet`()' -> 'PipelineSnippets.entity'
-        val builder = RenderPipeline.builder(RenderPipelinesAccessor.`polyplus$entitySnippet`())
+        val builder = RenderPipeline.builder(PipelineSnippets.entity)
             .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_hologram"))
             .withVertexShader(HOLOGRAM)
             .withFragmentShader(HOLOGRAM)
@@ -164,10 +164,10 @@ object LobbyPipelines {
     fun select(layer: ChunkSectionLayer, multiDraw: Boolean, original: RenderPipeline): RenderPipeline {
         if (!LobbyScene.terrainActive()) return original
         //? if >= 26.4 {
-        /*// the lobby shader has no order-independent transparency path, which vanilla only uses for translucent terrain
+        // the lobby shader has no order-independent transparency path, which vanilla only uses for translucent terrain
         return if ("OIT" in original.shaderDefines.flags()) original else pick(lobby(original), original)
-        *///?} else {
-        val lobby = when (layer) {
+        //?} else {
+        /*val lobby = when (layer) {
             ChunkSectionLayer.SOLID -> if (multiDraw) solidMultiDraw else solid
             ChunkSectionLayer.CUTOUT -> if (multiDraw) cutoutMultiDraw else cutout
             ChunkSectionLayer.TRANSLUCENT -> if (multiDraw) translucentMultiDraw else translucent
@@ -175,7 +175,7 @@ object LobbyPipelines {
             /*ChunkSectionLayer.TRIPWIRE -> tripwire*/
         }
         return pick(lobby, original)
-        //?}
+        *///?}
     }
 }
 //?} else {

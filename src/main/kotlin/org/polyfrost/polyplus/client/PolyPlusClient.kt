@@ -44,6 +44,8 @@ import org.polyfrost.polyplus.client.features.ModpackDiff
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton
+import org.polyfrost.polyplus.client.gui.WheelOverlay
+import org.polyfrost.polyplus.client.ping.PingReplay
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaHold
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.host.HostWorldManager
@@ -89,7 +91,7 @@ import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
-import org.polyfrost.polyplus.compat.WWaypointsCompat
+//import org.polyfrost.polyplus.compat.WWaypointsCompat
 //? if > 1.8.9
 import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
@@ -206,6 +208,7 @@ object PolyPlusClient {
         step("widgets") { ShellWidgetRegistry.registerBuiltIns() }
         step("default mod order") { DefaultModOrder.initialize() }
         step("advanced mod cards") { AdvancedModCards.initialize() }
+        step("mod order refresh") { DefaultModOrder.refresh() }
         step("generic mod names") { GenericModNames.initialize() }
         step("onboarding") { OnboardingFeatures.initialize() }
         //? if < 1.21.4 && > 1.8.9
@@ -225,7 +228,7 @@ object PolyPlusClient {
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
-        step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //step("wwaypoints compat") { WWaypointsCompat.initialize() }
         //? if > 1.8.9
         step("wavey capes compat") { WaveyCapesCompat.register() }
 
@@ -238,6 +241,8 @@ object PolyPlusClient {
         step("early init SessionsRepository") { SessionsRepository.earlyInitialize() }
         step("early init P2PSessionManager") { P2PSessionManager.earlyInitialize() }
         step("parties") { Parties.initialize() }
+        step("wheel replay") { WheelOverlay.registerReplay() }
+        step("ping replay") { PingReplay.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("pets") { PetManager.register() }

@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 //? if = 1.8.9 {
 /*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.Screen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resource.language.I18n
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.compat.CeraCompat

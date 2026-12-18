@@ -13,7 +13,7 @@ import org.joml.Vector3f
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 //?} else {
 /*import net.minecraft.client.render.Camera
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import net.minecraft.entity.living.LivingEntity
 import net.minecraft.util.math.Vec3d
 import org.polyfrost.polyplus.mixin.client.ping.PingFovInvoker

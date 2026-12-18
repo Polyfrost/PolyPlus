@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.compat
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.Screen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.world.World
 import org.apache.logging.log4j.LogManager
 import java.lang.reflect.Constructor

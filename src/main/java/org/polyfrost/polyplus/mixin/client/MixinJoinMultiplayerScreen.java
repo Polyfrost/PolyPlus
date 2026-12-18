@@ -161,7 +161,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
 import net.minecraft.client.gui.widget.ButtonWidget;
