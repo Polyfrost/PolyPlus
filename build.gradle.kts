@@ -658,6 +658,7 @@ tasks.matching { it.name == "publishMods" || it.name == "publishModrinth" || it.
 }
 
 tasks.matching { it.name.startsWith("publish") }.configureEach {
+    val testerBuild = testerBuild // required for configuration cache
     doFirst {
         if (testerBuild) throw GradleException("Tester builds must never be published.")
     }
