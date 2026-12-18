@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.features
 
 import com.google.gson.Gson
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import net.fabricmc.loader.api.FabricLoader
@@ -119,6 +120,13 @@ class BlockHighlightStyle(
             val layers = buildList {
                 if (root.bool("drawVanillaOutline", false)) add(VANILLA_LAYER)
                 if (!modRendering) return@buildList
+                val list = root.get("layers")?.takeIf { it.isJsonArray }?.asJsonArray
+                if (list != null) {
+                    if (root.bool("outlineEnabled", true)) {
+                        list.mapNotNull { it as? JsonObject }.filter { it.bool("enabled", true) }.asReversed().forEach { add(it.layer()) }
+                    }
+                    return@buildList
+                }
                 val primary = root.getAsJsonObject("primary")
                 if (primary?.bool("enabled", true) != true) return@buildList
                 listOf("tertiary", "secondary", "primary").forEach { key ->
@@ -185,7 +193,12 @@ class BlockHighlightStyle(
 
 class BlockHighlightDraft(json: String) {
     private val root: JsonObject = JsonParser.parseString(json).asJsonObject
-    private val primary get() = root.obj("primary")
+    private val layerList: JsonArray? get() = root.get("layers")?.takeIf { it.isJsonArray }?.asJsonArray
+    private val primary: JsonObject
+        get() = layerList?.let { list -> list.firstOrNull() as? JsonObject ?: JsonObject().also { list.add(it) } }
+            ?: root.obj("primary")
+    private val lineLayers: List<JsonObject>
+        get() = layerList?.mapNotNull { it as? JsonObject } ?: LAYERS.map { root.obj(it) }
     private val lineColor get() = primary.obj("color")
     private val fillCol get() = root.obj("fillCol")
 
@@ -209,7 +222,7 @@ class BlockHighlightDraft(json: String) {
     var seeThrough: Boolean
         get() = primary.string("lineDepthTest") == DEPTH_ALWAYS
         set(value) {
-            LAYERS.forEach { root.obj(it).addProperty("lineDepthTest", if (value) DEPTH_ALWAYS else DEPTH_NORMAL) }
+            lineLayers.forEach { it.addProperty("lineDepthTest", if (value) DEPTH_ALWAYS else DEPTH_NORMAL) }
             if (fill) root.addProperty("fillDepthTest", if (value) DEPTH_ALWAYS else DEPTH_NORMAL)
         }
 

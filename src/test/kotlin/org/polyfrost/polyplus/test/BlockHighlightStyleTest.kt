@@ -115,4 +115,30 @@ class BlockHighlightStyleTest {
         assertTrue(BlockHighlightDraft(json).matches(BlockHighlightDraft(json).toJson()))
         assertFalse(BlockHighlightDraft(json).apply { animations = true }.matches(json))
     }
+
+    private fun listConfig(outline: Boolean = true) = """
+        {"enableModRendering": true, "drawVanillaOutline": false, "outlineEnabled": $outline, "fillEnabled": false,
+         "layers": [${line(true, 2.5f, alpha = 103)}, ${line(true, 7.5f, color = -1)}, ${line(false, 12.5f)}]}
+    """
+
+    @Test
+    fun `CBH 2_97 layer lists draw like the fixed layers`() {
+        val style = BlockHighlightStyle.parse(listConfig())
+        assertEquals(listOf(7.5f, 2.5f), style.layers.map { it.width })
+        assertEquals(103, style.layers.last().colors.alpha)
+        assertTrue(BlockHighlightStyle.parse(listConfig(outline = false)).layers.isEmpty())
+    }
+
+    @Test
+    fun `the editor writes into the CBH 2_97 layer list`() {
+        val draft = BlockHighlightDraft(listConfig())
+        draft.outlineColor = 0x5BCEFA
+        draft.seeThrough = true
+
+        val json = draft.toJson()
+        assertFalse(json.contains("\"primary\""))
+        val style = BlockHighlightStyle.parse(json)
+        assertEquals(0x5BCEFA to 0x5BCEFA, style.layers.last().colors.at(0))
+        assertTrue(style.layers.all { it.depth == Depth.ALWAYS_PASS })
+    }
 }
