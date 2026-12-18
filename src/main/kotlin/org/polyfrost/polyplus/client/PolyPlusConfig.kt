@@ -128,6 +128,13 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to PolyPlus drops or comes back, and when OneClient services report problems.",
+    )
+    var connectionNotifications = true
+
+    @JvmStatic
+    @Switch(
         title = "Resource Pack Version Warnings",
         description = "Ask for confirmation before enabling a resource pack made for a different Minecraft version. Turn this off to enable such packs right away.",
     )

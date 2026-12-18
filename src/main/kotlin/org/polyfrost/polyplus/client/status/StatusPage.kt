@@ -6,6 +6,7 @@ import org.polyfrost.polyplus.libs.ktor.http.isSuccess
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import kotlinx.coroutines.Dispatchers
@@ -145,6 +146,7 @@ object StatusPage {
     }
 
     private inline fun notify(block: () -> Unit) {
+        if (!PolyPlusConfig.connectionNotifications) return
         runCatching(block).onFailure { LOGGER.debug("Could not show a status notification", it) }
     }
 }
