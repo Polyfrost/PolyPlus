@@ -450,6 +450,8 @@
     //"client.nameplate.MixinNameplatePackVertexBuffer",
     "client.nameplate.MixinNameplateOwnTag",
     "client.network.MixinClientCommonPacketListenerImpl",
+    //? if >= 26.4
+    //"client.network.MixinConnectScreenConnector",
   ],
   "mixins": [
     "MixinCrashReport",
