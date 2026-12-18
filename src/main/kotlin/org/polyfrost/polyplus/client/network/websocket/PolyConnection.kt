@@ -323,8 +323,8 @@ object PolyConnection {
         val now = System.currentTimeMillis()
         if (disconnectedSinceMs == 0L) disconnectedSinceMs = now
         if (!outageIsWorthNotifying(disconnectedSinceMs, now)) return
-        disconnectNotified = true
         if (!PolyPlusConfig.connectionNotifications) return
+        disconnectNotified = true
         val reason = error?.message?.let { ": $it" } ?: "."
         runCatching {
             Notifications.error("PolyPlus", "Lost connection to PolyPlus$reason Reconnecting...${StatusPage.disconnectHint()}")
