@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.renderer.texture.DynamicTexture
 //?} else {
-/*import net.minecraft.client.render.texture.DynamicTexture
+/*import net.minecraft.client.renderer.texture.DynamicTexture
 *///?}
 
 object NameplateAtlas {

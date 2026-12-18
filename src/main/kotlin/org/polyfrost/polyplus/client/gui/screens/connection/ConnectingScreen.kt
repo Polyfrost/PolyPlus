@@ -193,7 +193,7 @@ import net.minecraft.client.Minecraft
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
+import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.network.handler.ClientPlayNetworkHandler
 import net.minecraft.client.options.ServerListEntry
 import net.minecraft.text.LiteralText

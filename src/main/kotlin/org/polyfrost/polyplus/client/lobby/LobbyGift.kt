@@ -1336,7 +1336,7 @@ object LobbyGift {
     }
 
     internal fun sound(open: Boolean) {
-        val sound = SimpleSoundInstance.forUI(Identifier("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
+        val sound = SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
         Minecraft.getInstance().soundManager.play(sound)
     }
     *///?}

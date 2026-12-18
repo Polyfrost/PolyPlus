@@ -15,7 +15,7 @@ import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.sounds.SoundEvent
 //?}
 //? if = 1.8.9
-/*import net.minecraft.resource.Identifier*/
+/*import net.minecraft.resources.Identifier*/
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
@@ -520,7 +520,7 @@ object LobbyCelebration {
             ChimeSound.BLAST -> "fireworks.blast"
             ChimeSound.TWINKLE -> "fireworks.twinkle"
         }
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier(name), note.pitch, note.volume))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath(name), note.pitch, note.volume))
     }
     *///?}
 }

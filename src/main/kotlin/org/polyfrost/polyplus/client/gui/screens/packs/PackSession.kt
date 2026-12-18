@@ -37,7 +37,7 @@ import org.polyfrost.polyplus.mixin.client.access.PackModelAccessor
 import org.polyfrost.polyplus.mixin.client.access.PackSelectionScreenAccessor
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.Screen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resource.language.I18n
 import net.minecraft.client.resource.pack.ResourcePacks
 import org.polyfrost.oneconfig.utils.v1.Multithreading

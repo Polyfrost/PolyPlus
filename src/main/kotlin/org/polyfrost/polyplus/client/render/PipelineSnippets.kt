@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.renderpearl.api.pipeline.DepthStencilState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import net.minecraft.client.renderer.BindGroupLayouts
-import net.minecraft.client.renderer.pipeline.RenderPipelines
+import net.minecraft.client.renderer.RenderPipelines
 import java.util.Optional
 
 // 26.4 builds vanilla's pipelines on demand and stopped exposing the snippets they were made of

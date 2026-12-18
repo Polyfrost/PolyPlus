@@ -44,7 +44,7 @@ import org.polyfrost.polyplus.client.ping.PingGraphics
 import net.minecraft.client.gui.screen.menu.options.ChatOptionsScreen
 import net.minecraft.client.gui.screen.menu.options.ControlsOptionsScreen
 import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen
 import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen

@@ -237,7 +237,7 @@ object ClientPlatform {
         //? if > 1.8.9 {
         val texture = Identifier.tryParse(location) ?: return null
         //?} else
-        //val texture = Identifier(location)
+        //val texture = Identifier.fromNamespaceAndPath(location)
         return PreviewSkin(texture, player.displaySlimSkin(playerId))
     }
 
