@@ -343,6 +343,15 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Remember Recent Servers",
+        description = "Keep a list of servers you joined and show them under Recent. Turning this off clears the list but keeps pinned servers. It only affects the Recent list: lobby scenes and playtime stats are controlled by their own settings.",
+        category = "Multiplayer",
+        subcategory = "Servers",
+    )
+    var rememberRecentServers = true
+
+    @JvmStatic
+    @Switch(
         title = "Enable Party Voice",
         description = "Talk with your party. Changing this needs a restart.",
         category = "Multiplayer",
@@ -757,6 +766,11 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
         addCallback<Boolean>("oneConfigSection") { shown ->
             PolyPlusOneConfigIntegration.showSection(shown)
+            false
+        }
+
+        addCallback<Boolean>("rememberRecentServers") { remember ->
+            if (!remember) PolyPlusRecentServers.clearRecents()
             false
         }
 
