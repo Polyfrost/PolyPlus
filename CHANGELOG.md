@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Players on Minecraft 26.4.1 can now join 26.4 servers
+- Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
 
 ### Fixed
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
