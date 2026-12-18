@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A broken panorama cache no longer drops resource packs
 
+### Fixed
+- Clicking in the main menu lobby no longer errors with Debugify installed
+
 ## [2.7.1] - 2026-12-15
 
 ### Changed
