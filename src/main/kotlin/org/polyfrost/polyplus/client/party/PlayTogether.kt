@@ -104,10 +104,11 @@ object PlayTogether {
         return PartyRepository.isLeader(party) && party.members.size > 1 && active?.let { it.stage == Stage.DONE } != false
     }
 
-    /** [destination]'s name for display, hiding a name that is just the address while hideServerAddress is on. */
     fun label(destination: PlayDestination): String {
-        val address = destination.address
-        return if (address != null && destination.name.equals(address, ignoreCase = true)) PolyPlusRecentServers.shownAddress(destination.name) else destination.name
+        val address = destination.address?.trim() ?: return destination.name
+        val name = destination.name.trim()
+        val isAddress = name.equals(address, ignoreCase = true) || name.equals(address.take(MAX_NAME), ignoreCase = true)
+        return if (isAddress) PolyPlusRecentServers.shownAddress(destination.name) else destination.name
     }
 
     fun serverDestination(address: String, name: String) =

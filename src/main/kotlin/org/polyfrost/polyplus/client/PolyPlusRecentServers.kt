@@ -202,13 +202,12 @@ object PolyPlusRecentServers {
 
     @JvmStatic
     fun listLabel(name: String?, ip: String?): String {
-        if (name != null && !isDefaultName(name) && !isRawIp(name)) return name.trim()
         val address = ip?.trim().orEmpty()
+        if (name != null && !isDefaultName(name) && !isRawIp(name) && !name.trim().equals(address, ignoreCase = true)) return name.trim()
         if (address.isNotEmpty() && !addressHidden() && !isRawIp(address)) return address
         return GENERIC_NAME
     }
 
-    /** [address], or a generic name while vanilla's hideServerAddress is on. */
     @JvmStatic
     fun shownAddress(address: String): String = if (addressHidden()) GENERIC_NAME else address
 
