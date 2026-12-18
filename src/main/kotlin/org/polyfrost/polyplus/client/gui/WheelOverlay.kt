@@ -103,6 +103,7 @@ object WheelOverlay {
     private var look: AutoCloseable? = null
     private var stickUsed = false
     private var replayed: String? = null
+    private var pendingPick: Int? = null
 
     private const val CHANNEL = "polyplus:wheel"
     private const val SEPARATOR = "\u0000"
@@ -217,6 +218,7 @@ object WheelOverlay {
             replay()
         } else {
             replayed = null
+            pendingPick = null
             update()
             if (session == null && shown != null && System.currentTimeMillis() >= fadeEndsAt) shown = null
         }
@@ -237,8 +239,15 @@ object WheelOverlay {
 
     private fun replay() {
         val value = KeyframeChannel.replayed(CHANNEL)
-        if (value == replayed) return
-        replayed = value
+        if (value != replayed) {
+            replayed = value
+            applyReplayed(value)
+        }
+        settleReplay()
+    }
+
+    private fun applyReplayed(value: String?) {
+        pendingPick = null
         val fields = value?.split(SEPARATOR)
         val replay = fields?.dropLast(4)
         val content = replay?.let(::replayContent)
@@ -247,13 +256,25 @@ object WheelOverlay {
             return
         }
         val (x, y, closing, picked) = fields.takeLast(4)
-        val current = shown?.takeIf { it.replay == replay && (closing == "true" || !it.state.closing) }
+        val current = shown?.takeIf { it.replay == replay && !it.state.closing }
             ?: WheelSession(held = { true }, onPick = {}, replay = replay, content = content).also { shown = it }
-        val state = current.state
-        if (state.closing) return
-        state.aimAt(x.toFloat(), y.toFloat())
-        if (closing != "true") return
-        if (picked.toInt() >= 0) state.select() else state.dismiss()
+        current.state.aimAt(x.toFloat(), y.toFloat())
+        if (closing == "true") pendingPick = picked.toInt()
+    }
+
+    // Applies the recorded pick rather than re-deriving it from the pointer, whose sector hysteresis
+    // depends on movement between samples. A fresh session has no sector layout until its first
+    // composition, so highlight() fails and the pick waits for a later frame.
+    private fun settleReplay() {
+        val pick = pendingPick ?: return
+        val state = shown?.state ?: return
+        if (pick < 0) {
+            state.dismiss()
+        } else {
+            if (!state.highlight(pick)) return
+            state.select()
+        }
+        pendingPick = null
     }
 
     private fun update() {
