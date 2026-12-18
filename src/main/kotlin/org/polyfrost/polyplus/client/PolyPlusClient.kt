@@ -38,6 +38,7 @@ import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.GenericModNames
 import org.polyfrost.polyplus.client.features.AfkProfiler
 import org.polyfrost.polyplus.client.features.JvmAdvisor
+import org.polyfrost.polyplus.client.features.LagSpikes
 import org.polyfrost.polyplus.client.features.PerfTelemetry
 import org.polyfrost.polyplus.client.features.StartupTimeNotice
 import org.polyfrost.polyplus.client.features.ModpackDiff
@@ -214,6 +215,7 @@ object PolyPlusClient {
         step("jvm advisor") { JvmAdvisor.initialize() }
         step("performance telemetry") { PerfTelemetry.initialize() }
         step("afk profiler") { AfkProfiler.initialize() }
+        step("lag spikes") { LagSpikes.initialize() }
         step("startup time notice") { StartupTimeNotice.register() }
         step("modpack diff") { ModpackDiff.logAsync() }
         step("bad mods") { BadMods.checkAsync() }
