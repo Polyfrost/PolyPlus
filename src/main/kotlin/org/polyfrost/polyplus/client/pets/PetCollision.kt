@@ -309,11 +309,7 @@ internal object PetCollision {
     }
 
     fun time(level: ClientLevel): Long {
-        //? if > 1.8.9 {
         return level.gameTime
-        //?} else {
-        /*return level.gameTime
-        *///?}
     }
 
     // Mojang marks this API deprecated without a replacement, and vanilla still uses it

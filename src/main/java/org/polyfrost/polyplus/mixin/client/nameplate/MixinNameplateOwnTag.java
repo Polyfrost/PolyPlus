@@ -4,13 +4,8 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.polyfrost.polyplus.client.nameplate.NameplateOwnTag;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-//? if > 1.8.9 {
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
-//?} else {
-/*import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.world.entity.LivingEntity;
-*///?}
 //? if = 1.21.1
 /*import net.minecraft.client.Minecraft;*/
 

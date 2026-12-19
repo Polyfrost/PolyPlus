@@ -37,11 +37,7 @@ object GenderModCompat {
     private fun adopt() {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        //? if > 1.8.9 {
         if (adopted.get() === player || LobbyScene.isSceneLevel(mc.level)) return
-        //?} else {
-        /*if (adopted.get() === player || LobbyScene.isSceneLevel(mc.level)) return
-        *///?}
         adopted = WeakReference(player)
         if (hook.broken) return
         val players = api as? Players ?: return

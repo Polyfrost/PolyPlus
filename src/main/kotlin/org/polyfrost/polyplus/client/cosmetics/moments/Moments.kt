@@ -15,11 +15,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import java.util.UUID
 import kotlin.math.abs
 
-//? if > 1.8.9 {
 import net.minecraft.client.multiplayer.ClientLevel
-//?} else {
-/*import net.minecraft.client.multiplayer.ClientLevel
-*///?}
 
 object Moments {
     private const val COOLDOWN_MS = 10_000L
@@ -122,11 +118,7 @@ object Moments {
         it.seenAt = now
     }
 
-    //? if > 1.8.9 {
     private fun currentLevel(mc: Minecraft): ClientLevel? = mc.level
-    //?} else {
-    /*private fun currentLevel(mc: Minecraft): ClientLevel? = mc.level
-    *///?}
 
     private fun enterLevel(level: Any, now: Long) {
         if (level === lastLevel) return
@@ -155,11 +147,7 @@ object Moments {
             CosmeticMoments.clear()
             return
         }
-        //? if > 1.8.9 {
         levelTick = level.gameTime
-        //?} else {
-        /*levelTick = level.gameTime
-        *///?}
         enterLevel(level, now)
 
         updateList(listedPlayers(mc), now)

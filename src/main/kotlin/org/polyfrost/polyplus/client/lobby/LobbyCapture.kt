@@ -1175,11 +1175,7 @@ object LobbyCapture {
         }
         val sectionY = job.nextSection
         if (sectionY > level.maxSectionY) {
-            //? if > 1.8.9 {
             job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            //?} else {
-            /*job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            *///?}
             return
         }
         job.nextSection++

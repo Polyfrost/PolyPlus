@@ -98,11 +98,7 @@ internal object StartupTextures {
         if (!loaded) return
         loaded = false
         (mark + word + pixel).forEach {
-            //? if > 1.8.9 {
             mc.textureManager.release(it.id)
-            //?} else {
-            /*mc.textureManager.release(it.id)
-            *///?}
         }
     }
 

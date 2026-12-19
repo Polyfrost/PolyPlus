@@ -73,15 +73,9 @@ object FirstPersonHands {
         return Hand(cosmetic.scene, CosmeticWearers.frame, row, CosmeticRenderer.texture(wearer, cosmetic, player.uuid))
     }
 
-    //? if > 1.8.9 {
     private fun entityId(player: Player): Int = player.id
 
     private fun age(player: Player): Float = player.tickCount.toFloat()
-    //?} else {
-    /*private fun entityId(player: Player): Int = player.id
-
-    private fun age(player: Player): Float = player.tickCount.toFloat()
-    *///?}
 
     //? if >= 1.21.10 {
     @JvmStatic

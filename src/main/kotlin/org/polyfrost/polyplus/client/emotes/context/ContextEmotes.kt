@@ -226,11 +226,7 @@ object ContextEmotes {
         DuoPlacement.wrap(Math.toDegrees(atan2(-dx.toDouble(), dz.toDouble())).toFloat())
 
     private fun level(): ClientLevel? =
-        //? if > 1.8.9 {
         Minecraft.getInstance().level
-        //?} else {
-        /*Minecraft.getInstance().level
-        *///?}
 
     private fun refusal(requirement: EmoteRequirement): String = when (requirement) {
         EmoteRequirement.LEDGE -> NEEDS_LEDGE

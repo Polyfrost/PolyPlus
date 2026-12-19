@@ -10,13 +10,8 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.CosmeticClock
 import java.util.UUID
 
-//? if > 1.8.9 {
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.player.Player
-//?} else {
-/*import net.minecraft.client.Minecraft
-import net.minecraft.world.entity.player.Player
-*///?}
 
 object CosmeticWearers {
     const val MINIMAL_DETAIL_BLOCKS = 64.0
@@ -137,11 +132,7 @@ object CosmeticWearers {
 
     internal fun ownerOf(wearer: Wearer): UUID? {
         if (wearer.preview) return null
-        //? if > 1.8.9 {
         val entity = Minecraft.getInstance().level?.getEntity(wearer.entityId) as? Player ?: return null
-        //?} else {
-        /*val entity = Minecraft.getInstance().level?.getEntity(wearer.entityId) as? Player ?: return null
-        *///?}
         return entity.uuid.takeIf { wearerId(it) == wearer.id }
     }
 

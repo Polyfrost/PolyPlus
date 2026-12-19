@@ -2,11 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.preview
 
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import com.mojang.blaze3d.pipeline.RenderTarget
-*///?}
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope

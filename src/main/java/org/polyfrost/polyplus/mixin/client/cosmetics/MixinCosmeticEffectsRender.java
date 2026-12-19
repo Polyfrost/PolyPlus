@@ -37,11 +37,7 @@ import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticPrepass;
 *///?}
 
-//? if > 1.8.9 {
 @Mixin(LevelRenderer.class)
-//?} else {
-/*@Mixin(LevelRenderer.class)
-*///?}
 public class MixinCosmeticEffectsRender {
     //? if >= 1.21.10 {
     @Inject(method = "submitEntities", at = @At("TAIL"))

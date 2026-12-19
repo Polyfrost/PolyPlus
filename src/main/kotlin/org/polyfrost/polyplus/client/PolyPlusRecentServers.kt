@@ -30,12 +30,8 @@ object PolyPlusRecentServers {
 
     const val PINNED_MAX = 4
 
-    //? if > 1.8.9 {
     private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/recent_servers.json") }
 
-    //?} else {
-    /*private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/recent_servers.json") }
-    *///?}
     private val recents = mutableListOf<RecentServer>()
     private val pins = mutableListOf<RecentServer>()
     private var realmsCollapsed = false

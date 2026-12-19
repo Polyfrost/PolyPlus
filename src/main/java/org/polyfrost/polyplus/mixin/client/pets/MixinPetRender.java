@@ -34,11 +34,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 /*import net.minecraft.client.renderer.state.LevelRenderState;
 *///?}
 
-//? if > 1.8.9 {
 @Mixin(LevelRenderer.class)
-//?} else {
-/*@Mixin(LevelRenderer.class)
-*///?}
 public class MixinPetRender {
     //? if >= 1.21.10 {
     @Inject(method = "submitEntities", at = @At("TAIL"))

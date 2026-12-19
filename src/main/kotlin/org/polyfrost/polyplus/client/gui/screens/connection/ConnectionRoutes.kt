@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.connection
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen

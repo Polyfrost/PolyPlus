@@ -68,18 +68,10 @@ internal object DuoPlayers {
     }
 
     fun lookYaw(player: AbstractClientPlayer): Float =
-        //? if > 1.8.9 {
         player.yRot
-        //?} else {
-        /*player.yRot
-        *///?}
 
     fun pitch(player: AbstractClientPlayer): Float =
-        //? if > 1.8.9 {
         player.xRot
-        //?} else {
-        /*player.xRot
-        *///?}
 
     fun name(player: AbstractClientPlayer): String =
         //? if > 1.8.9 {

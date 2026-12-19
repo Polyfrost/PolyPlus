@@ -35,27 +35,15 @@ internal object PausePlatform {
 
     fun player(): LivingEntity? {
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
         return if (mc.level != null) mc.player else null
-        //?} else {
-        /*return if (mc.level != null) mc.player else null
-        *///?}
     }
 
     fun feet(entity: LivingEntity, partial: Float): PauseVec {
-        //? if > 1.8.9 {
         return PauseVec(
             entity.xo + (entity.x - entity.xo) * partial,
             entity.yo + (entity.y - entity.yo) * partial,
             entity.zo + (entity.z - entity.zo) * partial,
         )
-        //?} else {
-        /*return PauseVec(
-            entity.xo + (entity.x - entity.xo) * partial,
-            entity.yo + (entity.y - entity.yo) * partial,
-            entity.zo + (entity.z - entity.zo) * partial,
-        )
-        *///?}
     }
 
     fun eyeHeight(entity: LivingEntity): Double = entity.eyeHeight.toDouble()

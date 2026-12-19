@@ -103,11 +103,7 @@ object NameplateAtlas {
     private fun create(): DynamicTexture {
         val manager = Minecraft.getInstance().textureManager
         if (texture != null) {
-            //? if > 1.8.9 {
             manager.release(ID)
-            //?} else {
-            /*manager.release(ID)
-            *///?}
         }
         //? if >= 1.21.5 {
         val created = DynamicTexture({ ID.toString() }, NativeImage(size, size, true))
@@ -154,11 +150,7 @@ object NameplateAtlas {
         clear()
         val manager = Minecraft.getInstance().textureManager
         if (texture != null) {
-            //? if > 1.8.9 {
             manager.release(ID)
-            //?} else {
-            /*manager.release(ID)
-            *///?}
         }
         texture = null
         textureSize = 0

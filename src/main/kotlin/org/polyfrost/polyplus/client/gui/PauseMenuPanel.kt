@@ -576,11 +576,7 @@ object PauseMenuPanel {
     }
 
     private fun textWidth(text: String): Int =
-        //? if > 1.8.9 {
         Minecraft.getInstance().font.width(text)
-        //?} else {
-        /*Minecraft.getInstance().font.width(text)
-        *///?}
 
     private fun drawPreview(canvas: PolyCanvas, screen: Screen, layout: Layout) {
         if (!layout.showsPreview || screen.width <= 0 || screen.height <= 0) return

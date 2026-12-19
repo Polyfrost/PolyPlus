@@ -343,13 +343,8 @@ object PingMarkers {
 
     private fun viewerPosition(partialTicks: Float): DoubleArray? {
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
         val camera = mc.cameraEntity ?: mc.player ?: return null
         val eye = camera.getEyePosition(partialTicks)
-        //?} else {
-        /*val camera = mc.cameraEntity ?: mc.player ?: return null
-        val eye = camera.getEyePosition(partialTicks)
-        *///?}
         return doubleArrayOf(eye.x, eye.y, eye.z)
     }
 

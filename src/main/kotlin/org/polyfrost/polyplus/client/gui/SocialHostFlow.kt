@@ -34,13 +34,8 @@ import androidx.compose.ui.unit.sp
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.world.level.GameType
-//?} else {
-/*import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
-import net.minecraft.world.level.GameType
-*///?}
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.design.ui.ExperimentalDesignUiApi

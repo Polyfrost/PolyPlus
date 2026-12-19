@@ -56,11 +56,7 @@ internal object PetTextures {
 
     fun release(location: Identifier) {
         translucent.remove(location)
-        //? if > 1.8.9 {
         Minecraft.getInstance().textureManager.release(location)
-        //?} else {
-        /*Minecraft.getInstance().textureManager.release(location)
-        *///?}
     }
 
     private fun partialAlpha(rgba: ByteArray): Boolean {

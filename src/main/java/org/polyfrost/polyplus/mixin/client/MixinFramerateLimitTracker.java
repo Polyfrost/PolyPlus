@@ -22,11 +22,7 @@ import com.mojang.blaze3d.platform.FramerateLimitTracker;
 /*@Mixin(Minecraft.class)
 *///?}
 public class MixinFramerateLimitTracker {
-    //? if > 1.8.9 {
     @ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
-    //?} else {
-    /*@ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
-    *///?}
     private int polyplus$mainMenuFpsLimit(int original) {
         if (AdaptiveBlurDefaults.isSampling()) {
             return ClientPlatform.INSTANCE.getUnlimitedFramerate();

@@ -149,11 +149,7 @@ object PolyPlusBadge {
     private fun isPrivateUse(c: Char): Boolean = c in '\uE000'..'\uF8FF' || c in '\uDB80'..'\uDBFF'
 
     private fun resolveProxiedTabUuid(info: PlayerInfo): UUID? {
-        //? if > 1.8.9 {
         val displayName = info.tabListDisplayName?.string ?: return null
-        //?} else {
-        /*val displayName = info.tabListDisplayName?.string ?: return null
-        *///?}
         val id = tabUuid(info.profile)
         val cached = proxiedTabUuids[id]
         if (cached != null && cached.displayName == displayName) return cached.resolved
@@ -164,15 +160,9 @@ object PolyPlusBadge {
     }
 
     private fun lookUpPlayerListEntry(displayName: String): UUID? {
-        //? if > 1.8.9 {
         val connection = Minecraft.getInstance().connection ?: return null
         for (token in NAME_TOKEN.findAll(displayName)) {
             val entry = connection.getPlayerInfo(token.value) ?: continue
-        //?} else {
-        /*val connection = Minecraft.getInstance().connection ?: return null
-        for (token in NAME_TOKEN.findAll(displayName)) {
-            val entry = connection.getPlayerInfo(token.value) ?: continue
-        *///?}
             val id = tabUuid(entry.profile)
             if (id.version() == 4) return id
         }

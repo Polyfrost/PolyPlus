@@ -47,11 +47,7 @@ object MenuPanorama {
 
     private fun menusActive(screen: Any?): Boolean {
         if (!PolyPlusMainMenuConfig.panoramaInAllMenus) return false
-        //? if > 1.8.9 {
         if (Minecraft.getInstance().level == null) return true
-        //?} else {
-        /*if (Minecraft.getInstance().level == null) return true
-        *///?}
         return isLoadingScreen(screen)
     }
 

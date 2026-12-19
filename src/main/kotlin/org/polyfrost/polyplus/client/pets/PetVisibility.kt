@@ -5,17 +5,10 @@ import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import java.util.UUID
 
-//? if > 1.8.9 {
 import net.minecraft.client.renderer.culling.Frustum
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.AABB
-//?} else {
-/*import net.minecraft.client.renderer.culling.Frustum
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.player.Player
-import net.minecraft.world.phys.AABB
-*///?}
 
 internal object PetVisibility {
     private const val SIGHT_SECONDS = 0.2
@@ -44,11 +37,7 @@ internal object PetVisibility {
             dy > CAMERA_CLEARANCE || dy + height < -CAMERA_CLEARANCE
     }
 
-    //? if > 1.8.9 {
     var frustum: Frustum? = null
-    //?} else {
-    /*var frustum: Frustum? = null
-    *///?}
 
     //? if > 1.8.9 {
     fun ownerShown(owner: Player): Boolean =

@@ -106,11 +106,7 @@ class CachedCape(
 
     fun asResource(): Identifier? {
         if (location == null) {
-            //? if > 1.8.9 {
             if (!Minecraft.getInstance().isSameThread) return null
-            //?} else {
-            /*if (!Minecraft.getInstance().isSameThread) return null
-            *///?}
             register()
         }
         if (frames > 1) {
