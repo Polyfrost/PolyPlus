@@ -22,7 +22,7 @@ class CapeCache {
         private set
 
     fun resolve(id: UUID, name: String?, belowNamespace: String?, vanilla: VanillaCapeLookup): CapeLook {
-        if (fresh() && belowNamespace == namespace && id == target.id) return look
+        if (resolved && generation == CapeResolver.generation && belowNamespace == namespace && id == target.id) return look
         target.id = id
         target.name = name
         target.local = CapeResolver.isLocal(id)
@@ -34,8 +34,6 @@ class CapeCache {
         resolved = true
         return look
     }
-
-    private fun fresh(): Boolean = generation == CapeResolver.generation && resolved
 
     internal fun settle(provider: CapeProvider?, result: CapeLook) {
         winner = provider
