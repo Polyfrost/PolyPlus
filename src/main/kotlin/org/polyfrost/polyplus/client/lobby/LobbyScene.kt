@@ -21,6 +21,8 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
 //? if > 1.8.9
 import net.minecraft.client.multiplayer.CommonListenerCookie
+//? if >= 26.4
+import net.minecraft.commands.SuggestionBox
 //? if >= 1.21.10
 import net.minecraft.client.multiplayer.LevelLoadTracker
 import net.minecraft.client.multiplayer.MultiPlayerGameMode
@@ -212,6 +214,7 @@ object LobbyScene {
         var published = false
         var drawn = false
         var unstartedTicks = 0
+        var framedSinceTick = false
         var frameTime = 0.0
         var frameLook: Vec3 = Vec3(0.0, 0.0, 0.0)
         val worn = HashMap<UUID, List<AttachedCosmetic>>()
@@ -757,6 +760,15 @@ object LobbyScene {
 
     fun isSceneLevel(level: Level?): Boolean = level != null && level === sceneLevel
 
+    fun loadedEntry(): LobbySceneEntry? {
+        if (phase != Phase.READY) return null
+        val id = currentId ?: return null
+        val shown = currentEntry?.takeIf { it.id == id } ?: return findScene(id)
+        if (shown.bundled || shown.origin == LobbySceneEntry.ORIGIN_PARTY) return shown
+        val stored = LobbySceneStore.usableScene(id)
+        return if (shown.bytes > 0 && stored?.capturedAt == shown.capturedAt && stored.bytes == shown.bytes && stored.label == shown.label) shown else findScene(id)
+    }
+
     fun findScene(id: String): LobbySceneEntry? {
         val shown = currentEntry?.takeIf { it.origin == LobbySceneEntry.ORIGIN_PARTY && it.id == currentId }
         val followed = PartyScene.startEntries().filter { it.origin == LobbySceneEntry.ORIGIN_PARTY }
@@ -1103,6 +1115,8 @@ object LobbyScene {
             ServerLinks.EMPTY,
             emptyMap(),
             false,
+            //? if >= 26.4
+            SuggestionBox.EMPTY,
         )
         //?}
         val listener = LobbyCompat.quietly { ClientPacketListener(mc, LobbyCompat.offlineConnection(), cookie) }
@@ -1134,8 +1148,10 @@ object LobbyScene {
             //? if < 1.21.4
             /*mc::getProfiler,*/
             LobbyCompat.levelSink(mc),
-            false,
+            //? if < 26.4 {
+            /*false,
             0L,
+            *///?}
             //? if >= 1.21.4
             63,
         )
@@ -2032,6 +2048,9 @@ object LobbyScene {
             //? if >= 26.3
             state.shouldRenderLevel = true
             access.`polyplus$lightmapExtractor`().extract(state.lightmapRenderState, 1f)
+            // Fullbright mods shouldn't affect the lobby
+            state.lightmapRenderState.brightness = mc.options.gamma().get().toFloat().coerceIn(0f, 1f)
+            state.lightmapRenderState.nightVisionEffectIntensity = 0f
             //? if >= 26.3 {
             access.`polyplus$extractCamera`(deltaTracker, partialTicks)
             //?} else {
@@ -2068,11 +2087,13 @@ object LobbyScene {
     @JvmStatic
     fun onRenderHead() {
         val scene = live ?: return
+        scene.framedSinceTick = true
         if (scene.extracted) guarded("render") { begin(scene) }
     }
     //?} else {
     /*@JvmStatic
     fun onRenderHead() {
+        live?.framedSinceTick = true
         val scene = shown() ?: return
         val mc = Minecraft.getInstance()
         //? if > 1.8.9
@@ -2389,6 +2410,8 @@ object LobbyScene {
 
     private fun watchStart(scene: Live) {
         if (live !== scene || (scene.started && scene.drawn) || embedded) return
+        if (!scene.framedSinceTick) return
+        scene.framedSinceTick = false
         if (++scene.unstartedTicks < STALL_TICKS) return
         abandon("start", IllegalStateException("Scene never started: ${scene.frames} frames published, drawn=${scene.drawn}, extracted=${scene.extracted}"))
     }

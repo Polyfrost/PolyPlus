@@ -12,7 +12,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.GuiGraphics
 *///?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.design.ui.components.ProvidePopupSounds
@@ -39,6 +39,13 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     internal val lobby = LobbyShell(this, firstPage)
 
     override val closeOnEscape: Boolean get() = false
+
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+
+    // The lobby is the root screen; vanilla closes the current screen before opening F3+F6 over it.
+    override fun onClose() {}
+    //?}
 
     override val blurBackground: Boolean get() = false
 
@@ -115,18 +122,18 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     }
 
     //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         LobbyScene.start()
         if (!LobbyScene.showing()) ctx.fill(0, 0, width, height, 0xFF11171C.toInt())
         lobby.feed.pull()
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         lobby.feed.push()
         StartupAccessibility.frame()
         LobbyA11y.frame()
         StartupOverlay.screenFrame(client, ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?} elif = 1.8.9 {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {

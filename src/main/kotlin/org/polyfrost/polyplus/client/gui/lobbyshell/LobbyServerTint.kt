@@ -9,6 +9,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import org.polyfrost.polyplus.client.featured.FeaturedServerColors
+import org.polyfrost.polyplus.client.featured.OutlineStyle
+import org.polyfrost.design.ui.a11y.Motion
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -101,3 +114,32 @@ internal fun Modifier.serverWash(data: ServerData, strength: Float = 0.3f): Modi
     val tint = rememberServerTint(data)
     return background(Brush.horizontalGradient(listOf(tint.copy(alpha = strength), Color.Transparent)))
 }
+
+/** Draws the catalog's outline_color over a featured server's card, matching the vanilla list's outline. */
+@Composable
+internal fun Modifier.featuredOutline(entry: ServerEntry, selected: Boolean, shape: Shape = PolyTheme.shape(16.dp)): Modifier {
+    val style = entry.featured?.outlineStyle
+    if (selected || style == null || style == OutlineStyle.None) return this
+    if (style != OutlineStyle.Rainbow) {
+        val color = Color(FeaturedServerColors.colorAt(style, 0f, 0L))
+        return drawWithContent {
+            drawContent()
+            drawOutline(shape.createOutline(size, layoutDirection, this), color, style = Stroke(OUTLINE_WIDTH.toPx()))
+        }
+    }
+    // ponytail: animates every frame, so the compose scene never idles while a rainbow row is on screen
+    val phase = if (Motion.reduced) null else rememberInfiniteTransition().animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(FeaturedServerColors.RAINBOW_PERIOD_MILLIS.toInt(), easing = LinearEasing)),
+    )
+    return drawWithContent {
+        drawContent()
+        val millis = ((phase?.value ?: 0f) * FeaturedServerColors.RAINBOW_PERIOD_MILLIS).toLong()
+        val colors = List(RAINBOW_STOPS + 1) { Color(FeaturedServerColors.rainbowAt(-it.toFloat() / RAINBOW_STOPS, millis)) }
+        drawOutline(shape.createOutline(size, layoutDirection, this), Brush.sweepGradient(colors, center), style = Stroke(OUTLINE_WIDTH.toPx()))
+    }
+}
+
+private const val RAINBOW_STOPS = 12
+private val OUTLINE_WIDTH = 2.dp

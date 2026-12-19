@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.network.http.PlayersApi
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +51,10 @@ object PlayerNamesRepository {
                     else merged - evictable.take(evictable.size - MAX_UNREFERENCED_NAMES).toSet()
                 }
             }
-            .onFailure { LOGGER.error("Failed to resolve {} player name(s)", toFetch.size, it) }
+            .onFailure {
+                if (it.isSignInBlocked()) LOGGER.debug("Failed to resolve {} player name(s): {}", toFetch.size, it.toString())
+                else LOGGER.error("Failed to resolve {} player name(s)", toFetch.size, it)
+            }
 
         lock.withLock { inFlight.removeAll(toFetch.toSet()) }
     }

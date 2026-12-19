@@ -7,10 +7,12 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
+import java.util.WeakHashMap
 //?} else
 //import net.minecraft.client.gui.widget.ButtonWidget
 
@@ -20,16 +22,23 @@ object VanillaMenuButton {
 
     //? if > 1.8.9 {
     private val LATE_PHASE: Identifier = Identifier.fromNamespaceAndPath("polyplus", "late_screen_widgets")
+    private val added = WeakHashMap<Screen, Button>()
 
     fun register() {
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE)
         ScreenEvents.AFTER_INIT.register(LATE_PHASE) { _, screen, _, _ ->
+            // AFTER_INIT also fires on resize, and OptionsScreen only re-lays out its widgets there instead of rebuilding them
+            added[screen]?.takeIf { it in screen.children() }?.let {
+                it.x = screen.width - SIZE - MARGIN
+                return@register
+            }
             val button = when {
                 screen is OptionsScreen -> optionsButton(screen.width)
                 screen is TitleScreen && !MainMenuReplacement.replacesTitleScreen() -> lobbyButton(screen.width)
                 else -> return@register
             }
             (screen as ScreenAccessor).polyplusAddRenderableWidget(button)
+            added[screen] = button
         }
     }
 

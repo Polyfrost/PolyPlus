@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.features
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
+import net.minecraft.client.player.LocalPlayer
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
@@ -35,6 +36,8 @@ import java.lang.management.ManagementFactory
 import java.lang.reflect.Method
 import java.nio.file.Files
 import java.nio.file.Paths
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 object AfkProfiler {
     private val logger = LogManager.getLogger("PolyPlus/AfkProfiler")
@@ -43,13 +46,35 @@ object AfkProfiler {
     private const val PROFILE_SECONDS = 60
     private const val SAVE_LIMIT_MILLIS = (PROFILE_SECONDS + 60) * 1000L
     private const val MAX_BYTES = 8L * 1024L * 1024L
+    private const val REPORTED_IDLE_MILLIS = 60_000L
+    private const val POSITION_TOLERANCE = 1e-3
+    private const val ROTATION_TOLERANCE = 0.1
+    private const val MAX_DIAGNOSTIC = 1_000_000
 
-    private var pose: List<Double>? = null
+    private var anchor: DoubleArray? = null
+    private var player: Any? = null
     private var activeAt = 0L
     private var startedAt = 0L
     private var done = false
     private var restorePause: Boolean? = null
     private var restoreDynamicFps = false
+
+    private val diagnostics = ConcurrentHashMap<String, Int>()
+
+    private fun count(key: String) {
+        diagnostics.merge(key, 1) { a, b -> a + b }
+    }
+
+    fun drainDiagnostics(): Map<String, Int>? {
+        if (!done && activeAt != 0L) recordIdle(System.currentTimeMillis() - activeAt)
+        val drained = HashMap<String, Int>()
+        for (key in diagnostics.keys) diagnostics.remove(key)?.let { drained[key] = it.coerceAtMost(MAX_DIAGNOSTIC) }
+        return drained.ifEmpty { null }
+    }
+
+    private fun recordIdle(millis: Long) {
+        if (millis >= 1000L) diagnostics.merge("max_idle_seconds", (millis / 1000L).toInt()) { a, b -> maxOf(a, b) }
+    }
 
     fun initialize() {
         eventHandler { _: TickEvent.End -> tick() }
@@ -58,10 +83,26 @@ object AfkProfiler {
     private fun tick() {
         if (done || !SparkCompat.installed) return
         val now = System.currentTimeMillis()
-        val current = pose()
-        val afk = current != null && current == pose && !ClientPlatform.windowMinimized() && screenAllowed()
-        pose = current
-        if (!afk || !PerfTelemetry.enabled()) {
+        val entity = Minecraft.getInstance().player
+        val current = entity?.let(::pose)
+        val previous = anchor
+        val still = current != null && previous != null && samePose(previous, current)
+        if (!still) anchor = current
+        val interruption = when {
+            entity == null || entity !== player -> "world"
+            ClientPlatform.windowMinimized() -> "minimized"
+            !screenAllowed() -> "screen"
+            !still -> "moved"
+            !PerfTelemetry.enabled() -> "disabled"
+            else -> null
+        }
+        player = entity
+        if (interruption != null) {
+            if (activeAt != 0L) {
+                val idle = now - activeAt
+                recordIdle(idle)
+                if (idle >= REPORTED_IDLE_MILLIS) count("interrupted_$interruption")
+            }
             activeAt = now
             if (startedAt != 0L) {
                 startedAt = 0L
@@ -75,10 +116,13 @@ object AfkProfiler {
             hold()
             startedAt = SparkCompat.startQuietProfile(PROFILE_SECONDS) ?: 0L
             if (startedAt == 0L) {
+                count("start_failed")
                 release()
                 activeAt = now
-            } else if (ClientPlatform.currentScreen() != null) {
-                ClientPlatform.setScreen(null)
+            } else {
+                count("started")
+                if (ClientPlatform.currentScreen() != null) ClientPlatform.setScreen(null)
+                runCatching { ClientPlatform.focusWindow() }
             }
             return
         }
@@ -86,6 +130,7 @@ object AfkProfiler {
         val file = SparkCompat.quietProfileFile(startedAt)
         if (file == null) {
             if (now - startedAt > SAVE_LIMIT_MILLIS) {
+                count("save_timeout")
                 startedAt = 0L
                 activeAt = now
                 release()
@@ -95,14 +140,15 @@ object AfkProfiler {
         }
         startedAt = 0L
         done = true
+        recordIdle(now - activeAt)
+        activeAt = 0L
         release()
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) { upload(file) }
     }
 
     private fun screenAllowed(): Boolean {
         val screen = ClientPlatform.currentScreen() ?: return true
-        return startedAt == 0L && !ClientPlatform.windowFocused() && !singleplayer() &&
-            (screen is PauseScreen || screen is OneClientPauseScreen)
+        return startedAt == 0L && !singleplayer() && (screen is PauseScreen || screen is OneClientPauseScreen)
     }
 
     private fun singleplayer(): Boolean {
@@ -168,18 +214,23 @@ object AfkProfiler {
         dynamicFpsActivity?.let { runCatching { it.invoke(null) } }
     }
 
-    private fun pose(): List<Double>? {
-        val player = Minecraft.getInstance().player ?: return null
-        return listOf(player.x, player.y, player.z, player.yRot.toDouble(), player.xRot.toDouble())
+    private fun pose(player: LocalPlayer): DoubleArray =
+        doubleArrayOf(player.x, player.y, player.z, player.yRot.toDouble(), player.xRot.toDouble())
+
+    @JvmStatic
+    fun samePose(a: DoubleArray, b: DoubleArray): Boolean {
+        for (i in 0..2) if (abs(a[i] - b[i]) > POSITION_TOLERANCE) return false
+        for (i in 3..4) if (abs(a[i] - b[i]) > ROTATION_TOLERANCE) return false
+        return true
     }
 
     private suspend fun upload(file: String) {
         val path = Paths.get(file)
         try {
             runCatching {
-                if (Files.size(path) > MAX_BYTES) return
+                if (Files.size(path) > MAX_BYTES) return count("upload_failed")
                 val vmArgs = ManagementFactory.getRuntimeMXBean().inputArguments.joinToString(" ")
-                val data = scrub(Files.readAllBytes(path), System.getProperty("user.home").orEmpty(), vmArgs) ?: return
+                val data = scrub(Files.readAllBytes(path), System.getProperty("user.home").orEmpty(), vmArgs) ?: return count("upload_failed")
                 val response = PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/account/perf/profile") {
                     parameter("pack_hash", PerfTelemetry.packHash)
                     parameter("client_version", PolyPlusConstants.VERSION)
@@ -189,10 +240,14 @@ object AfkProfiler {
                     contentType(ContentType.Application.OctetStream)
                     setBody(data)
                 }
+                if (response.status.isSuccess()) count("uploaded") else count("upload_failed")
                 if (!response.status.isSuccess() && response.status != HttpStatusCode.TooManyRequests) {
                     logger.debug("Profile rejected: {}", response.status)
                 }
-            }.onFailure { logger.debug("Could not send profile", it) }
+            }.onFailure {
+                count("upload_failed")
+                logger.debug("Could not send profile", it)
+            }
         } finally {
             runCatching { Files.deleteIfExists(path) }
         }

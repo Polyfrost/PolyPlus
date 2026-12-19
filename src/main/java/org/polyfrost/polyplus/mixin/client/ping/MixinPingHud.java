@@ -37,7 +37,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 public class MixinPingHud {
     //? if >= 26.1 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void polyplus$drawPings(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //? if >= 26.4 {
+    private void polyplus$drawPings(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        DeltaTracker deltaTracker = graphics.deltaTracker();
+    //?} else
+    //private void polyplus$drawPings(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         PingMarkers.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(true));
         PingInput.renderHint(graphics);
         DuoEmoteHud.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(true));

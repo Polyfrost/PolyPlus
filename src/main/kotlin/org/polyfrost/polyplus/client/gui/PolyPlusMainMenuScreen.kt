@@ -68,9 +68,9 @@ import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen as JoinMultiplayerScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
-import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.client.network.MultiplayerServerListPinger as ServerStatusPinger
 import net.minecraft.client.options.ServerListEntry as ServerData
 import net.minecraft.client.options.ServerList
@@ -107,6 +107,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LocalGlassRegistry
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneBlur
 import org.polyfrost.polyplus.client.host.HostWorldManager
+import org.polyfrost.polyplus.client.launcher.AccountSwitch
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.Base64
@@ -142,6 +143,10 @@ class PolyPlusMainMenuScreen :
 
     override val closeOnEscape: Boolean get() = false
 
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+    //?}
+
     //? if = 1.8.9 {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
         syncGuiScaleState()
@@ -175,13 +180,13 @@ class PolyPlusMainMenuScreen :
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     *///?} elif >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         syncGuiScaleState()
         MenuPanorama.drawMenuPanorama(ctx, width, height)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?}
 
@@ -577,7 +582,7 @@ private fun RightColumn(modifier: Modifier, screen: Screen, onAccounts: () -> Un
     ) {
         MenuPlayerPreview(Modifier.fillMaxWidth())
         if (!PolyPlusMainMenuConfig.hideMainMenuAltManager) {
-            AccountPill(name = playerName(), onClick = onAccounts)
+            AccountPill(onClick = onAccounts)
         }
         if (!PolyPlusMainMenuConfig.hideMainMenuHostWorld && PrivacyConsent.allowsOnlineServices()) {
             HostWorldButton(screen)
@@ -804,8 +809,10 @@ private fun ServerRow(
 }
 
 @Composable
-private fun AccountPill(name: String, onClick: () -> Unit) {
-    val localId = runCatching { Minecraft.getInstance().user.profileId }.getOrNull()
+private fun AccountPill(onClick: () -> Unit) {
+    AccountSwitch.revision
+    val name = playerName()
+    val localId = runCatching { ClientPlatform.localPlayerUuid() }.getOrNull()
     val headShape = PolyTheme.current.checkBoxShape
     val hover = rememberHoverState()
     val ink = ButtonDefaults.contentColor(ControlStyle.Secondary)

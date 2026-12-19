@@ -21,6 +21,7 @@ import org.polyfrost.polyplus.libs.ktor.serialization.kotlinx.json.json
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticLoadProgress
@@ -44,6 +45,8 @@ import org.polyfrost.polyplus.client.features.ModpackDiff
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton
+import org.polyfrost.polyplus.client.gui.WheelOverlay
+import org.polyfrost.polyplus.client.ping.PingReplay
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaHold
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 import org.polyfrost.polyplus.client.host.HostWorldManager
@@ -52,6 +55,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.legal.LegalDocuments
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate
 import org.polyfrost.polyplus.client.network.http.PolyAuthorization
+import org.polyfrost.polyplus.client.network.http.isSignInBlocked
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.network.websocket.PolyConnection
 import org.polyfrost.polyplus.client.network.websocket.ServerboundPacket
@@ -88,7 +92,7 @@ import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
 
 //? if wwaypoints
-import org.polyfrost.polyplus.compat.WWaypointsCompat
+//import org.polyfrost.polyplus.compat.WWaypointsCompat
 //? if > 1.8.9
 import org.polyfrost.polyplus.compat.WaveyCapesCompat
 
@@ -181,6 +185,7 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
         step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
         step("screens config preload") { PolyPlusScreensConfig.preload() }
@@ -204,6 +209,7 @@ object PolyPlusClient {
         step("widgets") { ShellWidgetRegistry.registerBuiltIns() }
         step("default mod order") { DefaultModOrder.initialize() }
         step("advanced mod cards") { AdvancedModCards.initialize() }
+        step("mod order refresh") { DefaultModOrder.refresh() }
         step("generic mod names") { GenericModNames.initialize() }
         step("onboarding") { OnboardingFeatures.initialize() }
         //? if < 1.21.4 && > 1.8.9
@@ -223,7 +229,7 @@ object PolyPlusClient {
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
-        step("wwaypoints compat") { WWaypointsCompat.initialize() }
+        //step("wwaypoints compat") { WWaypointsCompat.initialize() }
         //? if > 1.8.9
         step("wavey capes compat") { WaveyCapesCompat.register() }
 
@@ -236,6 +242,9 @@ object PolyPlusClient {
         step("early init SessionsRepository") { SessionsRepository.earlyInitialize() }
         step("early init P2PSessionManager") { P2PSessionManager.earlyInitialize() }
         step("parties") { Parties.initialize() }
+        step("wheel replay") { WheelOverlay.registerReplay() }
+        step("ping replay") { PingReplay.register() }
+        step("cape refresh") { CapeResolver.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("pets") { PetManager.register() }
@@ -336,7 +345,7 @@ object PolyPlusClient {
             runSuspendCatching { CosmeticCatalog.refreshCatalog() }
                 .onFailure { LOGGER.error("Cosmetic catalog refresh failed", it) }
             runSuspendCatching { CosmeticCatalog.refreshPlayer().getOrThrow() }
-                .onFailure { LOGGER.error("Player cosmetics refresh failed", it) }
+                .onFailure { if (!it.isSignInBlocked()) LOGGER.error("Player cosmetics refresh failed", it) }
             //? if >= 1.21.1 {
             runSuspendCatching { CosmeticService.syncLocalActive() }
                 .onFailure { LOGGER.error("Local active cosmetics sync failed", it) }

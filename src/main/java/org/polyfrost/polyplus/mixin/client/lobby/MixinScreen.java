@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinScreen {
     //? if >= 26.1 {
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
-    private void polyplus$keepLobbyBackdrop(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
+    //~ if >= 26.4 'graphics, float partialTick,' -> 'graphics,'
+    private void polyplus$keepLobbyBackdrop(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (LobbyScene.showing()) ci.cancel();
     }
     //?} else {

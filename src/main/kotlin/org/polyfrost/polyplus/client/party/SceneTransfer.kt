@@ -42,6 +42,7 @@ internal object SceneTransfer {
     private const val PASS_MARGIN_MS = 60_000L
     private const val VERIFY_WAITS = 30
     private const val VERIFY_WAIT_MS = 100L
+    private const val NOT_CACHED = -1L
 
     private class Download(val leader: EosProductUserId, val hash: String) {
         var size = -1
@@ -66,10 +67,24 @@ internal object SceneTransfer {
 
     private fun validHash(hash: String): Boolean = hash.length == HASH_BYTES * 2 && hash.all { it in '0'..'9' || it in 'a'..'f' }
 
-    fun cached(hash: String): Path? {
+    private val cachedSizes = ConcurrentHashMap<String, Long>()
+
+    fun cacheFile(hash: String): Path = cacheDir.resolve("$hash.nbt.gz")
+
+    fun cachedBytes(hash: String): Long? {
         if (!validHash(hash)) return null
-        val path = cacheDir.resolve("$hash.nbt.gz")
-        return path.takeIf { Files.isRegularFile(it) }
+        val bytes = cachedSizes[hash] ?: run {
+            val found = runCatching { cacheFile(hash).takeIf(Files::isRegularFile)?.let(Files::size) ?: NOT_CACHED }.getOrNull() ?: return null
+            cachedSizes.putIfAbsent(hash, found) ?: found
+        }
+        return bytes.takeIf { it != NOT_CACHED }
+    }
+
+    fun cached(hash: String): Path? = cachedBytes(hash)?.let { cacheFile(hash) }
+
+    fun forget(path: Path) {
+        val name = path.fileName?.toString() ?: return
+        cachedSizes.remove(name.removeSuffix(".nbt.gz"))
     }
 
     fun tick() {
@@ -230,11 +245,12 @@ internal object SceneTransfer {
         }
         runCatching {
             Files.createDirectories(cacheDir)
-            val target = cacheDir.resolve("${job.hash}.nbt.gz")
+            val target = cacheFile(job.hash)
             val temporary = cacheDir.resolve("${job.hash}.tmp")
             Files.write(temporary, bytes)
             Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING)
             Files.setLastModifiedTime(target, FileTime.fromMillis(System.currentTimeMillis()))
+            cachedSizes[job.hash] = bytes.size.toLong()
             trim()
             LOGGER.info("Cached the party scene {} ({} bytes)", job.hash.take(12), bytes.size)
         }.onFailure {
@@ -253,7 +269,10 @@ internal object SceneTransfer {
         var total = 0L
         for (file in files) {
             total += Files.size(file)
-            if (total > CACHE_BYTES) Files.deleteIfExists(file)
+            if (total > CACHE_BYTES) {
+                Files.deleteIfExists(file)
+                cachedSizes[file.fileName.toString().removeSuffix(".nbt.gz")] = NOT_CACHED
+            }
         }
     }
 

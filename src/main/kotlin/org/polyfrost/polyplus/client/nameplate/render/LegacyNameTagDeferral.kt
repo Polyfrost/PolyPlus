@@ -8,10 +8,11 @@ import net.minecraft.client.render.entity.LivingEntityRenderer
 import net.minecraft.client.render.platform.GLX
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import net.minecraft.world.World
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
+import org.polyfrost.polyplus.client.nameplate.NameplatePolyNametag
 import java.nio.FloatBuffer
 import java.util.WeakHashMap
 import kotlin.math.abs
@@ -47,7 +48,7 @@ object LegacyNameTagDeferral {
     private val pending = ArrayList<Pending>()
     private val farFirst = Comparator<Pending> { a, b -> b.distance.compareTo(a.distance) }
     private val sights = WeakHashMap<LivingEntity, Sight>()
-    private val cell = BlockPos.Mutable()
+    private val cell = BlockPos.MutableBlockPos()
     private val saved = SavedState()
     private var size = 0
     private var collecting = false
@@ -74,7 +75,7 @@ object LegacyNameTagDeferral {
         entry.matrix.clear()
         GlStateManager.getFloat(GL11.GL_MODELVIEW_MATRIX, entry.matrix)
         val tagY = dy + entity.height + TAG_LIFT
-        if (translucentBetween(entity, entry.matrix, dx, tagY, dz)) return false
+        if (!NameplatePolyNametag.drawsOverTranslucent() && translucentBetween(entity, entry.matrix, dx, tagY, dz)) return false
         entry.renderer = renderer
         entry.entity = entity
         entry.dx = dx

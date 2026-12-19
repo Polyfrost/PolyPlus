@@ -1,7 +1,37 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
-//? if < 1.21.4 && > 1.8.9 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
+//? if >= 1.21.4 {
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import org.polyfrost.polyplus.client.lobby.LobbyScene;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+//? if < 26.1 {
+/*import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.client.renderer.fog.FogData;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.joml.Vector4f;
+*///?}
+
+@Mixin(FogRenderer.class)
+public class MixinFogRenderer {
+    //~ if < 26.2 'GameRenderer;nightVisionScale' -> 'GameRenderer;getNightVisionScale'
+    @ModifyExpressionValue(method = "computeFogColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;nightVisionScale(Lnet/minecraft/world/entity/LivingEntity;F)F"))
+    private float polyplus$noLobbyNightVision(float scale) {
+        return LobbyScene.terrainActive() ? 0f : scale;
+    }
+
+    //? if < 26.1 {
+    /*@Inject(method = "setupFog", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;"))
+    private void polyplus$shapeLobbyFog(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog) {
+        LobbyScene.onFogBuilt(fog);
+    }
+    *///?}
+}
+//?} elif > 1.8.9 {
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.FogRenderer;
 import org.joml.Vector4f;
@@ -38,25 +68,10 @@ public class MixinFogRenderer {
         fogBlue = tinted.z;
         RenderSystem.clearColor(fogRed, fogGreen, fogBlue, 0f);
     }
-}
-*///?} elif < 26.1 && > 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.renderer.fog.FogData;
-import net.minecraft.client.renderer.fog.FogRenderer;
-import org.polyfrost.polyplus.client.lobby.LobbyScene;
-import org.polyfrost.polyplus.client.lobby.LobbySky;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.joml.Vector4f;
 
-@Mixin(FogRenderer.class)
-public class MixinFogRenderer {
-    @Inject(method = "setupFog", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;getDevice()Lcom/mojang/blaze3d/systems/GpuDevice;"))
-    private void polyplus$shapeLobbyFog(CallbackInfoReturnable<Vector4f> cir, @Local FogData fog) {
-        LobbyScene.onFogBuilt(fog);
+    @ModifyExpressionValue(method = "setupColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;getNightVisionScale(Lnet/minecraft/world/entity/LivingEntity;F)F"))
+    private static float polyplus$noLobbyNightVision(float scale) {
+        return LobbyScene.terrainActive() ? 0f : scale;
     }
 }
 *///?}

@@ -44,6 +44,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
+//? if >= 26.4
+import org.polyfrost.polyplus.client.network.ProtocolSpoof;
+
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAccess {
     //? if >= 26.1 {
@@ -55,6 +58,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Shadow @Final private JoinMultiplayerScreen screen;
     @Shadow @Final private ServerData serverData;
     @Unique private FeaturedServerRowRegistry.Row polyplus$row;
+
+    //? if >= 26.4 {
+    // the ping result callback, which marks the server as incompatible when its protocol differs
+    @ModifyExpressionValue(method = "lambda$pingIfNeeded$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
+    private int polyplus$spoofedProtocolIsCompatible(int protocol) {
+        return ProtocolSpoof.protocolFor(this.serverData, protocol);
+    }
+    //?}
 
     @Override
     public FeaturedServerRowRegistry.Row polyplus$featuredRow() {
@@ -141,8 +152,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     *///?} else {
     @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
     private void polyplus$beforeRender(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //? if >= 26.4 {
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+    ) {
+        *///?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
@@ -152,8 +170,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
 
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //? if >= 26.4 {
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+    ) {
+        *///?}
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) FeaturedServerVanillaRenderer.after(graphics, row, mouseX, mouseY);
     }
@@ -195,8 +220,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private void polyplus$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
-        if (!row.header() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
-            row.screen().joinSelectedServer();
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || (row.header() && keyCode == InputConstants.KEY_SPACE)) {
+            if (row.header()) toggleHeader(row);
+            else row.screen().joinSelectedServer();
             cir.setReturnValue(true);
         } else {
             cir.setReturnValue(false);
@@ -277,8 +303,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private void polyplus$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
-        if (!row.header() && event.isSelection()) {
-            row.screen().join(row.data());
+        if (event.isSelection()) {
+            if (row.header()) toggleHeader(row);
+            else row.screen().join(row.data());
             cir.setReturnValue(true);
         } else {
             cir.setReturnValue(false);
@@ -359,22 +386,28 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         }
     }
 
+    @Unique
+    private static void toggleHeader(FeaturedServerRowRegistry.Row row) {
+        if (row.folder() != null) ServerFolders.toggle(row.folder());
+        else ServerFolders.toggleSponsored();
+        ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+    }
+
     private boolean handleSpecialClick(FeaturedServerRowRegistry.Row row, double mouseX, double mouseY) {
         if (row.header()) {
-            if (row.folder() != null) {
-                int move = FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX);
-                if (move != 0) ServerFolders.moveFolder(row.folder(), move, FeaturedServerRowRegistry.folders(row.list()));
-                else ServerFolders.toggle(row.folder());
-                ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+            int move = row.folder() != null ? FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX) : 0;
+            if (move == 0) {
+                toggleHeader(row);
+                return true;
             }
+            ServerFolders.moveFolder(row.folder(), move, FeaturedServerRowRegistry.folders(row.list()));
+            ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
             return true;
         }
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId());
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key);
+            else FeaturedServers.restoreMultiplayer(key);
             ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
             return true;
         }
@@ -458,11 +491,9 @@ public abstract class MixinOnlineServerEntry {
         if (row == null) return;
         var access = (FeaturedServerListAccess) row.list();
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId(), false);
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key, false);
+            else FeaturedServers.restoreMultiplayer(key);
             access.polyplus$rebuildFeaturedServers();
             cir.setReturnValue(true);
             return;

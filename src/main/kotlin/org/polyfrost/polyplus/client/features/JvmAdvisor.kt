@@ -10,9 +10,11 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.RamGuideScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if > 1.8.9 {
-import oshi.SystemInfo
+//~ if >= 26.4 'oshi.SystemInfo' -> 'oshi.spi.SystemInfoFactory'
+import oshi.spi.SystemInfoFactory
 import oshi.hardware.GlobalMemory
-import oshi.util.platform.mac.SysctlUtil
+//~ if >= 26.4 'oshi.util.platform.mac.SysctlUtil' -> 'oshi.ffm.util.platform.mac.SysctlUtilFFM as SysctlUtil'
+import oshi.ffm.util.platform.mac.SysctlUtilFFM as SysctlUtil
 //?} else {
 /*import com.sun.management.OperatingSystemMXBean
 *///?}
@@ -298,7 +300,8 @@ object JvmAdvisor {
     //? if > 1.8.9 {
     private fun hostMemory(): HostMemory? = runCatching {
         val mb = 1024L * 1024L
-        val memory = SystemInfo().hardware.memory
+        //~ if >= 26.4 'SystemInfo()' -> 'SystemInfoFactory.create()'
+        val memory = SystemInfoFactory.create().hardware.memory
         val totalMb = memory.total / mb
         val availableMb = memory.available / mb
         HostMemory(

@@ -20,7 +20,7 @@ internal object LocalSkinModel {
     private var poller: Job? = null
 
     val slim: Boolean
-        get() = current ?: ClientPlatform.runOnMainSync { ClientPlatform.localSkinSlim() }
+        get() = current ?: ClientPlatform.runOnMainSync { ClientPlatform.localDisplaySkinSlim() }
 
     @Synchronized
     fun watch() {
@@ -45,7 +45,7 @@ internal object LocalSkinModel {
 
     private fun refresh() {
         if (poller == null) return
-        val slim = ClientPlatform.localSkinSlim()
+        val slim = ClientPlatform.localDisplaySkinSlim()
         if (current != slim) current = slim
     }
 }
