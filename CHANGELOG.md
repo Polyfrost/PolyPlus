@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
 - Clicking a door on the lobby's advent board opens the calendar on that day
 - Unequipping a glove pair in the Marketplace removes both gloves, not just one
+- Message notifications show a chat icon instead of the info icon
 
 ## [2.7.6] - 2026-12-19
 
