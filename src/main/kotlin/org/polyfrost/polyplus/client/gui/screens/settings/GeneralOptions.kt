@@ -21,6 +21,9 @@ import org.polyfrost.polyplus.client.features.PylonRawInput
 import org.polyfrost.polyplus.client.features.SensitivityConverter
 import org.polyfrost.polyplus.client.gui.SensitivityConverterScreen
 *///?}
+//? if > 1.8.9 && < 26.3 {
+/*import com.mojang.blaze3d.platform.InputConstants
+*///?}
 //? if >= 26.2 {
 import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen
 import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen
@@ -85,17 +88,22 @@ internal object GeneralOptions {
 
     private fun mouse(): List<GeneralSection> {
         val o = options
+        //? if < 26.3 {
+        /*val rawInput = listOf(o.rawMouseInput()).filter { InputConstants.isRawMouseInputSupported() }
+        *///?} else {
+        val rawInput = emptyList<OptionInstance<*>>()
+        //?}
         return grouped(
-            SettingsGeneralMouseAccessor.`polyplus$options`(o),
+            SettingsGeneralMouseAccessor.`polyplus$options`(o) + rawInput,
             //? if >= 1.21.10 {
             listOf(
-                "Movement" to setOf(o.sensitivity(), o.invertMouseX(), o.invertMouseY()),
+                "Movement" to setOf(o.sensitivity(), o.invertMouseX(), o.invertMouseY()) + rawInput,
                 "Scrolling" to setOf(o.mouseWheelSensitivity(), o.discreteMouseScroll()),
                 "Cursor" to setOf(o.allowCursorChanges()),
             ),
             //?} else {
             /*listOf(
-                "Movement" to setOf(o.sensitivity(), o.invertYMouse()),
+                "Movement" to setOf(o.sensitivity(), o.invertYMouse()) + rawInput,
                 "Scrolling" to setOf(o.mouseWheelSensitivity(), o.discreteMouseScroll()),
                 "Other" to emptySet(),
             ),
