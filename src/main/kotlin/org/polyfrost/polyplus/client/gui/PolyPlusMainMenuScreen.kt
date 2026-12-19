@@ -90,7 +90,6 @@ import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
 import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.design.ui.components.Icon as OneConfigIcon
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -824,7 +823,7 @@ private fun AccountPill(onClick: () -> Unit) {
         contentDescription = "Accounts, $name",
         leading = {
             if (localId != null) {
-                PlayerHead(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
+                PlayerFace(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
             } else {
                 RasterImage(ASSETS + "avatar.png", Modifier.size(28.dp).clip(headShape), contentScale = ContentScale.Crop)
             }
