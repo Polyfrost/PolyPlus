@@ -27,6 +27,8 @@ internal class AccountActions(private val scope: CoroutineScope) {
         private set
     var errorSteps by mutableStateOf<List<String>?>(null)
         private set
+    var accessError by mutableStateOf<String?>(null)
+        private set
     var loginSession by mutableStateOf<MicrosoftAuth.MicrosoftLoginSession?>(null)
         private set
     var refreshingId by mutableStateOf<UUID?>(null)
@@ -38,7 +40,9 @@ internal class AccountActions(private val scope: CoroutineScope) {
     val idle: Boolean get() = busy == null
 
     suspend fun reload() {
-        accounts = withContext(Dispatchers.IO) { OneLauncherAccounts.list() }
+        val (list, denied) = withContext(Dispatchers.IO) { OneLauncherAccounts.list() to OneLauncherAccounts.accessError() }
+        accounts = list
+        accessError = denied
     }
 
     fun clearError() {
@@ -100,8 +104,9 @@ internal class AccountActions(private val scope: CoroutineScope) {
     }
 
     fun remove(account: OneLauncherAccounts.Account) = runBusy("Removing account…") {
-        val ok = withContext(Dispatchers.IO) { OneLauncherAccounts.remove(account.id) }
-        if (!ok) error = "Couldn't remove that account"
+        runSuspendCatching { withContext(Dispatchers.IO) { OneLauncherAccounts.remove(account.id) } }
+            .onSuccess { ok -> if (!ok) error = "Couldn't remove that account" }
+            .onFailure { fail(it, "Couldn't remove that account") }
     }
 
     fun addMicrosoft() {
