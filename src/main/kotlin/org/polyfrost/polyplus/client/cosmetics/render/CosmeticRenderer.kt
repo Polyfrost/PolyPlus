@@ -58,9 +58,10 @@ object CosmeticRenderer {
     /*private const val ARMORED_CAPE_SHIFT = 0f*/
     private val root = FloatArray(12)
 
-    private class Draw :
-        //? if >= 1.21.10
-        PooledGeometry {
+    //? if >= 1.21.10 {
+    private class Draw : PooledGeometry {
+    //?} else
+    /*private class Draw {*/
         lateinit var texture: Identifier
         lateinit var scene: CosmeticScene
         var frame = 0

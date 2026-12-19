@@ -16,12 +16,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 //?}
 
-internal class DiskCubeMapTexture
 //? if >= 26.4 {
-(private val dir: Path) : CubemapTextureProvider() {
+internal class DiskCubeMapTexture(private val dir: Path) : CubemapTextureProvider() {
 //?} elif >= 1.21.11 {
-/*(id: Identifier, private val dir: Path) : CubeMapTexture(id) {
-*///?}
+/*internal class DiskCubeMapTexture(id: Identifier, private val dir: Path) : CubeMapTexture(id) {
+*///?} else
+/*internal class DiskCubeMapTexture {*/
     //? if >= 1.21.11 {
     var failure: Throwable? = null
         private set

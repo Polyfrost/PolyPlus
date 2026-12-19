@@ -13,10 +13,10 @@ import net.ornithemc.osl.keybinds.api.KeybindRegistry
 import org.lwjgl.input.Keyboard
 *///?}
 
-class PolyPlusEntrypoint :
-    //? if fabric || ornithe {
-    ClientModInitializer {
-    //?}
+//? if fabric || ornithe {
+class PolyPlusEntrypoint : ClientModInitializer {
+//?} else
+/*class PolyPlusEntrypoint {*/
 
     //? if fabric || ornithe {
     override

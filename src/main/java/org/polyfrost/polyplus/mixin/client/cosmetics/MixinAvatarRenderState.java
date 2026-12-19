@@ -16,11 +16,10 @@ import org.spongepowered.asm.mixin.Unique;
 //? if >= 1.21.10 {
 @Mixin(AvatarRenderState.class)
 //?}
-public class MixinAvatarRenderState
-        //? if >= 1.21.4
-        implements
-            AvatarEmoteRenderAccess,
-            PlayerSignalsRenderAccess {
+//? if >= 1.21.4 {
+public class MixinAvatarRenderState implements AvatarEmoteRenderAccess, PlayerSignalsRenderAccess {
+//?} else
+/*public class MixinAvatarRenderState {*/
     //? if >= 1.21.4 {
     @Unique
     private EmoteController polyplus$boundEmoteController;
