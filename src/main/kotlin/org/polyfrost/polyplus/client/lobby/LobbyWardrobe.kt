@@ -195,7 +195,8 @@ object LobbyWardrobe {
         val facingRadians = Math.toRadians(facing.toDouble()).toFloat()
         val side = BODY_SPAN / 2.0 + PET_GAP + bounds.reach(facingRadians, -rightX, -rightZ)
         PetManager.stage(owner, feet.x + rightX * side, feet.y, feet.z + rightZ * side, facing)
-        petReach = side + bounds.reach(facingRadians, rightX, rightZ)
+        // a width that ignores the turn, so dragging the avatar doesn't zoom and pan the whole scene
+        petReach = BODY_SPAN / 2.0 + PET_GAP + bounds.span
         petTop = bounds.top.toDouble()
     }
 
