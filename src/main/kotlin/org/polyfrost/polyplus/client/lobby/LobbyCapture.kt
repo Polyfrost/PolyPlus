@@ -588,7 +588,7 @@ object LobbyCapture {
         val mc = Minecraft.getInstance()
         if (mc.level == null || mc.player == null) return LobbySpotAccess.Hidden("Join a world first")
         if (LobbyScene.terrainActive()) return LobbySpotAccess.Hidden("Scene capture is not available here")
-        if (!LobbySceneStore.captureEnabled) return LobbySpotAccess.Hidden("Scene capture is turned off")
+        if (!LobbySceneStore.captureEnabled) return LobbySpotAccess.Hidden("Turn on Save scenes in the main menu's Customize > Capture")
         if (local(mc)) return LobbySpotAccess.Ready
         val data = mc.currentServer ?: return LobbySpotAccess.Hidden("Scene capture is not available here")
         val live = if (OneClientServerApi.isConnected) OneClientServerApi.scenePolicy else policy

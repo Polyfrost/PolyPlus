@@ -130,7 +130,7 @@ internal fun PauseCustomizePanel(screen: OneClientPauseScreen, modifier: Modifie
     LaunchedEffect(menuChanges) { if (menuChanges > 0) screen.resyncMenu() }
     val chosen = pickedStyle ?: initialStyle
     val widgetRevision = ShellWidgetRegistry.revision
-    val hasWidgets = remember(widgetRevision) { ShellWidgetRegistry.all(WidgetSurface.PAUSE).isNotEmpty() }
+    val hasWidgets = remember(widgetRevision) { ShellWidgetRegistry.arranged(WidgetSurface.PAUSE).isNotEmpty() }
     val scroll = rememberScrollState()
     ScrollContainer(scroll, modifier.blockPointer().width(PANEL_WIDTH).heightIn(max = popupMaxHeight()).pauseGlass(16.dp), scrollbar = false) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {

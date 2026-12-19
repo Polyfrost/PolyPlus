@@ -95,6 +95,8 @@ private fun readAccess(): LobbySpotAccess = runCatching { LobbyCapture.spotAcces
 
 internal fun sceneShown(): Boolean = readAccess() !is LobbySpotAccess.Hidden
 
+internal fun sceneHiddenReason(): String? = (readAccess() as? LobbySpotAccess.Hidden)?.reason
+
 private class SceneTrigger(val blocked: String?, val spot: LobbySpotState, val open: Boolean, val press: (() -> Unit)?)
 
 @Composable
