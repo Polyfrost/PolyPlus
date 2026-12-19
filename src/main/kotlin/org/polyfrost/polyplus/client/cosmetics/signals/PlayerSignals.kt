@@ -36,7 +36,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import net.minecraft.client.world.ClientWorld
 import net.minecraft.entity.living.LivingEntity
 import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import net.minecraft.util.math.Box
 import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
 *///?}
@@ -300,11 +300,7 @@ object PlayerSignals {
     private fun snowsAt(level: ClientLevel, pos: BlockPos): Boolean {
         //? if >= 1.21.8 {
         return level.precipitationAt(pos) == Biome.Precipitation.SNOW
-        //?} elif >= 1.21.4 {
-        /*if (!level.isRaining || !level.canSeeSky(pos)) return false
-        if (level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).y > pos.y) return false
-        return level.getBiome(pos).value().getPrecipitationAt(pos, level.seaLevel) == Biome.Precipitation.SNOW
-        *///?} else {
+        //?} else {
         /*if (!level.isRaining || !level.canSeeSky(pos)) return false
         if (level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).y > pos.y) return false
         return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW

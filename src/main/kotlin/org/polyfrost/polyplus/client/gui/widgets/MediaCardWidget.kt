@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.widgets
 
@@ -28,17 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.pausescreen.Artwork
 import org.polyfrost.polyplus.client.gui.pausescreen.MENU_HINT
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaGlyph
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaMenuHinted
 import org.polyfrost.polyplus.client.gui.pausescreen.PanelWash
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseEvergreenMedia
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.PlayButton
 import org.polyfrost.polyplus.client.gui.pausescreen.SkipButton
@@ -54,7 +53,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.rememberFrame
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberTone
 import org.polyfrost.polyplus.client.gui.pausescreen.vivid
-import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.client.media.SystemMedia
 
 private val CARD_RADIUS = 16.dp
 private val CARD_PADDING_X = 12.dp
@@ -80,7 +79,7 @@ object MediaCardWidget : ShellWidget {
     override val surfaces = setOf(WidgetSurface.LOBBY, WidgetSurface.PAUSE)
     override val bleed = true
 
-    override fun isAvailable(surface: WidgetSurface): Boolean = Mods.evergreenHud && PauseEvergreenMedia.supported()
+    override fun isAvailable(surface: WidgetSurface): Boolean = SystemMedia.supported()
 
     @Composable
     override fun Content(scope: WidgetScope) = MediaCard(scope.reducedMotion)
@@ -90,9 +89,9 @@ object MediaCardWidget : ShellWidget {
 private fun MediaCard(reduced: Boolean) {
     val track = rememberMediaTrack()
     val tone = rememberTone(track)
-    val accent = vivid(tone.accent, OneConfigTheme.accent)
+    val accent = vivid(tone.accent, PolyTheme.accent)
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(CARD_RADIUS)
+    val shape = PolyTheme.shape(CARD_RADIUS)
     MediaMenuHinted(MENU_HINT, Modifier.fillMaxWidth().height(WidgetSize.CARD.height)) {
         Box(Modifier.fillMaxSize().clip(shape).hoverable(hover.interactionSource).learnsMenu()) {
             PanelWash(tone)
@@ -102,8 +101,8 @@ private fun MediaCard(reduced: Boolean) {
                     Spacer(Modifier.width(INNER_GAP))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         if (track == null) {
-                            Text("Nothing playing", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                            Text("Play something in another app", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text("Nothing playing", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                            Text("Play something in another app", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         } else {
                             Title(track.displayTitle, 14.sp, hover.hovered && !reduced)
                             MetaLine(track, accent, reduced)
@@ -114,9 +113,9 @@ private fun MediaCard(reduced: Boolean) {
                 }
                 Spacer(Modifier.height(ROW_GAP))
                 Row(Modifier.fillMaxWidth().height(BOTTOM_ROW), verticalAlignment = Alignment.CenterVertically) {
-                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.canPrevious == true, PauseEvergreenMedia::previous)
+                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.canPrevious == true, SystemMedia::previous)
                     Progress(track, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP))
-                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.canNext == true, PauseEvergreenMedia::next)
+                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.canNext == true, SystemMedia::next)
                 }
             }
         }
@@ -127,7 +126,7 @@ private fun MediaCard(reduced: Boolean) {
 private fun MetaLine(track: PauseMediaTrack, accent: Color, reduced: Boolean) {
     val meta = listOf(track.artist.trim(), track.playerName).filter { it.isNotBlank() }.distinct().joinToString(META_SEPARATOR)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (meta.isNotEmpty()) Text(meta, Modifier.weight(1f, fill = false), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (meta.isNotEmpty()) Text(meta, Modifier.weight(1f, fill = false), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         if (track.playing) Equalizer(accent, reduced)
     }
 }
@@ -144,7 +143,7 @@ private fun Equalizer(color: Color, reduced: Boolean) {
 
 @Composable
 private fun Progress(track: PauseMediaTrack?, accent: Color, modifier: Modifier) {
-    val muted = OneConfigTheme.current.mutedText
+    val muted = PolyTheme.current.mutedText
     if (track == null) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             TabularLabel(mediaClock(0L), 10.sp, muted, FontWeight.Normal)

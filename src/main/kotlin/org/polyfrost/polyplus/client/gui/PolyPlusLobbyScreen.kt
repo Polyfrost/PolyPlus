@@ -1,9 +1,10 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
 import org.polyfrost.compose.host.controller.ControllerGuide
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.runtime.Composable
 import com.mojang.blaze3d.platform.InputConstants
 //? if >= 26.1 {
@@ -11,10 +12,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.GuiGraphics
 *///?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.compose.host.controller.Controllers
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
@@ -38,6 +39,13 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     internal val lobby = LobbyShell(this, firstPage)
 
     override val closeOnEscape: Boolean get() = false
+
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+
+    // The lobby is the root screen; vanilla closes the current screen before opening F3+F6 over it.
+    override fun onClose() {}
+    //?}
 
     override val blurBackground: Boolean get() = false
 
@@ -89,6 +97,14 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
         if (lobby.setup && StartupAccessibility.handleKey(key, modifiers)) return true
         if (lobby.setup && OnboardingKeyCapture.capture(key)) return true
         if (lobby.skipIntro()) return true
+        if (lobby.uiHidden) {
+            if (key == InputConstants.KEY_ESCAPE || lobby.hidesUi(key)) lobby.showUi()
+            return true
+        }
+        if (lobby.hidesUi(key) && lobby.canHideUi()) {
+            lobby.hideUi()
+            return true
+        }
         if (!lobby.setup && !TextInputFocus.isTyping && opensOneConfig(key, modifiers)) {
             PolyPlusOneConfigIntegration.openSettingsReturning()
             return true
@@ -106,18 +122,18 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     }
 
     //? if >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         LobbyScene.start()
         if (!LobbyScene.showing()) ctx.fill(0, 0, width, height, 0xFF11171C.toInt())
         lobby.feed.pull()
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         lobby.feed.push()
         StartupAccessibility.frame()
         LobbyA11y.frame()
         StartupOverlay.screenFrame(client, ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?} elif = 1.8.9 {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {

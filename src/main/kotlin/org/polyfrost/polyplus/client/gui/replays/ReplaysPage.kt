@@ -1,14 +1,14 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.replays
 
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.polyplus.client.gui.lobbyshell.UnderlineTabs
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.components.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,7 +37,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PageHeader
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
+import org.polyfrost.design.ui.components.ScrollContainer
 
 private class ReplaysView {
     var query by mutableStateOf("")

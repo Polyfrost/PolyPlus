@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -19,16 +19,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.features.JvmAdvisor
 
 private val MEMORY_STEPS = listOf(
@@ -68,7 +69,7 @@ private fun RamGuideContent(advice: JvmAdvisor.Advice, onDismiss: () -> Unit) {
                         .background(SocialControlBackground)
                         .padding(12.dp),
                 ) {
-                    Text(advice.message, color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+                    Text(advice.message, color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     steps.forEachIndexed { index, step -> GuideStep(index + 1, step) }
@@ -82,7 +83,7 @@ private fun RamGuideContent(advice: JvmAdvisor.Advice, onDismiss: () -> Unit) {
 @Composable
 private fun GuideStep(number: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Text("$number.", modifier = Modifier.width(16.dp), style = OneConfigTheme.current.typography.label)
-        Text(text, modifier = Modifier.weight(1f), style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
+        Text("$number.", modifier = Modifier.width(16.dp), style = PolyTheme.current.typography.label)
+        Text(text, modifier = Modifier.weight(1f), style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal))
     }
 }

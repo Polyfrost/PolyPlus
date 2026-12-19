@@ -13,6 +13,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.getByName
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import java.net.URI
 
 plugins {
     java
@@ -54,10 +55,7 @@ val ploceus = if (isOrnithe) {
     null
 }
 
-run {
-    val (version, loader) = stonecutter.current.project.split("-", limit = 2)
-    stonecutter.properties.tags(version, loader)
-}
+stonecutter.properties.tags(mcVersion, loader)
 
 fun optionalProperty(vararg names: String): String? =
     names.firstNotNullOfOrNull { name -> findProperty(name)?.toString()?.takeIf { it.isNotBlank() } }
@@ -182,6 +180,7 @@ if (isOrnithe) {
             "**/mixin/client/MixinGameNarrator.java",
             "**/mixin/client/access/HolderReferenceInvoker.java",
             "**/mixin/client/MixinGuiMessage.java",
+            "**/mixin/client/MixinSoundEngineExecutor.java",
             "**/client/network/p2p/EosVoicechat*.kt",
             "**/mixin/compat/animatium/**",
             "**/mixin/compat/essential/**",
@@ -198,11 +197,16 @@ if (isOrnithe) {
     }
 }
 
-if (optionalProperty("deps.iris") == null) {
+// compat for mods that have no build for this version
+val missingCompat = buildList {
+    if (optionalProperty("deps.iris") == null) add("**/compat/iris/**")
+    if (optionalProperty("deps.sodium") == null) add("**/mixin/compat/sodium/**")
+    if (optionalProperty("deps.wwaypoints") == null) add("**/mixin/compat/wwaypoints/**")
+}
+if (missingCompat.isNotEmpty()) {
     sourceSets.main {
-        val excluded = listOf("**/compat/iris/**")
-        java.exclude(excluded)
-        kotlin.exclude(excluded)
+        java.exclude(missingCompat)
+        kotlin.exclude(missingCompat)
     }
 }
 
@@ -399,11 +403,6 @@ dependencies {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
 
-    optionalProperty("deps.evergreenhud")?.let {
-        modCompileOnly("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-        modLocalRuntime("maven.modrinth:evergreenhud:$it") { isTransitive = false }
-    }
-
     optionalProperty("deps.soundfix")?.let {
         modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
     }
@@ -417,7 +416,8 @@ dependencies {
     }
 
     optionalProperty("deps.polynametag")?.let {
-        modCompileOnly("org.polyfrost:polynametag-$mcVersion:$it") { isTransitive = false }
+        val polynametagMcVersion = optionalProperty("deps.polynametag_mc") ?: mcVersion
+        modCompileOnly("org.polyfrost:polynametag-$polynametagMcVersion:$it") { isTransitive = false }
     }
 
     compileOnly("maven.modrinth:debugify:26.2.0.0") { isTransitive = false }
@@ -446,6 +446,7 @@ dependencies {
     }
 
     implementation(include("org.polyfrost:plusrenderer:${property("deps.plusrenderer")}")!!)
+    implementation(include("org.polyfrost:MediaSession:${property("deps.mediasession")}") { isTransitive = false })
     implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
     implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })
@@ -533,29 +534,50 @@ val generateTesterFlag = tasks.register("generateTesterFlag") {
     }
 }
 
+// The mod order lives in DataStorageV2 so new pack mods need no PolyPlus release; this copy is the offline fallback
+val downloadModOrder = tasks.register("downloadModOrder") {
+    val output = layout.buildDirectory.dir("generated/modOrder")
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    doLast {
+        val file = output.get().file("assets/polyplus/mod-order").asFile
+        runCatching {
+            val connection = URI("https://data-v2.polyfrost.org/oneclient/mod-order.txt").toURL().openConnection()
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.getInputStream().use { it.readBytes().decodeToString() }
+                .also { text ->
+                    val ids = text.lines().map(String::trim).filter(String::isNotEmpty)
+                    check(ids.isNotEmpty() && ids.all(Regex("[A-Za-z0-9_.:/-]+")::matches)) { "DataStorageV2 returned a bad mod order" }
+                }
+        }.onSuccess {
+            file.parentFile.mkdirs()
+            file.writeText(it)
+        }.onFailure {
+            if (!file.isFile) throw GradleException("Could not download the mod order", it)
+            logger.warn("Could not download the mod order, reusing the last one: {}", it.message)
+        }
+    }
+}
+
 tasks.withType<ProcessResources>().configureEach {
     val generateTesterFlag = generateTesterFlag // required for configuration cache
+    val downloadModOrder = downloadModOrder // required for configuration cache
     val isOrnithe = isOrnithe // required for configuration cache
 
     from(generateTesterFlag)
-    val keptChain = when {
-        stonecutter.eval(mcVersion, ">= 1.21.8") -> "lobby.json"
-        stonecutter.eval(mcVersion, ">= 1.21.5") -> "lobby_uniforms.json"
-        else -> "lobby_program.json"
-    }
+    from(downloadModOrder)
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
     includeEmptyDirs = false
     if (oldEffects) {
-        exclude("assets/polyplus/post_effect/**", "$shaders/core/lobby_lightmap.*")
+        exclude("assets/polyplus/post_effect/**")
     } else {
-        (listOf("lobby.json", "lobby_uniforms.json", "lobby_program.json") - keptChain).forEach { exclude("assets/polyplus/post_effect/$it") }
         exclude("$shaders/effect/**")
     }
-    if (!stonecutter.eval(mcVersion, "= 1.21.4")) exclude("$shaders/core/*.json", "$shaders/post/*.json")
-    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*", "$shaders/core/lobby_lightmap.*")
+    if (stonecutter.eval(mcVersion, ">= 1.21.10")) exclude("$shaders/core/lobby_entity.*")
     if (isOrnithe) {
-        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain.json", "assets/polyplus/lobby/scenes/**")
+        exclude("$shaders/core/**", "$shaders/effect/core/**", "$shaders/effect/lobby_chain*.json", "assets/polyplus/lobby/scenes/**")
     } else {
         exclude("$shaders/legacy/**", "assets/polyplus/lobby/scenes_legacy/**", "assets/minecraft/font/default.json")
     }
@@ -569,7 +591,7 @@ tasks.withType<ProcessResources>().configureEach {
         }
     }
     if (oldEffects) {
-        filesMatching(listOf("$shaders/effect/lobby_chain.json", "$shaders/legacy/lobby_chain.json")) { path = "$shaders/post/lobby_chain.json" }
+        filesMatching(listOf("$shaders/effect/lobby_chain*.json", "$shaders/legacy/lobby_chain*.json")) { path = "$shaders/post/$name" }
         filesMatching("$shaders/effect/core/*") { path = "$shaders/core/$name" }
         filesMatching(listOf("$shaders/effect/program/*", "$shaders/post/*")) { path = "assets/minecraft/shaders/program/polyplus_$name" }
     }
@@ -652,8 +674,9 @@ fun currentChangelogSection(): String? {
 
 val validateChangelog = tasks.register("validateChangelog") {
     description = "Validates that the changelog is written for the current version."
+    val currentSection = currentChangelogSection()
     doLast {
-        if (currentChangelogSection() == null) {
+        if (currentSection == null) {
             throw GradleException("Changelog for version $modVersion not found.")
         }
     }
@@ -664,6 +687,7 @@ tasks.matching { it.name == "publishMods" || it.name == "publishModrinth" || it.
 }
 
 tasks.matching { it.name.startsWith("publish") }.configureEach {
+    val testerBuild = testerBuild // required for configuration cache
     doFirst {
         if (testerBuild) throw GradleException("Tester builds must never be published.")
     }

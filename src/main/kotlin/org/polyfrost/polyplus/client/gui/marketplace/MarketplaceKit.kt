@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.marketplace
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,22 +27,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuRadioGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SelectionDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.selectableRow
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuHeading
+import org.polyfrost.design.ui.components.MenuRadioGroup
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SelectionDefaults
+import org.polyfrost.design.ui.components.selectableRow
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.UiSound
 import org.polyfrost.polyplus.client.gui.lobbyshell.BackButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.EmptyState
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
@@ -50,6 +50,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
 import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
+import org.polyfrost.polyplus.client.gui.wardrobe.RedeemCodePanel
 import org.polyfrost.polyplus.client.gui.wardrobe.StoreColours
 import org.polyfrost.polyplus.client.gui.wardrobe.coloursSaving
 import org.polyfrost.polyplus.client.gui.wardrobe.VariantSwatch
@@ -64,7 +65,7 @@ import org.polyfrost.polyplus.client.gui.wardrobe.rememberTryInfo
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberTryOn
 import org.polyfrost.polyplus.client.gui.wardrobe.uiVariants
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private const val CART_ICON = "assets/polyplus/ico/shopping-cart/0.svg"
 private const val BAG_ICON = "assets/polyplus/ico/shopping-bag.svg"
@@ -77,15 +78,15 @@ internal class RailEntry(val label: String, val count: Int, val active: Boolean,
 @Composable
 internal fun CategoryRail(entries: List<RailEntry>, modifier: Modifier) {
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text("BROWSE", Modifier.padding(start = 10.dp, bottom = 6.dp), style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        if (entries.isEmpty()) Text("Nothing to browse", Modifier.padding(start = 10.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text("BROWSE", Modifier.padding(start = 10.dp, bottom = 6.dp), style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (entries.isEmpty()) Text("Nothing to browse", Modifier.padding(start = 10.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         entries.forEach { RailRow(it) }
     }
 }
 
 @Composable
 private fun RailRow(entry: RailEntry) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -95,8 +96,8 @@ private fun RailRow(entry: RailEntry) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(entry.label, Modifier.weight(1f), color = SelectionDefaults.itemContentColor(entry.active), style = OneConfigTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(entry.count.toString(), color = SelectionDefaults.itemSecondaryColor(entry.active, rest = theme.mutedText), style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(entry.label, Modifier.weight(1f), color = SelectionDefaults.itemContentColor(entry.active), style = PolyTheme.current.typography.body, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(entry.count.toString(), color = SelectionDefaults.itemSecondaryColor(entry.active, rest = theme.mutedText), style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -119,7 +120,8 @@ internal fun MarketBody(state: MarketplaceState, grid: LazyGridState, entries: L
                 size = ControlSize.Large,
             )
             FilterButton(state)
-            TextButton(text = "Cart (${state.cart.size})", icon = CART_ICON, onClick = { state.showCart = !state.showCart }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
+            TextButton(text = "Redeem code", onClick = state::toggleRedeem, modifier = Modifier, style = ControlStyle.Secondary, size = ControlSize.Large)
+            TextButton(text = "Cart (${state.cart.size})", icon = CART_ICON, onClick = state::toggleCart, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
         }
         if (entries.isEmpty()) {
             MarketEmpty(state, Modifier.weight(1f).fillMaxWidth())
@@ -213,6 +215,11 @@ internal fun PreviewColumn(state: MarketplaceState, onWardrobe: () -> Unit, modi
                     framed = false,
                 )
             }
+        } else if (state.showRedeem) {
+            EscapeCloses { state.showRedeem = false }
+            Box(Modifier.fillMaxSize().panel(16.dp).padding(16.dp)) {
+                RedeemCodePanel(onClose = { state.showRedeem = false }, modifier = Modifier.fillMaxSize(), framed = false)
+            }
         } else {
             val variant = state.selectedItem?.let(state::variant)
             val bundle = state.selectedBundle
@@ -235,9 +242,9 @@ private fun DetailCard(state: MarketplaceState, tryInfo: TryInfo, onWardrobe: ()
         when {
             item != null -> ItemDetail(state, item, tryInfo, onWardrobe)
             bundle != null -> BundleDetail(state, bundle, tryInfo)
-            else -> Text("Select a cosmetic to try it on your look.", modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, textAlign = TextAlign.Center)
+            else -> Text("Select a cosmetic to try it on your look.", modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, textAlign = TextAlign.Center)
         }
-        state.notice?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        state.notice?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -245,8 +252,8 @@ private fun DetailCard(state: MarketplaceState, tryInfo: TryInfo, onWardrobe: ()
 private fun DetailHeading(name: String, detail: String, price: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(detail, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(name, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         price()
     }
@@ -261,7 +268,7 @@ private fun ItemDetail(state: MarketplaceState, info: CosmeticStoreInfo, tryInfo
     DetailHeading(info.name, info.type.displayName) {
         Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(info) }
     }
-    info.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    info.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     TryOnLines(tryInfo)
     if (variants.size > 1) VariantRow(variants, variant) { state.pickVariant(info.id, it) }
     StoreColours(variant, owned)
@@ -300,7 +307,7 @@ private fun VariantRow(variants: List<CosmeticVariantUi>, selected: CosmeticVari
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             variants.forEach { VariantSwatch(it, it.id, it.id == selected.id, 16.dp, UiSound.Click, enabled = !saving) { onPick(it.id) } }
         }
-        Text(if (saving) "Saving your colors..." else selected.name, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(if (saving) "Saving your colors..." else selected.name, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
@@ -310,11 +317,11 @@ private fun BundleDetail(state: MarketplaceState, bundle: MarketBundle, tryInfo:
     DetailHeading(bundle.info.name, bundle.label) {
         Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(bundle.info.basePrice, bundle.info.finalPrice, bundle.info.discounted) }
     }
-    bundle.info.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-    Text(bundle.pieces.joinToString { it.info.name }, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+    bundle.info.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    Text(bundle.pieces.joinToString { it.info.name }, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     TryOnLines(tryInfo)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         TextButton(text = "Buy now", icon = BAG_ICON, onClick = { state.buyBundle(bundle.info) }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
-        if (owned > 0) Text("You own $owned of ${bundle.pieces.size}", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        if (owned > 0) Text("You own $owned of ${bundle.pieces.size}", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }

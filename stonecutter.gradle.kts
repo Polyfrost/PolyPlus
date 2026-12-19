@@ -2,7 +2,7 @@ plugins {
     id("dev.kikugie.stonecutter")
 }
 
-stonecutter active "26.3-fabric"
+stonecutter active "26.4-fabric"
 
 stonecutter handlers {
     inherit("json5", "json")
@@ -11,7 +11,6 @@ stonecutter handlers {
 val legacyImports = mapOf(
     "net.minecraft.client.resources.language.I18n" to "org.polyfrost.polyplus.client.lobby.LobbyI18n as I18n",
     "com.mojang.blaze3d.platform.NativeImage" to "org.polyfrost.oneconfig.internal.legacy.NativeImage",
-    "net.minecraft.client.renderer.texture.DynamicTexture" to "net.minecraft.client.render.texture.DynamicTexture",
     "net.minecraft.client.multiplayer.ServerData" to "org.polyfrost.polyplus.client.lobby.LobbyServerData as ServerData",
     "net.minecraft.client.multiplayer.ServerList" to "org.polyfrost.polyplus.client.lobby.LobbyServerList as ServerList",
     "net.minecraft.client.multiplayer.ServerStatusPinger" to "org.polyfrost.polyplus.client.lobby.LobbyServerPinger as ServerStatusPinger",
@@ -66,6 +65,13 @@ stonecutter parameters {
     constants {
         match(current.project.substringAfterLast("-"), "fabric", "ornithe")
     }
+    swaps["dynamic_texture"] = when {
+        // 26.4 removed DynamicTexture, so a stand-in keeps the call sites as they were
+        eval(current.version, ">= 26.4") ->
+            "import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register"
+        eval(current.version, "> 1.8.9") -> "import net.minecraft.client.renderer.texture.DynamicTexture"
+        else -> "import net.minecraft.client.render.texture.DynamicTexture"
+    }
     replacements {
         string(eval(current.version, ">= 1.21.11"), "identifier") {
             replace("ResourceLocation", "Identifier")
@@ -86,6 +92,25 @@ stonecutter parameters {
             }
             replace("net\\.minecraft\\.resources\\.Identifier", "net.minecraft.resource.Identifier", "net\\.minecraft\\.resource\\.Identifier", "net.minecraft.resources.Identifier")
             replace("\\bIdentifier\\.fromNamespaceAndPath\\(", "Identifier(", "\\bIdentifier\\(", "Identifier.fromNamespaceAndPath(")
+        }
+        string(eval(current.version, ">= 26.4")) {
+            replace("net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines")
+            replace("RenderSetup.builder(", "RenderSetup.nonOitBuilder(")
+        }
+        // 26.4 screens read the mouse and partial tick from the extractor instead of taking them as arguments
+        regex(eval(current.version, ">= 26.4")) {
+            replace(
+                "fun (extractRenderState|extractBackground)\\(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float\\)",
+                "fun $1(ctx: GuiGraphicsExtractor)",
+                "fun (extractRenderState|extractBackground)\\(ctx: GuiGraphicsExtractor\\)",
+                "fun $1(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float)",
+            )
+            replace(
+                "super\\.(extractRenderState|extractBackground)\\(ctx, mouseX, mouseY, tickDelta\\)",
+                "super.$1(ctx)",
+                "super\\.(extractRenderState|extractBackground)\\(ctx\\)",
+                "super.$1(ctx, mouseX, mouseY, tickDelta)",
+            )
         }
         string(eval(current.version, "= 1.8.9")) {
             replace("com.mojang.blaze3d.platform.InputConstants", "org.polyfrost.oneconfig.internal.legacy.InputConstants")

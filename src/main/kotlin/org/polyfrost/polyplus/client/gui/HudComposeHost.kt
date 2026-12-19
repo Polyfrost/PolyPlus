@@ -7,11 +7,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 internal val hudBackdropGlass: Boolean
     get() {
-        //? if >= 1.21.8 && < 1.21.11 {
-        /*return false
-        *///?} else {
         return runCatching { Platform.screen().supportsBackdropGlass() }.getOrDefault(false)
-        //?}
     }
 
 internal val hudPixelRatio: Float

@@ -80,43 +80,6 @@ public class MixinNameTagCapture {
     private SubmitNodeStorage.NameTagSubmit polyplus$observeSneakingNameTag(SubmitNodeStorage.NameTagSubmit submit) {
         return NameTagCapture.observe(submit, false);
     }
-    *///?} elif >= 1.21.8 {
-    /*@WrapOperation(
-        method = "renderNameTag",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/network/chat/Component;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)V"
-        ),
-        require = 2,
-        allow = 2
-    )
-    private void polyplus$drawNameText(
-        Font font,
-        Component text,
-        float x,
-        float y,
-        int color,
-        boolean dropShadow,
-        Matrix4f pose,
-        MultiBufferSource buffers,
-        Font.DisplayMode displayMode,
-        int backgroundColor,
-        int lightCoords,
-        Operation<Void> original
-    ) {
-        if (NameTags.deferLine(displayMode == Font.DisplayMode.SEE_THROUGH)) {
-            Matrix4f held = new Matrix4f(pose);
-            NameTags.defer(() -> original.call(font, text, x, y, color, dropShadow, held, buffers, displayMode, backgroundColor, lightCoords));
-            return;
-        }
-        boolean changed = NameTags.observe(font, text, x, y, color, displayMode == Font.DisplayMode.SEE_THROUGH, pose, buffers, backgroundColor, lightCoords);
-        if (!changed) {
-            original.call(font, text, x, y, color, dropShadow, pose, buffers, displayMode, backgroundColor, lightCoords);
-            return;
-        }
-        original.call(font, text, x, y, NameTags.getDrawColor(), dropShadow, pose, buffers, displayMode, NameTags.getDrawBackground(), lightCoords);
-        NameTags.afterName(font, x, y, color, pose, buffers, lightCoords);
-    }
     *///?} else {
     /*@WrapOperation(
         method = "renderNameTag",

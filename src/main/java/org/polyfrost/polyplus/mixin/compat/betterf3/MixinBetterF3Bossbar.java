@@ -21,10 +21,7 @@ public class MixinBetterF3Bossbar {
             expect = 0
     )
     private boolean polyplus$onlyWhileF3Open(boolean shown) {
-        //? if >= 1.21.11 {
         return shown && Minecraft.getInstance().debugEntries.isOverlayVisible();
-        //?} else
-        /*return shown && Minecraft.getInstance().debugEntries.isF3Visible();*/
     }
 }
 //?}

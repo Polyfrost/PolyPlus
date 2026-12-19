@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.lobby
 
@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+import net.minecraft.core.Holder
 import net.minecraft.util.Mth
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
@@ -25,10 +27,11 @@ import net.minecraft.world.level.block.LightBlock
 //?} else {
 /*import net.minecraft.entity.particle.ParticleType
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.events.SlotKey
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import java.io.InputStream
 import java.io.InputStreamReader
 import kotlin.math.abs
@@ -467,7 +470,7 @@ object LobbyGift {
 
     internal fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
 
-    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key) }
+    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key, it.gift) }
 
     internal fun hover(x: Double, y: Double): GiftHit? {
         val over = target(x, y)
@@ -475,7 +478,7 @@ object LobbyGift {
             pointed = over
             if (over is Prop && over.seat != null) peek(over)
         }
-        val hit = over?.let { GiftHit(it.key) }
+        val hit = over?.let { GiftHit(it.key, it.gift) }
         if (hit != hovered) hovered = hit
         return hit
     }
@@ -678,7 +681,7 @@ object LobbyGift {
 
     private val props = HashMap<String, PropModel>()
 
-    private fun model(dir: String, name: String, states: List<String>, tip: String, skin: String = name): Model? = runCatching {
+    private fun model(dir: String, name: String, states: List<String>, tip: String, skin: String = name): Model? = if (!PlusRendererNatives.available) null else runCatching {
         val geometryJson = checkNotNull(text("$dir$name.geo.json")) { "$dir$name.geo.json is missing" }
         val geometry = PropGeometryParser.parse(JsonParser.parseString(geometryJson).asJsonObject)
         val shape = checkNotNull(GiftShapes.of(geometry, 1.0, LID, tip)) { "$dir$name.geo.json has no cubes" }
@@ -844,9 +847,6 @@ object LobbyGift {
                             scene = rest
                             stray = first
                             path = "board first"
-                        } else {
-                            scene = first.scene
-                            path = "board alone"
                         }
                     }
                 }
@@ -1311,7 +1311,8 @@ object LobbyGift {
         level.addAlwaysVisibleParticle(ParticleTypes.POOF, x, y, z, vx, vy, vz)
 
     internal fun sound(open: Boolean) {
-        val event = if (open) SoundEvents.BOOK_PAGE_TURN else SoundEvents.BOOK_PUT
+        //~ if >= 26.4 'SoundEvents.BOOK_PUT' -> 'Holder.direct(SoundEvents.BOOK_PUT)'
+        val event = if (open) SoundEvents.BOOK_PAGE_TURN else Holder.direct(SoundEvents.BOOK_PUT)
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME))
     }
     //?} else {
@@ -1335,7 +1336,7 @@ object LobbyGift {
     }
 
     internal fun sound(open: Boolean) {
-        val sound = SimpleSoundInstance.forUI(Identifier("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
+        val sound = SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
         Minecraft.getInstance().soundManager.play(sound)
     }
     *///?}

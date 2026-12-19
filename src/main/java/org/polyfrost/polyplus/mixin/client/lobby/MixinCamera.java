@@ -51,14 +51,12 @@ public class MixinCamera {
     }
     *///?}
 
-    //? if >= 26.1 {
-    @ModifyExpressionValue(method = "createProjectionMatrixForCulling", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
-    //?} elif >= 1.21.10 {
+    //? if >= 26.4 {
+    @ModifyExpressionValue(method = "createCullFrustum", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
+    //?} elif >= 26.1 {
+    /*@ModifyExpressionValue(method = "createProjectionMatrixForCulling", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
+    *///?} elif >= 1.21.10 {
     /*@ModifyExpressionValue(method = "getProjectionMatrixForCulling", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
-    *///?} elif >= 1.21.5 {
-    /*@ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F", ordinal = 1))
-    *///?} elif >= 1.21.4 {
-    /*@ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
     *///?} else {
     /*@ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(DD)D"))
     *///?}

@@ -257,6 +257,7 @@ object IrisLobbyPipelines {
 
     private fun release(access: PipelineManager): Boolean {
         releasePending = false
+        IrisLobbyVoxy.release()
         val pipeline = lobby
         if (pipeline == null) {
             armed = scene || swapped

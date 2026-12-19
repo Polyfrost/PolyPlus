@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.network.websocket
 
+import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
 import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import org.polyfrost.polyplus.libs.ktor.client.plugins.websocket.webSocket
@@ -9,6 +10,7 @@ import org.polyfrost.polyplus.libs.ktor.websocket.Frame
 import org.polyfrost.polyplus.libs.ktor.websocket.readText
 import org.polyfrost.polyplus.libs.coroutines.cancel
 import org.polyfrost.polyplus.libs.coroutines.withTimeoutOrNull
+import net.minecraft.client.resources.language.I18n
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
@@ -46,6 +48,8 @@ object PolyConnection {
 
     private const val NOTIFY_AFTER_OUTAGE_MS = 15_000L
 
+    private const val STABLE_CONNECTION_MS = 30_000L
+
     private val HANDSHAKE_STATUS = Regex("expected status code 101 but was (\\d{3})")
 
     private const val MAX_UNKNOWN_TYPES = 64
@@ -71,7 +75,7 @@ object PolyConnection {
     private var disconnectedSinceMs = 0L
 
     @Volatile
-    private var handshakeSucceeded = false
+    private var connectedAtMs = 0L
 
     val isConnected: Boolean
         get() = session != null
@@ -90,6 +94,7 @@ object PolyConnection {
     }
 
     fun reconnect() {
+        PolyAuthorization.resumeSignIn()
         close()
         start()
     }
@@ -167,7 +172,7 @@ object PolyConnection {
             var tokenRefreshed = false
             var transientFailures = 0
             while (isActive) {
-                handshakeSucceeded = false
+                connectedAtMs = 0L
                 try {
                     val reason = connectOnce()
                     if (closing || !isActive) break
@@ -178,6 +183,13 @@ object PolyConnection {
                 } catch (_: PolyAuthorization.SessionRejectedException) {
                     if (closing || !isActive) break
                     while (isActive && PolyAuthorization.isSessionRejected()) delay(5_000L)
+                    attempt = 0
+                    tokenRefreshed = false
+                    continue
+                } catch (paused: PolyAuthorization.LoginPausedException) {
+                    if (closing || !isActive) break
+                    if (paused.mojang) notifySignInPaused(paused.stopped)
+                    while (isActive && PolyAuthorization.isSignInPaused()) delay(5_000L)
                     attempt = 0
                     tokenRefreshed = false
                     continue
@@ -211,11 +223,12 @@ object PolyConnection {
                     }
                 }
 
-                if (handshakeSucceeded) {
-                    attempt = 0
+                if (connectedAtMs != 0L) {
                     tokenRefreshed = false
                     transientFailures = 0
                 }
+                // a socket that drops right after the handshake keeps backing off, so a flapping backend isn't hammered
+                if (connectionWasStable(connectedAtMs, System.currentTimeMillis())) attempt = 0
 
                 attempt++
                 val backoff = reconnectDelay(attempt)
@@ -243,7 +256,7 @@ object PolyConnection {
                 true
             }
             if (!published) return@webSocket
-            handshakeSucceeded = true
+            connectedAtMs = System.currentTimeMillis()
             notifyReconnected()
 
             coroutineScope {
@@ -275,8 +288,10 @@ object PolyConnection {
         return reason
     }
 
-    private fun isAuthFailure(error: Throwable): Boolean {
-        return generateSequence(error) { it.cause }.any { cause ->
+    internal fun isAuthFailure(error: Throwable): Boolean {
+        val chain = generateSequence(error) { it.cause }
+        if (chain.any { it is ServerResponseException }) return false
+        return chain.any { cause ->
             val message = cause.message ?: return@any false
             message.contains("401") || message.contains("Unauthorized", ignoreCase = true)
         }
@@ -290,7 +305,7 @@ object PolyConnection {
                 ?.groupValues?.getOrNull(1)
                 ?.toIntOrNull()
             if (status != null && status >= 500) return true
-            if (cause is IOException || cause is UnresolvedAddressException) return true
+            if (cause is ServerResponseException || cause is IOException || cause is UnresolvedAddressException) return true
             val next = cause.cause
             if (next === cause) break
             cause = next
@@ -303,6 +318,7 @@ object PolyConnection {
         val now = System.currentTimeMillis()
         if (disconnectedSinceMs == 0L) disconnectedSinceMs = now
         if (!outageIsWorthNotifying(disconnectedSinceMs, now)) return
+        if (!PolyPlusConfig.connectionNotifications) return
         disconnectNotified = true
         val reason = error?.message?.let { ": $it" } ?: "."
         runCatching {
@@ -310,14 +326,29 @@ object PolyConnection {
         }.onFailure { LOGGER.error("Failed to show disconnect notification", it) }
     }
 
+    private fun notifySignInPaused(stopped: Boolean) {
+        if (disconnectNotified && !stopped) return
+        disconnectNotified = true
+        if (disconnectedSinceMs == 0L) disconnectedSinceMs = System.currentTimeMillis()
+        val key = if (stopped) "polyplus.signIn.stopped" else "polyplus.signIn.paused"
+        runCatching {
+            Notifications.error("PolyPlus", I18n.get(key))
+        }.onFailure { LOGGER.error("Failed to show sign-in notification", it) }
+    }
+
     internal fun outageIsWorthNotifying(since: Long, now: Long): Boolean {
         return now - since >= NOTIFY_AFTER_OUTAGE_MS
+    }
+
+    internal fun connectionWasStable(connectedAt: Long, now: Long): Boolean {
+        return connectedAt != 0L && now - connectedAt >= STABLE_CONNECTION_MS
     }
 
     private fun notifyReconnected() {
         disconnectedSinceMs = 0L
         if (!disconnectNotified) return
         disconnectNotified = false
+        if (!PolyPlusConfig.connectionNotifications) return
         runCatching {
             Notifications.success("PolyPlus", "Reconnected to PolyPlus.")
         }.onFailure { LOGGER.error("Failed to show reconnect notification", it) }

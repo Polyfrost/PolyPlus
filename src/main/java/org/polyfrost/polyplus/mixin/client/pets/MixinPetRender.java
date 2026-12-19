@@ -10,20 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-//?} elif >= 1.21.4 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.world.entity.Entity;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.List;
-*///?} elif > 1.8.9 {
+//?} elif > 1.8.9 {
 /*import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,20 +45,7 @@ public class MixinPetRender {
     private void polyplus$submitPets(PoseStack poseStack, LevelRenderState state, SubmitNodeCollector collector, CallbackInfo ci) {
         PetRenderHook.submit(poseStack, collector);
     }
-    //?} elif >= 1.21.4 {
-    /*@Shadow
-    private ClientLevel level;
-
-    @Inject(method = "collectVisibleEntities", at = @At("HEAD"))
-    private void polyplus$capturePetFrustum(Camera camera, Frustum frustum, List<Entity> entities, CallbackInfoReturnable<Boolean> cir) {
-        PetRenderHook.capture(frustum);
-    }
-
-    @Inject(method = "renderEntities", at = @At("TAIL"))
-    private void polyplus$renderPets(PoseStack poseStack, MultiBufferSource.BufferSource buffers, Camera camera, DeltaTracker deltaTracker, List<Entity> entities, CallbackInfo ci) {
-        PetRenderHook.render(this.level, camera, deltaTracker, poseStack, buffers);
-    }
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*@Shadow
     private ClientLevel level;
 

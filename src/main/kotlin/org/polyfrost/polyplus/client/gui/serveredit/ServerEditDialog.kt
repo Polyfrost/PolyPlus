@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.serveredit
 
@@ -50,32 +50,32 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.client.resources.language.I18n
 import org.polyfrost.compose.host.controller.isFromController
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleControl
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Announce
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.ToggleControl
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.controllerFocusOnly
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 import org.polyfrost.polyplus.client.serverapi.ServerApiProtocol
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuList
+import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.polyplus.client.featured.ServerFolders
 import org.polyfrost.polyplus.client.gui.lobbyshell.FOLDER_ICON
 import org.polyfrost.polyplus.client.gui.lobbyshell.FOLDER_NAME_MAX
@@ -239,7 +239,7 @@ private fun DialogHeader(title: String, onDismiss: () -> Unit) {
     Announce(title)
     PanelHeader(
         title,
-        titleStyle = OneConfigTheme.current.typography.title,
+        titleStyle = PolyTheme.current.typography.title,
         actions = {
             IconButton(
                 icon = LobbyIcons.CLOSE,
@@ -353,12 +353,12 @@ private fun packHelp(status: ServerData.ServerPackStatus) = when (status) {
 }
 
 @Composable
-private fun FormField(label: String, helper: String? = null, helperColor: Color = OneConfigTheme.current.mutedText, control: @Composable () -> Unit) {
+private fun FormField(label: String, helper: String? = null, helperColor: Color = PolyTheme.current.mutedText, control: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+        Text(label, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
         control()
         Box(Modifier.height(14.dp)) {
-            helper?.let { Text(it, color = helperColor, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+            helper?.let { Text(it, color = helperColor, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
         }
     }
 }

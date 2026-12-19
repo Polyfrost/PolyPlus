@@ -14,7 +14,14 @@ import org.polyfrost.polyplus.client.gui.singleplayer.WorldListPhase
 import org.polyfrost.polyplus.client.gui.singleplayer.playedText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
-internal data class LobbyWorld(val id: String, val name: String, val detail: String, val icon: ByteArray?, val playable: Boolean)
+internal data class LobbyWorld(
+    val id: String,
+    val name: String,
+    val detail: String,
+    val icon: ByteArray?,
+    val playable: Boolean,
+    val playedOnCurrentVersion: Boolean,
+)
 
 internal class LobbyWorlds(@Suppress("UNUSED_PARAMETER") minecraft: Minecraft) {
     private var state by mutableStateOf<SingleplayerState?>(null)
@@ -35,7 +42,7 @@ internal class LobbyWorlds(@Suppress("UNUSED_PARAMETER") minecraft: Minecraft) {
     }
 
     private fun world(world: SingleplayerWorld, icon: ByteArray?): LobbyWorld =
-        LobbyWorld(world.id, world.name, detail(world.summary), icon, world.canPlay)
+        LobbyWorld(world.id, world.name, detail(world.summary), icon, world.canPlay, world.playedOnCurrentVersion)
 
     private fun detail(summary: LevelSummary): String {
         //? if > 1.8.9 {
