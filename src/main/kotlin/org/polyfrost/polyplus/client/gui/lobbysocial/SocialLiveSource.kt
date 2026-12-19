@@ -260,6 +260,18 @@ internal class LiveSocialSource : SocialSource {
                     )
                 }
             }
+            is SocialDialog.GroupMembers -> {
+                val groups by GroupsRepository.groups.collectAsState()
+                val names by PlayerNamesRepository.names.collectAsState()
+                val party by PartyRepository.party.collectAsState()
+                val group = groups.firstOrNull { it.id == dialog.groupId }
+                LaunchedEffect(group == null) { if (group == null) onDismiss() }
+                group?.let {
+                    val byId = friends.associateBy { friend -> friend.player }
+                    val members = it.members.map { id -> personOf(id, byId[id], party, names, emptyList()) }
+                    GroupMembersDialog(members, ChatIdentity.selfId(), onDismiss)
+                }
+            }
         }
     }
 
