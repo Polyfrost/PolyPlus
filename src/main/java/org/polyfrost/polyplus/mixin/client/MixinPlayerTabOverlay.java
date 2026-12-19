@@ -141,9 +141,24 @@ public class MixinPlayerTabOverlay {
     )
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
         if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
-        polyplus$nameColumn = maxNameWidth.get();
         polyplus$badgedNameWidth = 0;
         return showHead;
+    }
+
+    @ModifyVariable(
+        //? if >= 26.1 {
+        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+        method = "extractContents",
+        //?} else {
+        /*method = "render",
+        *///?}
+        at = @At("STORE"),
+        ordinal = 8
+    )
+    private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 7) int scoreWidth, @Local(ordinal = 0) boolean showHead) {
+        // the screen width can cap the column below the widest name
+        polyplus$nameColumn = showHead ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        return columnWidth;
     }
 
     @Unique
@@ -190,9 +205,15 @@ public class MixinPlayerTabOverlay {
     @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 1) LocalIntRef maxNameWidth) {
         if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
-        polyplus$nameColumn = maxNameWidth.get();
         polyplus$badgedNameWidth = 0;
         return showHead;
+    }
+
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 7)
+    private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 6) int scoreWidth, @Local(ordinal = 0) boolean showHead) {
+        // the screen width can cap the column below the widest name
+        polyplus$nameColumn = showHead ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        return columnWidth;
     }
 
     @WrapOperation(
