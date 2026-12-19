@@ -278,7 +278,10 @@ private fun AccountsHome(state: AccountsPanelState) {
                     accounts.isEmpty() -> PanelHint("No accounts yet. Add one below.")
                     else -> accounts.forEach { account -> key(account.id) { AccountRow(state, account) } }
                 }
-                if (state.page == AccountsPage.Home) AccountError(actions.error, actions.errorSteps)
+                if (state.page == AccountsPage.Home) {
+                    AccountError(actions.accessError, null)
+                    AccountError(actions.error, actions.errorSteps)
+                }
                 DrillRow("globe-01", "Add Microsoft account", null, { state.open(AccountsPage.AddMicrosoft) }, enabled = actions.idle)
                 DrillRow("user-plus-01", "Add offline account", null, { state.open(AccountsPage.AddOffline) }, enabled = actions.idle)
             }
