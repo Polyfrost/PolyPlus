@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
 //? if = 1.8.9
-/*import net.minecraft.world.entity.Entity*/
+//import net.minecraft.world.entity.Entity
 //? if > 1.8.9 {
 import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess

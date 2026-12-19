@@ -13,12 +13,13 @@ import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.VertexConsumer
-import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite
 import net.minecraft.client.renderer.texture.TextureAtlas
 import org.joml.Matrix4f
 import org.polyfrost.polyplus.client.nameplate.engine.NameplateAtlas
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companion.MATERIAL_UNIFORM_WORDS
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 //?} else {
 /*import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.texture.TextureAtlas

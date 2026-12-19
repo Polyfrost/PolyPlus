@@ -5,6 +5,7 @@ import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
 import org.polyfrost.polyplus.libs.ktor.client.request.get
 import org.polyfrost.polyplus.libs.ktor.client.statement.bodyAsBytes
 import net.minecraft.client.Minecraft
+//$ dynamic_texture
 import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager

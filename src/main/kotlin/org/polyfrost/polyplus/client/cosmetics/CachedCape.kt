@@ -6,15 +6,14 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.CosmeticMotion
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import java.awt.image.BufferedImage
 
 //? if > 1.8.9 {
-import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import org.polyfrost.polyplus.client.render.NativeImage
 import org.polyfrost.polyplus.client.utils.copyFrameInto
-//?} else {
-/*import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
-*///?}
+//?}
 
 internal const val DEFAULT_MILLIS_PER_FRAME = 100L
 
