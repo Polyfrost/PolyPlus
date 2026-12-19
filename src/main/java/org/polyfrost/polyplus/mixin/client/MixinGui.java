@@ -45,7 +45,7 @@ public class MixinGui {
     //? if > 1.8.9 {
     @WrapMethod(method = "setScreen")
     //?} else {
-    /*@WrapMethod(method = "openScreen")
+    /*@WrapMethod(method = "setScreen")
     *///?}
     private void polyplus$replaceScreen(Screen screen, Operation<Void> original) {
         // on 26.3+ the LAN controls live inside World Options, so MixinWorldOptionsScreen handles them instead

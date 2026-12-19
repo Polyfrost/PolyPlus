@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MixinPolyTimeWorldData {
     @Shadow private long timeOfDay;
 
-    @WrapMethod(method = "getTimeOfDay")
+    @WrapMethod(method = "getDayTime")
     private long polyplus$lobbyClock(Operation<Long> original) {
         if (LobbyScene.terrainActive()) return this.timeOfDay;
         return original.call();

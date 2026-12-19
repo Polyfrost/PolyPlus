@@ -25,7 +25,7 @@ public class MixinFramerateLimitTracker {
     //? if > 1.8.9 {
     @ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
     //?} else {
-    /*@ModifyReturnValue(method = "getMaxFramerate", at = @At("RETURN"))
+    /*@ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
     *///?}
     private int polyplus$mainMenuFpsLimit(int original) {
         if (AdaptiveBlurDefaults.isSampling()) {

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinNameTagSneak {
     @WrapOperation(
         method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;shouldRenderNameTag(Lnet/minecraft/world/entity/LivingEntity;)Z")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z")
     )
     private boolean polyplus$deferNameTag(
         LivingEntityRenderer<?> renderer,

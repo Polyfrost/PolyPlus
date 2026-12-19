@@ -51,7 +51,7 @@ public class MixinMinecraft {
         return PolyPlusEntrypoint.remap(PolyPlusEntrypoint.clearShaders, key);
     }
 
-    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;isControlDown()Z"))
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;hasControlDown()Z"))
     private boolean polyplus$dropStackModifier(boolean controlDown) {
         return controlDown || Options.isPressed(PolyPlusEntrypoint.dropModifier);
     }
@@ -64,7 +64,7 @@ public class MixinMinecraft {
     *///?} elif > 1.8.9 {
     /*@ModifyExpressionValue(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?} else {
-    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getMaxFramerate()I"))
+    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?}
     private int polyplus$throttleMinimizedMenu(int limit) {
         return ClientPlatform.INSTANCE.menuFrameLimit(limit);

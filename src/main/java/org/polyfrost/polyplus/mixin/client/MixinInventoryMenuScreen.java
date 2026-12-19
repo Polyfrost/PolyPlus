@@ -15,7 +15,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class MixinInventoryMenuScreen {
-    @ModifyExpressionValue(method = "keyPressed", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;isControlDown()Z"))
+    @ModifyExpressionValue(method = "keyPressed", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;hasControlDown()Z"))
     private boolean polyplus$dropStackModifier(boolean controlDown) {
         return controlDown || Options.isPressed(PolyPlusEntrypoint.dropModifier);
     }

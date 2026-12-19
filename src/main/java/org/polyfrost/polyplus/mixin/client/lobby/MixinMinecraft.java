@@ -159,7 +159,7 @@ public class MixinMinecraft {
         LobbyScene.onFrameStart();
     }
 
-    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;shouldPauseGame()Z"))
+    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;isPauseScreen()Z"))
     private boolean polyplus$holdPause(boolean original) {
         return original || PauseRouter.holdsPause();
     }

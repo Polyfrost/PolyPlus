@@ -214,7 +214,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class MixinPlayerTabOverlay {
     @WrapOperation(
         method = "render",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;getWidth(Ljava/lang/String;)I", ordinal = 0)
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I", ordinal = 0)
     )
     private int polyplus$tabBadgeWidth(Font font, String text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);

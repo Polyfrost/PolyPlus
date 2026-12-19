@@ -42,7 +42,7 @@ public abstract class MixinEmojiTextRenderer {
         return EmojiFont.LEGACY_ADVANCE;
     }
 
-    @WrapMethod(method = "getWidth(C)I")
+    @WrapMethod(method = "width(C)I")
     private int polyplus$emojiWidth(char chr, Operation<Integer> original) {
         if (chr == PolyPlusBadge.LEGACY_CHAR) return PolyPlusBadge.LEGACY_CHAR_ADVANCE;
         else if (chr == PolyPlusBadge.LEGACY_GAP) return PolyPlusBadge.LEGACY_GAP_ADVANCE;

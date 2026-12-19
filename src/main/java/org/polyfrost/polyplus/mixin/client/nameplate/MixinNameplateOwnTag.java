@@ -28,7 +28,7 @@ public class MixinNameplateOwnTag {
         return NameplateOwnTag.shows(false, entity, Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity));
     }
     *///?} else {
-    /*@ModifyReturnValue(method = "shouldRenderNameTag(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"))
+    /*@ModifyReturnValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"))
     private boolean polyplus$showOwnNameplate(boolean original, LivingEntity entity) {
         if (original) return true;
         return NameplateOwnTag.shows(false, entity, NameplateOwnTag.cameraDistanceSq(entity));
