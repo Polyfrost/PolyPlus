@@ -97,6 +97,7 @@ import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
@@ -142,6 +143,14 @@ class PolyPlusMainMenuScreen :
     }
 
     override val closeOnEscape: Boolean get() = false
+
+    override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
+        if (!TextInputFocus.isTyping && PolyPlusOneConfigIntegration.opensOneConfig(key, modifiers)) {
+            PolyPlusOneConfigIntegration.openSettingsReturning()
+            return true
+        }
+        return super.handleKeyPressed(key, modifiers)
+    }
 
     //? if >= 1.21.10 {
     override fun canInterruptWithAnotherScreen(): Boolean = true

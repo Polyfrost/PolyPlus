@@ -12,11 +12,13 @@ import org.polyfrost.oneconfig.api.ui.v1.ModCardIcons
 import org.polyfrost.oneconfig.api.ui.v1.ModSortModes
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusConfig
@@ -131,6 +133,12 @@ object PolyPlusOneConfigIntegration {
     fun openScreensSettings() = openReturning { OneConfigUI.open(screensPage) }
 
     fun openSettingsReturning() = openReturning { OneConfigUI.open() }
+
+    fun opensOneConfig(key: Int, modifiers: Int): Boolean {
+        val bind = OneConfigConfig.oneConfigKeybind
+        if (bind.keyCodes?.contains(key) != true || bind.mouseBtns?.isNotEmpty() == true) return false
+        return bind.test(KeybindManager.heldKeys + key, emptySet(), (modifiers and 0xF).toByte())
+    }
 
     private fun openReturning(open: () -> Unit) {
         val host = ClientPlatform.currentScreen()?.takeUnless { OneConfigUI.isOneConfigScreen(it) }
