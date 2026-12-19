@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A "Connection Notifications" option can hide the notifications shown when the connection to PolyPlus drops or comes back
+
 ### Fixed
+- PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
+- Players on Minecraft 26.4.1 can now join servers that support 26.4 but show an older version to 26.4.1, such as MCC Island, and the server list no longer shows them as incompatible
 - The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
 
 ## [2.7.5] - 2026-12-18
@@ -15,11 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
 
-### Added
-- "Connection Notifications" option to hide the notifications shown when the connection to PolyPlus drops or comes back
-
 ### Fixed
-- PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
 
 ## [2.7.4] - 2026-12-17

@@ -32,6 +32,8 @@
     "client.access.RealmsMainScreenAccessor",
     //? if > 1.8.9
     "client.access.RealmsVisitUrlAccessor",
+    //? if >= 26.4
+    "client.access.ServerStatusListenerAccessor",
     //? if = 1.8.9
     //"client.access.LegacyConnectScreenAccessor",
     //? if = 1.8.9
@@ -452,6 +454,8 @@
     "client.network.MixinClientCommonPacketListenerImpl",
     //? if >= 26.4
     "client.network.MixinConnectScreenConnector",
+    //? if >= 26.4
+    "client.network.MixinServerStatusPinger",
   ],
   "mixins": [
     "MixinCrashReport",
