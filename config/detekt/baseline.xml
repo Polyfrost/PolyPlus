@@ -1,0 +1,542 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>AbstractClassCanBeInterface:EosStatus.kt:EosStatus$EosStatus</ID>
+    <ID>AvoidReferentialEquality:LobbyRevealGlsl.kt:LobbyRevealGlsl$plan.fragment !== key.fragment</ID>
+    <ID>AvoidReferentialEquality:LobbyRevealGlsl.kt:LobbyRevealGlsl$plan.vertex !== key.vertex</ID>
+    <ID>AvoidReferentialEquality:PolyPlusSentry.kt:PolyPlusSentry$it !== throwable.message</ID>
+    <ID>ComplexCondition:CosmeticOrigin.kt:CosmeticOrigin$x == 0f &amp;&amp; y == 0f &amp;&amp; z == 0f &amp;&amp; xRot == 0f &amp;&amp; yRot == 0f &amp;&amp; zRot == 0f &amp;&amp; xScale == 1f &amp;&amp; yScale == 1f &amp;&amp; zScale == 1f</ID>
+    <ID>ComplexCondition:PartyVoice.kt:PartyVoice$current.inVoice == inVoice &amp;&amp; current.transport == transport &amp;&amp; current.muted == muted &amp;&amp; current.deafened == deafened &amp;&amp; current.micBlocked == micBlocked &amp;&amp; current.micSilent == silent &amp;&amp; current.blockedNotice == notice &amp;&amp; current.talking == talkingNow &amp;&amp; current.speaking == speaking &amp;&amp; current.noticeOpen == noticeOpen</ID>
+    <ID>ComposableNaming:OverlayScreen.kt:OverlayScreen$@Composable protected abstract fun content</ID>
+    <ID>ComposableParamOrder:LobbyDock.kt:@Composable internal fun DockTile</ID>
+    <ID>ComposableParamOrder:LobbyKit.kt:@Composable internal fun LobbyIcon</ID>
+    <ID>ComposableParamOrder:LobbyPageScaffold.kt:@Composable internal fun LastPlayedStrip</ID>
+    <ID>ComposableParamOrder:PauseKit.kt:@Composable internal fun TabularLabel</ID>
+    <ID>ComposableParamOrder:PauseQuickDock.kt:@Composable private fun DockTile</ID>
+    <ID>ComposableParamOrder:PolyPlusMainMenuScreen.kt:@Composable private fun EdgePinnedPill</ID>
+    <ID>ConditionHoist:LobbyParty.kt:if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join)</ID>
+    <ID>ConditionHoist:LobbyParty.kt:if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)</ID>
+    <ID>ConstructorParameterNaming:BadMods.kt:BadMods.ModrinthVersion$val project_id: String</ID>
+    <ID>ConstructorParameterNaming:ModpackDiff.kt:ModpackDiff.PackDependency$val version_id: String? = null</ID>
+    <ID>ConstructorParameterNaming:ModpackDiff.kt:ModpackDiff.PackVersion$val version_number: String</ID>
+    <ID>ContentSlotReused:ShellFrame.kt:content: @Composable () -&gt; Unit</ID>
+    <ID>ContentSlotReused:VoicePane.kt:content: @Composable (Modifier) -&gt; Unit</ID>
+    <ID>ContentTrailingLambda:ConnectionCard.kt:content: @Composable ColumnScope.() -&gt; Unit = {}</ID>
+    <ID>CyclomaticComplexMethod:LobbyGift.kt:LobbyGift$private fun place: Boolean</ID>
+    <ID>CyclomaticComplexMethod:PetRenderHook.kt:PetRenderHook$private fun prepare</ID>
+    <ID>EmptyFunctionBlock:ArgentumSettingsPages.kt:ArgentumSettingsPages${}</ID>
+    <ID>ExplicitItLambdaMultipleParameters:CosmeticSoundLimitsTest.kt:CosmeticSoundLimitsTest${ index, it -&gt; val packet = Packet() packet.packet_base = it.bytes packet.packet = 0 packet.bytes = it.bytes.size packet.b_o_s = if (index == 0) 1 else 0 if (index &lt; 3) { info.synthesis_headerin(comment, packet) 0 } else { info.blocksize(packet) } }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:IrisLobbyVoxy.kt:IrisLobbyVoxy${ i, it -&gt; GL11.glPixelStorei(it, unpack[i]) }</ID>
+    <ID>ExplicitItLambdaMultipleParameters:WidgetColumn.kt:{ i, it -&gt; it.layoutId as? String ?: "#$i" }</ID>
+    <ID>ForbiddenComment:ClientPlatform.kt:ClientPlatform$// TODO: remove Multithreading.submit after OneConfig 1.10.0 is out</ID>
+    <ID>FunctionNaming:LobbyLegacy.kt:fun BlockState.`is`: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:CosmeticView.kt:CosmeticView$private fun shadowView: Matrix4f?</ID>
+    <ID>FunctionOnlyReturningConstant:LobbyShaderBridge.kt:LobbyShaderBridges$private fun probe: LobbyShaderBridge?</ID>
+    <ID>FunctionOnlyReturningConstant:NameplateShaderPacks.kt:NameplateShaderPacks$private fun shadowPass: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:PartyJoin.kt:PartyJoin$private fun saved: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:SettingsPlatform.kt:SettingsPlatform$fun supports: Boolean</ID>
+    <ID>FunctionOnlyReturningConstant:StartupAccessibility.kt:StartupAccessibility$fun narratorSupported: Boolean</ID>
+    <ID>HasPlatformType:NameTagText.kt:NameTagLayout.Companion$val BADGE_FONT = PolyPlusBadge.badgeIcon.style.font</ID>
+    <ID>HasPlatformType:NameTagText.kt:NameTagLayout.Companion$val GAP_FONT = PolyPlusBadge.badgeGap.style.font</ID>
+    <ID>HasPlatformType:RealmsShellScreen.kt:RealmsShellScreen.Companion$val LOGGER = LogUtils.getLogger()</ID>
+    <ID>IgnoredReturnValue:EosSdkBridge.kt:EosSdkBridge$remove(session.name.take(SESSION_SOCKET_PREFIX_LENGTH))</ID>
+    <ID>IgnoredReturnValue:EosSdkBridge.kt:EosSdkBridge$remove(socket.name)</ID>
+    <ID>ImplicitDefaultLocale:BuiltinWidgets.kt:"%.1f".format(value)</ID>
+    <ID>ImplicitDefaultLocale:BuiltinWidgets.kt:"%d:%02d".format(seconds / 60, seconds % 60)</ID>
+    <ID>ImplicitDefaultLocale:DevCrowd.kt:DevCrowd$"Crowd%03d".format(index + 1)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"ERLE after abuse was %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"ERLE after abuse: %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"ERLE after double talk was %.1f dB".format(after)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"ERLE after double talk: %.1f dB".format(after)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"ERLE was %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"near-end tone changed by %.2f dB".format(kept)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"near-end tone level: %.2f dB".format(kept)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"noise ERLE: %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"per-frame time: %.1f us".format(perFrame)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"speech-like ERLE: %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:EchoCancellerTest.kt:EchoCancellerTest$"uneven early reference ERLE: %.1f dB".format(enhancement)</ID>
+    <ID>ImplicitDefaultLocale:LobbyFeaturedCard.kt:"%,d online".format(it.online())</ID>
+    <ID>ImplicitDefaultLocale:LobbyHerobrine.kt:LobbyHerobrine$"%.1f, %.1f, %.1f".format(point.x, point.y, point.z)</ID>
+    <ID>ImplicitDefaultLocale:LobbyMultiplayerPage.kt:"%,d online".format(it.online())</ID>
+    <ID>ImplicitDefaultLocale:LobbyPlayUnit.kt:"%,d online".format(it.online())</ID>
+    <ID>ImplicitDefaultLocale:LobbyServerRow.kt:"%,d online".format(it.online())</ID>
+    <ID>ImplicitDefaultLocale:LobbyServerRow.kt:"%,d online".format(sample.online)</ID>
+    <ID>ImplicitDefaultLocale:LobbyServerRow.kt:"and %,d more".format(sample.more)</ID>
+    <ID>ImplicitDefaultLocale:PauseMediaWidget.kt:"%d:%02d".format(m, s)</ID>
+    <ID>ImplicitDefaultLocale:PauseMediaWidget.kt:"%d:%02d:%02d".format(h, m, s)</ID>
+    <ID>ImplicitDefaultLocale:PausePerformance.kt:"%.1f".format(value)</ID>
+    <ID>ImplicitDefaultLocale:PausePerformance.kt:"%d:%02d".format(seconds / 60, seconds % 60)</ID>
+    <ID>ImplicitDefaultLocale:PauseRecording.kt:"%d:%02d".format(m, s)</ID>
+    <ID>ImplicitDefaultLocale:PauseRecording.kt:"%d:%02d:%02d".format(h, m, s)</ID>
+    <ID>ImplicitDefaultLocale:PolyPlusMainMenuScreen.kt:"%,d players online".format(online)</ID>
+    <ID>ImplicitDefaultLocale:PolyPlusMainMenuScreen.kt:"%,d players online".format(players.online())</ID>
+    <ID>ImplicitDefaultLocale:ReplayLibrary.kt:"%d:%02d".format(minutes, seconds)</ID>
+    <ID>ImplicitDefaultLocale:ReplayLibrary.kt:"%d:%02d:%02d".format(hours, minutes, seconds)</ID>
+    <ID>ImplicitDefaultLocale:ServerPreviewCard.kt:"%,d online · ".format(it.online())</ID>
+    <ID>ImplicitDefaultLocale:SharedResourcePack.kt:SharedResourcePack$"%.1f KB".format(bytes / 1024.0)</ID>
+    <ID>ImplicitDefaultLocale:SharedResourcePack.kt:SharedResourcePack$"%.1f MB".format(bytes / (1024.0 * 1024.0))</ID>
+    <ID>InjectDispatcher:AccountActions.kt:AccountActions$IO</ID>
+    <ID>InjectDispatcher:AfkProfiler.kt:AfkProfiler$IO</ID>
+    <ID>InjectDispatcher:BadMods.kt:BadMods$IO</ID>
+    <ID>InjectDispatcher:CeraCapeSource.kt:CeraCapeSource$IO</ID>
+    <ID>InjectDispatcher:CosmeticAssetCache.kt:CosmeticAssetCache$IO</ID>
+    <ID>InjectDispatcher:CosmeticSwatches.kt:CosmeticSwatches$IO</ID>
+    <ID>InjectDispatcher:CoverImageCache.kt:CoverImageCache$IO</ID>
+    <ID>InjectDispatcher:CoverImageCache.kt:RemoteImageCache$IO</ID>
+    <ID>InjectDispatcher:CustomColours.kt:IO</ID>
+    <ID>InjectDispatcher:CustomPanorama.kt:CustomPanorama$IO</ID>
+    <ID>InjectDispatcher:DefaultModOrder.kt:DefaultModOrder$IO</ID>
+    <ID>InjectDispatcher:EosSdkBridge.kt:EosSdkBridge$IO</ID>
+    <ID>InjectDispatcher:EventRewards.kt:RewardViews$IO</ID>
+    <ID>InjectDispatcher:EventsPage.kt:IO</ID>
+    <ID>InjectDispatcher:EventsRepository.kt:EventsRepository$IO</ID>
+    <ID>InjectDispatcher:FeaturedServers.kt:FeaturedServers$IO</ID>
+    <ID>InjectDispatcher:HostSharedPack.kt:HostSharedPack$IO</ID>
+    <ID>InjectDispatcher:HostWorldManager.kt:HostWorldManager$IO</ID>
+    <ID>InjectDispatcher:LobbyChrome.kt:IO</ID>
+    <ID>InjectDispatcher:LobbyFriends.kt:LobbyFriends$IO</ID>
+    <ID>InjectDispatcher:LobbyPlayUnit.kt:IO</ID>
+    <ID>InjectDispatcher:LobbyRealms.kt:LobbyRealms$IO</ID>
+    <ID>InjectDispatcher:LobbyServers.kt:LobbyServers.Companion$IO</ID>
+    <ID>InjectDispatcher:LocalAccountSkin.kt:LocalAccountSkin$IO</ID>
+    <ID>InjectDispatcher:LocalMonitor.kt:LocalMonitor$IO</ID>
+    <ID>InjectDispatcher:LocalStats.kt:LocalStats$IO</ID>
+    <ID>InjectDispatcher:MenuWardrobeArt.kt:Default</ID>
+    <ID>InjectDispatcher:MenuWardrobeArt.kt:IO</ID>
+    <ID>InjectDispatcher:ModpackChangelog.kt:ModpackChangelog$IO</ID>
+    <ID>InjectDispatcher:ModpackDiff.kt:ModpackDiff$IO</ID>
+    <ID>InjectDispatcher:MojangCapeService.kt:MojangCapeService$IO</ID>
+    <ID>InjectDispatcher:NewsFeed.kt:NewsFeed$IO</ID>
+    <ID>InjectDispatcher:P2PSessionManager.kt:P2PSessionManager$IO</ID>
+    <ID>InjectDispatcher:PackBody.kt:IO</ID>
+    <ID>InjectDispatcher:PackToolbar.kt:IO</ID>
+    <ID>InjectDispatcher:PartyScene.kt:PartyScene$IO</ID>
+    <ID>InjectDispatcher:PerfTelemetry.kt:PerfTelemetry$IO</ID>
+    <ID>InjectDispatcher:PlaySessions.kt:PlaySessions$IO</ID>
+    <ID>InjectDispatcher:PlayerPreview.kt:Default</ID>
+    <ID>InjectDispatcher:PolyAuthorization.kt:PolyAuthorization$IO</ID>
+    <ID>InjectDispatcher:PolyPlusClient.kt:PolyPlusClient$Default</ID>
+    <ID>InjectDispatcher:PolyPlusClient.kt:PolyPlusClient$IO</ID>
+    <ID>InjectDispatcher:PolyPlusMainMenuScreen.kt:MainMenuServerPings$IO</ID>
+    <ID>InjectDispatcher:PolyPlusMainMenuScreen.kt:PolyPlusMainMenuScreen$IO</ID>
+    <ID>InjectDispatcher:ReplayLibrary.kt:ReplayLibrary$IO</ID>
+    <ID>InjectDispatcher:SceneTransfer.kt:SceneTransfer$IO</ID>
+    <ID>InjectDispatcher:ServerStatusProbe.kt:ServerStatusProbe.Companion$IO</ID>
+    <ID>InjectDispatcher:SessionRefresh.kt:SessionRefresh$IO</ID>
+    <ID>InjectDispatcher:SessionRefreshPrompt.kt:SessionRefreshPrompt$IO</ID>
+    <ID>InjectDispatcher:SingleplayerFlowsLegacy.kt:SingleplayerFlows$IO</ID>
+    <ID>InjectDispatcher:SingleplayerWorlds.kt:SingleplayerState$IO</ID>
+    <ID>InjectDispatcher:SkinLibrary.kt:SkinLibrary$IO</ID>
+    <ID>InjectDispatcher:SocialAddFriend.kt:IO</ID>
+    <ID>InjectDispatcher:Soundboard.kt:Soundboard$IO</ID>
+    <ID>InjectDispatcher:SoundboardPane.kt:IO</ID>
+    <ID>InjectDispatcher:StatusPage.kt:StatusPage$IO</ID>
+    <ID>InjectDispatcher:VoiceAnnouncer.kt:VoiceAnnouncer$IO</ID>
+    <ID>InjectDispatcher:WardrobeLibrary.kt:IO</ID>
+    <ID>InstanceOfCheckForException:LobbyScene.kt:LobbyScene$error !is StackOverflowError</ID>
+    <ID>InstanceOfCheckForException:LobbyScene.kt:LobbyScene$error is VirtualMachineError</ID>
+    <ID>LambdaParameterEventTrailing:AccountSwitcher.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:EventGrid.kt:onSelect: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:LeftPane.kt:onSelect: (LeftTab) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:LobbyConsent.kt:onAccepted: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:LobbyFeaturedCard.kt:onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:LobbyKit.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:LobbyMusicButton.kt:onSettings: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:MenuWardrobePicker.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:PauseClassic.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:PolyPlusMainMenuScreen.kt:onAccounts: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:PolyPlusOnboardingScreen.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:PolyPlusOnboardingScreen.kt:onFinished: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:SingleplayerCards.kt:onClick: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:SocialParty.kt:onChange: (Float) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:SoundboardPane.kt:onChange: (Float) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:VoicePane.kt:onSelect: (VoiceInputMode) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:WardrobeCapes.kt:onStatus: (String) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:WardrobeStorePanels.kt:onCheckout: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:WardrobeWheelEditor.kt:onClear: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:EmojiPicker.kt:onHover: (EmojiRegistry.EmojiEntry?) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:PauseKit.kt:read: () -&gt; T</ID>
+    <ID>LambdaParameterInRestartableEffect:SocialHostFlow.kt:onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:SocialLiveSource.kt:LiveSocialSource$onDismiss: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:SocialOverlayScreen.kt:SocialOverlayScreen$onClose: () -&gt; Unit</ID>
+    <ID>LargeClass:LobbyScene.kt:LobbyScene</ID>
+    <ID>LongMethod:PetRenderHook.kt:PetRenderHook$private fun prepare</ID>
+    <ID>LongParameterList:CosmeticRenderer.kt:CosmeticRenderer$fun render</ID>
+    <ID>LongParameterList:CosmeticScene.kt:CosmeticScene$private fun put</ID>
+    <ID>LongParameterList:CosmeticaCapeSource.kt:CosmeticaCapeSource.Access</ID>
+    <ID>LongParameterList:DisplayTags.kt:DisplayTags$private fun drawName: Int</ID>
+    <ID>LongParameterList:EmoteScene.kt:EmoteScene$fun part</ID>
+    <ID>LongParameterList:NameplateDrawSource.kt:NameplateDrawList$fun material</ID>
+    <ID>LongParameterList:NameplateMaterialBackend.kt:NameplateMaterialBackend$private fun draw</ID>
+    <ID>LongParameterList:NameplateMaterialBackend.kt:NameplateMaterialBackend$private fun vertexQuad</ID>
+    <ID>LongParameterList:PackSession.kt:PackItem</ID>
+    <ID>LongParameterList:PerfTelemetry.kt:PerfTelemetry.PerfReport</ID>
+    <ID>LongParameterList:PetAsset.kt:PetAsset</ID>
+    <ID>LongParameterList:PetInteractions.kt:PetInteractions.Session</ID>
+    <ID>MapGetWithNotNullAssertionOperator:DuoEmoteStateTest.kt:DuoEmoteStateTest$delays["animation.duo.c"]!!</ID>
+    <ID>MapGetWithNotNullAssertionOperator:SessionRefresh.kt:SessionRefresh$lastRefreshStartedMs[id]!!</ID>
+    <ID>MayBeConstant:CosmeticCatalogResilienceTest.kt:CosmeticCatalogResilienceTest.Companion$val NOT_JSON = "&lt;html&gt;&lt;body&gt;502 Bad Gateway&lt;/body&gt;&lt;/html&gt;"</ID>
+    <ID>MayBeConstant:CosmeticCatalogResilienceTest.kt:CosmeticCatalogResilienceTest.Companion$val WRONG_SHAPE = """{"cosmetics": "none"}"""</ID>
+    <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { "commands.publish.started.lan"</ID>
+    <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { /*"commands.publish.started.lan" *///?} else "commands.publish.started"</ID>
+    <ID>MayBeConstant:PauseWidgets.kt:PauseWidgets$@JvmField val API_VERSION: Int = 1</ID>
+    <ID>MemberNameEqualsClassName:PolyRender.kt:PoseStack.Pose$fun pose: Matrix4f</ID>
+    <ID>MissingReadOnlyComposable:PolyPlusOnboardingScreen.kt:@Composable private fun cardSpeech: String</ID>
+    <ID>MissingReadOnlyComposable:SocialLook.kt:@Composable internal fun socialRowFilled: Boolean</ID>
+    <ID>MissingReadOnlyComposable:SocialLook.kt:@Composable internal fun threadTime: String?</ID>
+    <ID>ModifierComposed:A11y.kt:internal fun Modifier.a11yRoot: Modifier</ID>
+    <ID>ModifierComposed:A11y.kt:internal fun Modifier.trackScreenFocus: Modifier</ID>
+    <ID>ModifierComposed:A11y.kt:internal fun Modifier.wrapTabFocus: Modifier</ID>
+    <ID>ModifierComposed:PackBody.kt:private fun Modifier.rowHover: Modifier</ID>
+    <ID>ModifierComposed:PackDrag.kt:internal fun Modifier.animatePlacement: Modifier</ID>
+    <ID>ModifierComposed:PackDrag.kt:internal fun Modifier.packGesture: Modifier</ID>
+    <ID>ModifierComposed:SocialLook.kt:internal fun Modifier.socialSelectableRow: Modifier</ID>
+    <ID>ModifierMissing:CreateWorldPage.kt:@Composable fun CreateWorldContent</ID>
+    <ID>ModifierMissing:EditWorldPage.kt:@Composable fun EditWorldContent</ID>
+    <ID>ModifierMissing:FlatWorldPage.kt:@Composable fun FlatWorldContent</ID>
+    <ID>ModifierMissing:WorldDialogs.kt:@Composable fun ConfirmDialog</ID>
+    <ID>ModifierMissing:WorldDialogs.kt:@Composable fun DirectJoinDialog</ID>
+    <ID>ModifierNaming:LobbyMultiplayerPage.kt:drag: Modifier = Modifier</ID>
+    <ID>ModifierNaming:LobbyPinnedServers.kt:drag: Modifier</ID>
+    <ID>ModifierNaming:LobbyServerRow.kt:drag: Modifier = Modifier</ID>
+    <ID>ModifierNaming:MenuChrome.kt:mark: Modifier = Modifier</ID>
+    <ID>ModifierNaming:MenuChrome.kt:word: Modifier = Modifier</ID>
+    <ID>ModifierNaming:WardrobeCapes.kt:drag: Modifier = Modifier</ID>
+    <ID>ModifierNotUsedAtRoot:LobbyServerRow.kt:collapsed</ID>
+    <ID>ModifierReused:LobbyServerRow.kt:HeaderChevron(collapsed)</ID>
+    <ID>ModifierReused:LobbyServerRow.kt:Row( modifier .fillMaxWidth() .height(FolderHeaderHeight) .hoverable(hover.interactionSource) .control("${slot.label}, ${slot.count}, ${if (collapsed) "collapsed" else "expanded"}", servers::toggleSponsored, shape = shape) .rowFrame(false, hover.hovered, shape) .padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), ) { HeaderChevron(collapsed) Text(slot.label, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false) Text(slot.count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false) }</ID>
+    <ID>ModifierWithoutDefault:AuraColorPicker.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ClaimReveal.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ClientWatermark.kt:ClientWatermark$modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ClockWidget.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:EmojiAtlas.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:EventGrid.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:EventRewards.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:EventsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LeftPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyChat.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyChrome.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyConsent.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyFeaturedCard.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyKit.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyLinkedMod.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyMultiplayerPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyMusicButton.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyPageScaffold.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyParty.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyPartyPlay.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyPinnedServers.kt:drag: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyPinnedServers.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyPlayUnit.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbySceneBrowser.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyServerRow.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyServerTint.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MainMenuFx.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MarketplaceKit.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MarketplacePreview.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MediaCardWidget.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MenuWardrobeArt.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MenuWardrobeDrawer.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MenuWardrobePanels.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MenuWardrobePicker.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:MenuWidgets.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:NewsCards.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:NewsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:OverviewPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PackBody.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PartyPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PauseClassic.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PauseStepBack.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PlayerPreview.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PolyPlusMainMenuScreen.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PolyPlusOnboardingScreen.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RealmsBody.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ReplaysCards.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ReplaysPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SettingsBody.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ShellFrame.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SingleplayerCards.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SingleplayerPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialChatLink.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialConversation.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialConversationPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialDirectory.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialParts.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialParty.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialRows.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SocialWindow.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:SoundboardPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:StatsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:VoicePane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeCapes.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeGrid.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeLibrary.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobePreview.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeRedeem.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeStorePanels.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeThumbnails.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WardrobeWheelEditor.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WidgetColumn.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:WorldPane.kt:modifier: Modifier</ID>
+    <ID>MultipleEmitters:EmojiAtlas.kt:@OptIn(ExperimentalLayoutApi::class) @Composable internal fun SocialEmojiText</ID>
+    <ID>MultipleEmitters:InvitesCard.kt:@Composable internal fun InviteRow</ID>
+    <ID>MultipleEmitters:LobbyTour.kt:@Composable internal fun TourLayer</ID>
+    <ID>MultipleEmitters:LobbyTour.kt:@Composable private fun Spotlight</ID>
+    <ID>MultipleEmitters:MarketplaceKit.kt:@Composable private fun BundleDetail</ID>
+    <ID>MultipleEmitters:MarketplaceKit.kt:@Composable private fun ItemDetail</ID>
+    <ID>MultipleEmitters:PausePerformance.kt:@Composable private fun PanelSection</ID>
+    <ID>MultipleEmitters:PauseSceneCheck.kt:@Composable private fun Categories</ID>
+    <ID>MultipleEmitters:PauseStepBack.kt:@Composable private fun StepBackRows</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun AccessibilityPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun BlockHighlightPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun BottomNavigation</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun DonePage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun GuidePage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun Header</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun HudFirstPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun LockupHeader</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun LookAndFeelPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun ModOrderPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun MotionBlurPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun OptimizingPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun ScreensPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun SprintPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun WatermarkPage</ID>
+    <ID>MultipleEmitters:ServerEditDialog.kt:@Composable private fun ServerFields</ID>
+    <ID>MultipleEmitters:SocialAddFriend.kt:@Composable private fun ReferralSection</ID>
+    <ID>MultipleEmitters:SocialParty.kt:@Composable private fun DevicePicker</ID>
+    <ID>MultipleEmitters:SocialParty.kt:@Composable private fun PartyMenuPanel</ID>
+    <ID>MultipleEmitters:VoicePane.kt:@Composable internal fun VoiceOptions</ID>
+    <ID>MultipleEmitters:VoicePane.kt:@Composable private fun VoiceSettings</ID>
+    <ID>MultipleEmitters:WardrobeStorePanels.kt:@Composable internal fun PriceLabel</ID>
+    <ID>MultipleEmitters:WardrobeStorePanels.kt:@Composable internal fun StoreColours</ID>
+    <ID>MutableParams:CreateWorldPage.kt:invalidRules: MutableMap&lt;String, String&gt;</ID>
+    <ID>MutableStateAutoboxing:AuraColorPicker.kt:mutableStateOf(0f)</ID>
+    <ID>MutableStateAutoboxing:ConnectingScreen.kt:ConnectingScreen$mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:PartyScene.kt:PartyScene$mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:PartyVoiceHud.kt:PartyVoiceHud$mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:PauseCapture.kt:PauseCapture$mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:PauseCustomize.kt:mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:PolyPlusMainMenuScreen.kt:PolyPlusMainMenuScreen$mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:SoundboardPane.kt:mutableStateOf(start)</ID>
+    <ID>MutableStateAutoboxing:VoicePane.kt:mutableStateOf(0)</ID>
+    <ID>NoNameShadowing:CosmeticSync.kt:CosmeticSync${ it != local }</ID>
+    <ID>NoNameShadowing:DiscordLink.kt:DiscordLink${ it.copy(link = null, loaded = true) }</ID>
+    <ID>NoNameShadowing:DuoEmoteState.kt:DuoEmoteState${ it.cancelled = true }</ID>
+    <ID>NoNameShadowing:EmojiCatalogTest.kt:EmojiCatalogTest${ it.substring(0, random.nextInt(it.length + 1)) }</ID>
+    <ID>NoNameShadowing:EmoteBundles.kt:EmoteBundles$name</ID>
+    <ID>NoNameShadowing:FriendsRepository.kt:FriendsRepository${ it.id == id }</ID>
+    <ID>NoNameShadowing:FriendsRepository.kt:FriendsRepository${ same(it.player) }</ID>
+    <ID>NoNameShadowing:GroupsRepository.kt:GroupsRepository${ !isPending(it.id) }</ID>
+    <ID>NoNameShadowing:GroupsRepository.kt:GroupsRepository${ it.id == groupId }</ID>
+    <ID>NoNameShadowing:LobbyLegacy.kt:LobbyAccountSkins${ load(it, uuid, name, 0) }</ID>
+    <ID>NoNameShadowing:LobbyLegacy.kt:LobbyClip${ return it }</ID>
+    <ID>NoNameShadowing:LobbyScene.kt:LobbyScene${ it === avatar.rest }</ID>
+    <ID>NoNameShadowing:LobbyScene.kt:LobbyScene${ it is PolyPlusLobbyScreen || OneConfigUI.isOneConfigScreen(it) || (it is ShellScreen &amp;&amp; it.shell == ScreenShell.Lobby) || (it != null &amp;&amp; it === heldFor) }</ID>
+    <ID>NoNameShadowing:LobbyServerTint.kt:LobbyServerTint${ it != Color.Unspecified }</ID>
+    <ID>NoNameShadowing:MenuWardrobePicker.kt:model</ID>
+    <ID>NoNameShadowing:OneClientSettingsPages.kt:OneClientSettingsPages${ shell.search.update(it) }</ID>
+    <ID>NoNameShadowing:OutfitLibrary.kt:OutfitLibrary${ it.id != id }</ID>
+    <ID>NoNameShadowing:PackFolders.kt:PackFolders${ if (it.isEmpty()) null else it.substringBeforeLast('/', "") }</ID>
+    <ID>NoNameShadowing:PackFolders.kt:PackFolders${ runCatching { (if (it.isEmpty()) session.packDir else session.packDir.resolve(it)).toRealPath() }.getOrNull() }</ID>
+    <ID>NoNameShadowing:PackSession.kt:PackSession${ runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrNull() }</ID>
+    <ID>NoNameShadowing:PartyRepository.kt:PartyRepository${ it?.copy(members = it.members.filterNot { member -&gt; samePlayer(member.player, player) }) }</ID>
+    <ID>NoNameShadowing:PartyRepository.kt:PartyRepository${ it?.copy(members = it.members.map { member -&gt; if (samePlayer(member.player, player)) member.copy(soundboardMuted = muted) else member }) }</ID>
+    <ID>NoNameShadowing:PartyRepository.kt:PartyRepository${ it?.copy(members = it.members.map { member -&gt; if (samePlayer(member.player, player)) member.copy(voiceHardMuted = muted) else member }) }</ID>
+    <ID>NoNameShadowing:PetGridTest.kt:PetGridTest${ out[it] }</ID>
+    <ID>NoNameShadowing:RealmsShellScreen.kt:RealmsShellScreen${ it.dismissable &amp;&amp; it.id == id }</ID>
+    <ID>NoNameShadowing:RealmsShellScreen.kt:RealmsShellScreen${ it.dismissable() &amp;&amp; it.uuid() == id }</ID>
+    <ID>NoNameShadowing:RealmsShellScreen.kt:RealmsShellScreen${ it.inviteId == id }</ID>
+    <ID>NoNameShadowing:SkinLibrary.kt:SkinLibrary${ it.key.first == owner &amp;&amp; it.value.conflict }</ID>
+    <ID>NoNameShadowing:WardrobeGrid.kt:modifier</ID>
+    <ID>NoNameShadowing:WorldDraft26.kt:screen</ID>
+    <ID>NoNameShadowing:WorldOptionsSession.kt:WorldOptionsSession${ defaultMode = it }</ID>
+    <ID>NoNameShadowing:WorldOptionsSession.kt:WorldOptionsSession${ personalMode = it }</ID>
+    <ID>ParameterNaming:LobbyConsent.kt:onAccepted: () -&gt; Unit</ID>
+    <ID>ParameterNaming:LobbyMusicButton.kt:onAmbienceDone: () -&gt; Unit</ID>
+    <ID>ParameterNaming:LobbyMusicButton.kt:onVolumeDone: () -&gt; Unit</ID>
+    <ID>ParameterNaming:LobbySceneKit.kt:onDeleted: () -&gt; Unit</ID>
+    <ID>ParameterNaming:MenuWardrobePage.kt:onAccepted: () -&gt; Unit</ID>
+    <ID>ParameterNaming:PolyPlusOnboardingScreen.kt:onEnabled: (Boolean) -&gt; Unit</ID>
+    <ID>ParameterNaming:PolyPlusOnboardingScreen.kt:onFinished: () -&gt; Unit</ID>
+    <ID>ParameterNaming:SocialHostFlow.kt:onHosted: () -&gt; Unit</ID>
+    <ID>ParameterNaming:SocialParty.kt:onPicked: () -&gt; Unit</ID>
+    <ID>ParameterNaming:WardrobeGrid.kt:onClickOwned: (CosmeticUiItem) -&gt; Unit</ID>
+    <ID>ParameterNaming:WardrobeGrid.kt:onOwned: (CosmeticUiItem) -&gt; Unit</ID>
+    <ID>ParameterNaming:WardrobeGrid.kt:onPreviewOwned: (CosmeticUiItem) -&gt; Unit</ID>
+    <ID>RedundantSuspendModifier:CosmeticService.kt:CosmeticService$suspend</ID>
+    <ID>RedundantSuspendModifier:MojangCapeService.kt:MojangCapeService$suspend</ID>
+    <ID>StateParam:MediaCardWidget.kt:now: State&lt;Long&gt;</ID>
+    <ID>SuspendFunSwallowedCancellation:AfkProfiler.kt:AfkProfiler$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:ColorSaveRulesTest.kt:ColorSaveRulesTest$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:CosmeticAssetCache.kt:CosmeticAssetCache$catch (error: Exception) { if (error !is CancellationException) recordDownloadFailure(hashKey, definition.hash, url, error) throw error }</ID>
+    <ID>SuspendFunSwallowedCancellation:CosmeticaCapeSource.kt:CosmeticaCapeSource$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:CustomPanorama.kt:CustomPanorama$catch (t: Throwable) { retryAfterMs = System.currentTimeMillis() + RETRY_DELAY_MS started.set(false) if (t is CancellationException) throw t LOGGER.warn("Failed to prepare the custom main menu panorama", t) }</ID>
+    <ID>SuspendFunSwallowedCancellation:DefaultModOrder.kt:DefaultModOrder$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:DevBundles.kt:DevBundles$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:EquipmentSyncTest.kt:EquipmentSyncTest$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:MicrosoftAuth.kt:MicrosoftAuth$catch (e: Throwable) { server.stop(0) throw e }</ID>
+    <ID>SuspendFunSwallowedCancellation:MinecraftLoginGateTest.kt:MinecraftLoginGateTest$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:ModpackChangelog.kt:ModpackChangelog$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:NewsFeed.kt:NewsFeed$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:OutfitLibrary.kt:OutfitLibrary$catch (e: Throwable) { applyDone() throw e }</ID>
+    <ID>SuspendFunSwallowedCancellation:P2PPackTransport.kt:P2PPackTransport$catch (e: CancellationException) { LOGGER.info("Restarting the resource pack transfer to {}", remote) throw e }</ID>
+    <ID>SuspendFunSwallowedCancellation:P2PSessionManager.kt:P2PSessionManager$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:PerfTelemetry.kt:PerfTelemetry$runCatching</ID>
+    <ID>SuspendFunSwallowedCancellation:PlayerPreviewRenderer.kt:PlayerPreviewRenderer$runCatching</ID>
+    <ID>SwallowedException:CosmeticScene.kt:CosmeticScene$short: IllegalArgumentException</ID>
+    <ID>SwallowedException:CosmeticView.kt:CosmeticView$e: LinkageError</ID>
+    <ID>SwallowedException:CustomPaletteOrder.kt:unsupported: AtomicMoveNotSupportedException</ID>
+    <ID>SwallowedException:EngineNameplateDrawSource.kt:EngineNameplateDrawSource$e: RejectedExecutionException</ID>
+    <ID>SwallowedException:EngineNameplateDrawSource.kt:EngineNameplateDrawSource$e: RuntimeException</ID>
+    <ID>SwallowedException:HostEffects.kt:HostEffects$short: IllegalArgumentException</ID>
+    <ID>SwallowedException:IrisPackTarget.kt:IrisPackTarget$e: LinkageError</ID>
+    <ID>SwallowedException:IrisPackTarget.kt:IrisPackTarget$e: ReflectiveOperationException</ID>
+    <ID>SwallowedException:IrisPackTarget.kt:IrisPackTarget$e: RuntimeException</ID>
+    <ID>SwallowedException:NameplateBadges.kt:NameplateBadges$e: RuntimeException</ID>
+    <ID>SwallowedException:NameplateMaterialBackend.kt:NameplateMaterialBackend$e: RuntimeException</ID>
+    <ID>SwallowedException:NameplateMaterials.kt:NameplateMaterials$e: RuntimeException</ID>
+    <ID>SwallowedException:NameplatePolyNametag.kt:NameplatePolyNametag$e: LinkageError</ID>
+    <ID>SwallowedException:NameplateShaderPacks.kt:NameplateShaderPacks$e: LinkageError</ID>
+    <ID>SwallowedException:NameplateShaderPacks.kt:NameplateShaderPacks$e: ReflectiveOperationException</ID>
+    <ID>SwallowedException:NameplateShaderPacks.kt:NameplateShaderPacks$e: RuntimeException</ID>
+    <ID>SwallowedException:OpenAlAudio.kt:OpenAlCapture$error: Throwable</ID>
+    <ID>SwallowedException:PartyAudio.kt:JitterBuffer$error: Exception</ID>
+    <ID>SwallowedException:PartyAudio.kt:MicCapture$error: Throwable</ID>
+    <ID>SwallowedException:SoundDecoder.kt:SoundDecoder$error: Exception</ID>
+    <ID>ThrowsCount:MicrosoftAuth.kt:MicrosoftAuth$private suspend fun pollDeviceToken: MsaToken</ID>
+    <ID>ThrowsCount:MicrosoftAuth.kt:MicrosoftAuth$private suspend fun refreshMsaToken: MsaToken</ID>
+    <ID>ThrowsCount:PackFiles.kt:PackFiles$fun move</ID>
+    <ID>ThrowsCount:SkinLibrary.kt:SkinLibrary$private fun validate</ID>
+    <ID>ThrowsCount:SoundDecoder.kt:SoundDecoder$private fun flacInfo: FlacInfo</ID>
+    <ID>UnconditionalJumpStatementInLoop:LobbyCapture.kt:LobbyCapture$while (cursor.y &gt; level.minY &amp;&amp; level.getBlockState(cursor.setY(cursor.y - 1)).`is`(BlockTags.LEAVES)) continue</ID>
+    <ID>UnconditionalJumpStatementInLoop:LobbyGift.kt:LobbyGift$for (rise in RISES) { val pos = home.offset(dx, rise, dz) val floor = floorOf(level, pos) ?: continue val around = DoubleArray(NEIGHBOURS.size) { surfaceOf(level, pos.offset(NEIGHBOURS[it].first, 0, NEIGHBOURS[it].second)) } cells += GiftCell(pos.x, pos.y, pos.z, floor, GiftSpot.sunk(floor, around), room(level, pos, floor)) break }</ID>
+    <ID>UnconditionalJumpStatementInLoop:PolyConnection.kt:PolyConnection$while (_outgoing.tryReceive().isSuccess) continue</ID>
+    <ID>UnconditionalJumpStatementInLoop:RealmsShellScreen.kt:RealmsShellScreen$for (popup in popups) { val screen = popup.buildScreen(this, ::dismissNotice) ?: continue open(screen) markSeen(listOf(popup)) break }</ID>
+    <ID>UnconditionalJumpStatementInLoop:RtcVoice.kt:RtcVoice$while (partyId == party) { val outcome = session() ?: break when (outcome) { is Outcome.Failed -&gt; if (outcome.reason == INVALID_AUTH) { delay(backoff) backoff = min(backoff * 2, MAX_BACKOFF_MS) continue } else -&gt; Unit } if (partyId == party) onOutcome(outcome) break }</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:com.mojang.blaze3d.platform.InputConstants</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:com.mojang.blaze3d.platform.NativeImage</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:com.mojang.blaze3d.vertex.PoseStack</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:com.mojang.blaze3d.vertex.PoseStack.Pose</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:com.mojang.blaze3d.vertex.VertexConsumer</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:org.polyfrost.oneconfig.internal.legacy.InputConstants</ID>
+    <ID>UnnecessaryFullyQualifiedName:PolyRender.kt:org.polyfrost.oneconfig.internal.legacy.NativeImage</ID>
+    <ID>UnsafeCallOnNullableType:CosmeticAssetCache.kt:CosmeticAssetCache$failedDownloads.compute(key) { _, previous -&gt; val attempts = if (previous != null &amp;&amp; previous.hash == hash &amp;&amp; previous.url == url) previous.attempts + 1 else 1 val retryAtMs = if (permanent) { Long.MAX_VALUE } else { System.currentTimeMillis() + minOf(DOWNLOAD_RETRY_BASE_MS shl minOf(attempts - 1, 10), DOWNLOAD_RETRY_MAX_MS) } DownloadFailure(hash, url, attempts, retryAtMs) }!!</ID>
+    <ID>UnsafeCallOnNullableType:CosmeticRevision.kt:CosmeticRevision.Companion$hash!!</ID>
+    <ID>UnsafeCallOnNullableType:CoverImageCache.kt:CoverImageCache$PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:CoverImageCache.kt:RemoteImageCache$PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:DefaultSettings.kt:DefaultSettings$findClass(OSL_CONFIG_MANAGER)!!</ID>
+    <ID>UnsafeCallOnNullableType:DiskCubeMapTexture.kt:DiskCubeMapTexture$stacked!!</ID>
+    <ID>UnsafeCallOnNullableType:EmojiAtlas.kt:EmojiAtlas$PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:EngineNameplateDrawSource.kt:EngineNameplateDrawSource$loaded[slot.bundle]!!</ID>
+    <ID>UnsafeCallOnNullableType:GenderModCompat.kt:GenderModCompat$Boolean::class.javaPrimitiveType!!</ID>
+    <ID>UnsafeCallOnNullableType:LobbyScene.kt:LobbyScene.Projector$renderer!!</ID>
+    <ID>UnsafeCallOnNullableType:MenuWidgets.kt:MainMenuRasterAssets$PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:MenuWidgets.kt:PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:ModConfigDefaults.kt:ModConfigDefaults$pattern.matchEntire(lines[index])!!</ID>
+    <ID>UnsafeCallOnNullableType:OnboardingFeatures.kt:OnboardingFeatures$Boolean::class.javaPrimitiveType!!</ID>
+    <ID>UnsafeCallOnNullableType:OnboardingFeatures.kt:OnboardingFeatures$Float::class.javaPrimitiveType!!</ID>
+    <ID>UnsafeCallOnNullableType:OnboardingFeatures.kt:OnboardingFeatures$fireOverlayOpacityField!!</ID>
+    <ID>UnsafeCallOnNullableType:PartyAudio.kt:JitterBuffer$slots[best]!!</ID>
+    <ID>UnsafeCallOnNullableType:PartyAudio.kt:JitterBuffer$slots[first]!!</ID>
+    <ID>UnsafeCallOnNullableType:PartyAudio.kt:JitterBuffer$slots[i]!!</ID>
+    <ID>UnsafeCallOnNullableType:PartyPings.kt:PartyPings$hashedKey!!</ID>
+    <ID>UnsafeCallOnNullableType:PauseMenuPanel.kt:PauseMenuPanel$layer.call("getWindow")!!</ID>
+    <ID>UnsafeCallOnNullableType:PlayTogether.kt:PlayTogether$address!!</ID>
+    <ID>UnsafeCallOnNullableType:PolyPlusMainMenuScreen.kt:PolyBitmap.decode(Base64.getDecoder().decode(icon))!!</ID>
+    <ID>UnsafeCallOnNullableType:PolyRender.kt:VertexConsumer.Companion$(if (sorted) sortedConsumer else plainConsumer)!!</ID>
+    <ID>UnsafeCallOnNullableType:SessionRefresh.kt:SessionRefresh$lastRefreshStartedMs[id]!!</ID>
+    <ID>UnsafeCallOnNullableType:SettingsOptionRows.kt:LegacyValues$Double::class.javaPrimitiveType!!</ID>
+    <ID>UnsafeCallOnNullableType:SettingsPages.kt:SettingsPages$seen.merge(label.lowercase(), 1, Int::plus)!!</ID>
+    <ID>UnsafeCallOnNullableType:SocialHostFlow.kt:PolyBitmap.decode(bytes)!!</ID>
+    <ID>UnsafeCallOnNullableType:WardrobeHistory.kt:loadError!!</ID>
+    <ID>UnsafeCallOnNullableType:WebpLossless.kt:WebpLossless$transform.data!!</ID>
+    <ID>UnusedParameter:ConnectionRoutes.kt:ConnectionRoutes$origin: ScreenShell?</ID>
+    <ID>UnusedParameter:DuoEmoteHud.kt:DuoEmoteHud$graphics: PingGraphics?</ID>
+    <ID>UnusedParameter:LobbyCompat.kt:LobbyCompat$fov: Float</ID>
+    <ID>UnusedParameter:LobbyCompat.kt:LobbyCompat$mc: Minecraft</ID>
+    <ID>UnusedParameter:LobbyCustomizePages.kt:lobby: LobbyShell</ID>
+    <ID>UnusedParameter:LobbyCustomizePages.kt:state: CustomizeState</ID>
+    <ID>UnusedParameter:LobbyCustomizeScene.kt:lobby: LobbyShell</ID>
+    <ID>UnusedParameter:LobbyCustomizeScene.kt:state: CustomizeState</ID>
+    <ID>UnusedParameter:LobbyPipelines.kt:LobbyPipelines$layer: ChunkSectionLayer</ID>
+    <ID>UnusedParameter:LobbyPipelines.kt:LobbyPipelines$multiDraw: Boolean</ID>
+    <ID>UnusedParameter:LobbyScene.kt:LobbyScene.Projector$fov: Float</ID>
+    <ID>UnusedParameter:LobbySceneRow.kt:state: SceneBrowserState</ID>
+    <ID>UnusedParameter:LocalAccountSkin.kt:LocalAccountSkin$name: String</ID>
+    <ID>UnusedParameter:MenuWidgets.kt:radius: Dp</ID>
+    <ID>UnusedParameter:NameTagCanvas.kt:NameTagCanvas$collector: SubmitNodeCollector</ID>
+    <ID>UnusedParameter:PetBrain.kt:PetBrain$body: PetBody</ID>
+    <ID>UnusedParameter:PetSimulation.kt:PetSimulation$now: Double</ID>
+    <ID>UnusedParameter:PetSimulation.kt:PetSimulation$owner: PetOwner</ID>
+    <ID>UnusedParameter:PingProjection.kt:PingProjection$partialTicks: Float</ID>
+    <ID>UnusedParameter:PlayerPreviewRenderer.kt:PlayerPreviewRenderer$mc: Minecraft</ID>
+    <ID>UnusedParameter:PlayerPreviewRenderer.kt:PlayerPreviewRenderer$pitchDeg: Float</ID>
+    <ID>UnusedParameter:SettingsPlatform.kt:SettingsPlatform$category: SettingsCategory</ID>
+    <ID>UnusedParameter:SingleplayerFlows.kt:SingleplayerFlows$host: Screen?</ID>
+    <ID>UnusedParameter:SodiumBridge.kt:SodiumBridge$parent: () -&gt; Screen?</ID>
+    <ID>UnusedParameter:StartupCanvas.kt:StartupCanvas$partial: Float</ID>
+    <ID>UnusedParameter:WorldDraft26.kt:screen: Screen</ID>
+    <ID>UnusedPrivateFunction:CosmeticEffects.kt:CosmeticEffects$private inline fun forEachPreviewBatch</ID>
+    <ID>UnusedPrivateFunction:CosmeticRenderLayer.kt:private fun isPreview: Boolean</ID>
+    <ID>UnusedPrivateFunction:ImageUtils.kt:private fun Int.toAbgr: Int</ID>
+    <ID>UnusedPrivateFunction:InputSettingsPages.kt:@Composable private fun OptionsPage</ID>
+    <ID>UnusedPrivateProperty:CosmeticEffects.kt:CosmeticEffects$private val identity = PoseStack()</ID>
+    <ID>UnusedPrivateProperty:DefaultSettings.kt:DefaultSettings$private const val WWAYPOINTS_ID = "wwaypoints"</ID>
+    <ID>UnusedPrivateProperty:EventWorld.kt:private const val TAG_TICK_MS = 30_000L</ID>
+    <ID>UnusedPrivateProperty:EventWorld.kt:private val TAG_LIFT = 4.dp</ID>
+    <ID>UnusedPrivateProperty:EventsPage.kt:private const val ARROW_ICON = "right-arrow"</ID>
+    <ID>UnusedPrivateProperty:LobbyServers.kt:LobbyServers$val</ID>
+    <ID>UnusedPrivateProperty:MenuWardrobeArt.kt:LruCache$val</ID>
+    <ID>UnusedPrivateProperty:OverlayScreen.kt:OverlayScreen$private var firstFrameDrawn = false</ID>
+    <ID>UnusedPrivateProperty:PackPage.kt:private const val TICK_MILLIS = 50L</ID>
+    <ID>UnusedPrivateProperty:PackPage.kt:private val IconSize = 36.dp</ID>
+    <ID>UnusedPrivateProperty:PackPage.kt:private val RowMinHeight = 52.dp</ID>
+    <ID>UnusedPrivateProperty:PartyJoin.kt:PartyJoin$private const val SAVE_TIMEOUT_MS = 30_000L</ID>
+    <ID>UnusedPrivateProperty:PartyJoin.kt:PartyJoin$private const val SAVING_LEVEL = "menu.savingLevel"</ID>
+    <ID>UnusedPrivateProperty:PetPathQueueTest.kt:PetPathQueueTest.Crowd$val</ID>
+    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:PolyPlusOnboardingScreen$private var firstFrameDrawn = false</ID>
+    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_GAP = 6f</ID>
+    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_INSET = 10f</ID>
+    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_ITEM_HEIGHT = 26f</ID>
+    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_PADDING = 5f</ID>
+    <ID>UnusedPrivateProperty:ServerStatusProbe.kt:ServerStatusProbe$private val minecraft: Minecraft</ID>
+    <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val ASSET_RELOAD = "REQUIRES_ASSET_RELOAD"</ID>
+    <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val RENDERER_RELOAD = "REQUIRES_RENDERER_RELOAD"</ID>
+    <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val RENDERER_UPDATE = "REQUIRES_RENDERER_UPDATE"</ID>
+    <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val VIDEOMODE_RELOAD = "REQUIRES_VIDEOMODE_RELOAD"</ID>
+    <ID>UnusedPrivateProperty:StartupCanvas.kt:StartupCanvas$val</ID>
+    <ID>UnusedPrivateProperty:WebpLossless.kt:WebpLossless$private const val COLOR_INDEXING = 3</ID>
+    <ID>UnusedVariable:EngineNameplateDrawSource.kt:EngineNameplateDrawSource$op</ID>
+    <ID>UnusedVariable:LongObjectMapTest.kt:LongObjectMapTest$round</ID>
+    <ID>UnusedVariable:NameplateMaterialQuads.kt:NameplateMaterialQuads$k</ID>
+    <ID>UnusedVariable:ReplayLibrary.kt:sx</ID>
+    <ID>UnusedVariable:SoundDecoder.kt:SoundDecoder$i</ID>
+    <ID>UnusedVariable:WebpLossless.kt:WebpLossless$k</ID>
+    <ID>UseCheckNotNull:EosSdkBridge.kt:EosSdkBridge$check(platform != null) { "EOS SDK has not started yet" }</ID>
+    <ID>UseCheckOrError:BatcherTest.kt:BatcherTest$throw IllegalStateException("simulated batch failure")</ID>
+    <ID>UseCheckOrError:EosP2PChannel.kt:EosP2PChannel$throw IllegalStateException("Cannot write before the channel is connected")</ID>
+    <ID>UseCheckOrError:NameplateMaterialBackend.kt:NameplateMaterialBackend$throw IllegalStateException("Nameplate effect program did not link: $log")</ID>
+    <ID>UseCheckOrError:NameplateMaterialBackend.kt:NameplateMaterialBackend$throw IllegalStateException("Nameplate effect shader did not compile: $log")</ID>
+    <ID>UseIsNullOrEmpty:NameplateMaterials.kt:NameplateMaterials$set == null || set.materialCount == 0</ID>
+    <ID>UselessCallOnNotNull:LobbyRealms.kt:client.listRealms().servers.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:LobbyRealms.kt:server.motd.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:LobbyServers.kt:data.playerList.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:PolyAuthorization.kt:PolyAuthorization$user.accessToken.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:RealmsBody.kt:server.motd.orEmpty()</ID>
+    <ID>UtilityClassWithPublicConstructor:OnboardingFeaturesTest.kt:LegacyOverlayConfig</ID>
+    <ID>VarCouldBeVal:OverlayScreen.kt:OverlayScreen$private var firstFrameDrawn = false</ID>
+    <ID>VarCouldBeVal:PlayerPreviewRenderer.kt:PlayerPreviewRenderer$@Volatile private var buildingLevel = false</ID>
+    <ID>VarCouldBeVal:PolyPlusOnboardingScreen.kt:PolyPlusOnboardingScreen$private var firstFrameDrawn = false</ID>
+    <ID>VariableNaming:EosP2PChannel.kt:EosP2PChannel$private val LOGGER = LogManager.getLogger()</ID>
+    <ID>VariableNaming:EosP2PServerChannel.kt:EosP2PServerChannel$private val LOGGER = LogManager.getLogger()</ID>
+    <ID>VariableNaming:P2PVoicechatPlugin.kt:P2PVoicechatPlugin$private val LOGGER = LogManager.getLogger()</ID>
+    <ID>VarsWithoutStateBacking:Keymap.kt:var left = 0f</ID>
+    <ID>VarsWithoutStateBacking:MenuWardrobePanels.kt:var index = 0</ID>
+    <ID>VarsWithoutStateBacking:PolyPlusOnboardingScreen.kt:var y = CONTENT_TOP + ((CONTENT_BOTTOM - CONTENT_TOP) - total) / 2f</ID>
+    <ID>VarsWithoutStateBacking:SocialConversation.kt:var lastDate: String? = null</ID>
+    <ID>VarsWithoutStateBacking:SocialConversation.kt:var lastSender: String? = null</ID>
+  </CurrentIssues>
+</SmellBaseline>
