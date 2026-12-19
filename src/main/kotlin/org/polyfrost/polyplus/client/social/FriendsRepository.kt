@@ -5,6 +5,7 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
+import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.BlockedPlayer
 import org.polyfrost.polyplus.client.network.http.responses.Friend
@@ -13,6 +14,8 @@ import org.polyfrost.polyplus.client.network.http.responses.Party
 import org.polyfrost.polyplus.client.network.websocket.ClientboundPacket
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.events.WebSocketMessage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -44,6 +47,9 @@ object FriendsRepository {
 
     val blockedPaging = PagedList<BlockedPlayer, String>("blocked players", { it.player }, SocialApi::blockedPage)
     val blocked = blockedPaging.items
+
+    private val _redeemingReferral = MutableStateFlow(false)
+    val redeemingReferral = _redeemingReferral.asStateFlow()
 
     fun earlyInitialize() {
         PolyPlusClient.SCOPE.launch {
@@ -157,6 +163,26 @@ object FriendsRepository {
                 LOGGER.error("Failed to send friend request to $player", it)
                 SocialErrors.emit("Couldn't send friend request", it)
             }
+    }
+
+    fun redeemReferral(code: String, onResult: (Boolean) -> Unit = {}) {
+        if (!_redeemingReferral.compareAndSet(false, true)) return
+        PolyPlusClient.SCOPE.launch {
+            try {
+                val result = SocialApi.redeemReferral(code)
+                    .onSuccess {
+                        refreshAll()
+                        SocialNotices.emit("Referral code used")
+                    }
+                    .onFailure {
+                        LOGGER.error("Failed to redeem referral code", it)
+                        SocialErrors.emit("Couldn't use that referral code", it)
+                    }
+                onResult(result.isSuccess)
+            } finally {
+                _redeemingReferral.value = false
+            }
+        }
     }
 
     fun removeFriend(player: String) = PolyPlusClient.SCOPE.launch {
