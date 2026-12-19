@@ -25,7 +25,7 @@ import org.polyfrost.polyplus.libs.ktor.http.isSuccess
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 //? if > 1.8.9 {
 //~ if >= 26.4 'oshi.SystemInfo' -> 'oshi.spi.SystemInfoFactory'
-import oshi.SystemInfo
+import oshi.spi.SystemInfoFactory
 //?} else {
 /*import net.minecraft.client.options.GameOptions
 import oshi.SystemInfo
@@ -312,11 +312,11 @@ object PerfTelemetry {
 
     //? if > 1.8.9 {
     //~ if >= 26.4 'SystemInfo()' -> 'SystemInfoFactory.create()'
-    private fun cpuName(): String? = runCatching { SystemInfo().hardware.processor.processorIdentifier.name.trim() }.getOrNull()
+    private fun cpuName(): String? = runCatching { SystemInfoFactory.create().hardware.processor.processorIdentifier.name.trim() }.getOrNull()
 
     private fun gpuNames(): List<String>? = runCatching {
         //~ if >= 26.4 'SystemInfo()' -> 'SystemInfoFactory.create()'
-        SystemInfo().hardware.graphicsCards.take(MAX_GPUS).map { it.name.trim().take(MAX_GPU_NAME) }.ifEmpty { null }
+        SystemInfoFactory.create().hardware.graphicsCards.take(MAX_GPUS).map { it.name.trim().take(MAX_GPU_NAME) }.ifEmpty { null }
     }.getOrNull()
     //?} else {
     /*private fun gpuNames(): List<String>? = null

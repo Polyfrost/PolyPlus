@@ -8,6 +8,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
+- The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
+- Clicking a door on the lobby's advent board opens the calendar on that day
+- Unequipping a glove pair in the Marketplace removes both gloves, not just one
+- Message notifications show a chat icon instead of the info icon
+- Debugify users are no longer kicked by some servers' sign checks
+- Expanded scene cards show the full reason a scene can't be used
+
+## [2.7.6] - 2026-12-19
+
+### Added
+- A "Connection Notifications" option can hide the notifications shown when the connection to PolyPlus drops or comes back
+
+### Fixed
+- PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
+- The 26.4 server compatibility layer now works for more servers, such as MCC Island
+
+## [2.7.5] - 2026-12-18
+
+### Added
+- Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
+
+### Fixed
+- Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
+- The main menu lobby stays on screen during background resource reloads, such as after leaving a server with a resource pack
+
+## [2.7.4] - 2026-12-17
+
+### Fixed
+- Partner servers at the top of the server list now show in each player's own random order too. Everyone gets a new order once with this update
+
+## [2.7.3] - 2026-12-17
+
+### Changed
+- Sponsored servers show in a random order for each player, and the order stays the same between launches
+
+## [2.7.2] - 2026-12-16
+
+### Changed
+- LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
+
+### Fixed
+- A broken panorama cache no longer drops resource packs
+
+## [2.7.1] - 2026-12-15
+
+### Changed
+- Sponsored servers can be shown only on the Minecraft versions they support
+
+### Fixed
+- Typing in chat no longer re-checks the whole message for emoji every frame
 - Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
 - The Mount Opacity card shows on 1.8.9
 - The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern

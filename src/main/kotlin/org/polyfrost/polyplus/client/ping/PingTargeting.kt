@@ -30,7 +30,7 @@ import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 //?} else {
-/*import net.minecraft.block.Block
+/*import net.minecraft.world.level.block.Block
 import net.minecraft.entity.Entities
 import net.minecraft.entity.ItemEntity
 import net.minecraft.entity.living.LivingEntity
@@ -38,7 +38,7 @@ import net.minecraft.entity.living.mob.monster.Monster
 import net.minecraft.entity.living.player.PlayerEntity
 import net.minecraft.entity.vehicle.InventoryMinecartEntity
 import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
+import net.minecraft.core.Direction
 import net.minecraft.util.math.Vec3d
 import net.minecraft.world.HitResult
 *///?}
