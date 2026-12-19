@@ -10,14 +10,20 @@ import com.mojang.serialization.JsonOps
 *///?}
 //? if = 1.8.9
 //import org.polyfrost.polyplus.client.render.PoseStack
+import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
+import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -208,6 +214,34 @@ object ClientPlatform {
     }
 
     fun localPlayerName(): String = Minecraft.getInstance().user.name
+
+    private val displayRevision = mutableIntStateOf(0)
+
+    init {
+        eventHandler<TickEvent.End> {
+            val revision = Platform.player().revision()
+            if (displayRevision.intValue != revision) displayRevision.intValue = revision
+        }
+    }
+
+    fun localPlayerDisplayName(): String {
+        displayRevision.intValue
+        return Platform.player().displayName()
+    }
+
+    fun displaySkin(playerId: UUID): PreviewSkin? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val location = player.displaySkinTexture(playerId) ?: return null
+        //? if > 1.8.9 {
+        val texture = Identifier.tryParse(location) ?: return null
+        //?} else
+        //val texture = Identifier.fromNamespaceAndPath(location)
+        return PreviewSkin(texture, player.displaySlimSkin(playerId))
+    }
+
+    fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()
 
     fun localSkinSlim(): Boolean = knownLocalSkinSlim() ?: LocalAccountSkin.slim()
 

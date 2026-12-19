@@ -6,7 +6,7 @@ import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import net.minecraft.client.gui.screen.ConfirmScreen
-import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
 import net.minecraft.client.resource.language.I18n
 import org.polyfrost.polyplus.client.PolyPlusClient

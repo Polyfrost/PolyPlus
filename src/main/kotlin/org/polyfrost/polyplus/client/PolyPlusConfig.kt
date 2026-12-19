@@ -74,6 +74,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingModSettingsVersion = 0
 
     @JvmStatic @Include
+    var onboardingAnsweredCards = mutableListOf<String>()
+
+    @JvmStatic @Include
     var adaptiveBlurApplied = false
 
     @JvmStatic @Include
@@ -122,6 +125,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         description = "Show how long the game took to load once it finishes starting.",
     )
     var startupTimeNotification = false
+
+    @JvmStatic
+    @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to PolyPlus drops or comes back.",
+    )
+    @Volatile
+    var connectionNotifications = true
 
     @JvmStatic
     @Switch(
@@ -292,15 +303,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic @Include
     var onboardingGuidesShown = 0
 
-    /** Gamma Utils' brightness as the mod stores it, where 100 is vanilla maximum. */
     @JvmStatic @Include
-    var onboardingGamma = 100f
+    var onboardingGammaEnabled = false
 
     @JvmStatic @Include
-    var onboardingGammaToggled = 1500f
+    var onboardingGamma = 1500f
 
     @JvmStatic @Include
-    var onboardingGammaSmooth = false
+    var onboardingGammaSmooth = true
 
     @JvmStatic @Include
     var onboardingGammaSettled = false

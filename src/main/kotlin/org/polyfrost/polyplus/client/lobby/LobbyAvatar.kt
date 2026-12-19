@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.PlayerModelPart
 //?} else {
 /*import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.resource.Identifier
+import net.minecraft.resources.Identifier
 *///?}
 //? if >= 1.21.10 {
 import net.minecraft.world.entity.player.PlayerSkin
@@ -21,7 +21,7 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
 //? if = 1.8.9
-/*import net.minecraft.entity.Entity*/
+//import net.minecraft.world.entity.Entity
 //? if > 1.8.9 {
 import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess
@@ -30,6 +30,7 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess
 *///?}
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.hypot
 
 class LobbyAvatar(
@@ -92,7 +93,8 @@ class LobbyAvatar(
     override fun getSkin(): PlayerSkin {
         if (!isLocal) return capeSkins().cape(uuid, gameProfile, skinSource())
         val skin = capeSkins().cape(uuid, LocalAccountSkin.profile(), LocalAccountSkin.skin())
-        val chosen = LobbyWardrobe.preview?.skin?.let { LocalSkinOverride.withSkin(skin, it) } ?: LocalSkinOverride.apply(uuid, skin)
+        val chosen = (LobbyWardrobe.preview?.skin ?: ClientPlatform.displaySkin(uuid))?.let { LocalSkinOverride.withSkin(skin, it) }
+            ?: LocalSkinOverride.apply(uuid, skin)
         return LobbyWardrobe.withPreviewCape(chosen)
     }
     //?} else {
@@ -102,7 +104,7 @@ class LobbyAvatar(
 
     private fun account(): LocalAccountSkin.Textures? = if (isLocal) LocalAccountSkin.textures() else friendSkin
 
-    private fun chosenSkin() = (LobbyWardrobe.preview?.skin ?: LocalSkinOverride.forPlayer(uuid)).takeIf { isLocal }
+    private fun chosenSkin() = (LobbyWardrobe.preview?.skin ?: ClientPlatform.displaySkin(uuid) ?: LocalSkinOverride.forPlayer(uuid)).takeIf { isLocal }
 
     override fun getSkinTextureLocation(): Identifier = chosenSkin()?.texture ?: account()?.texture ?: skinSource().texture()
 
