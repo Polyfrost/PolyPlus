@@ -7,7 +7,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.party.PartyScene
-import java.time.LocalTime
 
 enum class LobbyTime(private val label: String) {
     CAPTURED("As captured"),
@@ -24,8 +23,6 @@ enum class LobbyTime(private val label: String) {
         private const val DAY_CLOCK = 6000L
         private const val SUNSET_CLOCK = 12500L
         private const val NIGHT_CLOCK = 18000L
-        private const val DAY_SECONDS = 86400L
-        private const val DAWN_SECOND = 21600L
         private const val REAL_CHECK_NANOS = 60_000_000_000L
         private const val LUMINANCE_MIDPOINT = 0.5f
 
@@ -54,7 +51,7 @@ enum class LobbyTime(private val label: String) {
             val checked = realCheckedNanos
             if (checked == null || now - checked >= REAL_CHECK_NANOS) {
                 realCheckedNanos = now
-                realClock = (LocalTime.now().toSecondOfDay() - DAWN_SECOND) * DAY_TICKS / DAY_SECONDS
+                realClock = SunClock.clock()
             }
             return realClock
         }
