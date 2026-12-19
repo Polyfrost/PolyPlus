@@ -59,7 +59,7 @@ public class MixinLoadingOverlay {
         boolean loaded = minecraft.isGameLoadFinished();
         polyplus$branded = StartupOverlay.begin(fadeIn, loaded);
         if (!polyplus$branded && StartupOverlay.ownsReload(fadeIn)) polyplus$reloadState = new StartupOverlay.ReloadState();
-        if (!loaded || polyplus$branded || polyplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
+        if (!loaded || polyplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
     }
 
     //? if >= 26.4 {
