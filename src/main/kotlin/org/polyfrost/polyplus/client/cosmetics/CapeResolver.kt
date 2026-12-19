@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.client.cosmetics
 
 import net.minecraft.client.Minecraft
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess
 import org.polyfrost.polyplus.client.cosmetics.access.VanillaCapeLookup
@@ -36,9 +38,21 @@ object CapeResolver {
     var generation = 0
         private set
 
+    private const val REFRESH_TICKS = 2
+    private var ticks = 0
+
     @JvmStatic
     fun invalidate() {
         generation++
+    }
+
+    fun register() {
+        eventHandler<TickEvent.End> {
+            if (++ticks >= REFRESH_TICKS) {
+                ticks = 0
+                invalidate()
+            }
+        }
     }
 
     fun providerOf(namespace: String?): CapeProvider? = when (namespace) {

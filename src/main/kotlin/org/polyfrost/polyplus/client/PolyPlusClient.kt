@@ -21,6 +21,7 @@ import org.polyfrost.polyplus.libs.ktor.serialization.kotlinx.json.json
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticLoadProgress
@@ -243,6 +244,7 @@ object PolyPlusClient {
         step("parties") { Parties.initialize() }
         step("wheel replay") { WheelOverlay.registerReplay() }
         step("ping replay") { PingReplay.register() }
+        step("cape refresh") { CapeResolver.register() }
 
         //? if >= 1.21.1 || = 1.8.9
         step("pets") { PetManager.register() }
