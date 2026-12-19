@@ -324,6 +324,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
     val shape = PolyTheme.shape(CardRadius)
     return when (shell) {
         ScreenShell.Lobby -> panel(CardRadius)
+
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
@@ -331,6 +332,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
                 .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
+
         ScreenShell.InGame -> pauseGlass(CardRadius).clip(shape)
     }
 }

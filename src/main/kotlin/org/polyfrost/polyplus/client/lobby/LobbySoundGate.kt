@@ -15,6 +15,7 @@ object LobbySoundGate {
         internal val ready = ArrayList<Channel>()
         internal val created = System.nanoTime()
         internal var released = false
+
         @Volatile
         internal var startedAt = 0L
 

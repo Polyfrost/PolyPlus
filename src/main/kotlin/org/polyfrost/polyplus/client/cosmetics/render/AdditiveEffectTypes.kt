@@ -60,6 +60,7 @@ import net.minecraft.client.renderer.RenderType
 internal object AdditiveEffectTypes {
     //? if >= 1.21.5 {
     private const val NAMESPACE = "polyplus"
+
     //?}
     private const val NAME = "polyplus_effect_additive"
 

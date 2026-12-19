@@ -6,6 +6,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 object DynamicFpsCompat {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/DynamicFpsCompat"))
+
     //? if > 1.8.9 {
     private const val MOD_CLASS = "dynamic_fps.impl.DynamicFPSMod"
     //?} else {

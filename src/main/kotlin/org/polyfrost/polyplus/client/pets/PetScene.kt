@@ -502,8 +502,10 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
     companion object {
         const val ROOT_FLOATS = Renderer.ROOT_FLOATS
         const val ANCHOR_FLOATS = 4
+
         //? if >= 1.21.10 {
         const val QUEUE_EFFECTS = true
+
         //?} else {
         /*const val QUEUE_EFFECTS = false
         *///?}

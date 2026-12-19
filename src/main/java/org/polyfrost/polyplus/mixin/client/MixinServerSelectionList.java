@@ -33,10 +33,18 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     private static final int POLYPLUS$SPONSORED_HEADER_HEIGHT = 18;
     //?}
 
-    @Shadow @Final private JoinMultiplayerScreen screen;
-    @Shadow @Final private List<ServerSelectionList.OnlineServerEntry> onlineServers;
-    @Shadow @Final private ServerSelectionList.Entry lanHeader;
-    @Shadow @Final private List<ServerSelectionList.NetworkServerEntry> networkServers;
+    @Shadow
+    @Final
+    private JoinMultiplayerScreen screen;
+    @Shadow
+    @Final
+    private List<ServerSelectionList.OnlineServerEntry> onlineServers;
+    @Shadow
+    @Final
+    private ServerSelectionList.Entry lanHeader;
+    @Shadow
+    @Final
+    private List<ServerSelectionList.NetworkServerEntry> networkServers;
 
     @Inject(method = "refreshEntries", at = @At("HEAD"))
     private void polyplus$releaseFeaturedEntries(CallbackInfo ci) {
@@ -98,8 +106,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         int to = -1;
         for (int index = 0; index < children.size(); index++) {
             if (children.get(index) instanceof ServerSelectionList.OnlineServerEntry entry
-                && entry.getServerData() == neighbor
-                && FeaturedServerRowRegistry.get(entry) == null) {
+                    && entry.getServerData() == neighbor
+                    && FeaturedServerRowRegistry.get(entry) == null) {
                 to = index;
                 break;
             }
@@ -130,8 +138,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         var savedByAddress = new HashMap<String, ServerData>();
         for (var entry : onlineServers) {
             savedByAddress.putIfAbsent(
-                FeaturedServerModelsKt.normalizeServerAddress(entry.getServerData().ip),
-                entry.getServerData()
+                    FeaturedServerModelsKt.normalizeServerAddress(entry.getServerData().ip),
+                    entry.getServerData()
             );
         }
         polyplus$mutableChildren().clear();
@@ -141,9 +149,9 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
         }
         var groups = new ArrayList<>(ServerFolders.layout(
-            onlineServers,
-            entry -> entry.getServerData().ip,
-            entry -> entry.getServerData().name
+                onlineServers,
+                entry -> entry.getServerData().ip,
+                entry -> entry.getServerData().name
         ));
         groups.sort(Comparator.comparingInt(group -> group.folder == null ? 0 : 1));
         for (var group : groups) {
@@ -155,8 +163,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         polyplus$add(lanHeader);
         for (var entry : networkServers) polyplus$add(entry);
 
-        boolean hasUnsavedSponsored = sponsored.stream().anyMatch(server ->
-            !savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))
+        boolean hasUnsavedSponsored = sponsored.stream().anyMatch(server -> !savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))
         );
         if (hasUnsavedSponsored) {
             polyplus$addHeader();
@@ -223,9 +230,9 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         entry.setWidth(self.getRowWidth());
         entry.setY(self.getNextY());
         entry.setHeight(
-            sponsoredHeader
-                ? POLYPLUS$SPONSORED_HEADER_HEIGHT
-                : self.defaultEntryHeight
+                sponsoredHeader
+                        ? POLYPLUS$SPONSORED_HEADER_HEIGHT
+                        : self.defaultEntryHeight
         );
         //?}
         polyplus$mutableChildren().add(entry);

@@ -23,12 +23,12 @@ import net.minecraft.client.renderer.SubmitNodeCollection;
 *///?}
 public class MixinCustomGeometryPose {
     @WrapOperation(
-        //? if >= 26.2 {
-        method = "submitCustomGeometry",
-        //?} else {
-        /*method = "add",
-        *///?}
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;copy()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;")
+            //? if >= 26.2 {
+            method = "submitCustomGeometry",
+            //?} else {
+            /*method = "add",
+            *///?}
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;copy()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;")
     )
     private PoseStack.Pose polyplus$poolPose(PoseStack.Pose pose, Operation<PoseStack.Pose> original, PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer renderer) {
         if (renderer instanceof PooledGeometry) {

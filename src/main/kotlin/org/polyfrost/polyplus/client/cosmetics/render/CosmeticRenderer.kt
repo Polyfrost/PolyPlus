@@ -49,17 +49,18 @@ import org.polyfrost.polyplus.client.render.VertexConsumer
 object CosmeticRenderer {
     private const val CHESTPLATE_BACK_OFFSET = 1.5f
     private const val CAPE_BACK_OFFSET = 1f
+
     // Vanilla CapeLayer pushes the cape 0.06875 blocks back over chest armor.
     //? if > 1.21.1 {
     private const val ARMORED_CAPE_SHIFT = 1.1f
+
     //?} else
     /*private const val ARMORED_CAPE_SHIFT = 0f*/
     private val root = FloatArray(12)
 
-    private class Draw
-    //? if >= 1.21.10
-    : PooledGeometry
-    {
+    private class Draw :
+        //? if >= 1.21.10
+        PooledGeometry {
         lateinit var texture: Identifier
         lateinit var scene: CosmeticScene
         var frame = 0
@@ -67,6 +68,7 @@ object CosmeticRenderer {
         var color = 0
         var translucent = false
         var model = false
+
         //? if >= 1.21.10 {
         var lightCoords = 0
         var overlay = 0
@@ -330,9 +332,12 @@ object CosmeticRenderer {
             val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
             val backOffset = when {
                 chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
+
                 // only vanilla's cape layer gets the armor shift; engine capes stay put
                 cosmetic.slot == BodySlot.Wings && capeShown -> CAPE_BACK_OFFSET + if (chestplateEquipped) ARMORED_CAPE_SHIFT else 0f
+
                 cosmetic.slot == BodySlot.Wings && wearsCape -> CAPE_BACK_OFFSET
+
                 else -> 0f
             }
             val drawn = draw(wearer, cosmetic, owner, playerModel, renderContext, backOffset, bits, tint, collect, equipped = true)

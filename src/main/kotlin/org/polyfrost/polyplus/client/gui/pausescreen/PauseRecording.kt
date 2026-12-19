@@ -121,12 +121,14 @@ internal fun RecordingWidget(scope: WidgetScope) {
         null -> WidgetFace(WidgetSize.BLOCK.height) {
             BlockLayout(asset("video-recorder"), false, "Record", "Not available right now")
         }
+
         is IdleView -> StartTool(scope::closeHost, view.starters) { press, choosing ->
             WidgetFace(WidgetSize.BLOCK.height, label = "Start recording", active = choosing, onClick = press) { lit ->
                 val detail = view.starters.singleOrNull()?.let { "Save a replay with ${it.name}" } ?: "Pick what records this session"
                 BlockLayout(asset("video-recorder"), lit, "Record", detail) { StartPill() }
             }
         }
+
         is LiveView -> WidgetFace(WidgetSize.BLOCK.height) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = WIDGET_INSET),

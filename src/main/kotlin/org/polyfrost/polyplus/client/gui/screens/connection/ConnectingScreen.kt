@@ -141,7 +141,9 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
         val reaching = connection != null || vanilla.channelFuture != null
         when ((status.contents as? TranslatableContents)?.key) {
             "connect.connecting", "connect.transferring" -> step = if (reaching) 1 else 0
+
             "connect.authorizing", "connect.encrypting", "connect.negotiating" -> step = 2
+
             "connect.joining" -> {
                 step = 3
                 if (connection?.packetListener is ClientConfigurationPacketListenerImpl) landing = true

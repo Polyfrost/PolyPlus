@@ -26,20 +26,20 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinPanorama {
     //? if >= 1.21.11 {
     @ModifyExpressionValue(
-        //? if >= 26.1 {
-        method = "extractRenderState",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At(
-            value = "FIELD",
             //? if >= 26.1 {
-            target = "Lnet/minecraft/client/renderer/Panorama;PANORAMA_OVERLAY:Lnet/minecraft/resources/Identifier;",
+            method = "extractRenderState",
             //?} else {
-            /*target = "Lnet/minecraft/client/renderer/PanoramaRenderer;PANORAMA_OVERLAY:Lnet/minecraft/resources/Identifier;",
+            /*method = "render",
             *///?}
-            opcode = Opcodes.GETSTATIC
-        )
+            at = @At(
+                    value = "FIELD",
+                    //? if >= 26.1 {
+                    target = "Lnet/minecraft/client/renderer/Panorama;PANORAMA_OVERLAY:Lnet/minecraft/resources/Identifier;",
+                    //?} else {
+                    /*target = "Lnet/minecraft/client/renderer/PanoramaRenderer;PANORAMA_OVERLAY:Lnet/minecraft/resources/Identifier;",
+                    *///?}
+                    opcode = Opcodes.GETSTATIC
+            )
     )
     private Identifier polyplus$swapPanoramaOverlay(Identifier original) {
         return CustomPanorama.overlayTexture(original);

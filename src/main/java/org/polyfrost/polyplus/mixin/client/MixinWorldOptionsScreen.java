@@ -31,12 +31,12 @@ public class MixinWorldOptionsScreen {
             return;
         }
         content.addChild(
-            Button.builder(
-                    Component.translatable("polyplus.hostWorld"),
-                    button -> SocialOverlay.INSTANCE.openHostCurrentWorld(ClientPlatform.INSTANCE.currentScreen())
+                Button.builder(
+                        Component.translatable("polyplus.hostWorld"),
+                        button -> SocialOverlay.INSTANCE.openHostCurrentWorld(ClientPlatform.INSTANCE.currentScreen())
                 )
-                .width(308)
-                .build()
+                        .width(308)
+                        .build()
         );
     }
     //?}

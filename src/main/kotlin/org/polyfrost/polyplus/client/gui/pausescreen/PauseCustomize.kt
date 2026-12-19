@@ -58,6 +58,7 @@ private val ROW_PADDING = 10.dp
 private val NESTED_INDENT = 14.dp
 private const val STYLE_OPTION = "pauseScreenStyle"
 private const val PREVIEW_OPTION = "flatPausePlayerPreview"
+
 //? if >= 26.3 {
 private val PANEL_EXCLUDED = setOf("replacePauseLanButton")
 //?} else {
@@ -277,7 +278,9 @@ private fun OptionControl(prop: Property<*>, title: String, enabled: Boolean) {
     val choices = remember(prop) { choicesOf(prop) }
     when {
         choices != null -> ChoicePicker(prop, title, choices, enabled)
+
         isSwitch(prop) -> OptionSwitch(prop, title, enabled)
+
         else -> {
             val disabledAlpha = PolyTheme.current.disabledAlpha
             Text(

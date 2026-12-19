@@ -356,9 +356,9 @@ object PolyAuthorization {
     private const val LOADER =
         //? if fabric || ornithe {
         "fabric"
-    //?} else {
-    /*"neoforge"
-    *///?}
+        //?} else {
+        /*"neoforge"
+        *///?}
 
     private fun minecraftVersion(): String =
         runCatching { HostWorldManager.clientVersionName }.getOrDefault("unknown")
@@ -371,11 +371,10 @@ object PolyAuthorization {
     private fun authorizeSessionService(serverId: String, profileId: UUID, accessToken: String): Boolean {
         try {
             //? if > 1.8.9 {
-            Minecraft.getInstance().
-                //?if >= 1.21.10 {
-             services().sessionService
+            Minecraft.getInstance().//?if >= 1.21.10 {
+                services().sessionService
             //?} else {
-                /*minecraftSessionService
+            /*minecraftSessionService
             *///?}
                 .joinServer(profileId, accessToken, serverId)
             //?} else {

@@ -34,8 +34,8 @@ public final class FfmRenderTap implements EosRenderTap {
         long audio = EosRenderNative.audioInterface(platform);
         FfmRenderTap tap = new FfmRenderTap(sink, audio);
         MethodHandle target = MethodHandles.lookup()
-            .findVirtual(FfmRenderTap.class, "onRender", MethodType.methodType(void.class, MemorySegment.class))
-            .bindTo(tap);
+                .findVirtual(FfmRenderTap.class, "onRender", MethodType.methodType(void.class, MemorySegment.class))
+                .bindTo(tap);
         try {
             MemorySegment callback = Linker.nativeLinker().upcallStub(target, FunctionDescriptor.ofVoid(ValueLayout.ADDRESS), tap.arena);
             tap.notification = EosRenderNative.register(audio, localUser, room, callback.address());

@@ -426,6 +426,7 @@ class CosmeticScene private constructor(
             Renderer.EFFECT_SOUND -> sounds.getOrNull(effect)?.let {
                 CosmeticSoundPlayer.play(it, x, y, z, floats[f + 3], floats[f + 4], wearer.local)
             }
+
             Renderer.EFFECT_VANILLA_PARTICLE -> vanillaEmitters.getOrNull(effect)?.let {
                 CosmeticSoundPlayer.particle(it, x, y, z)
             }
@@ -1215,6 +1216,7 @@ class CosmeticScene private constructor(
         const val MAX_PLAYS = 64
         const val HELD_INTS = 3
         const val HELD_FLOATS = 5
+
         // plusrenderer steps a sheet every 0.1 s, so this is mid second frame
         const val SECOND_SHEET_FRAME_SECONDS = 0.15f
         const val ARM_X = 5f
@@ -1248,6 +1250,7 @@ class CosmeticScene private constructor(
         const val RIGHT_LEG = 5
         const val LEFT_LEG = 6
         const val ROOT = 7
+
         //? if > 1.8.9 && <= 1.21.1 {
         /*const val PART_COUNT = ROOT
         *///?} else {

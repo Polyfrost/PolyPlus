@@ -78,57 +78,57 @@ public class MixinGameRenderer {
     *///?} elif < 1.21.4 {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER), require = 0)
     *///?}
-    //? if < 26.3 {
-    /*private void polyplus$processLobbyPost(CallbackInfo ci) {
-        polyplus$lobbyPostDone = true;
-        polyplus$lobbyPost();
-    }
+       //? if < 26.3 {
+       /*private void polyplus$processLobbyPost(CallbackInfo ci) {
+           polyplus$lobbyPostDone = true;
+           polyplus$lobbyPost();
+       }
 
-    @Inject(method = "renderLevel", at = @At("RETURN"))
-    private void polyplus$processLobbyPostFallback(CallbackInfo ci) {
-        if (!polyplus$lobbyPostDone) polyplus$lobbyPost();
-        polyplus$lobbyPostDone = false;
-    }
+       @Inject(method = "renderLevel", at = @At("RETURN"))
+       private void polyplus$processLobbyPostFallback(CallbackInfo ci) {
+           if (!polyplus$lobbyPostDone) polyplus$lobbyPost();
+           polyplus$lobbyPostDone = false;
+       }
 
-    @Unique
-    private boolean polyplus$lobbyPostDone;
+       @Unique
+       private boolean polyplus$lobbyPostDone;
 
-    @Unique
-    private void polyplus$lobbyPost() {
-        GameRenderer renderer = (GameRenderer) (Object) this;
-        if (!LobbyScene.terrainActive()) return;
-        LobbyScene.drawHolograms(renderer);
-        //? if < 26.1
-        /^LobbyScene.onLevelDrawn(renderer, true);^/
-        //? if >= 1.21.4 {
-        /^LobbySky.INSTANCE.process(renderer, renderer.resourcePool);
-        ^///?} else {
-        /^LobbySky.INSTANCE.process(renderer);
-        ^///?}
-    }
+       @Unique
+       private void polyplus$lobbyPost() {
+           GameRenderer renderer = (GameRenderer) (Object) this;
+           if (!LobbyScene.terrainActive()) return;
+           LobbyScene.drawHolograms(renderer);
+           //? if < 26.1
+           /^LobbyScene.onLevelDrawn(renderer, true);^/
+           //? if >= 1.21.4 {
+           /^LobbySky.INSTANCE.process(renderer, renderer.resourcePool);
+           ^///?} else {
+           /^LobbySky.INSTANCE.process(renderer);
+           ^///?}
+       }
 
-    @WrapMethod(method = "renderItemInHand")
-    //? if >= 26.1 {
-    /^private void polyplus$inline$hideLobbyHand(CameraRenderState camera, float partialTick, Matrix4fc projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
-    }
-    ^///?} elif >= 1.21.11 {
-    /^private void polyplus$inline$hideLobbyHand(float partialTick, boolean renderHand, Matrix4f projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(partialTick, renderHand, projection);
-    }
-    ^///?} else {
-    /^private void polyplus$inline$hideLobbyHand(Camera camera, float partialTick, Matrix4f projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
-    }
-    ^///?}
+       @WrapMethod(method = "renderItemInHand")
+       //? if >= 26.1 {
+       /^private void polyplus$inline$hideLobbyHand(CameraRenderState camera, float partialTick, Matrix4fc projection, Operation<Void> original) {
+           if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
+       }
+       ^///?} elif >= 1.21.11 {
+       /^private void polyplus$inline$hideLobbyHand(float partialTick, boolean renderHand, Matrix4f projection, Operation<Void> original) {
+           if (!LobbyScene.terrainActive()) original.call(partialTick, renderHand, projection);
+       }
+       ^///?} else {
+       /^private void polyplus$inline$hideLobbyHand(Camera camera, float partialTick, Matrix4f projection, Operation<Void> original) {
+           if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
+       }
+       ^///?}
 
-    //? if < 1.21.4 {
-    /^@Inject(method = "reloadShaders", at = @At("HEAD"))
-    private void polyplus$reloadLobbyChain(CallbackInfo ci) {
-        LobbySky.reload();
-    }
-    ^///?}
-    *///?}
+       //? if < 1.21.4 {
+       /^@Inject(method = "reloadShaders", at = @At("HEAD"))
+       private void polyplus$reloadLobbyChain(CallbackInfo ci) {
+           LobbySky.reload();
+       }
+       ^///?}
+       *///?}
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;

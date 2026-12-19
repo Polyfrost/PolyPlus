@@ -24,9 +24,9 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 //?} elif >= 1.21.10 {
 /*import net.minecraft.client.renderer.state.LevelRenderState;
 *///?}
-//? if < 26.2 && >= 1.21.10 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-*///?}
+   //? if < 26.2 && >= 1.21.10 {
+   /*import com.mojang.blaze3d.vertex.PoseStack;
+   *///?}
 
 //? if >= 1.21.10 {
 @Mixin(LevelRenderer.class)
@@ -36,16 +36,16 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 public class MixinNameTagFrame {
     //? if >= 26.2 {
     @Inject(
-        method = "submitFeatures(Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;Z)V",
-        at = @At("HEAD")
+            method = "submitFeatures(Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;Z)V",
+            at = @At("HEAD")
     )
     private void polyplus$beginNameTags(LevelRenderState levelState, SubmitNodeCollector collector, boolean renderOutline, CallbackInfo ci) {
         NameTagCanvas.begin(collector);
     }
 
     @Inject(
-        method = "submitFeatures(Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;Z)V",
-        at = @At("TAIL")
+            method = "submitFeatures(Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;Z)V",
+            at = @At("TAIL")
     )
     private void polyplus$flushNameTags(LevelRenderState levelState, SubmitNodeCollector collector, boolean renderOutline, CallbackInfo ci) {
         NameTagCanvas.flush();

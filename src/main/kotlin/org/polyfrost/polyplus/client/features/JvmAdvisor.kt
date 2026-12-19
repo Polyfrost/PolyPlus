@@ -316,7 +316,9 @@ object JvmAdvisor {
         return runCatching {
             when {
                 os.startsWith("Mac") -> SysctlUtil.sysctl(MAC_PRESSURE_SYSCTL, PRESSURE_UNKNOWN)
+
                 os.startsWith("Linux") -> linuxPressure(Files.readString(Paths.get(LINUX_PSI_PATH)))
+
                 os.startsWith("Windows") -> {
                     val mb = 1024L * 1024L
                     val swap = runCatching {
@@ -324,6 +326,7 @@ object JvmAdvisor {
                     }.getOrDefault(0L to 0L)
                     loadPressure(totalMb, availableMb, swap.first, swap.second)
                 }
+
                 else -> PRESSURE_UNKNOWN
             }
         }.getOrDefault(PRESSURE_UNKNOWN)

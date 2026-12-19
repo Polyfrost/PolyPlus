@@ -225,14 +225,23 @@ internal object SettingsPlatform {
         val o = options
         val screen: Screen = when (category) {
             SettingsCategory.Video -> videoScreen(parent)
+
             SettingsCategory.Sound -> SoundOptionsScreen(parent, o)
+
             SettingsCategory.Controls -> ControlsScreen(parent, o)
+
             SettingsCategory.Mouse -> MouseSettingsScreen(parent, o)
+
             SettingsCategory.Skin -> SkinCustomizationScreen(parent, o)
+
             SettingsCategory.Accessibility -> AccessibilityOptionsScreen(parent, o)
+
             SettingsCategory.Language -> LanguageSelectScreen(parent, o, mc.languageManager)
+
             SettingsCategory.Chat -> ChatOptionsScreen(parent, o)
+
             SettingsCategory.Online -> OnlineOptionsScreen(parent, o)
+
             SettingsCategory.Packs -> PackSelectionScreen(
                 mc.resourcePackRepository,
                 { repository ->
@@ -242,6 +251,7 @@ internal object SettingsPlatform {
                 mc.resourcePackDirectory,
                 Component.translatable("resourcePack.title"),
             )
+
             //? if >= 26.3 || < 26.1 {
             SettingsCategory.Mods -> OptionsScreen(parent, o)
             //?} else {
@@ -257,10 +267,12 @@ internal object SettingsPlatform {
     fun parentOf(screen: Screen): Screen? = when (screen) {
         //? if >= 26.1 {
         is OptionsScreen -> screen.lastScreen
+
         //?} else {
         /*is OptionsScreen -> screen.lastScreen
         *///?}
         is OptionsSubScreen -> screen.lastScreen
+
         else -> null
     }
 

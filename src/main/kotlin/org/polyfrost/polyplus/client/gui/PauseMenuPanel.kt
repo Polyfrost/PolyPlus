@@ -233,6 +233,7 @@ object PauseMenuPanel {
 
     private val layouts = WeakHashMap<Screen, Layout>()
     private val icons = WeakHashMap<Screen, List<ButtonIcon>>()
+
     //? if > 1.8.9 {
     private val playtimeButtons = WeakHashMap<Screen, Button>()
     //?} else {
@@ -314,7 +315,7 @@ object PauseMenuPanel {
             val menuLeft = menuButtons.minOfOrNull { it.x } ?: return@register
             val menuRight = menuButtons.maxOf { it.x + it.width }
             screen.addRenderableWidget(Button.builder(Component.literal(CUSTOMIZE_LABEL)) { openCustomize(screen) }
-                    .bounds(CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT).build(),)
+                .bounds(CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT).build(),)
             // Essential's own bar is on the right, so the player goes in place of Essential's on the left
             val withEssential = essentialProxies.isNotEmpty()
             val layout = layout(screen.width, screen.height, menuLeft, menuRight, menuButtons.map { it.y }, onLeft = withEssential)
@@ -534,6 +535,7 @@ object PauseMenuPanel {
     private const val ICON_SIZE = 12
     private const val ICON_SOURCE_SIZE = 24
     private const val ICON_GAP = 4
+
     // vanilla's text shadow: one GUI pixel down-right, at a quarter of white
     private const val ICON_SHADOW = 0xFF3F3F3F.toInt()
 
@@ -547,6 +549,7 @@ object PauseMenuPanel {
     }
 
     private val iconPaint by lazy { Paint().apply { filterQuality = FilterQuality.None } }
+
     // vanilla's text shadow is the color scaled down, which a multiply by the shadow's grey matches
     private val iconShadowFilter by lazy {
         val s = (ICON_SHADOW and 0xFF) / 255f

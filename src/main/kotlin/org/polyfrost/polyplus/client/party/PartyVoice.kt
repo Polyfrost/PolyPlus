@@ -54,30 +54,54 @@ object PartyVoice {
     val inputLevel = _inputLevel.asStateFlow()
 
     @Volatile private var inVoice = false
+
     @Volatile private var muted = false
+
     @Volatile private var deafened = false
+
     @Volatile private var micBlocked = false
+
     @Volatile private var pttHeld = false
+
     @Volatile private var ptmHeld = false
+
     @Volatile private var controllerPttHeld = false
+
     @Volatile private var rtcFailedAt = 0L
+
     @Volatile private var rtcSessionFailed = false
+
     @Volatile private var linuxRtcChecked = false
+
     @Volatile private var linuxRtcReady = false
+
     @Volatile private var active: VoiceTransport? = null
+
     @Volatile private var talking = false
+
     @Volatile private var selfHardMuted = false
+
     @Volatile private var noticeOpen = false
+
     @Volatile private var capture: VoiceStream? = null
+
     @Volatile private var lastLoud = 0L
+
     @Volatile private var silentSince = 0L
+
     @Volatile private var micHeard = false
+
     @Volatile private var micSilent = false
+
     @Volatile private var micTest = false
+
     @Volatile private var micTestFailed = false
+
     @Volatile private var suppressor: NoiseSuppressor? = null
     private val suppressorLock = Any()
+
     @Volatile private var captureToken = 0
+
     @Volatile private var soundClockStarted = false
     private val silence = ShortArray(PartyAudio.FRAME_SAMPLES)
     private var levelPeak = 0f
@@ -450,10 +474,12 @@ object PartyVoice {
         talking = talk
         when (active) {
             VoiceTransport.P2p -> PartyMesh.onCapture(if (talk) frame else silence, talk)
+
             VoiceTransport.Rtc -> {
                 RtcVoice.setTransmit(talk)
                 if (talk) RtcVoice.send(frame)
             }
+
             else -> Unit
         }
         SoundboardStream.pump(active, canSendSounds())
@@ -487,6 +513,7 @@ object PartyVoice {
         LOGGER.info("Party voice transport is now {}", transport.serializedName)
         when (transport) {
             VoiceTransport.Rtc -> RtcVoice.start(party.id, ::onRtcEnded)
+
             else -> {
                 P2PSessionManager.setVoiceRelay(PolyPlusConfig.voiceHideIp)
                 PartyMesh.start(party.id)
@@ -587,6 +614,7 @@ object PartyVoice {
                 RtcVoice.apply(mix, outputGain)
                 RtcVoice.speaking()
             }
+
             VoiceTransport.P2p -> {
                 PartyMesh.mix = mix
                 PartyMesh.deafened = deafened
@@ -595,6 +623,7 @@ object PartyVoice {
                 PartyMesh.sendState(muted, deafened)
                 PartyMesh.speaking()
             }
+
             else -> emptySet()
         }
         speakingPlayers = speaking.mapNotNullTo(HashSet()) { byPuid[it] }.toSet()

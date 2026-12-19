@@ -47,8 +47,11 @@ class EosSdkBridge {
     @Volatile private var sdkInitialized = false
 
     @Volatile private var tickThread: Thread? = null
+
     @Volatile private var running = false
+
     @Volatile private var abandoned = false
+
     @Volatile private var keepSdk = false
     private val starting = AtomicBoolean(false)
 
@@ -66,6 +69,7 @@ class EosSdkBridge {
     private val isOnTickThread: Boolean get() = Thread.currentThread() === tickThread
 
     @Volatile private var inboundHandler: ((Received) -> Unit)? = null
+
     @Volatile private var loginLostHandler: (() -> Unit)? = null
 
     private data class StateHandlerEntry(val handle: Long, val callback: (ConnectionStateEvent) -> Unit)
@@ -479,8 +483,10 @@ class EosSdkBridge {
                 sdkInitialized = false
                 when {
                     !retireSdk -> Unit
+
                     sdkPoisoned || !ownsSdk ->
                         logger.warn("Not shutting the EOS SDK down; another EOS platform from this process is still open")
+
                     else -> {
                         sdkRetired = true
                         runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }

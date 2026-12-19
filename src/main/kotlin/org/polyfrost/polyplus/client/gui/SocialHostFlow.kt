@@ -176,6 +176,7 @@ internal fun HostFlowSteps(
             onCancel = onDismiss,
             onNext = { state.step = HostFlowStep.Configure },
         )
+
         HostFlowStep.Configure -> WorldConfigurationModal(
             state = state,
             screen = screen,
@@ -183,6 +184,7 @@ internal fun HostFlowSteps(
             onNext = { state.step = HostFlowStep.InviteFriends },
             onHosted = onHosted,
         )
+
         HostFlowStep.InviteFriends -> InviteFriendsModal(
             state = state,
             friends = friends,
@@ -241,7 +243,9 @@ private fun WorldSelectionModal(state: HostFlowState, onCancel: () -> Unit, onNe
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 worlds == null -> CenteredHint("Loading worlds...")
+
                 filtered.isNullOrEmpty() -> CenteredHint("No worlds found")
+
                 else -> ScrollContainer(worldScroll, Modifier.fillMaxSize(), scrollbar = false) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         filtered.forEach { entry ->

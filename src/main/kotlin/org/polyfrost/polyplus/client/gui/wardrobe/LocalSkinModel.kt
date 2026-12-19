@@ -16,6 +16,7 @@ internal object LocalSkinModel {
 
     private var current by mutableStateOf<Boolean?>(null)
     private var watchers = 0
+
     @Volatile
     private var poller: Job? = null
 

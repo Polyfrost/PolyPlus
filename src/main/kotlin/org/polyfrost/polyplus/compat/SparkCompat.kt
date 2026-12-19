@@ -265,15 +265,22 @@ internal object SparkCompat {
             Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
                 when (method.name) {
                     "getName", "toString" -> SENDER_NAME
+
                     "isPlayer" -> false
+
                     "hasPermission" -> true
+
                     "toData" -> data
+
                     "sendMessage" -> {
                         args?.firstOrNull()?.toString()?.let { SPARK_LINK.find(it)?.value }?.let(::senderLink)
                         null
                     }
+
                     "hashCode" -> System.identityHashCode(proxy)
+
                     "equals" -> proxy === args?.firstOrNull()
+
                     else -> null
                 }
             }
@@ -327,6 +334,7 @@ internal object SparkCompat {
                 watcher?.cancel()
                 finished(url)
             }
+
             healthRunning -> healthFinished(url)
         }
     }

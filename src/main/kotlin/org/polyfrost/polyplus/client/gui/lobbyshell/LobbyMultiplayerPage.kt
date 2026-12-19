@@ -207,7 +207,9 @@ private fun FolderPromptDialog(servers: LobbyServers) {
             onDismiss = close,
             suggestions = ServerFolders.names(),
         ) { servers.setFolder(prompt.entry, it) }
+
         is RenameFolderPrompt -> FolderNameDialog("Rename folder", prompt.folder, "Rename", close) { servers.renameFolder(prompt.folder, it) }
+
         is DeleteFolderPrompt -> ConfirmDialog(
             title = "Delete ${prompt.folder}?",
             text = "The servers in it stay in your list.",
@@ -222,6 +224,7 @@ private fun FolderPromptDialog(servers: LobbyServers) {
             },
             onDismiss = close,
         )
+
         null -> Unit
     }
 }
@@ -308,6 +311,7 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 }
                 return@Column
             }
+
             SocialAvailability.SignedOut -> {
                 EmptyState(
                     if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
@@ -327,10 +331,12 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 }
                 return@Column
             }
+
             SocialAvailability.Connecting -> if (friends.isEmpty()) {
                 EmptyState("Connecting", body)
                 return@Column
             }
+
             SocialAvailability.Ready -> Unit
         }
         if (friends.isEmpty()) {
@@ -401,7 +407,9 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
             val body = Modifier.fillMaxWidth().weight(1f).panel(16.dp)
             when {
                 query.isNotBlank() -> NoMatchState("servers", filter.takeIf { it != ServerFilter.All }?.label?.lowercase(Locale.ROOT), query, body)
+
                 filter == ServerFilter.Recent -> EmptyState("No recent servers", body, "Servers you join show up here.")
+
                 else -> EmptyState("No saved servers", body, "Add a server, or use direct connect.") {
                     TextButton(text = "Add server", icon = LobbyIcons.PLUS, onClick = lobby::addServer, size = ControlSize.Large, style = ControlStyle.Primary)
                 }
@@ -732,15 +740,19 @@ internal fun serverActions(
             ServerAction(MenuAction("Edit", { lobby.editServer(entry) }, icon = SOCIAL_ASSETS + "edit-02.svg")),
             onDelete?.let { delete -> ServerAction(MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, danger = true, dangerColor = KitDangerColor)) },
         )
+
         ServerKind.UNSAVED -> listOf(save, pin)
+
         ServerKind.FEATURED -> {
             val key = entry.featured?.dismissalKey?.takeIf(FeaturedServers::isMultiplayerDismissible)
             listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it) }, icon = LobbyIcons.CLOSE)) })
         }
+
         ServerKind.SPONSORED -> {
             val key = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.dismissalKey
             listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it) })) })
         }
+
         ServerKind.LAN -> emptyList()
     }
 }

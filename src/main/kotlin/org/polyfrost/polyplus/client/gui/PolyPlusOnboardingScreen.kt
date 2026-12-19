@@ -513,20 +513,26 @@ internal fun OnboardingFlow(
     val pageContent: @Composable () -> Unit = {
         when (val step = pages[page]) {
             OnboardingStep.Accessibility -> AccessibilityPage(leaveAccessibility)
+
             OnboardingStep.Terms ->
                 TermsPage(
                     legalDocument,
                     { legalDocument = it },
                     if (lobbyHost) LOBBY_TERMS_TOP else TERMS_CONTENT_TOP,
                 )
+
             OnboardingStep.LookAndFeel ->
                 LookAndFeelPage(
                     lightTheme, { lightTheme = it },
                     uiStyle, { uiStyle = it },
                 )
+
             OnboardingStep.Screens -> ScreensPage(screens) { screens = it }
+
             OnboardingStep.ModOrder -> ModOrderPage(alphabeticalMods) { alphabeticalMods = it }
+
             OnboardingStep.Sprint -> SprintPage(toggleSprint) { toggleSprint = it }
+
             is OnboardingStep.Mods -> {
                 Header("Continuing with", "Mods")
                 ModCardRow(step.cards.size) {
@@ -537,6 +543,7 @@ internal fun OnboardingFlow(
                                     touch(ModCard.GRASS, grassMode, it)
                                     grassMode = it
                                 }
+
                             ModCard.FIRE_OVERLAY ->
                                 FireOverlayCard(
                                     fireHeight,
@@ -547,43 +554,53 @@ internal fun OnboardingFlow(
                                         fireOpacity = it
                                     },
                                 )
+
                             ModCard.SHIELD_HEIGHT ->
                                 ShieldHeightCard(shieldHeight) {
                                     touch(ModCard.SHIELD_HEIGHT, shieldHeight, it)
                                     shieldHeight = it
                                 }
+
                             ModCard.MOUNT ->
                                 MountOpacityCard(horseOpacity) {
                                     touch(ModCard.MOUNT, horseOpacity, it)
                                     horseOpacity = it
                                 }
+
                             ModCard.CAPES ->
                                 WaveyCapesCard(waveyCapes) {
                                     touch(ModCard.CAPES, waveyCapes, it)
                                     waveyCapes = it
                                 }
+
                             ModCard.SKIN_LAYERS ->
                                 SkinLayersCard(skinLayers) {
                                     touch(ModCard.SKIN_LAYERS, skinLayers, it)
                                     skinLayers = it
                                 }
+
                             ModCard.GAMMA ->
                                 FullbrightCard(fullbright) {
                                     touch(ModCard.GAMMA, fullbright, it)
                                     fullbright = it
                                 }
+
                             ModCard.DYNAMIC_LIGHTS ->
                                 DynamicLightsCard(dynamicLights) {
                                     touch(ModCard.DYNAMIC_LIGHTS, dynamicLights, it)
                                     dynamicLights = it
                                 }
+
                             ModCard.BLOCK_HIGHLIGHT -> Unit
                         }
                     }
                 }
             }
+
             OnboardingStep.Watermark -> WatermarkPage(watermark) { watermark = it }
+
             OnboardingStep.HudFirst -> HudFirstPage(hudFirst) { hudFirst = it }
+
             OnboardingStep.MotionBlur ->
                 if (waitingForOptimization) {
                     OptimizingPage(blurSampleTimedOut) { blurPickedManually = true }
@@ -596,6 +613,7 @@ internal fun OnboardingFlow(
                         showRecommendation = !blurPickedManually,
                     )
                 }
+
             OnboardingStep.BlockHighlight ->
                 BlockHighlightPage(
                     blockHighlight,
@@ -607,7 +625,9 @@ internal fun OnboardingFlow(
                     },
                     onBase = { blockHighlightBase = it },
                 )
+
             is OnboardingStep.Guide -> GuidePage(step.guide)
+
             OnboardingStep.Done -> DonePage()
         }
     }
@@ -1051,9 +1071,13 @@ private enum class ScreenPart(val title: String, val description: String) {
     fun write(ours: Boolean) {
         when (this) {
             SETTINGS -> PolyPlusScreensConfig.customSettings = ours
+
             WORLDS -> PolyPlusScreensConfig.customWorlds = ours
+
             CONNECTING -> PolyPlusScreensConfig.customConnecting = ours
+
             REALMS -> PolyPlusScreensConfig.customRealms = ours
+
             PAUSE -> {
                 val style = PolyPlusPauseConfig.pauseScreenStyle
                 PolyPlusPauseConfig.pauseScreenStyle = when {
@@ -1062,6 +1086,7 @@ private enum class ScreenPart(val title: String, val description: String) {
                     else -> style
                 }
             }
+
             LOADING -> PolyPlusConfig.brandedStartup = ours
         }
     }
@@ -2472,6 +2497,7 @@ internal object OnboardingKeys {
         if (OnboardingKeyCapture.pending != null) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> if (!BackStack.dispatch()) (back ?: return false)()
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 if (LobbyA11y.keyboardFocused() || Controllers.isDispatching) return false
                 if (System.currentTimeMillis() - pageAt < PAGE_SETTLE_MS) return true
@@ -2482,6 +2508,7 @@ internal object OnboardingKeys {
                     else -> return false
                 }
             }
+
             else -> return false
         }
         return true
@@ -2503,25 +2530,37 @@ private fun modCardTitle(card: ModCard): String = when (card) {
 private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): String {
     val body = when (step) {
         OnboardingStep.Accessibility -> ""
+
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
+
         OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors and UI style."
+
         OnboardingStep.Screens ->
             "Screens. " + ScreenPart.shown.joinToString(", ") { it.title } + "."
+
         OnboardingStep.ModOrder -> "Mod Sorting. $MOD_ORDER_TEXT"
+
         OnboardingStep.Sprint -> "Toggle Sprint. $SPRINT_TEXT"
+
         is OnboardingStep.Mods -> "Mods: " + step.cards.joinToString(" and ") { modCardTitle(it) } + "."
+
         OnboardingStep.Watermark -> "Watermark. $WATERMARK_TEXT"
+
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
+
         OnboardingStep.BlockHighlight -> "Block Highlight. Pick a preset to start from, then adjust the outline and fill."
+
         OnboardingStep.MotionBlur ->
             if (waiting) {
                 "Motion Blur. Checking your frame rate, about 6 seconds."
             } else {
                 "Motion Blur. Choose Disabled, Performance or Quality, then set the blur strength."
             }
+
         is OnboardingStep.Guide ->
             "Where to change this later: ${step.guide.feature}. ${step.guide.route.replace(" → ", ", then ")}. ${step.guide.options}."
+
         OnboardingStep.Done -> "All Done! $DONE_TEXT"
     }
     return "Step ${page + 1}. $body"
@@ -2752,6 +2791,7 @@ private val SceneShade = Color(0x59000000)
 private const val MODE_CARD_WIDTH = 240f
 private const val MODE_CARD_HEIGHT = 212f
 private const val MODE_CARD_FOOTER = 38f
+
 // Three lines of the 12sp description font whose line height is 1.5em
 private const val MODE_CARD_DESC_HEIGHT = 3f * 12f * 1.5f
 private const val BLUR_CARDS_X = (PANEL_WIDTH - (MODE_CARD_WIDTH * 3f + 36f)) / 2f
@@ -2843,4 +2883,3 @@ private const val GUIDE_MARGIN = CARD_MARGIN
 private const val HUD_TEXT_SIZE = 21f
 private const val HUD_PADDING = HUD_TEXT_SIZE * (4f / 9f)
 private const val HUD_RADIUS = HUD_TEXT_SIZE * (4f / 9f)
-

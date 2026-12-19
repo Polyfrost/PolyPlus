@@ -117,6 +117,7 @@ object LobbyAmbience {
     private var scenePlace: Layer? = null
     private var silenced = false
     private var unavailable = false
+
     //? if > 1.8.9 {
     private var introGate: LobbySoundGate.Group? = null
     private var introDelay = 0L
@@ -457,7 +458,6 @@ object LobbyAmbience {
         /*mc.resourceManager.getResource(id).asStream().use { it.readAllBytes() }
         *///?}
     }.getOrNull()
-
 
     private fun oggSeconds(bytes: ByteArray): Double? {
         val header = indexOf(bytes, VORBIS)

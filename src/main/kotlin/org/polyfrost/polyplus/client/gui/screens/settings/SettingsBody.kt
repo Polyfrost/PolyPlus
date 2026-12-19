@@ -484,6 +484,7 @@ private fun SettingKindControl(row: SettingRow, changed: () -> Unit) {
                 Modifier.heightIn(min = RowMinHeight),
                 enabled = row.enabled,
             )
+
             is SettingKind.Choice -> if (row.wide && kind.options.size <= SEGMENT_LIMIT) {
                 SegmentRow(row, label, kind, changed)
             } else if (kind.options.size == 2 && kind.options.all { it.length <= INLINE_SEGMENT_CHARS }) {
@@ -491,6 +492,7 @@ private fun SettingKindControl(row: SettingRow, changed: () -> Unit) {
             } else {
                 ChoiceRow(row, label, kind, changed)
             }
+
             is SettingKind.Range -> RangeRow(row, label, kind, changed)
         }
     }

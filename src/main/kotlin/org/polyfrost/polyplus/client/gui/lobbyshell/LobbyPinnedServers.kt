@@ -117,6 +117,7 @@ private class ChipReorder(private val scope: CoroutineScope) {
             val slide = slides[id]
             when {
                 slide == null -> slides[id] = Animatable(left)
+
                 old != left && id != held -> scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     if (Motion.reduced) slide.snapTo(left) else slide.animateTo(left, spring(stiffness = Spring.StiffnessMediumLow))
                 }

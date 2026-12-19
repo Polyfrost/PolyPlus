@@ -74,7 +74,6 @@ class EmoteController(private val preview: Boolean = false) {
 
     private var heldAge = 0f
 
-
     private var lastAge = 0f
 
     private var stopping = false
@@ -174,8 +173,11 @@ class EmoteController(private val preview: Boolean = false) {
         }
         when {
             current == null -> Unit
+
             stopping -> settle(current)
+
             !lobby && EmoteConditions.blocking(player) -> end()
+
             else -> {
                 current.scene.standing()
                 val signals = if (lobby) PlayerSignals.NEUTRAL else PlayerSignals.sample(player, 1f)
@@ -229,7 +231,9 @@ class EmoteController(private val preview: Boolean = false) {
         val player = owner
         return when {
             local -> if (FirstPersonView.ownEyes()) Renderer.DETAIL_REDUCED else Renderer.DETAIL_FULL
+
             lobby || player == null || previewing(player) -> Renderer.DETAIL_FULL
+
             else -> {
                 val dx = player.x - CosmeticOrigin.cameraX
                 val dy = player.y - CosmeticOrigin.cameraY
@@ -308,10 +312,12 @@ class EmoteController(private val preview: Boolean = false) {
         if (stopping) return
         when (holdStep(status, holding, sharedCheck, partnerCheck, markCheck)) {
             HoldStep.PLAY -> Unit
+
             HoldStep.HOLD -> if (!holding) {
                 holding = true
                 heldAge = lastAge
             }
+
             HoldStep.END -> end()
         }
     }

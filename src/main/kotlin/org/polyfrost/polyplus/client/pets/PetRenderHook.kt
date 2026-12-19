@@ -805,9 +805,11 @@ object PetRenderHook {
     *///?}
 
     private const val SHOULDER_TOP = 1.8
+
     //? if > 1.8.9 {
     private const val SLEEP_EYE_DROP = 0.1f
     private const val GLIDE_RAMP = 100f
+
     //?}
     private const val ARM_OUTER = 1f / 16f
     private const val ARM_TOP = 2f / 16f

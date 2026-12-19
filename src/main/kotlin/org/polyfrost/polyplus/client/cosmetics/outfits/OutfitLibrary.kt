@@ -234,8 +234,10 @@ object OutfitLibrary {
         val outfit = activeOutfit()?.takeIf { it.id == target.id } ?: return@withLock Result.success(Unit)
         when {
             outfit.blank -> adoptCurrentLook(outfit, wornSkinId = wornSkinId)
+
             wornSkinId != null && outfit.skinId != wornSkinId ->
                 patch(outfit.id, buildJsonObject { put("skin_id", wornSkinId) }).map { }
+
             else -> Result.success(Unit)
         }
     }

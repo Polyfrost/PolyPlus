@@ -1000,6 +1000,7 @@ object PetInteractions {
                     mark(bDirective, bAsset, midX + axisX * bReach, midY, midZ + axisZ * bReach, layout.away, false)
                 }
             }
+
             PetInteraction.Nap -> {
                 if (!roleMark(aDirective, aAsset, interaction, ROLE_A, midX, midY, midZ, toward)) {
                     mark(aDirective, aAsset, midX - axisX * aReach, midY, midZ - axisZ * aReach, layout.aside, true)
@@ -1008,6 +1009,7 @@ object PetInteractions {
                     mark(bDirective, bAsset, midX + axisX * bReach, midY, midZ + axisZ * bReach, layout.aside, true)
                 }
             }
+
             PetInteraction.Follow -> {
                 val least = PetSimulation.halfWidth(aAsset) + PetSimulation.halfWidth(bAsset) + CIRCLE_GAP
                 if (!authored(aDirective, aAsset, bDirective, bAsset, interaction, midX, midY, midZ, toward)) {
@@ -1019,6 +1021,7 @@ object PetInteractions {
                     aDirective.circlePhase = atan2(-axisZ, -axisX)
                 }
             }
+
             PetInteraction.Chase -> {
                 if (!authored(aDirective, aAsset, bDirective, bAsset, interaction, midX, midY, midZ, toward)) {
                     mark(aDirective, aAsset, midX - axisX * aReach, midY, midZ - axisZ * aReach, toward, false)

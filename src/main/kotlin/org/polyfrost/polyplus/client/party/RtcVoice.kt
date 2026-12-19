@@ -41,16 +41,22 @@ internal object RtcVoice {
     private class Volume(var value: Float, var at: Long)
 
     @Volatile private var job: Job? = null
+
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var room: String? = null
+
     @Volatile private var partyId: String? = null
     private class Hooks {
         val removals = ArrayList<(EosPlatform) -> Unit>()
     }
 
     @Volatile private var hooks: Hooks? = null
+
     @Volatile private var transmit = true
+
     @Volatile private var deafened = false
+
     @Volatile private var dataChannel = false
 
     private val speaking = ConcurrentHashMap.newKeySet<String>()
@@ -79,6 +85,7 @@ internal object RtcVoice {
                         backoff = min(backoff * 2, MAX_BACKOFF_MS)
                         continue
                     }
+
                     else -> Unit
                 }
                 if (partyId == party) onOutcome(outcome)

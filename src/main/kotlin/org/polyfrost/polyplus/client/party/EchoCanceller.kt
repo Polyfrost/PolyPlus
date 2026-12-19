@@ -25,8 +25,11 @@ internal class EchoCanceller(tailMillis: Int = 250, private val residualSuppress
     private val cursors = ThreadLocal.withInitial { longArrayOf(0L, -1L) }
 
     @Volatile private var lastLoudRenderNanos = System.nanoTime() - holdNanos * 2
+
     @Volatile private var lastProcessNanos = System.nanoTime() - IDLE_NANOS * 2
+
     @Volatile private var resetPending = false
+
     @Volatile private var hold = 0
 
     private val fft = RealFft(FFT_SIZE)
@@ -568,4 +571,3 @@ internal class RealFft(val size: Int) {
         }
     }
 }
-

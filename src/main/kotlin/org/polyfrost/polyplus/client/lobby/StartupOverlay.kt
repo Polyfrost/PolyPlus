@@ -59,11 +59,17 @@ object StartupOverlay {
     private class Lockup(val mark: Box, val word: Box, val bottom: Float = 0f, val left: Float = 0f, val width: Float = 0f)
 
     @Volatile var rootWidth = 0f
+
     @Volatile var navMark: Box? = null
+
     @Volatile var navWord: Box? = null
+
     @Volatile var navLine: Box? = null
+
     @Volatile var cardMark: Box? = null
+
     @Volatile var cardWord: Box? = null
+
     @Volatile var cardInk = WHITE
 
     @JvmField

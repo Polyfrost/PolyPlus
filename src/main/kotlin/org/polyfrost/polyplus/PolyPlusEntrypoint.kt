@@ -13,17 +13,15 @@ import net.ornithemc.osl.keybinds.api.KeybindRegistry
 import org.lwjgl.input.Keyboard
 *///?}
 
-class PolyPlusEntrypoint
-//? if fabric || ornithe {
-    : ClientModInitializer
-//?}
-{
+class PolyPlusEntrypoint :
+    //? if fabric || ornithe {
+    ClientModInitializer {
+    //?}
 
     //? if fabric || ornithe {
     override
     //?}
-    fun onInitializeClient(
-    ) {
+    fun onInitializeClient() {
         PolyPlusClient.initialize()
 
         //? if ornithe {
@@ -48,5 +46,4 @@ class PolyPlusEntrypoint
             binding.keyCode.takeIf { it > Keyboard.KEY_NONE && it < Keyboard.KEYBOARD_SIZE } ?: vanillaKey
     }
     *///?}
-
 }

@@ -30,6 +30,7 @@ object LocalAccountSkin {
 
     @Volatile
     private var resolved: Resolved? = null
+
     @Volatile
     private var bare: GameProfile? = null
     private var pendingId: UUID? = null

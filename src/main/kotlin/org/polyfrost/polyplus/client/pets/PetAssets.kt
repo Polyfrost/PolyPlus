@@ -487,10 +487,12 @@ object PetAssets {
     private const val LEGACY_PET = "pet.json"
     private const val GLOW_SUFFIX = "_glow.png"
     private const val GLOW_STEM = "_glow"
+
     //? if > 1.8.9 && < 1.21.5 {
     /*private const val PREMULTIPLIED_GLOW = true
     *///?} else {
     private const val PREMULTIPLIED_GLOW = false
+
     //?}
     private const val PNG_SUFFIX = ".png"
     private val NOT_WORD = Regex("[^a-z0-9]+")

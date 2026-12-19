@@ -123,6 +123,7 @@ private class RunIn(start: Long, private val level: ClientLevel, private val rou
                     toward(avatar, from, target ?: rest, JUMP_SPEED)
                 }
             }
+
             target != null -> toward(avatar, from, target, JUMP_SPEED).also {
                 if (avatar.onGround() && lift <= 0.0) {
                     aim = null
@@ -130,7 +131,9 @@ private class RunIn(start: Long, private val level: ClientLevel, private val rou
                     speed = LANDING_SPEED
                 }
             }
+
             routeDone && !near(from, rest) -> toward(avatar, from, rest, min(LobbyEntrance.RUN_SPEED, max(hypot(rest.x - from.x, rest.z - from.z) * SETTLE_RATE, SETTLE_CREEP)))
+
             else -> running(avatar, from)
         }
         val progress = hypot(to.x - from.x, to.z - from.z)

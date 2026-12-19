@@ -32,13 +32,13 @@ public final class FeaturedServerVanillaRenderer {
     private static final int STAR_SIZE = 7;
     private static final int STAR_COLOR = 0xFFFFD700;
     private static final byte[] STAR_ROWS = {
-        0b0001000,
-        0b0011100,
-        0b1111111,
-        0b0111110,
-        0b0011100,
-        0b0110110,
-        0b1100011,
+            0b0001000,
+            0b0011100,
+            0b1111111,
+            0b0111110,
+            0b0011100,
+            0b0110110,
+            0b1100011,
     };
     private static final int GLYPH_CAP_HEIGHT = 7;
     private static final int FOLDER_ARROW_WIDTH = 12;
@@ -50,18 +50,18 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     public static void before(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        FeaturedServerRowRegistry.Row row,
-        int x,
-        int y,
-        int width,
-        int height,
-        int mouseX,
-        int mouseY
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            FeaturedServerRowRegistry.Row row,
+            int x,
+            int y,
+            int width,
+            int height,
+            int mouseX,
+            int mouseY
     ) {
         row.bounds(x, y, width, height);
         if (row.header()) {
@@ -73,21 +73,21 @@ public final class FeaturedServerVanillaRenderer {
             int lineY = labelY + (font.lineHeight - 1) / 2;
             int lineColor = 0xFF666666;
             graphics.fill(
-                x + SECTION_INSET,
-                lineY,
-                Math.max(x + SECTION_INSET, labelX - SECTION_LABEL_GAP),
-                lineY + 1,
-                lineColor
+                    x + SECTION_INSET,
+                    lineY,
+                    Math.max(x + SECTION_INSET, labelX - SECTION_LABEL_GAP),
+                    lineY + 1,
+                    lineColor
             );
             boolean arrows = folderArrows(row)
-                && mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+                    && mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
             int lineEnd = x + width - SECTION_INSET - (arrows ? 2 * FOLDER_ARROW_WIDTH + SECTION_LABEL_GAP : 0);
             graphics.fill(
-                Math.min(lineEnd, labelX + labelWidth + SECTION_LABEL_GAP),
-                lineY,
-                lineEnd,
-                lineY + 1,
-                lineColor
+                    Math.min(lineEnd, labelX + labelWidth + SECTION_LABEL_GAP),
+                    lineY,
+                    lineEnd,
+                    lineY + 1,
+                    lineColor
             );
             if (arrows) {
                 var shown = FeaturedServerRowRegistry.folders(row.list());
@@ -117,7 +117,7 @@ public final class FeaturedServerVanillaRenderer {
     public static Component headerLabel(FeaturedServerRowRegistry.Row row) {
         if (row.folder() == null) {
             return Component.literal(ServerFolders.isSponsoredCollapsed() ? "\u25B6 " : "\u25BC ")
-                .append(Component.translatable("polyplus.featured.sponsored"));
+                    .append(Component.translatable("polyplus.featured.sponsored"));
         }
         return Component.literal((ServerFolders.isCollapsed(row.folder()) ? "\u25B6 " : "\u25BC ") + row.folder());
     }
@@ -134,22 +134,22 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     public static void after(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        FeaturedServerRowRegistry.Row row,
-        int mouseX,
-        int mouseY
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            FeaturedServerRowRegistry.Row row,
+            int mouseX,
+            int mouseY
     ) {
         if (row.header()) return;
         if (row.promoted()) {
             int iconX = row.x() + row.width() - CONTENT_INSET - STATUS_ICON_RIGHT_GAP;
             drawStar(
-                graphics,
-                iconX + (STATUS_ICON_WIDTH - STAR_SIZE) / 2,
-                row.y() + CONTENT_INSET + STATUS_ICON_HEIGHT + 4
+                    graphics,
+                    iconX + (STATUS_ICON_WIDTH - STAR_SIZE) / 2,
+                    row.y() + CONTENT_INSET + STATUS_ICON_HEIGHT + 4
             );
         }
         boolean dismissible = FeaturedServers.isMultiplayerDismissible(row.server().getDismissalKey());
@@ -162,8 +162,8 @@ public final class FeaturedServerVanillaRenderer {
         var label = restorable ? Component.translatable("polyplus.featured.restore") : null;
         int contentWidth = label != null ? font.width(label) : CROSS_SIZE;
         var status = row.data().state() == ServerData.State.INCOMPATIBLE
-            ? row.data().version
-            : row.data().status;
+                ? row.data().version
+                : row.data().status;
         int statusWidth = status == null ? 0 : font.width(status);
         int statusX = row.x() + row.width() - CONTENT_INSET - VANILLA_STATUS_RIGHT_GAP - statusWidth;
         int contentX = statusX - BUTTON_GAP - contentWidth;
@@ -182,12 +182,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void drawStar(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y
     ) {
         for (int row = 0; row < STAR_ROWS.length; row++) {
             int bits = STAR_ROWS[row];
@@ -199,12 +199,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void drawCross(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y, int color
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y, int color
     ) {
         for (int i = 0; i < CROSS_SIZE; i++) {
             graphics.fill(x + i, y + i, x + i + 1, y + i + 1, color);
@@ -213,16 +213,16 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void drawOutline(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        OutlineStyle style,
-        int x,
-        int y,
-        int width,
-        int height
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            OutlineStyle style,
+            int x,
+            int y,
+            int width,
+            int height
     ) {
         if (style instanceof OutlineStyle.None) return;
         if (!(style instanceof OutlineStyle.Rainbow)) {
@@ -239,12 +239,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void solid(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y, int width, int height, int color
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y, int width, int height, int color
     ) {
         graphics.fill(x, y, x + width, y + 1, color);
         graphics.fill(x, y + height - 1, x + width, y + height, color);
@@ -253,12 +253,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void horizontal(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y, int length, int segments, int distance, int perimeter, long now, boolean reverse
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y, int length, int segments, int distance, int perimeter, long now, boolean reverse
     ) {
         for (int i = 0; i < segments; i++) {
             int start = i * length / segments;
@@ -270,12 +270,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     private static void vertical(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y, int length, int segments, int distance, int perimeter, long now, boolean reverse
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y, int length, int segments, int distance, int perimeter, long now, boolean reverse
     ) {
         for (int i = 0; i < segments; i++) {
             int start = i * length / segments;

@@ -28,6 +28,7 @@ object CapeLayers {
     private const val FULL_BRIGHT = 0xF000F0
 
     //? if > 1.8.9 {
+
     /** Vanilla draws capes solid, which shows the colour behind clear pixels, so PolyPlus capes always keep their alpha. */
     @JvmStatic
     fun capeType(texture: Identifier, cape: CachedCape): RenderType =

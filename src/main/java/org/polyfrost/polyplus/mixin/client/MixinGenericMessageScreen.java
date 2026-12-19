@@ -21,21 +21,21 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(GenericMessageScreen.class)
 public class MixinGenericMessageScreen {
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractBackground"
-        //?} else {
-        /*method = "renderBackground"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractBackground"
+            //?} else {
+            /*method = "renderBackground"
+            *///?}
     )
     private void polyplus$inline$darkJoinLeaveBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        Operation<Void> original
+            Operation<Void> original
     ) {
         if (MainMenuReplacement.enabled() && Minecraft.getInstance().level == null) {
             Screen self = (Screen) (Object) this;

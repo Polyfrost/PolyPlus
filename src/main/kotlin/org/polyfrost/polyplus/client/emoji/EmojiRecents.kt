@@ -13,6 +13,7 @@ object EmojiRecents {
 
     //? if > 1.8.9 {
     private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/emoji_recents.json") }
+
     //?} else {
     /*private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/emoji_recents.json") }
     *///?}

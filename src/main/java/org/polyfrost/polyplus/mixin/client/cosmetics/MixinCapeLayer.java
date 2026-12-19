@@ -29,9 +29,9 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 *///?}
-//? if >= 1.21.11 && < 26.3 {
-/*import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-*///?}
+   //? if >= 1.21.11 && < 26.3 {
+   /*import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+   *///?}
 
 @Mixin(CapeLayer.class)
 public abstract class MixinCapeLayer {
@@ -74,22 +74,22 @@ public abstract class MixinCapeLayer {
     //?} elif >= 1.21.11 {
     /*@WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"))
     private void polyplus$capeGlow(SubmitNodeCollector collector, Model<?> model, Object state, PoseStack pose, RenderType type, int light, int overlay, int outline, ModelFeatureRenderer.CrumblingOverlay crumbling, Operation<Void> original) {
-        original.call(collector, model, state, pose, type, light, overlay, outline, crumbling);
+    original.call(collector, model, state, pose, type, light, overlay, outline, crumbling);
     *///?}
-    //? if >= 1.21.11 {
+        //? if >= 1.21.11 {
         RenderType glow = polyplus$glow;
         polyplus$glow = null;
         if (glow != null) CapeLayers.submitGlow(collector, model, state, pose, glow, overlay);
     }
-    //?} else {
-    /*@WrapOperation(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/PlayerModel;renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"))
-    @AllowInjector.OriginalCall(reason = "The second call draws the cape again into the glow buffer")
-    private void polyplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, PoseStack unusedPose, MultiBufferSource buffers) {
-        original.call(model, pose, buffer, light, overlay);
-        RenderType glow = polyplus$glow;
-        polyplus$glow = null;
-        if (glow != null) original.call(model, pose, buffers.getBuffer(glow), polyplus$FULL_BRIGHT, overlay);
-    }
-    *///?}
+        //?} else {
+        /*@WrapOperation(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/PlayerModel;renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"))
+        @AllowInjector.OriginalCall(reason = "The second call draws the cape again into the glow buffer")
+        private void polyplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, PoseStack unusedPose, MultiBufferSource buffers) {
+            original.call(model, pose, buffer, light, overlay);
+            RenderType glow = polyplus$glow;
+            polyplus$glow = null;
+            if (glow != null) original.call(model, pose, buffers.getBuffer(glow), polyplus$FULL_BRIGHT, overlay);
+        }
+        *///?}
 }
 //?}

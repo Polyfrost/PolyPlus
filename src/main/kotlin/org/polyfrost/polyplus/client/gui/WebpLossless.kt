@@ -56,7 +56,9 @@ internal object WebpLossless {
                         val data = decodeImage(reader, subSize(xSize, bits), subSize(height, bits), false)
                         transforms += Transform(type, xSize, bits, data)
                     }
+
                     SUBTRACT_GREEN -> transforms += Transform(type, xSize)
+
                     else -> {
                         val size = reader.read(8) + 1
                         val table = decodeImage(reader, size, 1, false)
@@ -130,6 +132,7 @@ internal object WebpLossless {
                     val alpha = group[3].read(reader)
                     pixels[i++] = (alpha shl 24) or (red shl 16) or (green shl 8) or blue
                 }
+
                 green < NUM_LITERAL_CODES + NUM_LENGTH_CODES -> {
                     val length = prefixValue(reader, green - NUM_LITERAL_CODES)
                     val distance = planeDistance(width, prefixValue(reader, group[4].read(reader)))
@@ -139,6 +142,7 @@ internal object WebpLossless {
                         i++
                     }
                 }
+
                 else -> {
                     requireNotNull(cache) { "color cache used without one" }
                     while (cached < i) insert(cache, cacheShift, pixels[cached++])
@@ -178,8 +182,11 @@ internal object WebpLossless {
                 val blue = ((p and 0xff) + green) and 0xff
                 image[i] = (p and 0xff00ff00.toInt()) or (red shl 16) or blue
             }
+
             PREDICTOR -> invertPredictor(image, width, height, transform.bits, transform.data!!)
+
             CROSS_COLOR -> invertCrossColor(image, width, height, transform.bits, transform.data!!)
+
             else -> return invertColorIndexing(image, width, height, transform.bits, transform.data!!)
         }
         return image
@@ -314,6 +321,7 @@ internal object WebpLossless {
         init {
             @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var used = 0
+
             @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var last = 0
             for (s in lengths.indices) {
@@ -329,6 +337,7 @@ internal object WebpLossless {
             sorted = IntArray(used)
             @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var code = 0
+
             @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var index = 0
             for (length in 1..15) {
@@ -346,6 +355,7 @@ internal object WebpLossless {
                 val c = nextCode[length]++
                 if (length <= FAST_BITS) {
                     val reversed = Integer.reverse(c) ushr (32 - length)
+
                     @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
                     var fill = reversed
                     while (fill < (1 shl FAST_BITS)) {

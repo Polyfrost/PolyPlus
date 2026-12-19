@@ -181,7 +181,9 @@ object BadMods {
         if (warnings.isEmpty()) return true
         return when (val screen = ClientPlatform.currentScreen()) {
             is PolyPlusLobbyScreen -> true
+
             is PolyPlusMainMenuScreen -> true
+
             is TitleScreen -> {
                 if (MainMenuReplacement.replacesTitleScreen()) return false
                 //? if > 1.8.9 {
@@ -191,6 +193,7 @@ object BadMods {
                 *///?}
                 true
             }
+
             else -> false
         }
     }

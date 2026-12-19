@@ -81,15 +81,21 @@ object WorldRoutes {
             CreateWorldScreen::class.java -> if (ours) {
                 remember(screen, CreateWorldShell(shell ?: ScreenRouter.fallbackShell(), WorldDraft26(screen as CreateWorldScreen)))
             } else null
+
             EditWorldScreen::class.java -> if (ours) {
                 remember(screen, EditWorldShell(shell ?: ScreenRouter.fallbackShell(), EditWorldDraft26(screen as EditWorldScreen)))
             } else null
+
             CreateFlatWorldScreen::class.java -> if (ours) {
                 nest((screen as CreateFlatWorldScreen).parent, screen) { FlatWorldShell(it, FlatWorldDraft26(screen)) }
             } else null
+
             DirectJoinServerScreen::class.java -> shell?.let { directJoin(screen as DirectJoinServerScreen, it) }
+
             ConfirmScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, confirmSpec(screen as ConfirmScreen))) }
+
             AlertScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, alertSpec(screen as AlertScreen))) }
+
             else -> null
         }
     }

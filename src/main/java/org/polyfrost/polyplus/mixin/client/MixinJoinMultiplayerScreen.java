@@ -24,25 +24,36 @@ import java.util.Comparator;
 
 @Mixin(JoinMultiplayerScreen.class)
 public abstract class MixinJoinMultiplayerScreen extends Screen {
-    @Unique private static final int BUTTON_ROW_WIDTH = 308;
-    @Unique private static final int BUTTON_GAP = 4;
-    @Unique private static final int VANILLA_BUTTON_WIDTH = 74;
-    @Unique private static final int LABEL_PADDING = 8;
-    @Unique private static final int SCREEN_MARGIN = 10;
+    @Unique
+    private static final int BUTTON_ROW_WIDTH = 308;
+    @Unique
+    private static final int BUTTON_GAP = 4;
+    @Unique
+    private static final int VANILLA_BUTTON_WIDTH = 74;
+    @Unique
+    private static final int LABEL_PADDING = 8;
+    @Unique
+    private static final int SCREEN_MARGIN = 10;
 
-    @Shadow protected ServerSelectionList serverSelectionList;
-    @Shadow private Button editButton;
+    @Shadow
+    protected ServerSelectionList serverSelectionList;
+    @Shadow
+    private Button editButton;
     //? if >= 26.3 {
-    @Shadow private Button joinButton;
+    @Shadow
+    private Button joinButton;
     //?} else {
     /*@Shadow private Button selectButton;
     *///?}
-    @Shadow private Button deleteButton;
+    @Shadow
+    private Button deleteButton;
 
     @Unique
     private long polyplus$featuredRevision = Long.MIN_VALUE;
-    @Unique private int polyplus$foldersRevision = Integer.MIN_VALUE;
-    @Unique private Button polyplus$sortButton;
+    @Unique
+    private int polyplus$foldersRevision = Integer.MIN_VALUE;
+    @Unique
+    private Button polyplus$sortButton;
 
     protected MixinJoinMultiplayerScreen(Component title) {
         super(title);

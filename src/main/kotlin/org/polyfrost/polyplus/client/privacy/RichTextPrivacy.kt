@@ -75,6 +75,7 @@ object RichTextPrivacy {
     private fun flatten(component: Component, blocked: Set<String>, out: StringBuilder) {
         when (val contents = component.contents) {
             is TranslatableContents -> out.append(translate(contents, blocked))
+
             // without the mod, its key mapping isn't registered and vanilla translates the name instead
             is KeybindContents ->
                 if (contents.name in blocked) out.append(formatMissing(TranslatableContents(contents.name, null, emptyArray())))

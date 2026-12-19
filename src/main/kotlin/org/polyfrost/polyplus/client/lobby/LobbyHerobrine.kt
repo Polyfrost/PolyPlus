@@ -280,8 +280,11 @@ object LobbyHerobrine {
             val flicker = if (elapsed < fadeIn) 1.0 - FLICKER_DEPTH * abs(sin(elapsed * FLICKER_RATE)) * (1.0 - elapsed / fadeIn) else 1.0
             ease(elapsed / fadeIn) * flicker.toFloat()
         }
+
         State.TUCKING -> tuckEyes * (1f - ease((since(tuckAt) - TUCK_EYES_FROM) / (TUCK_OUT - TUCK_EYES_FROM)))
+
         State.LEAVING -> leftEyes * (1f - ease((since(leftAt) - BODY_OUT - EYES_LINGER) / EYES_OUT))
+
         else -> 0f
     }
 

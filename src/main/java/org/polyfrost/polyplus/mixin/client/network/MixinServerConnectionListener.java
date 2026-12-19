@@ -18,16 +18,16 @@ import java.net.InetAddress;
 @Mixin(ServerConnectionListener.class)
 public abstract class MixinServerConnectionListener {
     @WrapOperation(
-        method = "startTcpServerListener",
-        at = @At(
-            value = "INVOKE",
-            target = "Lio/netty/bootstrap/ServerBootstrap;channel(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;"
-        )
+            method = "startTcpServerListener",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lio/netty/bootstrap/ServerBootstrap;channel(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;"
+            )
     )
     private AbstractBootstrap<?, ?> polyplus$redirectChannel(
-        ServerBootstrap bootstrap,
-        Class<? extends ServerChannel> channelClass,
-        Operation<AbstractBootstrap<?, ?>> original
+            ServerBootstrap bootstrap,
+            Class<? extends ServerChannel> channelClass,
+            Operation<AbstractBootstrap<?, ?>> original
     ) {
         if (P2PListenContext.hasPendingListen()) {
             return original.call(bootstrap, EosP2PServerChannel.class);
@@ -36,17 +36,17 @@ public abstract class MixinServerConnectionListener {
     }
 
     @WrapOperation(
-        method = "startTcpServerListener",
-        at = @At(
-            value = "INVOKE",
-            target = "Lio/netty/bootstrap/ServerBootstrap;localAddress(Ljava/net/InetAddress;I)Lio/netty/bootstrap/AbstractBootstrap;"
-        )
+            method = "startTcpServerListener",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lio/netty/bootstrap/ServerBootstrap;localAddress(Ljava/net/InetAddress;I)Lio/netty/bootstrap/AbstractBootstrap;"
+            )
     )
     private AbstractBootstrap<?, ?> polyplus$redirectLocalAddress(
-        ServerBootstrap bootstrap,
-        InetAddress address,
-        int port,
-        Operation<AbstractBootstrap<?, ?>> original
+            ServerBootstrap bootstrap,
+            InetAddress address,
+            int port,
+            Operation<AbstractBootstrap<?, ?>> original
     ) {
         EosP2PSocketId socket = P2PListenContext.consumeSocketOverride();
         if (socket != null) {

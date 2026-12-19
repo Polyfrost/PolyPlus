@@ -211,8 +211,11 @@ internal object PackFiles {
                     "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::$method('$quoted','OnlyErrorDialogs','SendToRecycleBin')",
                 )
             }
+
             Os.Mac -> listOf("osascript", "-e", "tell application \"Finder\" to delete POSIX file \"${absolute.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+
             Os.Linux -> listOf("gio", "trash", absolute)
+
             else -> return false
         }
         return try {

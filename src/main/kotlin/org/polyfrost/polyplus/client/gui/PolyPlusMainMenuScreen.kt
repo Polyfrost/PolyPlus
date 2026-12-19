@@ -303,11 +303,11 @@ class PolyPlusMainMenuScreen :
 
     private fun recentServerData(server: RecentServer, saved: ServerList?): ServerData =
         saved?.let { list -> (0 until list.size()).map { list.get(it) }.firstOrNull { it.ip.equals(server.ip, ignoreCase = true) } } ?:
-        //? if > 1.8.9 {
-        ServerData(server.name, server.ip, ServerData.Type.OTHER)
-        //?} else {
-        /*ServerData(server.name, server.ip, false)
-        *///?}
+            //? if > 1.8.9 {
+            ServerData(server.name, server.ip, ServerData.Type.OTHER)
+            //?} else {
+            /*ServerData(server.name, server.ip, false)
+            *///?}
 
     private fun connectTo(mc: Minecraft, server: ServerData) {
         //? if > 1.8.9 {
@@ -544,6 +544,7 @@ private fun LeftColumn(
                             fallbackPng = ASSETS + if (entry.data.ip.contains("hypixel", true)) "hypixel.png" else "server.png",
                             onClick = { actions.connect(entry.data) },
                         )
+
                         is QuickplayEntry.World -> ServerRow(
                             title = entry.world.name,
                             //? if > 1.8.9 {
@@ -740,6 +741,7 @@ private fun Footer(modifier: Modifier, screen: Screen, edgeX: (Float) -> Dp, edg
         )
     }
 }
+
 @Composable
 private fun DropdownPill(label: String, leadingIcon: String, expanded: Boolean, onClick: () -> Unit) {
     val chevronAngle by Motion.animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")

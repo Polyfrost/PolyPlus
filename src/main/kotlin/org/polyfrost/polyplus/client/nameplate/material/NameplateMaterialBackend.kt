@@ -152,9 +152,11 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private const val MATERIAL_BLOCK = "NameplateMaterial"
     private const val TYPE_PREFIX = "polyplus_nameplate_material_"
     private const val BUNDLE_PATH = "nameplate/bundle/"
+
     //?}
     //? if > 1.8.9 {
     private const val MAX_DRAWS = 1024
+
     //?}
     //? if > 1.8.9 && < 26.3 {
     /*private const val BUFFER_SIZE = 1536
@@ -162,13 +164,16 @@ object NameplateMaterialBackend : NameplatePackTarget {
     //? if >= 26.3 {
     private const val LIGHTMAP = "Sampler2"
     private const val FOG = "Fog"
+
     //? if >= 26.4 {
     // nameplates draw in the world's color and depth pass, which vanilla keys its compiled pipelines by
     private val SUBPASS: RenderPassLayout.Subpass = RenderPassLayouts.COLOR_DEPTH.subpass(0)
+
     //?} else
     //private val DIRECT = Executor { it.run() }
     private var additivePipeline: RenderPipeline? = null
     private var additiveCompiled: CompiledRenderPipeline? = null
+
     //?} elif >= 1.21.5 {
     /*private val LOGGER = LogManager.getLogger("PolyPlus/Nameplates")
     private const val RETIRE_FRAMES = 8
@@ -211,12 +216,15 @@ object NameplateMaterialBackend : NameplatePackTarget {
         //? if >= 26.3 {
         var compiledColor: CompiledRenderPipeline? = null
         var compiledDepth: CompiledRenderPipeline? = null
+
         //?}
         val colorTypes = ArrayList<RenderType>()
         val depthTypes = ArrayList<RenderType>()
+
         //? if >= 26.3 {
         val colorSlots = ArrayList<Slot>()
         val depthSlots = ArrayList<Slot>()
+
         //?}
         var colorUsed = 0
         var depthUsed = 0
@@ -253,8 +261,10 @@ object NameplateMaterialBackend : NameplatePackTarget {
     *///?}
         var program: Program? = null
         var programs: NameplatePrograms? = null
+
         //? if >= 1.21.6 {
         var uniforms: GpuBufferSlice? = null
+
         //?} else {
         /*var words = IntArray(64)
         *///?}
@@ -308,6 +318,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
 
     //? if >= 26.3 {
     private val slots = HashMap<String, Slot>()
+
     //?} elif >= 1.21.5 {
     /*private val slots = IdentityHashMap<RenderType, Slot>()
     *///?} elif > 1.8.9 {
@@ -320,34 +331,42 @@ object NameplateMaterialBackend : NameplatePackTarget {
     *///?}
     //? if >= 1.21.5 {
     private val active = ArrayList<Program>()
+
     //?}
     private val atlasRects = HashMap<String, FloatArray?>()
+
     //? if < 26.3 {
     /*private val sink = Sink()
     *///?}
     //? if >= 26.3 {
     private var includes: Map<Identifier, ShaderSource.CachedIncludeSource>? = null
+
     //?}
     //? if >= 1.21.5 {
     private var textureSerial = 0
     private var pipelineSerial = 0
+
     //?}
     //? if >= 1.21.6 {
     private const val UNIFORM_CHUNK = 64 * 1024
     private val uniformBuffers = ArrayList<GpuBuffer>()
     private var uniformBuffer = 0
+
     //? if >= 26.3 {
     private var uniformOffset = 0L
+
     //?} else {
     /*private var uniformOffset = 0
     *///?}
     private var staging: ByteBuffer = MemoryUtil.memAlloc(4096).order(ByteOrder.nativeOrder())
+
     //?}
     //? if >= 26.3 {
     private var additive: RenderType? = null
     private var lastSlot: Slot? = null
     private var additiveFailed = false
     private var foreignBackend = false
+
     //?} elif >= 1.21.5 {
     /*private val retired = ArrayDeque<Any>()
     private val retiredAt = ArrayDeque<Int>()

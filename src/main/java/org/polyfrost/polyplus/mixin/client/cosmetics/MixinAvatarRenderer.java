@@ -82,7 +82,7 @@ public class MixinAvatarRenderer {
         // this is the AvatarRenderer, whose layer parent has exactly these types
         @SuppressWarnings("unchecked")
         RenderLayerParent<AvatarRenderState, PlayerModel> parent =
-            (RenderLayerParent<AvatarRenderState, PlayerModel>) this;
+                (RenderLayerParent<AvatarRenderState, PlayerModel>) this;
         //?} else {
         /*// this is the PlayerRenderer, whose layer parent has exactly these types
         @SuppressWarnings("unchecked")
@@ -100,7 +100,7 @@ public class MixinAvatarRenderer {
         //? if >= 1.21.10 {
         if (FabricLoader.getInstance().isModLoaded("waveycapes")) {
             invoker.layers.add(
-                new PreviewCapeLayer(parent, context.getModelSet(), context.getEquipmentAssets()));
+                    new PreviewCapeLayer(parent, context.getModelSet(), context.getEquipmentAssets()));
         }
         //?}
     }
@@ -108,8 +108,8 @@ public class MixinAvatarRenderer {
 
     //? if >= 1.21.4 {
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
-        at = @At("RETURN")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("RETURN")
     )
     private void polyplus$bindEmoteState(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         PauseAvatar.apply(entity, state);
@@ -117,8 +117,8 @@ public class MixinAvatarRenderer {
             NotEnoughAnimationsCompat.detach(state);
         }
         EmoteController controller = entity instanceof PlayerEmotesAccess playerAccess
-            ? playerAccess.polyplus$emoteController()
-            : null;
+                ? playerAccess.polyplus$emoteController()
+                : null;
 
         if (controller != null) {
             state.polyplus$bindEmoteController(controller);
@@ -126,8 +126,8 @@ public class MixinAvatarRenderer {
     }
 
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
-        at = @At("RETURN")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("RETURN")
     )
     private void polyplus$extractSignals(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         PlayerSignals.extract(entity, state, partialTicks);
@@ -136,8 +136,8 @@ public class MixinAvatarRenderer {
 
     //? if >= 1.21.10 {
     @Inject(
-        method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
-        at = @At("HEAD")
+            method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
+            at = @At("HEAD")
     )
     private void polyplus$leanHerobrine(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
         LobbyHerobrine.lean(state.id, poseStack);
@@ -164,11 +164,11 @@ public class MixinAvatarRenderer {
     //~ if >= 26.4 'renderHand' -> 'submitHand'
     @Inject(method = "submitHand", at = @At("RETURN"))
     private void polyplus$drawHandCosmetics(
-        CallbackInfo ci,
-        @Local(argsOnly = true) PoseStack poseStack,
-        @Local(argsOnly = true) SubmitNodeCollector collector,
-        @Local(argsOnly = true) int light,
-        @Local(argsOnly = true) ModelPart arm
+            CallbackInfo ci,
+            @Local(argsOnly = true) PoseStack poseStack,
+            @Local(argsOnly = true) SubmitNodeCollector collector,
+            @Local(argsOnly = true) int light,
+            @Local(argsOnly = true) ModelPart arm
     ) {
         PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
         FirstPersonHands.submit(poseStack, collector, light, arm, arm == model.rightArm);

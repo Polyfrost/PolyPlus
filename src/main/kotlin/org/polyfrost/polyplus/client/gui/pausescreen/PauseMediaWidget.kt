@@ -317,7 +317,7 @@ internal fun PlayButton(playing: Boolean, active: Boolean, tone: MediaTone, size
     val lit = hovered && enabled
     val disabledAlpha = PolyTheme.current.disabledAlpha
     TooltipChildHover(lit)
-    val base =if (active) vivid(tone.accent, PolyTheme.accent) else SocialTextPrimary.copy(alpha = 0.08f)
+    val base = if (active) vivid(tone.accent, PolyTheme.accent) else SocialTextPrimary.copy(alpha = 0.08f)
     val fill = if (lit && active) lerp(base, Color.White, 0.16f) else base
     val ink = if (active) inkOn(fill) else PolyTheme.current.mutedText
     val label = if (playing) "Pause" else "Play"
@@ -346,14 +346,17 @@ private fun Glyph(glyph: MediaGlyph, color: Color, size: Dp) {
     Canvas(Modifier.size(size)) {
         when (glyph) {
             MediaGlyph.PLAY -> triangle(color, 0.22f, 0.86f, 0.1f, 0.9f, pointRight = true)
+
             MediaGlyph.PAUSE -> {
                 pill(color, 0.2f, 0.1f, 0.22f, 0.8f)
                 pill(color, 0.58f, 0.1f, 0.22f, 0.8f)
             }
+
             MediaGlyph.NEXT -> {
                 triangle(color, 0.08f, 0.66f, 0.14f, 0.86f, pointRight = true)
                 pill(color, 0.72f, 0.14f, 0.16f, 0.72f)
             }
+
             MediaGlyph.PREVIOUS -> {
                 pill(color, 0.12f, 0.14f, 0.16f, 0.72f)
                 triangle(color, 0.34f, 0.92f, 0.14f, 0.86f, pointRight = false)

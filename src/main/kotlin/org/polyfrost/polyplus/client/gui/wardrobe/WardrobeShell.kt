@@ -110,10 +110,12 @@ internal fun WardrobeShell(
                 OutfitLibrary.refreshIfNeeded(reload = true)
                 DiscoveredBonuses.ensureLoaded()
             }
+
             WardrobeSection.Skins -> {
                 SkinLibrary.refreshIfNeeded()
                 OutfitLibrary.refreshIfNeeded()
             }
+
             else -> Unit
         }
     }
@@ -374,20 +376,24 @@ internal fun WardrobeShell(
                         onRemove = onRemoveFromCart,
                         onCheckout = onCheckout,
                     )
+
                     showRedeem && polyPlusAvailable -> RedeemCodePanel(
                         onClose = { showRedeem = false },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     addingSkin && polyPlusAvailable -> AddSkinPanel(
                         onClose = { addingSkin = false },
                         onStatus = onStatus,
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     wheelMode -> EmoteWheelEditor(
                         selectedSlot = wheelSlot,
                         onSelectSlot = { wheelSlot = it },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     selectedShop != null -> {
                         val variant = selectedStoreVariant(selectedShop, storeVariantPicks, ownedIds)
                         StoreDetailPanel(
@@ -404,12 +410,14 @@ internal fun WardrobeShell(
                             onResetRotation = resetRotation,
                         )
                     }
+
                     selectedBundle != null -> BundleDetailPanel(
                         bundle = selectedBundle,
                         status = status,
                         onBuy = { onBuyBundle(selectedBundle) },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     else -> {
                         PreviewPanel(
                             selected = selectedOwned?.takeIf { previewHeading == null },

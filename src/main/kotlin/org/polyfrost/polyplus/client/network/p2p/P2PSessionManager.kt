@@ -70,6 +70,7 @@ object P2PSessionManager {
     const val P2P_PLACEHOLDER_IP = "127.6.6.6"
 
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var sessionOwner: UUID? = null
 
     internal val activeBridge: EosSdkBridge? get() = bridge
@@ -83,7 +84,9 @@ object P2PSessionManager {
     @Volatile private var lastRejoinMs = 0L
 
     @Volatile private var hostingRelay = false
+
     @Volatile private var voiceRelay = false
+
     @Volatile private var sceneRelay = false
 
     private val _currentSessionId = MutableStateFlow<String?>(null)
@@ -110,6 +113,7 @@ object P2PSessionManager {
         "Minecraft is limiting sign-ins right now. Wait a few minutes, then press Try again in Socials."
 
     private const val AUTH_READY_TIMEOUT_MS = 15_000L
+
     // EOS Connect auth expires after an hour, and gg.sona.eos doesn't expose EOS_Connect_AddNotifyAuthExpiration
     private const val AUTH_REFRESH_INTERVAL_MS = 50 * 60_000L
     private const val JOIN_HANDSHAKE_TIMEOUT_MS = 15_000L
@@ -201,10 +205,12 @@ object P2PSessionManager {
                                 }
                                 false
                             }
+
                             PrivacyConsent.allowsOnlineServices() -> {
                                 install(started)
                                 false
                             }
+
                             else -> {
                                 shutDownForConsent = true
                                 true
@@ -385,10 +391,12 @@ object P2PSessionManager {
                         _status.value = EosStatus.Failed(STALL_UNRECOVERABLE)
                         false
                     }
+
                     PrivacyConsent.allowsOnlineServices() -> {
                         install(started)
                         false
                     }
+
                     else -> {
                         shutDownForConsent = true
                         true
@@ -719,6 +727,5 @@ object P2PSessionManager {
             )
         }
         //?}
-
     }
 }

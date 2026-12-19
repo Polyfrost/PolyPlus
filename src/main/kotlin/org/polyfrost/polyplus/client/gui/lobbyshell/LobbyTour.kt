@@ -196,10 +196,12 @@ private fun cardOffset(anchor: TourAnchor, hole: Rect, size: IntSize, root: Size
                 y = hole.top - gap - height
             }
         }
+
         TourAnchor.Tools -> {
             x = hole.right - width
             y = hole.bottom + gap
         }
+
         TourAnchor.Wardrobe, TourAnchor.Social -> {
             x = hole.center.x - width / 2f
             y = hole.bottom + gap

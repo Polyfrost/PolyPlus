@@ -58,6 +58,7 @@ import net.minecraft.world.level.block.Blocks
 //? if >= 1.21.10 {
 class LobbyContainers(private val factory: PalettedContainerFactory) {
     val blockCodec: Codec<PalettedContainer<BlockState>> get() = factory.blockStatesContainerCodec()
+
     //? if >= 26.4 {
     // 26.4 keeps a biome per block, while scenes store one per 4x4x4 cell like every earlier version
     val biomeCodec: Codec<PalettedContainerRO<Holder<Biome>>> get() = factory.noiseBiomeContainerCodec().xmap(::blockBiomes, ::cellBiomes)

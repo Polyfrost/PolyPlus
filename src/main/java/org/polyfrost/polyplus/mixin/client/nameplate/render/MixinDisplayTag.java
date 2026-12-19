@@ -32,16 +32,16 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 *///?}
-//? if >= 1.21.11 && < 26.3 {
-/*import net.minecraft.client.renderer.rendertype.RenderType;
-*///?}
+   //? if >= 1.21.11 && < 26.3 {
+   /*import net.minecraft.client.renderer.rendertype.RenderType;
+   *///?}
 
 @Mixin(DisplayRenderer.TextDisplayRenderer.class)
 public class MixinDisplayTag {
     //? if >= 1.21.4 {
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Display$TextDisplay;Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;F)V",
-        at = @At("TAIL")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Display$TextDisplay;Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;F)V",
+            at = @At("TAIL")
     )
     private void polyplus$bindDisplayTag(Display.TextDisplay entity, TextDisplayEntityRenderState state, float partialTick, CallbackInfo ci) {
         DisplayTags.bind(entity, state, partialTick);
@@ -50,42 +50,42 @@ public class MixinDisplayTag {
 
     //? if >= 26.3 {
     @ModifyArg(
-        method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitTextBackground(Lcom/mojang/blaze3d/vertex/PoseStack;FFFFILnet/minecraft/client/gui/Font$DisplayMode;I)V"
-        ),
-        index = 5
+            method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitTextBackground(Lcom/mojang/blaze3d/vertex/PoseStack;FFFFILnet/minecraft/client/gui/Font$DisplayMode;I)V"
+            ),
+            index = 5
     )
     private int polyplus$ownDisplayBackground(int color, @Local(argsOnly = true) TextDisplayEntityRenderState state) {
         return DisplayTags.backgroundColor(state, color);
     }
 
     @WrapOperation(
-        method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitText(Lcom/mojang/blaze3d/vertex/PoseStack;FFLnet/minecraft/util/FormattedCharSequence;ZLnet/minecraft/client/gui/Font$DisplayMode;IIII)V"
-        )
+            method = "submitInner(Lnet/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IF)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitText(Lcom/mojang/blaze3d/vertex/PoseStack;FFLnet/minecraft/util/FormattedCharSequence;ZLnet/minecraft/client/gui/Font$DisplayMode;IIII)V"
+            )
     )
     private void polyplus$submitDisplayLine(
-        SubmitNodeCollector collector,
-        PoseStack poseStack,
-        float x,
-        float y,
-        FormattedCharSequence text,
-        boolean dropShadow,
-        Font.DisplayMode displayMode,
-        int lightCoords,
-        int color,
-        int backgroundColor,
-        int outlineColor,
-        Operation<Void> original,
-        TextDisplayEntityRenderState state
+            SubmitNodeCollector collector,
+            PoseStack poseStack,
+            float x,
+            float y,
+            FormattedCharSequence text,
+            boolean dropShadow,
+            Font.DisplayMode displayMode,
+            int lightCoords,
+            int color,
+            int backgroundColor,
+            int outlineColor,
+            Operation<Void> original,
+            TextDisplayEntityRenderState state
     ) {
         DisplayTags.submitLine(
-            state, collector, poseStack, x, y, text, dropShadow, displayMode, lightCoords, color, outlineColor,
-            (lineX, lineY, line, shadow, lineColor, outline) -> original.call(collector, poseStack, lineX, lineY, line, shadow, displayMode, lightCoords, lineColor, backgroundColor, outline)
+                state, collector, poseStack, x, y, text, dropShadow, displayMode, lightCoords, color, outlineColor,
+                (lineX, lineY, line, shadow, lineColor, outline) -> original.call(collector, poseStack, lineX, lineY, line, shadow, displayMode, lightCoords, lineColor, backgroundColor, outline)
         );
     }
     //?} elif >= 1.21.10 {

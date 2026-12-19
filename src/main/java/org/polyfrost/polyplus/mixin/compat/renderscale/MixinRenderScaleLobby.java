@@ -16,11 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.zelo.renderscale.RenderScale", remap = false)
 public abstract class MixinRenderScaleLobby {
-    @Unique private boolean polyplus$lobbyNative;
-    @Unique private boolean polyplus$targetReady;
-    @Unique private boolean polyplus$skippedScale;
+    @Unique
+    private boolean polyplus$lobbyNative;
+    @Unique
+    private boolean polyplus$targetReady;
+    @Unique
+    private boolean polyplus$skippedScale;
 
-    @Shadow public abstract void resizeRenderTarget();
+    @Shadow
+    public abstract void resizeRenderTarget();
 
     @WrapMethod(method = "getRenderScaleFactor", require = 0)
     private double polyplus$nativeLobby(Operation<Double> original) {

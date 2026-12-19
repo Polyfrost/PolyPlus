@@ -50,14 +50,20 @@ import org.polyfrost.polyplus.client.network.ProtocolSpoof;
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAccess {
     //? if >= 26.1 {
-    @Unique private static final String RENDER = "extractContent";
+    @Unique
+    private static final String RENDER = "extractContent";
     //?} elif >= 1.21.10 {
     /*@Unique private static final String RENDER = "renderContent";
     *///?}
 
-    @Shadow @Final private JoinMultiplayerScreen screen;
-    @Shadow @Final private ServerData serverData;
-    @Unique private FeaturedServerRowRegistry.Row polyplus$row;
+    @Shadow
+    @Final
+    private JoinMultiplayerScreen screen;
+    @Shadow
+    @Final
+    private ServerData serverData;
+    @Unique
+    private FeaturedServerRowRegistry.Row polyplus$row;
 
     //? if >= 26.4 {
     // the ping result callback, which marks the server as incompatible when its protocol differs
@@ -156,15 +162,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     *///?} else {
     @WrapMethod(method = "extractContent")
     private void polyplus$inline$beforeRender(
-        //? if >= 26.4 {
-        GuiGraphicsExtractor graphics, boolean hovered, Operation<Void> original
+            //? if >= 26.4 {
+            GuiGraphicsExtractor graphics, boolean hovered, Operation<Void> original
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        //?} else {
-        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, Operation<Void> original
-    ) {
-        *///?}
+            //?} else {
+            /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, Operation<Void> original
+            ) {
+            *///?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) {
@@ -179,15 +185,15 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
 
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
-        //? if >= 26.4 {
-        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+            //? if >= 26.4 {
+            GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        //?} else {
-        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
-    ) {
-        *///?}
+            //?} else {
+            /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+            ) {
+            *///?}
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) FeaturedServerVanillaRenderer.after(graphics, row, mouseX, mouseY);
     }
@@ -199,8 +205,8 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     }
 
     @ModifyExpressionValue(
-        method = "extractContent",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ServerList;size()I")
+            method = "extractContent",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ServerList;size()I")
     )
     private int polyplus$includePromotedControls(int savedServerCount) {
         return polyplus$controlServerCount(savedServerCount);
@@ -315,16 +321,16 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     }
 
     @WrapOperation(
-        method = {RENDER, "keyPressed", "mouseClicked"},
-        at = @At(value = "INVOKE", target = "Ljava/util/List;indexOf(Ljava/lang/Object;)I")
+            method = {RENDER, "keyPressed", "mouseClicked"},
+            at = @At(value = "INVOKE", target = "Ljava/util/List;indexOf(Ljava/lang/Object;)I")
     )
     private int polyplus$folderIndex(List<?> children, Object entry, Operation<Integer> original) {
         return polyplus$mapIndex(original.call(children, entry));
     }
 
     @WrapOperation(
-        method = {RENDER, "keyPressed", "mouseClicked"},
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ServerList;size()I")
+            method = {RENDER, "keyPressed", "mouseClicked"},
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ServerList;size()I")
     )
     private int polyplus$folderSize(ServerList servers, Operation<Integer> original) {
         return polyplus$mapSize(original.call(servers));
@@ -385,8 +391,8 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null && row.header()) {
             return row.folder() == null
-                ? Component.translatable("polyplus.featured.sponsored")
-                : Component.literal(row.folder());
+                    ? Component.translatable("polyplus.featured.sponsored")
+                    : Component.literal(row.folder());
         }
         return original.call();
     }
@@ -455,8 +461,8 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private int polyplus$controlServerCount(int savedServerCount) {
         var row = FeaturedServerRowRegistry.get(this);
         return row != null && row.promoted()
-            ? savedServerCount + FeaturedServerRowRegistry.promotedCount(row.list())
-            : savedServerCount;
+                ? savedServerCount + FeaturedServerRowRegistry.promotedCount(row.list())
+                : savedServerCount;
     }
 }
 //?} else {

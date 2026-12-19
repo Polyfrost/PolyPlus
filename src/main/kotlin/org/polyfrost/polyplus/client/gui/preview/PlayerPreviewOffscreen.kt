@@ -41,6 +41,7 @@ object PlayerPreviewOffscreen {
         var dragYaw = 0f
         var dragPitch = 0f
         var dragging = false
+
         // drawn by a vanilla screen through an inline canvas rather than by a Compose screen
         var vanillaHost = false
         var spinAccum = 0f

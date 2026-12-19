@@ -235,11 +235,13 @@ private fun Modifier.arrowAdjust(
                     }
                     true
                 }
+
                 Key.Escape -> {
                     if (!editing) return@onKeyEvent false
                     if (event.type == KeyEventType.KeyDown) stopEditing()
                     true
                 }
+
                 else -> {
                     if (!editing || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     val dx = when (event.key) {

@@ -218,7 +218,9 @@ object SessionRefresh {
             repeat(PREPARE_PROBES) {
                 when (MinecraftLoginGate.whileNotLoggingIn(PROBE_QUEUE_MS) { probeSession() }) {
                     null -> return@withTimeoutOrNull
+
                     LoginFailure.SERVERS_UNAVAILABLE -> delay(UNAVAILABLE_RETRY_DELAY_MS)
+
                     LoginFailure.INVALID_SESSION -> {
                         val refresh = automaticRefresh(target, REJECTION_COOLDOWN_MS, reuseCompleted = true)
                             ?: return@withTimeoutOrNull

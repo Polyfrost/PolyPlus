@@ -834,10 +834,12 @@ object LobbyGift {
                     scene = near.scene
                     path = "board alone"
                 }
+
                 near != null -> {
                     stray = near
                     path = "$path, board beside"
                 }
+
                 current != null -> {
                     val first = beside(view, self, cells, figures, reserved, stand, radius, height, reasons, sees)
                     if (first != null) {

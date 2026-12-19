@@ -74,6 +74,7 @@ object MojangSkinService {
         val uploadedAt: Long = System.currentTimeMillis(),
     ) {
         val stale: Set<String> = stale - setOfNotNull(skin.textureHash)
+
         // Modern versions name downloaded skins "skins/<sha1(hash)>", 1.8.9 uses "skins/<hash>".
         val replaceablePaths: Set<String> = (this.stale + setOfNotNull(skin.textureHash)).flatMapTo(HashSet()) {
             listOf("minecraft:skins/$it", "minecraft:skins/${vanillaSkinHash(it)}")
@@ -114,9 +115,12 @@ object MojangSkinService {
         }
         when (response.status) {
             HttpStatusCode.OK -> Unit
+
             HttpStatusCode.NoContent, HttpStatusCode.NotFound -> return@runSuspendCatching null
+
             HttpStatusCode.TooManyRequests ->
                 throw MojangSkinException("Minecraft is limiting lookups right now. Try again in a minute.")
+
             else -> throw MojangSkinException(UNREACHABLE_MESSAGE)
         }
         val texturesValue = response.body<SessionProfile>().properties
@@ -136,9 +140,12 @@ object MojangSkinService {
         }
         when {
             response.status == HttpStatusCode.OK -> parseUndashed(response.body<NameLookup>().id)
+
             response.status == HttpStatusCode.NoContent || response.status == HttpStatusCode.NotFound -> null
+
             response.status == HttpStatusCode.TooManyRequests ->
                 throw MojangSkinException("Minecraft is limiting lookups right now. Try again in a minute.")
+
             else -> throw MojangSkinException(UNREACHABLE_MESSAGE)
         }
     }

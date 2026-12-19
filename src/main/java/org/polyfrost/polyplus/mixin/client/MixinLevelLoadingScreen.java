@@ -41,7 +41,8 @@ import org.spongepowered.asm.mixin.Final;
 *///?}
 public abstract class MixinLevelLoadingScreen {
     //? if >= 1.21.9 {
-    @Shadow private LevelLoadingScreen.Reason reason;
+    @Shadow
+    private LevelLoadingScreen.Reason reason;
     //?} else {
     /*@Shadow @Final private ReceivingLevelScreen.Reason reason;
     *///?}
@@ -50,11 +51,14 @@ public abstract class MixinLevelLoadingScreen {
     private TerrainCard.Claim polyplus$card;
 
     //? if >= 1.21.9 {
-    @Shadow private LevelLoadTracker loadTracker;
+    @Shadow
+    private LevelLoadTracker loadTracker;
 
-    @Shadow private float smoothedProgress;
+    @Shadow
+    private float smoothedProgress;
 
-    @Shadow private long lastNarration;
+    @Shadow
+    private long lastNarration;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimCard(LevelLoadTracker tracker, LevelLoadingScreen.Reason reason, CallbackInfo ci) {
@@ -68,26 +72,26 @@ public abstract class MixinLevelLoadingScreen {
     *///?}
 
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractRenderState"
-        //?} else {
-        /*method = "render"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractRenderState"
+            //?} else {
+            /*method = "render"
+            *///?}
     )
     private void polyplus$inline$drawCard(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        Operation<Void> original
+            Operation<Void> original
     ) {
         TerrainCard.Claim card = polyplus$card;
         //? if >= 1.21.9 {
         if (card != null && reason == LevelLoadingScreen.Reason.OTHER
-            && TerrainCard.draw(graphics, card, loadTracker.hasProgress() ? smoothedProgress : -1f)) {
+                && TerrainCard.draw(graphics, card, loadTracker.hasProgress() ? smoothedProgress : -1f)) {
             long now = Util.getMillis();
             if (now - lastNarration > 2000L) {
                 lastNarration = now;
@@ -111,21 +115,21 @@ public abstract class MixinLevelLoadingScreen {
     }
 
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractBackground"
-        //?} else {
-        /*method = "renderBackground"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractBackground"
+            //?} else {
+            /*method = "renderBackground"
+            *///?}
     )
     private void polyplus$inline$darkJoinBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        Operation<Void> original
+            Operation<Void> original
     ) {
         //? if >= 1.21.9 {
         boolean ours = reason == LevelLoadingScreen.Reason.OTHER;

@@ -28,6 +28,7 @@ object LobbyLights {
     private const val CLICK_VOLUME = 0.3f
     private const val ON_PITCH = 0.6f
     private const val OFF_PITCH = 0.5f
+
     //? if > 1.8.9
     private const val FLAGS = 2 or 16
 

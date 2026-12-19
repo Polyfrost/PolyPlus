@@ -82,18 +82,27 @@ class EmojiChatPicker {
         if (!isOpen) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> close()
+
             InputConstants.KEY_BACKSPACE -> if (query.isNotEmpty()) {
                 query = query.dropLast(1)
                 refresh()
             }
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB ->
                 entries.getOrNull(selected)?.let { pick(it, shiftDown, onPick) }
+
             InputConstants.KEY_LEFT -> move(-1)
+
             InputConstants.KEY_RIGHT -> move(1)
+
             InputConstants.KEY_UP -> move(-columns)
+
             InputConstants.KEY_DOWN -> move(columns)
+
             InputConstants.KEY_PAGEUP -> move(-columns * ROWS)
+
             InputConstants.KEY_PAGEDOWN -> move(columns * ROWS)
+
             else -> return false
         }
         return true

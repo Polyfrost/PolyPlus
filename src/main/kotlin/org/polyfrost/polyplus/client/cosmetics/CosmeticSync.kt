@@ -211,28 +211,47 @@ object CosmeticSync {
         eventHandler<WebSocketMessage> { event ->
             when (val packet = event.packet) {
                 is ClientboundPacket.CosmeticsInfo -> handleCosmeticsInfo(packet)
+
                 is ClientboundPacket.SubscriptionSnapshot -> handleSubscriptionSnapshot(packet)
+
                 is ClientboundPacket.PlayerCosmeticEquipped -> handlePlayerCosmeticEquipped(packet)
+
                 is ClientboundPacket.PlayerParticleColorChanged -> handleParticleColorChanged(packet)
+
                 is ClientboundPacket.PlayerColorsChanged -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.CosmeticColorsSaved -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.ParticleColorSaved -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.PlayerBonusesChanged -> if (BonusState.handle(packet)) assetsDeparted()
+
                 is ClientboundPacket.PlayerPetPreferencesChanged ->
                     PetInteractions.setPetPlay(UUID.fromString(packet.player), packet.play, parseUuids(packet.friends))
+
                 is ClientboundPacket.BonusDiscovered -> DiscoveredBonuses.handle(packet)
+
                 is ClientboundPacket.SharedEmoteRequested -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteRequestSent -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteResolved -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteStart -> handleSharedEmoteStart(packet)
+
                 is ClientboundPacket.SharedEmoteStop -> handleSharedEmoteStop(packet)
+
                 is ClientboundPacket.PlayerPresence -> {
                     LOGGER.info("PolyPlus presence: {} is now {}", packet.player, if (packet.online) "online" else "offline")
                     CosmeticCatalog.setPolyPlusUser(UUID.fromString(packet.player), packet.badge ?: packet.online)
                 }
+
                 is ClientboundPacket.OwnershipUpdated -> handleOwnershipUpdated(packet)
+
                 is ClientboundPacket.CatalogUpdated -> CosmeticCatalog.onCatalogUpdated()
+
                 is ClientboundPacket.Error -> handleError(packet)
+
                 //? if >= 1.21.1 || = 1.8.9 {
                 is ClientboundPacket.PlayerEmoteStarted -> if (
                     !EmoteApi.skipsEcho(packet.player, packet.emoteId, packet.startTime, packet.requestId) && !ignoresCancelledStart(packet)
@@ -240,12 +259,16 @@ object CosmeticSync {
                     DuoEmoteState.handleSoloStart(packet)
                     handleEmotePlay(packet.player, packet.emoteId, packet.startTime, packet.emote)
                 }
+
                 is ClientboundPacket.PlayerEmoteStopped -> if (!playsLocalDevEmote(packet.player)) {
                     DuoEmoteState.handleSoloStop(packet.player)
                     handleEmoteStop(packet.player)
                 }
+
                 is ClientboundPacket.EmotePlay -> handleEmotePlay(packet.player, packet.emoteId, packet.startTime)
+
                 is ClientboundPacket.EmoteStop -> if (!playsLocalDevEmote(packet.player)) handleEmoteStop(packet.player)
+
                 //?}
                 else -> Unit
             }
@@ -961,7 +984,6 @@ object CosmeticSync {
         val keepEmotes = remoteEmotes.values.mapNotNullTo(HashSet()) { it.revision }
         keepEmotes += pendingRevisions.keys
         CosmeticAssetCache.trim(keep, inUse, BonusState.activeRefs() + PreviewTryOn.previewBonuses(), keepEmotes)
-
     }
     //?}
 
@@ -1003,6 +1025,7 @@ object CosmeticSync {
                     }
                 }
             }
+
             else -> return
         }
     }

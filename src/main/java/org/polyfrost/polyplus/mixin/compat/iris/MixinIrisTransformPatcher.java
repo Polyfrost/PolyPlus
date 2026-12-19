@@ -12,24 +12,24 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class MixinIrisTransformPatcher {
     @ModifyVariable(method = "patchSodium", at = @At("HEAD"), argsOnly = true, ordinal = 1, remap = false, require = 0, expect = 0)
     private static String polyplus$lobbyVertex(
-        String vertex,
-        @Local(argsOnly = true, ordinal = 0) String name,
-        @Local(argsOnly = true, ordinal = 2) String geometry,
-        @Local(argsOnly = true, ordinal = 3) String tessControl,
-        @Local(argsOnly = true, ordinal = 4) String tessEval,
-        @Local(argsOnly = true, ordinal = 5) String fragment
+            String vertex,
+            @Local(argsOnly = true, ordinal = 0) String name,
+            @Local(argsOnly = true, ordinal = 2) String geometry,
+            @Local(argsOnly = true, ordinal = 3) String tessControl,
+            @Local(argsOnly = true, ordinal = 4) String tessEval,
+            @Local(argsOnly = true, ordinal = 5) String fragment
     ) {
         return IrisLobbyReveal.vertex(name, vertex, geometry, tessControl, tessEval, fragment);
     }
 
     @ModifyVariable(method = "patchSodium", at = @At("HEAD"), argsOnly = true, ordinal = 5, remap = false, require = 0, expect = 0)
     private static String polyplus$lobbyFragment(
-        String fragment,
-        @Local(argsOnly = true, ordinal = 0) String name,
-        @Local(argsOnly = true, ordinal = 1) String vertex,
-        @Local(argsOnly = true, ordinal = 2) String geometry,
-        @Local(argsOnly = true, ordinal = 3) String tessControl,
-        @Local(argsOnly = true, ordinal = 4) String tessEval
+            String fragment,
+            @Local(argsOnly = true, ordinal = 0) String name,
+            @Local(argsOnly = true, ordinal = 1) String vertex,
+            @Local(argsOnly = true, ordinal = 2) String geometry,
+            @Local(argsOnly = true, ordinal = 3) String tessControl,
+            @Local(argsOnly = true, ordinal = 4) String tessEval
     ) {
         return IrisLobbyReveal.fragment(name, vertex, geometry, tessControl, tessEval, fragment);
     }

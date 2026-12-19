@@ -41,8 +41,10 @@ internal object PauseMediaHold {
 
     private fun isPauseMenu(screen: Any): Boolean = when (screen) {
         is OneClientPauseScreen -> true
+
         //? if > 1.8.9 {
         is PauseScreen -> screen.showsPauseMenu()
+
         //?} else {
         /*is PauseScreen -> true
         *///?}

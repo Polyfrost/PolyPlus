@@ -235,6 +235,7 @@ object PlayerPreviewRenderer {
             ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
+
     // readbacks land frames after capture, so only keys an on-screen preview still retains get cached
     private val retainCounts = ConcurrentHashMap<Any, Int>()
 
@@ -381,6 +382,7 @@ object PlayerPreviewRenderer {
     private var poseTiltDeg = 0f
     private var poseLights: PreviewLights? = null
     private var poseBottomFade = 0f
+
     //? if >= 26.3 {
     private var passColorView: GpuTextureView? = null
     private var passDepthView: GpuTextureView? = null
@@ -401,17 +403,20 @@ object PlayerPreviewRenderer {
             }
         }
     }
+
     //?}
     private var dummy: AbstractClientPlayer? = null
     private var dummyProfileId: UUID? = null
 
     @JvmStatic
     fun isPreviewEntity(entity: Any?): Boolean = entity != null && entity === dummy
+
     //? if < 26.1 {
     /*private val projection by lazy { CachedOrthoProjectionMatrixBuffer("polyplus_preview", -1000f, 1000f, true) }
     *///?}
     //? if >= 26.1 {
     private val projection by lazy { ProjectionMatrixBuffer("polyplus_preview") }
+
     //?}
     //? if >= 26.1 && < 26.2 {
     /*private fun orthoMatrix(w: Int, h: Int): Matrix4f =
@@ -696,6 +701,7 @@ object PlayerPreviewRenderer {
 
     private fun previewPet(source: PlayerPreviewSource): PetAsset? = when (source) {
         is PlayerPreviewSource.Override -> source.pet
+
         PlayerPreviewSource.LocalLive ->
             CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
                 ?.let { PetAssets.get(it) }
@@ -773,6 +779,7 @@ object PlayerPreviewRenderer {
     private fun bindEquipment(player: AbstractClientPlayer, source: PlayerPreviewSource) {
         val equipment = when (source) {
             is PlayerPreviewSource.Override -> source.equipment
+
             PlayerPreviewSource.LocalLive ->
                 (Minecraft.getInstance().player as? PlayerCosmeticsAccess)?.`polyplus$cosmeticEquipment`()
         } ?: return
@@ -822,6 +829,7 @@ object PlayerPreviewRenderer {
         is PlayerPreviewSource.Override -> capeOverride(source)?.let {
             if (source.rawCape) CapeResolver.build(skin, CapeLook.Texture(it, raw = true), null) else withCape(skin, it)
         } ?: withoutCape(skin)
+
         PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewSkin(skin)
     }
 

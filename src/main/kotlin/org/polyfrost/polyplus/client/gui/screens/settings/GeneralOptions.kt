@@ -253,6 +253,7 @@ internal object GeneralOptions {
     private const val FRIENDS_KEY = "options.friendsList"
     private const val FRIEND_REQUESTS_KEY = "options.allowFriendRequests"
     private const val XBOX_KEY = "options.online.xboxSettings"
+
     //?}
     private const val TELEMETRY_KEY = "options.telemetry"
 }

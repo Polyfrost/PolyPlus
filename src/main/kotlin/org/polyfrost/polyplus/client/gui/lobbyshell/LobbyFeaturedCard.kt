@@ -152,13 +152,16 @@ private fun CardStatus(data: ServerData, revision: Int) {
     ServerRevisions.of(data)
     when {
         LobbyServers.failed(data) -> CardStatusLine(SocialDangerColor, "Offline", SocialDangerText)
+
         data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${Platform.i18n().getUnformattedText(data.version)}")
+
         data.state() == ServerData.State.SUCCESSFUL -> CardStatusLine(
             SocialSuccessColor,
             data.players?.let { "%,d online".format(it.online()) } ?: "Online",
             SocialTextPrimary,
             trailing = "${data.ping} ms",
         )
+
         else -> CardStatusLine(PolyTheme.current.mutedText, "Checking status...")
     }
 }

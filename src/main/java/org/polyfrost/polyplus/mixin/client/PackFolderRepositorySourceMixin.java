@@ -44,10 +44,18 @@ public abstract class PackFolderRepositorySourceMixin {
     @Unique
     private static Boolean polyplus$deferred;
 
-    @Shadow @Final private Path folder;
-    @Shadow @Final private PackType packType;
-    @Shadow @Final private PackSource packSource;
-    @Shadow @Final private DirectoryValidator validator;
+    @Shadow
+    @Final
+    private Path folder;
+    @Shadow
+    @Final
+    private PackType packType;
+    @Shadow
+    @Final
+    private PackSource packSource;
+    @Shadow
+    @Final
+    private DirectoryValidator validator;
 
     @Inject(method = "loadPacks", at = @At("TAIL"))
     private void polyplus$loadNestedPacks(Consumer<Pack> result, CallbackInfo ci) {
@@ -77,11 +85,12 @@ public abstract class PackFolderRepositorySourceMixin {
                     PackLocationInfo info = new PackLocationInfo(id, Component.literal(child.getFileName().toString()), this.packSource, Optional.empty());
                     Pack pack = Pack.readMetaAndCreate(info, resources, this.packType, POLYPLUS$CONFIG);
                     if (pack != null) result.accept(pack);
-                } else if (Files.isDirectory(child)
-                    && !child.getFileName().toString().startsWith(".")
-                    && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                    groups.add(child);
-                }
+                } else
+                    if (Files.isDirectory(child)
+                            && !child.getFileName().toString().startsWith(".")
+                            && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
+                                groups.add(child);
+                            }
             }
         } catch (IOException ignored) {
         }

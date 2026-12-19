@@ -50,8 +50,11 @@ object PartyPings {
     private val replies = HashMap<String, MutableList<PingResponse>>()
 
     @Volatile private var lastPingPacketAt = 0L
+
     @Volatile private var currentKey: String? = null
+
     @Volatile private var currentDim: String? = null
+
     @Volatile private var currentLocal: String? = null
     private var currentPartyId: String? = null
 

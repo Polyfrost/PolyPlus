@@ -12,13 +12,13 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static Row register(
-        ServerSelectionList.OnlineServerEntry entry,
-        ServerSelectionList list,
-        JoinMultiplayerScreen screen,
-        ServerData data,
-        FeaturedServer server,
-        boolean promoted,
-        boolean header
+            ServerSelectionList.OnlineServerEntry entry,
+            ServerSelectionList list,
+            JoinMultiplayerScreen screen,
+            ServerData data,
+            FeaturedServer server,
+            boolean promoted,
+            boolean header
     ) {
         Row row = new Row(list, entry, screen, data, server, promoted, header, null);
         ((FeaturedServerEntryAccess) entry).polyplus$setFeaturedRow(row);
@@ -26,11 +26,11 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static Row registerFolder(
-        ServerSelectionList.OnlineServerEntry entry,
-        ServerSelectionList list,
-        JoinMultiplayerScreen screen,
-        ServerData data,
-        String folder
+            ServerSelectionList.OnlineServerEntry entry,
+            ServerSelectionList list,
+            JoinMultiplayerScreen screen,
+            ServerData data,
+            String folder
     ) {
         Row row = new Row(list, entry, screen, data, null, false, true, folder);
         ((FeaturedServerEntryAccess) entry).polyplus$setFeaturedRow(row);
@@ -66,17 +66,6 @@ public final class FeaturedServerRowRegistry {
     }
 
     public record Row(
-        ServerSelectionList list,
-        ServerSelectionList.OnlineServerEntry entry,
-        JoinMultiplayerScreen screen,
-        ServerData data,
-        FeaturedServer server,
-        boolean promoted,
-        boolean header,
-        String folder,
-        Box box
-    ) {
-        private Row(
             ServerSelectionList list,
             ServerSelectionList.OnlineServerEntry entry,
             JoinMultiplayerScreen screen,
@@ -84,7 +73,18 @@ public final class FeaturedServerRowRegistry {
             FeaturedServer server,
             boolean promoted,
             boolean header,
-            String folder
+            String folder,
+            Box box
+    ) {
+        private Row(
+                ServerSelectionList list,
+                ServerSelectionList.OnlineServerEntry entry,
+                JoinMultiplayerScreen screen,
+                ServerData data,
+                FeaturedServer server,
+                boolean promoted,
+                boolean header,
+                String folder
         ) {
             this(list, entry, screen, data, server, promoted, header, folder, new Box());
         }
@@ -116,8 +116,8 @@ public final class FeaturedServerRowRegistry {
 
         public boolean dismissHit(double mouseX, double mouseY) {
             return !header && box.dismissWidth > 0
-                && mouseX >= box.dismissX && mouseX < box.dismissX + box.dismissWidth
-                && mouseY >= box.dismissY && mouseY < box.dismissY + box.dismissHeight;
+                    && mouseX >= box.dismissX && mouseX < box.dismissX + box.dismissWidth
+                    && mouseY >= box.dismissY && mouseY < box.dismissY + box.dismissHeight;
         }
 
         public boolean registerClick(long nowMillis) {

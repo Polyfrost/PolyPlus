@@ -142,6 +142,7 @@ object LobbyCapture {
         var blockEntities: Iterator<BlockEntity>? = null
         var topSection = minSection
         val entities = ListTag()
+
         //? if > 1.8.9
         var props: ArrayDeque<Entity>? = null
     }
@@ -615,7 +616,9 @@ object LobbyCapture {
         if (progressAction() != null) return
         when (val access = spotAccess()) {
             is LobbySpotAccess.Hidden -> spot = LobbySpotState.Blocked(action, access.reason)
+
             is LobbySpotAccess.Blocked -> spot = LobbySpotState.Blocked(action, access.reason)
+
             LobbySpotAccess.Ready -> {
                 val mc = Minecraft.getInstance()
                 val level = mc.level ?: return

@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.mojang.blaze3d.platform.FramerateLimitTracker;
 //?}
 
-
 //? if = 1.21.1 || = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
 *///?}

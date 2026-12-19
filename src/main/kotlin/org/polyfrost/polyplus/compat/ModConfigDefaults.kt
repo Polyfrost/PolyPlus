@@ -256,5 +256,4 @@ object ModConfigDefaults {
         path.createParentDirectories()
         writeAtomically(path, applied.joinToString("\n", postfix = "\n"))
     }
-
 }

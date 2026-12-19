@@ -30,9 +30,12 @@ object ConnectionRoutes {
         val custom: Screen? = when (screen.javaClass) {
             ConnectScreen::class.java ->
                 if (P2PConnectionContext.hasPendingJoin()) null else ConnectingScreen(shell, screen as ConnectScreen)
+
             DisconnectedScreen::class.java -> DisconnectedShellScreen(shell, screen as DisconnectedScreen)
+
             GenericMessageScreen::class.java ->
                 if (startupMessage(screen)) null else StatusMessageScreen(shell, screen as GenericMessageScreen)
+
             else -> null
         }
         return custom?.let { Routed.show(it) }

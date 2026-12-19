@@ -211,10 +211,12 @@ internal object LobbyRealms {
                     problem = "Realms didn't accept this account"
                     LOBBY_LOGGER.info("Realms refused the current account ({})", status)
                 }
+
                 BUSY -> {
                     retryAt = now + BUSY_BACKOFF_MILLIS
                     problem = "Realms is busy, try again soon"
                 }
+
                 else -> {
                     retryAt = now + FAILURE_BACKOFF_MILLIS
                     problem = "Couldn't load realms"
@@ -252,6 +254,7 @@ private fun realmsClient(): RealmsClient = RealmsClient.getOrCreate()
 //? if > 1.8.9 {
 private fun fetchRealms(me: UUID): RealmsFetch {
     val client = realmsClient()
+
     @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val servers = try {
         client.listRealms().servers.orEmpty()
@@ -282,6 +285,7 @@ private fun realmEntry(server: RealmsServer, me: UUID): RealmEntry {
         RealmsServer.Compatibility.INCOMPATIBLE, RealmsServer.Compatibility.RELEASE_TYPE_INCOMPATIBLE -> version?.let { "Incompatible, $it" } ?: "Incompatible"
         else -> null
     }
+
     @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val motd = if (server.isMinigameActive) server.minigameName?.let { "Minigame: $it" }.orEmpty() else server.motd.orEmpty()
     return RealmEntry(
@@ -385,6 +389,7 @@ internal fun RealmsGroupBody(lobby: LobbyShell, modifier: Modifier = Modifier) {
                 TextButton(text = "Try again", onClick = { LobbyRealms.refresh(force = true) }, size = ControlSize.Large, style = ControlStyle.Secondary)
                 TextButton(text = "Open Realms", onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Secondary)
             }
+
             !busy -> {
                 TextButton(text = "Manage realms", onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Secondary)
                 TextButton(text = "Create a realm", icon = LobbyIcons.PLUS, onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Primary)

@@ -45,6 +45,7 @@ object EmojiRegistry {
     private val unicodeStarts: Set<Char> by lazy { unicode.keys.mapTo(HashSet()) { it[0] } }
 
     @Volatile private var inputCache: InputCache? = null
+
     @Volatile private var inputCachePrev: InputCache? = null
 
     private class InputCache(val text: String, val style: Style, val styled: MutableComponent?)
@@ -238,10 +239,12 @@ object EmojiRegistry {
                     if (t !== arg) changed = true
                     newArgs[i] = t
                 }
+
                 is String -> {
                     val expanded = expand(arg, style, EMOJI_SHORTCODE)
                     if (expanded != null) { changed = true; newArgs[i] = expanded } else newArgs[i] = arg
                 }
+
                 else -> newArgs[i] = arg
             }
         }

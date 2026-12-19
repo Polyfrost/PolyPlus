@@ -654,10 +654,12 @@ internal object CosmeticSoundPlayer {
                     SoundInstance.createUnseededRandom(), x, y, z,
                 )
             }
+
             ref.file != null -> {
                 if (ref.key != null && !CosmeticSoundLibrary.playable(ref.key)) return
                 CosmeticSoundInstance(ref.file, volume, pitch, x, y, z)
             }
+
             else -> return
         }
         Minecraft.getInstance().soundManager.play(instance)

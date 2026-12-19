@@ -27,37 +27,37 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(value = PlayerTabOverlay.class, priority = 1500)
 public class MixinPlayerTabOverlay {
     @WrapOperation(
-        //? if >= 26.1 {
-        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractContents",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
-        )
-        //?} elif >= 1.21.8 {
-        /*method = "render",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
-        )
-        *///?} else {
-        /*method = "render",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)I"
-        )
-        *///?}
+            //? if >= 26.1 {
+            //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+            method = "extractContents",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
+            )
+            //?} elif >= 1.21.8 {
+            /*method = "render",
+            at = @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
+            )
+            *///?} else {
+            /*method = "render",
+            at = @At(
+                value = "INVOKE",
+                target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)I"
+            )
+            *///?}
     )
     //? if >= 26.1 {
     private void polyplus$tabBadge(
-        GuiGraphicsExtractor graphics,
-        Font font,
-        Component name,
-        int x,
-        int y,
-        int color,
-        Operation<Void> original,
-        @Local PlayerInfo info
+            GuiGraphicsExtractor graphics,
+            Font font,
+            Component name,
+            int x,
+            int y,
+            int color,
+            Operation<Void> original,
+            @Local PlayerInfo info
     ) {
         int offset = 0;
         if (polyplus$badged(info)) {
@@ -111,17 +111,17 @@ public class MixinPlayerTabOverlay {
     *///?}
 
     @WrapOperation(
-        //? if >= 26.1 {
-        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractContents",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I",
-            ordinal = 0
-        )
+            //? if >= 26.1 {
+            //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+            method = "extractContents",
+            //?} else {
+            /*method = "render",
+            *///?}
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/Font;width(Lnet/minecraft/network/chat/FormattedText;)I",
+                    ordinal = 0
+            )
     )
     private int polyplus$tabBadgeWidth(Font font, FormattedText text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);
@@ -131,14 +131,14 @@ public class MixinPlayerTabOverlay {
     }
 
     @ModifyVariable(
-        //? if >= 26.1 {
-        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractContents",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At("STORE"),
-        ordinal = 0
+            //? if >= 26.1 {
+            //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+            method = "extractContents",
+            //?} else {
+            /*method = "render",
+            *///?}
+            at = @At("STORE"),
+            ordinal = 0
     )
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
         if (PolyPlusBadge.tabLayoutDirty) {
@@ -154,14 +154,14 @@ public class MixinPlayerTabOverlay {
     }
 
     @ModifyVariable(
-        //? if >= 26.1 {
-        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractContents",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At("STORE"),
-        ordinal = 8
+            //? if >= 26.1 {
+            //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+            method = "extractContents",
+            //?} else {
+            /*method = "render",
+            *///?}
+            at = @At("STORE"),
+            ordinal = 8
     )
     private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 7) int scoreWidth, @Local(ordinal = 0) boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
         // scores are placed after the widest name, so undo the widening a screen capped column has no room for

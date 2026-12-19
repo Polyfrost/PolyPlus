@@ -31,15 +31,24 @@ import net.minecraft.client.gui.screens.ManageServerScreen;
 /*@Mixin(EditServerScreen.class)
 *///?}
 public abstract class MixinManageServerScreen extends Screen {
-    @Unique private static final int ROW_HEIGHT = 24;
-    @Unique private static final int BOX_WIDTH = 176;
-    @Unique private static final int PICK_SIZE = 20;
-    @Unique private static final int MAX_FOLDER_LENGTH = 32;
+    @Unique
+    private static final int ROW_HEIGHT = 24;
+    @Unique
+    private static final int BOX_WIDTH = 176;
+    @Unique
+    private static final int PICK_SIZE = 20;
+    @Unique
+    private static final int MAX_FOLDER_LENGTH = 32;
 
-    @Shadow @Final private ServerData serverData;
-    @Shadow private EditBox ipEdit;
-    @Shadow private EditBox nameEdit;
-    @Unique private String polyplus$folder;
+    @Shadow
+    @Final
+    private ServerData serverData;
+    @Shadow
+    private EditBox ipEdit;
+    @Shadow
+    private EditBox nameEdit;
+    @Unique
+    private String polyplus$folder;
 
     protected MixinManageServerScreen(Component title) {
         super(title);
@@ -66,8 +75,8 @@ public abstract class MixinManageServerScreen extends Screen {
         addRenderableWidget(box);
 
         var pick = Button.builder(Component.literal("\u25BC"), button -> box.setValue(polyplus$nextFolder(box.getValue())))
-            .bounds(this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE)
-            .build();
+                .bounds(this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE)
+                .build();
         pick.setTooltip(Tooltip.create(Component.translatable("polyplus.serverFolder.pick")));
         pick.active = !ServerFolders.names().isEmpty();
         addRenderableWidget(pick);
@@ -93,7 +102,7 @@ public abstract class MixinManageServerScreen extends Screen {
         var previous = serverData.ip;
         var address = ipEdit.getValue();
         if (previous != null && !previous.isBlank()
-            && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
+                && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
             ServerFolders.forget(previous);
         }
         ServerFolders.setFolder(address, polyplus$folder);

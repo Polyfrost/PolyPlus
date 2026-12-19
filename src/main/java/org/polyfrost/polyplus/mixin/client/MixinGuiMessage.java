@@ -16,9 +16,9 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 public class MixinGuiMessage {
     // emoji are applied to the display lines only, so the stored message stays comparable for chat compacting mods
     @ModifyArg(
-        method = "splitLines",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
-        index = 0
+            method = "splitLines",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
+            index = 0
     )
     private FormattedText polyplus$emojiLines(FormattedText text) {
         return EmojiRegistry.transformForViewer(text);

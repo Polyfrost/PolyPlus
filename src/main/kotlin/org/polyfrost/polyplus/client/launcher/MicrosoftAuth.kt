@@ -241,12 +241,16 @@ object MicrosoftAuth {
             }.getOrNull()
             when (error?.error) {
                 "authorization_pending" -> delay(intervalSeconds.seconds)
+
                 "slow_down" -> {
                     intervalSeconds += 5
                     delay(intervalSeconds.seconds)
                 }
+
                 "expired_token" -> throw MicrosoftAuthErrors.deviceExpired()
+
                 null -> throw MicrosoftAuthErrors.forStep(MsaAuthStep.DeviceCodePoll)
+
                 else -> throw MicrosoftAuthErrors.deviceFailed(error.errorDescription ?: error.error)
             }
         }
@@ -288,11 +292,14 @@ object MicrosoftAuth {
                 )
                 RedirectPage.FAILED
             }
+
             query["state"] != null && query["state"] != expectedState -> RedirectPage.FAILED
+
             code != null -> {
                 result.complete(code)
                 RedirectPage.SUCCESS
             }
+
             else -> RedirectPage.WAITING
         }
         respond(exchange, page)

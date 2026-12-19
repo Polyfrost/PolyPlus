@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientCommonPacketListenerImpl.class)
 public class MixinClientCommonPacketListenerImpl {
     @ModifyExpressionValue(
-        method = "handleResourcePackPush",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/network/protocol/common/ClientboundResourcePackPushPacket;url()Ljava/lang/String;"
-        )
+            method = "handleResourcePackPush",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/network/protocol/common/ClientboundResourcePackPushPacket;url()Ljava/lang/String;"
+            )
     )
     private String polyplus$redirectP2PPackUrl(String original) {
         String rewritten = PackHttpBridge.INSTANCE.rewrite(original);

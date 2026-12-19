@@ -103,7 +103,9 @@ internal fun RealmsBody(screen: RealmsShellScreen) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(PageGrid.Gap)) {
         when {
             availability == null -> StateBlock("Checking Realms", loading = true)
+
             availability.type() != RealmsAvailability.Type.SUCCESS -> Unavailable(screen, availability)
+
             else -> {
                 Toolbar(screen)
                 screen.notices.forEach { key(it.id) { NoticeCard(screen, it) } }
@@ -152,14 +154,17 @@ private fun ColumnScope.Unavailable(screen: RealmsShellScreen, result: RealmsAva
             "Realms doesn't support this version",
             "Realms only works on the latest release of Minecraft.",
         ) { TextButton("More info", onClick = screen::openAvailabilityDetails, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         RealmsAvailability.Type.NEEDS_PARENTAL_CONSENT -> StateBlock(
             "A parent needs to allow Realms",
             "This account needs permission from a parent or guardian before it can use Realms.",
         ) { TextButton("Learn more", onClick = screen::openAvailabilityDetails, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         RealmsAvailability.Type.AUTHENTICATION_ERROR -> StateBlock(
             "Realms couldn't verify your account",
             "Sign in again, then reopen Realms.",
         )
+
         else -> StateBlock(
             "Couldn't reach Realms",
             result.exception()?.realmsError?.errorMessage()?.string ?: "Check your connection and try again.",
@@ -227,11 +232,14 @@ private fun ColumnScope.RealmList(screen: RealmsShellScreen) {
             "Check your connection, then try again.",
             OFFLINE_ICON,
         ) { TextButton("Try again", icon = LobbyIcons.REFRESH, onClick = screen::refresh, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         servers == null -> StateBlock("Loading realms", loading = true)
+
         servers.isEmpty() -> StateBlock(
             "You're not in any realms yet",
             emptyRealmsText(screen.trialAvailable),
         ) { BuyButton(screen) }
+
         else -> ScrollContainer(modifier = Modifier.fillMaxWidth().weight(1f)) {
             RealmGrid(screen, servers)
         }
@@ -362,7 +370,9 @@ private fun RealmActions(screen: RealmsShellScreen, server: RealmsServer, mine: 
         val primary = Modifier.weight(1f)
         when {
             setup -> TextButton("Set up", onClick = { screen.setUp(server) }, modifier = primary, size = ControlSize.Large, style = ControlStyle.Primary, fillWidth = true)
+
             server.expired && mine -> TextButton("Renew", onClick = { screen.renew(server) }, modifier = primary, size = ControlSize.Large, style = ControlStyle.Primary, fillWidth = true)
+
             else -> TextButton(
                 if (mine) "Play" else "Join",
                 onClick = { screen.play(server) },
@@ -378,6 +388,7 @@ private fun RealmActions(screen: RealmsShellScreen, server: RealmsServer, mine: 
                 if (!server.expired) IconButton(INVITE_ICON, "Invite players", { screen.invite(server) }, size = ControlSize.Large)
                 IconButton(CONFIGURE_ICON, "Configure", { screen.configure(server) }, size = ControlSize.Large)
             }
+
             !mine -> TextButton("Leave", onClick = { screen.leaving = server }, size = ControlSize.Large, style = ControlStyle.Ghost)
         }
     }
@@ -425,6 +436,7 @@ private fun realmEntry(server: RealmsServer, mine: Boolean, online: Int): RealmE
         RealmsServer.Compatibility.INCOMPATIBLE, RealmsServer.Compatibility.RELEASE_TYPE_INCOMPATIBLE -> version?.let { "Incompatible, $it" } ?: "Incompatible"
         else -> null
     }.takeIf { server.state != RealmsServer.State.UNINITIALIZED }
+
     @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val motd = if (server.isMinigameActive) server.minigameName?.let { "Minigame: $it" }.orEmpty() else server.motd.orEmpty()
     return RealmEntry(
@@ -450,17 +462,20 @@ private fun ColumnScope.InviteList(screen: RealmsShellScreen) {
     }
     when {
         invites == null -> StateBlock("Loading invites", loading = true)
+
         screen.invitesFailed -> StateBlock(
             "Couldn't load invites",
             "Check your connection and try again.",
             OFFLINE_ICON,
         ) { TextButton("Try again", icon = LobbyIcons.REFRESH, onClick = screen::loadInvites, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         invites.isEmpty() -> StateBlock(
             "No invites right now",
             "When a friend invites you to their realm, it shows up here.",
             INVITES_ICON,
             action = if (RealmsCompat.JOIN_WITH_CODE) ({ TextButton("Join with code", onClick = screen::joinWithCode, size = ControlSize.Large, style = ControlStyle.Primary) }) else null,
         )
+
         else -> ScrollContainer(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 invites.forEach { invite -> key(invite.inviteId) { InviteRow(screen, invite) } }

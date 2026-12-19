@@ -187,6 +187,7 @@ object PerfTelemetry {
     }
 
     private val IPV4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
     @JvmStatic
     fun normalizeServer(address: String): String? {
         val raw = address.trim().lowercase()

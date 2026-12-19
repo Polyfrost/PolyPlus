@@ -94,8 +94,10 @@ object LobbySky {
     private const val RING_MASKED = 2
     private const val RING_SHIFT = 4
     private const val NEAR = 0.05f
+
     //? if >= 26.2 {
     private val NATIVE_DEPTH = DepthModel.REVERSE
+
     //?} else {
     /*private val NATIVE_DEPTH = DepthModel.FORWARD
     *///?}

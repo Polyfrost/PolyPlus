@@ -124,7 +124,9 @@ object LauncherAccountStore {
             System.getenv("LOCALAPPDATA")?.let(::File) ?: File(home, "AppData/Local"),
             "Polyfrost/$app/data",
         )
+
         ClientPlatform.isMac -> File(home, "Library/Application Support/org.Polyfrost.$app")
+
         else -> File(xdgDataHome(home), app.lowercase())
     }
 

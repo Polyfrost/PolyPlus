@@ -29,25 +29,25 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(Screen.class)
 public class MixinScreen {
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractBackground"
-        //?} else {
-        /*method = "renderBackground"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractBackground"
+            //?} else {
+            /*method = "renderBackground"
+            *///?}
     )
     private void polyplus$inline$darkJoinLeaveBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        Operation<Void> original
+            Operation<Void> original
     ) {
         Screen self = (Screen) (Object) this;
         if (MainMenuReplacement.enabled() && !Mods.INSTANCE.getSmoothLoadingScreen() && Minecraft.getInstance().level == null
-            && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen)) {
+                && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen)) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
             return;
         }
@@ -58,42 +58,42 @@ public class MixinScreen {
     }
 
     @Inject(
-        //? if >= 26.1 {
-        method = "extractBackground",
-        //?} else {
-        /*method = "renderBackground",
-        *///?}
-        at = @At("HEAD")
+            //? if >= 26.1 {
+            method = "extractBackground",
+            //?} else {
+            /*method = "renderBackground",
+            *///?}
+            at = @At("HEAD")
     )
     private void polyplus$beginBackgroundPass(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+            CallbackInfo ci
     ) {
         MenuPanorama.beginPass();
     }
 
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractPanorama"
-        //?} else {
-        /*method = "renderPanorama"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractPanorama"
+            //?} else {
+            /*method = "renderPanorama"
+            *///?}
     )
     private void polyplus$inline$drawComposeBackdrop(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //float tickDelta,
-        Operation<Void> original
+            Operation<Void> original
     ) {
         if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) {
             //? if >= 26.4 {
@@ -107,22 +107,22 @@ public class MixinScreen {
     }
 
     @Inject(
-        //? if >= 26.1 {
-        method = "extractPanorama",
-        //?} else {
-        /*method = "renderPanorama",
-        *///?}
-        at = @At("TAIL")
+            //? if >= 26.1 {
+            method = "extractPanorama",
+            //?} else {
+            /*method = "renderPanorama",
+            *///?}
+            at = @At("TAIL")
     )
     private void polyplus$drawBackdrop(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //float tickDelta,
-        CallbackInfo ci
+            CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
         if (!MenuPanorama.panoramaPassNeedsBackdrop(self)) return;
@@ -131,40 +131,40 @@ public class MixinScreen {
 
     // PauseScreen doesn't override render on every version, so the vanilla pause menu's player panel hooks in here
     @Inject(
-        //? if >= 26.1 {
-        method = "extractRenderState",
-        //?} else {
-        /*method = "render",
-        *///?}
-        at = @At("TAIL")
+            //? if >= 26.1 {
+            method = "extractRenderState",
+            //?} else {
+            /*method = "render",
+            *///?}
+            at = @At("TAIL")
     )
     private void polyplus$drawPauseMenuPanel(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+            CallbackInfo ci
     ) {
         PauseMenuPanel.render(graphics, (Screen) (Object) this);
     }
 
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"
-        //?} else {
-        /*method = "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"
+            //?} else {
+            /*method = "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"
+            *///?}
     )
     private void polyplus$replaceMenuBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        int x, int y, int width, int height, Operation<Void> original
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            int x, int y, int width, int height, Operation<Void> original
     ) {
         Screen self = (Screen) (Object) this;
         if (MenuPanorama.active(self) && MenuPanorama.drawBackdrop(graphics, self, false)) return;

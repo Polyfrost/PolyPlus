@@ -87,18 +87,18 @@ public class MixinPlayerModel
     //?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PauseAvatar.breathe((PlayerModel) (Object) this, entity);
-        if (!(entity instanceof AbstractClientPlayer player))
-            return;
+    PauseAvatar.breathe((PlayerModel) (Object) this, entity);
+    if (!(entity instanceof AbstractClientPlayer player))
+    return;
 
-        EmoteController controller = player.polyplus$emoteController();
-        if (!controller.isActive())
-            return;
+    EmoteController controller = player.polyplus$emoteController();
+    if (!controller.isActive())
+    return;
 
-        // the player check above pins the model's entity type
-        @SuppressWarnings("unchecked")
-        PlayerModel<AbstractClientPlayer> model = (PlayerModel<AbstractClientPlayer>) (Object) this;
-        controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
+    // the player check above pins the model's entity type
+    @SuppressWarnings("unchecked")
+    PlayerModel<AbstractClientPlayer> model = (PlayerModel<AbstractClientPlayer>) (Object) this;
+    controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
     *///?}
         //? if >= 1.21.4 {
         EmoteController controller = state.polyplus$boundEmoteController();

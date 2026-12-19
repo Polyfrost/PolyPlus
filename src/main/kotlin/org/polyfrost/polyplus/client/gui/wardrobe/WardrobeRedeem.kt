@@ -156,6 +156,7 @@ private fun RedeemedReward(grant: EventGrant) {
                 Text(id?.let { rewardTitle(EventReward(RewardType.Cosmetic, cosmeticId = it)) } ?: "Cosmetic", color = theme.textColor, style = titleStyle)
                 Text("It's in your wardrobe now.", color = theme.textColorSecondary, style = theme.typography.small)
             }
+
             RewardType.Coupon -> {
                 Text("Coupon", color = theme.textColor, style = titleStyle)
                 grant.code?.let { CouponCode(it) }
@@ -166,10 +167,12 @@ private fun RedeemedReward(grant: EventGrant) {
                     style = theme.typography.small,
                 )
             }
+
             RewardType.External -> {
                 Text(grant.name ?: "Special reward", color = theme.textColor, style = titleStyle)
                 Text(grant.message ?: "We'll get this one to you outside the game.", color = theme.textColorSecondary, style = theme.typography.small)
             }
+
             RewardType.Unknown -> Text("Update PolyPlus to see what you got.", color = theme.textColorSecondary, style = theme.typography.small)
         }
     }

@@ -221,8 +221,10 @@ object LobbyScene {
         val joined = HashMap<UUID, Long>()
         val sight = HashMap<LobbyAvatar, Sight>()
         var sightEye: Vec3? = null
+
         //? if >= 1.21.10
         var particles: ParticleEngine? = null
+
         //? if > 1.8.9
         val props = ArrayList<Entity>()
     }
@@ -244,6 +246,7 @@ object LobbyScene {
         /*var fancy = true*/
         //? if >= 1.21.10
         var particles: ParticleEngine? = null
+
         //? if > 1.8.9 {
         var view: CameraType? = null
         //?} else {
@@ -379,6 +382,7 @@ object LobbyScene {
 
     @Volatile
     private var swappedIn = false
+
     //? if > 1.8.9
     private var cachedRegistries: LobbyRegistries? = null
     private var selected: LobbyAvatar? = null
@@ -2204,6 +2208,7 @@ object LobbyScene {
     internal class Projector {
         var x = 0.0
         var y = 0.0
+
         //? if >= 26.2 {
         private val matrix = Matrix4f()
         private val point = Vector3f()

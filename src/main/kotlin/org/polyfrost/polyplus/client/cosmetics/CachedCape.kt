@@ -37,11 +37,14 @@ class CachedCape(
     private var sheet: BufferedImage? = sheet
     private val width = sheet.width
     private val frameHeight = sheet.height / frames
+
     //? if > 1.8.9 {
     private var pixels: NativeImage? = null
     private var frameBuffer: IntArray? = null
+
     //?}
     private var texture: DynamicTexture? = null
+
     @Volatile
     private var location: Identifier? = null
     private var shownFrame = -1
@@ -59,7 +62,7 @@ class CachedCape(
             val frame = NativeImage(width, frameHeight, true).also { image = it }
             val dynamic = DynamicTexture(
                 //?if >= 1.21.5 {
-                 { "polyplus:cape/$name" },
+                { "polyplus:cape/$name" },
                 //?}
                 frame,
             )

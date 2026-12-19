@@ -35,11 +35,11 @@ public class MixinChatComponent {
     *///?}
 
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "addClientSystemMessage"
-        //?} else {
-        /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V"
-        *///?}
+            //? if >= 26.1 {
+            method = "addClientSystemMessage"
+            //?} else {
+            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V"
+            *///?}
     )
     private void polyplus$hideBobbyUpgradeMessage(Component message, Operation<Void> original) {
         if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) {
@@ -49,12 +49,12 @@ public class MixinChatComponent {
     }
 
     @Inject(
-        //? if >= 26.1 {
-        method = "addClientSystemMessage",
-        //?} else {
-        /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
-        *///?}
-        at = @At("HEAD")
+            //? if >= 26.1 {
+            method = "addClientSystemMessage",
+            //?} else {
+            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
+            *///?}
+            at = @At("HEAD")
     )
     private void polyplus$observeE4mcLink(Component message, CallbackInfo ci) {
         E4mcCompat.observe(message);

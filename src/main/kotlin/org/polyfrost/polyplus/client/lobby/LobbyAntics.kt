@@ -164,6 +164,7 @@ object LobbyAntics {
         streak++
         when (streak) {
             WAVE_CLICKS -> waveQueued = true
+
             CROUCH_CLICKS -> {
                 streak = 0
                 waveQueued = false

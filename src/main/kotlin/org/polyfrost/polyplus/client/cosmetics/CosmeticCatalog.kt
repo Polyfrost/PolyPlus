@@ -139,7 +139,9 @@ object CosmeticCatalog {
             val wanted = emote?.takeIf { it.id == emoteId }?.asCosmeticDefinition()
             val revision = when {
                 wanted != null -> EmoteRevision.of(wanted).also { pinnedEmotes[it] = wanted }
+
                 previous?.id == emoteId -> previous
+
                 else -> emoteDefinitions[emoteId]?.let { listed -> EmoteRevision.of(listed).also { pinnedEmotes.putIfAbsent(it, listed) } }
                     ?: latestPins[emoteId]
             }
@@ -444,7 +446,9 @@ object CosmeticCatalog {
         if (others.isNotEmpty()) {
             when (fetchByIds(others)) {
                 DefinitionFetch.Done -> changed += others.mapNotNull(cosmeticDefinitions::get)
+
                 DefinitionFetch.Failed -> complete = false
+
                 DefinitionFetch.Unsupported -> {
                     unlistedWaitsForRoute = true
                     complete = false
@@ -981,10 +985,12 @@ internal class CatalogUpdateRetry(
                     hiddenBackoff = baseMs
                     continue
                 }
+
                 CatalogRefresh.PublicOnly -> {
                     publicBackoff = baseMs
                     maxOf(hiddenBackoff, hold()).also { hiddenBackoff = (hiddenBackoff * 2).coerceAtMost(maxMs) }
                 }
+
                 CatalogRefresh.Failed -> publicBackoff.also { publicBackoff = (publicBackoff * 2).coerceAtMost(maxMs) }
             }
             var waited = 0L

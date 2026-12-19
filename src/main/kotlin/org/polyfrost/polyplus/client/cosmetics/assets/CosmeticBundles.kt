@@ -69,6 +69,7 @@ internal object CosmeticBundles {
         try {
             when (asset.status()) {
                 CosmeticAsset.STATUS_LEGACY -> return Worn.Legacy
+
                 CosmeticAsset.STATUS_SKIPPED -> {
                     LOGGER.warn("Skipping cosmetic {}: it needs a newer PolyPlus ({})", id, asset.issuesJson())
                     return Worn.Rejected

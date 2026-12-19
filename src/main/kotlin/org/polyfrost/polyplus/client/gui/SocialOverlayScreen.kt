@@ -51,7 +51,9 @@ class SocialOverlayScreen(previousScreen: Screen?) : OverlayScreen(previousScree
                 if (!closing && !window.escape()) requestClose()
                 true
             }
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> window.enter()
+
             else -> false
         }
         return handled || super.handleKeyPressed(key, modifiers)

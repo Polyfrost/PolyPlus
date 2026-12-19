@@ -66,6 +66,7 @@ object OnboardingFeatures {
         CAPES(6),
         SKIN_LAYERS(6),
         GAMMA(7, perVersion = true),
+
         // 5: re-offered, onboarding used to seed it with CBH's own defaults instead of vanilla
         BLOCK_HIGHLIGHT(5),
         DYNAMIC_LIGHTS(4),
@@ -198,11 +199,15 @@ object OnboardingFeatures {
 
     private fun ModCard.movedFromDefault(): Boolean = when (this) {
         ModCard.GRASS -> (currentBetterGrassMode() ?: BETTER_GRASS_FANCY) != BETTER_GRASS_FANCY
+
         ModCard.FIRE_OVERLAY ->
             (currentFireOverlayHeight() ?: FIRE_OVERLAY_MAX) < FIRE_OVERLAY_MAX - 0.001 ||
                 (currentFireOverlayOpacity() ?: FIRE_OPACITY_VANILLA) < FIRE_OPACITY_VANILLA - 0.5f
+
         ModCard.SHIELD_HEIGHT -> (currentShieldHeight() ?: SHIELD_HEIGHT_MAX) < SHIELD_HEIGHT_MAX - 0.001f
+
         ModCard.MOUNT -> (currentHorseOpacity() ?: HORSE_OPACITY_MAX) < HORSE_OPACITY_MAX - 0.001f
+
         else -> false
     }
 
@@ -497,6 +502,7 @@ object OnboardingFeatures {
         val config = betterGrassConfig()
         val modeClass = Class.forName(LBG_MODE)
         val name = BETTER_GRASS_MODES.getOrElse(mode) { BETTER_GRASS_MODES[BETTER_GRASS_FANCY] }
+
         // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
@@ -782,6 +788,7 @@ object OnboardingFeatures {
         val config = dynamicLightsConfig()
         val modeClass = Class.forName(LDL_MODE)
         val name = DYNAMIC_LIGHTS_MODES.getOrElse(mode) { DYNAMIC_LIGHTS_MODES[DYNAMIC_LIGHTS_OFF] }
+
         // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
@@ -864,7 +871,7 @@ object OnboardingFeatures {
     const val MOTION_BLUR_QUALITY = 2
     const val MOTION_BLUR_KEEP = 3
 
-    private const val UNITY_BLUR_TYPE = 1  // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
+    private const val UNITY_BLUR_TYPE = 1 // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
     private const val HYBRID_BLUR_TYPE = 2
     private const val PERFORMANCE_SAMPLES = 8f // motionBlurSamples slider range 4..32
     private const val QUALITY_SAMPLES = 16f
@@ -938,6 +945,7 @@ object OnboardingFeatures {
     private const val BETTER_GAMMA_CONFIG = "dev.deftu.bettergamma.config.BetterGammaConfig"
     const val FULLBRIGHT_MAX = 1500f
     const val FULLBRIGHT_STEP = 5f
+
     //? if = 1.8.9
     /*private const val VERSION_SUFFIX = ":1.8.9"*/
     //? if > 1.8.9

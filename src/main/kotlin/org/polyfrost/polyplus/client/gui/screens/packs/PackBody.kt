@@ -188,10 +188,12 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
                                 session.toggle(session.picked.toList())
                                 true
                             }
+
                             Key.Delete -> {
                                 session.askDelete(session.pickedItems())
                                 true
                             }
+
                             else -> false
                         }
                     },
@@ -360,10 +362,12 @@ private fun handleDrop(view: PackView) {
     val (payload, target) = view.drag.finish() ?: return
     when (target) {
         is PackDropTarget.Folder -> session.movePacks(payload.ids, target.path)
+
         is PackDropTarget.Column -> when (target.side) {
             PackSide.Selected -> session.request(PackPlacement(payload.ids.filter { session.sideOf(it) != null }, target.anchor, true))
             PackSide.Available -> if (payload.from == PackSide.Selected) session.unselect(payload.ids)
         }
+
         null -> {}
     }
 }
@@ -693,11 +697,13 @@ private fun PackGhost(view: PackView, origin: Offset) {
         coroutineScope {
             when {
                 target == null -> launch { shrink.animateTo(0f, tween(Motion.standard)) }
+
                 land.into != null -> {
                     val center = target.center - Offset(drag.cardSize.width / 2f, drag.cardSize.height / 2f)
                     launch { position.animateTo(center, tween(Motion.standard + 60)) }
                     launch { shrink.animateTo(0f, tween(Motion.standard + 60)) }
                 }
+
                 else -> {
                     launch { position.animateTo(target.topLeft, tween(Motion.standard + 60)) }
                     launch { lift.animateTo(0f, tween(Motion.standard + 60)) }
@@ -775,12 +781,15 @@ private fun PackDialogs(session: PackSession) {
                 false,
             ) {},
         ) { session.answerIncompatible(dialog, it) }
+
         is PackDialog.Drop -> ConfirmDialog(
             DialogSpec("Add these packs?", PackSession.names(dialog.files), "Add", "Cancel", false) {},
         ) { session.answerDrop(dialog.files, it) }
+
         is PackDialog.Notice -> ConfirmDialog(
             DialogSpec(dialog.title, dialog.message, "OK", null, false) {},
         ) { session.dialog = null }
+
         is PackDialog.SaveProfile -> TextPromptDialog(
             "Save profile",
             "",
@@ -792,9 +801,11 @@ private fun PackDialogs(session: PackSession) {
             validate = { if (it.isBlank()) "Give the profile a name." else null },
             confirmLabel = "Save",
         )
+
         is PackDialog.DeleteProfile -> ConfirmDialog(
             DialogSpec("Delete ${dialog.profile.name}?", "Your packs stay installed. Only the profile is removed.", "Delete", "Cancel", true) {},
         ) { session.deleteProfile(dialog.profile, it) }
+
         is PackDialog.NewFolder -> TextPromptDialog(
             "New folder",
             "",
@@ -810,6 +821,7 @@ private fun PackDialogs(session: PackSession) {
             validate = { session.folderNameError(dialog.parent, it) },
             confirmLabel = "Create",
         )
+
         is PackDialog.RenameFolder -> TextPromptDialog(
             "Rename folder",
             PackFolders.nameOf(dialog.path),
@@ -820,6 +832,7 @@ private fun PackDialogs(session: PackSession) {
             validate = { session.folderNameError(PackFolders.parentOf(dialog.path), it, dialog.path) },
             confirmLabel = "Rename",
         )
+
         is PackDialog.DeleteFolder -> ConfirmDialog(
             DialogSpec(
                 "Delete ${dialog.folder.name}?",
@@ -834,6 +847,7 @@ private fun PackDialogs(session: PackSession) {
                 true,
             ) {},
         ) { session.answerDeleteFolder(dialog.folder, it) }
+
         is PackDialog.DeletePacks -> ConfirmDialog(
             DialogSpec(
                 if (dialog.items.size == 1) "Delete ${dialog.items.first().title}?" else "Delete ${dialog.items.size} packs?",
@@ -846,6 +860,7 @@ private fun PackDialogs(session: PackSession) {
                 true,
             ) {},
         ) { session.deletePacks(dialog.items, it) }
+
         is PackDialog.Overwrite -> ConfirmDialog(
             DialogSpec(
                 "Replace existing files?",
@@ -855,6 +870,7 @@ private fun PackDialogs(session: PackSession) {
                 true,
             ) {},
         ) { accepted -> if (accepted) session.movePacks(dialog.ids, dialog.target, true) else session.dialog = null }
+
         is PackDialog.HardDelete -> ConfirmDialog(
             DialogSpec(
                 "Couldn't use the ${PackFiles.trashLabel}",
@@ -864,6 +880,7 @@ private fun PackDialogs(session: PackSession) {
                 true,
             ) {},
         ) { session.deleteHard(dialog.paths, it) }
+
         null -> {}
     }
 }

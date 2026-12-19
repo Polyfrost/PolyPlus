@@ -104,6 +104,7 @@ object NameTagCanvas {
     private val pose = PoseStack()
 
     private var frameCollector: SubmitNodeCollector? = null
+
     //? if >= 26.3 {
     private const val EFFECT_DEPTH = -0.01f
     private const val EFFECT_SLOTS = 512

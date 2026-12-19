@@ -7,11 +7,10 @@ import org.polyfrost.polyplus.compat.ModConfigDefaults
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint
 //?}
 
-class PolyPlusPreLaunch
-//? if fabric || ornithe {
-    : PreLaunchEntrypoint
-//?}
-{
+class PolyPlusPreLaunch :
+    //? if fabric || ornithe {
+    PreLaunchEntrypoint {
+    //?}
 
     //? if fabric || ornithe {
     override
@@ -21,5 +20,4 @@ class PolyPlusPreLaunch
         PolyPlusSentry.initialize()
         ModConfigDefaults.apply()
     }
-
 }

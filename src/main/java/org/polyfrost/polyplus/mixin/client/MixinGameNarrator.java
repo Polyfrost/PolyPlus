@@ -33,7 +33,7 @@ public class MixinGameNarrator {
         if (!PolyPlusConfig.getDisableNarratorWhileMuted()) return false;
         Options options = Minecraft.getInstance().options;
         return options != null
-            && (options.getSoundSourceVolume(SoundSource.MASTER) <= 0f || options.getSoundSourceVolume(SoundSource.VOICE) <= 0f);
+                && (options.getSoundSourceVolume(SoundSource.MASTER) <= 0f || options.getSoundSourceVolume(SoundSource.VOICE) <= 0f);
     }
 
     @ModifyReturnValue(method = "getStatus", at = @At("RETURN"))

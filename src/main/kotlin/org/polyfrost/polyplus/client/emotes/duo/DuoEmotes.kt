@@ -70,6 +70,7 @@ object DuoEmotes {
     private var leftSession: SharedEmote? = null
     private var stopFailedFor: SharedEmote? = null
     private var stopRetryAt = 0L
+
     @Volatile
     private var syncedPrivacy = SharedEmotePrivacy.Unknown
 

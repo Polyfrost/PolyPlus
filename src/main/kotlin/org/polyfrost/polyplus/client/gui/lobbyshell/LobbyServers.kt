@@ -92,6 +92,7 @@ internal fun playerSample(data: ServerData): PlayerSample? {
     if (data.isLan || LobbyServers.failed(data)) return null
     if (data.state() != ServerData.State.SUCCESSFUL && data.state() != ServerData.State.INCOMPATIBLE) return null
     val online = data.players?.online() ?: return null
+
     //? if > 1.8.9 {
     @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val names = data.playerList.orEmpty()

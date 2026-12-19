@@ -307,7 +307,9 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun play() {
         when (source) {
             PlaySource.Multiplayer -> activeServer()?.let(::join) ?: show(LobbyPage.Multiplayer)
+
             PlaySource.Singleplayer -> activeWorld()?.takeIf { it.playable }?.let(::enter) ?: show(LobbyPage.Singleplayer)
+
             PlaySource.Replays -> when (val entry = activeReplay()) {
                 null -> show(LobbyPage.Replays)
                 else -> if (entry.playable) watch(entry)

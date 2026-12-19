@@ -48,8 +48,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleRespawn",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleRespawn",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$respawnMoment(ClientboundRespawnPacket packet, CallbackInfo ci) {
         Moments.onRespawnPacket();
@@ -61,8 +61,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleMovePlayer",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleMovePlayer",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$positionSyncStarts(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         WearerJumps.localSyncStarted();
@@ -74,8 +74,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleTeleportEntity",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleTeleportEntity",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$teleportBreaksRings(ClientboundTeleportEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityTeleported(packet);

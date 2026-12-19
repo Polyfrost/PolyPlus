@@ -136,14 +136,17 @@ object PartyJoin {
         val expired = System.currentTimeMillis() - current.openedAt > CHECK_TIMEOUT_MS
         when {
             result == ServerCheck.Result.OK -> current.ready = true
+
             result == ServerCheck.Result.INCOMPATIBLE -> {
                 val needs = check.serverVersion.ifBlank { null }
                 current.problem = needs?.let { "${current.target} needs Minecraft $it" } ?: "${current.target} needs another Minecraft version"
             }
+
             result == ServerCheck.Result.UNREACHABLE || expired -> {
                 if (result == ServerCheck.Result.PENDING) check.close()
                 current.ready = true
             }
+
             else -> return
         }
         current.check = null

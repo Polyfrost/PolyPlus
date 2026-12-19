@@ -176,10 +176,15 @@ internal object PingTargeting {
                 val id = BuiltInRegistries.ITEM.getKey(stack.item).toString()
                 PingHit(PingKind.LOOT, x, y, z, PingTarget(PingTargetType.ITEM, id, uuid, net), stack.hoverName.string)
             }
+
             is Player -> PingHit(PingKind.LOOK, x, y, z, PingTarget(PingTargetType.PLAYER, null, uuid, net), name)
+
             is Enemy -> PingHit(PingKind.ENEMY, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
+
             is ContainerEntity -> PingHit(PingKind.LOOT, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
+
             is LivingEntity -> PingHit(PingKind.LOOK, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
+
             else -> PingHit(PingKind.LOOK, x, max(y, at.y), z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
         }
     }

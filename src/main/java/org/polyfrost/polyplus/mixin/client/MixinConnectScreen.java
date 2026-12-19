@@ -36,8 +36,8 @@ public class MixinConnectScreen {
 
     //? if >= 1.21.11 {
     @WrapWithCondition(
-        method = "startConnecting",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen(Z)V")
+            method = "startConnecting",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen(Z)V")
     )
     private static boolean polyplus$keepLobbyScene(Minecraft minecraft, boolean stopSound) {
         return !LobbyScene.holdForJoin();
@@ -54,13 +54,13 @@ public class MixinConnectScreen {
 
     @Inject(method = "startConnecting", at = @At("HEAD"))
     private static void polyplus$trackConnectAttempt(
-        Screen screen,
-        Minecraft minecraft,
-        ServerAddress address,
-        ServerData serverData,
-        boolean quickPlay,
-        TransferState transferState,
-        CallbackInfo ci
+            Screen screen,
+            Minecraft minecraft,
+            ServerAddress address,
+            ServerData serverData,
+            boolean quickPlay,
+            TransferState transferState,
+            CallbackInfo ci
     ) {
         SessionRefresh.onConnectStarted(screen, address, serverData, quickPlay, transferState);
         if (serverData == null || !P2PSessionManager.P2P_PLACEHOLDER_IP.equals(serverData.ip)) {

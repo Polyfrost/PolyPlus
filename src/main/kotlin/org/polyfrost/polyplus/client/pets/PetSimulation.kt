@@ -552,7 +552,9 @@ internal object PetSimulation {
                     body.onGround = true
                     body.inWater = PetCollision.inWater(level, owner.x, owner.y + height(asset), owner.z)
                 }
+
                 PetArchetype.Walking -> walk(pet, asset, owner, level, now, full)
+
                 PetArchetype.Flying -> fly(pet, asset, owner, level, now, full)
             }
         }
@@ -621,7 +623,9 @@ internal object PetSimulation {
                     val flat = horizontalTo(body, steer.x, steer.z)
                     sqrt(flat * flat + rise * rise)
                 }
+
                 direct -> horizontalTo(body, steer.x, steer.z)
+
                 else -> gap(steer.x - body.x, rise, steer.z - body.z, true)
             }
             wanting = remaining > steer.stopRadius && length > 1.0e-4
@@ -693,8 +697,11 @@ internal object PetSimulation {
         val keepZ = vz != 0.0 && PetCollision.supported(level, body.x, body.y, body.z + vz, halfWidth, PetPath.MAX_DROP)
         when {
             keepX && keepZ -> if (abs(vx) >= abs(vz)) body.vz = 0.0 else body.vx = 0.0
+
             keepX -> body.vz = 0.0
+
             keepZ -> body.vx = 0.0
+
             else -> {
                 body.vx = 0.0
                 body.vz = 0.0
@@ -1109,16 +1116,19 @@ internal object PetSimulation {
                 body.stableHeadYaw = body.headYaw
                 body.headStable = 0
             }
+
             !steer.faceYaw.isNaN() -> {
                 body.yaw = turn(body.yaw, steer.faceYaw, FACE_TURN)
                 body.stableHeadYaw = body.headYaw
                 body.headStable = 0
             }
+
             abs(wrapDegrees(body.headYaw - body.stableHeadYaw)) > HEAD_STABLE_ANGLE -> {
                 body.headStable = 0
                 body.stableHeadYaw = body.headYaw
                 body.yaw = rotateIfNecessary(body.yaw, body.headYaw, BODY_FOLLOWS_HEAD)
             }
+
             else -> {
                 body.headStable++
                 if (body.headStable > HEAD_STABLE_TICKS) {

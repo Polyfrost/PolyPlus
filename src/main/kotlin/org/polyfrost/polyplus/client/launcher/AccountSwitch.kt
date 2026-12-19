@@ -197,12 +197,11 @@ object AccountSwitch {
     }
 
     private fun fetchProfile(id: UUID): ProfileResult? = runCatching {
-        Minecraft.getInstance().
-            //? if >= 1.21.10 {
+        Minecraft.getInstance().//? if >= 1.21.10 {
             services().sessionService()
-            //?} else {
-            /*minecraftSessionService
-            *///?}
+    //?} else {
+    /*minecraftSessionService
+    *///?}
             .fetchProfile(id, true)
     }.onFailure {
         LOGGER.warn("Could not fetch the game profile for {}", id, it)

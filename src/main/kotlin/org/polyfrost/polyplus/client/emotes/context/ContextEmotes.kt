@@ -76,10 +76,12 @@ object ContextEmotes {
                 target = null
                 start(local, current)
             }
+
             distance > GIVE_UP_DISTANCE -> {
                 target = null
                 DuoEmotes.tell(WALKED_AWAY)
             }
+
             now >= current.until -> {
                 target = null
                 DuoEmotes.tell(TOO_SLOW)

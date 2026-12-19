@@ -261,6 +261,7 @@ object MarkerGhost {
         val camera = LobbyCompat.cameraPosition(renderer)
         val spot = visible(mc, System.currentTimeMillis(), camera.x, camera.y, camera.z) ?: return
         val ghost = ghostFor(mc, spot) ?: return
+
         // the ghost is a player, so the dispatcher returns a player renderer
         @Suppress("UNCHECKED_CAST")
         val entityRenderer = mc.entityRenderDispatcher.getRenderer(ghost) as? EntityRenderer<AbstractClientPlayer, EntityRenderState> ?: return

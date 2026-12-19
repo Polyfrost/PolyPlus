@@ -59,8 +59,10 @@ object PolyConnection {
     private val unknownPacketTypes = ConcurrentHashMap.newKeySet<String>()
 
     private var connectionCallback: (() -> Unit)? = null
+
     @Volatile
     private var job: Job? = null
+
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
     private val _outgoing = Channel<String>(Channel.Factory.UNLIMITED)
@@ -245,7 +247,7 @@ object PolyConnection {
         val token = PolyAuthorization.current()
         val owner = currentCoroutineContext()[Job]
         var reason: CloseReason? = null
-        PolyPlusClient.HTTP.webSocket("${apiUrl}/websocket", request = {
+        PolyPlusClient.HTTP.webSocket("$apiUrl/websocket", request = {
             bearerAuth(token)
             timeout { socketTimeoutMillis = 60_000 }
         }) {

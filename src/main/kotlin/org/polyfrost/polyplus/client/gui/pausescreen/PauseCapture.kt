@@ -69,6 +69,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         private set
 
     private var refreshedAt = 0L
+
     //? if > 1.8.9
     private val sprites = HashMap<Identifier, ImageBitmap?>()
 
@@ -176,14 +177,22 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         val key = (widget.message.contents as? TranslatableContents)?.key
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
+
             "menu.options" -> Slotted(PauseSlot.OPTIONS, GROUP_GAME, "cog")
+
             "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld", "betterscreens.server-list" ->
                 Slotted(PauseSlot.WORLD, GROUP_GAME, GLYPH_WORLD)
+
             "gui.advancements" -> Slotted(PauseSlot.ADVANCEMENTS, GROUP_GAME, "star")
+
             "gui.stats" -> Slotted(PauseSlot.STATS, GROUP_GAME, "align")
+
             in VANILLA_QUIT_KEYS -> Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
+
             "menu.sendFeedback", "menu.reportBugs", "menu.feedback", "menu.playerReporting" -> Slotted(PauseSlot.MORE, GROUP_HELP, GLYPH_ROW)
+
             "menu.server_links" -> Slotted(PauseSlot.MORE, GROUP_SERVER, GLYPH_ROW)
+
             else -> Slotted(PauseSlot.MORE, GROUP_OTHER, GLYPH_ROW)
         }
     }
@@ -229,7 +238,9 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
                 /*access.sprite
                 *///?}
             }
+
             is ImageButton -> widget.sprites?.get(widget.isActive, false)
+
             else -> null
         }
 

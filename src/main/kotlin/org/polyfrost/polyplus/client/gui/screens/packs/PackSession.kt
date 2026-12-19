@@ -48,7 +48,6 @@ import java.util.zip.ZipFile
 import javax.imageio.ImageIO
 *///?}
 
-
 internal enum class PackSide { Available, Selected }
 
 internal enum class PackSort(val label: String) {
@@ -145,7 +144,6 @@ internal class PackMovePlan(val moves: List<Triple<String, Path, Path>>, val ski
         private fun entryOf(path: Path): Path = path.toAbsolutePath().parent.toRealPath().resolve(path.fileName)
     }
 }
-
 
 //? if > 1.8.9 {
 internal class PackItem(
@@ -576,6 +574,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         leftFrom = null
         when {
             closed || pending == Away.Rebuild -> rebuild()
+
             pending == Away.Reload -> {
                 rescan()
                 refreshCaches()

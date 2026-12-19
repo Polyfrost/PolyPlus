@@ -190,6 +190,7 @@ object DisplayTags {
         pending.hidden = hides
         when {
             hides -> original.submit(x + dx, y + dy, text, dropShadow, color and RGB, outlineColor and RGB)
+
             moves -> original.submit(
                 x + dx,
                 y + dy,
@@ -198,6 +199,7 @@ object DisplayTags {
                 color,
                 outlineColor,
             )
+
             else -> original.submit(x, y, text, dropShadow, color, outlineColor)
         }
         NameTags.measuredDisplay(pending, collector)
@@ -582,7 +584,6 @@ object DisplayTags {
 
     private fun boundary(glyphs: CharSequence, at: Int): Boolean =
         at < 0 || at >= glyphs.length || !wordChar(glyphs[at])
-
 
     private fun wordChar(c: Char): Boolean = c == '_' || c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 

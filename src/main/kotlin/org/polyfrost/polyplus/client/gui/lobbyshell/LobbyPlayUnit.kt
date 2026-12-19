@@ -182,8 +182,11 @@ private fun BoxScope.HeroWash(lobby: LobbyShell, target: Any?) {
                     ServerRevisions.of(shown)
                     WashImage(rememberBackdrop(shown.iconBytes, fallbackArt(shown.ip)))
                 }
+
                 is LobbyWorld -> WashImage(rememberBackdrop(shown.icon, fallbackArt("")))
+
                 is ReplayEntry -> WashImage(rememberReplayBackdrop(shown))
+
                 else -> WashImage(null)
             }
         }
@@ -368,13 +371,16 @@ private fun ServerStatus(data: ServerData, revision: Int) {
     ServerRevisions.of(data)
     when {
         LobbyServers.failed(data) -> StatusLine(SocialDangerColor, "Offline", SocialDangerText)
+
         data.state() == ServerData.State.INCOMPATIBLE -> StatusLine(SocialDangerColor, "Incompatible, ${Platform.i18n().getUnformattedText(data.version)}")
+
         data.state() == ServerData.State.SUCCESSFUL -> StatusLine(
             SocialSuccessColor,
             data.players?.let { "%,d online".format(it.online()) } ?: "Online",
             SocialTextPrimary,
             trailing = "${data.ping} ms",
         )
+
         else -> StatusLine(PolyTheme.current.mutedText, "Checking status...")
     }
 }

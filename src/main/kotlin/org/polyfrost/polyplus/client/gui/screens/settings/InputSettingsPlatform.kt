@@ -126,9 +126,12 @@ internal object InputSettingsPlatform {
 
     private fun enabled(instance: OptionInstance<*>): Boolean = when {
         instance === options.narrator() -> mc.narrator.isActive
+
         instance === options.highContrast() -> mc.resourcePackRepository.availableIds.contains("high_contrast")
+
         //? if >= 1.21.4 {
         instance === options.rotateWithMinecart() -> mc.level?.enabledFeatures()?.contains(FeatureFlags.MINECART_IMPROVEMENTS) == true
+
         //?}
         else -> true
     }

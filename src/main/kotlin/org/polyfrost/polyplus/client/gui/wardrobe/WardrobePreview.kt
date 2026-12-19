@@ -467,11 +467,13 @@ private fun VariantChip(variant: CosmeticVariantUi, selected: Boolean, dimmed: B
                         filterQuality = FilterQuality.None,
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     is SwatchArt.Stripes -> Column(Modifier.fillMaxSize()) {
                         for (color in art.colors) {
                             Box(Modifier.fillMaxWidth().weight(1f).background(color))
                         }
                     }
+
                     null -> Unit
                 }
             }

@@ -372,6 +372,7 @@ object PauseStage {
                 parallaxX.step(pointerNowX * motion, PARALLAX_RATE, dt.toDouble())
                 parallaxY.step(pointerNowY * motion, PARALLAX_RATE, dt.toDouble())
             }
+
             Phase.RETURNING -> {
                 seconds += dt
                 advance(dt)
@@ -381,6 +382,7 @@ object PauseStage {
                     return
                 }
             }
+
             Phase.IDLE -> return
         }
         PauseAvatar.step(player, dt)

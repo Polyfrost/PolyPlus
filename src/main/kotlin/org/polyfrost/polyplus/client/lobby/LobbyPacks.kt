@@ -56,6 +56,7 @@ object LobbyPacks {
     private const val DIR_RECHECK_MS = 30000L
     private const val STAT_RECHECK_MS = 2000L
     private val JUNK_FILES = setOf("thumbs.db", "desktop.ini")
+
     //? if = 1.8.9
     /*private const val LEGACY_FORMAT = 1*/
     private val FORMATTING = Regex("§.")

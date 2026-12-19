@@ -187,8 +187,11 @@ object LeaderFollow {
                 current.requested = true
                 current.requestUntil = System.currentTimeMillis() + REQUEST_MS + REQUEST_GRACE_MS
             }
+
             "already_invited_to_session" -> acceptInvite(current) { it.sessionId == current.sessionId }
+
             "blocked" -> SocialErrors.emit("You can't join ${current.name}'s world")
+
             else -> SocialErrors.emit(PartyErrors.message(error, "Couldn't ask to join ${current.name}'s world"))
         }
     }
@@ -209,8 +212,11 @@ object LeaderFollow {
                 val id = packet.inviteId
                 if (id == null) acceptInvite(current) { it.sessionId == current.sessionId } else acceptInvite(current) { it.id == id }
             }
+
             HostedJoinResult.Denied -> SocialErrors.emit("${current.name} didn't let you join their world")
+
             HostedJoinResult.Expired -> SocialErrors.emit("${current.name} didn't answer your request to join")
+
             else -> SocialErrors.emit("Your request to join ${current.name}'s world was cancelled")
         }
     }

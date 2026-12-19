@@ -131,11 +131,14 @@ private fun ExternalArt(url: String?, modifier: Modifier) {
 internal fun RewardBlurb(reward: EventReward, modifier: Modifier = Modifier) {
     val text = when (reward.type) {
         RewardType.Cosmetic -> "Yours to keep. It goes straight to your wardrobe."
+
         RewardType.Coupon -> listOfNotNull(
             "A one-time code for the Marketplace.",
             reward.validDays?.let { "It works for ${plural(it.toLong(), "day")} after you claim it." },
         ).joinToString(" ")
+
         RewardType.External -> reward.message ?: "We'll get this one to you outside the game."
+
         RewardType.Unknown -> "Update PolyPlus to see this reward."
     }
     Text(text, modifier, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
@@ -149,6 +152,7 @@ internal fun GrantDetails(grant: EventGrant, onWardrobe: () -> Unit, onMarketpla
                 Text("It's in your wardrobe now.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
                 TextButton("Open wardrobe", onWardrobe, Modifier.fillMaxWidth(), style = ControlStyle.Secondary, size = ControlSize.Large, fillWidth = true)
             }
+
             RewardType.Coupon -> {
                 grant.code?.let { CouponCode(it) }
                 val expiry = grant.expiresAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
@@ -159,7 +163,9 @@ internal fun GrantDetails(grant: EventGrant, onWardrobe: () -> Unit, onMarketpla
                 )
                 TextButton("Open Marketplace", onMarketplace, Modifier.fillMaxWidth(), style = ControlStyle.Secondary, size = ControlSize.Large, fillWidth = true)
             }
+
             RewardType.External -> Text(grant.message ?: "We'll get this one to you outside the game.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+
             RewardType.Unknown -> Text("Claimed. Update PolyPlus to see what you got.", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
         }
     }

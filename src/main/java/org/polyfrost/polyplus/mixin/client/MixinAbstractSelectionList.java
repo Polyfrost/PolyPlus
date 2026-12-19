@@ -18,19 +18,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(AbstractSelectionList.class)
 public class MixinAbstractSelectionList {
     @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractListBackground"
-        //?} else {
-        /*method = "renderListBackground"
-        *///?}
+            //? if >= 26.1 {
+            method = "extractListBackground"
+            //?} else {
+            /*method = "renderListBackground"
+            *///?}
     )
     private void polyplus$keepPanoramaListBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        Operation<Void> original
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            Operation<Void> original
     ) {
         if (MenuPanorama.backdropDrawn()) {
             AbstractSelectionList<?> list = (AbstractSelectionList<?>) (Object) this;
