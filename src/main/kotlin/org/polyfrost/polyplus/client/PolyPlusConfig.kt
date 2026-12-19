@@ -6,6 +6,7 @@ import org.apache.logging.log4j.Logger
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
@@ -14,7 +15,6 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
-import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -590,9 +590,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var voiceSensitivityMigrated = false
 
     @JvmStatic @Include
-    var socialsKeybindMigrated = false
-
-    @JvmStatic @Include
     var voiceSoundMemberVolumes = ""
 
     @JvmStatic @Include
@@ -785,26 +782,32 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
             PolyPlusClient.refresh()
         }
     }
+}
 
-    fun migrateSocialsKeybind() {
-        if (socialsKeybindMigrated) return
-        socialsKeybindMigrated = true
-        if (moveOffOldSocialsDefault(socialsMenuKeybind)) {
-            LOGGER.info("Moved the Socials keybind off Shift + ` to {}", socialsMenuKeybind.displayName())
-            KeybindManager.refreshMinecraftBinding(socialsMenuKeybind)
-        }
-        save()
+private const val OLD_SOCIALS_KEY = "key.keyboard.grave.accent"
+private const val OLD_SOCIALS_KEY_LEGACY_CODE = 96
+
+internal fun registerPolyPlusMigrations() {
+    ConfigMigrations.register(PolyPlusConstants.ID, 1) {
+        val file = "${PolyPlusConstants.ID}.json"
+        val json = readJson(file) ?: return@register
+        if (moveOffOldSocialsDefault(json)) writeJson(file, json)
     }
 }
 
-internal fun moveOffOldSocialsDefault(bind: OneConfigKeybind): Boolean {
-    val onOldDefault = !bind.hasUnresolvedInputs &&
-        bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
-        bind.mouseBtns?.isNotEmpty() != true &&
-        bind.mods == KeyModifiers.SHIFT &&
-        bind.durationNanos == 0L
+internal fun moveOffOldSocialsDefault(json: MutableMap<String, Any?>): Boolean {
+    val bind = json["socialsMenuKeybind"] as? MutableMap<String, Any?> ?: return false
+    val keys = bind["keyCodes"] as? List<*> ?: return false
+    val key = keys.singleOrNull()
+    val onGrave = key == OLD_SOCIALS_KEY || (key is Number && key.toInt() == OLD_SOCIALS_KEY_LEGACY_CODE)
+    val mods = bind["mods"] as? Number
+    val duration = bind["durationNanos"] as? Number
+    val onOldDefault = onGrave &&
+        (bind["mouseBtns"] as? List<*>).isNullOrEmpty() &&
+        mods?.toInt() == KeyModifiers.SHIFT.toInt() &&
+        (duration == null || duration.toLong() == 0L)
     if (!onOldDefault) return false
-    bind.keyCodes = intArrayOf(InputConstants.KEY_K)
+    bind["keyCodes"] = listOf("key.keyboard.k")
     return true
 }
 

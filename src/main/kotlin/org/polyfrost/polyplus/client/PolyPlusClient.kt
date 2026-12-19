@@ -177,6 +177,7 @@ object PolyPlusClient {
     }
 
     fun initialize() {
+        step("config migrations") { registerPolyPlusMigrations() }
         step("sentry") { PolyPlusSentry.initialize() }
         step("crash outcome tracker") { CrashOutcomeTracker.installHeartbeat() }
         step("crash log upload") { SCOPE.launch(Dispatchers.IO) { PolyPlusCrashLogUploader.uploadPending() } }
@@ -184,7 +185,6 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
-        step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
         step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
         step("screens config preload") { PolyPlusScreensConfig.preload() }
