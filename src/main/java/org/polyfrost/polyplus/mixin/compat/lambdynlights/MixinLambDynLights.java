@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.lambdynlights;
 
+//? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.Minecraft;
@@ -35,10 +36,7 @@ public class MixinLambDynLights {
 
     @Unique
     private static boolean polyplus$outsideWorld() {
-        //? if > 1.8.9 {
         return LobbyApi.isRendering() || Minecraft.getInstance().level == null;
-        //?} else {
-        /*return LobbyApi.isRendering() || Minecraft.getInstance().level == null;
-        *///?}
     }
 }
+//?}

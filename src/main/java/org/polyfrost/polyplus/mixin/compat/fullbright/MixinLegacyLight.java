@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.fullbright;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+//? if = 1.8.9 {
+/*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.polyplus.api.lobby.LobbyApi;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,10 +19,7 @@ public class MixinLegacyLight {
 
     @Unique
     private static boolean polyplus$outsideWorld() {
-        //? if > 1.8.9 {
         return LobbyApi.isRendering() || LobbyApi.isBuilding() || Minecraft.getInstance().level == null;
-        //?} else {
-        /*return LobbyApi.isRendering() || LobbyApi.isBuilding() || Minecraft.getInstance().level == null;
-        *///?}
     }
 }
+*///?}

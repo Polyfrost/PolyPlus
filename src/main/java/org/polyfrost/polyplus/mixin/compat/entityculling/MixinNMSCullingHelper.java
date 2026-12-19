@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.entityculling;
 
+//? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.polyplus.api.lobby.LobbyApi;
@@ -18,3 +19,4 @@ public class MixinNMSCullingHelper {
         return original.call();
     }
 }
+//?}

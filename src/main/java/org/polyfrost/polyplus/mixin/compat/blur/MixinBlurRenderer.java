@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.blur;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//? if = 1.8.9 {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -20,3 +21,4 @@ public class MixinBlurRenderer {
         return original.call();
     }
 }
+*///?}
