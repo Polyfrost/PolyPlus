@@ -5,14 +5,14 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.6] - 2026-12-19
 
 ### Added
 - A "Connection Notifications" option can hide the notifications shown when the connection to PolyPlus drops or comes back
 
 ### Fixed
 - PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
-- Players on Minecraft 26.4.1 can now join servers that support 26.4 but show an older version to 26.4.1, such as MCC Island, and the server list no longer shows them as incompatible
+- The 26.4 server compatibility layer now works for more servers, such as MCC Island
 
 ## [2.7.5] - 2026-12-18
 
