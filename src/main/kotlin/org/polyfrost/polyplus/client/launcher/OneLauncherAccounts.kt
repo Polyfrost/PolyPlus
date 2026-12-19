@@ -37,7 +37,7 @@ object OneLauncherAccounts {
                 refreshable = LauncherAccountStore.isRefreshable(stored),
                 active = id == activeId,
                 // The launch account has no refresh token so it can never be refreshed
-                expired = microsoft && stored !== session && LauncherAccountStore.isExpired(stored.expires),
+                expired = stored !== session && LauncherAccountStore.needsRefresh(stored),
             )
         }
     }
@@ -147,6 +147,6 @@ object OneLauncherAccounts {
         microsoft = LauncherAccountStore.isMicrosoft(this),
         refreshable = LauncherAccountStore.isRefreshable(this),
         active = active,
-        expired = LauncherAccountStore.isMicrosoft(this) && LauncherAccountStore.isExpired(expires),
+        expired = LauncherAccountStore.needsRefresh(this),
     )
 }
