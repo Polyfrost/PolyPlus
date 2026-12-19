@@ -167,6 +167,7 @@ object LobbyCats {
         var beat = 0
     }
 
+    private var plan: Playground? = null
     private var pending: Playground? = null
     private var ground: Playground? = null
     private val cats = ArrayList<Kitty>()
@@ -177,13 +178,14 @@ object LobbyCats {
 
     private fun column(x: Double, z: Double): Long = BlockPos.asLong(floor(x).toInt(), 0, floor(z).toInt())
 
-    fun onSceneShown(level: ClientLevel, stage: LobbyStage, props: List<Entity>, aspect: Double) {
+    fun onSceneShown(level: ClientLevel, stage: LobbyStage, props: List<Entity>, aspect: Double, shown: Boolean) {
         stop()
         try {
             val forced = java.lang.Boolean.getBoolean(FORCE_PROPERTY)
             if (!forced && Random.nextDouble() >= CHANCE) return
             if (!village(level, LobbyCompat.blockAt(stage.aim), props)) return
-            pending = playground(level, stage, props, aspect)
+            plan = playground(level, stage, props, aspect)
+            if (shown) pending = plan
         } catch (error: Throwable) {
             failed("prepare", error)
         }
@@ -221,7 +223,15 @@ object LobbyCats {
         }
     }
 
+    fun show(level: ClientLevel, shown: Boolean) {
+        cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+        cats.clear()
+        ground = null
+        pending = plan.takeIf { shown }
+    }
+
     fun stop() {
+        plan = null
         pending = null
         ground = null
         cats.clear()

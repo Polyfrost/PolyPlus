@@ -430,6 +430,7 @@ object LobbyGift {
     private var redo = false
     private var failedInputs: List<Any>? = null
     private var partialInputs: List<Any>? = null
+    private var extras = LobbyExtras.NONE
     private var homeMark: List<Int> = emptyList()
     private var steady = 0
 
@@ -547,12 +548,13 @@ object LobbyGift {
         if (pointed === prop) leave()
     }
 
-    internal fun tick(level: ClientLevel, stage: LobbyStage, avatars: List<LobbyAvatar>, eye: Vec3?, allowed: Boolean) {
+    internal fun tick(level: ClientLevel, stage: LobbyStage, avatars: List<LobbyAvatar>, eye: Vec3?, shown: LobbyExtras, allowed: Boolean) {
+        extras = shown
         settle()
         placed?.takeIf { it.level !== level }?.let { gone -> runCatching { restore(gone) }.onFailure { drop() } }
         val local = avatars.firstOrNull { it.isLocal }
         val current = placed
-        if (!wanted || !allowed || local == null) {
+        if (!wanted || !allowed || local == null || !extras.gifts(festive)) {
             if (current != null) restore(current)
             return
         }
@@ -566,7 +568,7 @@ object LobbyGift {
                 waited = 0
                 val done = place(level, stage, avatars, local)
                 failedInputs = if (done) null else inputs
-                partialInputs = if (done && festive && LobbyAdvent.footprint() != null && !LobbyAdvent.shown()) inputs else null
+                partialInputs = if (done && boardFootprint() != null && !LobbyAdvent.shown()) inputs else null
             }
             return
         }
@@ -593,7 +595,7 @@ object LobbyGift {
         LobbyAdvent.sight(projector, eye, look)
         val spot = placed
         framed = false
-        if (spot == null || !clear || !ready() || LobbyScene.unrevealed(spot.pos.x, spot.pos.z)) {
+        if (spot == null || spot.tree == null && spot.piece.offsets.isEmpty() || !clear || !ready() || LobbyScene.unrevealed(spot.pos.x, spot.pos.z)) {
             hide()
             return
         }
@@ -724,7 +726,13 @@ object LobbyGift {
         }
     }
 
-    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
+    internal fun reshow() {
+        placed?.let(::restore)
+    }
+
+    private fun boardFootprint(): AdventFootprint? = LobbyAdvent.footprint()?.takeIf { festive && extras.board }
+
+    private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, extras.presents, extras.tree, extras.board, window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
 
     private fun covers(panels: List<GiftBox>): Boolean = placed?.screen?.any { box -> panels.any(box::overlaps) } == true
 
@@ -770,38 +778,40 @@ object LobbyGift {
         val height = models.maxOf { it.shape.height }
         val pieces = ArrayList<GiftPiece>(PILE_SIZES.size + TREE_SCALES.size)
         val owners = HashMap<GiftShape, Model>()
+        val shownTrees = if (extras.tree) trees else emptyList()
+        val around = { round: Double -> if (extras.presents) GiftArc.plan(round, radius, seed) else emptyList() }
         if (festive) {
-            val board = LobbyAdvent.footprint()
+            val board = boardFootprint()
             if (board != null) {
                 for (scale in BOARD_SCALES) {
-                    for (option in trees) {
+                    for (option in shownTrees) {
                         for (back in booleanArrayOf(true, false)) {
                             for (side in BOARD_SIDES) {
                                 val half = board.half * scale
                                 val lateral = side * if (back) (option.shape.round + half) * BOARD_BACK_SHARE else option.shape.round + half + BOARD_GAP
                                 val toward = if (back) BOARD_BACK else BOARD_TOWARD
                                 val stand = GiftBoard(lateral, toward, half, board.depth * scale, board.height * scale, scale)
-                                pieces += GiftPiece(option.shape, GiftArc.plan(option.shape.round, radius, seed), radius, height, board = stand)
+                                pieces += GiftPiece(option.shape, around(option.shape.round), radius, height, board = stand)
                                 owners[option.shape] = option
                             }
                         }
                     }
                 }
             }
-            for (option in trees) {
-                pieces += GiftPiece(option.shape, GiftArc.plan(option.shape.round, radius, seed), radius, height)
+            for (option in shownTrees) {
+                pieces += GiftPiece(option.shape, around(option.shape.round), radius, height)
                 owners[option.shape] = option
             }
         }
-        for (size in PILE_SIZES) pieces += GiftPiece(null, GiftArc.plan(null, radius, seed, size), radius, height)
+        if (extras.presents) for (size in PILE_SIZES) pieces += GiftPiece(null, GiftArc.plan(null, radius, seed, size), radius, height)
         val reasons = GiftReasons()
         val figures = listOf(self) + present
         val sees = { x: Double, y: Double, z: Double -> seen(level, camera, Vec3(x, y, z)) }
-        var scene = GiftStage.choose(view, self, cells, figures, SCREEN_LEFT, pieces, reserved, layout(), reasons, sees = sees)
+        var scene = GiftStage.choose(view, self, cells, figures, SCREEN_LEFT, pieces, reserved, layout(), reasons, single = extras.presents, sees = sees)
         var path = "normal"
         var claim: LobbySlot? = null
         var stray: GiftSlotScene? = null
-        val stand = LobbyAdvent.footprint()?.takeIf { festive }
+        val stand = boardFootprint()
         if (stand != null && scene?.piece?.board == null) {
             val free = (stage.slots + stage.background).filter { it !== local.rest }
             val spots = free.map { GiftSlotSpot(it.pos.x, it.pos.z) }
@@ -842,7 +852,7 @@ object LobbyGift {
                     val first = beside(view, self, cells, figures, reserved, stand, radius, height, reasons, sees)
                     if (first != null) {
                         val props = figures + occupied(view, first.scene)
-                        val rest = GiftStage.choose(view, self, cells, props, SCREEN_LEFT, pieces.filter { it.board == null }, reserved, layout(), reasons, sees = sees)
+                        val rest = GiftStage.choose(view, self, cells, props, SCREEN_LEFT, pieces.filter { it.board == null }, reserved, layout(), reasons, single = extras.presents, sees = sees)
                         if (rest != null) {
                             scene = rest
                             stray = first
@@ -962,7 +972,7 @@ object LobbyGift {
         if (!force && now == spot.doors) return
         spot.doors = now
         val change = spot.pile.sync(now)
-        if (change.added.isEmpty() && change.removed.isEmpty()) {
+        if (change.added.isEmpty() && change.removed.isEmpty() && !initial) {
             glowing(spot)
             return
         }

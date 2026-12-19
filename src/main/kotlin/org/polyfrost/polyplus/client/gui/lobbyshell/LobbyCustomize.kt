@@ -135,6 +135,7 @@ private fun HomePage(lobby: LobbyShell, state: CustomizeState) {
         AmbienceSection(state)
         TimeSection(state)
         EffectsSection()
+        ExtrasSection()
         if (PartyScene.isMember(party)) PartySection()
         PanelSection(null) {
             DrillRow("package-01", "Widgets", null, { state.open(CustomizePage.Widgets) })
@@ -256,6 +257,54 @@ private fun EffectsSection() {
         )
         PanelHint(effectsHint(effects))
     }
+}
+
+@Composable
+private fun ExtrasSection() {
+    var extras by remember { mutableStateOf(sceneExtras()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SYNC_MILLIS)
+            extras = sceneExtras()
+        }
+    }
+    PanelSection("Scene extras") {
+        PanelToggle(
+            "Scene extras",
+            extras.master,
+            {
+                val property = PolyPlusLobbyConfig.getTree()?.getProp("sceneExtras")
+                if (property != null) property.setAs(it) else PolyPlusLobbyConfig.sceneExtras = it
+                PolyPlusLobbyConfig.save()
+                extras = sceneExtras()
+            },
+            description = "Lanterns, holiday decorations and cats",
+        )
+        if (extras.master) {
+            ExtraToggle("Lanterns", extras.lanterns) { PolyPlusLobbyConfig.sceneLanterns = it }
+            ExtraToggle("Presents", extras.presents) { PolyPlusLobbyConfig.scenePresents = it }
+            ExtraToggle("Christmas tree", extras.tree) { PolyPlusLobbyConfig.sceneTree = it }
+            ExtraToggle("Advent calendar", extras.calendar) { PolyPlusLobbyConfig.sceneAdventCalendar = it }
+            ExtraToggle("Cats", extras.cats) { PolyPlusLobbyConfig.sceneCats = it }
+        }
+    }
+}
+
+@Composable
+private fun ExtraToggle(label: String, checked: Boolean, set: (Boolean) -> Unit) {
+    var on by remember { mutableStateOf(checked) }
+    LaunchedEffect(checked) { on = checked }
+    PanelToggle(label, on, {
+        on = it
+        set(it)
+        PolyPlusLobbyConfig.save()
+    })
+}
+
+private data class SceneExtras(val master: Boolean, val lanterns: Boolean, val presents: Boolean, val tree: Boolean, val calendar: Boolean, val cats: Boolean)
+
+private fun sceneExtras(): SceneExtras = with(PolyPlusLobbyConfig) {
+    SceneExtras(sceneExtras, sceneLanterns, scenePresents, sceneTree, sceneAdventCalendar, sceneCats)
 }
 
 private fun effectsHint(effects: LobbyEffects): String = when (effects) {
