@@ -12,6 +12,8 @@ import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
 import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionRoutes
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.gui.screens.flashback.FlashbackPrompts
 import org.polyfrost.polyplus.client.gui.screens.packs.PackRoutes
 import org.polyfrost.polyplus.client.gui.screens.realms.RealmsRoutes
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsRoutes
@@ -39,6 +41,8 @@ object ScreenRouter {
         val current = ClientPlatform.currentScreen()
         val origin = originOf(current)
         val inLobby = origin == ScreenShell.Lobby
+        //? if > 1.8.9
+        FlashbackPrompts.route(screen, origin)?.let { return it }
         val config = PolyPlusScreensConfig
         return (if (config.customSettings) SettingsRoutes.route(screen, origin) else null)
             ?: (if (config.customWorlds || inLobby) WorldRoutes.route(screen, origin) else null)
