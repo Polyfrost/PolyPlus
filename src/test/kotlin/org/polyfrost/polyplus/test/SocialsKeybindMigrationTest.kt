@@ -1,71 +1,93 @@
 package org.polyfrost.polyplus.test
 
-import com.mojang.blaze3d.platform.InputConstants
-import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
-import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
+import org.junit.jupiter.api.io.TempDir
+import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationRunner
 import org.polyfrost.polyplus.client.moveOffOldSocialsDefault
-import kotlin.experimental.or
+import org.polyfrost.polyplus.client.registerPolyPlusMigrations
+import java.nio.file.Files
+import java.nio.file.Path
 
 class SocialsKeybindMigrationTest {
 
-    private fun bind(keys: IntArray?, mouse: IntArray?, mods: Byte, duration: Long = 0L) =
-        OneConfigKeybind(keys, mouse, mods, duration) { true }
+    private fun config(keys: List<Any?>?, mods: Any? = 1, extra: Map<String, Any?> = emptyMap()): MutableMap<String, Any?> {
+        val bind = linkedMapOf<String, Any?>("class" to "org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind")
+        if (keys != null) bind["keyCodes"] = keys
+        if (mods != null) bind["mods"] = mods
+        bind.putAll(extra)
+        return linkedMapOf("socialsMenuKeybind" to bind, "other" to 1)
+    }
 
-    private fun assertUntouched(keys: IntArray?, mouse: IntArray?, mods: Byte, duration: Long = 0L) {
-        val bind = bind(keys?.copyOf(), mouse?.copyOf(), mods, duration)
-        assertFalse(moveOffOldSocialsDefault(bind))
-        assertArrayEquals(keys, bind.keyCodes)
-        assertArrayEquals(mouse, bind.mouseBtns)
-        assertEquals(mods, bind.mods)
-        assertEquals(duration, bind.durationNanos)
+    private fun keys(json: Map<String, Any?>) = (json["socialsMenuKeybind"] as Map<*, *>)["keyCodes"]
+
+    private fun assertUntouched(json: MutableMap<String, Any?>) {
+        val before = keys(json)
+        assertFalse(moveOffOldSocialsDefault(json))
+        assertEquals(before, keys(json))
     }
 
     @Test
     fun `the old Shift + grave default moves to Shift + K and nothing else changes`() {
-        val bind = bind(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT)
-        assertTrue(moveOffOldSocialsDefault(bind))
-        assertArrayEquals(intArrayOf(InputConstants.KEY_K), bind.keyCodes)
-        assertNull(bind.mouseBtns)
-        assertEquals(KeyModifiers.SHIFT, bind.mods)
-        assertEquals(0L, bind.durationNanos)
+        val json = config(listOf("key.keyboard.grave.accent"))
+        assertTrue(moveOffOldSocialsDefault(json))
+        assertEquals(listOf("key.keyboard.k"), keys(json))
+        assertEquals(1, (json["socialsMenuKeybind"] as Map<*, *>)["mods"])
+        assertEquals(1, json["other"])
     }
 
     @Test
-    fun `an empty mouse list still counts as the old default`() {
-        val bind = bind(intArrayOf(InputConstants.KEY_GRAVE), intArrayOf(), KeyModifiers.SHIFT)
-        assertTrue(moveOffOldSocialsDefault(bind))
-        assertArrayEquals(intArrayOf(InputConstants.KEY_K), bind.keyCodes)
+    fun `a legacy numeric grave code and an empty mouse list still count as the old default`() {
+        val json = config(listOf(96), extra = mapOf("mouseBtns" to emptyList<Any?>(), "durationNanos" to 0))
+        assertTrue(moveOffOldSocialsDefault(json))
+        assertEquals(listOf("key.keyboard.k"), keys(json))
     }
 
     @Test
-    fun `the new default is left alone`() {
-        assertUntouched(intArrayOf(InputConstants.KEY_K), null, KeyModifiers.SHIFT)
+    fun `the new default and custom binds are left alone`() {
+        assertUntouched(config(listOf("key.keyboard.k")))
+        assertUntouched(config(listOf("key.keyboard.grave.accent"), mods = null))
+        assertUntouched(config(listOf("key.keyboard.grave.accent"), mods = 3))
+        assertUntouched(config(listOf("key.keyboard.grave.accent"), extra = mapOf("durationNanos" to 500_000_000L)))
+        assertUntouched(config(listOf("key.keyboard.grave.accent", "key.keyboard.k")))
+        assertUntouched(config(listOf("key.keyboard.grave.accent", "key.keyboard.f25")))
+        assertUntouched(config(listOf("key.keyboard.grave.accent"), extra = mapOf("mouseBtns" to listOf("key.mouse.middle"))))
+        assertUntouched(config(listOf("key.keyboard.tab")))
+        assertUntouched(config(null))
     }
 
     @Test
-    fun `custom binds are left alone`() {
-        assertUntouched(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.NONE)
-        assertUntouched(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT or KeyModifiers.CTRL)
-        assertUntouched(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT, 500_000_000L)
-        assertUntouched(intArrayOf(InputConstants.KEY_GRAVE, InputConstants.KEY_K), null, KeyModifiers.SHIFT)
-        assertUntouched(intArrayOf(InputConstants.KEY_GRAVE), intArrayOf(InputConstants.MOUSE_BUTTON_MIDDLE), KeyModifiers.SHIFT)
-        assertUntouched(intArrayOf(InputConstants.KEY_TAB), null, KeyModifiers.SHIFT)
-        assertUntouched(intArrayOf(InputConstants.KEY_P), null, KeyModifiers.SHIFT)
-        assertUntouched(null, intArrayOf(InputConstants.MOUSE_BUTTON_MIDDLE), KeyModifiers.NONE)
-        assertUntouched(null, null, KeyModifiers.NONE)
+    fun `a config without the bind is left alone`() {
+        val json = linkedMapOf<String, Any?>("other" to 1)
+        assertFalse(moveOffOldSocialsDefault(json))
+        assertEquals(linkedMapOf<String, Any?>("other" to 1), json)
     }
 
     @Test
-    fun `a bind with inputs this version cannot resolve is left alone`() {
-        val bind = bind(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT)
-        bind.unresolvedKeyInputs = listOf("key.keyboard.f25")
-        assertFalse(moveOffOldSocialsDefault(bind))
-        assertArrayEquals(intArrayOf(InputConstants.KEY_GRAVE), bind.keyCodes)
+    fun `the registered step rewrites only polyplus json of the opened profile and keeps its other keys`() {
+        registerPolyPlusMigrations()
+        val profile = Files.createDirectory(tempDir.resolve("profile"))
+        val other = Files.writeString(profile.resolve("polyplus-lobby.json"), """{"lobbyWidgets":"a"}""")
+        Files.writeString(
+            profile.resolve("polyplus.json"),
+            """{"voiceVolume":42,"socialsKeybindMigrated":true,"socialsMenuKeybind":{"class":"x","keyCodes":["key.keyboard.grave.accent"],"mods":1}}""",
+        )
+
+        MigrationRunner.profileOpened(profile)
+
+        val written = Files.readString(profile.resolve("polyplus.json"))
+        assertTrue(written.contains("key.keyboard.k"), written)
+        assertFalse(written.contains("grave.accent"), written)
+        assertTrue(written.contains("voiceVolume") && written.contains("socialsKeybindMigrated"), written)
+        assertEquals("""{"lobbyWidgets":"a"}""", Files.readString(other))
+        assertEquals(
+            setOf("polyplus.json", "polyplus-lobby.json", "oneconfig-migrations.json"),
+            Files.list(profile).use { stream -> stream.map { it.fileName.toString() }.toList().toSet() },
+        )
     }
+
+    @TempDir
+    lateinit var tempDir: Path
 }
