@@ -102,6 +102,7 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticSwatches
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.SwatchArt
+import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeOrder
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeSources
@@ -298,6 +299,7 @@ internal fun WardrobeGrid(
                         val variants = info.uiVariants()
                         val equippable = onEquipShop != null && variant.id in ownedIds
                         val worn = equippable && isWorn(info, variant)
+                        val discord = if (info.unlockedByDiscord && !owned && variant.id !in ownedIds) discordUnlock() else null
                         WardrobeCard(
                             name = info.name,
                             detail = {
@@ -311,10 +313,17 @@ internal fun WardrobeGrid(
                             action = when {
                                 equippable -> equipAction(worn)
                                 owned || variant.id in ownedIds -> CardAction("Owned", "tick", enabled = false)
+                                discord != null -> discord.cardAction()
                                 inCart -> CardAction("In cart", "tick", enabled = false)
                                 else -> CardAction("Add to cart", "plus")
                             },
-                            onAction = { if (equippable) onEquipShop?.invoke(info, variant) else onAddToCart(info, variant) },
+                            onAction = {
+                                when {
+                                    equippable -> onEquipShop?.invoke(info, variant)
+                                    discord != null -> discord.act()
+                                    else -> onAddToCart(info, variant)
+                                }
+                            },
                             equipped = worn,
                             selected = selection == WardrobeSelection.Shop(info.id),
                             badge = when {
@@ -332,6 +341,11 @@ internal fun WardrobeGrid(
                                 listOf(
                                     MenuAction("Preview", { onShop(info) }),
                                     MenuAction(if (worn) "Unequip" else "Equip", { onEquipShop?.invoke(info, variant) }),
+                                )
+                            } else if (info.unlockedByDiscord) {
+                                listOf(
+                                    MenuAction("Preview", { onShop(info) }),
+                                    MenuAction("Link Discord to unlock", DiscordLink::startLink, enabled = discord == DiscordUnlock.Ready),
                                 )
                             } else {
                                 listOf(
@@ -520,6 +534,14 @@ internal fun WardrobeGrid(
 }
 
 private data class CardAction(val label: String, val icon: String, val enabled: Boolean = true)
+
+private fun DiscordUnlock.cardAction() = when (this) {
+    DiscordUnlock.Offline -> CardAction("Link Discord", "plus", enabled = false)
+    DiscordUnlock.Checking -> CardAction("Checking...", "refresh", enabled = false)
+    DiscordUnlock.Unlocking -> CardAction("Unlocking...", "refresh", enabled = false)
+    DiscordUnlock.Waiting -> CardAction("Cancel linking", "close")
+    DiscordUnlock.Ready -> CardAction("Link Discord", "plus")
+}
 
 private enum class CardBadgeStyle { New, Sale, Accent }
 
