@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
+- The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 
 ## [2.7.7] - 2026-12-20
 

@@ -41,6 +41,7 @@ import java.time.OffsetDateTime
 internal fun AddFriendDialog(onDismiss: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var referral by remember { mutableStateOf<ReferralInfo?>(null) }
     var sending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -57,7 +58,7 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
                     return@launch
                 }
             if (id == null) {
-                error = "No player found with that username"
+                error = if (REFERRAL_CODE.matches(name)) referralCodeError(referral) else "No player found with that username"
                 sending = false
                 return@launch
             }
@@ -105,12 +106,12 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             onSubmit = { submit() },
         )
         error?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
-        ReferralSection(onDismiss)
+        ReferralSection(onDismiss, onLoaded = { referral = it })
     }
 }
 
 @Composable
-private fun ReferralSection(onDismiss: () -> Unit) {
+private fun ReferralSection(onDismiss: () -> Unit, onLoaded: (ReferralInfo) -> Unit) {
     var info by remember { mutableStateOf<ReferralInfo?>(null) }
     var code by remember { mutableStateOf("") }
     var redeeming by remember { mutableStateOf(false) }
@@ -135,6 +136,8 @@ private fun ReferralSection(onDismiss: () -> Unit) {
             redeeming = false
         }
     }
+
+    LaunchedEffect(referral) { onLoaded(referral) }
 
     val label = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal)
     Text("Your referral code", color = SocialTextSecondary, style = label)
@@ -165,7 +168,23 @@ private fun ReferralSection(onDismiss: () -> Unit) {
                 size = ControlSize.Large,
             )
         }
+    } else {
+        Text(
+            if (referral.referredBy != null) "You already used a friend's referral code."
+            else "You can only use a friend's referral code in the first few days after you join.",
+            color = SocialTextSecondary,
+            style = PolyTheme.current.typography.small,
+        )
     }
+}
+
+private val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}")
+
+private fun referralCodeError(referral: ReferralInfo?): String = when {
+    referral == null -> "That looks like a referral code, not a username"
+    referral.canRedeem() -> "That looks like a referral code. Enter it in the referral code field below"
+    referral.referredBy != null -> "That looks like a referral code, but you already used one"
+    else -> "That looks like a referral code, but you can only use one in the first few days after you join"
 }
 
 private fun ReferralInfo.canRedeem(): Boolean {
