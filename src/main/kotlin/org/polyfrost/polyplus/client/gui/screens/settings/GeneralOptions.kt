@@ -15,11 +15,8 @@ import net.minecraft.sounds.SoundSource
 import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralChatAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralMouseAccessor
 //?} elif = 1.8.9 {
-/*import net.minecraft.client.Minecraft
-import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.options.GameOptions
 import org.polyfrost.polyplus.client.features.PylonRawInput
-import org.polyfrost.polyplus.client.features.SensitivityConverter
-import org.polyfrost.polyplus.client.gui.SensitivityConverterScreen
 *///?}
 //? if > 1.8.9 && < 26.3 {
 /*import com.mojang.blaze3d.platform.InputConstants
@@ -269,7 +266,7 @@ internal object GeneralOptions {
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))
-        SettingsCategory.Mouse -> listOf(GeneralSection(SettingSection("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE) + listOfNotNull(rawInputRow())), sensitivityActions(parent)))
+        SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE) + listOfNotNull(rawInputRow())))
         SettingsCategory.Chat -> listOf(
             section(
                 "Messages",
@@ -303,16 +300,6 @@ internal object GeneralOptions {
         return SettingRow(RAW_INPUT_KEY, SettingsLabels.label(RAW_INPUT_KEY, "Raw Input"), null, SettingKind.Toggle(PylonRawInput.enabled) { PylonRawInput.enabled = it })
     }
 
-    private fun sensitivityActions(parent: () -> Screen?): List<GeneralAction> {
-        if (PylonRawInput.isAvailable || !SensitivityConverter.isWindows) return emptyList()
-        return listOf(
-            GeneralAction(CONVERT_KEY, SettingsLabels.label(CONVERT_KEY, "Convert Sensitivity..."), null, true) {
-                Minecraft.getInstance().openScreen(SensitivityConverterScreen(parent(), Minecraft.getInstance().options))
-            },
-        )
-    }
-
     private const val RAW_INPUT_KEY = "polyplus.rawInput"
-    private const val CONVERT_KEY = "polyplus.convertSensitivity"
 }
 *///?}
