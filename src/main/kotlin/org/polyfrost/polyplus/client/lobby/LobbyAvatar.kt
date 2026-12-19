@@ -254,6 +254,13 @@ class LobbyAvatar(
         if (landedTick < 0L) landedTick = LobbyScene.tick()
     }
 
+    fun drawnAt(partial: Float): Vec3 =
+        //? if > 1.8.9 {
+        getPosition(partial)
+        //?} else {
+        /*Vec3(prevX + (x - prevX) * partial, prevY + (y - prevY) * partial, prevZ + (z - prevZ) * partial)
+        *///?}
+
     fun arriveNow() {
         motion = null
         landedThisTick = false

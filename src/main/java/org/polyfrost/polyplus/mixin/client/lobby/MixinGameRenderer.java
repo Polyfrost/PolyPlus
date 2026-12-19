@@ -156,7 +156,7 @@ public class MixinGameRenderer {
 
     @Inject(method = "render(FJ)V", at = @At("HEAD"))
     private void polyplus$beginLobbyRender(float tickDelta, long startTime, CallbackInfo ci) {
-        LobbyScene.onRenderHead();
+        LobbyScene.onRenderHead(tickDelta);
     }
 
     @Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJ)V", shift = At.Shift.AFTER))
