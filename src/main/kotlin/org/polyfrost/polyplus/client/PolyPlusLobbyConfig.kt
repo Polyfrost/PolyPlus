@@ -104,7 +104,7 @@ object PolyPlusLobbyConfig : Config(
         title = "Mute When Unfocused",
         description = "Fade out the lobby music while the game window isn't focused.",
     )
-    var muteLobbyMusicUnfocused = false
+    var muteLobbyMusicUnfocused = true
 
     @JvmStatic
     @Switch(

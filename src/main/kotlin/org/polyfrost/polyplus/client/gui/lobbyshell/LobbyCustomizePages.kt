@@ -64,7 +64,7 @@ internal fun MusicPage(lobby: LobbyShell, state: CustomizeState) {
                     PolyPlusLobbyConfig.lobbyMusic = LobbyMusic.MATCH_SCENE
                     PolyPlusLobbyConfig.lobbyMusicMuted = false
                     PolyPlusLobbyConfig.lobbyMusicVolume = DEFAULT_VOLUME
-                    PolyPlusLobbyConfig.muteLobbyMusicUnfocused = false
+                    PolyPlusLobbyConfig.muteLobbyMusicUnfocused = true
                     PolyPlusLobbyConfig.save()
                     resets++
                 })

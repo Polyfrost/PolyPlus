@@ -26,6 +26,9 @@ public interface WorldLegacyCreateAccessor {
     @Accessor("allowCommands")
     boolean polyplusAllowCommands();
 
+    @Accessor("cheatsEnabled")
+    boolean polyplusCheatsEnabled();
+
     @Accessor("generatorType")
     int polyplusGeneratorType();
 
