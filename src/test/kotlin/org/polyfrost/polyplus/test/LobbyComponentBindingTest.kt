@@ -28,8 +28,8 @@ class LobbyComponentBindingTest {
     private val context = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
 
     private fun initializers() = DataComponentInitializers().apply {
-        add(Items.STONE.builtInRegistryHolder().key()) { _, _, _ -> throw IllegalStateException("missing mod data") }
-        add(Items.DIRT.builtInRegistryHolder().key()) { components, _, _ -> components.set(DataComponents.MAX_STACK_SIZE, 7) }
+        add(BuiltInRegistries.ITEM.getResourceKey(Items.STONE).orElseThrow()) { _, _, _ -> throw IllegalStateException("missing mod data") }
+        add(BuiltInRegistries.ITEM.getResourceKey(Items.DIRT).orElseThrow()) { components, _, _ -> components.set(DataComponents.MAX_STACK_SIZE, 7) }
     }
 
     @Test
@@ -38,8 +38,8 @@ class LobbyComponentBindingTest {
         LobbyRegistries.toleratingComponentFailures { initializers().build(context) }.forEach { pending ->
             pending.forEach { holder, components -> bound[holder] = components }
         }
-        assertTrue(Items.STONE.builtInRegistryHolder() in bound)
-        assertEquals(7, bound[Items.DIRT.builtInRegistryHolder()]?.get(DataComponents.MAX_STACK_SIZE))
+        assertTrue(BuiltInRegistries.ITEM.wrapAsHolder(Items.STONE) in bound)
+        assertEquals(7, bound[BuiltInRegistries.ITEM.wrapAsHolder(Items.DIRT)]?.get(DataComponents.MAX_STACK_SIZE))
     }
 
     @Test
