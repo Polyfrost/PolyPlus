@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unequipping a glove pair in the Marketplace removes both gloves, not just one
 - Message notifications show a chat icon instead of the info icon
 - Debugify users are no longer kicked by some servers' sign checks
+- Expanded scene cards show the full reason a scene can't be used
 
 ## [2.7.6] - 2026-12-19
 
