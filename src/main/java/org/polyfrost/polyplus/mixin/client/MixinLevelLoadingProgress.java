@@ -46,11 +46,4 @@ public abstract class MixinLevelLoadingProgress {
         original.call(graphics, mouseX, mouseY, tickDelta);
     }
 }
-*///?} else {
-import net.minecraft.client.Minecraft;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(Minecraft.class)
-public class MixinLevelLoadingProgress {
-}
-//?}
+*///?}

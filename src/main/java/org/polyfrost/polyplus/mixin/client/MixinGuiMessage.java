@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
+//? if >= 1.21.11 {
 import net.minecraft.network.chat.FormattedText;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,3 +25,4 @@ public class MixinGuiMessage {
         return EmojiRegistry.transformForViewer(text);
     }
 }
+//?}
