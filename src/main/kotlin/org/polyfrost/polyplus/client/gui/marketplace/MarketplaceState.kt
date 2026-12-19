@@ -228,7 +228,7 @@ internal class MarketplaceState {
                 if (cleared) shown.forEach { (slot, piece) -> if (look[slot] !in ids) fitting.remove(slot, piece) }
             }
         }
-        if (worn) unequip(item, variant.id, done) else equip(item, variant.id, done)
+        if (worn) unequip(item, item.equippedVariantId, done) else equip(item, variant.id, done)
     }
 
     private fun pruneOwned() {
