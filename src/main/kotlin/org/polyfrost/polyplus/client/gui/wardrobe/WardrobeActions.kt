@@ -314,7 +314,7 @@ private fun variantsByLabel(group: CosmeticGroupView): Map<Pair<String, BodySlot
     val byLabel = LinkedHashMap<Pair<String, BodySlot?>, CosmeticVariantUi>()
     for (variant in group.variants) {
         val side = handSide(variant)
-        byLabel.getOrPut(variant.variantName to side) {
+        val _ = byLabel.getOrPut(variant.variantName to side) {
             CosmeticVariantUi(variant.id, variant.variantName, side = side)
         }
     }

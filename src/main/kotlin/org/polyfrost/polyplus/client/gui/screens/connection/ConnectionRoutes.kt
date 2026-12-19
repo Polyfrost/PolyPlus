@@ -40,7 +40,7 @@ object ConnectionRoutes {
         /*val type = screen.javaClass
         if (type != ConnectScreen::class.java && type != DisconnectedScreen::class.java) return null
         val shell = ScreenRouter.contextShell()
-        if (!Minecraft.getInstance().isOnSameThread) {
+        if (!Minecraft.getInstance().isSameThread) {
             ClientPlatform.runOnMain { ClientPlatform.setScreen(screen) }
             return Routed.Consumed
         }

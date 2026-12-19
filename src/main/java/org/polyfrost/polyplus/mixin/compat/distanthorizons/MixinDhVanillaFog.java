@@ -4,10 +4,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if dh {
-/*import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
 *///?}
 
 @Pseudo
@@ -15,14 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MixinDhVanillaFog {
     //? if dh {
     /*//? if >= 1.21.6 {
-    @Inject(method = "cancelFog()Z", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    @WrapMethod(method = "cancelFog()Z", remap = false, require = 0, expect = 0)
     //?} else {
-    /^@Inject(method = "cancelFog", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    /^@WrapMethod(method = "cancelFog", remap = false, require = 0, expect = 0)
     ^///?}
-    private static void polyplus$keepLobbyFog(CallbackInfoReturnable<Boolean> cir) {
-        if (DhLobbyGuard.skipRender()) {
-            cir.setReturnValue(false);
-        }
+    private static boolean polyplus$inline$keepLobbyFog(Operation<Boolean> original) {
+        return !DhLobbyGuard.skipRender() && original.call();
     }
     *///?}
 }

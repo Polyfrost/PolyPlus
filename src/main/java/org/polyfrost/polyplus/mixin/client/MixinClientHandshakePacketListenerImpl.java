@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
@@ -37,6 +38,7 @@ public class MixinClientHandshakePacketListenerImpl {
     private Connection connection;
 
     @WrapMethod(method = "authenticateServer")
+    @AllowInjector.OriginalCall(reason = "Joining the session again after a token refresh needs the call again")
     private Component polyplus$refreshExpiredSession(String digest, Operation<Component> original) {
         SessionRefresh.beforeAuthenticate();
         boolean held = MinecraftLoginGate.begin(this.connection);
@@ -79,7 +81,7 @@ import com.mojang.authlib.minecraft.MinecraftSessionService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Session;
 import net.minecraft.client.network.handler.ClientLoginNetworkHandler;
-import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.Connection;
 import net.minecraft.network.packet.s2c.login.HelloS2CPacket;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
@@ -127,7 +129,7 @@ public class MixinClientHandshakePacketListenerImpl {
         String serverId,
         Operation<Void> original
     ) {
-        ServerListEntry server = this.minecraft.getCurrentServerEntry();
+        ServerData server = this.minecraft.getCurrentServer();
         if (server != null && server.isLocal()) {
             original.call(service, profile, accessToken, serverId);
             return;

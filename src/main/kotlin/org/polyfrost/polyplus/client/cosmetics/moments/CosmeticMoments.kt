@@ -156,13 +156,13 @@ object CosmeticMoments : MomentEffects {
     //?} else {
     /*private fun placeWearer(uuid: UUID, slot: BodySlot, out: FloatArray): Int {
         val mc = Minecraft.getInstance()
-        val player = mc.world?.players?.firstOrNull { it.uuid == uuid }
+        val player = mc.level?.players?.firstOrNull { it.uuid == uuid }
             ?: return if (PolyPlusCosmeticsConfig.isVisible(slot, uuid)) ABSENT else HIDDEN
         if (player.isInvisible || player.isSpectator) return HIDDEN
         val hidden = (player as? ClientPlayerEntity)?.let(::hiddenSlotsFor)
         if (if (hidden != null) slot in hidden else !PolyPlusCosmeticsConfig.isVisible(slot, uuid)) return HIDDEN
         FirstPersonEffects.place(player, FirstPersonEffects.partialTick(mc), out)
-        return player.networkId
+        return player.id
     }
     *///?}
 

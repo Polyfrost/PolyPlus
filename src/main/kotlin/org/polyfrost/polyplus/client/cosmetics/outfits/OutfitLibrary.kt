@@ -440,12 +440,11 @@ object OutfitLibrary {
         val current = MojangCapeService.activeCape()?.id
         if (capeId == null) {
             if (loaded && current == null) return@runSuspendCatching
-            MojangCapeService.clear().getOrThrow()
+            val _ = MojangCapeService.clear().getOrThrow()
         } else {
             if (loaded && current == capeId) return@runSuspendCatching
-            MojangCapeService.select(capeId).getOrThrow()
+            val _ = MojangCapeService.select(capeId).getOrThrow()
         }
-        Unit
     }
 
     private fun forgetIfMissing(id: Int, error: Throwable) {

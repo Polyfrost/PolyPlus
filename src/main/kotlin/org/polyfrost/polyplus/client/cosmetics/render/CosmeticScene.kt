@@ -347,7 +347,7 @@ class CosmeticScene private constructor(
         if (wearer.preview) {
             syncOverrides(wearer.id, PreviewTryOn.overrideMask())
             if (hasEffects) {
-                previews.getOrPut(wearer.id) { PreviewQuads() }
+                val _ = previews.getOrPut(wearer.id) { PreviewQuads() }
                 firePreview(wearer.id)
             }
         } else {

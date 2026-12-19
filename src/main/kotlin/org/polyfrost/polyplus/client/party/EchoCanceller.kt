@@ -465,6 +465,7 @@ internal class RealFft(val size: Int) {
 
     init {
         require(size >= 4 && size and (size - 1) == 0) { "FFT size must be a power of two" }
+        @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
         var bits = 0
         while (1 shl bits < half) bits++
         for (i in 0 until half) reversed[i] = Integer.reverse(i) ushr (32 - bits)

@@ -32,15 +32,15 @@ import org.polyfrost.polyplus.client.lobby.LobbyCompat
 //?} else {
 /*import net.minecraft.world.level.block.Block
 import net.minecraft.entity.Entities
-import net.minecraft.entity.ItemEntity
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.entity.living.mob.monster.Monster
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.monster.Enemy
+import net.minecraft.world.entity.player.Player
 import net.minecraft.entity.vehicle.InventoryMinecartEntity
-import net.minecraft.util.math.Box
+import net.minecraft.world.phys.AABB
 import net.minecraft.core.Direction
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 *///?}
 
 internal class PingHit(
@@ -186,31 +186,31 @@ internal object PingTargeting {
     //?} else {
     /*fun raycast(partialTicks: Float): PingHit? {
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return null
-        val camera = mc.camera ?: mc.player ?: return null
+        val world = mc.level ?: return null
+        val camera = mc.cameraEntity ?: mc.player ?: return null
         val reach = reach()
         val view = PingProjection.detachedView(partialTicks)
-        val eye = if (view != null) Vec3d(view.x, view.y, view.z) else camera.getEyePosition(partialTicks)
-        val look = if (view != null) Vec3d(view.forwardX, view.forwardY, view.forwardZ) else camera.getRotationVector(partialTicks)
+        val eye = if (view != null) Vec3(view.x, view.y, view.z) else camera.getEyePosition(partialTicks)
+        val look = if (view != null) Vec3(view.forwardX, view.forwardY, view.forwardZ) else camera.getViewVector(partialTicks)
         val end = eye.add(look.x * reach, look.y * reach, look.z * reach)
 
-        if (view == null) mc.crosshairTarget?.takeIf { it.type == HitResult.Type.ENTITY }?.let { vanilla ->
+        if (view == null) mc.hitResult?.takeIf { it.type == VanillaHitResult.Type.ENTITY }?.let { vanilla ->
             val entity = vanilla.entity
             if (entity != null && pingable(entity, camera)) return entityHit(owner(entity), vanilla.facePos ?: eye)
         }
 
         val blocks = world.rayTrace(eye, end, true, false, false)
-        val blockFound = blocks != null && blocks.type == HitResult.Type.BLOCK
-        var nearest = if (blockFound) blocks!!.facePos.squaredDistanceTo(eye) else reach * reach
+        val blockFound = blocks != null && blocks.type == VanillaHitResult.Type.BLOCK
+        var nearest = if (blockFound) blocks.facePos.squaredDistanceTo(eye) else reach * reach
         var picked: Entity? = null
         var pickedAt = eye
 
-        val area = (if (view != null) Box(eye.x, eye.y, eye.z, end.x, end.y, end.z) else camera.shape.expanded(look.x * reach, look.y * reach, look.z * reach)).grown(1.0, 1.0, 1.0)
+        val area = (if (view != null) AABB(eye.x, eye.y, eye.z, end.x, end.y, end.z) else camera.boundingBox.expanded(look.x * reach, look.y * reach, look.z * reach)).grown(1.0, 1.0, 1.0)
         val sight = viewDistance() * viewDistance()
         for (entity in world.getEntities(camera, area)) {
             if (!pingable(entity, camera)) continue
             val margin = max(entity.pickRadius.toDouble(), ENTITY_MARGIN)
-            val box = entity.shape.grown(margin, margin, margin)
+            val box = entity.boundingBox.grown(margin, margin, margin)
             val at = if (box.contains(eye)) eye else box.clip(eye, end)?.facePos ?: continue
             val distance = at.squaredDistanceTo(eye)
             if (distance < nearest && distance <= sight) {
@@ -222,7 +222,7 @@ internal object PingTargeting {
 
         picked?.let { return entityHit(owner(it), pickedAt) }
         if (!blockFound) return null
-        val pos = blocks!!.pos
+        val pos = blocks.pos
         val block = world.getBlockState(pos).block
         val id = Block.REGISTRY.getKey(block)?.toString() ?: return null
         val at = blocks.facePos
@@ -232,25 +232,25 @@ internal object PingTargeting {
     private fun pingable(entity: Entity, camera: Entity): Boolean {
         val mc = Minecraft.getInstance()
         if (entity === camera || entity === mc.player || entity.removed) return false
-        if (entity is PlayerEntity && entity.isSpectator) return false
+        if (entity is Player && entity.isSpectator) return false
         if (entity.isInvisible) return false
         return entity.hasCollision() || entity is ItemEntity
     }
 
     internal fun owner(entity: Entity): Entity = ((entity as? EnderDragonPart)?.dragon as? Entity) ?: entity
 
-    private fun entityHit(entity: Entity, at: Vec3d): PingHit {
+    private fun entityHit(entity: Entity, at: Vec3): PingHit {
         val uuid = entity.uuid.toString()
-        val net = entity.networkId
+        val net = entity.id
         val x = entity.x
         val y = entity.y + entity.height + LABEL_LIFT
         val z = entity.z
         val typeId = Entities.getKey(entity)
         val name = localLabel(entity.name)
         return when (entity) {
-            is ItemEntity -> PingHit(PingKind.LOOT, x, y, z, PingTarget(PingTargetType.ITEM, null, uuid, net), localLabel(entity.item?.hoverName))
-            is PlayerEntity -> PingHit(PingKind.LOOK, x, y, z, PingTarget(PingTargetType.PLAYER, null, uuid, net), name)
-            is Monster -> PingHit(PingKind.ENEMY, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
+            is ItemEntity -> PingHit(PingKind.LOOT, x, y, z, PingTarget(PingTargetType.ITEM, null, uuid, net), localLabel(entity.item?.legacyHoverName))
+            is Player -> PingHit(PingKind.LOOK, x, y, z, PingTarget(PingTargetType.PLAYER, null, uuid, net), name)
+            is Enemy -> PingHit(PingKind.ENEMY, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
             is InventoryMinecartEntity -> PingHit(PingKind.LOOT, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
             is LivingEntity -> PingHit(PingKind.LOOK, x, y, z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)
             else -> PingHit(PingKind.LOOK, x, max(y, at.y), z, PingTarget(PingTargetType.ENTITY, typeId, uuid, net), name)

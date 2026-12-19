@@ -11,7 +11,7 @@ import net.minecraft.util.Util
 import net.minecraft.Util
 *///?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.util.Utils
+import net.minecraft.Util as Utils
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 *///?}
@@ -48,15 +48,15 @@ internal object PackFiles {
     *///?}
     //?} else {
     /*private val os: Os
-        get() = when (Utils.getOS()) {
+        get() = when (Utils.getPlatform()) {
             Utils.OS.WINDOWS -> Os.Windows
-            Utils.OS.MACOS -> Os.Mac
+            Utils.OS.OSX -> Os.Mac
             Utils.OS.LINUX -> Os.Linux
             else -> Os.Other
         }
 
     private fun onMain(action: () -> Unit) {
-        Minecraft.getInstance().executeTask(Runnable { action() })
+        Minecraft.getInstance().submit(Runnable { action() })
     }
 
     fun openPath(path: Path) {
@@ -118,10 +118,10 @@ internal object PackFiles {
         try {
             moveEntry(source, target, absoluteLink)
         } catch (error: Exception) {
-            runCatching { Files.move(backup, target) }
+            val _ = runCatching { Files.move(backup, target) }
             throw error
         }
-        runCatching { deleteHard(backup) }
+        val _ = runCatching { deleteHard(backup) }
     }
 
     private fun moveEntry(source: Path, target: Path, absoluteLink: Boolean, vararg options: StandardCopyOption) {
@@ -135,14 +135,14 @@ internal object PackFiles {
         try {
             Files.delete(source)
         } catch (error: Exception) {
-            runCatching { Files.delete(staged) }
+            val _ = runCatching { Files.delete(staged) }
             throw error
         }
         try {
             Files.move(staged, target, *options)
         } catch (error: Exception) {
-            runCatching { Files.createSymbolicLink(source, link) }
-            runCatching { Files.delete(staged) }
+            val _ = runCatching { Files.createSymbolicLink(source, link) }
+            val _ = runCatching { Files.delete(staged) }
             throw error
         }
     }
@@ -181,7 +181,7 @@ internal object PackFiles {
     fun remove(paths: List<Path>, trash: Boolean, done: (List<Path>) -> Unit) {
         CompletableFuture.supplyAsync {
             paths.filter { path ->
-                if (trash) toTrash(path) else runCatching { deleteHard(path) }
+                if (trash) toTrash(path) else { val _ = runCatching { deleteHard(path) } }
                 Files.exists(path, LinkOption.NOFOLLOW_LINKS)
             }
         }.whenComplete { failed, error ->

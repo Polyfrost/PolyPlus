@@ -1,7 +1,9 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if < 1.21.9 && > 1.8.9 {
-/*import net.minecraft.Util;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -30,8 +32,8 @@ public abstract class MixinLevelLoadingProgress {
         TerrainCard.carry(polyplus$card);
     }
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void polyplus$drawCard(GuiGraphics graphics, int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+    @WrapMethod(method = "render")
+    private void polyplus$inline$drawCard(GuiGraphics graphics, int mouseX, int mouseY, float tickDelta, Operation<Void> original) {
         TerrainCard.Claim card = polyplus$card;
         if (card != null && TerrainCard.draw(graphics, card, progressListener.getProgress() / 100f)) {
             long now = Util.getMillis();
@@ -39,8 +41,9 @@ public abstract class MixinLevelLoadingProgress {
                 lastNarration = now;
                 ((Screen) (Object) this).triggerImmediateNarration(true);
             }
-            ci.cancel();
+            return;
         }
+        original.call(graphics, mouseX, mouseY, tickDelta);
     }
 }
 *///?} else {

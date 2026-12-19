@@ -34,9 +34,9 @@ import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState
 //?}
 
 interface DisplayTagState {
-    fun `polyplus$displayTag`(): DisplayTagBinding?
+    fun `polyplus$displayTag`(): DisplayTagBinding? = throw AssertionError("implemented by a mixin")
 
-    fun `polyplus$setDisplayTag`(binding: DisplayTagBinding?)
+    fun `polyplus$setDisplayTag`(binding: DisplayTagBinding?): Unit = throw AssertionError("implemented by a mixin")
 }
 
 class DisplayTagBinding(
@@ -427,7 +427,7 @@ object DisplayTags {
         tag.align = when (Display.TextDisplay.getAlign(flags)) {
             Display.TextDisplay.Align.LEFT -> Nameplates.ALIGN_LEFT
             Display.TextDisplay.Align.RIGHT -> Nameplates.ALIGN_RIGHT
-            Display.TextDisplay.Align.CENTER -> Nameplates.ALIGN_CENTER
+            Display.TextDisplay.Align.CENTER/*? if < 1.21.11 {*//*, null*//*?}*/ -> Nameplates.ALIGN_CENTER
         }
         var first = name
         var last = name

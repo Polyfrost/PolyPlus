@@ -40,7 +40,6 @@ import net.minecraft.world.level.GameType
 //?} else {
 /*import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.world.level.GameType
-import org.polyfrost.polyplus.client.social.setScreen
 *///?}
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap

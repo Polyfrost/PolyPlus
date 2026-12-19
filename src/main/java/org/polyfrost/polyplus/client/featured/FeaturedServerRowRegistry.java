@@ -105,7 +105,6 @@ public final class FeaturedServerRowRegistry {
             box.x = x;
             box.y = y;
             box.width = width;
-            box.height = height;
         }
 
         public void dismissBounds(int x, int y, int width, int height) {
@@ -131,7 +130,6 @@ public final class FeaturedServerRowRegistry {
             private int x;
             private int y;
             private int width;
-            private int height;
             private int dismissX;
             private int dismissY;
             private int dismissWidth;
@@ -145,7 +143,7 @@ public final class FeaturedServerRowRegistry {
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
-import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Map;
@@ -161,7 +159,7 @@ public final class FeaturedServerRowRegistry {
         ServerListEntryWidget entry,
         MultiplayerServerListWidget list,
         MultiplayerScreen screen,
-        ServerListEntry data,
+        ServerData data,
         FeaturedServer server,
         boolean promoted
     ) {
@@ -174,6 +172,8 @@ public final class FeaturedServerRowRegistry {
         return ROWS.get(entry);
     }
 
+    // rows belong to a list by identity
+    @SuppressWarnings("ReferenceEquality")
     public static synchronized void release(MultiplayerServerListWidget list) {
         var entries = new ArrayList<ServerListEntryWidget>();
         for (var item : ROWS.entrySet()) {
@@ -272,7 +272,7 @@ public final class FeaturedServerRowRegistry {
         private final WeakReference<MultiplayerServerListWidget> list;
         private final WeakReference<ServerListEntryWidget> entry;
         private final WeakReference<MultiplayerScreen> screen;
-        private final ServerListEntry data;
+        private final ServerData data;
         private final FeaturedServer server;
         private final boolean promoted;
         private int x;
@@ -287,7 +287,7 @@ public final class FeaturedServerRowRegistry {
             MultiplayerServerListWidget list,
             ServerListEntryWidget entry,
             MultiplayerScreen screen,
-            ServerListEntry data,
+            ServerData data,
             FeaturedServer server,
             boolean promoted
         ) {
@@ -311,7 +311,7 @@ public final class FeaturedServerRowRegistry {
             return screen.get();
         }
 
-        public ServerListEntry data() {
+        public ServerData data() {
             return data;
         }
 

@@ -105,7 +105,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     private val mc = Minecraft.getInstance()
 
     val servers = LobbyServers(mc)
-    val worlds = LobbyWorlds(mc)
+    val worlds = LobbyWorlds()
     val feed = LobbyFeed()
 
     var page by mutableStateOf(firstPage)
@@ -499,7 +499,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         servers.reload()
         val selected = selectedServer ?: return
         val edited = edit?.server
-        val target = if (edited != null && selected.ip.equals(edit?.address, ignoreCase = true)) edited else selected
+        val target = if (edited != null && selected.ip.equals(edit.address, ignoreCase = true)) edited else selected
         selectedServer = servers.resolve(target)
     }
 

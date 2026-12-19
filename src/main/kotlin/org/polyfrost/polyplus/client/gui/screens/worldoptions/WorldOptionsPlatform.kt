@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.GameType
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.server.integrated.IntegratedServer
+import net.minecraft.client.server.IntegratedServer
 import net.minecraft.world.Difficulty
 import net.minecraft.world.level.GameType
 *///?}
@@ -20,7 +20,7 @@ import net.minecraft.server.permissions.Permissions
 //?}
 //? if < 26.2 && > 1.8.9 {
 /*import net.minecraft.world.level.LevelSettings
-import org.polyfrost.polyplus.mixin.client.access.PrimaryLevelDataAccessor
+import net.minecraft.world.level.storage.PrimaryLevelData
 *///?}
 
 internal class WorldOptionsSnapshot(
@@ -62,7 +62,7 @@ internal object WorldOptionsPlatform {
             if (server != null && isOwner(server, player)) return true
             return hasPermission(player, GAMEMASTER)
             //?} else {
-            /*return mc.server != null && mc.world != null
+            /*return mc.singleplayerServer != null && mc.level != null
             *///?}
         }
 
@@ -121,8 +121,8 @@ internal object WorldOptionsPlatform {
     //?} else {
     /*private fun setCommands(server: IntegratedServer, on: Boolean) {
         server.execute {
-            val access = server.worldData as PrimaryLevelDataAccessor
-            access.`polyplus$setSettings`(withCommands(access.`polyplus$getSettings`(), on))
+            val access = server.worldData as PrimaryLevelData
+            access.settings = withCommands(access.settings, on)
             MultiplayerPlatform.refreshPermissions(server)
         }
     }
@@ -174,7 +174,7 @@ internal object WorldOptionsPlatform {
     //?} else {
     /*fun snapshot(): WorldOptionsSnapshot? {
         val mc = Minecraft.getInstance()
-        val server = mc.server ?: return null
+        val server = mc.singleplayerServer ?: return null
         val world = server.getWorld(0)
         val data = world.data
         return WorldOptionsSnapshot(
@@ -196,31 +196,31 @@ internal object WorldOptionsPlatform {
 
     fun apply(changes: WorldOptionsChanges) {
         val mc = Minecraft.getInstance()
-        val server = mc.server ?: return
+        val server = mc.singleplayerServer ?: return
         val uuid = mc.player?.uuid
         changes.difficulty?.let { id ->
             val difficulty = Difficulty.byId(id)
             mc.options.difficulty = difficulty
-            server.executeTask(Runnable { server.setDifficulty(difficulty) })
+            server.submit(Runnable { server.setDifficulty(difficulty) })
         }
         if (changes.lockDifficulty) {
-            server.executeTask(Runnable { server.getWorld(0).data.setDifficultyLocked(true) })
-            mc.world?.data?.setDifficultyLocked(true)
+            server.submit(Runnable { server.getWorld(0).data.setDifficultyLocked(true) })
+            mc.level?.data?.setDifficultyLocked(true)
         }
         changes.allowCommands?.let { on ->
-            server.executeTask(Runnable {
+            server.submit(Runnable {
                 server.getWorld(0).data.setAllowCommands(on)
                 if (!on) server.playerManager.setAllowCommands(false)
             })
         }
         changes.defaultMode?.let { id ->
-            server.executeTask(Runnable {
+            server.submit(Runnable {
                 server.setDefaultGameMode(GameType.byId(id))
                 server.getWorld(0).data.setDefaultGameMode(GameType.byId(id))
             })
         }
         changes.personalMode?.let { id ->
-            server.executeTask(Runnable { uuid?.let { server.playerManager.get(it) }?.setGameMode(GameType.byId(id)) })
+            server.submit(Runnable { uuid?.let { server.playerManager.get(it) }?.setGameMode(GameType.byId(id)) })
         }
         if (changes.rules.isNotEmpty()) GameRulesPlatform.write(changes.rules)
         MultiplayerPlatform.apply(server, changes)

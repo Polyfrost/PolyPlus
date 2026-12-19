@@ -28,7 +28,7 @@ public abstract class MixinComposeScreen {
         }
         if (MenuPanorama.drawComposeBackdrop(self)) {
             panorama = null;
-        } else if (panorama == null && Minecraft.getInstance().world == null) {
+        } else if (panorama == null && Minecraft.getInstance().level == null) {
             panorama = MenuPanorama.legacyPanorama();
         }
     }

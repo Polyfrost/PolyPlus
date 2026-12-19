@@ -12,8 +12,8 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import java.util.regex.Pattern
 //? if = 1.8.9 {
 /*import net.minecraft.text.LiteralText
-import net.minecraft.text.Text
-import net.minecraft.text.TranslatableText
+import net.minecraft.network.chat.Component as Text
+import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
 *///?}
 import kotlinx.serialization.json.Json
 
@@ -246,6 +246,7 @@ object EmojiRegistry {
             }
         }
         if (!changed) return null
+        // every slot was filled from the original non-null arguments
         @Suppress("UNCHECKED_CAST")
         val rebuilt = TranslatableContents(contents.key, contents.fallback, newArgs as Array<Any>)
         return MutableComponent.create(rebuilt).setStyle(style)

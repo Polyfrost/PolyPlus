@@ -9,9 +9,8 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.options.ServerListEntry
+/*import net.minecraft.client.multiplayer.ServerData as ServerListEntry
 import org.polyfrost.polyplus.client.social.execute
-import org.polyfrost.polyplus.client.social.setScreen
 *///?}
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler

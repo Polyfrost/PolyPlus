@@ -33,7 +33,7 @@ object PolyPlusRecentServers {
     //? if > 1.8.9 {
     private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/recent_servers.json") }
     //?} else {
-    /*private val file: File by lazy { File(Minecraft.getInstance().gameDir, "polyplus/recent_servers.json") }
+    /*private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/recent_servers.json") }
     *///?}
     private val recents = mutableListOf<RecentServer>()
     private val pins = mutableListOf<RecentServer>()
@@ -43,7 +43,7 @@ object PolyPlusRecentServers {
     private fun ensureLoaded() {
         if (loaded) return
         loaded = true
-        runCatching {
+        val _ = runCatching {
             if (file.exists()) {
                 val state = PolyPlusClient.JSON.decodeFromString(State.serializer(), file.readText())
                 recents.clear()
@@ -56,7 +56,7 @@ object PolyPlusRecentServers {
     }
 
     private fun persist() {
-        runCatching {
+        val _ = runCatching {
             file.parentFile?.mkdirs()
             val state = State(recents.toList(), pins.toList(), realmsCollapsed)
             file.writeText(PolyPlusClient.JSON.encodeToString(State.serializer(), state))

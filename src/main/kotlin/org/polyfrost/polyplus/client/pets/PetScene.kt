@@ -423,7 +423,6 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         val strip = if (animated) (floor(clock / STRIP_FRAME_SECONDS).toLong() % frames).toFloat() / frames else 0f
         val offsets = at + runsAt
         var current = -1
-        var b = 0
         for (run in 0 until runs.size / 4) {
             val vOffset = source[offsets + run] * vScale + strip
             val start = runs[run * 4 + 1] * 4
@@ -431,7 +430,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
             for (i in start until end) {
                 if (bones[i] != current) {
                     current = bones[i]
-                    b = at + current * 12
+                    val b = at + current * 12
                     BONE.set(
                         source[b], source[b + 4], source[b + 8], 0f,
                         source[b + 1], source[b + 5], source[b + 9], 0f,

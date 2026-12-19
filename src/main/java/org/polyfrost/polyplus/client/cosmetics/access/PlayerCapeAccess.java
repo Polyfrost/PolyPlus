@@ -4,5 +4,7 @@ import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 
 public interface PlayerCapeAccess {
 
-    CapeCache polyplus$capeCache();
+    default CapeCache polyplus$capeCache() {
+        throw new AssertionError("implemented by a mixin");
+    }
 }

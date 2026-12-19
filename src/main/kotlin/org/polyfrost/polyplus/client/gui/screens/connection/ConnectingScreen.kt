@@ -22,7 +22,6 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.ConnectionConnectScreenAccessor
 
 object ConnectionTarget {
     @Volatile
@@ -67,8 +66,7 @@ object ConnectionTarget {
 }
 
 class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
-    ShellScreen(shell, (vanilla as ConnectionConnectScreenAccessor).polyplusParent()) {
-    private val access = vanilla as ConnectionConnectScreenAccessor
+    ShellScreen(shell, vanilla.parent) {
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server
     private val heading = ConnectionTarget.title() ?: "Joining server"
@@ -79,7 +77,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private var landing by mutableStateOf(false)
     private var lastNarration = -1L
 
-    override val title: String get() = heading
+    override val shellTitle: String get() = heading
 
     override val closeOnEscape: Boolean get() = false
 
@@ -138,9 +136,9 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     *///?}
 
     private fun readStatus() {
-        val status = access.polyplusStatus()
-        val connection = access.polyplusConnection()
-        val reaching = connection != null || access.polyplusChannelFuture() != null
+        val status = vanilla.status
+        val connection = vanilla.connection
+        val reaching = connection != null || vanilla.channelFuture != null
         when ((status.contents as? TranslatableContents)?.key) {
             "connect.connecting", "connect.transferring" -> step = if (reaching) 1 else 0
             "connect.authorizing", "connect.encrypting", "connect.negotiating" -> step = 2
@@ -155,10 +153,10 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private fun cancel() {
         if (hold.leaving) return
         synchronized(vanilla) {
-            access.polyplusSetAborted(true)
-            access.polyplusChannelFuture()?.cancel(true)
-            access.polyplusSetChannelFuture(null)
-            access.polyplusConnection()?.disconnect(ConnectScreen.ABORT_CONNECTION)
+            vanilla.aborted = true
+            vanilla.channelFuture?.cancel(true)
+            vanilla.channelFuture = null
+            vanilla.connection?.disconnect(ConnectScreen.ABORT_CONNECTION)
         }
         hold.leave { ClientPlatform.setScreen(parent) }
     }
@@ -194,8 +192,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.minecraft.client.gui.screens.ConnectScreen
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler
-import net.minecraft.client.options.ServerListEntry
+import net.minecraft.client.multiplayer.ClientPacketListener
+import net.minecraft.client.multiplayer.ServerData as ServerListEntry
 import net.minecraft.text.LiteralText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
@@ -203,7 +201,6 @@ import org.polyfrost.polyplus.client.lobby.LobbyCommonComponents
 import org.polyfrost.polyplus.client.lobby.LobbyI18n
 import org.polyfrost.polyplus.client.lobby.LobbyServerData
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.LegacyConnectScreenAccessor
 
 object ConnectionTarget {
     @Volatile
@@ -247,8 +244,7 @@ object ConnectionTarget {
 }
 
 class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
-    ShellScreen(shell, (vanilla as LegacyConnectScreenAccessor).polyplusParent()) {
-    private val access = vanilla as LegacyConnectScreenAccessor
+    ShellScreen(shell, vanilla.parent) {
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server
     private val heading = ConnectionTarget.title() ?: "Joining server"
@@ -258,7 +254,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private var label by mutableStateOf(LobbyI18n.get("connect.connecting"))
     private var landing by mutableStateOf(false)
 
-    override val title: String get() = heading
+    override val shellTitle: String get() = heading
 
     override val closeOnEscape: Boolean get() = false
 
@@ -296,10 +292,10 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     }
 
     private fun readStatus() {
-        val connection = access.polyplusConnection()
+        val connection = vanilla.connection
         when {
             connection == null -> show(0, LobbyI18n.get("connect.connecting"))
-            connection.listener is ClientPlayNetworkHandler -> {
+            connection.listener is ClientPacketListener -> {
                 landing = true
                 show(2, LobbyI18n.get("multiplayer.downloadingTerrain"))
             }
@@ -314,8 +310,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
 
     private fun cancel() {
         if (hold.leaving) return
-        access.polyplusSetAborted(true)
-        access.polyplusConnection()?.disconnect(LiteralText("Aborted"))
+        vanilla.aborted = true
+        vanilla.connection?.disconnect(LiteralText("Aborted"))
         hold.leave { ClientPlatform.setScreen(parent) }
     }
 

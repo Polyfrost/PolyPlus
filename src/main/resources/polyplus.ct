@@ -1,0 +1,332 @@
+classTweaker v1 official
+
+#? if > 1.8.9 {
+accessible class net/minecraft/client/sounds/SoundManager$Preparations
+inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/gui/pausescreen/ClientTranslationsAccess
+inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/privacy/UnblockedTranslationsAccess
+inject-interface net/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry org/polyfrost/polyplus/client/featured/FeaturedServerEntryAccess
+inject-interface net/minecraft/client/gui/screens/multiplayer/ServerSelectionList org/polyfrost/polyplus/client/featured/FeaturedServerListAccess
+inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerEmotesAccess
+inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerCosmeticsAccess
+inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerCapeAccess
+#?}
+
+#? if >= 1.21.11 {
+inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/cosmetics/access/AvatarEmoteRenderAccess
+inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/cosmetics/signals/PlayerSignalsRenderAccess
+inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/nameplate/render/NameTagState
+inject-interface net/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState org/polyfrost/polyplus/client/nameplate/render/DisplayTagState
+#?}
+
+accessible field net/minecraft/client/gui/screens/DisconnectedScreen parent Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
+accessible field net/minecraft/client/renderer/entity/LivingEntityRenderer layers Ljava/util/List;
+accessible field net/minecraft/network/Connection address Ljava/net/SocketAddress;
+
+#? if < 1.21.11 {
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getBob (Lnet/minecraft/world/entity/LivingEntity;F)F
+#?}
+
+#? if = 1.8.9 {
+#inject-interface net/minecraft/client/render/model/entity/HumanoidModel org/polyfrost/polyplus/client/cosmetics/access/PlayerModelRootAccess
+#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerEmotesAccess
+#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerCosmeticsAccess
+#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerCapeAccess
+#inject-interface net/minecraft/client/gui/screen/menu/multiplayer/MultiplayerServerListWidget org/polyfrost/polyplus/client/featured/FeaturedServerListAccess
+#inject-interface net/minecraft/client/render/model/ModelPart org/polyfrost/polyplus/client/cosmetics/access/ModelPartScaleAccess
+#accessible field net/minecraft/client/Minecraft attackCooldown I
+#accessible method net/minecraft/client/Minecraft doPick ()V
+#accessible field net/minecraft/client/Minecraft profileProperties Lcom/mojang/authlib/properties/PropertyMap;
+#accessible field net/minecraft/client/Minecraft renderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+#accessible field net/minecraft/client/Minecraft session Lnet/minecraft/client/Session;
+#mutable field net/minecraft/client/Minecraft session Lnet/minecraft/client/Session;
+#accessible field net/minecraft/client/Minecraft timer Lnet/minecraft/client/Timer;
+#accessible method net/minecraft/client/gui/GuiElement fillGradient (IIIIII)V
+#accessible field net/minecraft/client/gui/screen/menu/options/OptionsScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screen/menu/options/VideoOptionsScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screen/menu/resourcepacks/ResourcePacksScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen allowCommands Z
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen bonusChest Z
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen cheatsEnabled Z
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen gameModeName Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen generatorType I
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen hardcore Z
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen seed Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen structures Z
+#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen worldName Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screen/menu/world/CustomizeFlatWorldScreen parent Lnet/minecraft/client/gui/screen/menu/world/CreateWorldScreen;
+#accessible field net/minecraft/client/gui/screen/menu/world/EditWorldScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screen/menu/world/EditWorldScreen worldName Ljava/lang/String;
+#accessible class net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen$FlatWorldPreset
+#accessible field net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen PRESETS Ljava/util/List;
+#accessible field net/minecraft/client/gui/screens/DisconnectedScreen reason Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/screens/DisconnectedScreen title Ljava/lang/String;
+#accessible method net/minecraft/client/gui/screen/menu/GameMenuScreen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
+#accessible method net/minecraft/client/gui/screens/Screen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
+#accessible field net/minecraft/client/gui/screens/Screen buttons Ljava/util/List;
+#accessible method net/minecraft/client/gui/screens/TitleScreen drawBackground (IIF)V
+#accessible method net/minecraft/client/gui/widget/ServerListEntryWidget <init> (Lnet/minecraft/client/gui/screen/menu/multiplayer/MultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;)V
+#accessible field net/minecraft/client/multiplayer/ClientPacketListener connection Lnet/minecraft/network/Connection;
+#accessible field net/minecraft/client/network/handler/ClientLoginNetworkHandler connection Lnet/minecraft/network/Connection;
+#accessible field net/minecraft/client/particle/Particle lifetime I
+#accessible field net/minecraft/client/render/entity/EntityRenderDispatcher renderers Ljava/util/Map;
+#accessible method net/minecraft/client/render/entity/PlayerRenderer setModelStatus (Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;)V
+#accessible method net/minecraft/client/renderer/GameRenderer getFov (FZ)F
+#accessible field net/minecraft/client/renderer/GameRenderer renderBlockOutline Z
+#accessible field net/minecraft/client/renderer/LevelRenderer dirtyChunks Ljava/util/Set;
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer addLayer (Lnet/minecraft/client/render/entity/layer/EntityRenderLayer;)Z
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getAttackAnimationProgress (Lnet/minecraft/world/entity/LivingEntity;F)F
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getRotatedAngle (FFF)F
+#accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack file Ljava/io/File;
+#accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack icon Ljava/awt/image/BufferedImage;
+#accessible field net/minecraft/server/MinecraftServer thread Ljava/lang/Thread;
+#accessible method net/minecraft/world/chunk/WorldChunk populateHeightMapOnly ()V
+#?}
+
+#? if > 1.8.9 {
+accessible field com/mojang/blaze3d/audio/Channel initialized Ljava/util/concurrent/atomic/AtomicBoolean;
+accessible field com/mojang/blaze3d/audio/Channel source I
+accessible field com/mojang/realmsclient/RealmsAvailability future Ljava/util/concurrent/CompletableFuture;
+accessible field com/mojang/realmsclient/RealmsMainScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/Camera eyeHeight F
+accessible field net/minecraft/client/Camera eyeHeightOld F
+accessible field net/minecraft/client/Camera position Lnet/minecraft/world/phys/Vec3;
+accessible field net/minecraft/client/Minecraft missTime I
+accessible field net/minecraft/client/Minecraft profileFuture Ljava/util/concurrent/CompletableFuture;
+mutable field net/minecraft/client/Minecraft profileFuture Ljava/util/concurrent/CompletableFuture;
+accessible field net/minecraft/client/Minecraft profileKeyPairManager Lnet/minecraft/client/multiplayer/ProfileKeyPairManager;
+mutable field net/minecraft/client/Minecraft profileKeyPairManager Lnet/minecraft/client/multiplayer/ProfileKeyPairManager;
+accessible field net/minecraft/client/Minecraft realmsDataFetcher Lcom/mojang/realmsclient/gui/RealmsDataFetcher;
+mutable field net/minecraft/client/Minecraft realmsDataFetcher Lcom/mojang/realmsclient/gui/RealmsDataFetcher;
+accessible field net/minecraft/client/Minecraft telemetryManager Lnet/minecraft/client/telemetry/ClientTelemetryManager;
+mutable field net/minecraft/client/Minecraft telemetryManager Lnet/minecraft/client/telemetry/ClientTelemetryManager;
+accessible field net/minecraft/client/Minecraft user Lnet/minecraft/client/User;
+mutable field net/minecraft/client/Minecraft user Lnet/minecraft/client/User;
+accessible field net/minecraft/client/Minecraft userApiService Lcom/mojang/authlib/minecraft/UserApiService;
+mutable field net/minecraft/client/Minecraft userApiService Lcom/mojang/authlib/minecraft/UserApiService;
+accessible field net/minecraft/client/Minecraft userPropertiesFuture Ljava/util/concurrent/CompletableFuture;
+mutable field net/minecraft/client/Minecraft userPropertiesFuture Ljava/util/concurrent/CompletableFuture;
+accessible field net/minecraft/client/MouseHandler xpos D
+accessible field net/minecraft/client/MouseHandler ypos D
+accessible field net/minecraft/client/OptionInstance caption Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/OptionInstance toString Ljava/util/function/Function;
+accessible field net/minecraft/client/OptionInstance tooltip Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/OptionInstance value Ljava/lang/Object;
+accessible field net/minecraft/client/Options serverRenderDistance I
+accessible field net/minecraft/client/User accessToken Ljava/lang/String;
+mutable field net/minecraft/client/User accessToken Ljava/lang/String;
+accessible field net/minecraft/client/User name Ljava/lang/String;
+mutable field net/minecraft/client/User name Ljava/lang/String;
+accessible field net/minecraft/client/User uuid Ljava/util/UUID;
+mutable field net/minecraft/client/User uuid Ljava/util/UUID;
+accessible field net/minecraft/client/User xuid Ljava/util/Optional;
+mutable field net/minecraft/client/User xuid Ljava/util/Optional;
+accessible field net/minecraft/client/gui/components/AbstractSelectionList children Ljava/util/List;
+accessible field net/minecraft/client/gui/components/AbstractWidget tooltip Lnet/minecraft/client/gui/components/WidgetTooltipHolder;
+accessible field net/minecraft/client/gui/components/Button onPress Lnet/minecraft/client/gui/components/Button$OnPress;
+accessible field net/minecraft/client/gui/components/ImageButton sprites Lnet/minecraft/client/gui/components/WidgetSprites;
+accessible field net/minecraft/client/gui/screens/AlertScreen callback Ljava/lang/Runnable;
+accessible field net/minecraft/client/gui/screens/AlertScreen messageText Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/AlertScreen okButton Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/ConfirmScreen callback Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;
+accessible field net/minecraft/client/gui/screens/ConfirmScreen message Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/ConnectScreen aborted Z
+accessible field net/minecraft/client/gui/screens/ConnectScreen channelFuture Lio/netty/channel/ChannelFuture;
+accessible field net/minecraft/client/gui/screens/ConnectScreen connection Lnet/minecraft/network/Connection;
+accessible field net/minecraft/client/gui/screens/ConnectScreen parent Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/gui/screens/ConnectScreen status Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/CreateFlatWorldScreen applySettings Ljava/util/function/Consumer;
+accessible field net/minecraft/client/gui/screens/CreateFlatWorldScreen parent Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;
+accessible field net/minecraft/client/gui/screens/DirectJoinServerScreen callback Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;
+accessible field net/minecraft/client/gui/screens/DirectJoinServerScreen serverData Lnet/minecraft/client/multiplayer/ServerData;
+accessible field net/minecraft/client/gui/screens/DisconnectedScreen buttonText Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/DisconnectedScreen details Lnet/minecraft/network/DisconnectionDetails;
+accessible method net/minecraft/client/gui/screens/Screen addRenderableWidget (Lnet/minecraft/client/gui/components/events/GuiEventListener;)Lnet/minecraft/client/gui/components/events/GuiEventListener;
+accessible field net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen serverSelectionList Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList;
+accessible method net/minecraft/client/gui/screens/multiplayer/ServerSelectionList$OnlineServerEntry <init> (Lnet/minecraft/client/gui/screens/multiplayer/ServerSelectionList;Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;)V
+accessible method net/minecraft/client/gui/screens/options/AccessibilityOptionsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/ChatOptionsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/FontOptionsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/MouseSettingsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible field net/minecraft/client/gui/screens/options/OptionsSubScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
+accessible method net/minecraft/client/gui/screens/options/controls/ControlsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel output Ljava/util/function/Consumer;
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel repository Lnet/minecraft/server/packs/repository/PackRepository;
+accessible method net/minecraft/client/gui/screens/packs/PackSelectionModel updateRepoSelectedList ()V
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel$EntryBase pack Lnet/minecraft/server/packs/repository/Pack;
+accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen closeWatcher ()V
+accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen copyPacks (Lnet/minecraft/client/Minecraft;Ljava/util/List;Ljava/nio/file/Path;)V
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen model Lnet/minecraft/client/gui/screens/packs/PackSelectionModel;
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen packDir Ljava/nio/file/Path;
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen ticksToReload J
+accessible field net/minecraft/client/gui/screens/social/PlayerSocialManager service Lcom/mojang/authlib/minecraft/UserApiService;
+mutable field net/minecraft/client/gui/screens/social/PlayerSocialManager service Lcom/mojang/authlib/minecraft/UserApiService;
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen onCreate ()V
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen openDataPackSelectionScreen (Lnet/minecraft/world/level/WorldDataConfiguration;)V
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen openExperimentsScreen (Lnet/minecraft/world/level/WorldDataConfiguration;)V
+accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen recreated Z
+accessible field net/minecraft/client/gui/screens/worldselection/EditWorldScreen callback Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;
+accessible field net/minecraft/client/gui/screens/worldselection/EditWorldScreen levelAccess Lnet/minecraft/world/level/storage/LevelStorageSource$LevelStorageAccess;
+accessible field net/minecraft/client/gui/screens/worldselection/EditWorldScreen nameEdit Lnet/minecraft/client/gui/components/EditBox;
+accessible method net/minecraft/client/gui/screens/worldselection/EditWorldScreen onRename (Ljava/lang/String;)V
+accessible field net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl connection Lnet/minecraft/network/Connection;
+accessible field net/minecraft/client/multiplayer/ClientHandshakePacketListenerImpl connection Lnet/minecraft/network/Connection;
+accessible field net/minecraft/client/multiplayer/ClientHandshakePacketListenerImpl serverData Lnet/minecraft/client/multiplayer/ServerData;
+accessible field net/minecraft/client/multiplayer/ClientPacketListener registryAccess Lnet/minecraft/core/RegistryAccess$Frozen;
+mutable field net/minecraft/client/multiplayer/ClientPacketListener registryAccess Lnet/minecraft/core/RegistryAccess$Frozen;
+accessible field net/minecraft/client/multiplayer/ClientPacketListener scoreboard Lnet/minecraft/world/scores/Scoreboard;
+mutable field net/minecraft/client/multiplayer/ClientPacketListener scoreboard Lnet/minecraft/world/scores/Scoreboard;
+accessible field net/minecraft/client/multiplayer/chat/report/ReportingContext environment Lnet/minecraft/client/multiplayer/chat/report/ReportEnvironment;
+accessible field net/minecraft/client/multiplayer/chat/report/ReportingContext sender Lnet/minecraft/client/multiplayer/chat/report/AbuseReportSender;
+mutable field net/minecraft/client/multiplayer/chat/report/ReportingContext sender Lnet/minecraft/client/multiplayer/chat/report/AbuseReportSender;
+accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer addLayer (Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z
+accessible field net/minecraft/client/sounds/ChannelAccess$ChannelHandle channel Lcom/mojang/blaze3d/audio/Channel;
+accessible method net/minecraft/network/chat/contents/TranslatableContents decomposeTemplate (Ljava/lang/String;Ljava/util/function/Consumer;)V
+accessible field net/minecraft/server/network/ServerCommonPacketListenerImpl connection Lnet/minecraft/network/Connection;
+accessible field net/minecraft/server/packs/FilePackResources$FileResourcesSupplier content Ljava/io/File;
+accessible field net/minecraft/server/packs/PathPackResources$PathResourcesSupplier content Ljava/nio/file/Path;
+accessible field net/minecraft/server/packs/repository/Pack resources Lnet/minecraft/server/packs/repository/Pack$ResourcesSupplier;
+accessible method net/minecraft/client/sounds/SoundManager apply (Lnet/minecraft/client/sounds/SoundManager$Preparations;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V
+accessible method net/minecraft/client/sounds/SoundManager prepare (Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Lnet/minecraft/client/sounds/SoundManager$Preparations;
+#?}
+
+#? if > 1.8.9 && < 26.4 {
+#accessible field net/minecraft/client/gui/components/SpriteIconButton spriteHeight I
+#accessible field net/minecraft/client/gui/components/SpriteIconButton spriteWidth I
+#accessible field net/minecraft/client/gui/components/Tooltip message Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/screens/PauseScreen disconnectButton Lnet/minecraft/client/gui/components/Button;
+#accessible method net/minecraft/client/gui/screens/Screen addRenderableOnly (Lnet/minecraft/client/gui/components/Renderable;)Lnet/minecraft/client/gui/components/Renderable;
+#?}
+
+#? if > 1.8.9 && < 26.3 {
+#accessible field com/mojang/realmsclient/dto/RealmsNotification$VisitUrl url Ljava/lang/String;
+#?}
+
+#? if > 1.8.9 && < 26.2 {
+#accessible field net/minecraft/world/level/storage/PrimaryLevelData settings Lnet/minecraft/world/level/LevelSettings;
+#?}
+
+#? if > 1.8.9 && < 26.1 {
+#accessible method net/minecraft/client/Minecraft pickBlock ()V
+#accessible field net/minecraft/client/gui/screens/options/OptionsScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
+#?}
+
+#? if = 1.21.1 {
+#inject-interface net/minecraft/client/model/PlayerModel org/polyfrost/polyplus/client/cosmetics/access/PlayerModelRootAccess
+#accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+#mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
+#accessible field net/minecraft/client/User type Lnet/minecraft/client/User$Type;
+#mutable field net/minecraft/client/User type Lnet/minecraft/client/User$Type;
+#accessible field net/minecraft/client/gui/components/AbstractSelectionList itemHeight I
+#accessible field net/minecraft/client/gui/components/SpriteIconButton sprite Lnet/minecraft/resources/ResourceLocation;
+#accessible field net/minecraft/client/gui/screens/ConfirmScreen noButton Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/screens/ConfirmScreen yesButton Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/screens/Screen font Lnet/minecraft/client/gui/Font;
+#accessible field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+#accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen options (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+#accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel onListChanged Ljava/lang/Runnable;
+#mutable field net/minecraft/client/gui/screens/packs/PackSelectionModel onListChanged Ljava/lang/Runnable;
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getAttackAnim (Lnet/minecraft/world/entity/LivingEntity;F)F
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer scale (Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;F)V
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer setupRotations (Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+#accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer setModelProperties (Lnet/minecraft/client/player/AbstractClientPlayer;)V
+#?}
+
+#? if >= 1.21.11 {
+accessible field com/mojang/realmsclient/client/RealmsClient realmsClientInstance Lcom/mojang/realmsclient/client/RealmsClient;
+mutable field net/minecraft/client/Minecraft particleEngine Lnet/minecraft/client/particle/ParticleEngine;
+accessible field net/minecraft/client/gui/components/AbstractSelectionList defaultEntryHeight I
+accessible method net/minecraft/client/gui/components/AbstractSelectionList swap (II)V
+accessible field net/minecraft/client/gui/screens/ConfirmScreen noButtonComponent Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/ConfirmScreen yesButtonComponent Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen displayOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen preferenceOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible method net/minecraft/client/gui/screens/options/VideoSettingsScreen qualityOptions (Lnet/minecraft/client/Options;)[Lnet/minecraft/client/OptionInstance;
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel onListChanged Ljava/util/function/Consumer;
+mutable field net/minecraft/client/gui/screens/packs/PackSelectionModel onListChanged Ljava/util/function/Consumer;
+accessible field net/minecraft/client/particle/ParticleEngine resourceManager Lnet/minecraft/client/particle/ParticleResources;
+accessible field net/minecraft/client/renderer/GameRenderer fogRenderer Lnet/minecraft/client/renderer/fog/FogRenderer;
+accessible field net/minecraft/client/renderer/PostPass customUniforms Ljava/util/Map;
+#?}
+
+#? if >= 1.21.11 && < 26.4 {
+#accessible field net/minecraft/client/gui/components/SpriteIconButton sprite Lnet/minecraft/client/gui/components/WidgetSprites;
+#?}
+
+#? if >= 1.21.11 && < 26.3 {
+#accessible field com/mojang/blaze3d/opengl/GlDevice pipelineCache Ljava/util/Map;
+#accessible field net/minecraft/client/renderer/GameRenderer resourcePool Lcom/mojang/blaze3d/resource/CrossFrameResourcePool;
+#?}
+
+#? if >= 1.21.11 && < 26.2 {
+#accessible method com/mojang/blaze3d/platform/Lighting updateBuffer (Lcom/mojang/blaze3d/platform/Lighting$Entry;Lorg/joml/Vector3f;Lorg/joml/Vector3f;)V
+#?}
+
+#? if >= 26.1 {
+accessible method net/minecraft/client/Minecraft pickBlockOrEntity ()V
+accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateExtractor Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;
+#?}
+
+#? if >= 26.1 && < 26.3 {
+#accessible field com/mojang/blaze3d/systems/GpuDevice backend Lcom/mojang/blaze3d/systems/GpuDeviceBackend;
+#accessible class net/minecraft/client/ClientClockManager$ClockInstance
+#accessible field net/minecraft/client/ClientClockManager$ClockInstance totalTicks J
+#accessible method net/minecraft/client/renderer/GameRenderer extractCamera (Lnet/minecraft/client/DeltaTracker;FF)V
+#?}
+
+#? if >= 26.2 {
+accessible method com/mojang/blaze3d/platform/Lighting updateBuffer (Lcom/mojang/blaze3d/platform/Lighting$Entry;Lorg/joml/Vector3fc;Lorg/joml/Vector3fc;)V
+accessible field net/minecraft/client/Minecraft playerSocialManager Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
+mutable field net/minecraft/client/Minecraft playerSocialManager Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
+accessible field net/minecraft/client/Minecraft remoteFriendListUpdateHandler Lnet/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler;
+mutable field net/minecraft/client/Minecraft remoteFriendListUpdateHandler Lnet/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler;
+accessible class net/minecraft/client/gui/render/GuiRenderer$Draw
+accessible field net/minecraft/client/gui/screens/options/OnlineOptionsScreen FRIENDS_CONFIRM_MESSAGE Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/options/OnlineOptionsScreen FRIENDS_CONFIRM_TITLE Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/options/OnlineOptionsScreen FRIENDS_CONFIRM_TURN_OFF Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/options/OnlineOptionsScreen FRIENDS_CONFIRM_TURN_ON Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/options/OnlineOptionsScreen applyFriendSettings (Lnet/minecraft/client/Minecraft;ZZLjava/util/function/Consumer;)V
+#?}
+
+#? if = 26.2 {
+#accessible field com/mojang/blaze3d/vulkan/VulkanDevice pipelineCache Ljava/util/Map;
+#?}
+
+#? if >= 26.3 {
+accessible field com/mojang/blaze3d/systems/RenderSystem currentPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
+accessible field com/mojang/blaze3d/systems/RenderSystem fallbackPipelineCache Lcom/mojang/blaze3d/pipeline/PipelineCache;
+accessible field com/mojang/realmsclient/dto/RealmsNotification$VisitUrl url Ljava/net/URI;
+accessible method net/minecraft/client/renderer/GameRenderer extractCamera (Lnet/minecraft/client/DeltaTracker;F)V
+#?}
+
+#? if = 26.4 {
+accessible field net/minecraft/client/gui/components/SpriteIconButton sprite Lnet/minecraft/client/gui/components/ScaledWidgetSprites;
+accessible field net/minecraft/client/gui/components/Tooltip messages Ljava/util/List;
+accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/List;
+#?}
+#? if >= 1.21.11 && < 26.3 {
+#accessible field net/minecraft/client/renderer/RenderPipelines ENTITY_SNIPPET Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;
+#accessible field net/minecraft/client/renderer/RenderPipelines TERRAIN_SNIPPET Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;
+#?}
+
+#? if = 26.3 {
+#accessible field net/minecraft/client/renderer/RenderPipelines ENTITY_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
+#accessible field net/minecraft/client/renderer/RenderPipelines MULTIDRAW_TERRAIN_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
+#accessible field net/minecraft/client/renderer/RenderPipelines TERRAIN_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
+#?}
+
+#? if = 1.8.9 {
+#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen aborted Z
+#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen connection Lnet/minecraft/network/Connection;
+#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#?}
+
+#? if >= 26.3 {
+accessible field com/mojang/blaze3d/pipeline/PipelineCache cache Ljava/util/Map;
+#?}
+
+#? if = 1.21.1 {
+#accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer scale (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;F)V
+#accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer setupRotations (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+#?}

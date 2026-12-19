@@ -115,7 +115,7 @@ class LobbyHerobrineLayer(renderer: RenderLayerParent<AvatarRenderState, PlayerM
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 
 class LobbyHerobrineLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {

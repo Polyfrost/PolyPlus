@@ -28,7 +28,7 @@ abstract class ShellScreen(
     final override val shell: ScreenShell,
     val parent: Screen?,
 ) : OneConfigComposeScreen(previous = parent), ScreenHost {
-    abstract val title: String
+    abstract val shellTitle: String
 
     open val chrome: Boolean get() = true
 
@@ -61,6 +61,6 @@ abstract class ShellScreen(
 
     @Composable
     override fun Content() {
-        ShellFrame(this, title) { Body() }
+        ShellFrame(this, shellTitle) { Body() }
     }
 }

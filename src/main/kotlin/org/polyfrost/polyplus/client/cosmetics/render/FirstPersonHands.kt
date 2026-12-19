@@ -17,7 +17,7 @@ import net.minecraft.world.entity.player.Player
 import org.polyfrost.polyplus.client.bedrock.render.BedrockAttachedModelRenderer
 //?} else {
 /*import net.minecraft.client.render.model.ModelPart
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.player.Player
 import org.polyfrost.polyplus.client.render.VertexConsumer
 *///?}
 
@@ -78,9 +78,9 @@ object FirstPersonHands {
 
     private fun age(player: Player): Float = player.tickCount.toFloat()
     //?} else {
-    /*private fun entityId(player: PlayerEntity): Int = player.networkId
+    /*private fun entityId(player: Player): Int = player.id
 
-    private fun age(player: PlayerEntity): Float = player.ticks.toFloat()
+    private fun age(player: Player): Float = player.tickCount.toFloat()
     *///?}
 
     //? if >= 1.21.10 {
@@ -104,7 +104,7 @@ object FirstPersonHands {
     /*private val identity = PoseStack()
 
     @JvmStatic
-    fun render(player: PlayerEntity, arm: ModelPart, right: Boolean) {
+    fun render(player: Player, arm: ModelPart, right: Boolean) {
         PetRenderHook.renderFirstPerson(player, arm, right)
         val hand = prepare(arm, right) ?: return
         val partialTick = FirstPersonEffects.partialTick(Minecraft.getInstance())

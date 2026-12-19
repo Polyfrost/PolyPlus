@@ -108,6 +108,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Player heads are drawn in 3D
 
+### Changed
+
+- PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4) and at least the Fabric API version it was built against
+
 ### Fixed
 
 - The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head

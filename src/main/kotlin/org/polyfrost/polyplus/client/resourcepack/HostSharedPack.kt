@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 //? if fabric {
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents
 import net.minecraft.server.network.config.ServerResourcePackConfigurationTask
-import org.polyfrost.polyplus.mixin.client.network.ServerCommonPacketListenerAccessor
+import net.minecraft.server.network.ServerCommonPacketListenerImpl
 //?}
 //? if = 1.8.9 {
 /*import net.minecraft.network.Connection
@@ -86,7 +86,7 @@ object HostSharedPack {
             val packs = prepared
             if (packs.isEmpty()) return@register
 
-            val connection = (handler as ServerCommonPacketListenerAccessor).polyplusConnection
+            val connection = (handler as ServerCommonPacketListenerImpl).connection
             if (connection.remoteAddress !is EosP2PAddress) return@register
 
             LOGGER.info("Offering {} shared resource pack(s) to a joining P2P guest", packs.size)

@@ -37,7 +37,7 @@ abstract class OverlayScreen(previousScreen: Screen?) :
     //? if > 1.8.9 {
     private fun inGame(): Boolean = Minecraft.getInstance().level != null
     //?} else {
-    /*private fun inGame(): Boolean = Minecraft.getInstance().world != null
+    /*private fun inGame(): Boolean = Minecraft.getInstance().level != null
     *///?}
 
     //? if <26.1 && > 1.8.9 {

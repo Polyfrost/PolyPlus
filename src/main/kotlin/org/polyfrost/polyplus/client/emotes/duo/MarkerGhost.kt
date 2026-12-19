@@ -84,13 +84,13 @@ internal class GhostPlayer(level: ClientLevel) : RemotePlayer(level, GameProfile
 
     fun place(x: Double, y: Double, z: Double, facing: Float) {
         setPosition(x, y, z)
-        prevX = x
-        prevY = y
-        prevZ = z
-        yaw = facing
-        lastYaw = facing
-        pitch = 0f
-        lastPitch = 0f
+        xo = x
+        yo = y
+        zo = z
+        yRot = facing
+        yRotO = facing
+        xRot = 0f
+        xRotO = 0f
         bodyYaw = facing
         lastBodyYaw = facing
         headYaw = facing
@@ -199,7 +199,7 @@ object MarkerGhost {
         val level = mc.level ?: return null
         val current = ghost?.takeIf { it.level() === level } ?: create(level) ?: return null
         //?} else {
-        /*val level = mc.world ?: return null
+        /*val level = mc.level ?: return null
         val current = ghost?.takeIf { it.world === level } ?: create(level) ?: return null
         *///?}
         current.source = source ?: mc.player
@@ -261,6 +261,7 @@ object MarkerGhost {
         val camera = LobbyCompat.cameraPosition(renderer)
         val spot = visible(mc, System.currentTimeMillis(), camera.x, camera.y, camera.z) ?: return
         val ghost = ghostFor(mc, spot) ?: return
+        // the ghost is a player, so the dispatcher returns a player renderer
         @Suppress("UNCHECKED_CAST")
         val entityRenderer = mc.entityRenderDispatcher.getRenderer(ghost) as? EntityRenderer<AbstractClientPlayer, EntityRenderState> ?: return
         val target = state ?: entityRenderer.createRenderState().also { state = it }

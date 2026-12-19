@@ -1,19 +1,19 @@
 package org.polyfrost.polyplus.mixin.client.ping;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.polyplus.client.gui.WheelOverlay;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
 
 //? if > 1.8.9 {
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?} else {
-/*import com.llamalad7.mixinextras.injector.WrapWithCondition;
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import org.spongepowered.asm.mixin.injection.At;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 *///?}
 
 //? if >= 1.21.9 {
@@ -33,33 +33,35 @@ public class MixinPingWheelMouse {
     @Shadow
     private double accumulatedDY;
 
-    @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
-    private void polyplus$steerWheel(double movementTime, CallbackInfo ci) {
-        if (!WheelOverlay.consumeLook(accumulatedDX, accumulatedDY)) return;
+    @WrapMethod(method = "turnPlayer")
+    private void polyplus$steerWheel(double movementTime, Operation<Void> original) {
+        if (!WheelOverlay.consumeLook(accumulatedDX, accumulatedDY)) { original.call(movementTime); return; }
         accumulatedDX = 0.0;
         accumulatedDY = 0.0;
-        ci.cancel();
     }
 
-    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void polyplus$scrollWheel(long window, double xOffset, double yOffset, CallbackInfo ci) {
-        if (WheelOverlay.consumeScroll(yOffset)) ci.cancel();
+    @WrapMethod(method = "onScroll")
+    private void polyplus$scrollWheel(long window, double xOffset, double yOffset, Operation<Void> original) {
+        if (WheelOverlay.consumeScroll(yOffset)) return;
+        original.call(window, xOffset, yOffset);
     }
     //?}
 
     //? if >= 1.21.9 {
-    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
-    private void polyplus$clickWheel(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
-        if (WheelOverlay.consumeButton(button.button(), action == 1)) ci.cancel();
+    @WrapMethod(method = "onButton")
+    private void polyplus$clickWheel(long window, MouseButtonInfo button, int action, Operation<Void> original) {
+        if (WheelOverlay.consumeButton(button.button(), action == 1)) return;
+        original.call(window, button, action);
     }
     //?} elif > 1.8.9 {
-    /*@Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
-    private void polyplus$clickWheel(long window, int button, int action, int mods, CallbackInfo ci) {
-        if (WheelOverlay.consumeButton(button, action == 1)) ci.cancel();
+    /*@WrapMethod(method = "onPress")
+    private void polyplus$clickWheel(long window, int button, int action, int mods, Operation<Void> original) {
+        if (WheelOverlay.consumeButton(button, action == 1)) return;
+        original.call(window, button, action, mods);
     }
     *///?} else {
-    /*@WrapWithCondition(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;updateLocalPlayerCamera(FF)V"))
-    private boolean polyplus$steerWheel(LocalClientPlayerEntity player, float yaw, float pitch) {
+    /*@WrapWithCondition(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;updateLocalPlayerCamera(FF)V"))
+    private boolean polyplus$steerWheel(LocalPlayer player, float yaw, float pitch) {
         Minecraft mc = Minecraft.getInstance();
         return !WheelOverlay.consumeLook(mc.mouse.x, -mc.mouse.y);
     }

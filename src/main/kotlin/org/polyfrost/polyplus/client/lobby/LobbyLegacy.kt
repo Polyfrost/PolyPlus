@@ -2,9 +2,10 @@ package org.polyfrost.polyplus.client.lobby
 
 //? if = 1.8.9 {
 /*import net.minecraft.block.AbstractLeavesBlock
+import org.polyfrost.polyplus.mixin.client.access.LegacyMinecraftConnectionAccessor
 import net.minecraft.block.AbstractLogBlock
 import net.minecraft.block.AbstractPressurePlateBlock
-import net.minecraft.block.BannerBlock
+import net.minecraft.world.level.block.BannerBlock
 import net.minecraft.block.BedBlock
 import net.minecraft.world.level.block.Block
 import net.minecraft.block.CactusBlock
@@ -17,7 +18,7 @@ import net.minecraft.block.FenceBlock
 import net.minecraft.block.FenceGateBlock
 import net.minecraft.block.PaneBlock
 import net.minecraft.block.PlanksBlock
-import net.minecraft.block.SignBlock
+import net.minecraft.world.level.block.SignBlock
 import net.minecraft.block.SlabBlock
 import net.minecraft.block.SnowLayerBlock
 import net.minecraft.block.SoulSandBlock
@@ -28,41 +29,35 @@ import net.minecraft.block.material.Material
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
 import net.minecraft.client.ClientPlayerInteractionManager
-import net.minecraft.client.ParticleManager
-import net.minecraft.client.entity.living.player.LocalClientPlayerEntity
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler
-import net.minecraft.client.options.GameOptions
-import net.minecraft.client.options.ServerListEntry
+import net.minecraft.client.particle.ParticleEngine
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.client.multiplayer.ClientPacketListener
+import net.minecraft.client.Options
 import net.minecraft.client.renderer.GameRenderer
-import net.minecraft.client.render.world.WorldRenderer
-import net.minecraft.client.world.ClientWorld
+import net.minecraft.client.renderer.LevelRenderer
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.entity.particle.ParticleType
-import net.minecraft.server.integrated.IntegratedServer
+import net.minecraft.client.server.IntegratedServer
 import net.minecraft.stat.PlayerStats
 import net.minecraft.world.level.ChunkPos
 import org.lwjgl.input.Mouse
-import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldRendererAccessor
-import net.minecraft.client.render.pipeline.RenderTarget
+import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.network.Connection
 import net.minecraft.network.PacketFlow
-import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import net.minecraft.world.entity.Entity
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Vec3d
+import net.minecraft.util.Mth as MathHelper
+import net.minecraft.world.phys.Vec3
 import net.minecraft.world.LightType
 import net.minecraft.world.WorldView
 import net.minecraft.world.level.biome.Biome
 import com.mojang.authlib.GameProfile
 import com.mojang.authlib.minecraft.MinecraftProfileTexture
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -72,7 +67,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.tan
-import net.minecraft.block.Blocks as FeatherBlocks
+import net.minecraft.world.level.block.Blocks as FeatherBlocks
 
 object LobbyUtil {
     private val pool = Executors.newCachedThreadPool { task -> Thread(task, "PolyPlus Lobby IO").apply { isDaemon = true } }
@@ -109,7 +104,7 @@ object LobbyAccountSkins {
                 return@execute
             }
             retries[uuid] = Retry(0, System.currentTimeMillis() + REFRESH_MILLIS)
-            runCatching {
+            val _ = runCatching {
                 mc.skinManager.register(profile, { type, location, texture ->
                     when (type) {
                         MinecraftProfileTexture.Type.SKIN -> {
@@ -204,7 +199,7 @@ class LobbyShape(private val top: Double, private val narrow: Boolean = false) {
     }
 }
 
-class LobbyHit(val type: Type, val location: Vec3d, val blockPos: BlockPos) {
+class LobbyHit(val type: Type, val location: Vec3, val blockPos: BlockPos) {
     enum class Type { MISS, BLOCK }
 }
 
@@ -252,7 +247,7 @@ private fun collisionTop(state: BlockState): Double {
 object LobbyClip {
     private const val MAX_CELLS = 400
 
-    fun clip(level: WorldView, from: Vec3d, to: Vec3d): LobbyHit {
+    fun clip(level: WorldView, from: Vec3, to: Vec3): LobbyHit {
         var x = floor(from.x).toInt()
         var y = floor(from.y).toInt()
         var z = floor(from.z).toInt()
@@ -286,9 +281,9 @@ object LobbyClip {
         else -> Double.MAX_VALUE
     }
 
-    private fun miss(to: Vec3d) = LobbyHit(LobbyHit.Type.MISS, to, BlockPos(to))
+    private fun miss(to: Vec3) = LobbyHit(LobbyHit.Type.MISS, to, BlockPos(to))
 
-    private fun hit(level: WorldView, x: Int, y: Int, z: Int, from: Vec3d, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
+    private fun hit(level: WorldView, x: Int, y: Int, z: Int, from: Vec3, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
         val pos = BlockPos(x, y, z)
         val state = level.getBlockState(pos)
         if (LobbyStage.invisible(state)) return null
@@ -316,11 +311,9 @@ object LobbyClip {
     }
 }
 
-fun Vec3d.scale(amount: Double): Vec3d = Vec3d(x * amount, y * amount, z * amount)
+fun Vec3.scale(amount: Double): Vec3 = Vec3(x * amount, y * amount, z * amount)
 
-fun Vec3d.lerp(to: Vec3d, amount: Double): Vec3d = Vec3d(x + (to.x - x) * amount, y + (to.y - y) * amount, z + (to.z - z) * amount)
-
-fun BlockPos.above(amount: Int = 1): BlockPos = up(amount)
+fun Vec3.lerp(to: Vec3, amount: Double): Vec3 = Vec3(x + (to.x - x) * amount, y + (to.y - y) * amount, z + (to.z - z) * amount)
 
 fun BlockPos.below(amount: Int = 1): BlockPos = down(amount)
 
@@ -334,29 +327,6 @@ fun BlockPos.toShortString(): String = "$x, $y, $z"
 
 fun BlockPos.distManhattan(other: BlockPos): Int = abs(x - other.x) + abs(y - other.y) + abs(z - other.z)
 
-var Entity.yRot: Float
-    @JvmName("lobbyYRot") get() = yaw
-    @JvmName("lobbyPutYRot") set(value) {
-        yaw = value
-    }
-
-var Entity.xRot: Float
-    @JvmName("lobbyXRot") get() = pitch
-    @JvmName("lobbyPutXRot") set(value) {
-        pitch = value
-    }
-
-var Entity.yRotO: Float
-    get() = lastYaw
-    set(value) {
-        lastYaw = value
-    }
-
-var Entity.xRotO: Float
-    get() = lastPitch
-    set(value) {
-        lastPitch = value
-    }
 
 var LivingEntity.yBodyRot: Float
     get() = bodyYaw
@@ -384,11 +354,7 @@ var LivingEntity.yHeadRotO: Float
 
 val Entity.bbHeight: Float get() = height
 
-var Entity.id: Int
-    get() = networkId
-    set(value) {
-        setNetworkId(value)
-    }
+fun Entity.setId(value: Int) = setNetworkId(value)
 
 val Entity.uuid: UUID get() = getUuid()
 
@@ -398,29 +364,29 @@ var Entity.pose: LobbyPose
         isSneaking = value == LobbyPose.CROUCHING
     }
 
-fun Entity.position(): Vec3d = Vec3d(x, y, z)
+fun Entity.position(): Vec3 = Vec3(x, y, z)
 
 fun Entity.setPos(x: Double, y: Double, z: Double) = setPosition(x, y, z)
 
-fun Entity.setPos(pos: Vec3d) = setPosition(pos.x, pos.y, pos.z)
+fun Entity.setPos(pos: Vec3) = setPosition(pos.x, pos.y, pos.z)
 
 fun Entity.setYRot(value: Float) {
-    yaw = value
+    yRot = value
 }
 
 fun Entity.setXRot(value: Float) {
-    pitch = value
+    xRot = value
 }
 
 fun Entity.setOldPosAndRot() {
-    prevX = x
-    prevY = y
-    prevZ = z
+    xo = x
+    yo = y
+    zo = z
     lastX = x
     lastY = y
     lastZ = z
-    lastYaw = yaw
-    lastPitch = pitch
+    yRotO = yRot
+    xRotO = xRot
 }
 
 fun Entity.blockPosition(): BlockPos = BlockPos(this)
@@ -437,23 +403,23 @@ val Biome.baseTemperature: Float get() = temperature
 
 fun Biome.coldEnoughToSnow(pos: BlockPos): Boolean = getTemperature(pos) < 0.15f
 
-val ClientWorld.minY: Int get() = 0
+val ClientLevel.minY: Int get() = 0
 
-val ClientWorld.height: Int get() = 256
+val ClientLevel.height: Int get() = 256
 
-val ClientWorld.minSectionY: Int get() = 0
+val ClientLevel.minSectionY: Int get() = 0
 
-val ClientWorld.maxSectionY: Int get() = 15
+val ClientLevel.maxSectionY: Int get() = 15
 
-fun ClientWorld.hasChunk(chunkX: Int, chunkZ: Int): Boolean = chunkSource.hasChunk(chunkX, chunkZ)
+fun ClientLevel.hasChunk(chunkX: Int, chunkZ: Int): Boolean = chunkSource.hasChunk(chunkX, chunkZ)
 
-fun ClientWorld.getBrightness(type: LightType, pos: BlockPos): Int = getLight(type, pos)
+fun ClientLevel.getBrightness(type: LightType, pos: BlockPos): Int = getLight(type, pos)
 
-fun ClientWorld.setBlock(pos: BlockPos, state: BlockState, flags: Int) {
+fun ClientLevel.setBlock(pos: BlockPos, state: BlockState, flags: Int) {
     setBlockState(pos, state, flags)
 }
 
-fun ClientWorld.getHeight(type: LobbyHeightmap.Types, x: Int, z: Int): Int {
+fun ClientLevel.getHeight(type: LobbyHeightmap.Types, x: Int, z: Int): Int {
     val chunk = getChunk(BlockPos(x, 0, z))
     val cursor = BlockPos.MutableBlockPos()
     var y = chunk.highestSectionOffset + 15
@@ -475,41 +441,41 @@ object LobbyCompat {
 
     fun feet(entity: Entity): BlockPos = BlockPos(entity)
 
-    private var cameraPoint = Vec3d(0.0, 0.0, 0.0)
-    private var viewLook = Vec3d(0.0, 0.0, 1.0)
-    private var viewRight = Vec3d(1.0, 0.0, 0.0)
+    private var cameraPoint = Vec3(0.0, 0.0, 0.0)
+    private var viewLook = Vec3(0.0, 0.0, 1.0)
+    private var viewRight = Vec3(1.0, 0.0, 0.0)
     private var viewFov = 70f
 
-    fun blockAt(point: Vec3d): BlockPos = BlockPos(point)
+    fun blockAt(point: Vec3): BlockPos = BlockPos(point)
 
     fun blockAt(x: Double, y: Double, z: Double): BlockPos = BlockPos(x, y, z)
 
     fun between(from: BlockPos, to: BlockPos): Iterable<BlockPos> = BlockPos.iterateRegion(from, to)
 
-    fun levelSink(mc: Minecraft): WorldRenderer = mc.worldRenderer
+    fun levelSink(mc: Minecraft): LevelRenderer = mc.levelRenderer
 
-    fun mainTarget(renderer: GameRenderer): RenderTarget = Minecraft.getInstance().renderTarget
+    fun mainTarget(renderer: GameRenderer): RenderTarget = Minecraft.getInstance().mainRenderTarget
 
-    fun setGameTime(level: ClientWorld, time: Long) {
-        level.time = time
+    fun setGameTime(level: ClientLevel, time: Long) {
+        level.setTime(time)
     }
 
-    fun setDayTime(level: ClientWorld, time: Long) = level.setTimeOfDay(time)
+    fun setDayTime(level: ClientLevel, time: Long) = level.setTimeOfDay(time)
 
-    fun clockTime(level: ClientWorld): Long = level.timeOfDay
+    fun clockTime(level: ClientLevel): Long = level.dayTime
 
     fun chunkOf(pos: BlockPos): ChunkPos = ChunkPos(pos.x shr LobbySectionPos.SECTION_BITS, pos.z shr LobbySectionPos.SECTION_BITS)
 
     fun chunkKey(x: Int, z: Int): Long = ChunkPos.toLong(x, z)
 
-    fun snapEntity(entity: Entity, pos: Vec3d, yaw: Float) = entity.setPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0f)
+    fun snapEntity(entity: Entity, pos: Vec3, yaw: Float) = entity.setPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0f)
 
     fun dataVersion(): Int = LEGACY_DATA_VERSION
 
     fun protocolVersion(): Int = LEGACY_DATA_VERSION
 
-    fun pose(rig: Entity, look: Vec3d, right: Vec3d, fov: Float) {
-        cameraPoint = Vec3d(rig.x, rig.y + rig.eyeHeight, rig.z)
+    fun pose(rig: Entity, look: Vec3, right: Vec3, fov: Float) {
+        cameraPoint = Vec3(rig.x, rig.y + rig.eyeHeight, rig.z)
         viewLook = look
         viewRight = right
         viewFov = fov
@@ -517,77 +483,69 @@ object LobbyCompat {
         LobbyLegacyRender.pose(floats(look), floats(right), floats(up))
     }
 
-    private fun floats(vector: Vec3d) = floatArrayOf(vector.x.toFloat(), vector.y.toFloat(), vector.z.toFloat())
+    private fun floats(vector: Vec3) = floatArrayOf(vector.x.toFloat(), vector.y.toFloat(), vector.z.toFloat())
 
-    fun cameraPosition(renderer: GameRenderer): Vec3d = cameraPoint
+    fun cameraPosition(renderer: GameRenderer): Vec3 = cameraPoint
 
-    fun project(renderer: GameRenderer, point: Vec3d, fov: Float): Vec3d {
+    fun project(renderer: GameRenderer, point: Vec3, fov: Float): Vec3 {
         val mc = Minecraft.getInstance()
         val aspect = mc.width.toDouble() / mc.height.coerceAtLeast(1)
         val tanHalf = tan(Math.toRadians(fov / 2.0))
         val up = viewRight.cross(viewLook)
         val offset = point.subtract(cameraPoint)
         val depth = offset.dot(viewLook).coerceAtLeast(0.1)
-        return Vec3d(offset.dot(viewRight) / (depth * tanHalf * aspect), offset.dot(up) / (depth * tanHalf), 0.0)
+        return Vec3(offset.dot(viewRight) / (depth * tanHalf * aspect), offset.dot(up) / (depth * tanHalf), 0.0)
     }
 
-    fun joiningWorld(mc: Minecraft): Boolean = mc.world == null && (mc as MinecraftAccessor).`polyplus$getConnection`()?.isConnected == true
+    fun joiningWorld(mc: Minecraft): Boolean = mc.level == null && (mc as LegacyMinecraftConnectionAccessor).`polyplus$getConnection`()?.isConnected == true
 
     fun mouseX(mc: Minecraft): Double = Mouse.getX().toDouble()
 
     fun mouseY(mc: Minecraft): Double = (mc.height - Mouse.getY()).toDouble()
 
-    fun sectionsDone(mc: Minecraft): Boolean = (mc.worldRenderer as WorldRendererAccessor).`polyplus$dirtyChunks`().isEmpty()
+    fun sectionsDone(mc: Minecraft): Boolean = mc.levelRenderer.dirtyChunks.isEmpty()
 
-    fun renderedSections(mc: Minecraft): String = mc.worldRenderer.chunkDebugInfo
+    fun renderedSections(mc: Minecraft): String = mc.levelRenderer.chunkDebugInfo
 
-    fun createRig(mc: Minecraft, level: ClientWorld, listener: ClientPlayNetworkHandler): LocalClientPlayerEntity =
-        LocalClientPlayerEntity(mc, level, listener, PlayerStats())
+    fun createRig(mc: Minecraft, level: ClientLevel, listener: ClientPacketListener): LocalPlayer =
+        LocalPlayer(mc, level, listener, PlayerStats())
 
-    fun blockDust(engine: ParticleManager, state: BlockState, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
+    fun blockDust(engine: ParticleEngine, state: BlockState, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
         engine.addParticle(ParticleType.BLOCK_DUST.id, x, y, z, vx, vy, vz, Block.serialize(state))
     }
 
-    fun snowflake(engine: ParticleManager, x: Double, y: Double, z: Double) {
+    fun snowflake(engine: ParticleEngine, x: Double, y: Double, z: Double) {
         engine.addParticle(ParticleType.SNOW_SHOVEL.id, x, y, z, SNOW_LIFE, -0.035, 0.01)
     }
 
-    fun cheer(engine: ParticleManager, spark: Boolean, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
+    fun cheer(engine: ParticleEngine, spark: Boolean, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
         val type = if (spark) ParticleType.FIREWORKS_SPARK else ParticleType.VILLAGER_HAPPY
         val particle = engine.addParticle(type.id, x, y, z, vx, vy, vz)
         if (spark) particle?.multiplySize(SPARK_SIZE)
     }
 
-    fun glyph(engine: ParticleManager, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
+    fun glyph(engine: ParticleEngine, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
         engine.addParticle(ParticleType.ENCHANTMENT_TABLE.id, x, y, z, vx, vy, vz)
     }
 
     fun offlineConnection(): Connection {
         val connection = Connection(PacketFlow.CLIENTBOUND)
-        (connection as ConnectionAccessor).`polyplus$setAddress`(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
+        connection.address = InetSocketAddress(InetAddress.getLoopbackAddress(), 0)
         return connection
     }
 
-    fun mainExecutor(mc: Minecraft): Executor = Executor { task -> mc.executeTask(task) }
+    fun mainExecutor(mc: Minecraft): Executor = Executor { task -> mc.submit(task) }
 
-    fun gameTime(level: ClientWorld): Long = level.time
+    fun gameTime(level: ClientLevel): Long = level.gameTime
 
-    fun removeEntity(level: ClientWorld, entity: Entity) = level.removeEntity(entity)
+    fun removeEntity(level: ClientLevel, entity: Entity) = level.removeEntity(entity)
 }
-
-var Minecraft.level: ClientWorld?
-    get() = world
-    set(value) {
-        world = value
-    }
 
 var Minecraft.gameMode: ClientPlayerInteractionManager?
     get() = interactionManager
     set(value) {
         interactionManager = value
     }
-
-val Minecraft.particleEngine: ParticleManager get() = particleManager
 
 val Minecraft.mouseHandler: LobbyMouseHandler get() = LobbyMouseHandler
 
@@ -597,25 +555,16 @@ object LobbyMouseHandler {
     fun ypos(): Double = (Minecraft.getInstance().height - Mouse.getY()).toDouble()
 }
 
-val Minecraft.levelRenderer: WorldRenderer get() = worldRenderer
-
-val Minecraft.gameDirectory: File get() = gameDir
-
 fun Minecraft.execute(task: () -> Unit) {
-    executeTask(Runnable(task))
+    submit(Runnable(task))
 }
 
-val GameOptions.effectiveRenderDistance: Int get() = viewDistance
+val Options.effectiveRenderDistance: Int get() = viewDistance
 
-val Minecraft.singleplayerServer: IntegratedServer? get() = server
-
-val Minecraft.currentServer: ServerListEntry? get() = currentServerEntry
 
 fun Minecraft.setCameraEntity(entity: Entity?) = setCamera(entity)
 
-val Minecraft.cameraEntity: Entity? get() = camera
-
 fun GameRenderer.setRenderBlockOutline(show: Boolean) {
-    (this as GameRendererAccessor).`polyplus$setRenderBlockOutline`(show)
+    this.renderBlockOutline = show
 }
 *///?}

@@ -4,5 +4,7 @@ import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 
 public interface PlayerEmotesAccess {
 
-    EmoteController polyplus$emoteController();
+    default EmoteController polyplus$emoteController() {
+        throw new AssertionError("implemented by a mixin");
+    }
 }

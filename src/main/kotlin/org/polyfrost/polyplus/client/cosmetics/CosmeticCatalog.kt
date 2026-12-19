@@ -810,7 +810,7 @@ object CosmeticCatalog {
     fun userFacingVariants(group: CosmeticGroupView): List<Pair<String, Int>> {
         val byLabel = LinkedHashMap<String, Int>()
         for (variant in group.variants) {
-            byLabel.getOrPut(variant.variantName) { variant.id }
+            val _ = byLabel.getOrPut(variant.variantName) { variant.id }
         }
         return byLabel.map { it.key to it.value }
     }

@@ -45,11 +45,12 @@ import net.minecraft.client.renderer.FogRenderer
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.systems.RenderSystem*/
 //? if = 1.8.9 {
-/*import org.polyfrost.polyplus.mixin.client.access.LevelChunkInvoker
+/*import net.minecraft.world.chunk.WorldChunk
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.client.world.chunk.ClientChunkCache
 import net.minecraft.scoreboard.team.AbstractTeam
 import net.minecraft.world.WorldSettings
+import net.minecraft.world.level.GameType
 import net.minecraft.world.gen.WorldGeneratorType
 import org.polyfrost.oneconfig.internal.legacy.PlayerSkin
 *///?}
@@ -135,15 +136,11 @@ import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.client.utils.Easing
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
-//? if >= 26.1
-import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
 //? if >= 1.21.10 {
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
-import org.polyfrost.polyplus.mixin.client.access.ParticleEngineAccessor
 //?}
 //? if > 1.8.9 {
-import org.polyfrost.polyplus.mixin.client.access.OptionsAccessor
-import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
+import net.minecraft.client.Camera
+import net.minecraft.client.Options
 import net.minecraft.client.CameraType
 //?}
 //? if >= 26.3 {
@@ -153,7 +150,7 @@ import org.lwjgl.sdl.SDLMouse
 *///?} else {
 /*import org.lwjgl.input.Mouse
 import org.lwjgl.opengl.Display
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
+import org.polyfrost.polyplus.mixin.client.access.LegacyMinecraftConnectionAccessor
 *///?}
 //? if >= 26.2 {
 import org.joml.Matrix4f
@@ -652,7 +649,7 @@ object LobbyScene {
         //? if > 1.8.9 {
         if (mc.level != null || mc.connection != null || mc.singleplayerServer != null) return false
         //?} else {
-        /*if (mc.level != null || (mc as MinecraftAccessor).`polyplus$getConnection`() != null || mc.singleplayerServer != null) return false
+        /*if (mc.level != null || (mc as LegacyMinecraftConnectionAccessor).`polyplus$getConnection`() != null || mc.singleplayerServer != null) return false
         *///?}
         if (ClientPlatform.currentScreen() !is PolyPlusLobbyScreen) return false
         if (departNanos == 0L) depart {}
@@ -825,7 +822,7 @@ object LobbyScene {
             attach(mc, scene.level, scene)
         } catch (error: Throwable) {
             binding = null
-            runCatching { attach(mc, bound.previous, null) }
+            val _ = runCatching { attach(mc, bound.previous, null) }
             throw error
         }
         return AutoCloseable { unbind(bound) }
@@ -872,7 +869,7 @@ object LobbyScene {
     }
 
     //? if > 1.8.9 {
-    private fun reach(mc: Minecraft): Int = (mc.options as OptionsAccessor).`polyplus$serverRenderDistance`()
+    private fun reach(mc: Minecraft): Int = mc.options.serverRenderDistance
 
     private fun setReach(mc: Minecraft, reach: Int) = mc.options.setServerRenderDistance(reach)
     //?} else {
@@ -975,7 +972,6 @@ object LobbyScene {
             session = null
             return
         }
-        val buildStart = Util.getNanos()
         //? if > 1.8.9 {
         cachedRegistries = loaded.registries
         loaded.registries.bindStaticTags()
@@ -990,7 +986,7 @@ object LobbyScene {
         currentEntry = loaded.entry
         LobbyReveal.next()
         //? if >= 1.21.10
-        if (embedded) created.particles = ParticleEngine(created.level, (mc.particleEngine as ParticleEngineAccessor).`polyplus$resources`())
+        if (embedded) created.particles = ParticleEngine(created.level, mc.particleEngine.resourceManager)
         if (driven != null) created.started = true
         live = created
         sceneLevel = created.level
@@ -1007,7 +1003,7 @@ object LobbyScene {
     //? if = 1.8.9 {
     /*private fun build(mc: Minecraft, loaded: Loaded): Live {
         val listener = ClientPacketListener(mc, null, LobbyCompat.offlineConnection(), mc.gameProfile)
-        val settings = WorldSettings(0L, WorldSettings.GameMode.SPECTATOR, false, false, WorldGeneratorType.DEFAULT)
+        val settings = WorldSettings(0L, GameType.SPECTATOR, false, false, WorldGeneratorType.DEFAULT)
         val dimensionId = when (loaded.entry.realm) {
             LobbyRealm.NETHER -> -1
             LobbyRealm.END -> 1
@@ -1036,7 +1032,7 @@ object LobbyScene {
             val rig = LobbyCompat.createRig(mc, level, listener)
             mc.player = rig
             rig.noClip = true
-            rig.id = FIRST_AVATAR_ID - 1
+            rig.setId(FIRST_AVATAR_ID - 1)
             return finishBuild(mc, loaded, listener, level, gameMode, rig, anchor)
         } finally {
             mc.level = outerLevel
@@ -1059,7 +1055,7 @@ object LobbyScene {
                 data.validateBlockCounters()
                 chunk.sections[sectionY] = data
             }
-            (chunk as LevelChunkInvoker).`polyplus$populateHeightMapOnly`()
+            chunk.populateHeightMapOnly()
             chunk.isTerrainPopulated = true
             chunk.isLightPopulated = true
             tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
@@ -1197,7 +1193,7 @@ object LobbyScene {
         built.props += runCatching { LobbyEntities.load(level, root, stage) }.getOrElse { emptyList() }
         //? if > 1.8.9
         LobbyCats.onSceneShown(level, stage, built.props, viewAspect(mc))
-        runCatching { LobbyHerobrine.onSceneShown(level, stage) }
+        val _ = runCatching { LobbyHerobrine.onSceneShown(level, stage) }
         built
     }
 
@@ -1433,7 +1429,7 @@ object LobbyScene {
 
     private fun enter(level: ClientLevel, listener: ClientPacketListener, avatar: LobbyAvatar, id: Int) {
         val slot = avatar.rest
-        avatar.id = id
+        avatar.setId(id)
         if (driven != null) drive(avatar)
         LobbyCompat.snapEntity(avatar, slot.pos, slot.yaw)
         avatar.yHeadRot = slot.yaw
@@ -1706,7 +1702,7 @@ object LobbyScene {
             //? if >= 1.21.10 {
             scene.particles?.let {
                 previous.particles = mc.particleEngine
-                (mc as MinecraftAccessor).`polyplus$setParticleEngine`(it)
+                mc.particleEngine = it
             }
             //?}
             mc.level = scene.level
@@ -1720,9 +1716,9 @@ object LobbyScene {
             previous.view = mc.options.cameraType
             mc.options.setCameraType(CameraType.FIRST_PERSON)
             if (!embedded) {
-                val camera = LobbyCompat.camera(mc.gameRenderer) as CameraAccessor
-                camera.`polyplus$setEyeHeight`(scene.rig.eyeHeight)
-                camera.`polyplus$setEyeHeightOld`(scene.rig.eyeHeight)
+                val camera = LobbyCompat.camera(mc.gameRenderer)
+                camera.eyeHeight = scene.rig.eyeHeight
+                camera.eyeHeightOld = scene.rig.eyeHeight
             }
             //?} else {
             /*previous.view = mc.options.perspective
@@ -1750,13 +1746,15 @@ object LobbyScene {
                 //? if = 1.8.9
                 /*mc.options.fancyGraphics = previous.fancy*/
                 //? if >= 1.21.10
-                previous.particles?.let { (mc as MinecraftAccessor).`polyplus$setParticleEngine`(it) }
+                previous.particles?.let { mc.particleEngine = it }
             } finally {
                 //? if > 1.8.9 {
                 previous.view?.let(mc.options::setCameraType)
                 //?} else {
                 /*mc.options.perspective = previous.view
                 *///?}
+                // the parameter only lacks @Nullable on 1.21.1, and null resets the camera there too
+                @Suppress("TYPE_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
                 mc.setCameraEntity(previous.camera)
             }
         } finally {
@@ -2027,7 +2025,7 @@ object LobbyScene {
             extractScene(renderer, deltaTracker, scene)
         }
         //? if >= 26.3
-        if (live == null) runCatching { LobbyCompat.renderState(renderer).shouldRenderLevel = false }
+        if (live == null) { val _ = runCatching { LobbyCompat.renderState(renderer).shouldRenderLevel = false } }
     }
 
     private fun extractScene(renderer: GameRenderer, deltaTracker: DeltaTracker, scene: Live) {
@@ -2046,17 +2044,17 @@ object LobbyScene {
             /*mc.levelRenderer.update(camera)*/
             val partialTicks = drivenPartial() ?: deltaTracker.getGameTimeDeltaPartialTick(false)
             val state = LobbyCompat.renderState(renderer)
-            val access = renderer as GameRendererAccessor
+            val access = renderer
             //? if >= 26.3
             state.shouldRenderLevel = true
-            access.`polyplus$lightmapExtractor`().extract(state.lightmapRenderState, 1f)
+            access.lightmapRenderStateExtractor.extract(state.lightmapRenderState, 1f)
             // Fullbright mods shouldn't affect the lobby
             state.lightmapRenderState.brightness = mc.options.gamma().get().toFloat().coerceIn(0f, 1f)
             state.lightmapRenderState.nightVisionEffectIntensity = 0f
             //? if >= 26.3 {
-            access.`polyplus$extractCamera`(deltaTracker, partialTicks)
+            access.extractCamera(deltaTracker, partialTicks)
             //?} else {
-            /*access.`polyplus$extractCamera`(deltaTracker, partialTicks, camera.getCameraEntityPartialTicks(deltaTracker))
+            /*access.extractCamera(deltaTracker, partialTicks, camera.getCameraEntityPartialTicks(deltaTracker))
             *///?}
             try {
                 LobbyCompat.extractLevel(mc, deltaTracker, camera, partialTicks)
@@ -2438,7 +2436,7 @@ object LobbyScene {
             scene.level.tick { true }
             //?} else {
             /*scene.level.tick()
-            if (!inside) mc.worldRenderer.tick()
+            if (!inside) mc.levelRenderer.tick()
             *///?}
             syncTime(scene)
             LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
@@ -2580,6 +2578,8 @@ object LobbyScene {
 
     private fun detach(mc: Minecraft) {
         if (embedded) return
+        // the parameter only lacks @Nullable on 1.21.1, and null resets the camera there too
+        @Suppress("TYPE_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
         mc.setCameraEntity(null)
         //? if > 1.8.9 {
         LobbyCompat.levelSink(mc).setLevel(null)
@@ -2607,7 +2607,7 @@ object LobbyScene {
         try {
             LOBBY_LOGGER.error("Lobby scene {} failed, returning to the menu", stage, error)
             //? if < 26.1
-            /*runCatching { Minecraft.getInstance().gameRenderer.setRenderBlockOutline(true) }*/
+            /*val _ = runCatching { Minecraft.getInstance().gameRenderer.setRenderBlockOutline(true) }*/
             try {
                 release(LobbyPhase.FAILED)
             } catch (cleanup: Throwable) {
@@ -2624,7 +2624,7 @@ object LobbyScene {
 
     private fun scrap() {
         val mc = Minecraft.getInstance()
-        runCatching { end() }
+        val _ = runCatching { end() }
         saved = null
         swappedIn = false
         binding = null
@@ -2648,22 +2648,22 @@ object LobbyScene {
         departDone = null
         departed = null
         selected = null
-        runCatching { focused = null }
-        runCatching { currentId = null }
-        runCatching { LobbySky.mood = LobbyMood.NEUTRAL }
-        runCatching { LobbyHologram.reset() }
-        runCatching { LobbyFraming.reset() }
-        runCatching { LobbyWardrobe.reset() }
-        runCatching { LobbyHerobrine.stop() }
+        val _ = runCatching { focused = null }
+        val _ = runCatching { currentId = null }
+        val _ = runCatching { LobbySky.mood = LobbyMood.NEUTRAL }
+        val _ = runCatching { LobbyHologram.reset() }
+        val _ = runCatching { LobbyFraming.reset() }
+        val _ = runCatching { LobbyWardrobe.reset() }
+        val _ = runCatching { LobbyHerobrine.stop() }
         //? if > 1.8.9
-        runCatching { LobbyCats.stop() }
-        runCatching { LobbyAntics.reset() }
-        runCatching { LobbyGrab.reset() }
-        runCatching { LobbyLights.reset() }
-        runCatching { LobbyGift.forget() }
-        runCatching { detach(mc) }
-        runCatching { owner?.finish(LobbyPhase.FAILED) }
-        runCatching { LobbyEvents.ended() }
+        val _ = runCatching { LobbyCats.stop() }
+        val _ = runCatching { LobbyAntics.reset() }
+        val _ = runCatching { LobbyGrab.reset() }
+        val _ = runCatching { LobbyLights.reset() }
+        val _ = runCatching { LobbyGift.forget() }
+        val _ = runCatching { detach(mc) }
+        val _ = runCatching { owner?.finish(LobbyPhase.FAILED) }
+        val _ = runCatching { LobbyEvents.ended() }
     }
 
     @JvmStatic

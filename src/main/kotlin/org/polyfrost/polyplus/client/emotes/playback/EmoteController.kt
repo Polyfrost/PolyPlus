@@ -7,7 +7,6 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 //?} else {
 /*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
 import net.minecraft.client.Minecraft
-import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
 *///?}
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
@@ -290,14 +289,14 @@ class EmoteController(private val preview: Boolean = false) {
     //?} else {
     /*private fun previewing(player: AbstractClientPlayer): Boolean = false
 
-    private fun entityId(player: AbstractClientPlayer): Int = player.networkId
+    private fun entityId(player: AbstractClientPlayer): Int = player.id
 
-    private fun partialTick(): Float = (Minecraft.getInstance() as SignalsTimerAccessor).`polyplus$signalTimer`().partialTick
+    private fun partialTick(): Float = Minecraft.getInstance().timer.partialTick
 
     private fun place(player: AbstractClientPlayer, partialTick: Float) {
-        val x = player.prevX + (player.x - player.prevX) * partialTick
-        val y = player.prevY + (player.y - player.prevY) * partialTick
-        val z = player.prevZ + (player.z - player.prevZ) * partialTick
+        val x = player.xo + (player.x - player.xo) * partialTick
+        val y = player.yo + (player.y - player.yo) * partialTick
+        val z = player.zo + (player.z - player.zo) * partialTick
         var turn = (player.bodyYaw - player.lastBodyYaw) % 360f
         if (turn >= 180f) turn -= 360f
         if (turn < -180f) turn += 360f

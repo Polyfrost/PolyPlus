@@ -24,10 +24,10 @@ public abstract class MixinServerConnectionListener {
             target = "Lio/netty/bootstrap/ServerBootstrap;channel(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;"
         )
     )
-    private AbstractBootstrap polyplus$redirectChannel(
+    private AbstractBootstrap<?, ?> polyplus$redirectChannel(
         ServerBootstrap bootstrap,
         Class<? extends ServerChannel> channelClass,
-        Operation<AbstractBootstrap> original
+        Operation<AbstractBootstrap<?, ?>> original
     ) {
         if (P2PListenContext.hasPendingListen()) {
             return original.call(bootstrap, EosP2PServerChannel.class);
@@ -42,11 +42,11 @@ public abstract class MixinServerConnectionListener {
             target = "Lio/netty/bootstrap/ServerBootstrap;localAddress(Ljava/net/InetAddress;I)Lio/netty/bootstrap/AbstractBootstrap;"
         )
     )
-    private AbstractBootstrap polyplus$redirectLocalAddress(
+    private AbstractBootstrap<?, ?> polyplus$redirectLocalAddress(
         ServerBootstrap bootstrap,
         InetAddress address,
         int port,
-        Operation<AbstractBootstrap> original
+        Operation<AbstractBootstrap<?, ?>> original
     ) {
         EosP2PSocketId socket = P2PListenContext.consumeSocketOverride();
         if (socket != null) {
@@ -79,10 +79,10 @@ public abstract class MixinServerConnectionListener {
             target = "Lio/netty/bootstrap/ServerBootstrap;channel(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;"
         )
     )
-    private AbstractBootstrap polyplus$redirectChannel(
+    private AbstractBootstrap<?, ?> polyplus$redirectChannel(
         ServerBootstrap bootstrap,
         Class<? extends ServerChannel> channelClass,
-        Operation<AbstractBootstrap> original
+        Operation<AbstractBootstrap<?, ?>> original
     ) {
         if (P2PListenContext.hasPendingListen()) {
             return original.call(bootstrap, EosP2PServerChannel.class);
@@ -97,11 +97,11 @@ public abstract class MixinServerConnectionListener {
             target = "Lio/netty/bootstrap/ServerBootstrap;localAddress(Ljava/net/InetAddress;I)Lio/netty/bootstrap/AbstractBootstrap;"
         )
     )
-    private AbstractBootstrap polyplus$redirectLocalAddress(
+    private AbstractBootstrap<?, ?> polyplus$redirectLocalAddress(
         ServerBootstrap bootstrap,
         InetAddress address,
         int port,
-        Operation<AbstractBootstrap> original
+        Operation<AbstractBootstrap<?, ?>> original
     ) {
         EosP2PSocketId socket = P2PListenContext.consumeSocketOverride();
         if (socket != null) {

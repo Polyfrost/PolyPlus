@@ -5,11 +5,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.world.phys.Vec3
 //? if <= 1.8.9 {
-/*import org.polyfrost.polyplus.client.lobby.id
-import org.polyfrost.polyplus.client.lobby.level
+/*import org.polyfrost.polyplus.client.lobby.setId
 import org.polyfrost.polyplus.client.lobby.yBodyRot
 import org.polyfrost.polyplus.client.lobby.yHeadRot
-import org.polyfrost.polyplus.client.lobby.yRot
 *///?}
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -72,7 +70,7 @@ object DevCrowd {
             val dummy = RemotePlayer(level, GameProfile(uuid, "Crowd%03d".format(index + 1)))
             val pos = Vec3(origin.x + cell.first * SPACING, origin.y, origin.z + cell.second * SPACING)
             val yaw = (atan2(-(origin.x - pos.x), origin.z - pos.z) * RADIANS_TO_DEGREES).toFloat()
-            dummy.id = ID_BASE + index
+            dummy.setId(ID_BASE + index)
             LobbyCompat.snapEntity(dummy, pos, yaw)
             dummy.yHeadRot = yaw
             dummy.yBodyRot = yaw

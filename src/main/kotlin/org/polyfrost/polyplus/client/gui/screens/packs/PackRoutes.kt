@@ -19,7 +19,6 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.gui.screen.menu.resourcepacks.ResourcePacksScreen
-import org.polyfrost.polyplus.mixin.client.access.PackResourcePacksScreenAccessor
 *///?}
 import org.polyfrost.polyplus.client.gui.screens.Routed
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
@@ -42,7 +41,7 @@ object PackRoutes {
     //?} elif = 1.8.9 {
     /*fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (screen.javaClass != ResourcePacksScreen::class.java) return null
-        val exit = (screen as Any as PackResourcePacksScreenAccessor).`polyplus$parent`()
+        val exit = (screen as ResourcePacksScreen).parent
         return Routed.show(PackShellScreen(origin ?: ScreenRouter.fallbackShell(), ClientPlatform.currentScreen(), PackSession.resources(exit)))
     }
     *///?}

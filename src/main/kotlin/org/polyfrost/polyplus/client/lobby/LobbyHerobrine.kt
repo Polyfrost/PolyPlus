@@ -16,7 +16,7 @@ import net.minecraft.core.Direction
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.world.entity.player.Player
 //?} else {
-/*import net.minecraft.entity.living.player.PlayerEntity as Player
+/*import net.minecraft.world.entity.player.Player
 import net.minecraft.entity.particle.ParticleType
 *///?}
 import net.minecraft.resources.Identifier
@@ -38,7 +38,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Quaternionf
 import org.polyfrost.polyplus.client.utils.rotateBy
 //?} else {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 *///?}
 import java.util.UUID
 import kotlin.math.abs
@@ -481,7 +481,7 @@ object LobbyHerobrine {
         val y = feet.y + Random.nextDouble(WISP_LIFT)
         val z = feet.z + sin(angle) * radius
         val ash = Random.nextDouble() < ASH_SHARE
-        runCatching {
+        val _ = runCatching {
             val engine = Minecraft.getInstance().particleEngine
             //? if > 1.8.9 {
             engine.createParticle(if (ash) ParticleTypes.ASH else ParticleTypes.SMOKE, x, y, z, 0.0, WISP_RISE, 0.0)
@@ -494,7 +494,7 @@ object LobbyHerobrine {
     private fun appear(level: ClientLevel, feet: Vec3, eye: Vec3, look: Vec3, peek: Vec3?) {
         val (gameProfile, skin) = profile ?: return
         val body = Figure(level, gameProfile, skin)
-        body.id = ENTITY_ID
+        body.setId(ENTITY_ID)
         body.isSilent = true
         LobbyCompat.snapEntity(body, feet, 0f)
         face(body, eye)
@@ -517,7 +517,7 @@ object LobbyHerobrine {
     }
 
     private fun rumble() {
-        runCatching {
+        val _ = runCatching {
             //? if > 1.8.9 {
             //~ if >= 26.4 'AMBIENT_CAVE.value()' -> 'AMBIENT_CAVE'
             Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.AMBIENT_CAVE, CAVE_PITCH, CAVE_VOLUME))
@@ -528,7 +528,7 @@ object LobbyHerobrine {
     }
 
     private fun vanish(level: ClientLevel) {
-        figure?.let { body ->
+        val _ = figure?.let { body ->
             runCatching {
                 LobbyCompat.removeEntity(level, body)
                 //? if > 1.8.9 {

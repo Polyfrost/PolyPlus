@@ -106,7 +106,7 @@ object NameplateAtlas {
             //? if > 1.8.9 {
             manager.release(ID)
             //?} else {
-            /*manager.close(ID)
+            /*manager.release(ID)
             *///?}
         }
         //? if >= 1.21.5 {
@@ -145,9 +145,10 @@ object NameplateAtlas {
         *///?}
     }
 
-    @Suppress("unused")
-    private fun abgr(argb: Int): Int =
+    //? if > 1.8.9 && < 1.21.4 {
+    /*private fun abgr(argb: Int): Int =
         (argb and 0xFF00FF00.toInt()) or ((argb shr 16) and 0xFF) or ((argb and 0xFF) shl 16)
+    *///?}
 
     fun reset() {
         clear()
@@ -156,7 +157,7 @@ object NameplateAtlas {
             //? if > 1.8.9 {
             manager.release(ID)
             //?} else {
-            /*manager.close(ID)
+            /*manager.release(ID)
             *///?}
         }
         texture = null

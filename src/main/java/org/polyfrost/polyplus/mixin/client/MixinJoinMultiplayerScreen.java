@@ -39,6 +39,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     *///?}
     @Shadow private Button deleteButton;
 
+    @Unique
     private long polyplus$featuredRevision = Long.MIN_VALUE;
     @Unique private int polyplus$foldersRevision = Integer.MIN_VALUE;
     @Unique private Button polyplus$sortButton;
@@ -89,6 +90,8 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         }
     }
 
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Unique
     private void polyplus$forgetFolder(ServerSelectionList.OnlineServerEntry entry) {
         var data = entry.getServerData();
@@ -101,6 +104,8 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         ServerFolders.forget(data.ip);
     }
 
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Unique
     private void polyplus$fitSortButton() {
         if (polyplus$sortButton == null || editButton == null) return;
@@ -150,12 +155,11 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         *///?}
     }
 
+    @Unique
     private void polyplus$refreshFeaturedServers() {
         polyplus$featuredRevision = FeaturedServers.revision();
         polyplus$foldersRevision = ServerFolders.revision();
-        if (serverSelectionList instanceof FeaturedServerListAccess access) {
-            access.polyplus$rebuildFeaturedServers();
-        }
+        if (serverSelectionList != null) serverSelectionList.polyplus$rebuildFeaturedServers();
     }
 }
 //?} else {
@@ -164,12 +168,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
 import net.minecraft.client.options.ServerList;
-import net.minecraft.client.options.ServerListEntry;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.resources.language.I18n;
 import org.polyfrost.polyplus.client.featured.FeaturedServerListAccess;
 import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
@@ -187,6 +191,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.polyfrost.lint.annotations.AllowInjector;
 
 @Mixin(MultiplayerScreen.class)
 public abstract class MixinJoinMultiplayerScreen extends Screen {
@@ -199,9 +205,9 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
 
     @Shadow private MultiplayerServerListWidget serverList;
     @Shadow private ServerList servers;
-    @Shadow private ButtonWidget editButton;
-    @Shadow private ButtonWidget joinButton;
-    @Shadow private ButtonWidget deleteButton;
+    @Shadow private Button editButton;
+    @Shadow private Button joinButton;
+    @Shadow private Button deleteButton;
     @Shadow private boolean deleteServerConfirmationDialogOpen;
 
     @Shadow public abstract void moveToServer(int index);
@@ -213,7 +219,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     private int polyplus$foldersRevision = Integer.MIN_VALUE;
 
     @Unique
-    private ButtonWidget polyplus$sortButton;
+    private Button polyplus$sortButton;
 
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$initializeFeaturedServers(CallbackInfo ci) {
@@ -224,7 +230,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     @Inject(method = "addButtons", at = @At("RETURN"))
     private void polyplus$addSortButton(CallbackInfo ci) {
         if (editButton == null) return;
-        polyplus$sortButton = new ButtonWidget(SORT_BUTTON_ID, 0, editButton.y, VANILLA_BUTTON_WIDTH, 20, "");
+        polyplus$sortButton = new Button(SORT_BUTTON_ID, 0, editButton.y, VANILLA_BUTTON_WIDTH, 20, "");
         buttons.add(polyplus$sortButton);
         polyplus$labelSortButton();
         polyplus$fitSortButton();
@@ -241,10 +247,14 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         }
     }
 
-    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$cycleSort(ButtonWidget button, CallbackInfo ci) {
-        if (button == null || button != polyplus$sortButton) return;
-        ci.cancel();
+    @WrapMethod(method = "buttonClicked")
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private void polyplus$cycleSort(Button button, Operation<Void> original) {
+        if (button == null || button != polyplus$sortButton) {
+            original.call(button);
+            return;
+        }
         if (!button.active) return;
         ServerFolders.cycleSort();
         polyplus$labelSortButton();
@@ -255,17 +265,19 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     @Unique
     private void polyplus$labelSortButton() {
         String mode = switch (ServerFolders.sort()) {
-            case CUSTOM -> I18n.translate("polyplus.serverSort.custom");
+            case CUSTOM -> I18n.get("polyplus.serverSort.custom");
             case A_Z -> "A-Z";
             case Z_A -> "Z-A";
         };
-        polyplus$sortButton.message = I18n.translate("polyplus.serverSort", mode);
+        polyplus$sortButton.message = I18n.get("polyplus.serverSort", mode);
     }
 
     @Unique
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     private void polyplus$fitSortButton() {
         if (polyplus$sortButton == null || editButton == null) return;
-        var row = new ArrayList<ButtonWidget>();
+        var row = new ArrayList<Button>();
         for (var button : buttons) {
             if (button != polyplus$sortButton && button.y == editButton.y) row.add(button);
         }
@@ -274,7 +286,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         row.add(row.size() - 1, polyplus$sortButton);
 
         int labelWidth = 0;
-        for (var button : row) labelWidth = Math.max(labelWidth, textRenderer.getWidth(button.message) + LABEL_PADDING);
+        for (var button : row) labelWidth = Math.max(labelWidth, font.width(button.message) + LABEL_PADDING);
         int gaps = BUTTON_GAP * (row.size() - 1);
         int width = Math.max((BUTTON_ROW_WIDTH - gaps) / row.size(), Math.min(labelWidth, VANILLA_BUTTON_WIDTH));
         width = Math.min(width, (this.width - 2 * SCREEN_MARGIN - gaps) / row.size());
@@ -307,7 +319,9 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     }
 
     @Unique
-    private void polyplus$forgetFolder(ServerListEntry data) {
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private void polyplus$forgetFolder(ServerData data) {
         var address = FeaturedServerModelsKt.normalizeServerAddress(data.ip);
         for (int index = 0; index < servers.size(); index++) {
             var other = servers.get(index);
@@ -328,33 +342,34 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         deleteButton.active = false;
     }
 
-    @Inject(method = "canMoveUp", at = @At("HEAD"), cancellable = true)
-    private void polyplus$canMoveUpInFolder(ServerListEntryWidget entry, int index, CallbackInfoReturnable<Boolean> cir) {
-        cir.setReturnValue(polyplus$canMove(entry, -1));
+    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @WrapMethod(method = "canMoveUp")
+    private boolean polyplus$canMoveUpInFolder(ServerListEntryWidget entry, int index, Operation<Boolean> original) {
+        return polyplus$canMove(entry, -1);
     }
 
-    @Inject(method = "canMoveDown", at = @At("HEAD"), cancellable = true)
-    private void polyplus$canMoveDownInFolder(ServerListEntryWidget entry, int index, CallbackInfoReturnable<Boolean> cir) {
-        cir.setReturnValue(polyplus$canMove(entry, 1));
+    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @WrapMethod(method = "canMoveDown")
+    private boolean polyplus$canMoveDownInFolder(ServerListEntryWidget entry, int index, Operation<Boolean> original) {
+        return polyplus$canMove(entry, 1);
     }
 
-    @Inject(method = "moveUp", at = @At("HEAD"), cancellable = true)
-    private void polyplus$moveUpInFolder(ServerListEntryWidget entry, int index, boolean moveToTop, CallbackInfo ci) {
-        ci.cancel();
+    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @WrapMethod(method = "moveUp")
+    private void polyplus$moveUpInFolder(ServerListEntryWidget entry, int index, boolean moveToTop, Operation<Void> original) {
         polyplus$move(entry, -1, moveToTop);
     }
 
-    @Inject(method = "moveDown", at = @At("HEAD"), cancellable = true)
-    private void polyplus$moveDownInFolder(ServerListEntryWidget entry, int index, boolean moveToBottom, CallbackInfo ci) {
-        ci.cancel();
+    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @WrapMethod(method = "moveDown")
+    private void polyplus$moveDownInFolder(ServerListEntryWidget entry, int index, boolean moveToBottom, Operation<Void> original) {
         polyplus$move(entry, 1, moveToBottom);
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void polyplus$moveWithKeys(char chr, int key, CallbackInfo ci) {
-        if ((key != Keyboard.KEY_UP && key != Keyboard.KEY_DOWN) || !Screen.isShiftDown()) return;
-        if (serverList == null || serverList.getCurrentServerIndex() < 0) return;
-        ci.cancel();
+    @WrapMethod(method = "keyPressed")
+    private void polyplus$moveWithKeys(char chr, int key, Operation<Void> original) {
+        if ((key != Keyboard.KEY_UP && key != Keyboard.KEY_DOWN) || !Screen.hasShiftDown()) { original.call(chr, key); return; }
+        if (serverList == null || serverList.getCurrentServerIndex() < 0) { original.call(chr, key); return; }
         if (!(polyplus$selected() instanceof ServerListEntryWidget entry)) return;
         int direction = key == Keyboard.KEY_UP ? -1 : 1;
         if (!polyplus$canMove(entry, direction)) return;
@@ -384,7 +399,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     }
 
     @Unique
-    private List<Integer> polyplus$folderGroup(ServerListEntry data) {
+    private List<Integer> polyplus$folderGroup(ServerData data) {
         var folder = ServerFolders.folderOf(data.ip);
         var group = new ArrayList<Integer>();
         for (int index = 0; index < servers.size(); index++) {
@@ -394,7 +409,9 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     }
 
     @Unique
-    private int polyplus$position(List<Integer> group, ServerListEntry data) {
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private int polyplus$position(List<Integer> group, ServerData data) {
         for (int position = 0; position < group.size(); position++) {
             if (servers.get(group.get(position)) == data) return position;
         }
@@ -402,7 +419,9 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     }
 
     @Unique
-    private int polyplus$storedIndex(ServerListEntry data) {
+    // server data and widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private int polyplus$storedIndex(ServerData data) {
         for (int index = 0; index < servers.size(); index++) {
             if (servers.get(index) == data) return index;
         }
@@ -420,7 +439,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     private void polyplus$refreshFeaturedServers() {
         polyplus$featuredRevision = FeaturedServers.revision();
         polyplus$foldersRevision = ServerFolders.revision();
-        if (serverList instanceof FeaturedServerListAccess access) access.polyplus$rebuildFeaturedServers();
+        if (serverList != null) serverList.polyplus$rebuildFeaturedServers();
         if (serverList != null && joinButton != null) moveToServer(serverList.getCurrentServerIndex());
     }
 }

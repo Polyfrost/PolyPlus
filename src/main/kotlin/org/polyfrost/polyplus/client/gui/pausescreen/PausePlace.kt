@@ -9,7 +9,7 @@ import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.resource.language.I18n as Lang
+/*import net.minecraft.client.resources.language.I18n as Lang
 *///?}
 
 internal class PausePlace(val eyebrow: String, val title: String, val detail: String)
@@ -45,7 +45,7 @@ internal object PauseWorld {
         //? if > 1.8.9 {
         mc.level?.difficulty?.displayName?.let(Platform.i18n()::getUnformattedText)
         //?} else {
-        /*mc.world?.difficulty?.getKey()?.let { Platform.i18n().getUnformattedText(Lang.translate(it)) }
+        /*mc.level?.difficulty?.getKey()?.let { Platform.i18n().getUnformattedText(Lang.get(it)) }
         *///?}
     }.getOrNull().orEmpty()
 
@@ -56,9 +56,9 @@ internal object PauseWorld {
         val online = connection.onlinePlayers.size
         val ping = connection.getPlayerInfo(ClientPlatform.localPlayerUuid())?.latency ?: 0
         //?} else {
-        /*val connection = mc.getNetworkHandler() ?: return ""
+        /*val connection = mc.getConnection() ?: return ""
         val online = connection.getOnlinePlayers().size
-        val ping = connection.getOnlinePlayer(ClientPlatform.localPlayerUuid())?.getPing() ?: 0
+        val ping = connection.getPlayerInfo(ClientPlatform.localPlayerUuid())?.getPing() ?: 0
         *///?}
         val people = if (online == 1) "1 online" else "$online online"
         return if (ping > 0) people + SEPARATOR + "$ping ms" else people
@@ -75,7 +75,7 @@ internal object PauseWorld {
         val server = mc.currentServer ?: return GENERIC_SERVER
         if (server.isLan || server.isRealm) return server.name?.takeIf { it.isNotBlank() } ?: GENERIC_SERVER
         //?} else {
-        /*val server = mc.getCurrentServerEntry() ?: return GENERIC_SERVER
+        /*val server = mc.getCurrentServer() ?: return GENERIC_SERVER
         if (server.isLocal) return server.name?.takeIf { it.isNotBlank() } ?: GENERIC_SERVER
         *///?}
         val ip = server.ip?.trim().orEmpty()

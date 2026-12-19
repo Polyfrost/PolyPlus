@@ -262,7 +262,7 @@ object DuoEmotes {
             DuoPlacement.anchorFrom(DuoPlayers.x(it), DuoPlayers.y(it), DuoPlayers.z(it), DuoPlayers.headYaw(it), initiator)
         }
         val spot = anchor?.let { DuoPlacement.spot(it, partnerMark) }
-        val ready = spot != null && leader != null && follower != null && DuoPlacement.ready(
+        val ready = spot != null && follower != null && DuoPlacement.ready(
             spot,
             DuoPlayers.x(follower),
             DuoPlayers.y(follower),

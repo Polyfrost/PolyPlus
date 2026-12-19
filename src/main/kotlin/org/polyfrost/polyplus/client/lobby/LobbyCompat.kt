@@ -14,9 +14,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.network.Connection
 import net.minecraft.network.protocol.PacketFlow
-import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor
 //? if >= 26.4
-import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
+import net.minecraft.client.MouseHandler
 //? if >= 26.2 {
 import net.minecraft.client.renderer.extract.LevelExtractor
 //?} else {
@@ -120,7 +119,7 @@ object LobbyCompat {
 
     fun offlineConnection(): Connection {
         val connection = Connection(PacketFlow.CLIENTBOUND)
-        (connection as ConnectionAccessor).`polyplus$setAddress`(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
+        connection.address = InetSocketAddress(InetAddress.getLoopbackAddress(), 0)
         return connection
     }
 
@@ -137,9 +136,9 @@ object LobbyCompat {
     fun removeEntity(level: ClientLevel, entity: Entity) = level.removeEntity(entity.id, Entity.RemovalReason.DISCARDED)
 
     //? if >= 26.4 {
-    fun mouseX(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$xpos`()
+    fun mouseX(mc: Minecraft): Double = mc.mouseHandler.xpos
 
-    fun mouseY(mc: Minecraft): Double = (mc.mouseHandler as MouseHandlerAccessor).`polyplus$ypos`()
+    fun mouseY(mc: Minecraft): Double = mc.mouseHandler.ypos
     //?} else {
     /*fun mouseX(mc: Minecraft): Double = mc.mouseHandler.xpos()
 

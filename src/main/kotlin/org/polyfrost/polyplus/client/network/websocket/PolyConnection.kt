@@ -123,7 +123,7 @@ object PolyConnection {
     }
 
     private fun drainOutgoing() {
-        while (_outgoing.tryReceive().isSuccess) Unit
+        while (_outgoing.tryReceive().isSuccess) continue
     }
 
     fun sendMessage(message: String): Result<Unit> {

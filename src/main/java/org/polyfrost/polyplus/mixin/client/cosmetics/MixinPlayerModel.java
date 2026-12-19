@@ -30,7 +30,6 @@ import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 /*import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.spongepowered.asm.mixin.Unique;
 *///?}
@@ -65,7 +64,7 @@ public class MixinPlayerModel
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$tiltHerobrine(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PlayerModel model = (PlayerModel) (Object) this;
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
         float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !polyplus$tilted) return;
         polyplus$tilted = tilt != 0f;
@@ -89,22 +88,20 @@ public class MixinPlayerModel
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
         PauseAvatar.breathe((PlayerModel) (Object) this, entity);
-        if (!(entity instanceof AbstractClientPlayer player) || !(player instanceof PlayerEmotesAccess playerAccess))
+        if (!(entity instanceof AbstractClientPlayer player))
             return;
 
-        EmoteController controller = playerAccess.polyplus$emoteController();
+        EmoteController controller = player.polyplus$emoteController();
         if (!controller.isActive())
             return;
 
-        PlayerModel model = (PlayerModel) (Object) this;
+        // the player check above pins the model's entity type
+        @SuppressWarnings("unchecked")
+        PlayerModel<AbstractClientPlayer> model = (PlayerModel<AbstractClientPlayer>) (Object) this;
         controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
-        return;
     *///?}
         //? if >= 1.21.4 {
-        if (!(state instanceof AvatarEmoteRenderAccess renderAccess))
-            return;
-
-        EmoteController controller = renderAccess.polyplus$boundEmoteController();
+        EmoteController controller = state.polyplus$boundEmoteController();
         if (!controller.isActive())
             return;
 
@@ -116,7 +113,7 @@ public class MixinPlayerModel
 //?} else {
 /*import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.model.entity.HumanoidModel;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.polyfrost.polyplus.client.emotes.playback.EmotePoser;
@@ -167,6 +164,8 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void polyplus$resetPart(ModelPart part) {
         ModelPart[] parts = polyplus$parts();
         for (int i = 0; i < parts.length; i++) {
@@ -187,6 +186,8 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void polyplus$copyRest(ModelPart part, float[] out) {
         ModelPart[] parts = polyplus$parts();
         for (int i = 0; i < parts.length; i++) {
@@ -238,7 +239,7 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Inject(method = "setupAnimation", at = @At("RETURN"))
     private void polyplus$tiltHerobrine(float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Entity entity, CallbackInfo ci) {
-        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getNetworkId());
+        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !polyplus$tilted) return;
         polyplus$tilted = tilt != 0f;
         head.rotationZ = tilt;

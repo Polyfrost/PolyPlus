@@ -183,7 +183,7 @@ internal fun CouponCode(code: String) {
 }
 
 internal fun copyCode(text: String) {
-    runCatching {
+    val _ = runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)
         //?} else {

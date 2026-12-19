@@ -28,6 +28,7 @@ object EmotePoser {
         feed(scene, EmoteScene.ROOT, root(model))
     }
 
+    // only the 1.21.4+ pose path reads it
     @Suppress("UNUSED_PARAMETER")
     internal fun apply(model: PlayerModel, scene: EmoteScene, allowsVanillaPose: Boolean) {
         apply(scene, EmoteScene.HEAD, model.head)
@@ -52,7 +53,7 @@ object EmotePoser {
     //? if >= 1.21.4 {
     private fun root(model: PlayerModel): ModelPart = model.root()
     //?} else {
-    /*private fun root(model: PlayerModel): ModelPart = (model as PlayerModelRootAccess).`polyplus$root`()
+    /*private fun root(model: PlayerModel): ModelPart = model.`polyplus$root`()
     *///?}
 
     private fun feed(scene: EmoteScene, index: Int, part: ModelPart) {
@@ -147,7 +148,7 @@ object EmotePoser {
             val controller = (player as PlayerEmotesAccess).`polyplus$emoteController`()
             if (!controller.isActive) return
             controller.applyToModel(model, PlayerRenderContext.from(player, 0f, walkAnimationSpeed, bob))
-            (model as PlayerModelRootAccess).`polyplus$markPosed`()
+            model.`polyplus$markPosed`()
             posedModel = model
             posedEntity = player
         } else if (entity != null && entity === posedEntity) {
@@ -159,7 +160,7 @@ object EmotePoser {
             copyPose(source.leftArm, model.leftArm)
             copyPose(source.rightLeg, model.rightLeg)
             copyPose(source.leftLeg, model.leftLeg)
-            (model as PlayerModelRootAccess).`polyplus$markPosed`()
+            model.`polyplus$markPosed`()
         }
     }
 
@@ -169,7 +170,7 @@ object EmotePoser {
     }
 
     internal fun feed(model: PlayerModel, scene: EmoteScene) {
-        val access = model as PlayerModelRootAccess
+        val access: PlayerModelRootAccess = model
         feed(scene, access, EmoteScene.HEAD, model.head)
         feed(scene, access, EmoteScene.HAT, model.hat)
         feed(scene, access, EmoteScene.BODY, model.body)
@@ -181,7 +182,7 @@ object EmotePoser {
     }
 
     internal fun apply(model: PlayerModel, scene: EmoteScene, allowsVanillaPose: Boolean) {
-        val access = model as PlayerModelRootAccess
+        val access: PlayerModelRootAccess = model
         apply(scene, EmoteScene.HEAD, model.head)
         apply(scene, EmoteScene.BODY, model.body)
         apply(scene, EmoteScene.RIGHT_ARM, model.rightArm)

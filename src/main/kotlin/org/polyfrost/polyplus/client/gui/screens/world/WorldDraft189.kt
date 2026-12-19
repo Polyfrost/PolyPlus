@@ -7,18 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import net.minecraft.SharedConstants
-import net.minecraft.block.Blocks
+import net.minecraft.world.level.block.Blocks as VanillaBlocks
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
-import net.minecraft.client.resource.language.I18n
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.world.WorldData
+import net.minecraft.client.resources.language.I18n
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.storage.LevelData
 import net.minecraft.world.WorldSettings
+import net.minecraft.world.level.GameType
 import net.minecraft.world.level.biome.Biome
 import net.minecraft.world.gen.WorldGeneratorType
 import net.minecraft.world.gen.chunk.FlatWorldGeneratorSettings
@@ -27,11 +27,9 @@ import org.apache.commons.lang3.StringUtils
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyCreateAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyEditAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatPresetAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatPresetsAccessor
+import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
+import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen
+import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen.FlatWorldPreset
 import java.io.File
 import java.util.Random
 
@@ -45,7 +43,7 @@ private val TYPE_IDS = mapOf(
 )
 
 private fun typeOption(type: WorldGeneratorType): WorldTypeOption =
-    WorldTypeOption(TYPE_IDS[type.getKey()] ?: type.getKey(), I18n.translate(type.getTranslationKey()))
+    WorldTypeOption(TYPE_IDS[type.getKey()] ?: type.getKey(), I18n.get(type.getTranslationKey()))
 
 private object NoWorldRules : WorldRules {
     override val rules: List<WorldRule> = emptyList()
@@ -57,12 +55,11 @@ private object NoWorldRules : WorldRules {
 
 internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft {
     private val mc = Minecraft.getInstance()
-    private val access = screen as WorldLegacyCreateAccessor
     private var creating = false
     private var cheatsEnabled = false
-    private var typeId by mutableIntStateOf(access.polyplusGeneratorType())
-    private var modeName by mutableStateOf(access.polyplusGameModeName())
-    private var commandsValue by mutableStateOf(access.polyplusAllowCommands())
+    private var typeId by mutableIntStateOf(screen.generatorType)
+    private var modeName by mutableStateOf(screen.gameModeName)
+    private var commandsValue by mutableStateOf(screen.allowCommands)
     private var bonusChestValue by mutableStateOf(false)
     private var folderKey: String? = null
     private var folderValue = ""
@@ -83,9 +80,9 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
         WorldSection.WorldType,
     )
 
-    override val recreated: Boolean = access.polyplusSeed().isNotEmpty()
+    override val recreated: Boolean = screen.seed.isNotEmpty()
 
-    override var name: String by mutableStateOf(access.polyplusWorldName())
+    override var name: String by mutableStateOf(screen.worldName)
 
     override val folder: String
         get() {
@@ -100,11 +97,11 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
     private fun saveName(display: String): String {
         var folder = display.trim()
         for (c in SharedConstants.INVALID_FILE_CHARS) folder = folder.replace(c, '_')
-        if (StringUtils.isEmpty(folder)) folder = I18n.translate("selectWorld.newWorld")
+        if (StringUtils.isEmpty(folder)) folder = I18n.get("selectWorld.newWorld")
         return CreateWorldScreen.getWorldSaveName(mc.getWorldStorageSource(), folder)
     }
 
-    override var seed: String by mutableStateOf(access.polyplusSeed())
+    override var seed: String by mutableStateOf(screen.seed)
 
     override val gameModes: List<WorldGameMode>
         get() = if (debug) listOf(WorldGameMode.Spectator) else listOf(WorldGameMode.Survival, WorldGameMode.Hardcore, WorldGameMode.Creative)
@@ -156,7 +153,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
 
     override val bonusChestLocked: Boolean get() = debug || hardcore
 
-    override var generateStructures: Boolean by mutableStateOf(access.polyplusStructures())
+    override var generateStructures: Boolean by mutableStateOf(screen.structures)
 
     override val generateStructuresLocked: Boolean get() = debug || type == WorldGeneratorType.CUSTOMIZED
 
@@ -221,7 +218,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
             }
         }
         val hardcore = hardcore
-        val mode = WorldSettings.GameMode.byKey(if (debug) "spectator" else modeName)
+        val mode = GameType.byKey(if (debug) "spectator" else modeName)
         val settings = WorldSettings(seedValue, mode, generateStructures, hardcore, type)
         settings.setGeneratorOptions(screen.generatorOptions)
         if (bonusChestValue && !hardcore) settings.enableBonusChest()
@@ -229,32 +226,31 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
         mc.startGame(folder, name.trim().ifEmpty { folder }, settings)
     }
 
-    override fun cancel() = ClientPlatform.setScreen(access.polyplusParent())
+    override fun cancel() = ClientPlatform.setScreen(screen.parent)
 
     override fun useVanilla() {
-        access.polyplusSetWorldName(name)
-        access.polyplusSetSeed(seed)
-        access.polyplusSetStructures(generateStructures)
-        access.polyplusSetBonusChest(bonusChestValue)
-        access.polyplusSetAllowCommands(commandsValue)
-        access.polyplusSetCheatsEnabled(cheatsEnabled)
+        screen.worldName = name
+        screen.seed = seed
+        screen.structures = generateStructures
+        screen.bonusChest = bonusChestValue
+        screen.allowCommands = commandsValue
+        screen.cheatsEnabled = cheatsEnabled
         if (!debug) {
-            access.polyplusSetGeneratorType(typeId)
-            access.polyplusSetGameModeName(modeName)
-            access.polyplusSetHardcore(hardcore)
+            screen.generatorType = typeId
+            screen.gameModeName = modeName
+            screen.hardcore = hardcore
         }
         WorldRoutes.openVanilla(screen)
     }
 }
 
-internal class EditWorldDraft189(screen: EditWorldScreen) : EditWorldDraft {
+internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorldDraft {
     private val mc = Minecraft.getInstance()
-    private val access = screen as WorldLegacyEditAccessor
     private val storage = mc.getWorldStorageSource()
 
-    override val folder: String = access.polyplusWorldName()
+    override val folder: String = screen.worldName
 
-    private val data: WorldData? = runCatching { storage.getData(folder) }.getOrNull()
+    private val data: LevelData? = runCatching { storage.getData(folder) }.getOrNull()
 
     override val name: String = data?.getName() ?: folder
 
@@ -268,8 +264,8 @@ internal class EditWorldDraft189(screen: EditWorldScreen) : EditWorldDraft {
 
     override val mode: String?
         get() = data?.let {
-            if (it.isHardcore()) I18n.translate("selectWorld.gameMode.hardcore")
-            else I18n.translate("selectWorld.gameMode." + it.getDefaultGamemode().getKey())
+            if (it.isHardcore()) I18n.get("selectWorld.gameMode.hardcore")
+            else I18n.get("selectWorld.gameMode." + it.getDefaultGamemode().getKey())
         }
 
     override val version: String? get() = null
@@ -285,15 +281,15 @@ internal class EditWorldDraft189(screen: EditWorldScreen) : EditWorldDraft {
     override fun save(name: String) {
         if (name.trim().isEmpty()) return
         storage.rename(folder, name.trim())
-        ClientPlatform.setScreen(access.polyplusParent())
+        ClientPlatform.setScreen(screen.parent)
     }
 
-    override fun cancel() = ClientPlatform.setScreen(access.polyplusParent())
+    override fun cancel() = ClientPlatform.setScreen(screen.parent)
 
     override fun resetIcon() {}
 
     override fun openFolder() {
-        val dir = File(File(mc.gameDir, "saves"), folder)
+        val dir = File(File(mc.gameDirectory, "saves"), folder)
         Multithreading.submit { DesktopHelper.open(dir) }
     }
 
@@ -306,7 +302,7 @@ internal class EditWorldDraft189(screen: EditWorldScreen) : EditWorldDraft {
     override fun delete() {
         storage.flush()
         storage.delete(folder)
-        ClientPlatform.setScreen(access.polyplusParent())
+        ClientPlatform.setScreen(screen.parent)
     }
 }
 
@@ -315,7 +311,7 @@ private fun itemId(item: Item?): String = item?.let { Item.REGISTRY.getKey(it)?.
 private fun biomeName(id: Int): String = Biome.byId(id)?.name ?: "Unknown"
 
 internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) : FlatWorldDraft {
-    private val parent = (screen as WorldLegacyFlatAccessor).polyplusParent()
+    private val parent = screen.parent
     private val tick = mutableIntStateOf(0)
     private var settings = FlatWorldGeneratorSettings.of(screen.getGeneratorOptions())
 
@@ -331,10 +327,10 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
     override val code: String get() = read { settings.toString() }
 
     override val presets: List<FlatPreset> by lazy {
-        WorldLegacyFlatPresetsAccessor.polyplusPresets().map { entry ->
-            val preset = entry as WorldLegacyFlatPresetAccessor
-            val parsed = FlatWorldGeneratorSettings.of(preset.polyplusLayers())
-            FlatPreset(preset.polyplusName(), itemId(preset.polyplusItem()), biomeName(parsed.getBiome()), parsed.toString())
+        FlatWorldPresetsScreen.PRESETS.map { entry ->
+            val preset = entry as FlatWorldPresetsScreen.FlatWorldPreset
+            val parsed = FlatWorldGeneratorSettings.of(preset.presetLayers)
+            FlatPreset(preset.presetName, itemId(preset.presetItem), biomeName(parsed.getBiome()), parsed.toString())
         }
     }
 
@@ -344,12 +340,12 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
         val own: Item? = Item.byBlock(block)
         val item = when {
             own != null -> own
-            block == Blocks.WATER || block == Blocks.FLOWING_WATER -> Items.WATER_BUCKET
-            block == Blocks.LAVA || block == Blocks.FLOWING_LAVA -> Items.LAVA_BUCKET
+            block == VanillaBlocks.WATER || block == VanillaBlocks.FLOWING_WATER -> Items.WATER_BUCKET
+            block == VanillaBlocks.LAVA || block == VanillaBlocks.FLOWING_LAVA -> Items.LAVA_BUCKET
             else -> null
         }
         val name = when {
-            block == Blocks.AIR -> "Air"
+            block == VanillaBlocks.AIR -> "Air"
             own != null -> own.getName(ItemStack(own, 1, block.getMetadataFromState(state)))
             else -> block.getName()
         }

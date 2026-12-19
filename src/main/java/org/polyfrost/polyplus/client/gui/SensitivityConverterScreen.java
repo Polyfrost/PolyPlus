@@ -2,9 +2,9 @@ package org.polyfrost.polyplus.client.gui;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.options.GameOptions;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.Options;
 import org.lwjgl.input.Keyboard;
 import org.polyfrost.polyplus.client.features.SensitivityConverter;
 
@@ -19,7 +19,7 @@ public class SensitivityConverterScreen extends Screen {
     private static String appliedFrom;
 
     private final Screen parent;
-    private final GameOptions options;
+    private final Options options;
     private CompletableFuture<SensitivityConverter.PointerSettings> pending;
     private boolean detected;
     private boolean enhancePrecision;
@@ -27,12 +27,12 @@ public class SensitivityConverterScreen extends Screen {
     private String sensitivityText;
     private String pointerSpeedText;
 
-    private TextFieldWidget sensitivity;
-    private TextFieldWidget pointerSpeed;
-    private ButtonWidget apply;
+    private EditBox sensitivity;
+    private EditBox pointerSpeed;
+    private Button apply;
     private Double converted;
 
-    public SensitivityConverterScreen(Screen parent, GameOptions options) {
+    public SensitivityConverterScreen(Screen parent, Options options) {
         this.parent = parent;
         this.options = options;
         if (options.mouseSensitivity == appliedSensitivity) {
@@ -56,17 +56,17 @@ public class SensitivityConverterScreen extends Screen {
         this.sensitivity.setFocused(true);
 
         this.buttons.clear();
-        this.apply = new ButtonWidget(APPLY_BUTTON, left, top + 110, 98, 20, "Apply");
+        this.apply = new Button(APPLY_BUTTON, left, top + 110, 98, 20, "Apply");
         this.buttons.add(this.apply);
-        this.buttons.add(new ButtonWidget(CANCEL_BUTTON, left + 102, top + 110, 98, 20, "Cancel"));
+        this.buttons.add(new Button(CANCEL_BUTTON, left + 102, top + 110, 98, 20, "Cancel"));
         this.update();
     }
 
-    private TextFieldWidget field(int id, int x, int y, int maxLength, String allowed, String text) {
-        TextFieldWidget field = new TextFieldWidget(id, this.textRenderer, x, y, FIELD_WIDTH, 20);
+    private EditBox field(int id, int x, int y, int maxLength, String allowed, String text) {
+        EditBox field = new EditBox(id, this.font, x, y, FIELD_WIDTH, 20);
         field.setMaxLength(maxLength);
         field.setFilter(input -> input.matches(allowed));
-        field.setText(text);
+        field.setValue(text);
         return field;
     }
 
@@ -74,9 +74,11 @@ public class SensitivityConverterScreen extends Screen {
         return this.height / 2 - 62;
     }
 
+    // unparsable input just leaves nothing to convert
+    @SuppressWarnings("EmptyCatch")
     private void update() {
-        this.sensitivityText = this.sensitivity.getText();
-        this.pointerSpeedText = this.pointerSpeed.getText();
+        this.sensitivityText = this.sensitivity.getValue();
+        this.pointerSpeedText = this.pointerSpeed.getValue();
         this.converted = null;
         try {
             double old = Double.parseDouble(this.sensitivityText);
@@ -95,7 +97,7 @@ public class SensitivityConverterScreen extends Screen {
         this.options.save();
         appliedSensitivity = this.options.mouseSensitivity;
         appliedFrom = this.sensitivityText;
-        this.minecraft.openScreen(this.parent);
+        this.minecraft.setScreen(this.parent);
     }
 
     @Override
@@ -111,7 +113,7 @@ public class SensitivityConverterScreen extends Screen {
             if (settings != null) {
                 this.detected = true;
                 this.enhancePrecision = settings.getEnhancePrecision();
-                this.pointerSpeed.setText(String.valueOf(settings.getSpeed()));
+                this.pointerSpeed.setValue(String.valueOf(settings.getSpeed()));
                 this.update();
             }
         }
@@ -122,7 +124,7 @@ public class SensitivityConverterScreen extends Screen {
     @Override
     protected void keyPressed(char character, int key) {
         if (key == Keyboard.KEY_ESCAPE) {
-            this.minecraft.openScreen(this.parent);
+            this.minecraft.setScreen(this.parent);
         } else if (key == Keyboard.KEY_TAB) {
             boolean first = this.sensitivity.isFocused();
             this.sensitivity.setFocused(!first);
@@ -144,11 +146,11 @@ public class SensitivityConverterScreen extends Screen {
     }
 
     @Override
-    protected void buttonClicked(ButtonWidget button) {
+    public void buttonClicked(Button button) {
         if (button.id == APPLY_BUTTON) {
             this.apply();
         } else if (button.id == CANCEL_BUTTON) {
-            this.minecraft.openScreen(this.parent);
+            this.minecraft.setScreen(this.parent);
         }
     }
 
@@ -158,22 +160,22 @@ public class SensitivityConverterScreen extends Screen {
         int left = this.width / 2 - FIELD_WIDTH / 2;
         int top = this.top();
 
-        this.drawCenteredString(this.textRenderer, "Convert Sensitivity", this.width / 2, top - 34, 0xFFFFFF);
-        this.drawCenteredString(this.textRenderer, "Get the raw input sensitivity that feels like your old one", this.width / 2, top - 20, 0xA0A0A0);
-        this.drawString(this.textRenderer, "Old sensitivity (%)", left, top, 0xA0A0A0);
-        this.drawString(this.textRenderer, "Windows mouse pointer speed (1-20" + (this.detected ? ", detected)" : ", default 10)"), left, top + 42, 0xA0A0A0);
+        this.drawCenteredString(this.font, "Convert Sensitivity", this.width / 2, top - 34, 0xFFFFFF);
+        this.drawCenteredString(this.font, "Get the raw input sensitivity that feels like your old one", this.width / 2, top - 20, 0xA0A0A0);
+        this.drawString(this.font, "Old sensitivity (%)", left, top, 0xA0A0A0);
+        this.drawString(this.font, "Windows mouse pointer speed (1-20" + (this.detected ? ", detected)" : ", default 10)"), left, top + 42, 0xA0A0A0);
         if (this.enhancePrecision) {
-            this.drawCenteredString(this.textRenderer, "Enhance pointer precision is on, so the result is approximate", this.width / 2, top + 136, 0xFFAA00);
+            this.drawCenteredString(this.font, "Enhance pointer precision is on, so the result is approximate", this.width / 2, top + 136, 0xFFAA00);
         }
         this.sensitivity.render();
         this.pointerSpeed.render();
 
         if (this.converted == null) {
-            this.drawCenteredString(this.textRenderer, "Enter a sensitivity from 0 to 200 and a speed from 1 to 20", this.width / 2, top + 84, 0xFF5555);
+            this.drawCenteredString(this.font, "Enter a sensitivity from 0 to 200 and a speed from 1 to 20", this.width / 2, top + 84, 0xFF5555);
         } else {
-            this.drawCenteredString(this.textRenderer, "Raw input sensitivity: " + Math.round(this.converted) + "%", this.width / 2, top + 84, 0xFFFFFF);
+            this.drawCenteredString(this.font, "Raw input sensitivity: " + Math.round(this.converted) + "%", this.width / 2, top + 84, 0xFFFFFF);
             if (this.converted < 0 || this.converted > 200) {
-                this.drawCenteredString(this.textRenderer, "Outside the slider's range. Applies fine, until you drag the slider.", this.width / 2, top + 95, 0xA0A0A0);
+                this.drawCenteredString(this.font, "Outside the slider's range. Applies fine, until you drag the slider.", this.width / 2, top + 95, 0xA0A0A0);
             }
         }
 

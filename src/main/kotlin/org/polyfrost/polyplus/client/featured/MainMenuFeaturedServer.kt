@@ -3,7 +3,9 @@ package org.polyfrost.polyplus.client.featured
 //? if > 1.8.9 {
 import net.minecraft.client.multiplayer.ServerData
 //?} else {
-/*import net.minecraft.client.options.ServerListEntry as ServerData
+/*// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
+// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
 *///?}
 
 object MainMenuFeaturedServer {

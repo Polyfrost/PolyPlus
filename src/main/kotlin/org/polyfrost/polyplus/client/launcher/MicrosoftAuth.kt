@@ -511,7 +511,7 @@ object MicrosoftAuth {
               </main>
             </body></html>
         """.trimIndent().toByteArray(StandardCharsets.UTF_8)
-        runCatching {
+        val _ = runCatching {
             exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
             exchange.sendResponseHeaders(200, body.size.toLong())
             exchange.responseBody.use { it.write(body) }

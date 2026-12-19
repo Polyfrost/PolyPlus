@@ -54,6 +54,7 @@ data class PlayerRenderContext(
         /*@JvmStatic
         fun from(
             player: ClientPlayerEntity,
+            // the signature matches the 1.21.1 overload, but 1.8.9 has no swim amount to read with it
             @Suppress("UNUSED_PARAMETER") partialTicks: Float,
             limbSwingAmount: Float,
             ageInTicks: Float,

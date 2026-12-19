@@ -87,31 +87,42 @@ public class MixinLoadingOverlay {
     }
 
     //? if >= 26.4 {
-    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void polyplus$drawStartup(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    @WrapMethod(method = "extractRenderState")
+    private void polyplus$inline$drawStartup(GuiGraphicsExtractor graphics, Operation<Void> original) {
         float partial = graphics.partialTicks();
     //?} elif >= 26.1 {
-    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    private void polyplus$drawStartup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    /*@WrapMethod(method = "extractRenderState")
+    private void polyplus$inline$drawStartup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
     *///?} else {
-    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void polyplus$drawStartup(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    /*@WrapMethod(method = "render")
+    private void polyplus$inline$drawStartup(GuiGraphics graphics, int mouseX, int mouseY, float partial, Operation<Void> original) {
     *///?}
-        if (!polyplus$branded) return;
-        //? if >= 26.1 {
-        boolean polyplus$visible = graphics.getClass() == GuiGraphicsExtractor.class;
-        //?} else {
-        /*boolean polyplus$visible = graphics.getClass() == GuiGraphics.class;
-        *///?}
-        if (!polyplus$visible) {
-            polyplus$branded = false;
-            StartupOverlay.abandon(reload.done());
+        if (!polyplus$takesFrame(graphics)) {
+            //? if >= 26.4 {
+            original.call(graphics);
+            //?} else
+            /*original.call(graphics, mouseX, mouseY, partial);*/
             return;
         }
-        ci.cancel();
         //? if < 1.21.10
         /*polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());*/
         StartupOverlay.frame(minecraft, graphics, partial, reload.getActualProgress(), fadeOutStart > -1L);
+    }
+
+    @Unique
+    private boolean polyplus$takesFrame(Object graphics) {
+        if (!polyplus$branded) return false;
+        //? if >= 26.1 {
+        boolean visible = graphics.getClass() == GuiGraphicsExtractor.class;
+        //?} else {
+        /*boolean visible = graphics.getClass() == GuiGraphics.class;
+        *///?}
+        if (!visible) {
+            polyplus$branded = false;
+            StartupOverlay.abandon(reload.done());
+            return false;
+        }
+        return true;
     }
 
     @Unique
@@ -133,6 +144,8 @@ public class MixinLoadingOverlay {
         *///?}
     }
 
+    // the overlay is matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Unique
     private void polyplus$close() {
         //? if >= 26.2 {

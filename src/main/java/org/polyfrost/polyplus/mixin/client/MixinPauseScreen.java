@@ -14,16 +14,17 @@ import org.spongepowered.asm.mixin.injection.At;
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.menu.GameMenuScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.resources.language.I18n;
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig;
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
-import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor;
 import org.polyfrost.polyplus.privacy.PrivacyConsent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 *///?}
 
 /**
@@ -61,10 +62,10 @@ public class MixinPauseScreen {
     /*@Inject(method = "init", at = @At("TAIL"))
     private void polyplus$hostWorldLabel(CallbackInfo ci) {
         // on a server this button is vanilla's disabled LAN entry; the host flow only ever opens the local world
-        if (Minecraft.getInstance().getServer() == null) return;
+        if (Minecraft.getInstance().getSingleplayerServer() == null) return;
         if (!PolyPlusPauseConfig.getReplacePauseLanButton() || !PrivacyConsent.allowsOnlineServices()) return;
-        for (ButtonWidget button : ((ScreenAccessor) this).polyplus$buttons()) {
-            if (button.id == 7) button.message = I18n.translate("polyplus.hostWorld");
+        for (Button button : ((Screen) (Object) this).buttons) {
+            if (button.id == 7) button.message = I18n.get("polyplus.hostWorld");
         }
     }
 
@@ -73,9 +74,10 @@ public class MixinPauseScreen {
         PauseMenuPanel.addLegacyButtons((Screen) (Object) this);
     }
 
-    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$playerPanelButton(ButtonWidget button, CallbackInfo ci) {
-        if (PauseMenuPanel.onLegacyButton((Screen) (Object) this, button.id)) ci.cancel();
+    @WrapMethod(method = "buttonClicked")
+    private void polyplus$playerPanelButton(Button button, Operation<Void> original) {
+        if (PauseMenuPanel.onLegacyButton((Screen) (Object) this, button.id)) return;
+        original.call(button);
     }
     *///?}
 }

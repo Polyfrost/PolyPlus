@@ -194,12 +194,12 @@ object ShellWidgetRegistry {
             WidgetSurface.PAUSE -> {
                 PolyPlusPauseConfig.pauseWidgetOrder = full
                 PolyPlusPauseConfig.pauseWidgets = raw
-                runCatching { PolyPlusPauseConfig.save() }
+                val _ = runCatching { PolyPlusPauseConfig.save() }
             }
             WidgetSurface.LOBBY -> {
                 PolyPlusLobbyConfig.lobbyWidgetOrder = full
                 PolyPlusLobbyConfig.lobbyWidgets = raw
-                runCatching { PolyPlusLobbyConfig.save() }
+                val _ = runCatching { PolyPlusLobbyConfig.save() }
             }
         }
         invalidate()

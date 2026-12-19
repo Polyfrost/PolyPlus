@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.lambdynlights;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.polyplus.api.lobby.LobbyApi;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,19 +15,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.lambdaurora.lambdynlights.LambDynLights", remap = false)
 public class MixinLambDynLights {
-    @Inject(method = "onEndLevelTick", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbyTick(CallbackInfo ci) {
-        if (polyplus$outsideWorld()) ci.cancel();
+    @WrapMethod(method = "onEndLevelTick", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbyTick(Operation<Void> original) {
+        if (polyplus$outsideWorld()) return;
+        original.call();
     }
 
-    @Inject(method = "addLightSource", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbySource(CallbackInfo ci) {
-        if (polyplus$outsideWorld()) ci.cancel();
+    @WrapMethod(method = "addLightSource", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbySource(Operation<Void> original) {
+        if (polyplus$outsideWorld()) return;
+        original.call();
     }
 
-    @Inject(method = "getDynamicLightLevel", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$noLobbyLight(CallbackInfoReturnable<Double> cir) {
-        if (polyplus$outsideWorld()) cir.setReturnValue(0.0);
+    @WrapMethod(method = "getDynamicLightLevel", remap = false, require = 0, expect = 0)
+    private double polyplus$noLobbyLight(Operation<Double> original) {
+        if (polyplus$outsideWorld()) return 0.0;
+        return original.call();
     }
 
     @Unique
@@ -33,7 +38,7 @@ public class MixinLambDynLights {
         //? if > 1.8.9 {
         return LobbyApi.isRendering() || Minecraft.getInstance().level == null;
         //?} else {
-        /*return LobbyApi.isRendering() || Minecraft.getInstance().world == null;
+        /*return LobbyApi.isRendering() || Minecraft.getInstance().level == null;
         *///?}
     }
 }

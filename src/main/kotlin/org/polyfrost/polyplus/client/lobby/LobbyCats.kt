@@ -216,7 +216,7 @@ object LobbyCats {
             }
         } catch (error: Throwable) {
             failed("play", error)
-            cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+            cats.forEach { val _ = runCatching { LobbyCompat.removeEntity(level, it.body) } }
             stop()
         }
     }

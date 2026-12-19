@@ -14,12 +14,12 @@ import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonLinks
 import net.minecraft.world.entity.player.PlayerModelPart
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.SettingsInputAccessibilityAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsInputControlsAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsInputFontAccessor
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen
+import net.minecraft.client.gui.screens.options.FontOptionsScreen
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen
 import java.util.Locale
 //?} elif = 1.8.9 {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 *///?}
 //? if >= 1.21.4 {
 import net.minecraft.world.flag.FeatureFlags
@@ -39,7 +39,7 @@ internal object InputSettingsPlatform {
     fun save() = options.save()
 
     fun controlsSections(): List<SettingSection> =
-        listOf(SettingSection(text("controls.title"), SettingsInputControlsAccessor.`polyplus$options`(options).mapNotNull { row(it) }))
+        listOf(SettingSection(text("controls.title"), ControlsScreen.options(options).mapNotNull { row(it) }))
 
     fun skinSections(): List<SettingSection> {
         val o = options
@@ -63,7 +63,7 @@ internal object InputSettingsPlatform {
 
     fun accessibilitySections(): List<SettingSection> {
         val o = options
-        val all = SettingsInputAccessibilityAccessor.`polyplus$options`(o).toList()
+        val all = AccessibilityOptionsScreen.options(o).toList()
         val groups = listOf(
             //? if >= 1.21.4 {
             "General" to listOf(o.narrator(), o.narratorHotkey(), o.showSubtitles(), o.highContrast(), o.highContrastBlockOutline()),
@@ -91,7 +91,7 @@ internal object InputSettingsPlatform {
     }
 
     fun fontSection(): SettingSection =
-        SettingSection(text("options.font.title"), SettingsInputFontAccessor.`polyplus$options`(options).mapNotNull { row(it) })
+        SettingSection(text("options.font.title"), FontOptionsScreen.options(options).mapNotNull { row(it) })
 
     fun languageWarning(): String = text("options.languageAccuracyWarning")
 
@@ -164,14 +164,14 @@ internal object InputSettingsPlatform {
     fun save() = SettingsLegacyOptions.save()
 
     fun controlsSections(): List<SettingSection> =
-        listOf(SettingSection(text("controls.title"), SettingsLegacyOptions.rows(GameOptions.Option.TOUCHSCREEN)))
+        listOf(SettingSection(text("controls.title"), SettingsLegacyOptions.rows(Options.Option.TOUCHSCREEN)))
 
     fun skinSections(): List<SettingSection> =
         listOf(SettingSection(text("options.skinCustomisation.title"), SettingsLegacyOptions.skinRows()))
 
     fun accessibilitySections(): List<SettingSection> = emptyList()
 
-    fun fontSection(): SettingSection = SettingSection("Font", SettingsLegacyOptions.rows(GameOptions.Option.FORCE_UNICODE_FONT))
+    fun fontSection(): SettingSection = SettingSection("Font", SettingsLegacyOptions.rows(Options.Option.FORCE_UNICODE_FONT))
 
     fun languageWarning(): String = text("options.languageWarning")
 

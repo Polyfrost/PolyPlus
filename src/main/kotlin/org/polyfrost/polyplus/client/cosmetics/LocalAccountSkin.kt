@@ -19,7 +19,6 @@ import java.util.function.Supplier
 /*import com.mojang.authlib.minecraft.MinecraftProfileTexture
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.resources.Identifier
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 *///?}
 
 object LocalAccountSkin {
@@ -129,7 +128,7 @@ object LocalAccountSkin {
         .fetchProfile(id, true)?.profile()
     //?} else {
     /*private fun launchProfile(id: UUID): GameProfile? {
-        val properties = runCatching { (Minecraft.getInstance() as MinecraftAccessor).`polyplus$getProfileProperties`() }.getOrNull() ?: return null
+        val properties = runCatching { Minecraft.getInstance().profileProperties }.getOrNull() ?: return null
         val copy = runCatching { properties.get(TEXTURES).toList() }.getOrNull().orEmpty()
         if (copy.isEmpty()) return null
         return GameProfile(id, ClientPlatform.localPlayerName()).also { profile -> copy.forEach { profile.properties.put(TEXTURES, it) } }
@@ -175,7 +174,7 @@ object LocalAccountSkin {
         loaded?.let { if (it.first === profile) return it.second }
         val textures = Textures()
         loaded = profile to textures
-        runCatching {
+        val _ = runCatching {
             Minecraft.getInstance().skinManager.register(profile, { type, location, texture ->
                 when (type) {
                     MinecraftProfileTexture.Type.SKIN -> {

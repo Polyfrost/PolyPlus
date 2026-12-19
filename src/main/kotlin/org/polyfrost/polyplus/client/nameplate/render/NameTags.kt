@@ -64,8 +64,8 @@ import org.polyfrost.polyplus.client.nameplate.material.NameplateMaterialBackend
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import net.minecraft.client.Minecraft
 import net.minecraft.client.entity.living.player.ClientPlayerEntity
-import net.minecraft.client.render.TextRenderer
-import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.client.gui.Font
+import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import net.minecraft.world.entity.Entity
@@ -103,9 +103,9 @@ import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companio
 
 //? if > 1.8.9 {
 interface NameTagState {
-    fun `polyplus$nameTag`(): NameTagBinding?
+    fun `polyplus$nameTag`(): NameTagBinding? = throw AssertionError("implemented by a mixin")
 
-    fun `polyplus$setNameTag`(binding: NameTagBinding?)
+    fun `polyplus$setNameTag`(binding: NameTagBinding?): Unit = throw AssertionError("implemented by a mixin")
 }
 //?}
 
@@ -880,14 +880,14 @@ object NameTags {
         if (pitch != cached && pitch != -cached) return pitch
         val camera = dispatcher.camera ?: return if (pitch == cached) -pitch else pitch
         val partial = FirstPersonEffects.partialTick(mc)
-        return FrontViewPitch.facing(cached, camera.lastPitch + (camera.pitch - camera.lastPitch) * partial)
+        return FrontViewPitch.facing(cached, camera.xRotO + (camera.xRot - camera.xRotO) * partial)
     }
 
     @JvmStatic
     fun backgroundAlpha(alpha: Float): Float = if (current != null && list.ownsBackground) 0f else alpha
 
     @JvmStatic
-    fun drawSeeThroughName(font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
+    fun drawSeeThroughName(font: Font, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
         if (current == null) return original.call(font, text, x, y, color)
         if (lowered) return drawName(font, text, x, y, color, original)
         PolyPlusBadge.inlineHidden = tag.badgeShown
@@ -899,13 +899,13 @@ object NameTags {
     }
 
     @JvmStatic
-    fun drawName(font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
+    fun drawName(font: Font, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
         val bound = current ?: return original.call(font, text, x, y, color)
         current = null
         return drawBound(bound, font, text, x, y, color, original)
     }
 
-    private fun drawBound(bound: NameTagBinding, font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
+    private fun drawBound(bound: NameTagBinding, font: Font, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
         NameplatePolyNametag.yieldBackground(false)
         val layout = try {
             decorate(bound, font, text, x.toFloat(), y.toFloat(), color)
@@ -972,7 +972,7 @@ object NameTags {
         return NameTagSupport.binding(player.uuid, player.name, player === Minecraft.getInstance().player)
     }
 
-    private fun decorate(bound: NameTagBinding, font: TextRenderer, text: String, x: Float, y: Float, color: Int): NameTagLayout {
+    private fun decorate(bound: NameTagBinding, font: Font, text: String, x: Float, y: Float, color: Int): NameTagLayout {
         val layout = NameTagText.layout(font, text, tag.profileName)
         val dimmed = sneaking && !lowered
         val styled = !dimmed && NameplatePolyNametag.style(color, layout.width)

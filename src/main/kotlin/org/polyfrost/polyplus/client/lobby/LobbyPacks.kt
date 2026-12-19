@@ -338,6 +338,6 @@ object LobbyPacks {
 
     fun serverPackApplied(mc: Minecraft): Boolean = mc.resourcePacks.serverResourcePack != null
 
-    fun connectionOf(mc: Minecraft): Connection? = mc.networkHandler?.getConnection()
+    fun connectionOf(mc: Minecraft): Connection? = mc.connection?.getConnection()
     *///?}
 }

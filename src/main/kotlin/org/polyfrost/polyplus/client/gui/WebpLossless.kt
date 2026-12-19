@@ -312,7 +312,9 @@ internal object WebpLossless {
         private val fast = IntArray(1 shl FAST_BITS) { -1 }
 
         init {
+            @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var used = 0
+            @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var last = 0
             for (s in lengths.indices) {
                 val length = lengths[s]
@@ -325,7 +327,9 @@ internal object WebpLossless {
             }
             single = if (used <= 1) last else -1
             sorted = IntArray(used)
+            @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var code = 0
+            @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
             var index = 0
             for (length in 1..15) {
                 firstCode[length] = code
@@ -342,6 +346,7 @@ internal object WebpLossless {
                 val c = nextCode[length]++
                 if (length <= FAST_BITS) {
                     val reversed = Integer.reverse(c) ushr (32 - length)
+                    @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
                     var fill = reversed
                     while (fill < (1 shl FAST_BITS)) {
                         fast[fill] = (s shl 4) or length

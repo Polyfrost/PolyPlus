@@ -4,5 +4,7 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment;
 
 public interface PlayerCosmeticsAccess {
 
-    CosmeticEquipment polyplus$cosmeticEquipment();
+    default CosmeticEquipment polyplus$cosmeticEquipment() {
+        throw new AssertionError("implemented by a mixin");
+    }
 }

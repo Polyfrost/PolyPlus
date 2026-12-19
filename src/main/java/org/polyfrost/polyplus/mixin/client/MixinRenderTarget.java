@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 public class MixinRenderTarget {
 }
 //?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget;
+/*import com.mojang.blaze3d.pipeline.RenderTarget;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(RenderTarget.class)

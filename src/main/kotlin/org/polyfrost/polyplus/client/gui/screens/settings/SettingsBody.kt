@@ -213,8 +213,8 @@ private fun SettingsTab.item(): TabItem<String> {
 private fun CategorySession(node: SettingsNode) {
     DisposableEffect(Unit) {
         val providers = node.providers
-        providers.forEach { runCatching { it.opened(node.id) } }
-        onDispose { providers.forEach { runCatching { it.closed(node.id) } } }
+        providers.forEach { val _ = runCatching { it.opened(node.id) } }
+        onDispose { providers.forEach { val _ = runCatching { it.closed(node.id) } } }
     }
 }
 

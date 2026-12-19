@@ -13,9 +13,9 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 //?} else {
 /*import net.minecraft.block.material.Material
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.phys.Vec3
 *///?}
 
 internal class PauseVec(@JvmField val x: Double, @JvmField val y: Double, @JvmField val z: Double) {
@@ -38,7 +38,7 @@ internal object PausePlatform {
         //? if > 1.8.9 {
         return if (mc.level != null) mc.player else null
         //?} else {
-        /*return if (mc.world != null) mc.player else null
+        /*return if (mc.level != null) mc.player else null
         *///?}
     }
 
@@ -51,9 +51,9 @@ internal object PausePlatform {
         )
         //?} else {
         /*return PauseVec(
-            entity.prevX + (entity.x - entity.prevX) * partial,
-            entity.prevY + (entity.y - entity.prevY) * partial,
-            entity.prevZ + (entity.z - entity.prevZ) * partial,
+            entity.xo + (entity.x - entity.xo) * partial,
+            entity.yo + (entity.y - entity.yo) * partial,
+            entity.zo + (entity.z - entity.zo) * partial,
         )
         *///?}
     }
@@ -71,14 +71,14 @@ internal object PausePlatform {
         //? if > 1.8.9 {
         entity.getViewYRot(partial)
         //?} else {
-        /*entity.lastYaw + (entity.yaw - entity.lastYaw) * partial
+        /*entity.yRotO + (entity.yRot - entity.yRotO) * partial
         *///?}
 
     fun pitch(entity: LivingEntity, partial: Float): Float =
         //? if > 1.8.9 {
         entity.getViewXRot(partial)
         //?} else {
-        /*entity.lastPitch + (entity.pitch - entity.lastPitch) * partial
+        /*entity.xRotO + (entity.xRot - entity.xRotO) * partial
         *///?}
 
     fun bodyYaw(entity: LivingEntity): Float =
@@ -102,8 +102,8 @@ internal object PausePlatform {
         val hit = entity.level().clip(ClipContext(start, Vec3(to.x, to.y, to.z), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity))
         return if (hit.type == HitResult.Type.MISS) reach else start.distanceTo(hit.location)
         //?} else {
-        /*val start = Vec3d(from.x, from.y, from.z)
-        val hit = Minecraft.getInstance().world?.rayTrace(start, Vec3d(to.x, to.y, to.z)) ?: return reach
+        /*val start = Vec3(from.x, from.y, from.z)
+        val hit = Minecraft.getInstance().level?.rayTrace(start, Vec3(to.x, to.y, to.z)) ?: return reach
         return start.distanceTo(hit.facePos)
         *///?}
     }
@@ -123,14 +123,14 @@ internal object PausePlatform {
 
     //? if = 1.8.9 {
     /*fun legacyZoom(eye: PauseVec, ray: PauseVec, distance: Double): Double {
-        val world = Minecraft.getInstance().world ?: return distance
-        val origin = Vec3d(eye.x, eye.y, eye.z)
+        val world = Minecraft.getInstance().level ?: return distance
+        val origin = Vec3(eye.x, eye.y, eye.z)
         var zoom = distance
         for (corner in 0 until CORNERS) {
             val p = ((corner and 1) * 2 - 1) * JITTER
             val q = ((corner shr 1 and 1) * 2 - 1) * JITTER
             val r = ((corner shr 2 and 1) * 2 - 1) * JITTER
-            val hit = world.rayTrace(Vec3d(eye.x + p, eye.y + q, eye.z + r), Vec3d(eye.x - ray.x + p + r, eye.y - ray.y + q, eye.z - ray.z + r)) ?: continue
+            val hit = world.rayTrace(Vec3(eye.x + p, eye.y + q, eye.z + r), Vec3(eye.x - ray.x + p + r, eye.y - ray.y + q, eye.z - ray.z + r)) ?: continue
             zoom = minOf(zoom, hit.facePos.distanceTo(origin))
         }
         return zoom
@@ -143,7 +143,7 @@ internal object PausePlatform {
         return !spectating && !entity.isPassenger && !entity.isSleeping && !entity.isDeadOrDying &&
             !entity.isFallFlying && !entity.isSwimming && !entity.isUnderWater && !entity.isInLava
         //?} else {
-        /*val player = entity as? PlayerEntity
+        /*val player = entity as? Player
         return player?.isSpectator != true && player?.isSleeping != true && !entity.isRiding && entity.health > 0f &&
             !entity.isSubmergedIn(Material.WATER) && !entity.isInLava
         *///?}

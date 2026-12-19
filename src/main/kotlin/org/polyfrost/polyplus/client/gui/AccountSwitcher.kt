@@ -307,10 +307,10 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
         }
     }
     LaunchedEffect(confirmRemove, confirmByController) {
-        if (confirmRemove && confirmByController) runCatching { keepFocus.requestFocus() }
+        if (confirmRemove && confirmByController) { val _ = runCatching { keepFocus.requestFocus() } }
     }
     LaunchedEffect(refocusRow) {
-        if (refocusRow > 0) runCatching { rowFocus.requestFocus() }
+        if (refocusRow > 0) { val _ = runCatching { rowFocus.requestFocus() } }
     }
     if (confirmRemove && confirmByController) EscapeCloses { closeConfirm() }
     var focused by remember { mutableStateOf(false) }
@@ -676,7 +676,7 @@ private fun RowIcon(icon: String, label: String, tint: Color, enabled: Boolean, 
 }
 
 private fun copyToClipboard(text: String) {
-    runCatching {
+    val _ = runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)
         //?} else {

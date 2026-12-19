@@ -38,7 +38,7 @@ import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
 /*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.resources.language.I18n
 *///?}
 
 //? if >= 26.1 {
@@ -179,7 +179,7 @@ class OneClientPauseScreen(
 
     override fun onClose() = closeIfCurrent()
     //?} else {
-    /*override fun shouldPauseGame(): Boolean = true
+    /*override fun isPauseScreen(): Boolean = true
     *///?}
 
     //? if >= 1.21.10 {
@@ -269,7 +269,7 @@ class OneClientPauseScreen(
     internal fun restyle(next: PauseScreenStyle) {
         PolyPlusPauseConfig.pauseScreenStyle = next
         PauseRouter.restyled(next)
-        runCatching { PolyPlusPauseConfig.save() }
+        val _ = runCatching { PolyPlusPauseConfig.save() }
         if (next == PauseScreenStyle.VANILLA || next == style) return
         if (staged && next != PauseScreenStyle.STEP_BACK) PauseStage.onScreen(null)
         ClientPlatform.setScreen(OneClientPauseScreen(vanilla, next, customizing = true))
@@ -398,13 +398,13 @@ internal object PauseWorldAccess {
         //? if > 1.8.9 {
         get() = Minecraft.getInstance().hasSingleplayerServer()
         //?} else {
-        /*get() = Minecraft.getInstance().server != null
+        /*get() = Minecraft.getInstance().singleplayerServer != null
         *///?}
 
     val hostLabel: String
         //? if > 1.8.9 {
         get() = Component.translatable("polyplus.hostWorld").string
         //?} else {
-        /*get() = I18n.translate("polyplus.hostWorld")
+        /*get() = I18n.get("polyplus.hostWorld")
         *///?}
 }

@@ -332,7 +332,7 @@ internal fun OnboardingFlow(
     var blurPickedManually by remember { mutableStateOf(false) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     val chosenGuiScale = remember {
-        if (needsSettings && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
+        if (needsSettings && !Mods.guiSlider) { val _ = runCatching(DefaultSettings::applyMonitorGuiScale) }
         //? if > 1.8.9 {
         if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0)
         //?} else {
@@ -1016,7 +1016,7 @@ private object HudFirst {
 
     fun set(value: Boolean) {
         val field = field ?: return
-        runCatching {
+        val _ = runCatching {
             loaded()
             field.setBoolean(null, value)
             OneConfigConfig.INSTANCE?.save()

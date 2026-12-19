@@ -78,7 +78,7 @@ class CachedCape(
         }.onFailure {
             registerFailed = true
             //? if > 1.8.9 {
-            runCatching { image?.close() }
+            val _ = runCatching { image?.close() }
             //?}
             LOGGER.error("Failed to register cape texture for cosmetic {}", id, it)
             return
@@ -94,7 +94,7 @@ class CachedCape(
         pixels = null
         frameBuffer = null
         //?} else {
-        /*Minecraft.getInstance().textureManager.close(texturePath())
+        /*Minecraft.getInstance().textureManager.release(texturePath())
         *///?}
         texture = null
         location = null
@@ -106,7 +106,7 @@ class CachedCape(
             //? if > 1.8.9 {
             if (!Minecraft.getInstance().isSameThread) return null
             //?} else {
-            /*if (!Minecraft.getInstance().isOnSameThread) return null
+            /*if (!Minecraft.getInstance().isSameThread) return null
             *///?}
             register()
         }
@@ -136,7 +136,7 @@ class CachedCape(
         val dynamic = texture ?: return
         source.copyFrameInto(target, capeFrameOffset(frameHeight, frame), frameBuffer)
         //?} else {
-        /*if (!Minecraft.getInstance().isOnSameThread) return
+        /*if (!Minecraft.getInstance().isSameThread) return
         if (frame == shownFrame) return
         val source = sheet ?: return
         val dynamic = texture ?: return

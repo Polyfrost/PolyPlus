@@ -14,9 +14,9 @@ import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.client.resources.sounds.TickableSoundInstance
 import net.minecraft.sounds.SoundSource
 //?} else {
-/*import net.minecraft.client.sound.SoundCategory
-import net.minecraft.client.sound.instance.AbstractTickableSoundInstance
-import net.minecraft.client.sound.instance.SoundInstance
+/*import net.minecraft.sounds.SoundSource
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance
+import net.minecraft.client.resources.sounds.SoundInstance
 import org.lwjgl.opengl.Display
 *///?}
 
@@ -427,14 +427,14 @@ object LobbyAmbience {
             //? if > 1.8.9 {
             mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0f
             //?} else {
-            /*mc.options.getSoundCategoryVolume(SoundCategory.MASTER) > 0f
+            /*mc.options.getSoundCategoryVolume(SoundSource.MASTER) > 0f
             *///?}
 
     private fun active(mc: Minecraft, sound: AmbienceSound): Boolean =
         //? if > 1.8.9 {
         mc.soundManager.isActive(sound)
         //?} else {
-        /*mc.soundManager.isPlaying(sound)
+        /*mc.soundManager.isActive(sound)
         *///?}
 
     private fun event(name: String): Identifier = Identifier.fromNamespaceAndPath(NAMESPACE, "lobby/$name")

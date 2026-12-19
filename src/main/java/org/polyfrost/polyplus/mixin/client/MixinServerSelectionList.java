@@ -10,11 +10,12 @@ import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
-import org.polyfrost.polyplus.mixin.client.access.AbstractSelectionListAccessor;
-import org.polyfrost.polyplus.mixin.client.access.OnlineServerEntryInvoker;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,7 +28,10 @@ import java.util.Objects;
 
 @Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
+    //? if >= 1.21.10 {
+    @Unique
     private static final int POLYPLUS$SPONSORED_HEADER_HEIGHT = 18;
+    //?}
 
     @Shadow @Final private JoinMultiplayerScreen screen;
     @Shadow @Final private List<ServerSelectionList.OnlineServerEntry> onlineServers;
@@ -78,6 +82,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         }
     }
 
+    // server data is matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Override
     public void polyplus$moveSavedRow(ServerSelectionList.OnlineServerEntry moved, ServerData neighbor) {
         var self = (ServerSelectionList) (Object) this;
@@ -87,7 +93,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         onlineServers.sort(Comparator.comparingInt(entry -> position.getOrDefault(entry.getServerData(), Integer.MAX_VALUE)));
 
         //? if >= 1.21.10 {
-        var children = mutableChildren();
+        var children = polyplus$mutableChildren();
         int from = children.indexOf(moved);
         int to = -1;
         for (int index = 0; index < children.size(); index++) {
@@ -99,13 +105,13 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
         }
         if (from >= 0 && to >= 0) {
-            ((AbstractSelectionListAccessor) this).polyplus$swap(from, to);
+            self.swap(from, to);
             self.setSelected(moved);
             return;
         }
         //?}
         polyplus$rebuildFeaturedServers();
-        if (mutableChildren().contains(moved)) self.setSelected(moved);
+        if (polyplus$mutableChildren().contains(moved)) self.setSelected(moved);
     }
 
     @Override
@@ -128,10 +134,10 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
                 entry.getServerData()
             );
         }
-        mutableChildren().clear();
+        polyplus$mutableChildren().clear();
         for (var server : promoted) {
             if (!savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) {
-                addRemote(server, true);
+                polyplus$addRemote(server, true);
             }
         }
         var groups = new ArrayList<>(ServerFolders.layout(
@@ -141,29 +147,29 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         ));
         groups.sort(Comparator.comparingInt(group -> group.folder == null ? 0 : 1));
         for (var group : groups) {
-            if (group.folder != null) addFolderHeader(group.folder);
+            if (group.folder != null) polyplus$addFolderHeader(group.folder);
             if (group.folder == null || !ServerFolders.isCollapsed(group.folder)) {
-                for (var entry : group.items) add(entry);
+                for (var entry : group.items) polyplus$add(entry);
             }
         }
-        add(lanHeader);
-        for (var entry : networkServers) add(entry);
+        polyplus$add(lanHeader);
+        for (var entry : networkServers) polyplus$add(entry);
 
         boolean hasUnsavedSponsored = sponsored.stream().anyMatch(server ->
             !savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))
         );
         if (hasUnsavedSponsored) {
-            addHeader();
+            polyplus$addHeader();
             if (!ServerFolders.isSponsoredCollapsed()) for (var server : sponsored) {
                 if (!savedByAddress.containsKey(FeaturedServerModelsKt.normalizeServerAddress(server.getAddress()))) {
-                    addRemote(server, false);
+                    polyplus$addRemote(server, false);
                 }
             }
         }
-        if (self.getSelected() != null && !mutableChildren().contains(self.getSelected())) self.setSelected(null);
+        if (self.getSelected() != null && !polyplus$mutableChildren().contains(self.getSelected())) self.setSelected(null);
         // Header rows are recreated on every rebuild; reselect the replacement so keyboard navigation continues from it.
         if (keepHeader) {
-            for (var entry : mutableChildren()) {
+            for (var entry : polyplus$mutableChildren()) {
                 var row = FeaturedServerRowRegistry.get(entry);
                 if (row != null && row.header() && Objects.equals(row.folder(), keepFolder)) {
                     self.setSelected(entry);
@@ -173,52 +179,63 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         }
     }
 
-    private void addRemote(FeaturedServer server, boolean promoted) {
+    @Unique
+    private void polyplus$addRemote(FeaturedServer server, boolean promoted) {
         var data = new ServerData(server.getName(), server.getAddress(), ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.polyplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.register(entry, self, screen, data, server, promoted, false);
-        add(entry);
+        polyplus$add(entry);
     }
 
-    private void addFolderHeader(String folder) {
+    @Unique
+    private void polyplus$addFolderHeader(String folder) {
         var data = new ServerData(folder, "0.0.0.0", ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.polyplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.registerFolder(entry, self, screen, data, folder);
-        add(entry, true);
+        polyplus$add(entry, true);
     }
 
-    private void addHeader() {
+    @Unique
+    private void polyplus$addHeader() {
         var data = new ServerData("Sponsored", "0.0.0.0", ServerData.Type.OTHER);
         var self = (ServerSelectionList) (Object) this;
-        var entry = OnlineServerEntryInvoker.polyplus$create(self, screen, data);
+        var entry = self.new OnlineServerEntry(screen, data);
         FeaturedServerRowRegistry.register(entry, self, screen, data, null, false, true);
-        add(entry, true);
+        polyplus$add(entry, true);
     }
 
-    private void add(ServerSelectionList.Entry entry) {
-        add(entry, false);
+    @Unique
+    private void polyplus$add(ServerSelectionList.Entry entry) {
+        polyplus$add(entry, false);
     }
 
-    private void add(ServerSelectionList.Entry entry, boolean sponsoredHeader) {
-        var self = (ServerSelectionList) (Object) this;
+    @Unique
+    //? if < 1.21.10 {
+    /*// entries size themselves before 1.21.10, so only later versions read the header flag
+    @SuppressWarnings("UnusedVariable")
+    *///?}
+    private void polyplus$add(ServerSelectionList.Entry entry, boolean sponsoredHeader) {
         //? if >= 1.21.10 {
+        var self = (ServerSelectionList) (Object) this;
         entry.setX(self.getRowLeft());
         entry.setWidth(self.getRowWidth());
         entry.setY(self.getNextY());
         entry.setHeight(
             sponsoredHeader
                 ? POLYPLUS$SPONSORED_HEADER_HEIGHT
-                : ((AbstractSelectionListAccessor) this).polyplus$entryHeight()
+                : self.defaultEntryHeight
         );
         //?}
-        mutableChildren().add(entry);
+        polyplus$mutableChildren().add(entry);
     }
 
+    // children only holds this list's entries, so the cast only narrows the wildcard
     @SuppressWarnings("unchecked")
-    private List<ServerSelectionList.Entry> mutableChildren() {
-        return (List<ServerSelectionList.Entry>) (List<?>) ((AbstractSelectionListAccessor) this).polyplus$children();
+    @Unique
+    private List<ServerSelectionList.Entry> polyplus$mutableChildren() {
+        return (List<ServerSelectionList.Entry>) (List<?>) ((AbstractSelectionList<?>) (Object) this).children;
     }
 }
 //?} else {
@@ -228,14 +245,13 @@ import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.LanServerEntry;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
 import net.minecraft.client.options.ServerList;
-import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import org.polyfrost.polyplus.client.featured.FeaturedServer;
 import org.polyfrost.polyplus.client.featured.FeaturedServerListAccess;
 import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
-import org.polyfrost.polyplus.mixin.client.access.OnlineServerEntryInvoker;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -248,6 +264,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import org.polyfrost.lint.annotations.AllowInjector;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(MultiplayerServerListWidget.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
@@ -283,14 +302,16 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         polyplus$rebuildFeaturedServers();
     }
 
-    @Inject(method = "size", at = @At("HEAD"), cancellable = true)
-    private void polyplus$countEntries(CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(polyplus$count());
+    @AllowInjector.OriginalCall(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
+    @WrapMethod(method = "size")
+    private int polyplus$countEntries(Operation<Integer> original) {
+        return polyplus$count();
     }
 
-    @Inject(method = "getEntry", at = @At("HEAD"), cancellable = true)
-    private void polyplus$displayEntry(int index, CallbackInfoReturnable<EntryListWidget.Entry> cir) {
-        cir.setReturnValue(polyplus$entryAt(index));
+    @AllowInjector.OriginalCall(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
+    @WrapMethod(method = "getEntry")
+    private EntryListWidget.Entry polyplus$displayEntry(int index, Operation<EntryListWidget.Entry> original) {
+        return polyplus$entryAt(index);
     }
 
     @Unique
@@ -382,8 +403,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
 
     @Unique
     private void polyplus$addRemote(FeaturedServer server, boolean promoted) {
-        var data = new ServerListEntry(server.getName(), server.getAddress(), false);
-        var entry = OnlineServerEntryInvoker.polyplus$create(parent, data);
+        var data = new ServerData(server.getName(), server.getAddress(), false);
+        var entry = new ServerListEntryWidget(parent, data);
         FeaturedServerRowRegistry.register(entry, (MultiplayerServerListWidget) (Object) this, parent, data, server, promoted);
         polyplus$featured.add(entry);
     }
@@ -400,7 +421,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
         }
         if (index < 0) {
-            list.add(new ServerListEntry(row.data().name, row.data().ip, false));
+            list.add(new ServerData(row.data().name, row.data().ip, false));
             index = list.size() - 1;
             if (row.promoted()) {
                 for (int i = index; i > 0; i--) list.swap(i, i - 1);

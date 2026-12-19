@@ -4,8 +4,8 @@ package org.polyfrost.polyplus.mixin.client;
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.options.OptionsScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.resources.language.I18n;
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig;
 import org.polyfrost.polyplus.compat.CeraCompat;
 import org.spongepowered.asm.mixin.Mixin;
@@ -58,7 +58,7 @@ public abstract class MixinOptionsScreen extends Screen {
             }
         }
 
-        for (ButtonWidget button : this.buttons) {
+        for (Button button : this.buttons) {
             if (button.y == this.height / 6 - 12) {
                 button.x += button.x < this.width / 2 ? 1 : -1;
                 button.y = polyplus$TOP_ROW_Y;
@@ -66,7 +66,7 @@ public abstract class MixinOptionsScreen extends Screen {
         }
 
         int count = 0;
-        for (ButtonWidget button : this.buttons) {
+        for (Button button : this.buttons) {
             for (int id : polyplus$GRID_BUTTONS) {
                 if (button.id == id) count++;
             }
@@ -75,7 +75,7 @@ public abstract class MixinOptionsScreen extends Screen {
 
         int slot = 0;
         for (int id : polyplus$GRID_BUTTONS) {
-            for (ButtonWidget button : this.buttons) {
+            for (Button button : this.buttons) {
                 if (button.id != id) continue;
                 button.x = this.width / 2 - 154 + slot % 2 * 158;
                 button.y = gridTop + 24 * (slot / 2);
@@ -84,7 +84,7 @@ public abstract class MixinOptionsScreen extends Screen {
             }
         }
 
-        for (ButtonWidget button : this.buttons) {
+        for (Button button : this.buttons) {
             if (button.id == polyplus$DONE_BUTTON) {
                 button.y = this.height - polyplus$FOOTER + (polyplus$FOOTER - 20) / 2;
                 break;
@@ -93,10 +93,10 @@ public abstract class MixinOptionsScreen extends Screen {
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"))
-    private void polyplus$openShaderPacks(ButtonWidget button, CallbackInfo ci) {
+    private void polyplus$openShaderPacks(Button button, CallbackInfo ci) {
         if (button.id != CeraCompat.SHADER_PACKS_BUTTON_ID || !button.active) return;
         Screen screen = CeraCompat.shaderPacksScreen(this);
-        if (screen != null) this.minecraft.openScreen(screen);
+        if (screen != null) this.minecraft.setScreen(screen);
     }
 
     @Unique
@@ -105,7 +105,7 @@ public abstract class MixinOptionsScreen extends Screen {
         int x = this.width / 2 + 5;
         int y = this.height / 6 + 72 - 6;
         for (int i = 0; i < this.buttons.size(); i++) {
-            ButtonWidget button = this.buttons.get(i);
+            Button button = this.buttons.get(i);
             if (button.id == polyplus$BROADCAST_BUTTON) {
                 x = button.x;
                 y = button.y;
@@ -113,7 +113,7 @@ public abstract class MixinOptionsScreen extends Screen {
                 break;
             }
         }
-        this.buttons.add(new ButtonWidget(CeraCompat.SHADER_PACKS_BUTTON_ID, x, y, 150, 20, I18n.translate("polyplus.options.shaderPacks")));
+        this.buttons.add(new Button(CeraCompat.SHADER_PACKS_BUTTON_ID, x, y, 150, 20, I18n.get("polyplus.options.shaderPacks")));
     }
 }
 *///?}

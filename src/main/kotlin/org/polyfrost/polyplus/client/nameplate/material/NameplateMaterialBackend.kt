@@ -21,9 +21,9 @@ import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawList.Companio
 //$ dynamic_texture
 import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 //?} else {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.texture.TextureAtlas
-import net.minecraft.client.render.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import org.lwjgl.BufferUtils
@@ -81,9 +81,7 @@ import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.rendertype.RenderTypes
 import org.lwjgl.system.MemoryUtil
-import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
-import org.polyfrost.polyplus.mixin.client.nameplate.NameplatePipelineCacheAccessor
-import org.polyfrost.polyplus.mixin.client.nameplate.NameplatePipelineCacheMapAccessor
+import net.minecraft.client.renderer.GameRenderer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Optional
@@ -98,7 +96,7 @@ import com.mojang.blaze3d.systems.RenderPass
 import com.mojang.blaze3d.vertex.VertexFormat
 import net.minecraft.client.renderer.pipeline.RenderPipelines
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.polyplus.mixin.client.nameplate.NameplateGlPipelinesAccessor
+import com.mojang.blaze3d.opengl.GlDevice
 import com.mojang.blaze3d.opengl.GlProgram
 import com.mojang.blaze3d.opengl.GlRenderPipeline
 import java.util.IdentityHashMap
@@ -109,12 +107,12 @@ import net.minecraft.client.renderer.rendertype.RenderType
 //? if >= 26.2 {
 import com.mojang.blaze3d.PrimitiveTopology
 import com.mojang.blaze3d.pipeline.BindGroupLayout
+import com.mojang.blaze3d.vulkan.VulkanDevice
 import com.mojang.blaze3d.vulkan.VulkanRenderPipeline
 import net.minecraft.client.renderer.rendertype.PreparedRenderType
-import org.polyfrost.polyplus.mixin.client.nameplate.NameplateVulkanPipelinesAccessor
 //?}
 //? if >= 26.1 {
-import org.polyfrost.polyplus.mixin.client.nameplate.NameplateDeviceBackendAccessor
+import com.mojang.blaze3d.systems.GpuDevice
 import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.DepthStencilState
 import com.mojang.blaze3d.platform.CompareOp
@@ -127,7 +125,7 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice
 import com.mojang.blaze3d.shaders.UniformType
 import net.minecraft.client.renderer.fog.FogRenderer
 import org.lwjgl.system.MemoryUtil
-import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor
+import net.minecraft.client.renderer.GameRenderer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import com.mojang.blaze3d.vertex.PoseStack
@@ -651,8 +649,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
     }
 
     private fun insert(pipeline: RenderPipeline, compiled: CompiledRenderPipeline) {
-        val current: PipelineCache? = NameplatePipelineCacheAccessor.`polyplus$current`()
-        val fallback: PipelineCache? = NameplatePipelineCacheAccessor.`polyplus$fallback`()
+        val current: PipelineCache? = RenderSystem.currentPipelineCache
+        val fallback: PipelineCache? = RenderSystem.fallbackPipelineCache
         check(current != null || fallback != null) { "No pipeline cache to hold nameplate effects" }
         //? if >= 26.4 {
         current?.insert(PipelineCache.Key(pipeline, SUBPASS), compiled)
@@ -669,8 +667,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
             val key = PipelineCache.Key(pipeline, SUBPASS)
             //?} else
             //val key = pipeline
-            val current = (NameplatePipelineCacheAccessor.`polyplus$current`() as NameplatePipelineCacheMapAccessor?)?.`polyplus$cache`()?.remove(key)
-            val fallback = (NameplatePipelineCacheAccessor.`polyplus$fallback`() as NameplatePipelineCacheMapAccessor?)?.`polyplus$cache`()?.remove(key)
+            val current = RenderSystem.currentPipelineCache?.cache?.remove(key)
+            val fallback = RenderSystem.fallbackPipelineCache?.cache?.remove(key)
             if (current !== compiled) close(current)
             if (fallback !== compiled && fallback !== current) close(fallback)
         }
@@ -698,7 +696,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
 
     private fun deviceBackend(): Any {
         //? if >= 26.1 {
-        return (RenderSystem.getDevice() as NameplateDeviceBackendAccessor).`polyplus$backend`()
+        return RenderSystem.getDevice().backend
         //?} else {
         /^return RenderSystem.getDevice()
         ^///?}
@@ -707,9 +705,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
     private fun pipelines(): MutableMap<RenderPipeline, *>? {
         val backend = deviceBackend()
         //? if >= 26.2 {
-        (backend as? NameplateVulkanPipelinesAccessor)?.let { return it.`polyplus$pipelines`() }
+        (backend as? VulkanDevice)?.let { return it.pipelineCache }
         //?}
-        return (backend as? NameplateGlPipelinesAccessor)?.`polyplus$pipelines`()
+        return ((backend as? GlDevice))?.pipelineCache
     }
 
     private fun close(compiled: Any) {
@@ -805,7 +803,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     //? if >= 26.3 {
     override fun resolve(): Boolean = !foreignBackend
     //?} elif >= 1.21.5 {
-    /*override fun resolve(): Boolean = deviceBackend() is NameplateGlPipelinesAccessor
+    /*override fun resolve(): Boolean = deviceBackend() is GlDevice
     *///?} elif > 1.8.9 {
     /*override fun resolve(): Boolean = true
     *///?} else {
@@ -882,6 +880,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
         return true
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun sprite(name: String): FloatArray? {
         val split = name.indexOf(':')
         val namespace = if (split < 0) "minecraft" else name.substring(0, split)
@@ -917,7 +917,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     fun reload() {
         atlasRects.clear()
         //? if >= 26.3 {
-        includes?.values?.forEach { runCatching { it.close() } }
+        includes?.values?.forEach { val _ = runCatching { it.close() } }
         includes = null
         additive = null
         additiveFailed = false
@@ -1006,13 +1006,15 @@ object NameplateMaterialBackend : NameplatePackTarget {
 
     //? if >= 26.3 {
     @JvmStatic
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     fun bind(name: String, pass: RenderPass) {
         if (!name.startsWith(TYPE_PREFIX)) return
         val slot = slots[name] ?: return
         val program = slot.program ?: return
         val uniforms = slot.uniforms ?: return
         pass.setUniform(MATERIAL_BLOCK, uniforms)
-        if (NameplateShaderPacks.fogOff()) pass.setUniform(FOG, (Minecraft.getInstance().gameRenderer as GameRendererAccessor).`polyplus$fogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
+        if (NameplateShaderPacks.fogOff()) pass.setUniform(FOG, (Minecraft.getInstance().gameRenderer).fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
         val manager = Minecraft.getInstance().textureManager
         val sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)
         for (s in program.shader.samplers) {
@@ -1033,11 +1035,13 @@ object NameplateMaterialBackend : NameplatePackTarget {
         bind(slot, pass)
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun bind(slot: Slot, pass: RenderPass) {
         val program = slot.program ?: return
         val uniforms = slot.uniforms ?: return
         pass.setUniform(MATERIAL_BLOCK, uniforms)
-        if (NameplateShaderPacks.fogOff()) pass.setUniform("Fog", (Minecraft.getInstance().gameRenderer as GameRendererAccessor).`polyplus$fogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
+        if (NameplateShaderPacks.fogOff()) pass.setUniform("Fog", (Minecraft.getInstance().gameRenderer).fogRenderer.getBuffer(FogRenderer.FogMode.NONE))
         val manager = Minecraft.getInstance().textureManager
         for (sampler in program.shader.samplers) {
             val id = when (sampler.kind) {
@@ -1090,6 +1094,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
     *///?}
 
     //? if >= 1.21.5 {
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun loadTextures(program: Program) {
         program.texturesLoaded = true
         val manager = Minecraft.getInstance().textureManager
@@ -1285,6 +1291,8 @@ object NameplateMaterialBackend : NameplatePackTarget {
         for (unit in 0 until 12) if (unit != LIGHTMAP_UNIT) RenderSystem.setShaderTexture(unit, 0)
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun textureId(programs: NameplatePrograms?, sampler: NameplateSampler): Int {
         val manager = Minecraft.getInstance().textureManager
         return when (sampler.kind) {
@@ -1505,9 +1513,9 @@ object NameplateMaterialBackend : NameplatePackTarget {
 
     private fun glId(location: Identifier): Int {
         val textures = Minecraft.getInstance().textureManager
-        textures.get(location)?.let { return it.glId }
+        textures.getTexture(location)?.let { return it.glId }
         textures.bind(location)
-        return textures.get(location)?.glId ?: 0
+        return textures.getTexture(location)?.glId ?: 0
     }
 
     private fun lightmapOn(): Boolean {

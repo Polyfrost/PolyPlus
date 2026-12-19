@@ -23,12 +23,12 @@ public class MixinClientCommonPacketListenerImpl {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.polyfrost.polyplus.client.resourcepack.PackHttpBridge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class MixinClientCommonPacketListenerImpl {
     @ModifyExpressionValue(
         method = "handleResourcePack",

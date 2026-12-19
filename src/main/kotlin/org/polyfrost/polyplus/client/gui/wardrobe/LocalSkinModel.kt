@@ -28,7 +28,7 @@ internal object LocalSkinModel {
         if (poller != null) return
         poller = PolyPlusClient.SCOPE.launch {
             while (true) {
-                runCatching { ClientPlatform.runOnMainSync(::refresh) }
+                val _ = runCatching { ClientPlatform.runOnMainSync(::refresh) }
                 delay(POLL_MS)
             }
         }

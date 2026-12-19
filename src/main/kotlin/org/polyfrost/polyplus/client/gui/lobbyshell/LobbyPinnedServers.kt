@@ -336,6 +336,7 @@ private fun PinnedChip(lobby: LobbyShell, entry: ServerEntry, index: Int, count:
     val hover = rememberHoverState()
     val id = pinKey(entry)
     LaunchedEffect(data) { servers.ping(data) }
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") servers.revision
     ServerRevisions.of(data)
     PlayerSampleTooltip(data, title = name) {

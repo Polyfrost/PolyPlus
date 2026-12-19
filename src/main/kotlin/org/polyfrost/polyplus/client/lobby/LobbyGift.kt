@@ -507,7 +507,7 @@ object LobbyGift {
     internal fun open(key: SlotKey?) {
         val spot = placed
         val prop = spot?.let { pick(it, key) }
-        prop?.proxy = key != null && prop?.seat?.key != key
+        prop?.proxy = key != null && prop.seat?.key != key
         if (spot == null || prop == null) {
             charging = null
             LobbyCelebration.celebrate()
@@ -635,7 +635,7 @@ object LobbyGift {
     }
 
     fun forget() {
-        placed?.let { spot -> runCatching { restore(spot) } }
+        val _ = placed?.let { spot -> runCatching { restore(spot) } }
         LobbyCelebration.forget()
         LobbyAdvent.forget()
         drop()

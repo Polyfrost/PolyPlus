@@ -27,29 +27,23 @@ import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
-import org.polyfrost.polyplus.mixin.client.access.SettingsOptionsSubScreenAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsVideoAccessor
+import net.minecraft.client.gui.screens.options.OptionsSubScreen
 import java.util.Optional
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screen.menu.options.ChatOptionsScreen
-import net.minecraft.client.gui.screen.menu.options.ControlsOptionsScreen
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
-import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen
 import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen
 import net.minecraft.client.gui.screen.menu.resourcepacks.ResourcePacksScreen
-import net.minecraft.client.options.GameOptions
-import org.polyfrost.polyplus.mixin.client.access.SettingsLegacyOptionsAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsLegacyVideoAccessor
+import net.minecraft.client.gui.screen.menu.options.OptionsScreen
+import net.minecraft.client.Options
 *///?}
 //? if >= 1.21.11 {
 import net.minecraft.client.TextureFilteringMethod
 //?}
-//? if > 1.8.9 && < 26.1 {
-/*import org.polyfrost.polyplus.mixin.client.access.SettingsOptionsScreenAccessor
-*///?}
 //? if > 1.8.9 && < 1.21.11 {
 /*import net.minecraft.client.GraphicsStatus
 *///?}
@@ -107,15 +101,15 @@ internal object SettingsPlatform {
         return listOf(
             SettingSection(
                 text("options.video.display.header"),
-                listOf(fullscreenModeRow()) + SettingsVideoAccessor.`polyplus$displayOptions`(o).mapNotNull { row(it) },
+                listOf(fullscreenModeRow()) + VideoSettingsScreen.displayOptions(o).mapNotNull { row(it) },
             ),
             SettingSection(
                 text("options.video.quality.header"),
-                listOfNotNull(row(o.graphicsPreset(), wide = true)) + SettingsVideoAccessor.`polyplus$qualityOptions`(o).mapNotNull { row(it) },
+                listOfNotNull(row(o.graphicsPreset(), wide = true)) + VideoSettingsScreen.qualityOptions(o).mapNotNull { row(it) },
             ),
             SettingSection(
                 text("options.video.preferences.header"),
-                listOfNotNull(row(o.fov())) + SettingsVideoAccessor.`polyplus$preferenceOptions`(o).mapNotNull { row(it) },
+                listOfNotNull(row(o.fov())) + VideoSettingsScreen.preferenceOptions(o).mapNotNull { row(it) },
             ),
         )
     }
@@ -138,7 +132,7 @@ internal object SettingsPlatform {
 
     fun videoSections(): List<SettingSection> {
         val o = options
-        val all = SettingsVideoAccessor.`polyplus$options`(o).toList()
+        val all = VideoSettingsScreen.options(o).toList()
         val display: List<OptionInstance<*>> = listOfNotNull(o.framerateLimit(), o.enableVsync(), inactivityLimit(), o.guiScale(), o.fullscreen(), o.gamma())
         val preferences: List<OptionInstance<*>> = listOf(
             o.bobView(), o.attackIndicator(), o.showAutosaveIndicator(), o.screenEffectScale(), o.fovEffectScale(), o.glintSpeed(), o.glintStrength(),
@@ -264,9 +258,9 @@ internal object SettingsPlatform {
         //? if >= 26.1 {
         is OptionsScreen -> screen.lastScreen
         //?} else {
-        /*is OptionsScreen -> (screen as Any as SettingsOptionsScreenAccessor).`polyplus$optionsLastScreen`()
+        /*is OptionsScreen -> screen.lastScreen
         *///?}
-        is SettingsOptionsSubScreenAccessor -> screen.`polyplus$lastScreen`()
+        is OptionsSubScreen -> screen.lastScreen
         else -> null
     }
 
@@ -353,7 +347,7 @@ internal object SettingsPlatform {
 
 internal object SettingsPlatform {
     private val mc: Minecraft get() = Minecraft.getInstance()
-    private val options: GameOptions get() = mc.options
+    private val options: Options get() = mc.options
 
     val sodium: Boolean get() = false
 
@@ -377,29 +371,29 @@ internal object SettingsPlatform {
         SettingSection(
             "Display",
             SettingsLegacyOptions.rows(
-                GameOptions.Option.USE_FULLSCREEN,
-                GameOptions.Option.ENABLE_VSYNC,
-                GameOptions.Option.FRAMERATE_LIMIT,
-                GameOptions.Option.GUI_SCALE,
-                GameOptions.Option.GAMMA,
+                Options.Option.USE_FULLSCREEN,
+                Options.Option.ENABLE_VSYNC,
+                Options.Option.FRAMERATE_LIMIT,
+                Options.Option.GUI_SCALE,
+                Options.Option.GAMMA,
             ),
         ),
         SettingSection(
             "Quality",
-            listOfNotNull(SettingsLegacyOptions.row(GameOptions.Option.GRAPHICS, wide = true)) + SettingsLegacyOptions.rows(
-                GameOptions.Option.RENDER_DISTANCE,
-                GameOptions.Option.AMBIENT_OCCLUSION,
-                GameOptions.Option.RENDER_CLOUDS,
-                GameOptions.Option.PARTICLES,
-                GameOptions.Option.MIPMAP_LEVELS,
-                GameOptions.Option.ENTITY_SHADOWS,
-                GameOptions.Option.BLOCK_ALTERNATIVES,
-                GameOptions.Option.USE_VBO,
+            listOfNotNull(SettingsLegacyOptions.row(Options.Option.GRAPHICS, wide = true)) + SettingsLegacyOptions.rows(
+                Options.Option.RENDER_DISTANCE,
+                Options.Option.AMBIENT_OCCLUSION,
+                Options.Option.RENDER_CLOUDS,
+                Options.Option.PARTICLES,
+                Options.Option.MIPMAP_LEVELS,
+                Options.Option.ENTITY_SHADOWS,
+                Options.Option.BLOCK_ALTERNATIVES,
+                Options.Option.USE_VBO,
             ),
         ),
         SettingSection(
             "Preferences",
-            SettingsLegacyOptions.rows(GameOptions.Option.FOV, GameOptions.Option.VIEW_BOBBING, GameOptions.Option.ANAGLYPH),
+            SettingsLegacyOptions.rows(Options.Option.FOV, Options.Option.VIEW_BOBBING, Options.Option.ANAGLYPH),
         ),
     )
 
@@ -408,7 +402,7 @@ internal object SettingsPlatform {
         val screen: Screen = when (category) {
             SettingsCategory.Video -> VideoOptionsScreen(parent, o)
             SettingsCategory.Sound -> SoundsScreen(parent, o)
-            SettingsCategory.Controls, SettingsCategory.Mouse -> ControlsOptionsScreen(parent, o)
+            SettingsCategory.Controls, SettingsCategory.Mouse -> KeyBindsScreen(parent, o)
             SettingsCategory.Skin -> SkinCustomizationScreen(parent)
             SettingsCategory.Language -> LanguageOptionsScreen(parent, o, mc.getLanguageManager())
             SettingsCategory.Chat -> ChatOptionsScreen(parent, o)
@@ -422,8 +416,8 @@ internal object SettingsPlatform {
         screen.javaClass == OptionsScreen::class.java || screen.javaClass == VideoOptionsScreen::class.java
 
     fun parentOf(screen: Screen): Screen? = when (screen) {
-        is OptionsScreen -> (screen as Any as? SettingsLegacyOptionsAccessor)?.`polyplus$optionsParent`()
-        is VideoOptionsScreen -> (screen as Any as? SettingsLegacyVideoAccessor)?.`polyplus$videoParent`()
+        is OptionsScreen -> ((screen as Any as? OptionsScreen))?.parent
+        is VideoOptionsScreen -> ((screen as Any as? VideoOptionsScreen))?.parent
         else -> null
     }
 }

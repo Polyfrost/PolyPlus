@@ -59,7 +59,7 @@ internal object PetTextures {
         //? if > 1.8.9 {
         Minecraft.getInstance().textureManager.release(location)
         //?} else {
-        /*Minecraft.getInstance().textureManager.close(location)
+        /*Minecraft.getInstance().textureManager.release(location)
         *///?}
     }
 

@@ -173,6 +173,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
 
 @Composable
 private fun BoxScope.HeroWash(lobby: LobbyShell, target: Any?) {
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") lobby.servers.revision
     Box(Modifier.matchParentSize()) {
         Crossfade(target, Modifier.fillMaxWidth().height(HeroWashHeight), fadeSpec(tween())) { shown ->
@@ -362,6 +363,7 @@ private fun ServerHero(lobby: LobbyShell, data: ServerData) {
 
 @Composable
 private fun ServerStatus(data: ServerData, revision: Int) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     when {
@@ -485,7 +487,7 @@ private fun WatchRow(lobby: LobbyShell) {
     val blocked = entry != null && !entry.playable
     val disabledAlpha = PolyTheme.current.disabledAlpha
     Row(Modifier.padding(horizontal = PanelGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TooltipBox(if (blocked) entry?.problem else null, Modifier.weight(1f), TooltipPlacement.AboveCenter, Dp.Unspecified) {
+        TooltipBox(if (blocked) entry.problem else null, Modifier.weight(1f), TooltipPlacement.AboveCenter, Dp.Unspecified) {
             PlayButton(
                 Modifier.fillMaxWidth().graphicsLayer { alpha = if (blocked) disabledAlpha else 1f },
                 if (entry == null) "Choose a replay" else "Watch",

@@ -93,6 +93,7 @@ internal fun playerSample(data: ServerData): PlayerSample? {
     if (data.state() != ServerData.State.SUCCESSFUL && data.state() != ServerData.State.INCOMPATIBLE) return null
     val online = data.players?.online() ?: return null
     //? if > 1.8.9 {
+    @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val names = data.playerList.orEmpty()
         .filterNot { (it.contents as? TranslatableContents)?.key == AND_MORE_KEY }
         .map { PauseText.plain(it.string).trim() }
@@ -471,6 +472,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
 
         fun failed(data: ServerData): Boolean {
             if (data.state() == ServerData.State.UNREACHABLE) return true
+            //~ if = 1.8.9 'data.motd?.contents' -> 'data.motd.contents'
             val key = (data.motd?.contents as? TranslatableContents)?.key
             return key == CANT_CONNECT_KEY || key == CANT_RESOLVE_KEY
         }

@@ -482,7 +482,6 @@ internal object PetBrain {
     private fun canContinue(pet: PetManager.Pet, asset: PetAsset, owner: PetOwner, now: Double, full: Boolean): Boolean {
         val body = pet.body
         val mind = body.mind
-        val leash = asset.leashRadius.toDouble()
         return when (mind.goal) {
             PetGoal.CatchUp -> !waitingForGlide(asset, owner, mind, full) && followGap(body, asset, owner) > followStop(mind, now) &&
                 !(owner.busy(now) && body.distance <= followStart(asset, mind, now))

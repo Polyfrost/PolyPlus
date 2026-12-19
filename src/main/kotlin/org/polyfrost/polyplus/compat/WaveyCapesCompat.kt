@@ -30,6 +30,7 @@ internal object WaveyCapesCompat {
                 renderer = Class.forName(VANILLA_RENDERER).getConstructor().newInstance(),
             )
             val proxy = Proxy.newProxyInstance(support.classLoader, arrayOf(support), handler)
+            // WaveyCapes declares mods as a set of its support interface, which the proxy implements
             @Suppress("UNCHECKED_CAST")
             val mods = Class.forName(SUPPORT_MANAGER).getField("mods").get(null) as MutableSet<Any>
             mods.add(proxy)

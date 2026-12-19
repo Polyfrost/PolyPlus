@@ -5,8 +5,12 @@ import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 
 public interface AvatarEmoteRenderAccess {
 
-    EmoteController polyplus$boundEmoteController();
+    default EmoteController polyplus$boundEmoteController() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$bindEmoteController(EmoteController controller);
+    default void polyplus$bindEmoteController(EmoteController controller) {
+        throw new AssertionError("implemented by a mixin");
+    }
 }
 //?}

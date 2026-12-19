@@ -42,14 +42,14 @@ import java.util.concurrent.CompletableFuture
 //?} else {
 /*import net.minecraft.client.resource.Resource
 import net.minecraft.client.resource.SimpleResource
-import net.minecraft.client.sound.system.SoundEngine
+import net.minecraft.client.sounds.SoundEngine
 import paulscode.sound.SoundSystem
 import paulscode.sound.codecs.CodecJOrbis
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 import java.util.function.BooleanSupplier
 import net.minecraft.client.sound.Sound
-import net.minecraft.client.sound.SoundCategory
+import net.minecraft.sounds.SoundSource
 import net.minecraft.client.sound.SoundContainer
 import net.minecraft.client.sound.SoundPool
 import net.minecraft.client.sound.instance.SimpleSoundInstance
@@ -190,7 +190,9 @@ internal class RetiredBuffers(private val graceMs: Long, private val retryMs: Lo
                 }
             }
         }
-        for (entry in due) entry.discard()
+        for (entry in due) {
+            val _ = entry.discard()
+        }
     }
 
     private companion object {
@@ -416,12 +418,12 @@ object CosmeticSoundLibrary {
         val key = name.substring(EVENT_PREFIX.length)
         if (files[key]?.playable != true) return null
         val file = Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$FILE_PREFIX$key$FILE_SUFFIX")
-        return SoundPool(id, 1.0, 1.0, SoundCategory.PLAYERS).also { it.add(CosmeticSoundFile(file)) }
+        return SoundPool(id, 1.0, 1.0, SoundSource.PLAYERS).also { it.add(CosmeticSoundFile(file)) }
     }
 
     private fun vanillaPool(id: Identifier, name: String): SoundPool? {
         val source = Minecraft.getInstance().soundManager.get(Identifier.fromNamespaceAndPath("minecraft", name)) ?: return null
-        return SoundPool(id, 1.0, 1.0, SoundCategory.PLAYERS).also { it.add(source) }
+        return SoundPool(id, 1.0, 1.0, SoundSource.PLAYERS).also { it.add(source) }
     }
 
     @JvmStatic
@@ -682,7 +684,7 @@ internal object CosmeticSoundPlayer {
         val type = BuiltInRegistries.PARTICLE_TYPE.getOptional(key).orElse(null) as? SimpleParticleType ?: return
         level.addParticle(type, x, y, z, 0.0, 0.0, 0.0)
         //?} else {
-        /*val world = Minecraft.getInstance().world ?: return
+        /*val world = Minecraft.getInstance().level ?: return
         val particle = LEGACY_PARTICLES[id] ?: return
         world.addParticle(particle.type, x, y, z, particle.red, particle.green, particle.blue)
         *///?}

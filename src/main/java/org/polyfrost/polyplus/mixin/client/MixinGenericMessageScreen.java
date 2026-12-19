@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,16 +20,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @Mixin(GenericMessageScreen.class)
 public class MixinGenericMessageScreen {
-    @Inject(
+    @WrapMethod(
         //? if >= 26.1 {
-        method = "extractBackground",
+        method = "extractBackground"
         //?} else {
-        /*method = "renderBackground",
+        /*method = "renderBackground"
         *///?}
-        at = @At("HEAD"),
-        cancellable = true
     )
-    private void polyplus$darkJoinLeaveBackground(
+    private void polyplus$inline$darkJoinLeaveBackground(
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics,
         //?} else {
@@ -35,12 +35,17 @@ public class MixinGenericMessageScreen {
         *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+        Operation<Void> original
     ) {
-        if (!MainMenuReplacement.enabled() || Minecraft.getInstance().level != null) return;
-        Screen self = (Screen) (Object) this;
-        graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
-        ci.cancel();
+        if (MainMenuReplacement.enabled() && Minecraft.getInstance().level == null) {
+            Screen self = (Screen) (Object) this;
+            graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
+            return;
+        }
+        //? if >= 26.4 {
+        original.call(graphics);
+        //?} else
+        /*original.call(graphics, mouseX, mouseY, tickDelta);*/
     }
 }
 //?}

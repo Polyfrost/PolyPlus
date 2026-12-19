@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -88,24 +90,24 @@ public class MixinMinecraft {
     }
     *///?}
 
-    @Inject(method = "pauseGame", at = @At("HEAD"), cancellable = true)
-    private void polyplus$noLobbyPause(CallbackInfo ci) {
-        if (LobbyScene.terrainActive()) ci.cancel();
+    @WrapMethod(method = "pauseGame")
+    private void polyplus$noLobbyPause(boolean pauseOnly, Operation<Void> original) {
+        if (!LobbyScene.terrainActive()) original.call(pauseOnly);
     }
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.io.File;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.chat.ChatGui;
-import net.minecraft.client.render.pipeline.RenderTarget;
+import net.minecraft.client.gui.components.ChatComponent;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.render.platform.GLX;
-import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.text.Text;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRouter;
 import org.polyfrost.polyplus.client.lobby.LobbyCapture;
@@ -118,6 +120,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 
 @Mixin(Minecraft.class)
 public class MixinMinecraft {
@@ -127,23 +130,23 @@ public class MixinMinecraft {
     @Unique
     private Runnable polyplus$pendingScreenshot;
 
-    @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILnet/minecraft/client/render/pipeline/RenderTarget;)Lnet/minecraft/text/Text;"))
-    private Text polyplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Text> original) {
+    @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/network/chat/Component;"))
+    private Component polyplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Component> original) {
         Minecraft self = (Minecraft) (Object) this;
         if (!(self.screen instanceof ComposeScreen)) return original.call(dir, width, height, target);
         polyplus$pendingScreenshot = () -> {
-            Text message = original.call(dir, width, height, target);
+            Component message = original.call(dir, width, height, target);
             if (message != null) self.gui.getChat().addMessage(message);
         };
         return null;
     }
 
-    @WrapWithCondition(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/chat/ChatGui;addMessage(Lnet/minecraft/text/Text;)V"))
-    private boolean polyplus$skipDeferredScreenshotMessage(ChatGui chat, Text message) {
+    @WrapWithCondition(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;)V"))
+    private boolean polyplus$skipDeferredScreenshotMessage(ChatComponent chat, Component message) {
         return message != null;
     }
 
-    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V", shift = At.Shift.AFTER))
+    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V", shift = At.Shift.AFTER))
     private void polyplus$takeDeferredScreenshot(CallbackInfo ci) {
         Runnable pending = polyplus$pendingScreenshot;
         if (pending == null) return;
@@ -156,7 +159,7 @@ public class MixinMinecraft {
         LobbyScene.onFrameStart();
     }
 
-    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;shouldPauseGame()Z"))
+    @ModifyExpressionValue(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;shouldPauseGame()Z"))
     private boolean polyplus$holdPause(boolean original) {
         return original || PauseRouter.holdsPause();
     }
@@ -167,27 +170,28 @@ public class MixinMinecraft {
         LobbyCapture.onClientTick();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void polyplus$releaseLobby(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void polyplus$releaseLobby(ClientLevel world, String message, CallbackInfo ci) {
         LobbyScene.stop();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void polyplus$captureOnLeave(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
+    private void polyplus$captureOnLeave(ClientLevel world, String message, CallbackInfo ci) {
         if (world == null && running) LobbyCapture.onLeave();
     }
 
-    @Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("RETURN"))
-    private void polyplus$landLeaveCapture(ClientWorld world, String message, CallbackInfo ci) {
+    @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("RETURN"))
+    private void polyplus$landLeaveCapture(ClientLevel world, String message, CallbackInfo ci) {
         if (world == null) LobbyCapture.drain();
     }
 
-    @Inject(method = "pauseGame", at = @At("HEAD"), cancellable = true)
-    private void polyplus$noLobbyPause(CallbackInfo ci) {
-        if (LobbyScene.terrainActive()) ci.cancel();
+    @WrapMethod(method = "pauseGame")
+    private void polyplus$noLobbyPause(Operation<Void> original) {
+        if (LobbyScene.terrainActive()) return;
+        original.call();
     }
 
-    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/pipeline/RenderTarget;draw(II)V"))
+    @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V"))
     private void polyplus$disableExtraTextureUnitsBeforeBlit(CallbackInfo ci) {
         for (int unit = 1; unit <= 3; unit++) {
             GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);

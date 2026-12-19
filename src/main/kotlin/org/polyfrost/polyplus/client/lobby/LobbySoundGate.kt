@@ -4,7 +4,6 @@ package org.polyfrost.polyplus.client.lobby
 import com.mojang.blaze3d.audio.Channel
 import net.minecraft.client.resources.sounds.SoundInstance
 import org.lwjgl.openal.AL10
-import org.polyfrost.polyplus.mixin.client.access.ChannelAccessor
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -65,10 +64,12 @@ object LobbySoundGate {
     }
 
     @JvmStatic
-    fun bind(sound: SoundInstance, channel: Channel) = synchronized(lock) {
-        val group = groups.firstOrNull { sound in it.pending } ?: return
-        group.pending -= sound
-        group.waiting += channel
+    fun bind(sound: SoundInstance, channel: Channel) {
+        synchronized(lock) {
+            val group = groups.firstOrNull { sound in it.pending } ?: return
+            group.pending -= sound
+            group.waiting += channel
+        }
     }
 
     @JvmStatic
@@ -112,6 +113,6 @@ object LobbySoundGate {
     }
 
     private fun sources(channels: List<Channel>): IntArray =
-        channels.map { it as ChannelAccessor }.filter { it.`polyplus$initialized`().get() }.map { it.`polyplus$source`() }.toIntArray()
+        channels.filter { it.initialized.get() }.map { it.source }.toIntArray()
 }
 //?}

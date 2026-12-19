@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Quaternionf
 import org.polyfrost.polyplus.client.utils.rotateBy
 //?} else {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 *///?}
 import kotlin.math.PI
 import kotlin.math.abs

@@ -157,6 +157,8 @@ class EosP2PChannel internal constructor(parent: Channel?) : AbstractChannel(par
         close()
     }
 
+    // Netty 4.1, which 1.21.x ships, only has this hook
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun doRegister() {
         super.doRegister()
         // inbound packets need an event loop to be handed to, so an accepted channel must not be

@@ -28,6 +28,8 @@ public final class FfmRenderTap implements EosRenderTap {
         this.audio = audio;
     }
 
+    // EOS hands the audio callback raw native buffers, which only FFM's restricted calls can reach
+    @SuppressWarnings("restricted")
     public static EosRenderTap register(EosPlatform platform, long localUser, String room, Sink sink) throws ReflectiveOperationException {
         long audio = EosRenderNative.audioInterface(platform);
         FfmRenderTap tap = new FfmRenderTap(sink, audio);
@@ -61,6 +63,8 @@ public final class FfmRenderTap implements EosRenderTap {
         }
     }
 
+    // EOS passes raw native buffers that only FFM's restricted calls reach, and register finds this method reflectively
+    @SuppressWarnings({"restricted", "UnusedMethod"})
     private void onRender(MemorySegment data) {
         try {
             if (removed || failed || data.address() == 0L) return;

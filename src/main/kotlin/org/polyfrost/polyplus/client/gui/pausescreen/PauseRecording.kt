@@ -189,7 +189,7 @@ private fun StartTool(
 ) {
     var choosing by remember { mutableStateOf(false) }
     val start: (ReplayProvider) -> Unit = { provider ->
-        runCatching { provider.start() }
+        val _ = runCatching { provider.start() }
         closeHost()
     }
     Box(Modifier.fillMaxWidth()) {
@@ -234,19 +234,19 @@ private fun LiveControls(closeHost: () -> Unit, live: LiveView, refresh: () -> U
                 if (live.paused) "Resume recording" else "Pause recording",
                 size,
             ) {
-                runCatching { provider.setPaused(!live.paused) }
+                val _ = runCatching { provider.setPaused(!live.paused) }
                 refresh()
             }
         }
         ChipButton(asset("check-circle"), provider.finishLabel, size) {
-            runCatching { provider.finish() }
+            val _ = runCatching { provider.finish() }
             closeHost()
         }
         if (live.canDiscard) {
             ChipButton(asset("trash-01"), if (armed) "Click again to discard" else "Discard recording", size, danger = armed) {
                 if (armed) {
                     armed = false
-                    runCatching { provider.discard() }
+                    val _ = runCatching { provider.discard() }
                     refresh()
                 } else {
                     armed = true

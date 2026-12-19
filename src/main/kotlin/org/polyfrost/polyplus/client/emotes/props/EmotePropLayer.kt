@@ -122,7 +122,7 @@ class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<C
         val controller = (player as PlayerEmotesAccess).`polyplus$emoteController`().takeIf { it.isActive } ?: return
         val draw = controller.props() ?: return
         val model = renderer.getModel()
-        val root = (model as PlayerModelRootAccess).`polyplus$root`()
+        val root = model.`polyplus$root`()
         val sneak = if (model.sneaking && !OverflowAnimationsCompat.dropsSneakOffset()) SNEAK_OFFSET else 0f
         val rootScale = root as ModelPartScaleAccess
         val inverseRoot = Matrix4f().translation(root.x / PIXELS, root.y / PIXELS, root.z / PIXELS)

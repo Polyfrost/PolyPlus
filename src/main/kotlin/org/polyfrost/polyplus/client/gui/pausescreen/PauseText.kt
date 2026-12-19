@@ -7,7 +7,6 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.network.chat.contents.TranslatableFormatException
-import org.polyfrost.polyplus.mixin.client.access.TranslatableContentsInvoker
 import java.util.Optional
 //?}
 
@@ -39,9 +38,9 @@ internal object PauseText {
         val args = contents.args.map { if (it is Component) Component.literal(of(it)) else it }.toTypedArray()
         val out = StringBuilder()
         return try {
-            (TranslatableContents(contents.key, contents.fallback, args) as TranslatableContentsInvoker)
+            TranslatableContents(contents.key, contents.fallback, args)
                 //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
-                .`polyplus$decomposeTemplate`(template) { out.append(it.getString(Int.MAX_VALUE)) }
+                .decomposeTemplate(template) { out.append(it.getString(Int.MAX_VALUE)) }
             out.toString()
         } catch (_: TranslatableFormatException) {
             template

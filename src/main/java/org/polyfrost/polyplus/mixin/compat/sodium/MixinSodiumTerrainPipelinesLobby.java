@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -41,12 +43,13 @@ public abstract class MixinSodiumTerrainPipelinesLobby {
     @Unique
     private static boolean polyplus$building;
 
-    @Inject(method = "compileProgram", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
-    private static void polyplus$lobbyProgram(ShaderCompilationParameters parameters, CallbackInfoReturnable<RenderPipeline> cir) {
-        if (!LobbySodiumWave.active()) return;
+    @WrapMethod(method = "compileProgram", remap = false, require = 0)
+    private static RenderPipeline polyplus$lobbyProgram(ShaderCompilationParameters parameters, Operation<RenderPipeline> original) {
+        if (!LobbySodiumWave.active()) return original.call(parameters);
         RenderPipeline program = LobbySodiumUniforms.ready() ? polyplus$program(parameters) : null;
         LobbySodiumUniforms.bound = program != null;
-        if (program != null) cir.setReturnValue(program);
+        if (program != null) return program;
+        return original.call(parameters);
     }
 
     @Unique

@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 import org.spongepowered.asm.mixin.Mixin;
@@ -65,16 +67,14 @@ public abstract class MixinLevelLoadingScreen {
     }
     *///?}
 
-    @Inject(
+    @WrapMethod(
         //? if >= 26.1 {
-        method = "extractRenderState",
+        method = "extractRenderState"
         //?} else {
-        /*method = "render",
+        /*method = "render"
         *///?}
-        at = @At("HEAD"),
-        cancellable = true
     )
-    private void polyplus$drawCard(
+    private void polyplus$inline$drawCard(
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics,
         //?} else {
@@ -82,23 +82,26 @@ public abstract class MixinLevelLoadingScreen {
         *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+        Operation<Void> original
     ) {
         TerrainCard.Claim card = polyplus$card;
         //? if >= 1.21.9 {
-        if (card == null || reason != LevelLoadingScreen.Reason.OTHER) return;
-        if (TerrainCard.draw(graphics, card, loadTracker.hasProgress() ? smoothedProgress : -1f)) {
+        if (card != null && reason == LevelLoadingScreen.Reason.OTHER
+            && TerrainCard.draw(graphics, card, loadTracker.hasProgress() ? smoothedProgress : -1f)) {
             long now = Util.getMillis();
             if (now - lastNarration > 2000L) {
                 lastNarration = now;
                 ((Screen) (Object) this).triggerImmediateNarration(true);
             }
-            ci.cancel();
+            return;
         }
         //?} else {
-        /*if (card == null || reason != ReceivingLevelScreen.Reason.OTHER) return;
-        if (TerrainCard.draw(graphics, card, -1f)) ci.cancel();
+        /*if (card != null && reason == ReceivingLevelScreen.Reason.OTHER && TerrainCard.draw(graphics, card, -1f)) return;
         *///?}
+        //? if >= 26.4 {
+        original.call(graphics);
+        //?} else
+        /*original.call(graphics, mouseX, mouseY, tickDelta);*/
     }
 
     @Inject(method = "onClose", at = @At("HEAD"))
@@ -107,16 +110,14 @@ public abstract class MixinLevelLoadingScreen {
         TerrainCard.release();
     }
 
-    @Inject(
+    @WrapMethod(
         //? if >= 26.1 {
-        method = "extractBackground",
+        method = "extractBackground"
         //?} else {
-        /*method = "renderBackground",
+        /*method = "renderBackground"
         *///?}
-        at = @At("HEAD"),
-        cancellable = true
     )
-    private void polyplus$darkJoinBackground(
+    private void polyplus$inline$darkJoinBackground(
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics,
         //?} else {
@@ -124,43 +125,51 @@ public abstract class MixinLevelLoadingScreen {
         *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+        Operation<Void> original
     ) {
-        if (!MainMenuReplacement.enabled() || Mods.INSTANCE.getSmoothLoadingScreen()) return;
         //? if >= 1.21.9 {
-        if (reason != LevelLoadingScreen.Reason.OTHER) return;
+        boolean ours = reason == LevelLoadingScreen.Reason.OTHER;
         //?} else {
-        /*if (reason != ReceivingLevelScreen.Reason.OTHER) return;
+        /*boolean ours = reason == ReceivingLevelScreen.Reason.OTHER;
         *///?}
-        Screen self = (Screen) (Object) this;
-        graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
-        ci.cancel();
+        if (ours && MainMenuReplacement.enabled() && !Mods.INSTANCE.getSmoothLoadingScreen()) {
+            Screen self = (Screen) (Object) this;
+            graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
+            return;
+        }
+        //? if >= 26.4 {
+        original.call(graphics);
+        //?} else
+        /*original.call(graphics, mouseX, mouseY, tickDelta);*/
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen;
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+/*import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.polyfrost.polyplus.client.gui.screens.connection.TerrainCard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-@Mixin(DownloadingTerrainScreen.class)
+@Mixin(ReceivingLevelScreen.class)
 public class MixinLevelLoadingScreen {
     @Unique
     private TerrainCard.Claim polyplus$card;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void polyplus$claimCard(ClientPlayNetworkHandler networkHandler, CallbackInfo ci) {
+    private void polyplus$claimCard(ClientPacketListener networkHandler, CallbackInfo ci) {
         polyplus$card = TerrainCard.claim(true);
     }
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void polyplus$drawCard(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
+    @WrapMethod(method = "render")
+    private void polyplus$drawCard(int mouseX, int mouseY, float tickDelta, Operation<Void> original) {
         TerrainCard.Claim card = polyplus$card;
-        if (card != null && TerrainCard.draw(card, -1f)) ci.cancel();
+        if (card != null && TerrainCard.draw(card, -1f)) return;
+        original.call(mouseX, mouseY, tickDelta);
     }
 }
 *///?}

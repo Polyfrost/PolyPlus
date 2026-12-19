@@ -4,10 +4,11 @@ package org.polyfrost.polyplus.mixin.compat.soundfix;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import org.polyfrost.lint.annotations.AllowInjector;
 import io.github.moehreag.soundfix.b3d_audio.SoundBuffer;
 import net.minecraft.client.resource.Resource;
 import net.minecraft.client.resource.manager.ResourceManager;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticSoundCache;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticSoundLibrary;
 import org.spongepowered.asm.mixin.Final;
@@ -29,7 +30,7 @@ import java.util.function.BooleanSupplier;
 public class MixinSoundBufferLibrary implements CosmeticSoundCache {
     @Shadow
     @Final
-    private Map<Identifier, CompletableFuture<SoundBuffer>> cache;
+    private Map<ResourceLocation, CompletableFuture<SoundBuffer>> cache;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false, require = 0)
     private void polyplus$trackCache(CallbackInfo ci) {
@@ -42,12 +43,12 @@ public class MixinSoundBufferLibrary implements CosmeticSoundCache {
     }
 
     @Override
-    public BooleanSupplier polyplus$detach(Identifier path) {
+    public BooleanSupplier polyplus$detach(ResourceLocation path) {
         CompletableFuture<SoundBuffer> buffer = this.cache.remove(path);
         if (buffer == null) return null;
         return () -> {
             if (!buffer.isDone()) {
-                buffer.thenAccept(SoundBuffer::discardAlBuffer);
+                var _ = buffer.thenAccept(SoundBuffer::discardAlBuffer);
                 return true;
             }
             if (buffer.isCompletedExceptionally()) return true;
@@ -61,13 +62,13 @@ public class MixinSoundBufferLibrary implements CosmeticSoundCache {
             method = "*",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/resource/manager/ResourceManager;getResource(Lnet/minecraft/resource/Identifier;)Lnet/minecraft/client/resource/Resource;",
+                    target = "Lnet/minecraft/client/resource/manager/ResourceManager;getResource(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resource/Resource;",
                     remap = true
             ),
             remap = false,
             require = 0
     )
-    private Resource polyplus$cosmeticSound(ResourceManager manager, Identifier path, Operation<Resource> original) {
+    private Resource polyplus$cosmeticSound(ResourceManager manager, ResourceLocation path, Operation<Resource> original) {
         Resource own = CosmeticSoundLibrary.resource(path);
         return own != null ? own : original.call(manager, path);
     }
@@ -82,7 +83,8 @@ public class MixinSoundBufferLibrary implements CosmeticSoundCache {
             remap = false,
             require = 0
     )
-    private SoundBuffer polyplus$monoCosmeticSound(ByteBuffer data, AudioFormat format, Operation<SoundBuffer> original, @Local(argsOnly = true) Identifier path) {
+    @AllowInjector.LocalArgument(reason = "The handler matches every method with method = \"*\", so the parameter list isn't fixed")
+    private SoundBuffer polyplus$monoCosmeticSound(ByteBuffer data, AudioFormat format, Operation<SoundBuffer> original, @Local(argsOnly = true) ResourceLocation path) {
         if (!CosmeticSoundLibrary.owns(path) || !CosmeticSoundLibrary.downmixes(format)) return original.call(data, format);
         return original.call(CosmeticSoundLibrary.downmix(data, format), CosmeticSoundLibrary.monoFormat(format));
     }

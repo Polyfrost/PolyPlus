@@ -132,7 +132,7 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
     LaunchedEffect(started, controller) {
         if (started || !controller) return@LaunchedEffect
         withFrameNanos { }
-        runCatching { blockFocus.requestFocus() }
+        val _ = runCatching { blockFocus.requestFocus() }
     }
     Box(Modifier.fillMaxSize().controllerFocusScope().hidesFocusRing().focusRequester(blockFocus).focusable(enabled = controller))
     val density = LocalDensity.current
@@ -152,7 +152,7 @@ internal fun TourLayer(tour: LobbyTour, anchors: Map<TourAnchor, Rect>, onEnd: (
             LaunchedEffect(started, controller, cardFocused) {
                 if (!started || !controller || cardFocused) return@LaunchedEffect
                 withFrameNanos { }
-                runCatching { nextFocus.requestFocus() }
+                val _ = runCatching { nextFocus.requestFocus() }
             }
             Announce("${tour.title()}. ${tour.text()}")
             Column(

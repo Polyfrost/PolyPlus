@@ -43,10 +43,9 @@ public class MixinEntityRenderer {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.entity.living.player.ClientPlayerEntity;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.LivingEntity;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.emotes.duo.MarkerGhost;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar;
@@ -54,16 +53,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(LivingEntityRenderer.class)
 public class MixinEntityRenderer {
-    @Inject(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At("HEAD"), cancellable = true)
-    private void polyplus$hidePauseAvatarName(LivingEntity entity, double x, double y, double z, CallbackInfo ci) {
-        if (PauseAvatar.hidesName(entity) || MarkerGhost.isGhost(entity)) ci.cancel();
+    @WrapMethod(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V")
+    private void polyplus$hidePauseAvatarName(LivingEntity entity, double x, double y, double z, Operation<Void> original) {
+        if (PauseAvatar.hidesName(entity) || MarkerGhost.isGhost(entity)) return;
+        original.call(entity, x, y, z);
     }
 
-    @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/text/Text;getFormattedString()Ljava/lang/String;"))
-    private String polyplus$badgeNameTag(String name, @Local(argsOnly = true) LivingEntity entity) {
+    @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/chat/Component;getFormattedString()Ljava/lang/String;"))
+    private String polyplus$badgeNameTag(String name, LivingEntity entity) {
         return entity instanceof ClientPlayerEntity player ? PolyPlusBadge.decorate(name, player.getUuid()) : name;
     }
 }

@@ -93,7 +93,7 @@ object LauncherAccountStore {
         //? if > 1.8.9 {
         var dir: File? = Minecraft.getInstance().gameDirectory.absoluteFile
         //?} else {
-        /*var dir: File? = Minecraft.getInstance().gameDir.absoluteFile
+        /*var dir: File? = Minecraft.getInstance().gameDirectory.absoluteFile
         *///?}
         var depth = 0
         while (dir != null && depth <= MAX_WALK_UP) {

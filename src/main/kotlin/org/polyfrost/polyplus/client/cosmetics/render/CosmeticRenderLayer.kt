@@ -143,7 +143,7 @@ private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.ja
 
 //? if < 1.21.10 {
 /*internal fun collectsCosmetics(player: AbstractClientPlayer): Boolean {
-    if (isPreview(player.id) || player !is PlayerCosmeticsAccess) return false
+    if (isPreview(player.id)) return false
     return player.`polyplus$cosmeticEquipment`().equipped().isNotEmpty() || BonusEffects.active(player.uuid, false)
 }
 *///?}
@@ -247,7 +247,7 @@ internal fun collectCosmetics(player: ClientPlayerEntity, model: PlayerModel, wa
             capeShown(player),
             hiddenSlotsFor(player, equipment),
             wearer,
-            player.networkId,
+            player.id,
             dx * dx + dy * dy + dz * dz,
         )
     }
@@ -331,7 +331,7 @@ class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLa
                 capeShown(player),
                 hiddenSlotsFor(player, equipment),
                 wearer,
-                player.networkId,
+                player.id,
                 dx * dx + dy * dy + dz * dz,
                 false,
             )

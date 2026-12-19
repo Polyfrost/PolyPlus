@@ -40,7 +40,7 @@ object GenderModCompat {
         //? if > 1.8.9 {
         if (adopted.get() === player || LobbyScene.isSceneLevel(mc.level)) return
         //?} else {
-        /*if (adopted.get() === player || LobbyScene.isSceneLevel(mc.world)) return
+        /*if (adopted.get() === player || LobbyScene.isSceneLevel(mc.level)) return
         *///?}
         adopted = WeakReference(player)
         if (hook.broken) return

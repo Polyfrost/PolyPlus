@@ -109,7 +109,7 @@ internal fun AuraSwatchRow(
         }
         val isCustom = selectedColor != null && selectedColor !in AURA_PRESETS
         AuraDot(
-            color = if (isCustom) Color(selectedColor!!) else PolyTheme.current.componentBackground,
+            color = if (isCustom) Color(selectedColor) else PolyTheme.current.componentBackground,
             isSelected = isCustom || customOpen,
             label = "Custom aura color",
             onClick = onToggleCustom,
@@ -567,6 +567,8 @@ private fun AuraCustomPopover(
                 Box(Modifier.fillMaxSize().background(current.copy(alpha = alpha)))
                 Box(Modifier.fillMaxSize().border(1.dp, theme.borderColor, handleShape))
             }
+            // the picker also rewrites hexText, which the TextFieldState overload can't take without a sync effect
+            @Suppress("DEPRECATION")
             BasicTextField(
                 value = hexText,
                 onValueChange = { input ->

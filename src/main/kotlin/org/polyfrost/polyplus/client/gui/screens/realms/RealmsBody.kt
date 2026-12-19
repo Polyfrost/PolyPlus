@@ -241,6 +241,7 @@ private fun ColumnScope.RealmList(screen: RealmsShellScreen) {
 @Composable
 private fun RealmGrid(screen: RealmsShellScreen, servers: List<RealmsServer>) {
     val friends by FriendsRepository.friends.collectAsState()
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") friends
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = PageGrid.Gap
@@ -424,6 +425,7 @@ private fun realmEntry(server: RealmsServer, mine: Boolean, online: Int): RealmE
         RealmsServer.Compatibility.INCOMPATIBLE, RealmsServer.Compatibility.RELEASE_TYPE_INCOMPATIBLE -> version?.let { "Incompatible, $it" } ?: "Incompatible"
         else -> null
     }.takeIf { server.state != RealmsServer.State.UNINITIALIZED }
+    @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val motd = if (server.isMinigameActive) server.minigameName?.let { "Minigame: $it" }.orEmpty() else server.motd.orEmpty()
     return RealmEntry(
         id = server.id,

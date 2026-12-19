@@ -290,8 +290,8 @@ public final class FeaturedServerVanillaRenderer {
 //?} else {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.text.Formatting;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.ChatFormatting;
 
 public final class FeaturedServerVanillaRenderer {
     private static final int SEGMENTS_X = 12;
@@ -331,13 +331,13 @@ public final class FeaturedServerVanillaRenderer {
         FeaturedServerRowRegistry.FolderHeader header,
         int x, int y, int width, int height, int mouseX, boolean hovered
     ) {
-        var font = Minecraft.getInstance().textRenderer;
+        var font = Minecraft.getInstance().font;
         String label = header.folder();
-        int labelWidth = font.getWidth(label);
+        int labelWidth = font.width(label);
         int contentWidth = TRIANGLE_SIZE + TRIANGLE_GAP + labelWidth;
         int contentX = x + (width - contentWidth) / 2;
-        int labelY = y + (height - font.fontHeight) / 2;
-        int lineY = labelY + (font.fontHeight - 1) / 2;
+        int labelY = y + (height - font.lineHeight) / 2;
+        int lineY = labelY + (font.lineHeight - 1) / 2;
         GuiElement.fill(x + SECTION_INSET, lineY, Math.max(x + SECTION_INSET, contentX - SECTION_LABEL_GAP), lineY + 1, LINE_COLOR);
         boolean arrows = hovered && folderArrows();
         int lineEnd = x + width - SECTION_INSET - (arrows ? 2 * FOLDER_ARROW_WIDTH + SECTION_LABEL_GAP : 0);
@@ -390,12 +390,12 @@ public final class FeaturedServerVanillaRenderer {
     }
 
     public static void header(int x, int y, int width, int height) {
-        var font = Minecraft.getInstance().textRenderer;
-        String label = I18n.translate("polyplus.featured.sponsored");
-        int contentWidth = TRIANGLE_SIZE + TRIANGLE_GAP + font.getWidth(label);
+        var font = Minecraft.getInstance().font;
+        String label = I18n.get("polyplus.featured.sponsored");
+        int contentWidth = TRIANGLE_SIZE + TRIANGLE_GAP + font.width(label);
         int contentX = x + (width - contentWidth) / 2;
-        int labelY = y + (height - font.fontHeight) / 2;
-        int lineY = labelY + (font.fontHeight - 1) / 2;
+        int labelY = y + (height - font.lineHeight) / 2;
+        int lineY = labelY + (font.lineHeight - 1) / 2;
         GuiElement.fill(x + SECTION_INSET, lineY, Math.max(x + SECTION_INSET, contentX - SECTION_LABEL_GAP), lineY + 1, LINE_COLOR);
         GuiElement.fill(
             Math.min(x + width - SECTION_INSET, contentX + contentWidth + SECTION_LABEL_GAP),
@@ -428,13 +428,13 @@ public final class FeaturedServerVanillaRenderer {
             row.dismissBounds(0, 0, 0, 0);
             return;
         }
-        var font = Minecraft.getInstance().textRenderer;
-        String label = restorable ? I18n.translate("polyplus.featured.restore") : null;
-        int contentWidth = label != null ? font.getWidth(label) : CROSS_SIZE;
+        var font = Minecraft.getInstance().font;
+        String label = restorable ? I18n.get("polyplus.featured.restore") : null;
+        int contentWidth = label != null ? font.width(label) : CROSS_SIZE;
         var data = row.data();
         boolean incompatible = data.protocol != 47;
-        String status = incompatible ? Formatting.DARK_RED + data.version : data.status;
-        int statusWidth = font.getWidth(status == null ? "" : status);
+        String status = incompatible ? ChatFormatting.DARK_RED + data.version : data.status;
+        int statusWidth = font.width(status == null ? "" : status);
         int statusX = row.x() + row.width() - VANILLA_STATUS_RIGHT_GAP - statusWidth;
         int contentX = statusX - BUTTON_GAP - contentWidth;
         int contentY = row.y() + 1;

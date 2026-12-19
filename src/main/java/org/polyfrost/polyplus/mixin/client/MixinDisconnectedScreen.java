@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DisconnectedScreen.class)
 public abstract class MixinDisconnectedScreen extends Screen {
-    private MixinDisconnectedScreen(Component title) {
+    protected MixinDisconnectedScreen(Component title) {
         super(title);
     }
 
@@ -61,7 +61,7 @@ public abstract class MixinDisconnectedScreen extends Screen {
 //?} else {
 /*import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.components.Button;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.launcher.SessionRefreshPrompt;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
@@ -71,6 +71,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(DisconnectedScreen.class)
 public abstract class MixinDisconnectedScreen extends Screen {
@@ -99,8 +101,8 @@ public abstract class MixinDisconnectedScreen extends Screen {
         if (prompt == null) {
             return;
         }
-        int y = this.height / 2 + this.textHeight / 2 + this.textRenderer.fontHeight + 24;
-        ButtonWidget button = new ButtonWidget(POLYPLUS_REFRESH_BUTTON_ID, this.width / 2 - 100, y, prompt.label().getString());
+        int y = this.height / 2 + this.textHeight / 2 + this.font.lineHeight + 24;
+        Button button = new Button(POLYPLUS_REFRESH_BUTTON_ID, this.width / 2 - 100, y, prompt.label().getString());
         this.buttons.add(button);
         prompt.attach(button, this);
     }
@@ -111,24 +113,26 @@ public abstract class MixinDisconnectedScreen extends Screen {
             return;
         }
         int rows = this.polyplus$prompt == null ? 1 : 2;
-        int y = this.height / 2 + this.textHeight / 2 + this.textRenderer.fontHeight + 24 * rows;
-        this.buttons.add(new ButtonWidget(POLYPLUS_REJOIN_BUTTON_ID, this.width / 2 - 100, y, "Rejoin world"));
+        int y = this.height / 2 + this.textHeight / 2 + this.font.lineHeight + 24 * rows;
+        this.buttons.add(new Button(POLYPLUS_REJOIN_BUTTON_ID, this.width / 2 - 100, y, "Rejoin world"));
     }
 
-    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$pressRejoinButton(ButtonWidget button, CallbackInfo ci) {
+    @WrapMethod(method = "buttonClicked")
+    private void polyplus$pressRejoinButton(Button button, Operation<Void> original) {
         if (button.id == POLYPLUS_REJOIN_BUTTON_ID) {
             P2PSessionManager.rejoin();
-            ci.cancel();
+            return;
         }
+        original.call(button);
     }
 
-    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$pressRefreshSessionButton(ButtonWidget button, CallbackInfo ci) {
+    @WrapMethod(method = "buttonClicked")
+    private void polyplus$pressRefreshSessionButton(Button button, Operation<Void> original) {
         if (button.id == POLYPLUS_REFRESH_BUTTON_ID && this.polyplus$prompt != null) {
             this.polyplus$prompt.onPress();
-            ci.cancel();
+            return;
         }
+        original.call(button);
     }
 }
 *///?}

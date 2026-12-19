@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import org.polyfrost.polyplus.compat.EntityModelFeaturesCompat;
 //?} else {
 /*import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.llamalad7.mixinextras.sugar.Local;
+import org.polyfrost.lint.annotations.AllowInjector;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -83,7 +83,8 @@ public abstract class MixinCapeLayer {
     }
     //?} else {
     /*@WrapOperation(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/PlayerModel;renderCloak(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V"))
-    private void polyplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, @Local(argsOnly = true) MultiBufferSource buffers) {
+    @AllowInjector.OriginalCall(reason = "The second call draws the cape again into the glow buffer")
+    private void polyplus$capeGlow(PlayerModel<?> model, PoseStack pose, VertexConsumer buffer, int light, int overlay, Operation<Void> original, PoseStack unusedPose, MultiBufferSource buffers) {
         original.call(model, pose, buffer, light, overlay);
         RenderType glow = polyplus$glow;
         polyplus$glow = null;

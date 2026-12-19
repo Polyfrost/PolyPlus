@@ -14,7 +14,7 @@ object EmojiRecents {
     //? if > 1.8.9 {
     private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/emoji_recents.json") }
     //?} else {
-    /*private val file: File by lazy { File(Minecraft.getInstance().gameDir, "polyplus/emoji_recents.json") }
+    /*private val file: File by lazy { File(Minecraft.getInstance().gameDirectory, "polyplus/emoji_recents.json") }
     *///?}
     private val recents = mutableListOf<String>()
     private var loaded = false
@@ -22,7 +22,7 @@ object EmojiRecents {
     private fun ensureLoaded() {
         if (loaded) return
         loaded = true
-        runCatching {
+        val _ = runCatching {
             if (file.exists()) {
                 val state = PolyPlusClient.JSON.decodeFromString(State.serializer(), file.readText())
                 recents.clear()
@@ -32,7 +32,7 @@ object EmojiRecents {
     }
 
     private fun persist() {
-        runCatching {
+        val _ = runCatching {
             file.parentFile?.mkdirs()
             file.writeText(PolyPlusClient.JSON.encodeToString(State.serializer(), State(recents.toList())))
         }

@@ -28,8 +28,7 @@ import net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler
 import net.minecraft.client.multiplayer.ProfileKeyPairManager
 import net.minecraft.client.multiplayer.chat.report.AbuseReportSender
 import net.minecraft.client.telemetry.ClientTelemetryManager
-import org.polyfrost.polyplus.mixin.client.access.PlayerSocialManagerAccessor
-import org.polyfrost.polyplus.mixin.client.access.ReportingContextAccessor
+import net.minecraft.client.multiplayer.chat.report.ReportingContext
 import java.util.Optional
 //?} else {
 /*import com.mojang.authlib.GameProfile
@@ -45,9 +44,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyRealms
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if > 1.8.9
 import org.polyfrost.polyplus.compat.AccountSwitchCompat
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
-//? if > 1.8.9
-import org.polyfrost.polyplus.mixin.client.access.UserAccessor
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -79,20 +75,20 @@ object AccountSwitch {
             val user = mc.user
             val previousId = user.profileId
             mutateUser(user, account.username, newId, account.accessToken)
-            if (previousId != newId) (user as UserAccessor).`polyplus$setXuid`(Optional.empty())
+            if (previousId != newId) user.xuid = Optional.empty()
             //? if < 1.21.10 {
-            /*(user as UserAccessor).setType(if (microsoft) User.Type.MSA else User.Type.LEGACY)
+            /*user.type = if (microsoft) User.Type.MSA else User.Type.LEGACY
             *///?}
 
-            val accessor = mc as MinecraftAccessor
-            accessor.`polyplus$setUser`(user)
-            accessor.`polyplus$setProfileFuture`(CompletableFuture.completedFuture(profile))
-            accessor.`polyplus$setUserApiService`(userApiService)
-            accessor.`polyplus$setUserPropertiesFuture`(CompletableFuture.completedFuture(userProperties))
-            accessor.`polyplus$setProfileKeyPairManager`(keyPairManager(mc, user, userApiService, microsoft))
-            (mc.playerSocialManager as PlayerSocialManagerAccessor).`polyplus$setService`(userApiService)
-            val reporting = mc.reportingContext as Any as ReportingContextAccessor
-            reporting.`polyplus$setSender`(AbuseReportSender.create(reporting.`polyplus$getEnvironment`(), userApiService))
+            val accessor = mc
+            accessor.user = user
+            accessor.profileFuture = CompletableFuture.completedFuture(profile)
+            accessor.userApiService = userApiService
+            accessor.userPropertiesFuture = CompletableFuture.completedFuture(userProperties)
+            accessor.profileKeyPairManager = keyPairManager(mc, user, userApiService, microsoft)
+            mc.playerSocialManager.service = userApiService
+            val reporting = mc.reportingContext as Any as ReportingContext
+            reporting.sender = AbuseReportSender.create(reporting.environment, userApiService)
             if (previousId != newId && mc.level == null) {
                 replaceTelemetry(mc, user, userApiService)
                 //? if >= 26.2
@@ -107,11 +103,8 @@ object AccountSwitch {
         val switched = ClientPlatform.runOnMainSync {
             val mc = Minecraft.getInstance()
             val previousId = mc.session.profile.id
-            val accessor = mc as MinecraftAccessor
-            accessor.`polyplus$setSession`(
-                Session(account.username, UUIDTypeAdapter.fromUUID(newId), account.accessToken, if (microsoft) "mojang" else "legacy"),
-            )
-            accessor.`polyplus$getProfileProperties`().apply {
+            mc.session = Session(account.username, UUIDTypeAdapter.fromUUID(newId), account.accessToken, if (microsoft) "mojang" else "legacy")
+            mc.profileProperties.apply {
                 clear()
                 profile?.let { putAll(it.properties) }
             }
@@ -133,10 +126,10 @@ object AccountSwitch {
 
     //? if > 1.8.9 {
     private fun mutateUser(user: User, name: String, uuid: UUID, accessToken: String) {
-        val accessor = user as UserAccessor
-        accessor.setName(name)
-        accessor.setUuid(uuid)
-        accessor.setAccessToken(accessToken)
+        val accessor = user
+        accessor.name = name
+        accessor.uuid = uuid
+        accessor.accessToken = accessToken
     }
 
     private fun authService(): AuthService? = runCatching {
@@ -167,7 +160,7 @@ object AccountSwitch {
 
     private fun replaceTelemetry(mc: Minecraft, user: User, userApiService: UserApiService) {
         val previous = mc.telemetryManager
-        (mc as MinecraftAccessor).`polyplus$setTelemetryManager`(ClientTelemetryManager(mc, userApiService, user))
+        mc.telemetryManager = ClientTelemetryManager(mc, userApiService, user)
         previous.close()
     }
 
@@ -179,15 +172,15 @@ object AccountSwitch {
     }.getOrNull()
 
     private fun replaceFriends(mc: Minecraft, friendsService: FriendsService, userApiService: UserApiService) {
-        val accessor = mc as MinecraftAccessor
-        val previous = accessor.`polyplus$getRemoteFriendListUpdateHandler`()
+        val accessor = mc
+        val previous = accessor.remoteFriendListUpdateHandler
         //? if >= 26.3
         mc.playerSocialManager.presenceHandler.sendOfflinePresence()
         previous.close()
         val handler = RemoteFriendListUpdateHandler(friendsService, mc)
         val social = PlayerSocialManager(mc, userApiService, friendsService, handler)
-        accessor.`polyplus$setRemoteFriendListUpdateHandler`(handler)
-        accessor.`polyplus$setPlayerSocialManager`(social)
+        accessor.remoteFriendListUpdateHandler = handler
+        accessor.playerSocialManager = social
         if (social.isFriendListEnabled) handler.start()
     }
     //?}

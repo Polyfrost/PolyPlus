@@ -131,6 +131,7 @@ object NameTagCanvas {
     @JvmStatic
     fun flush() {
         NameTags.flushTags()
+        //? if >= 26.3
         val collector = frameCollector
         frameCollector = null
         //? if >= 26.3 {

@@ -9,7 +9,6 @@ import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import java.lang.Long as JavaLong
 import java.util.UUID
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -680,7 +679,7 @@ object PetInteractions {
 
         val pWearer = CosmeticWearers.wearerId(p.owner)
         val qWearer = CosmeticWearers.wearerId(q.owner)
-        val pFirst = JavaLong.compareUnsigned(pWearer, qWearer) <= 0
+        val pFirst = pWearer.toULong() <= qWearer.toULong()
         val first = if (pFirst) p else q
         val second = if (pFirst) q else p
         val firstAsset = first.asset ?: return false
@@ -849,7 +848,7 @@ object PetInteractions {
 
     internal fun <T> pick(candidates: List<T>, seed: Long, accept: (T) -> Boolean): T? {
         if (candidates.isEmpty()) return null
-        val start = JavaLong.remainderUnsigned(seed, candidates.size.toLong()).toInt()
+        val start = (seed.toULong() % candidates.size.toULong()).toInt()
         for (i in candidates.indices) {
             val candidate = candidates[(start + i) % candidates.size]
             if (accept(candidate)) return candidate

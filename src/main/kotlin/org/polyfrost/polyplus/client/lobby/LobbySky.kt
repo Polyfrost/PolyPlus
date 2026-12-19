@@ -17,10 +17,10 @@ import net.minecraft.client.Minecraft
 /*import net.minecraft.client.renderer.EffectInstance
 import net.minecraft.client.renderer.PostChain
 *///?} elif = 1.8.9 {
-/*import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.world.World
+/*import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.world.level.Level
 import net.minecraft.client.render.Effect as EffectInstance
-import net.minecraft.client.render.PostChain
+import net.minecraft.client.renderer.PostChain
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.compat.CeraCompat
 *///?}
@@ -50,9 +50,10 @@ import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.shader.DepthModel
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridge
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridges
-import org.polyfrost.polyplus.mixin.client.access.PostChainAccessor
-//? if >= 1.21.8 || = 1.21.4
-import org.polyfrost.polyplus.mixin.client.access.PostPassAccessor
+//? if >= 1.21.8 || = 1.21.4 {
+import net.minecraft.client.renderer.PostChain
+import net.minecraft.client.renderer.PostPass
+//?}
 import kotlin.math.tan
 
 object LobbySky {
@@ -259,8 +260,8 @@ object LobbySky {
         if (effects == LobbyEffects.OFF) return
         val chain = mc.shaderManager.getPostChain(postEffect(), LevelTargetBundle.MAIN_TARGETS) ?: return
         val device = RenderSystem.getDevice()
-        for (pass in (chain as PostChainAccessor).`polyplus$passes`()) {
-            val uniforms = (pass as PostPassAccessor).`polyplus$customUniforms`()
+        for (pass in chain.passes) {
+            val uniforms = pass.customUniforms
             var buffer = uniforms[BLOCK] ?: continue
             if (buffer.usage() and GpuBuffer.USAGE_COPY_DST == 0) {
                 buffer.close()
@@ -270,7 +271,7 @@ object LobbySky {
             device.createCommandEncoder().writeToBuffer(buffer.slice(), data)
             data.rewind()
         }
-        uploadGlass(chain as PostChainAccessor)
+        uploadGlass(chain)
         //?}
     }
 
@@ -278,7 +279,7 @@ object LobbySky {
     private val glassSent = MemoryUtil.memAlloc(LobbyGlass.BLOCK_BYTES)
     private val glassTargets = ArrayList<GpuBuffer>()
 
-    private fun uploadGlass(chain: PostChainAccessor) {
+    private fun uploadGlass(chain: PostChain) {
         val device = RenderSystem.getDevice()
         glass.clear()
         LobbyGlass.write(glass)
@@ -290,8 +291,8 @@ object LobbySky {
             glass.rewind()
         }
         var index = 0
-        for (pass in chain.`polyplus$passes`()) {
-            val uniforms = (pass as PostPassAccessor).`polyplus$customUniforms`()
+        for (pass in chain.passes) {
+            val uniforms = pass.customUniforms
             var buffer = uniforms[GLASS_BLOCK] ?: continue
             if (buffer.size() != bufferSize(LobbyGlass.BLOCK_BYTES)) {
                 buffer.close()
@@ -355,7 +356,7 @@ object LobbySky {
             chainEffects = level
             sized = target.width to target.height
             //? if = 1.8.9
-            /*(it as PostChainAccessor).`polyplus$passes`().forEach { pass -> pass.addAuxAsset("DepthSampler", depthTexture, target.width, target.height) }*/
+            /*it.passes.forEach { pass -> pass.addAuxAsset("DepthSampler", depthTexture, target.width, target.height) }*/
         }
         if (sized != target.width to target.height) {
             loaded.resize(target.width, target.height)
@@ -369,7 +370,7 @@ object LobbySky {
         LINEAR_TARGETS.forEach { loaded.getTempTarget(it)?.setFilterMode(GL11.GL_LINEAR) }
         *///?}
         val dof = loaded.getTempTarget("dof")
-        for (pass in (loaded as PostChainAccessor).`polyplus$passes`()) {
+        for (pass in loaded.passes) {
             setAll(pass.effect, SKY_NAMES, data)
             setAll(pass.effect, GLASS_NAMES, glass)
             if (dof != null) pass.effect.getUniform("DofSize")?.set(dof.width.toFloat(), dof.height.toFloat())
@@ -396,7 +397,7 @@ object LobbySky {
     /*@JvmStatic
     fun captureDepth() {
         if (effects == LobbyEffects.OFF) return
-        val target = Minecraft.getInstance().renderTarget
+        val target = Minecraft.getInstance().mainRenderTarget
         val width = target.width
         val height = target.height
         val resized = depthSize != width to height
@@ -428,6 +429,8 @@ object LobbySky {
         val target = LobbyCompat.mainTarget(renderer)
         // VulkanMod on 26.1 leaves the main target without a depth view, which the chain's depth inputs require
         if (target.depthTextureView == null) return
+        // vanilla's GameRenderer post effects make the same call
+        @Suppress("DEPRECATION")
         chain.process(target, resources)
     }
     *///?}
@@ -448,7 +451,7 @@ object LobbySky {
         return value / (4f - 3f * value)
     }
 
-    fun legacyLightmap(level: World, pixels: IntArray, flicker: Float, tickDelta: Float) {
+    fun legacyLightmap(level: Level, pixels: IntArray, flicker: Float, tickDelta: Float) {
         val darken = level.calculateAmbientLight(1f)
         val skyFactor = skyLightFactor(darken * SKY_DARK_FLOOR + SKY_DARK_BASE)
         val blockFactor = flicker * 0.1f + BLOCK_FLICKER_BASE

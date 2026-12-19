@@ -20,9 +20,6 @@
         "client": [
             "org.polyfrost.polyplus.PolyPlusEntrypoint"
         ],
-        "voicechat": [
-            "org.polyfrost.polyplus.client.network.p2p.P2PVoicechatPlugin"
-        ],
         "debugify": [
             "org.polyfrost.polyplus.compat.DebugifyBannableFixes"
         ],
@@ -33,14 +30,14 @@
     "languageAdapters": {
         "polyplus-early": "org.polyfrost.polyplus.compat.EarlyConfigAdapter"
     },
+    "accessWidener": "polyplus.ct",
     "mixins": [
         "mixins.${mod_id}.json"
     ],
     "depends": {
-        "minecraft": "${minor_mc_version}",
-        "fabric-api": "*",
-        "fabricloader": ">=0.16.0",
-        "java": ">=21",
+        "minecraft": "${minecraft_version_range}",
+        "fabricloader": ">=${loader_version}",
+        "java": ">=${java_version}",
         "fabric-language-kotlin": ">=1.14.1",
         "oneconfigv1": ">=${oneconfig_version}",
         "polycompose": ">=${polycompose_version}"

@@ -27,7 +27,7 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent
 //~ if >= 26.4 'oshi.SystemInfo' -> 'oshi.spi.SystemInfoFactory'
 import oshi.spi.SystemInfoFactory
 //?} else {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 import oshi.SystemInfo
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -182,7 +182,7 @@ object PerfTelemetry {
         //?} else {
         /*if (mc.isIntegratedServerRunning) return "singleplayer"
         if (mc.isConnectedToRealms) return "realms"
-        return mc.currentServerEntry?.ip?.let(::normalizeServer)
+        return mc.currentServer?.ip?.let(::normalizeServer)
         *///?}
     }
 
@@ -285,9 +285,9 @@ object PerfTelemetry {
         )
         //?} else {
         /*return Settings(
-            options.getFloat(GameOptions.Option.RENDER_DISTANCE).toInt(),
-            cap(options.getFloat(GameOptions.Option.FRAMERATE_LIMIT).toInt()),
-            options.getBoolean(GameOptions.Option.ENABLE_VSYNC),
+            options.getFloat(Options.Option.RENDER_DISTANCE).toInt(),
+            cap(options.getFloat(Options.Option.FRAMERATE_LIMIT).toInt()),
+            options.getBoolean(Options.Option.ENABLE_VSYNC),
             mc.width,
             mc.height,
             mc.isFullscreen,

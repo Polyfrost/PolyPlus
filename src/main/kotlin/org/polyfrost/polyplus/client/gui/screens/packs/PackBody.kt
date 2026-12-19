@@ -403,7 +403,7 @@ private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movab
                     }
                 },
                 onClick = { click ->
-                    runCatching { view.focus.requestFocus() }
+                    val _ = runCatching { view.focus.requestFocus() }
                     if (click.double) {
                         session.transfer(side, session.dragIds(side, item.id, visible))
                     } else {

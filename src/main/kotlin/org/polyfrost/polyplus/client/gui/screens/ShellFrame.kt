@@ -105,14 +105,14 @@ internal object VanillaScreenHint {
     fun claim(): Boolean {
         if (PolyPlusScreensConfig.vanillaHintShows >= SWITCH_HINT_SHOWS) return false
         PolyPlusScreensConfig.vanillaHintShows++
-        runCatching { PolyPlusScreensConfig.save() }
+        val _ = runCatching { PolyPlusScreensConfig.save() }
         return true
     }
 
     fun dismiss() {
         dismissed = true
         PolyPlusScreensConfig.vanillaHintShows = SWITCH_HINT_SHOWS
-        runCatching { PolyPlusScreensConfig.save() }
+        val _ = runCatching { PolyPlusScreensConfig.save() }
     }
 }
 

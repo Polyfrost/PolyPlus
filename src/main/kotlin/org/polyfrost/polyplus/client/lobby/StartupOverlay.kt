@@ -138,7 +138,7 @@ object StartupOverlay {
         //? if > 1.8.9 {
         mc.isGameLoadFinished
         //?} else {
-        /*mc != null
+        /*true
         *///?}
 
     //? if > 1.8.9 {

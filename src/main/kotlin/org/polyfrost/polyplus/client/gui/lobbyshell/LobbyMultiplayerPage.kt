@@ -368,6 +368,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
     }
     val shown = base.filter { query.isBlank() || it.data.shownName.contains(query.trim(), true) || (!hideAddress && it.data.ip.contains(query.trim(), true)) }
     val canReorder = filter == ServerFilter.All && query.isBlank()
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val layout = if (canReorder) servers.layout(shown) else null
     val needle = query.trim()
@@ -430,6 +431,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
 
 @Composable
 private fun SortMenu(servers: LobbyServers) {
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val sort = ServerFolders.sort()
     NavPopupButton(LobbyIcons.FILTER, "Sort: ${sortLabel(sort)}", gap = MENU_GAP) { close ->
@@ -552,6 +554,7 @@ private fun GroupedServerGrid(lobby: LobbyShell, slots: List<ServerSlot>, canMov
 
 @Composable
 internal fun ServerBanner(data: ServerData, revision: Int, height: Dp) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     ServerBackdrop(data, Modifier.fillMaxWidth().height(height))
@@ -559,6 +562,7 @@ internal fun ServerBanner(data: ServerData, revision: Int, height: Dp) {
 
 @Composable
 internal fun ServerIcon(data: ServerData, revision: Int, size: Dp) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     val favicon = rememberFavicon(data.iconBytes)
@@ -765,6 +769,7 @@ internal fun serverMenuItems(
 
 @Composable
 private fun ServerText(entry: ServerEntry, revision: Int, pinned: Boolean) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(entry.data)
     val data = entry.data
@@ -795,6 +800,7 @@ internal fun serverMeta(data: ServerData): String {
 
 @Composable
 internal fun MotdText(entry: ServerEntry, revision: Int, modifier: Modifier = Modifier, reserve: Boolean = false) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(entry.data)
     val data = entry.data
@@ -873,7 +879,7 @@ internal fun motdLines(component: Component?, fallback: Color, surface: Color): 
         builder.build()
     }
     //?} else {
-    /*return Minecraft.getInstance().textRenderer.split(component.string, VANILLA_MOTD_WIDTH).take(VANILLA_MOTD_LINES).map { line ->
+    /*return Minecraft.getInstance().font.split(component.string, VANILLA_MOTD_WIDTH).take(VANILLA_MOTD_LINES).map { line ->
         val builder = MotdLineBuilder(fallback, surface)
         LobbyMotd.forEach(line) { value, codepoint -> builder.add(value, false, false, false, false, codepoint) }
         builder.build()

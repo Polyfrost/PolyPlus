@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
+import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.text2speech.Narrator;
 import net.minecraft.client.GameNarrator;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameNarrator.class)
 public class MixinGameNarrator {
     @Unique
-    private static final Logger POLYPLUS_LOGGER = LoggerFactory.getLogger("polyplus/narrator");
+    private static final Logger POLYPLUS$LOGGER = LoggerFactory.getLogger("polyplus/narrator");
 
     @Shadow
     @Final
@@ -45,10 +46,11 @@ public class MixinGameNarrator {
         return original && !polyplus$isMuted();
     }
 
+    @AllowInjector.CancellableInject(reason = "Vanilla's whole failure dialog is replaced with a log line")
     @Inject(method = "checkStatus", at = @At("HEAD"), cancellable = true)
     private void polyplus$skipNarratorFailureDialog(boolean requiredActive, CallbackInfo ci) {
         if (requiredActive && !narrator.active()) {
-            POLYPLUS_LOGGER.warn("Text-to-speech library failed to initialize; narrator is unavailable");
+            POLYPLUS$LOGGER.warn("Text-to-speech library failed to initialize; narrator is unavailable");
         }
         ci.cancel();
     }

@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.client.network;
 
 //? if > 1.8.9 {
+import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -19,7 +20,7 @@ public abstract class MixinServerGamePacketListenerImpl {
     @Inject(method = "onDisconnect", at = @At("HEAD"))
     private void polyplus$alertHostOnTimeout(DisconnectionDetails details, CallbackInfo ci) {
         P2PPeerAlerts.onPlayerDisconnected(
-            ((ServerCommonPacketListenerAccessor) this).getPolyplusConnection().getRemoteAddress(),
+            ((ServerCommonPacketListenerImpl) (Object) this).connection.getRemoteAddress(),
             player.getName().getString(),
             details.reason()
         );
@@ -29,7 +30,7 @@ public abstract class MixinServerGamePacketListenerImpl {
 /*import net.minecraft.network.Connection;
 import net.minecraft.server.entity.living.player.ServerPlayerEntity;
 import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.host.P2PPeerAlerts;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -48,7 +49,7 @@ public abstract class MixinServerGamePacketListenerImpl {
     public Connection connection;
 
     @Inject(method = "onDisconnect", at = @At("HEAD"))
-    private void polyplus$alertHostOnTimeout(Text reason, CallbackInfo ci) {
+    private void polyplus$alertHostOnTimeout(Component reason, CallbackInfo ci) {
         P2PPeerAlerts.onPlayerDisconnected(this.connection.getAddress(), this.player.getName(), reason);
     }
 }

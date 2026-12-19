@@ -19,9 +19,6 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.emotes.playback.EmoteLayerPose
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar
-import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityPoseInvoker
-import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityRendererInvoker
-import org.polyfrost.polyplus.mixin.client.cosmetics.PlayerRendererPoseInvoker
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -40,7 +37,7 @@ object CosmeticPrepass {
         val viewer = camera.entity
         for (player in level.players()) {
             if (!collectsCosmetics(player)) continue
-            if (!dispatcher.shouldRender(player, frustum, position.x, position.y, position.z) && !player.hasIndirectPassenger(mc.player)) continue
+            if (!dispatcher.shouldRender(player, frustum, position.x, position.y, position.z) && mc.player?.let(player::hasIndirectPassenger) != true) continue
             if (player === viewer && !camera.isDetached && !(viewer is LivingEntity && viewer.isSleeping)) continue
             if (player is LocalPlayer && viewer !== player) continue
             if (player.isSpectator || (player as PlayerEmotesAccess).`polyplus$emoteController`().isActive) continue
@@ -72,10 +69,10 @@ object CosmeticPrepass {
             Mth.lerp(partialTick.toDouble(), player.yOld, player.y) - camera.y + offset.y,
             Mth.lerp(partialTick.toDouble(), player.zOld, player.z) - camera.z + offset.z,
         )
-        (renderer as PlayerRendererPoseInvoker).`polyplus$setModelProperties`(player)
-        val pose = renderer as LivingEntityPoseInvoker
+        renderer.setModelProperties(player)
+        val pose = renderer
         val model = renderer.model
-        model.attackTime = pose.`polyplus$getAttackAnim`(player, partialTick)
+        model.attackTime = pose.getAttackAnim(player, partialTick)
         model.riding = player.isPassenger
         model.young = player.isBaby
         var bodyYaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot)
@@ -107,10 +104,10 @@ object CosmeticPrepass {
         }
         val scale = player.scale
         poseStack.scale(scale, scale, scale)
-        val bob = pose.`polyplus$getBob`(player, partialTick)
-        pose.`polyplus$setupRotations`(player, poseStack, bob, bodyYaw, partialTick, scale)
+        val bob = pose.getBob(player, partialTick)
+        pose.setupRotations(player, poseStack, bob, bodyYaw, partialTick, scale)
         poseStack.scale(-1f, -1f, 1f)
-        pose.`polyplus$scale`(player, poseStack, partialTick)
+        pose.scale(player, poseStack, partialTick)
         poseStack.translate(0f, -1.501f, 0f)
         var speed = 0f
         var walked = 0f
@@ -127,26 +124,23 @@ object CosmeticPrepass {
         } finally {
             EmoteLayerPose.release()
         }
-        (model as PlayerModelRootAccess).`polyplus$root`().translateAndRotate(poseStack)
+        model.`polyplus$root`().translateAndRotate(poseStack)
         collectCosmetics(poseStack, player, model, partialTick, speed, bob)
     }
 
     private fun wearsLayer(renderer: PlayerRenderer): Boolean =
-        (renderer as LivingEntityRendererInvoker).`polyplus$layers`().any { it is CosmeticRenderLayer }
+        renderer.layers.any { it is CosmeticRenderLayer }
 }
 *///?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.entity.living.player.ClientPlayerEntity
-import net.minecraft.client.render.Culler
+import net.minecraft.client.renderer.culling.Frustum
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.world.entity.Entity
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.core.BlockPos
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
-import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityPoseInvoker
-import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityRendererInvoker
-import org.polyfrost.polyplus.mixin.client.cosmetics.PlayerRendererPoseInvoker
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -154,14 +148,14 @@ object CosmeticPrepass {
     private val LOGGER: Logger = LoggerFactory.getLogger("${PolyPlusConstants.ID}/cosmetics")
 
     @JvmStatic
-    fun collect(camera: Entity, culler: Culler, tickDelta: Float) {
+    fun collect(camera: Entity, culler: Frustum, tickDelta: Float) {
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return
+        val world = mc.level ?: return
         val dispatcher = mc.entityRenderDispatcher
         val x = camera.lastX + (camera.x - camera.lastX) * tickDelta
         val y = camera.lastY + (camera.y - camera.lastY) * tickDelta
         val z = camera.lastZ + (camera.z - camera.lastZ) * tickDelta
-        val viewer = mc.camera
+        val viewer = mc.cameraEntity
         val sleeping = viewer is LivingEntity && viewer.isSleeping
         for (entity in world.players) {
             val player = entity as? ClientPlayerEntity ?: continue
@@ -182,23 +176,23 @@ object CosmeticPrepass {
     }
 
     private fun collect(player: ClientPlayerEntity, renderer: PlayerRenderer, tickDelta: Float) {
-        if (player.ticks == 0) {
-            player.prevX = player.x
-            player.prevY = player.y
-            player.prevZ = player.z
+        if (player.tickCount == 0) {
+            player.xo = player.x
+            player.yo = player.y
+            player.zo = player.z
         }
-        (renderer as PlayerRendererPoseInvoker).`polyplus$setModelStatus`(player)
-        val pose = renderer as LivingEntityPoseInvoker
+        renderer.setModelStatus(player)
+        val pose = renderer
         val model = renderer.getModel()
-        model.attackAnimationProgress = pose.`polyplus$getAttackAnimationProgress`(player, tickDelta)
+        model.attackAnimationProgress = pose.getAttackAnimationProgress(player, tickDelta)
         model.riding = player.isRiding
         model.isBaby = player.isBaby
-        val headYaw = pose.`polyplus$getRotatedAngle`(player.lastHeadYaw, player.headYaw, tickDelta)
+        val headYaw = pose.getRotatedAngle(player.lastHeadYaw, player.headYaw, tickDelta)
         val vehicle = player.vehicle
         val body = if (player.isRiding && vehicle is LivingEntity) vehicle else player
-        val yaw = headYaw - pose.`polyplus$getRotatedAngle`(body.lastBodyYaw, body.bodyYaw, tickDelta)
-        val pitch = player.lastPitch + (player.pitch - player.lastPitch) * tickDelta
-        val bob = pose.`polyplus$getBob`(player, tickDelta)
+        val yaw = headYaw - pose.getRotatedAngle(body.lastBodyYaw, body.bodyYaw, tickDelta)
+        val pitch = player.xRotO + (player.xRot - player.xRotO) * tickDelta
+        val bob = pose.getBob(player, tickDelta)
         var speed = player.lastWalkAnimationSpeed + (player.walkAnimationSpeed - player.lastWalkAnimationSpeed) * tickDelta
         var walked = player.walkAnimationProgress - player.walkAnimationSpeed * (1f - tickDelta)
         if (player.isBaby) walked *= 3f
@@ -209,6 +203,6 @@ object CosmeticPrepass {
     }
 
     private fun wearsLayer(renderer: PlayerRenderer): Boolean =
-        (renderer as LivingEntityRendererInvoker).`polyplus$layers`().any { it is CosmeticRenderLayer }
+        renderer.layers.any { it is CosmeticRenderLayer }
 }
 *///?}

@@ -4,7 +4,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.world.level.storage.LevelSummary
 import org.polyfrost.oneconfig.api.platform.v1.Platform
@@ -23,7 +22,7 @@ internal data class LobbyWorld(
     val playedOnCurrentVersion: Boolean,
 )
 
-internal class LobbyWorlds(@Suppress("UNUSED_PARAMETER") minecraft: Minecraft) {
+internal class LobbyWorlds {
     private var state by mutableStateOf<SingleplayerState?>(null)
 
     val saved: List<LobbyWorld> by derivedStateOf {

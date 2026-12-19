@@ -37,14 +37,13 @@ import net.minecraft.client.player.AbstractClientPlayer
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.player.Player
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.render.VertexConsumer
-import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
 *///?}
 
 object CosmeticRenderer {
@@ -268,15 +267,15 @@ object CosmeticRenderer {
     }
     //?} else {
     /*private fun entityRoot(entityId: Int, preview: Boolean, model: PlayerModel) {
-        val player = if (preview) null else Minecraft.getInstance().world?.getEntity(entityId) as? PlayerEntity
+        val player = if (preview) null else Minecraft.getInstance().level?.getEntity(entityId) as? Player
         if (player == null) {
             if (preview) PreviewTryOn.previewRoot(root) else CosmeticOrigin.still(root)
             return
         }
-        val partialTick = (Minecraft.getInstance() as SignalsTimerAccessor).`polyplus$signalTimer`().partialTick
-        val x = player.prevX + (player.x - player.prevX) * partialTick
-        val y = player.prevY + (player.y - player.prevY) * partialTick
-        val z = player.prevZ + (player.z - player.prevZ) * partialTick
+        val partialTick = Minecraft.getInstance().timer.partialTick
+        val x = player.xo + (player.x - player.xo) * partialTick
+        val y = player.yo + (player.y - player.yo) * partialTick
+        val z = player.zo + (player.z - player.zo) * partialTick
         var turn = (player.bodyYaw - player.lastBodyYaw) % 360f
         if (turn >= 180f) turn -= 360f
         if (turn < -180f) turn += 360f

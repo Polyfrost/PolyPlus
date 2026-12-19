@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.entityculling;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.polyplus.api.lobby.LobbyApi;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -10,8 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = {"dev.tr7zw.entityculling.NMSCullingHelper", "dev.tr7zw.entityculling.util.NMSCullingHelper"}, remap = false)
 public class MixinNMSCullingHelper {
-    @Inject(method = "ignoresCulling", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private static void polyplus$keepLobbyEntities(CallbackInfoReturnable<Boolean> cir) {
-        if (LobbyApi.isRendering()) cir.setReturnValue(true);
+    @WrapMethod(method = "ignoresCulling", remap = false, require = 0, expect = 0)
+    private static boolean polyplus$keepLobbyEntities(Operation<Boolean> original) {
+        if (LobbyApi.isRendering()) return true;
+        return original.call();
     }
 }

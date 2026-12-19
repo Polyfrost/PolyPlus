@@ -199,11 +199,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import java.util.Arrays;
-import net.minecraft.client.gui.overlay.PlayerTabOverlay;
-import net.minecraft.client.network.PlayerInfo;
-import net.minecraft.client.render.TextRenderer;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.client.gui.components.PlayerTabOverlay;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.gui.Font;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Objective;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -214,9 +214,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class MixinPlayerTabOverlay {
     @WrapOperation(
         method = "render",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;getWidth(Ljava/lang/String;)I", ordinal = 0)
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;getWidth(Ljava/lang/String;)I", ordinal = 0)
     )
-    private int polyplus$tabBadgeWidth(TextRenderer font, String text, Operation<Integer> original, @Local PlayerInfo info) {
+    private int polyplus$tabBadgeWidth(Font font, String text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);
         // every online player is measured, but only the first 80 are drawn
         if (polyplus$measuredRows++ >= 80) return width;
@@ -253,14 +253,14 @@ public class MixinPlayerTabOverlay {
     @WrapOperation(
         method = "render",
         at = {
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;drawWithShadow(Ljava/lang/String;FFI)I", ordinal = 1),
-            @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;drawWithShadow(Ljava/lang/String;FFI)I", ordinal = 2)
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawWithShadow(Ljava/lang/String;FFI)I", ordinal = 1),
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawWithShadow(Ljava/lang/String;FFI)I", ordinal = 2)
         }
     )
-    private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
+    private int polyplus$tabBadge(Font font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
         int offset = 0;
         if (polyplus$badged(info)) {
-            if (font.getWidth(text) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
+            if (font.width(text) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
                 polyplus$queueBadge((int) x, (int) y, 0);
                 offset = PolyPlusBadge.BADGE_ADVANCE;
             } else polyplus$queueBadge((int) x - PolyPlusBadge.TAB_HEAD_ADVANCE, (int) y, 1);
@@ -270,7 +270,7 @@ public class MixinPlayerTabOverlay {
 
     // argentum batches the backgrounds until render returns, so draw badges after its wrapper
     @WrapMethod(method = "render", order = 2000)
-    private void polyplus$drawBadges(int width, Scoreboard scoreboard, ScoreboardObjective objective, Operation<Void> original) {
+    private void polyplus$drawBadges(int width, Scoreboard scoreboard, Objective objective, Operation<Void> original) {
         polyplus$badgeCount = 0;
         try {
             original.call(width, scoreboard, objective);

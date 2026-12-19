@@ -16,9 +16,9 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 //?} else {
-/*import net.minecraft.client.render.TextRenderer;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.entity.Entity;
+/*import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -92,14 +92,14 @@ public class MixinNameTagEntity {
         }
     }
     *///?} else {
-    /*@Inject(method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V", at = @At("HEAD"))
+    /*@Inject(method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V", at = @At("HEAD"))
     private void polyplus$beginNameTag(Entity entity, String name, double x, double y, double z, int maxDistance, CallbackInfo ci) {
         NameTags.begin(entity);
     }
 
     @ModifyArg(
-        method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;rotatef(FFFF)V", ordinal = 1),
+        method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;rotatef(FFFF)V", ordinal = 1),
         index = 0
     )
     private float polyplus$faceCamera(float pitch) {
@@ -107,8 +107,8 @@ public class MixinNameTagEntity {
     }
 
     @ModifyArg(
-        method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/BufferBuilder;color(FFFF)Lnet/minecraft/client/render/vertex/BufferBuilder;"),
+        method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;color(FFFF)Lcom/mojang/blaze3d/vertex/BufferBuilder;"),
         index = 3
     )
     private float polyplus$hideBackground(float alpha) {
@@ -116,18 +116,18 @@ public class MixinNameTagEntity {
     }
 
     @WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;draw(Ljava/lang/String;III)I", ordinal = 0)
+        method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Ljava/lang/String;III)I", ordinal = 0)
     )
-    private int polyplus$drawSeeThroughNameText(TextRenderer font, String text, int x, int y, int color, Operation<Integer> original) {
+    private int polyplus$drawSeeThroughNameText(Font font, String text, int x, int y, int color, Operation<Integer> original) {
         return NameTags.drawSeeThroughName(font, text, x, y, color, original);
     }
 
     @WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;draw(Ljava/lang/String;III)I", ordinal = 1)
+        method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;draw(Ljava/lang/String;III)I", ordinal = 1)
     )
-    private int polyplus$drawNameText(TextRenderer font, String text, int x, int y, int color, Operation<Integer> original) {
+    private int polyplus$drawNameText(Font font, String text, int x, int y, int color, Operation<Integer> original) {
         return NameTags.drawName(font, text, x, y, color, original);
     }
     *///?}

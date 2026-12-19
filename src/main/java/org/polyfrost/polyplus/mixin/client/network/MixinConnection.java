@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 //? if >= 26.4 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.network.ClientboundPacketListener;
+import net.minecraft.network.ProtocolInfo;
+import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import org.polyfrost.polyplus.client.network.ProtocolSpoof;
-import org.polyfrost.polyplus.mixin.client.access.ClientHandshakePacketListenerAccessor;
 import org.polyfrost.polyplus.mixin.client.access.ServerStatusListenerAccessor;
 //?}
 
@@ -29,10 +29,10 @@ public abstract class MixinConnection {
         ),
         require = 0
     )
-    private static AbstractBootstrap polyplus$redirectChannel(
+    private static AbstractBootstrap<?, ?> polyplus$redirectChannel(
         @Coerce AbstractBootstrap<?, ?> bootstrap,
         Class<? extends Channel> channelClass,
-        Operation<AbstractBootstrap> original
+        Operation<AbstractBootstrap<?, ?>> original
     ) {
         if (P2PConnectionContext.hasPendingJoin()) {
             return original.call(bootstrap, EosP2PChannel.class);
@@ -46,8 +46,8 @@ public abstract class MixinConnection {
         method = "lambda$initiateServerboundConnection$0",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I")
     )
-    private int polyplus$spoofProtocol(int protocol, @Local(argsOnly = true) ClientboundPacketListener listener) {
-        if (listener instanceof ClientHandshakePacketListenerAccessor handshake) return ProtocolSpoof.protocolFor(handshake.polyplus$getServerData(), protocol);
+    private int polyplus$spoofProtocol(int protocol, ProtocolInfo<?> outbound, ClientboundPacketListener listener) {
+        if (listener instanceof ClientHandshakePacketListenerImpl handshake) return ProtocolSpoof.protocolFor(handshake.serverData, protocol);
         if (listener instanceof ServerStatusListenerAccessor status) return ProtocolSpoof.protocolFor(status.polyplus$getData(), protocol);
         return protocol;
     }

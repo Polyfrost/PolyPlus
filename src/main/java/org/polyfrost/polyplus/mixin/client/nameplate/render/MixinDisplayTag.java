@@ -13,8 +13,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-//? if >= 1.21.10 {
+//? if >= 26.3
 import com.llamalad7.mixinextras.sugar.Local;
+//? if >= 1.21.10 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
 //?} else {
 /*import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,7 +25,6 @@ import org.joml.Matrix4f;
 import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 *///?}
 //? if >= 26.3 || < 1.21.10 {
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -81,7 +81,7 @@ public class MixinDisplayTag {
         int backgroundColor,
         int outlineColor,
         Operation<Void> original,
-        @Local(argsOnly = true) TextDisplayEntityRenderState state
+        TextDisplayEntityRenderState state
     ) {
         DisplayTags.submitLine(
             state, collector, poseStack, x, y, text, dropShadow, displayMode, lightCoords, color, outlineColor,
@@ -101,7 +101,7 @@ public class MixinDisplayTag {
         PoseStack poseStack,
         RenderType renderType,
         SubmitNodeCollector.CustomGeometryRenderer renderer,
-        @Local(argsOnly = true) TextDisplayEntityRenderState state
+        TextDisplayEntityRenderState state
     ) {
         return DisplayTags.drawsBackground(state);
     }
@@ -126,8 +126,9 @@ public class MixinDisplayTag {
         int backgroundColor,
         int outlineColor,
         Operation<Void> original,
-        @Local(argsOnly = true) TextDisplayEntityRenderState state,
-        @Local(argsOnly = true) SubmitNodeCollector collector
+        TextDisplayEntityRenderState state,
+        PoseStack unusedPose,
+        SubmitNodeCollector collector
     ) {
         DisplayTags.submitLine(
             state, collector, poseStack, x, y, text, dropShadow, displayMode, lightCoords, color, outlineColor,
@@ -144,9 +145,12 @@ public class MixinDisplayTag {
     )
     private Display.TextDisplay.CachedInfo polyplus$beginDisplayTag(
         Display.TextDisplay.CachedInfo info,
-        @Local(argsOnly = true) Display.TextDisplay entity,
-        @Local(argsOnly = true) Display.TextDisplay.TextRenderState state,
-        @Local(argsOnly = true) float partialTick
+        Display.TextDisplay entity,
+        Display.TextDisplay.TextRenderState state,
+        PoseStack unusedPose,
+        MultiBufferSource unusedBuffers,
+        int unusedLight,
+        float partialTick
     ) {
         return DisplayTags.begin(entity, info, state, partialTick);
     }

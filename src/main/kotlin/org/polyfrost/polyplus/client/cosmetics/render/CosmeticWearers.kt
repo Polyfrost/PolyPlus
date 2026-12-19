@@ -15,7 +15,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.player.Player
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.player.Player
 *///?}
 
 object CosmeticWearers {
@@ -140,7 +140,7 @@ object CosmeticWearers {
         //? if > 1.8.9 {
         val entity = Minecraft.getInstance().level?.getEntity(wearer.entityId) as? Player ?: return null
         //?} else {
-        /*val entity = Minecraft.getInstance().world?.getEntity(wearer.entityId) as? PlayerEntity ?: return null
+        /*val entity = Minecraft.getInstance().level?.getEntity(wearer.entityId) as? Player ?: return null
         *///?}
         return entity.uuid.takeIf { wearerId(it) == wearer.id }
     }
@@ -295,8 +295,8 @@ object CosmeticWearers {
         val level = Minecraft.getInstance().level ?: return true
         val entity = level.getEntity(wearer.entityId) as? Player ?: return true
         //?} else {
-        /*val world = Minecraft.getInstance().world ?: return true
-        val entity = world.getEntity(wearer.entityId) as? PlayerEntity ?: return true
+        /*val world = Minecraft.getInstance().level ?: return true
+        val entity = world.getEntity(wearer.entityId) as? Player ?: return true
         *///?}
         val owner = wearerId(entity.uuid)
         return if (wearer.hand) !FirstPersonHands.owns(owner, wearer.id) else owner != wearer.id

@@ -37,8 +37,8 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.network.PlayerInfo
-import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.client.multiplayer.PlayerInfo
+import com.mojang.blaze3d.platform.GlStateManager
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
 
@@ -152,7 +152,7 @@ object PolyPlusBadge {
         //? if > 1.8.9 {
         val displayName = info.tabListDisplayName?.string ?: return null
         //?} else {
-        /*val displayName = info.displayName?.string ?: return null
+        /*val displayName = info.tabListDisplayName?.string ?: return null
         *///?}
         val id = tabUuid(info.profile)
         val cached = proxiedTabUuids[id]
@@ -169,9 +169,9 @@ object PolyPlusBadge {
         for (token in NAME_TOKEN.findAll(displayName)) {
             val entry = connection.getPlayerInfo(token.value) ?: continue
         //?} else {
-        /*val connection = Minecraft.getInstance().networkHandler ?: return null
+        /*val connection = Minecraft.getInstance().connection ?: return null
         for (token in NAME_TOKEN.findAll(displayName)) {
-            val entry = connection.getOnlinePlayer(token.value) ?: continue
+            val entry = connection.getPlayerInfo(token.value) ?: continue
         *///?}
             val id = tabUuid(entry.profile)
             if (id.version() == 4) return id

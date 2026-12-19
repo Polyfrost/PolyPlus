@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
 import net.minecraft.client.Minecraft
-//? if = 1.8.9 {
-/*import org.polyfrost.polyplus.client.lobby.currentServer
-import org.polyfrost.polyplus.client.lobby.level
-*///?}
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.http.responses.LocationKind

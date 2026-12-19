@@ -21,7 +21,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 //?} else {
 /*import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen
@@ -32,7 +31,6 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatAccessor
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.screens.Routed
@@ -87,7 +85,7 @@ object WorldRoutes {
                 remember(screen, EditWorldShell(shell ?: ScreenRouter.fallbackShell(), EditWorldDraft26(screen as EditWorldScreen)))
             } else null
             CreateFlatWorldScreen::class.java -> if (ours) {
-                nest((screen as WorldFlatScreenAccessor).polyplusParent(), screen) { FlatWorldShell(it, FlatWorldDraft26(screen as CreateFlatWorldScreen)) }
+                nest((screen as CreateFlatWorldScreen).parent, screen) { FlatWorldShell(it, FlatWorldDraft26(screen)) }
             } else null
             DirectJoinServerScreen::class.java -> shell?.let { directJoin(screen as DirectJoinServerScreen, it) }
             ConfirmScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, confirmSpec(screen as ConfirmScreen))) }
@@ -142,8 +140,8 @@ object WorldRoutes {
         return when (screen.javaClass) {
             CreateWorldScreen::class.java -> remember(screen, CreateWorldShell(shell, WorldDraft189(screen as CreateWorldScreen)))
             EditWorldScreen::class.java -> remember(screen, EditWorldShell(shell, EditWorldDraft189(screen as EditWorldScreen)))
-            CustomizeFlatWorldScreen::class.java -> nest((screen as WorldLegacyFlatAccessor).polyplusParent(), screen) {
-                FlatWorldShell(it, FlatWorldDraft189(screen as CustomizeFlatWorldScreen))
+            CustomizeFlatWorldScreen::class.java -> nest((screen as CustomizeFlatWorldScreen).parent, screen) {
+                FlatWorldShell(it, FlatWorldDraft189(screen))
             }
             else -> null
         }

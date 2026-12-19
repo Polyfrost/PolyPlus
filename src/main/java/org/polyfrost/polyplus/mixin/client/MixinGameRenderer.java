@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.mixin.client;
 //? if > 1.8.9 {
 import net.minecraft.client.renderer.GameRenderer;
 //?} else {
-/*import net.minecraft.client.render.GameRenderer;
+/*import net.minecraft.client.renderer.GameRenderer;
 *///?}
 import org.spongepowered.asm.mixin.Mixin;
 

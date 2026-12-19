@@ -1,20 +1,19 @@
 package org.polyfrost.polyplus.test
 
 //? if >= 26.1 {
-import net.minecraft.SharedConstants
 import net.minecraft.core.Holder
 import net.minecraft.core.RegistryAccess
 import net.minecraft.core.component.DataComponentInitializers
 import net.minecraft.core.component.DataComponentMap
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.server.Bootstrap
 import net.minecraft.world.item.Items
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.polyplus.client.lobby.LobbyRegistries
 
 class LobbyComponentBindingTest {
@@ -22,8 +21,7 @@ class LobbyComponentBindingTest {
         @JvmStatic
         @BeforeAll
         fun setupEnvironment() {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
+            TestBootstrap.run()
         }
     }
 

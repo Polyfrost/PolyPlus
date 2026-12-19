@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -47,7 +49,7 @@ public abstract class MixinShaderChunkRendererLobby {
     @Unique
     private final Map<ChunkShaderOptions, GlProgram<ChunkShaderInterface>> polyplus$lobbyPrograms = new HashMap<>();
     @Unique
-    private final Map<GlProgram<ChunkShaderInterface>, GlUniformFloat2v> polyplus$waveUniforms = new IdentityHashMap<>();
+    private final IdentityHashMap<GlProgram<ChunkShaderInterface>, GlUniformFloat2v> polyplus$waveUniforms = new IdentityHashMap<>();
 
     @Unique
     private static boolean polyplus$resolve() {
@@ -70,21 +72,23 @@ public abstract class MixinShaderChunkRendererLobby {
         return polyplus$createShader != null;
     }
 
-    @Inject(method = "compileProgram(Lnet/caffeinemc/mods/sodium/client/render/chunk/shader/ChunkShaderOptions;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlProgram;", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$lobbyProgram(ChunkShaderOptions options, CallbackInfoReturnable<GlProgram<ChunkShaderInterface>> cir) {
+    @WrapMethod(method = "compileProgram(Lnet/caffeinemc/mods/sodium/client/render/chunk/shader/ChunkShaderOptions;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlProgram;", remap = false, require = 0, expect = 0)
+    private GlProgram<ChunkShaderInterface> polyplus$lobbyProgram(ChunkShaderOptions options, Operation<GlProgram<ChunkShaderInterface>> original) {
         if (!LobbySodiumWave.active()) {
-            return;
+            return original.call(options);
         }
         GlProgram<ChunkShaderInterface> program = this.polyplus$lobbyPrograms.get(options);
         if (program == null) {
             program = this.polyplus$buildLobbyProgram(options);
         }
         if (program != null) {
-            cir.setReturnValue(program);
+            return program;
         }
+        return original.call(options);
     }
 
     @Unique
+    // Sodium's createShader returns a program for the chunk shader interface
     @SuppressWarnings("unchecked")
     private GlProgram<ChunkShaderInterface> polyplus$buildLobbyProgram(ChunkShaderOptions options) {
         if (!polyplus$resolve()) {

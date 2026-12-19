@@ -11,9 +11,11 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.TransferState
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.options.ServerListEntry as ServerData
-import net.minecraft.text.Text
-import net.minecraft.text.TranslatableText
+/*// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
+// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
+import net.minecraft.network.chat.Component as Text
+import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 *///?}
 import net.minecraft.network.chat.Component

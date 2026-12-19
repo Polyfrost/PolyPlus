@@ -21,7 +21,7 @@ import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
 import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
-import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
+import net.minecraft.client.OptionInstance
 import java.util.concurrent.ConcurrentHashMap
 
 object OnboardingFeatures {
@@ -377,7 +377,7 @@ object OnboardingFeatures {
         runCatching {
             val mc = Minecraft.getInstance()
             //? if > 1.8.9 {
-            (mc.options.guiScale() as Any as SettingsOptionInstanceAccessor).`polyplus$setValue`(value.coerceAtLeast(0))
+            mc.options.guiScale().value = value.coerceAtLeast(0)
             //?} else {
             /*mc.options.guiScale = value.coerceAtLeast(0)
             *///?}
@@ -497,6 +497,7 @@ object OnboardingFeatures {
         val config = betterGrassConfig()
         val modeClass = Class.forName(LBG_MODE)
         val name = BETTER_GRASS_MODES.getOrElse(mode) { BETTER_GRASS_MODES[BETTER_GRASS_FANCY] }
+        // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
         config.javaClass.getMethod("setMode", modeClass).invoke(config, constant)
@@ -666,6 +667,7 @@ object OnboardingFeatures {
         (target.javaClass.getField(field).get(target) as? Enum<*>)?.name
 
     private fun setEnum(target: Any, field: String, enumClass: String, name: String) {
+        // the reflected class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val type = Class.forName(enumClass) as Class<out Enum<*>>
         target.javaClass.getField(field).set(target, java.lang.Enum.valueOf(type, name))
@@ -780,6 +782,7 @@ object OnboardingFeatures {
         val config = dynamicLightsConfig()
         val modeClass = Class.forName(LDL_MODE)
         val name = DYNAMIC_LIGHTS_MODES.getOrElse(mode) { DYNAMIC_LIGHTS_MODES[DYNAMIC_LIGHTS_OFF] }
+        // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
         config.javaClass.getMethod("setDynamicLightsMode", modeClass).invoke(config, constant)

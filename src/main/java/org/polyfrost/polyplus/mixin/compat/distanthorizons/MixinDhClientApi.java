@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.distanthorizons;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -14,32 +16,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.seibel.distanthorizons.core.api.internal.ClientApi", remap = false)
 public abstract class MixinDhClientApi {
     //? if dh {
-    /*@Inject(method = "renderLods()V", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbyLods(CallbackInfo ci) {
+    /*@WrapMethod(method = "renderLods()V", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbyLods(Operation<Void> original) {
         if (DhLobbyGuard.skipRender()) {
-            ci.cancel();
+            return;
         }
+        original.call();
     }
 
-    @Inject(method = "renderDeferredLodsForShaders()V", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbyDeferredLods(CallbackInfo ci) {
+    @WrapMethod(method = "renderDeferredLodsForShaders()V", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbyDeferredLods(Operation<Void> original) {
         if (DhLobbyGuard.skipRender()) {
-            ci.cancel();
+            return;
         }
+        original.call();
     }
 
-    @Inject(method = "renderFadeOpaque()V", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbyFadeOpaque(CallbackInfo ci) {
+    @WrapMethod(method = "renderFadeOpaque()V", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbyFadeOpaque(Operation<Void> original) {
         if (DhLobbyGuard.skipRender()) {
-            ci.cancel();
+            return;
         }
+        original.call();
     }
 
-    @Inject(method = "renderFadeTransparent()V", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private void polyplus$skipLobbyFadeTransparent(CallbackInfo ci) {
+    @WrapMethod(method = "renderFadeTransparent()V", remap = false, require = 0, expect = 0)
+    private void polyplus$skipLobbyFadeTransparent(Operation<Void> original) {
         if (DhLobbyGuard.skipRender()) {
-            ci.cancel();
+            return;
         }
+        original.call();
     }
     *///?}
 }

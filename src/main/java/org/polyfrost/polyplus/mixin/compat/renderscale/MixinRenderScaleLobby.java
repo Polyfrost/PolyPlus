@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.mixin.compat.renderscale;
 
 //? if >= 1.21.4 {
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -20,21 +22,23 @@ public abstract class MixinRenderScaleLobby {
 
     @Shadow public abstract void resizeRenderTarget();
 
-    @Inject(method = "getRenderScaleFactor", at = @At("HEAD"), cancellable = true, require = 0)
-    private void polyplus$nativeLobby(CallbackInfoReturnable<Double> cir) {
-        if (LobbyScene.showing()) cir.setReturnValue(1.0);
+    @WrapMethod(method = "getRenderScaleFactor", require = 0)
+    private double polyplus$nativeLobby(Operation<Double> original) {
+        if (LobbyScene.showing()) return 1.0;
+        return original.call();
     }
 
-    @Inject(method = "setShouldScale", at = @At("HEAD"), cancellable = true, require = 0)
-    private void polyplus$keepLobbyTarget(boolean shouldScale, CallbackInfo ci) {
+    @WrapMethod(method = "setShouldScale", require = 0)
+    private void polyplus$keepLobbyTarget(boolean shouldScale, Operation<Void> original) {
         if (shouldScale) {
             polyplus$skippedScale = polyplus$targetReady && LobbyScene.showing();
             polyplus$targetReady = true;
-            if (polyplus$skippedScale) ci.cancel();
+            if (polyplus$skippedScale) return;
         } else if (polyplus$skippedScale) {
             polyplus$skippedScale = false;
-            ci.cancel();
+            return;
         }
+        original.call(shouldScale);
     }
 
     @Inject(method = "updateDynamicScale", at = @At("RETURN"), require = 0)

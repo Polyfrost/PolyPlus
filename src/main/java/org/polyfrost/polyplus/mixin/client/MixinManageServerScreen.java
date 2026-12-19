@@ -45,6 +45,8 @@ public abstract class MixinManageServerScreen extends Screen {
         super(title);
     }
 
+    // widgets are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
         int top = this.height / 4 + 72;
@@ -100,10 +102,10 @@ public abstract class MixinManageServerScreen extends Screen {
 //?} else {
 /*import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.menu.multiplayer.AddServerScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.options.ServerListEntry;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.resources.language.I18n;
 import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerVanillaRenderer;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
@@ -116,6 +118,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.input.Keyboard;
 import java.util.Objects;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(AddServerScreen.class)
 public abstract class MixinManageServerScreen extends Screen {
@@ -126,12 +130,12 @@ public abstract class MixinManageServerScreen extends Screen {
     @Unique private static final int PICK_BUTTON_ID = 0x50505302;
     @Unique private static final int HINT_COLOR = 0x707070;
 
-    @Shadow @Final private ServerListEntry server;
-    @Shadow private TextFieldWidget addressField;
-    @Shadow private TextFieldWidget serverNameField;
+    @Shadow @Final private ServerData server;
+    @Shadow private EditBox addressField;
+    @Shadow private EditBox serverNameField;
 
-    @Unique private TextFieldWidget polyplus$folderField;
-    @Unique private ButtonWidget polyplus$pickButton;
+    @Unique private EditBox polyplus$folderField;
+    @Unique private Button polyplus$pickButton;
     @Unique private String polyplus$folder;
 
     @Inject(method = "init", at = @At("RETURN"))
@@ -141,13 +145,13 @@ public abstract class MixinManageServerScreen extends Screen {
             if (button.y >= top) button.y += ROW_HEIGHT;
         }
 
-        if (polyplus$folderField != null) polyplus$folder = polyplus$folderField.getText();
+        if (polyplus$folderField != null) polyplus$folder = polyplus$folderField.getValue();
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(server.ip), "");
-        polyplus$folderField = new TextFieldWidget(2, textRenderer, this.width / 2 - 100, top, BOX_WIDTH, 20);
+        polyplus$folderField = new EditBox(2, font, this.width / 2 - 100, top, BOX_WIDTH, 20);
         polyplus$folderField.setMaxLength(MAX_FOLDER_LENGTH);
-        polyplus$folderField.setText(polyplus$folder);
+        polyplus$folderField.setValue(polyplus$folder);
 
-        polyplus$pickButton = new ButtonWidget(PICK_BUTTON_ID, this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE, "");
+        polyplus$pickButton = new Button(PICK_BUTTON_ID, this.width / 2 + 100 - PICK_SIZE, top, PICK_SIZE, PICK_SIZE, "");
         polyplus$pickButton.active = !ServerFolders.names().isEmpty();
         buttons.add(polyplus$pickButton);
     }
@@ -157,9 +161,9 @@ public abstract class MixinManageServerScreen extends Screen {
         if (polyplus$folderField != null) polyplus$folderField.tick();
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void polyplus$typeFolder(char chr, int key, CallbackInfo ci) {
-        if (polyplus$folderField == null) return;
+    @WrapMethod(method = "keyPressed")
+    private void polyplus$typeFolder(char chr, int key, Operation<Void> original) {
+        if (polyplus$folderField == null) { original.call(chr, key); return; }
         if (key == Keyboard.KEY_TAB) {
             boolean name = serverNameField.isFocused();
             boolean address = addressField.isFocused();
@@ -167,10 +171,10 @@ public abstract class MixinManageServerScreen extends Screen {
             serverNameField.setFocused(folder || (!name && !address));
             addressField.setFocused(name);
             polyplus$folderField.setFocused(address);
-            ci.cancel();
             return;
         }
         polyplus$folderField.keyPressed(chr, key);
+        original.call(chr, key);
     }
 
     @Inject(method = "mouseClicked", at = @At("RETURN"))
@@ -182,9 +186,9 @@ public abstract class MixinManageServerScreen extends Screen {
     private void polyplus$renderFolderBox(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
         if (polyplus$folderField == null) return;
         polyplus$folderField.render();
-        if (polyplus$folderField.getText().isEmpty() && !polyplus$folderField.isFocused()) {
-            textRenderer.drawWithShadow(
-                I18n.translate("polyplus.serverFolder.hint"),
+        if (polyplus$folderField.getValue().isEmpty() && !polyplus$folderField.isFocused()) {
+            font.drawWithShadow(
+                I18n.get("polyplus.serverFolder.hint"),
                 polyplus$folderField.x + 4,
                 polyplus$folderField.y + 6,
                 HINT_COLOR
@@ -193,25 +197,27 @@ public abstract class MixinManageServerScreen extends Screen {
         var pick = polyplus$pickButton;
         if (pick == null) return;
         FeaturedServerVanillaRenderer.triangleDown(pick.x + 7, pick.y + 8, pick.active ? 0xFFFFFFFF : 0xFFA0A0A0);
-        if (pick.isHovered()) renderTooltip(I18n.translate("polyplus.serverFolder.pick"), mouseX, mouseY);
+        if (pick.isHovered()) renderTooltip(I18n.get("polyplus.serverFolder.pick"), mouseX, mouseY);
     }
 
-    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$handleFolderButtons(ButtonWidget button, CallbackInfo ci) {
-        if (button == null || !button.active || polyplus$folderField == null) return;
+    @WrapMethod(method = "buttonClicked")
+    // buttons are matched by identity
+    @SuppressWarnings("ReferenceEquality")
+    private void polyplus$handleFolderButtons(Button button, Operation<Void> original) {
+        if (button == null || !button.active || polyplus$folderField == null) { original.call(button); return; }
         if (button == polyplus$pickButton) {
-            polyplus$folderField.setText(polyplus$nextFolder(polyplus$folderField.getText()));
-            ci.cancel();
+            polyplus$folderField.setValue(polyplus$nextFolder(polyplus$folderField.getValue()));
             return;
         }
-        if (button.id != 0) return;
+        if (button.id != 0) { original.call(button); return; }
         var previous = server.ip;
-        var address = addressField.getText();
+        var address = addressField.getValue();
         if (previous != null && !previous.isBlank()
             && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
             ServerFolders.forget(previous);
         }
-        ServerFolders.setFolder(address, polyplus$folderField.getText());
+        ServerFolders.setFolder(address, polyplus$folderField.getValue());
+        original.call(button);
     }
 
     @Unique

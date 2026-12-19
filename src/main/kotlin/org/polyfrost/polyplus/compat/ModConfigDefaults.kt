@@ -190,11 +190,11 @@ object ModConfigDefaults {
         val temp = path.resolveSibling("${path.fileName}.polyplus-tmp")
         try {
             temp.writeText(text)
-            runCatching { Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE) }
+            val _ = runCatching { Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE) }
                 .recoverCatching { Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING) }
                 .getOrThrow()
         } finally {
-            runCatching { temp.deleteIfExists() }
+            val _ = runCatching { temp.deleteIfExists() }
         }
     }
 

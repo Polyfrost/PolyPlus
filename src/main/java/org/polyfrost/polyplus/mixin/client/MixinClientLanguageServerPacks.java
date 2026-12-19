@@ -64,6 +64,8 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         });
     }
 
+    // pack sources are registered singletons
+    @SuppressWarnings("ReferenceEquality")
     @Unique
     private static boolean polyplus$fromServer(Resource resource) {
         PackSource source = resource.source().location().source();

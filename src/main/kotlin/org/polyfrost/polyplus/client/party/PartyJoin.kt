@@ -10,10 +10,7 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
 /*import net.minecraft.client.gui.screen.ProgressScreen
-import org.polyfrost.polyplus.client.lobby.currentServer
-import org.polyfrost.polyplus.client.lobby.level
-import org.polyfrost.polyplus.client.social.singleplayerServer
-import org.polyfrost.polyplus.mixin.client.access.MinecraftServerAccessor
+import net.minecraft.server.MinecraftServer
 *///?}
 //? if >= 1.21.8 {
 import net.minecraft.client.multiplayer.ClientLevel
@@ -163,7 +160,7 @@ object PartyJoin {
         mc.level?.disconnect()
         if (local) mc.disconnect(GenericMessageScreen(Component.translatable(SAVING_LEVEL))) else mc.disconnect()
         *///?} else {
-        /*saving = (mc.singleplayerServer as? MinecraftServerAccessor)?.`polyplus$getThread`()
+        /*saving = ((mc.singleplayerServer as? MinecraftServer))?.thread
         savingSince = System.currentTimeMillis()
         mc.level?.disconnect()
         mc.setWorld(null)

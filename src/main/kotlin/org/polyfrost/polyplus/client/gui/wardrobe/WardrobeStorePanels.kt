@@ -59,7 +59,6 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 
 @Composable
 internal fun PriceLabel(basePrice: Float?, finalPrice: Float?, discounted: Boolean) {
-    val theme = PolyTheme.current
     when {
         finalPrice == null -> Text("—", color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.body)
         finalPrice <= 0f -> Text("FREE", color = SocialSuccessText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))

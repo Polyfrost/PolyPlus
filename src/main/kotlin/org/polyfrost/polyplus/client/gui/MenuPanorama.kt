@@ -15,14 +15,12 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen
 import net.minecraft.client.gui.screens.ProgressScreen
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen
+import net.minecraft.client.gui.screens.ReceivingLevelScreen
 import net.minecraft.client.gui.screen.ProgressScreen
 import net.minecraft.client.gui.screens.TitleScreen
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import org.polyfrost.oneconfig.internal.legacy.LegacyPanoramaTracker
 import org.polyfrost.compose.minecraft.render.gl.StoredGLState
-import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker
-import org.polyfrost.polyplus.mixin.client.access.TitleScreenInvoker
 *///?}
 
 //? if >= 26.1 {
@@ -52,7 +50,7 @@ object MenuPanorama {
         //? if > 1.8.9 {
         if (Minecraft.getInstance().level == null) return true
         //?} else {
-        /*if (Minecraft.getInstance().world == null) return true
+        /*if (Minecraft.getInstance().level == null) return true
         *///?}
         return isLoadingScreen(screen)
     }
@@ -64,7 +62,7 @@ object MenuPanorama {
         if (screen is ProgressScreen) return true
         //?} else {
         /*if (screen is ProgressScreen) return true
-        if (screen is DownloadingTerrainScreen) return true
+        if (screen is ReceivingLevelScreen) return true
         *///?}
         //? if < 1.21.10 && > 1.8.9 {
         /*if (screen is ReceivingLevelScreen) return true
@@ -239,11 +237,11 @@ object MenuPanorama {
         panoramaGlState.capture()
         try {
             GlStateManager.disableAlphaTest()
-            (title as TitleScreenInvoker).`polyplus$drawBackground`(0, 0, (now - lastPanoramaTick) / 50f)
+            title.drawBackground(0, 0, (now - lastPanoramaTick) / 50f)
             GlStateManager.enableAlphaTest()
-            val gradients = title as GuiElementInvoker
-            gradients.`polyplus$fillGradient`(0, 0, width, height, WASH_TOP, WASH_BOTTOM)
-            gradients.`polyplus$fillGradient`(0, 0, width, height, SHADE_TOP, SHADE_BOTTOM)
+            val gradients = title as GuiElement
+            gradients.fillGradient(0, 0, width, height, WASH_TOP, WASH_BOTTOM)
+            gradients.fillGradient(0, 0, width, height, SHADE_TOP, SHADE_BOTTOM)
         } finally {
             panoramaGlState.restore()
         }

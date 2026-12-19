@@ -30,8 +30,6 @@ import java.lang.invoke.MethodType
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
 
-//? if >= 1.21.8
-import org.polyfrost.polyplus.mixin.client.access.LightingInvoker
 //? if < 1.21.10
 /*import org.polyfrost.polyplus.client.lobby.LobbyPipelines*/
 //? if < 26.2 && > 1.8.9
@@ -130,7 +128,6 @@ import com.mojang.blaze3d.textures.GpuTexture
 //? if < 1.21.8 {
 /*import net.minecraft.world.entity.HumanoidArm
 import org.polyfrost.polyplus.client.pets.PetPreview
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 *///?}
 
 //? if < 1.21.5 {
@@ -175,8 +172,6 @@ import net.minecraft.world.scores.Scoreboard
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.lobby.LobbyScene
-import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
-import org.polyfrost.polyplus.mixin.client.access.ClientPacketListenerAccessor
 import sun.misc.Unsafe
 import java.lang.reflect.Modifier
 import java.util.stream.Stream
@@ -558,10 +553,10 @@ object PlayerPreviewRenderer {
         if (lights != null) {
             //? if >= 26.2 {
             val lighting = mc.gameRenderer.lighting()
-            (lighting as LightingInvoker).`polyplus$updateBuffer`(Lighting.Entry.LEVEL, lights.key, lights.fill)
+            lighting.updateBuffer(Lighting.Entry.LEVEL, lights.key, lights.fill)
             //?} else {
             /*val lighting = mc.gameRenderer.lighting
-            (lighting as LightingInvoker).`polyplus$updateBuffer`(Lighting.Entry.LEVEL, Vector3f(lights.key), Vector3f(lights.fill))
+            lighting.updateBuffer(Lighting.Entry.LEVEL, Vector3f(lights.key), Vector3f(lights.fill))
             *///?}
             lighting.setupFor(Lighting.Entry.LEVEL)
             return
@@ -960,7 +955,7 @@ object PlayerPreviewRenderer {
         fun camera(): Camera {
             cachedCamera?.let { return it }
             val cam = UNSAFE.allocateInstance(Camera::class.java) as Camera
-            (cam as CameraAccessor).`polyplus$setPosition`(Vec3(0.0, 1.0E9, 0.0))
+            cam.position = Vec3(0.0, 1.0E9, 0.0)
             cachedCamera = cam
             return cam
         }
@@ -993,6 +988,7 @@ object PlayerPreviewRenderer {
             for (field in DamageTypes::class.java.declaredFields) {
                 if (!Modifier.isStatic(field.modifiers)) continue
                 if (!ResourceKey::class.java.isAssignableFrom(field.type)) continue
+                // the loop only reaches DamageTypes' ResourceKey<DamageType> constants
                 @Suppress("UNCHECKED_CAST")
                 val key = field.get(null) as ResourceKey<DamageType>
                 Registry.register(registry, key, DamageType(key.location().path, DamageScaling.NEVER, 0f))
@@ -1022,8 +1018,8 @@ object PlayerPreviewRenderer {
 
         private fun stubConnection(registries: RegistryAccess.Frozen): ClientPacketListener {
             val stub = UNSAFE.allocateInstance(ClientPacketListener::class.java) as ClientPacketListener
-            (stub as ClientPacketListenerAccessor).`polyplus$setRegistryAccess`(registries)
-            (stub as ClientPacketListenerAccessor).`polyplus$setScoreboard`(Scoreboard())
+            stub.registryAccess = registries
+            stub.scoreboard = Scoreboard()
             return stub
         }
     }
@@ -1034,6 +1030,7 @@ object PlayerPreviewRenderer {
     ) : RegistryAccess.Frozen {
         override fun <E> registry(key: ResourceKey<out Registry<out E>>): Optional<Registry<E>> {
             overrides[key]?.let {
+                // the override was registered under this registry's own key
                 @Suppress("UNCHECKED_CAST")
                 return Optional.of(it as Registry<E>)
             }
@@ -1081,7 +1078,7 @@ object PlayerPreviewRenderer {
                 equipment.equip(attached)
             } else if (legacyLoadAttempted.add(id)) {
                 PolyPlusClient.SCOPE.launch {
-                    runCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
+                    val _ = runCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
                 }
             }
         }
@@ -1143,8 +1140,7 @@ object PlayerPreviewRenderer {
             LobbyPipelines.previewing = true
             dispatcher.setRenderShadow(false)
             val bufferSource = mc.renderBuffers().bufferSource()
-            (mc as MinecraftAccessor)
-                .`polyplus$setMainRenderTarget`(fbo)
+            mc.mainRenderTarget = fbo
             // Always swap in the far-away stand-in camera (not only off-world): in a live
             dispatcher.camera = PreviewWorld.camera()
             dispatcher.overrideCameraOrientation(Quaternionf().rotateY(Math.PI.toFloat()))
@@ -1154,8 +1150,7 @@ object PlayerPreviewRenderer {
             bufferSource.endBatch()
         } finally {
             LobbyPipelines.previewing = false
-            (mc as MinecraftAccessor)
-                .`polyplus$setMainRenderTarget`(realMainTarget)
+            mc.mainRenderTarget = realMainTarget
             dispatcher.setRenderShadow(true)
             dispatcher.camera = prevCamera
             if (standInSwapped) mc.player = null
@@ -1207,10 +1202,10 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.render.model.Model
 import net.minecraft.client.render.model.PlayerModelPart
 import net.minecraft.client.render.model.entity.PlayerModel
-import net.minecraft.client.render.pipeline.RenderTarget
+import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.render.PolyBitmap
@@ -1310,7 +1305,7 @@ object PlayerPreviewRenderer {
         val t = target
         target = null
         latestByKey.clear()
-        if (t != null) ClientPlatform.runOnMain { runCatching { t.destroyBuffers() } }
+        if (t != null) ClientPlatform.runOnMain { val _ = runCatching { t.destroyBuffers() } }
     }
 
     internal fun smooth(t: Float): Float = Easing.smootherstep(t)
@@ -1463,7 +1458,7 @@ object PlayerPreviewRenderer {
         val equipment = equipmentFor(source)
         if (equipment.equipped().isNotEmpty() || BonusEffects.active(null, true)) {
             val renderContext = PlayerRenderContext(
-                ageInTicks = mc.player?.ticks?.toFloat() ?: 0f,
+                ageInTicks = mc.player?.tickCount?.toFloat() ?: 0f,
                 walkAnimationSpeed = 0f,
                 isCrouching = false,
                 isOnGround = false,
@@ -1494,7 +1489,7 @@ object PlayerPreviewRenderer {
     }
 
     private fun pose(model: PlayerModel, emote: EmoteController) {
-        val access = model as PlayerModelRootAccess
+        val access: PlayerModelRootAccess = model
         access.`polyplus$resetPose`()
         emote.applyToModel(
             model,

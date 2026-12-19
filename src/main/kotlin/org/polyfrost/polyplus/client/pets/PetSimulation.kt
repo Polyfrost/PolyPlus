@@ -1147,7 +1147,6 @@ internal object PetSimulation {
     }
 
     private fun snap(body: PetBody, asset: PetAsset, owner: PetOwner, level: ClientLevel, now: Double): Boolean {
-        val halfWidth = halfWidth(asset)
         val height = height(asset)
         val flying = asset.archetype == PetArchetype.Flying
         val fromX = body.x

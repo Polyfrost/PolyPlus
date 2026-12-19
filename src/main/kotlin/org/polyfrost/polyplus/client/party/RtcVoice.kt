@@ -171,7 +171,7 @@ internal object RtcVoice {
             }.onSuccess { tap ->
                 val tapToken = EchoReference.tapInstalled()
                 handles += {
-                    runCatching { tap.remove() }
+                    val _ = runCatching { tap.remove() }
                     EchoReference.tapRemoved(tapToken)
                 }
             }.onFailure { error ->
@@ -210,7 +210,7 @@ internal object RtcVoice {
         bridge.onTick { platform ->
             val removals = owned.removals.toList()
             owned.removals.clear()
-            removals.forEach { remove -> runCatching { remove(platform) } }
+            removals.forEach { remove -> val _ = runCatching { remove(platform) } }
         }
     }
 
@@ -244,7 +244,7 @@ internal object RtcVoice {
         val room = room ?: return
         val local = bridge.localUser ?: return
         if (!joined) return
-        bridge.onTick { platform -> block(platform, ProductUserId.fromString(local.raw), room) }
+        bridge.onTick { platform -> val _ = block(platform, ProductUserId.fromString(local.raw), room) }
     }
 
     fun setTransmit(enabled: Boolean) {

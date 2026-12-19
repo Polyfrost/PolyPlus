@@ -34,6 +34,7 @@ internal object WorldOptions {
     fun create(parent: Screen?, shell: ScreenShell? = null): WorldOptionsShell? {
         val snapshot = WorldOptionsPlatform.snapshot() ?: return null
         val host = shell ?: ScreenRouter.originOf(parent) ?: ScreenRouter.fallbackShell()
+        @Suppress("CAN_BE_VAL_LATEINIT") // the session callback needs the screen it is built into
         lateinit var screen: WorldOptionsShell
         val session = WorldOptionsSession(snapshot) { SocialOverlay.openHostCurrentWorld(screen) }
         screen = WorldOptionsShell(host, parent, session)
@@ -46,7 +47,7 @@ internal object WorldOptions {
 }
 
 internal class WorldOptionsShell(shell: ScreenShell, parent: Screen?, private val session: WorldOptionsSession) : ShellScreen(shell, parent) {
-    override val title: String get() = "World options"
+    override val shellTitle: String get() = "World options"
 
     override val closeOnEscape: Boolean get() = false
 

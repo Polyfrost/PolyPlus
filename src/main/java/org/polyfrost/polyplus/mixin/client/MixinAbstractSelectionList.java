@@ -68,7 +68,7 @@ public abstract class MixinAbstractSelectionList {
 
     @Unique
     private boolean polyplus$modern() {
-        return MenuPanorama.backdropDrawn() || (minecraft.world != null && PolyPlusMainMenuConfig.getModernInGameMenus());
+        return MenuPanorama.backdropDrawn() || (minecraft.level != null && PolyPlusMainMenuConfig.getModernInGameMenus());
     }
 
     @WrapOperation(

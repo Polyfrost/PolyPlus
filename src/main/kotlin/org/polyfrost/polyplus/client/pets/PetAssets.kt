@@ -12,7 +12,6 @@ import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -88,8 +87,8 @@ object PetAssets {
         variantKey: String? = null,
     ): PetAsset? {
         if (!PlusRendererNatives.available) return null
-        var skin: ColourSkin? = null
-        var files: List<Pair<String, Path>> = emptyList()
+        val files: List<Pair<String, Path>>
+        val skin: ColourSkin?
         val bytes = try {
             files = bundleFiles(dir)
             skin = colourSkin(files, variants)
@@ -330,7 +329,7 @@ object PetAssets {
 
     internal fun identity(revision: CosmeticRevision, bytes: ByteArray): Long {
         if (revision.content.startsWith(CONTENT_PREFIX)) {
-            return JavaLong.parseUnsignedLong(revision.content.substring(CONTENT_PREFIX.length, CONTENT_PREFIX.length + IDENTITY_HEX), 16)
+            return revision.content.substring(CONTENT_PREFIX.length, CONTENT_PREFIX.length + IDENTITY_HEX).toULong(16).toLong()
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         var value = 0L

@@ -28,12 +28,12 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 //?} else {
 /*import net.minecraft.world.level.block.Block
-import net.minecraft.entity.ItemEntity
-import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.HitResult
+import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 *///?}
 
 object PingMarkers {
@@ -226,7 +226,7 @@ object PingMarkers {
         if (wanted.isNotEmpty()) for (entity in level.entitiesForRendering()) {
             if (entity.isRemoved) continue
         //?} else {
-        /*val world = mc.world ?: return found
+        /*val world = mc.level ?: return found
         if (wanted.isNotEmpty()) for (entity in world.entities) {
             if (entity.removed) continue
         *///?}
@@ -279,12 +279,12 @@ object PingMarkers {
         return false
     }
     //?} else {
-    /*private fun hidden(entity: Entity): Boolean = entity.isInvisible || (entity is PlayerEntity && entity.isSpectator)
+    /*private fun hidden(entity: Entity): Boolean = entity.isInvisible || (entity is Player && entity.isSpectator)
 
     private fun inSight(entity: Entity, partialTicks: Float): Boolean {
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return false
-        val viewer = mc.camera ?: mc.player ?: return false
+        val world = mc.level ?: return false
+        val viewer = mc.cameraEntity ?: mc.player ?: return false
         if (entity === viewer || entity === mc.player) return true
         val eye = viewer.getEyePosition(partialTicks)
         val x = entity.lastX + (entity.x - entity.lastX) * partialTicks
@@ -292,11 +292,11 @@ object PingMarkers {
         val z = entity.lastZ + (entity.z - entity.lastZ) * partialTicks
         val limit = PingTargeting.viewDistance()
         for (height in SIGHT_HEIGHTS) {
-            val point = Vec3d(x, y + entity.height * height, z)
+            val point = Vec3(x, y + entity.height * height, z)
             if (point.squaredDistanceTo(eye) > limit * limit) continue
             if (PingProjection.project(point.x, point.y, point.z, partialTicks)?.onScreen != true) continue
             val hit = world.rayTrace(eye, point, false, true, false)
-            if (hit == null || hit.type != HitResult.Type.BLOCK) return true
+            if (hit == null || hit.type != VanillaHitResult.Type.BLOCK) return true
         }
         return false
     }
@@ -309,7 +309,7 @@ object PingMarkers {
         val entity = PingTargeting.owner(raw)
         val top = entity.y + entity.bbHeight + 0.25
         //?} else {
-        /*val raw = mc.world?.getEntity(id)?.takeUnless { it.removed } ?: return null
+        /*val raw = mc.level?.getEntity(id)?.takeUnless { it.removed } ?: return null
         val entity = PingTargeting.owner(raw)
         val top = entity.y + entity.height + 0.25
         *///?}
@@ -347,7 +347,7 @@ object PingMarkers {
         val camera = mc.cameraEntity ?: mc.player ?: return null
         val eye = camera.getEyePosition(partialTicks)
         //?} else {
-        /*val camera = mc.camera ?: mc.player ?: return null
+        /*val camera = mc.cameraEntity ?: mc.player ?: return null
         val eye = camera.getEyePosition(partialTicks)
         *///?}
         return doubleArrayOf(eye.x, eye.y, eye.z)
@@ -363,7 +363,7 @@ object PingMarkers {
             if (PartyRepository.samePlayer(player.uuid.toString(), from)) return player.name.string
         }
         //?} else {
-        /*val players = mc.world?.players.orEmpty()
+        /*val players = mc.level?.players.orEmpty()
         for (player in players) {
             if (PartyRepository.samePlayer(player.uuid.toString(), from)) return player.name
         }
@@ -390,9 +390,9 @@ object PingMarkers {
     //?} else {
     /*internal fun itemOf(entity: Entity?): ItemStack? = (entity as? ItemEntity)?.item
 
-    private fun stackName(stack: ItemStack): String = stack.hoverName
+    private fun stackName(stack: ItemStack): String = stack.legacyHoverName
 
-    private fun stackCount(stack: ItemStack): Int = stack.size
+    private fun stackCount(stack: ItemStack): Int = stack.count
 
     internal fun blockStack(id: String): ItemStack? {
         if (blockStacks.containsKey(id)) return blockStacks[id]

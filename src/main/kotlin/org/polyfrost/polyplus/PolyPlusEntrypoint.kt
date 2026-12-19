@@ -7,7 +7,7 @@ import net.fabricmc.api.ClientModInitializer
 //?}
 
 //? if ornithe {
-/*import net.minecraft.client.options.KeyBinding
+/*import net.minecraft.client.KeyMapping
 import net.ornithemc.osl.keybinds.api.KeybindEvents
 import net.ornithemc.osl.keybinds.api.KeybindRegistry
 import org.lwjgl.input.Keyboard
@@ -38,13 +38,13 @@ class PolyPlusEntrypoint
 
     //? if ornithe {
     /*companion object {
-        lateinit var dropModifier: KeyBinding
-        lateinit var hideScreen: KeyBinding
-        lateinit var customDebug: KeyBinding
-        lateinit var clearShaders: KeyBinding
+        lateinit var dropModifier: KeyMapping
+        lateinit var hideScreen: KeyMapping
+        lateinit var customDebug: KeyMapping
+        lateinit var clearShaders: KeyMapping
 
         @JvmStatic
-        fun remap(binding: KeyBinding, vanillaKey: Int): Int =
+        fun remap(binding: KeyMapping, vanillaKey: Int): Int =
             binding.keyCode.takeIf { it > Keyboard.KEY_NONE && it < Keyboard.KEYBOARD_SIZE } ?: vanillaKey
     }
     *///?}

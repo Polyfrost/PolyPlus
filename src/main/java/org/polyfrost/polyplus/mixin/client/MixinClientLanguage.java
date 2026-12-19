@@ -32,7 +32,7 @@ public class MixinClientLanguage {
             @Local(name = "languageCode") String languageCode,
             @Local(name = "resource") Resource resource
             //?} else {
-            /*@Local(argsOnly = true) String languageCode,
+            /*String languageCode,
             @Local Resource resource
             *///?}
     ) {

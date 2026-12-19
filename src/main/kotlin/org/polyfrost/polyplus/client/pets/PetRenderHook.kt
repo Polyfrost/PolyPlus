@@ -41,12 +41,12 @@ import net.minecraft.world.entity.Pose as EntityPose
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.HitResult
 //?} else {
-/*import net.minecraft.client.render.Culler
+/*import net.minecraft.client.renderer.culling.Frustum
 import net.minecraft.client.render.model.ModelPart
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.world.HitResult
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.cosmetics.render.FirstPersonEffects
 import org.polyfrost.polyplus.client.render.VertexConsumer
@@ -558,7 +558,7 @@ object PetRenderHook {
 
     internal fun glowType(texture: Identifier): RenderType = AdditiveEffectTypes.get(texture)
     //?} else {
-    /*private fun findOwner(level: ClientLevel, uuid: UUID): PlayerEntity? = level.getPlayer(uuid)
+    /*private fun findOwner(level: ClientLevel, uuid: UUID): Player? = level.getPlayer(uuid)
 
     private fun markOwnersSeen(level: ClientLevel, local: UUID, now: Double) {
         PetVisibility.pruneSights(now)
@@ -569,21 +569,21 @@ object PetRenderHook {
         }
     }
 
-    private fun ownerEntityId(player: PlayerEntity): Int = player.networkId
+    private fun ownerEntityId(player: Player): Int = player.id
 
-    private fun readOwner(owner: PetOwner, player: PlayerEntity, partialTick: Float, now: Double) {
+    private fun readOwner(owner: PetOwner, player: Player, partialTick: Float, now: Double) {
         owner.x = player.x
         owner.y = player.y
         owner.z = player.z
         owner.bodyYaw = player.bodyYaw
         owner.headYaw = player.headYaw
-        owner.pitch = player.pitch
-        owner.renderX = player.prevX + (player.x - player.prevX) * partialTick
-        owner.renderY = player.prevY + (player.y - player.prevY) * partialTick
-        owner.renderZ = player.prevZ + (player.z - player.prevZ) * partialTick
+        owner.pitch = player.xRot
+        owner.renderX = player.xo + (player.x - player.xo) * partialTick
+        owner.renderY = player.yo + (player.y - player.yo) * partialTick
+        owner.renderZ = player.zo + (player.z - player.zo) * partialTick
         owner.renderBodyYaw = lerpDegrees(partialTick, player.lastBodyYaw, player.bodyYaw)
         owner.renderHeadYaw = lerpDegrees(partialTick, player.lastHeadYaw, player.headYaw)
-        owner.renderPitch = player.lastPitch + (player.pitch - player.lastPitch) * partialTick
+        owner.renderPitch = player.xRotO + (player.xRot - player.xRotO) * partialTick
         owner.limbSwing = player.walkAnimationProgress - player.walkAnimationSpeed * (1f - partialTick)
         owner.limbAmount = min(player.lastWalkAnimationSpeed + (player.walkAnimationSpeed - player.lastWalkAnimationSpeed) * partialTick, 1f)
         owner.eyeHeight = player.eyeHeight.toDouble()
@@ -598,11 +598,11 @@ object PetRenderHook {
         owner.observe(now)
     }
 
-    private fun useKeyDown(): Boolean = Minecraft.getInstance().options.useKey.isPressed
+    private fun useKeyDown(): Boolean = Minecraft.getInstance().options.keyUse.isDown
 
     private fun crosshairDistance(x: Double, y: Double, z: Double): Double? {
-        val hit = Minecraft.getInstance().crosshairTarget ?: return null
-        if (hit.type == HitResult.Type.MISS) return null
+        val hit = Minecraft.getInstance().hitResult ?: return null
+        if (hit.type == VanillaHitResult.Type.MISS) return null
         val location = hit.facePos ?: return null
         val dx = location.x - x
         val dy = location.y - y
@@ -756,7 +756,7 @@ object PetRenderHook {
     /*private val identity = PoseStack()
 
     @JvmStatic
-    fun renderFirstPerson(player: PlayerEntity, arm: ModelPart, right: Boolean) {
+    fun renderFirstPerson(player: Player, arm: ModelPart, right: Boolean) {
         val scene = placeOnArm(arm, right) ?: return
         val texture = armPet.texture ?: return
         val partialTick = FirstPersonEffects.partialTick(Minecraft.getInstance())
@@ -768,7 +768,7 @@ object PetRenderHook {
     }
 
     @JvmStatic
-    fun render(level: ClientLevel?, culler: Culler, tickDelta: Float) {
+    fun render(level: ClientLevel?, culler: Frustum, tickDelta: Float) {
         PetVisibility.frustum = culler
         if (level == null) return
         val mc = Minecraft.getInstance()

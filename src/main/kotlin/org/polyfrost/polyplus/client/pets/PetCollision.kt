@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.SweetBerryBushBlock
 import net.minecraft.world.phys.shapes.Shapes
 //?} else {
 /*import net.minecraft.block.material.Material
-import net.minecraft.util.math.Box
+import net.minecraft.world.phys.AABB
 *///?}
 
 internal object PetCollision {
@@ -285,6 +285,8 @@ internal object PetCollision {
         return true
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     fun inWater(level: ClientLevel, x: Double, y: Double, z: Double): Boolean {
         //? if > 1.8.9 {
         cursor.set(floor(x).toInt(), floor(y).toInt(), floor(z).toInt())
@@ -295,6 +297,8 @@ internal object PetCollision {
         *///?}
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     fun loaded(level: ClientLevel, x: Double, y: Double, z: Double): Boolean {
         //? if > 1.8.9 {
         cursor.set(floor(x).toInt(), floor(y).toInt(), floor(z).toInt())
@@ -308,10 +312,12 @@ internal object PetCollision {
         //? if > 1.8.9 {
         return level.gameTime
         //?} else {
-        /*return level.time
+        /*return level.gameTime
         *///?}
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun hazardAt(level: ClientLevel, bx: Int, by: Int, bz: Int): Int {
         //? if > 1.8.9 {
         cursor.set(bx, by, bz)
@@ -335,6 +341,8 @@ internal object PetCollision {
         *///?}
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun gather(level: ClientLevel, minX: Double, minY: Double, minZ: Double, maxX: Double, maxY: Double, maxZ: Double): Boolean {
         count = 0
         val x0 = floor(minX).toInt()
@@ -366,7 +374,7 @@ internal object PetCollision {
             }
         }
         //?} else {
-        /*for (box in level.getBlockCollisions(Box(minX, minY, minZ, maxX, maxY, maxZ))) {
+        /*for (box in level.getBlockCollisions(AABB(minX, minY, minZ, maxX, maxY, maxZ))) {
             add(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)
         }
         *///?}

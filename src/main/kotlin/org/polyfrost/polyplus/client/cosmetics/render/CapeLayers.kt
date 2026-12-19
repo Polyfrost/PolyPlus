@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 /*import net.minecraft.client.entity.living.player.ClientPlayerEntity
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 *///?}
 
@@ -44,6 +44,7 @@ object CapeLayers {
     //? if >= 1.21.10 {
     @JvmStatic
     fun submitGlow(collector: SubmitNodeCollector, model: Model<*>, state: Any, pose: PoseStack, glow: RenderType, overlay: Int) {
+        // state is the render state this model was built for, its type is only erased here
         @Suppress("UNCHECKED_CAST")
         val target = model as Model<Any>
         //? if >= 26.3 {

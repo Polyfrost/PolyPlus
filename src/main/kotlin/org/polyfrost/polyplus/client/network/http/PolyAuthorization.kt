@@ -180,6 +180,7 @@ object PolyAuthorization {
 
     // Must be called with LOCK held
     private fun startAuthorization(profileId: UUID?, renewable: String?): Deferred<Authorized> {
+        @Suppress("CAN_BE_VAL_LATEINIT") // the coroutine refers to its own job once it runs
         lateinit var job: Deferred<Authorized>
         job = PolyPlusClient.SCOPE.async(start = CoroutineStart.LAZY) {
             try {
@@ -235,6 +236,7 @@ object PolyAuthorization {
         val serverId = generateServerId()
         if (PolyPlusConfig.apiUrl != BackendUrl.LOCAL) {
             //? if > 1.8.9 {
+            @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
             val accessToken = user.accessToken.orEmpty()
             //?} else {
             /*val accessToken = localAccessToken().orEmpty()
@@ -261,7 +263,8 @@ object PolyAuthorization {
             var generation = 0
             try {
                 val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(0L)
-                return MinecraftLoginGate.whileNotLoggingIn(remaining) {
+                // the catch blocks below read both values when block() throws
+                return MinecraftLoginGate.whileNotLoggingIn(remaining) @Suppress("ASSIGNED_VALUE_IS_NEVER_READ") {
                     generation = MinecraftLoginGate.failOpenGeneration
                     block { joined = true }
                 }

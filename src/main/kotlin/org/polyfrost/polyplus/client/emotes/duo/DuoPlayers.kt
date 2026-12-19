@@ -24,7 +24,7 @@ internal object DuoPlayers {
         //? if > 1.8.9 {
         return Minecraft.getInstance().level?.players().orEmpty()
         //?} else {
-        /*return Minecraft.getInstance().world?.players.orEmpty().filterIsInstance<AbstractClientPlayer>()
+        /*return Minecraft.getInstance().level?.players.orEmpty().filterIsInstance<AbstractClientPlayer>()
         *///?}
     }
 
@@ -71,14 +71,14 @@ internal object DuoPlayers {
         //? if > 1.8.9 {
         player.yRot
         //?} else {
-        /*player.yaw
+        /*player.yRot
         *///?}
 
     fun pitch(player: AbstractClientPlayer): Float =
         //? if > 1.8.9 {
         player.xRot
         //?} else {
-        /*player.pitch
+        /*player.xRot
         *///?}
 
     fun name(player: AbstractClientPlayer): String =

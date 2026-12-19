@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState
 //? if > 1.8.9 {
 import net.minecraft.world.phys.AABB
 //?} else {
-/*import net.minecraft.util.math.Box as AABB
+/*import net.minecraft.world.phys.AABB
 *///?}
 import net.minecraft.world.phys.Vec3
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess

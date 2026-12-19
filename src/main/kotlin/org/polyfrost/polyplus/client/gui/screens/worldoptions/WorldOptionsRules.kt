@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.level.GameRules
 *///?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 import net.minecraft.world.GameRules
 *///?}
 
@@ -68,6 +68,7 @@ internal object GameRulesPlatform {
         )
     }
 
+    // callers pass the value parsed for this rule's own type
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> assign(rules: GameRules, rule: GameRule<T>, value: Any, server: MinecraftServer) {
         rules.set(rule, value as T, server)
@@ -126,7 +127,7 @@ internal object GameRulesPlatform {
         if (Language.getInstance().has(key)) Language.getInstance().getOrDefault(key) else fallback
     *///?} else {
     /*fun read(): List<RuleEntry> {
-        val server = Minecraft.getInstance().server ?: return emptyList()
+        val server = Minecraft.getInstance().singleplayerServer ?: return emptyList()
         val rules = server.getWorld(0).data.gameRules
         return rules.all.mapNotNull { name ->
             when {
@@ -138,13 +139,13 @@ internal object GameRulesPlatform {
     }
 
     fun write(values: Map<String, Any>) {
-        val server = Minecraft.getInstance().server ?: return
-        server.executeTask(Runnable {
+        val server = Minecraft.getInstance().singleplayerServer ?: return
+        server.submit(Runnable {
             val rules = server.getWorld(0).data.gameRules
             values.forEach { (name, value) -> rules.set(name, value.toString()) }
             if (REDUCED_DEBUG_INFO in values) {
                 val status: Byte = if (rules.getBoolean(REDUCED_DEBUG_INFO)) REDUCED_DEBUG_ON else REDUCED_DEBUG_OFF
-                server.playerManager.all.forEach { it.networkHandler.sendPacket(EntityEventS2CPacket(it, status)) }
+                server.playerManager.all.forEach { it.networkHandler.sendPacket(ClientboundEntityEventPacket(it, status)) }
             }
         })
     }

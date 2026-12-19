@@ -12,7 +12,6 @@ import org.polyfrost.polyplus.client.gui.screens.Routed;
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter;
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -81,7 +80,8 @@ public class MixinGui {
         }
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
-        if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).polyplus$setAttackDelay(0);
+        //~ if = 1.8.9 'missTime' -> 'attackCooldown'
+        if (leavingPause) Minecraft.getInstance().missTime = 0;
     }
 
     @Unique

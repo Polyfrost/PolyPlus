@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
 //?} else {
-/*import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.entity.living.LivingEntity;
+/*import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.LivingEntity;
 *///?}
 //? if = 1.21.1
 /*import net.minecraft.client.Minecraft;*/
@@ -28,7 +28,7 @@ public class MixinNameplateOwnTag {
         return NameplateOwnTag.shows(false, entity, Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity));
     }
     *///?} else {
-    /*@ModifyReturnValue(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("RETURN"))
+    /*@ModifyReturnValue(method = "shouldRenderNameTag(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"))
     private boolean polyplus$showOwnNameplate(boolean original, LivingEntity entity) {
         if (original) return true;
         return NameplateOwnTag.shows(false, entity, NameplateOwnTag.cameraDistanceSq(entity));

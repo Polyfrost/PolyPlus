@@ -227,7 +227,7 @@ object ContextEmotes {
         //? if > 1.8.9 {
         Minecraft.getInstance().level
         //?} else {
-        /*Minecraft.getInstance().world
+        /*Minecraft.getInstance().level
         *///?}
 
     private fun refusal(requirement: EmoteRequirement): String = when (requirement) {

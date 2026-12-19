@@ -127,7 +127,7 @@ internal fun BoxScope.EventsPage(onBack: () -> Unit, onWardrobe: () -> Unit, onM
     val selected = if (event != null && slot != null) SlotKey(event.id, slot.slot) else null
     SideEffect {
         LobbyAdvent.selected = selected
-        EventsStage.boardEvent = if (world) event?.id else null
+        EventsStage.boardEvent = if (world) event.id else null
         LobbyAdvent.focused = world
     }
     if (world) {

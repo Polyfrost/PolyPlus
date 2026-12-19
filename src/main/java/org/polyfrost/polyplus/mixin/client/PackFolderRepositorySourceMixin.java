@@ -55,6 +55,8 @@ public abstract class PackFolderRepositorySourceMixin {
         polyplus$walk(this.folder, 0, result, new HashSet<>());
     }
 
+    // a folder that stops listing keeps the packs and groups read before it
+    @SuppressWarnings("EmptyCatch")
     @Unique
     private void polyplus$walk(Path dir, int depth, Consumer<Pack> result, Set<Path> ancestors) {
         if (depth > PackFolders.MAX_DEPTH) return;
@@ -109,7 +111,8 @@ public abstract class PackFolderRepositorySourceMixin {
             if (attributes.isRegularFile() && entry.getFileName().toString().endsWith(".zip")) {
                 return new FilePackResources.FileResourcesSupplier(entry);
             }
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            return null;
         }
         return null;
     }
@@ -150,7 +153,8 @@ public abstract class PackFolderRepositorySourceMixin {
             try {
                 Class.forName("dev.microcontrollers.packmanager.gui.FolderedPackSelectionScreen", false, FolderRepositorySource.class.getClassLoader());
                 deferred = true;
-            } catch (ClassNotFoundException | LinkageError ignored) {
+            } catch (ClassNotFoundException | LinkageError e) {
+                deferred = false;
             }
         }
         polyplus$deferred = deferred;

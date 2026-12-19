@@ -15,10 +15,12 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 //?} else {
 /*import java.nio.FloatBuffer;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 *///?}
 
 //? if > 1.8.9 && < 26.1 {
@@ -92,9 +94,10 @@ public class MixinPauseRenderer {
         PauseStage.fovPass(fovChanged);
     }
 
-    @Inject(method = "transformCamera", at = @At("HEAD"), cancellable = true)
-    private void polyplus$pauseCamera(float tickDelta, CallbackInfo ci) {
-        if (PauseStage.applyLegacyCamera(tickDelta)) ci.cancel();
+    @WrapMethod(method = "transformCamera")
+    private void polyplus$pauseCamera(float tickDelta, Operation<Void> original) {
+        if (PauseStage.applyLegacyCamera(tickDelta)) return;
+        original.call(tickDelta);
     }
     *///?}
 

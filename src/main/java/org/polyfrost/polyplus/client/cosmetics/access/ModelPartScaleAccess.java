@@ -1,11 +1,19 @@
 package org.polyfrost.polyplus.client.cosmetics.access;
 
 public interface ModelPartScaleAccess {
-    float polyplus$scaleX();
+    default float polyplus$scaleX() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    float polyplus$scaleY();
+    default float polyplus$scaleY() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    float polyplus$scaleZ();
+    default float polyplus$scaleZ() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$setScale(float x, float y, float z);
+    default void polyplus$setScale(float x, float y, float z) {
+        throw new AssertionError("implemented by a mixin");
+    }
 }

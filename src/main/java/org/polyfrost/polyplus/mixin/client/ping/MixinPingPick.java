@@ -1,23 +1,22 @@
 package org.polyfrost.polyplus.mixin.client.ping;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
 import org.polyfrost.polyplus.client.ping.PingInput;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public class MixinPingPick {
     //? if >= 26.1 {
-    @Inject(method = "pickBlockOrEntity", at = @At("HEAD"), cancellable = true)
+    @WrapMethod(method = "pickBlockOrEntity")
     //?} elif > 1.8.9 {
-    /*@Inject(method = "pickBlock", at = @At("HEAD"), cancellable = true)
+    /*@WrapMethod(method = "pickBlock")
     *///?} else {
-    /*@Inject(method = "doPick", at = @At("HEAD"), cancellable = true)
+    /*@WrapMethod(method = "doPick")
     *///?}
-    private void polyplus$yieldToMarkerOrPing(CallbackInfo ci) {
-        if (ApolloMarkerRenderer.removeHovered() || PingInput.takesPickBlock()) ci.cancel();
+    private void polyplus$yieldToMarkerOrPing(Operation<Void> original) {
+        if (!ApolloMarkerRenderer.removeHovered() && !PingInput.takesPickBlock()) original.call();
     }
 }

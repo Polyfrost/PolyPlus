@@ -43,25 +43,37 @@ import net.minecraft.client.input.MouseButtonEvent;
 
 @Mixin(ChatScreen.class)
 public abstract class MixinChatScreen extends Screen implements EmojiOverlayAccess {
-    @Shadow protected EditBox input;
-    @Shadow private CommandSuggestions commandSuggestions;
+    @Shadow
+    protected EditBox input;
+    @Shadow
+    private CommandSuggestions commandSuggestions;
 
     protected MixinChatScreen(Component title) {
         super(title);
     }
 
-    @Unique private static final Pattern POLYPLUS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
-    @Unique private static final int POLYPLUS_MAX = 10;
-    @Unique private static final int POLYPLUS_LINE_H = 12;
-    @Unique private static final int POLYPLUS_CHAT_BACKGROUND = 0x80000000;
+    @Unique
+    private static final Pattern POLYPLUS$TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
+    @Unique
+    private static final int POLYPLUS$MAX = 10;
+    @Unique
+    private static final int POLYPLUS_LINE_H = 12;
+    @Unique
+    private static final int POLYPLUS_CHAT_BACKGROUND = 0x80000000;
 
-    @Unique private final EmojiChatPicker polyplus$picker = new EmojiChatPicker();
+    @Unique
+    private final EmojiChatPicker polyplus$picker = new EmojiChatPicker();
 
-    @Unique private List<String> polyplus$suggestions = Collections.emptyList();
-    @Unique private int polyplus$selected = 0;
-    @Unique private int polyplus$tokenStart = -1;
-    @Unique private String polyplus$token = null;
-    @Unique private int polyplus$dismissedStart = -1;
+    @Unique
+    private List<String> polyplus$suggestions = Collections.emptyList();
+    @Unique
+    private int polyplus$selected = 0;
+    @Unique
+    private int polyplus$tokenStart = -1;
+    @Unique
+    private String polyplus$token = null;
+    @Unique
+    private int polyplus$dismissedStart = -1;
 
     @Override
     public boolean polyplus$emojiOverlayOpen() {
@@ -101,7 +113,7 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         }
         String value = input.getValue();
         int cursor = Math.min(input.getCursorPosition(), value.length());
-        Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
+        Matcher m = POLYPLUS$TOKEN.matcher(value.substring(0, cursor));
         if (!m.find()) {
             polyplus$dismissedStart = -1;
             polyplus$token = null;
@@ -113,7 +125,7 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         }
         polyplus$dismissedStart = -1;
         String prefix = m.group(1);
-        List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
+        List<String> found = EmojiRegistry.completions(prefix, POLYPLUS$MAX);
         if (found.isEmpty()) {
             polyplus$token = null;
             return;
@@ -149,47 +161,46 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         if (polyplus$picker.handleKey(key, shiftDown, this::polyplus$insertEmoji)) return true;
         if (polyplus$suggestions.isEmpty()) return false;
         int n = polyplus$suggestions.size();
-        switch (key) {
-            case InputConstants.KEY_UP:
+        return switch (key) {
+            case InputConstants.KEY_UP -> {
                 polyplus$selected = (polyplus$selected - 1 + n) % n;
-                return true;
-            case InputConstants.KEY_DOWN:
+                yield true;
+            }
+            case InputConstants.KEY_DOWN -> {
                 polyplus$selected = (polyplus$selected + 1) % n;
-                return true;
-            case InputConstants.KEY_TAB:
-            case InputConstants.KEY_RETURN:
-            case InputConstants.KEY_NUMPADENTER:
-                return polyplus$accept();
-            case InputConstants.KEY_ESCAPE:
+                yield true;
+            }
+            case InputConstants.KEY_TAB, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> polyplus$accept();
+            case InputConstants.KEY_ESCAPE -> {
                 polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;
-                return true;
-            default:
-                return false;
-        }
+                yield true;
+            }
+            default -> false;
+        };
     }
 
     @Inject(
-        //? if >= 26.4 {
-        method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
-        //?} elif >= 26.1 {
-        /*method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
-        *///?} else {
-        /*method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
-        *///?}
-        at = @At("TAIL")
+            //? if >= 26.4 {
+            method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
+            //?} elif >= 26.1 {
+            /*method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+            *///?} else {
+            /*method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
+            *///?}
+            at = @At("TAIL")
     )
     private void polyplus$renderEmoji(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float delta,
-        CallbackInfo ci
+            CallbackInfo ci
     ) {
         // Vanilla draws chat lines in this same stratum, and text renders after all fills in a stratum,
         // so without this the chat text shows on top of the picker panel and suggestion list.
@@ -237,11 +248,11 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     *///?}
 
     @WrapMethod(
-        //? if >= 1.21.10 {
-        method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z"
-        //?} else {
-        /*method = "keyPressed(III)Z"
-        *///?}
+            //? if >= 1.21.10 {
+            method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z"
+            //?} else {
+            /*method = "keyPressed(III)Z"
+            *///?}
     )
     //? if >= 1.21.10 {
     private boolean polyplus$keyPressed(KeyEvent event, Operation<Boolean> original) {
@@ -277,11 +288,11 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     }
 
     @WrapMethod(
-        //? if >= 1.21.10 {
-        method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"
-        //?} else {
-        /*method = "mouseClicked(DDI)Z"
-        *///?}
+            //? if >= 1.21.10 {
+            method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"
+            //?} else {
+            /*method = "mouseClicked(DDI)Z"
+            *///?}
     )
     //? if >= 1.21.10 {
     private boolean polyplus$mouseClicked(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
@@ -304,10 +315,10 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
 //?} else {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.gui.screen.game.ChatScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.Font;
 import org.lwjgl.input.Mouse;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
@@ -325,13 +336,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ChatScreen.class)
 public abstract class MixinChatScreen extends Screen implements EmojiOverlayAccess {
-    @Shadow protected TextFieldWidget chatField;
+    @Shadow protected EditBox input;
 
-    @Unique private static final Pattern POLYPLUS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
-    @Unique private static final int POLYPLUS_MAX = 10;
+    @Unique private static final Pattern POLYPLUS$TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
+    @Unique private static final int POLYPLUS$MAX = 10;
     @Unique private static final int POLYPLUS_LINE_H = 12;
     @Unique private static final int POLYPLUS_CHAT_BACKGROUND = 0x80000000;
 
@@ -350,20 +363,20 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
 
     @Unique
     private void polyplus$layout() {
-        polyplus$picker.layout(chatField.x, chatField.y, chatField.getInnerWidth());
+        polyplus$picker.layout(input.x, input.y, input.getInnerWidth());
     }
 
     @Unique
     private void polyplus$refresh() {
         polyplus$suggestions = Collections.emptyList();
         polyplus$tokenStart = -1;
-        if (chatField == null || !EmojiRegistry.enabled()) {
+        if (input == null || !EmojiRegistry.enabled()) {
             polyplus$token = null;
             return;
         }
-        String value = chatField.getText();
-        int cursor = Math.min(chatField.getCursor(), value.length());
-        Matcher m = POLYPLUS_TOKEN.matcher(value.substring(0, cursor));
+        String value = input.getValue();
+        int cursor = Math.min(input.getCursor(), value.length());
+        Matcher m = POLYPLUS$TOKEN.matcher(value.substring(0, cursor));
         if (!m.find()) {
             polyplus$dismissedStart = -1;
             polyplus$token = null;
@@ -375,7 +388,7 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         }
         polyplus$dismissedStart = -1;
         String prefix = m.group(1);
-        List<String> found = EmojiRegistry.completions(prefix, POLYPLUS_MAX);
+        List<String> found = EmojiRegistry.completions(prefix, POLYPLUS$MAX);
         if (found.isEmpty()) {
             polyplus$token = null;
             return;
@@ -393,13 +406,13 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     private boolean polyplus$accept() {
         if (polyplus$suggestions.isEmpty() || polyplus$tokenStart < 0) return false;
         String alias = polyplus$suggestions.get(polyplus$selected);
-        String value = chatField.getText();
-        int cursor = Math.min(chatField.getCursor(), value.length());
+        String value = input.getValue();
+        int cursor = Math.min(input.getCursor(), value.length());
         String before = value.substring(0, polyplus$tokenStart);
         String after = value.substring(cursor);
         String insert = ":" + alias + ":";
-        chatField.setText(before + insert + after);
-        chatField.setCursor((before + insert).length());
+        input.setValue(before + insert + after);
+        input.setCursor((before + insert).length());
         polyplus$suggestions = Collections.emptyList();
         polyplus$tokenStart = -1;
         polyplus$token = null;
@@ -411,42 +424,41 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         if (polyplus$picker.handleKey(key, shiftDown, this::polyplus$insertEmoji)) return true;
         if (polyplus$suggestions.isEmpty()) return false;
         int n = polyplus$suggestions.size();
-        switch (key) {
-            case InputConstants.KEY_UP:
+        return switch (key) {
+            case InputConstants.KEY_UP -> {
                 polyplus$selected = (polyplus$selected - 1 + n) % n;
-                return true;
-            case InputConstants.KEY_DOWN:
+                yield true;
+            }
+            case InputConstants.KEY_DOWN -> {
                 polyplus$selected = (polyplus$selected + 1) % n;
-                return true;
-            case InputConstants.KEY_TAB:
-            case InputConstants.KEY_RETURN:
-            case InputConstants.KEY_NUMPADENTER:
-                return polyplus$accept();
-            case InputConstants.KEY_ESCAPE:
+                yield true;
+            }
+            case InputConstants.KEY_TAB, InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> polyplus$accept();
+            case InputConstants.KEY_ESCAPE -> {
                 polyplus$dismissedStart = polyplus$tokenStart;
                 polyplus$suggestions = Collections.emptyList();
                 polyplus$tokenStart = -1;
                 polyplus$token = null;
-                return true;
-            default:
-                return false;
-        }
+                yield true;
+            }
+            default -> false;
+        };
     }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void polyplus$renderEmoji(int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        TextRenderer font = Minecraft.getInstance().textRenderer;
-        if (chatField != null && EmojiRegistry.enabled()) {
+        Font font = Minecraft.getInstance().font;
+        if (input != null && EmojiRegistry.enabled()) {
             polyplus$layout();
             polyplus$picker.render(PickerGraphics.INSTANCE, font, mouseX, mouseY);
         }
         polyplus$refresh();
         if (polyplus$suggestions.isEmpty() || polyplus$picker.isOpen()) return;
-        int x = chatField.x;
-        int bottom = chatField.y - 2;
+        int x = input.x;
+        int bottom = input.y - 2;
         int top = bottom - polyplus$suggestions.size() * POLYPLUS_LINE_H;
         int width = 0;
-        for (String a : polyplus$suggestions) width = Math.max(width, font.getWidth(EmojiRegistry.suggestionText(a)));
+        for (String a : polyplus$suggestions) width = Math.max(width, font.width(EmojiRegistry.suggestionText(a)));
         width += 6;
         GuiElement.fill(x, top, x + width, bottom, POLYPLUS_CHAT_BACKGROUND);
         for (int i = 0; i < polyplus$suggestions.size(); i++) {
@@ -457,38 +469,41 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         }
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void polyplus$keyPressed(char chr, int key, CallbackInfo ci) {
-        if (polyplus$handleKey(KeyCodes.fromLegacy(key).getValue(), Screen.isShiftDown())
+    @WrapMethod(method = "keyPressed")
+    private void polyplus$keyPressed(char chr, int key, Operation<Void> original) {
+        if (polyplus$handleKey(KeyCodes.fromLegacy(key).getValue(), Screen.hasShiftDown())
                 || (chr >= ' ' && polyplus$picker.charTyped(chr))) {
-            ci.cancel();
+            return;
         }
+        original.call(chr, key);
     }
 
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void polyplus$mouseClicked(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        if (chatField == null || !EmojiRegistry.enabled()) return;
+    @WrapMethod(method = "mouseClicked")
+    private void polyplus$mouseClicked(int mouseX, int mouseY, int button, Operation<Void> original) {
+        if (input == null || !EmojiRegistry.enabled()) { original.call(mouseX, mouseY, button); return; }
         polyplus$layout();
-        if (polyplus$picker.mouseClicked(mouseX, mouseY, KeyCodes.mouseFromLegacy(button), Screen.isShiftDown(), this::polyplus$insertEmoji)) ci.cancel();
+        if (polyplus$picker.mouseClicked(mouseX, mouseY, KeyCodes.mouseFromLegacy(button), Screen.hasShiftDown(), this::polyplus$insertEmoji)) return;
+        original.call(mouseX, mouseY, button);
     }
 
-    @Inject(method = "handleMouse", at = @At("HEAD"), cancellable = true)
-    private void polyplus$mouseScrolled(CallbackInfo ci) {
+    @WrapMethod(method = "handleMouse")
+    private void polyplus$mouseScrolled(Operation<Void> original) {
         int wheel = Mouse.getEventDWheel();
-        if (wheel == 0 || chatField == null || !EmojiRegistry.enabled()) return;
+        if (wheel == 0 || input == null || !EmojiRegistry.enabled()) { original.call(); return; }
         int mouseX = Mouse.getEventX() * this.width / this.minecraft.width;
         int mouseY = this.height - Mouse.getEventY() * this.height / this.minecraft.height - 1;
         polyplus$layout();
-        if (polyplus$picker.mouseScrolled(mouseX, mouseY, wheel)) ci.cancel();
+        if (polyplus$picker.mouseScrolled(mouseX, mouseY, wheel)) return;
+        original.call();
     }
 
     @Unique
     private void polyplus$insertEmoji(String alias) {
-        String value = chatField.getText();
-        int cursor = Math.min(chatField.getCursor(), value.length());
+        String value = input.getValue();
+        int cursor = Math.min(input.getCursor(), value.length());
         String insert = ":" + alias + ":";
-        chatField.setText(value.substring(0, cursor) + insert + value.substring(cursor));
-        chatField.setCursor(cursor + insert.length());
+        input.setValue(value.substring(0, cursor) + insert + value.substring(cursor));
+        input.setCursor(cursor + insert.length());
     }
 }
 *///?}

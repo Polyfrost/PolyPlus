@@ -25,7 +25,9 @@ public final class LwjglRenderTap implements EosRenderTap {
     public static EosRenderTap register(EosPlatform platform, long localUser, String room, Sink sink) {
         long audio = EosRenderNative.audioInterface(platform);
         LwjglRenderTap tap = new LwjglRenderTap(sink, audio);
-        MallocMessageCallback callback = MallocMessageCallback.create((data, unused) -> tap.onRender(data));
+        // 1.21.x compiles as Java 21, which has no unnamed variables
+        //~ if < 26.1 '_' -> 'unused'
+        MallocMessageCallback callback = MallocMessageCallback.create((data, _) -> tap.onRender(data));
         tap.callback = callback;
         try {
             tap.notification = EosRenderNative.register(audio, localUser, room, callback.address());

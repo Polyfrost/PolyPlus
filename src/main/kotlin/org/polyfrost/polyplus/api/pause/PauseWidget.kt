@@ -21,6 +21,7 @@ interface PauseWidget {
 
     @Composable
     fun Card(context: PauseWidgetContext) {
+        // Card falls back to the deprecated Bar so widgets that only implement Bar keep working
         @Suppress("DEPRECATION")
         Bar(context)
     }

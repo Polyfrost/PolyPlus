@@ -177,7 +177,7 @@ object PartyVoice {
     }
 
     private fun notifyKey(message: String) {
-        runCatching { Notifications.builder("Party Voice", message).duration(1500f).send() }
+        runCatching { Notifications.builder("Party Voice", message).duration(1500L).send() }
             .onFailure { LOGGER.warn("Could not show the party voice notification", it) }
     }
 

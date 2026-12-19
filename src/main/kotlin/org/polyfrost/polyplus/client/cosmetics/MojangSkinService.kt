@@ -76,9 +76,13 @@ object MojangSkinService {
         val stale: Set<String> = stale - setOfNotNull(skin.textureHash)
         // Modern versions name downloaded skins "skins/<sha1(hash)>", 1.8.9 uses "skins/<hash>".
         val replaceablePaths: Set<String> = (this.stale + setOfNotNull(skin.textureHash)).flatMapTo(HashSet()) {
-            listOf("minecraft:skins/$it", "minecraft:skins/" + Hashing.sha1().hashUnencodedChars(it).toString())
+            listOf("minecraft:skins/$it", "minecraft:skins/${vanillaSkinHash(it)}")
         }
     }
+
+    // vanilla names skin textures with this deprecated Guava hash, so it must stay to match them
+    @Suppress("DEPRECATION")
+    private fun vanillaSkinHash(hash: String): String = Hashing.sha1().hashUnencodedChars(hash).toString()
 
     // Writes to override and overrideChecks happen under overrideLock; bumping overrideChecks drops in-flight join checks.
     private val overrideLock = Any()

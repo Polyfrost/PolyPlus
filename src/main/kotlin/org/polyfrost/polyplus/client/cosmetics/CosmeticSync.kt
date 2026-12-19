@@ -175,7 +175,7 @@ object CosmeticSync {
         }
         //?} else {
         /*eventHandler<TickEvent.End> {
-            val connected = Minecraft.getInstance().networkHandler != null
+            val connected = Minecraft.getInstance().connection != null
             if (wasConnected && !connected) {
                 unsubscribeAllPlayers()
                 NameplateWearers.forgetAll()
@@ -343,11 +343,11 @@ object CosmeticSync {
         }
         for (uuid in mc.connection?.onlinePlayerIds ?: emptyList()) {
         //?} else {
-        /*if (!mc.isOnSameThread) {
+        /*if (!mc.isSameThread) {
             mc.tell { refreshVisibleSubscriptions() }
             return Result.success(Unit)
         }
-        val level = mc.world ?: run {
+        val level = mc.level ?: run {
             subscribeLocalAccount()
             return Result.failure(IllegalStateException("No world is loaded"))
         }
@@ -362,7 +362,7 @@ object CosmeticSync {
             if (visible.size >= MAX_PLAYER_SUBSCRIPTIONS) break
             normalizePlayerUuid(player.uuid.toString())?.let(visible::add)
         }
-        for (uuid in mc.networkHandler?.onlinePlayers?.map { it.profile.id } ?: emptyList()) {
+        for (uuid in mc.connection?.onlinePlayers?.map { it.profile.id } ?: emptyList()) {
         *///?}
             if (visible.size >= MAX_PLAYER_SUBSCRIPTIONS) break
             normalizePlayerUuid(uuid.toString())?.let(visible::add)
@@ -903,7 +903,7 @@ object CosmeticSync {
         //? if > 1.8.9 {
         val players = Minecraft.getInstance().level?.players().orEmpty()
         //?} else {
-        /*val players = Minecraft.getInstance().world?.players.orEmpty()
+        /*val players = Minecraft.getInstance().level?.players.orEmpty()
         *///?}
         val worn = ArrayList<AttachedCosmetic>()
         for (player in players) {
@@ -951,7 +951,7 @@ object CosmeticSync {
             }
         }
         //?} else {
-        /*Minecraft.getInstance().world?.players?.forEach { player ->
+        /*Minecraft.getInstance().level?.players?.forEach { player ->
             if (player is AbstractClientPlayer) {
                 (player as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`().equipped().mapTo(inUse) { it.cosmetic.texture }
             }
@@ -977,7 +977,7 @@ object CosmeticSync {
     /*private var wasConnected = false
 
     private fun reconcileVisiblePlayers() {
-        val level = Minecraft.getInstance().world ?: return
+        val level = Minecraft.getInstance().level ?: return
         for (player in level.players) {
             val uuid = player.uuid
             if (!uuid.isRealPlayer() && player !== Minecraft.getInstance().player && !DevCrowd.isMember(uuid)) continue
@@ -1111,7 +1111,7 @@ object CosmeticSync {
         val level = Minecraft.getInstance().level ?: return null
         return level.players().firstOrNull { it.uuid == uuid } ?: localPlayerFor(uuid)
         //?} else {
-        /*val level = Minecraft.getInstance().world ?: return null
+        /*val level = Minecraft.getInstance().level ?: return null
         return level.players.firstOrNull { it.uuid == uuid } as? AbstractClientPlayer ?: localPlayerFor(uuid)
         *///?}
     }

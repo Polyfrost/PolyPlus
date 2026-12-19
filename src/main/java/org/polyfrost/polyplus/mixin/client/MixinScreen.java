@@ -28,16 +28,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @Mixin(Screen.class)
 public class MixinScreen {
-    @Inject(
+    @WrapMethod(
         //? if >= 26.1 {
-        method = "extractBackground",
+        method = "extractBackground"
         //?} else {
-        /*method = "renderBackground",
+        /*method = "renderBackground"
         *///?}
-        at = @At("HEAD"),
-        cancellable = true
     )
-    private void polyplus$darkJoinLeaveBackground(
+    private void polyplus$inline$darkJoinLeaveBackground(
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics,
         //?} else {
@@ -45,14 +43,18 @@ public class MixinScreen {
         *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+        Operation<Void> original
     ) {
         Screen self = (Screen) (Object) this;
-        if (!MainMenuReplacement.enabled() || Mods.INSTANCE.getSmoothLoadingScreen() || Minecraft.getInstance().level != null) return;
-        if (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen) {
+        if (MainMenuReplacement.enabled() && !Mods.INSTANCE.getSmoothLoadingScreen() && Minecraft.getInstance().level == null
+            && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen)) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
-            ci.cancel();
+            return;
         }
+        //? if >= 26.4 {
+        original.call(graphics);
+        //?} else
+        /*original.call(graphics, mouseX, mouseY, tickDelta);*/
     }
 
     @Inject(
@@ -76,16 +78,14 @@ public class MixinScreen {
         MenuPanorama.beginPass();
     }
 
-    @Inject(
+    @WrapMethod(
         //? if >= 26.1 {
-        method = "extractPanorama",
+        method = "extractPanorama"
         //?} else {
-        /*method = "renderPanorama",
+        /*method = "renderPanorama"
         *///?}
-        at = @At("HEAD"),
-        cancellable = true
     )
-    private void polyplus$drawComposeBackdrop(
+    private void polyplus$inline$drawComposeBackdrop(
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics,
         //?} else {
@@ -93,12 +93,17 @@ public class MixinScreen {
         *///?}
         //? if < 26.4
         //float tickDelta,
-        CallbackInfo ci
+        Operation<Void> original
     ) {
-        if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) return;
+        if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) {
+            //? if >= 26.4 {
+            original.call(graphics);
+            //?} else
+            /*original.call(graphics, tickDelta);*/
+            return;
+        }
         //? if >= 1.21.11
         graphics.nextStratum();
-        ci.cancel();
     }
 
     @Inject(
@@ -168,25 +173,29 @@ public class MixinScreen {
 }
 //?} else {
 /*import net.minecraft.client.gui.GuiElement;
+import org.spongepowered.asm.mixin.Unique;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
-import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 import org.polyfrost.polyplus.client.gui.MenuPanorama;
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
-import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(Screen.class)
 public class MixinScreen {
-    private static final int DARKEN_TOP = 0xC0101010;
-    private static final int DARKEN_BOTTOM = 0xD0101010;
+    @Unique
+    private static final int POLYPLUS$DARKEN_TOP = 0xC0101010;
+    @Unique
+    private static final int POLYPLUS$DARKEN_BOTTOM = 0xD0101010;
 
     @Inject(method = "renderBackground(I)V", at = @At("HEAD"))
     private void polyplus$beginBackgroundPass(int offset, CallbackInfo ci) {
@@ -203,22 +212,21 @@ public class MixinScreen {
         PauseMenuPanel.render((Screen) (Object) this, mouseX, mouseY);
     }
 
-    @Inject(method = "drawBackgroundTexture", at = @At("HEAD"), cancellable = true)
-    private void polyplus$replaceMenuBackground(int offset, CallbackInfo ci) {
+    @WrapMethod(method = "drawBackgroundTexture")
+    private void polyplus$replaceMenuBackground(int offset, Operation<Void> original) {
         Screen self = (Screen) (Object) this;
-        if (MainMenuReplacement.enabled() && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof DownloadingTerrainScreen)) {
+        if (MainMenuReplacement.enabled() && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof ReceivingLevelScreen)) {
             GuiElement.fill(0, 0, self.width, self.height, 0xFF0B1013);
-            ci.cancel();
             return;
         }
         if (MenuPanorama.active(self) && MenuPanorama.drawBackdrop(self, false)) {
-            ci.cancel();
             return;
         }
-        if (PolyPlusMainMenuConfig.getModernInGameMenus() && !(self instanceof InventoryMenuScreen)) {
-            ((GuiElementInvoker) self).polyplus$fillGradient(0, 0, self.width, self.height, DARKEN_TOP, DARKEN_BOTTOM);
-            ci.cancel();
+        if (PolyPlusMainMenuConfig.getModernInGameMenus() && !(self instanceof AbstractContainerScreen)) {
+            self.fillGradient(0, 0, self.width, self.height, POLYPLUS$DARKEN_TOP, POLYPLUS$DARKEN_BOTTOM);
+            return;
         }
+        original.call(offset);
     }
 }
 *///?}

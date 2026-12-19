@@ -20,7 +20,7 @@ public class MixinGuiMessage {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
         index = 0
     )
-    private FormattedText emojiLines(FormattedText text) {
+    private FormattedText polyplus$emojiLines(FormattedText text) {
         return EmojiRegistry.transformForViewer(text);
     }
 }

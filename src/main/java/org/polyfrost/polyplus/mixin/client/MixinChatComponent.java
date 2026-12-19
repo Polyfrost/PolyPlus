@@ -29,7 +29,7 @@ public class MixinChatComponent {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
         index = 0
     )
-    private FormattedText emojiLines(FormattedText text) {
+    private FormattedText polyplus$emojiLines(FormattedText text) {
         return EmojiRegistry.transformForViewer(text);
     }
     *///?}
@@ -41,7 +41,7 @@ public class MixinChatComponent {
         /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V"
         *///?}
     )
-    private void hideBobbyUpgradeMessage(Component message, Operation<Void> original) {
+    private void polyplus$hideBobbyUpgradeMessage(Component message, Operation<Void> original) {
         if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) {
             return;
         }
@@ -70,8 +70,8 @@ public class MixinChatComponent {
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.chat.ChatGui;
-import net.minecraft.text.Text;
+/*import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.compat.E4mcCompat;
 import org.spongepowered.asm.mixin.Mixin;
@@ -80,20 +80,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ChatGui.class)
+@Mixin(ChatComponent.class)
 public class MixinChatComponent {
-    @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"))
-    private void polyplus$observeE4mcLink(Text message, CallbackInfo ci) {
+    @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;)V", at = @At("HEAD"))
+    private void polyplus$observeE4mcLink(Component message, CallbackInfo ci) {
         E4mcCompat.observe(message);
     }
 
     // emoji are applied to the display lines only, so the stored message stays comparable for chat compacting mods
     @ModifyArg(
-        method = "addMessage(Lnet/minecraft/text/Text;IIZ)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderUtils;wrapText(Lnet/minecraft/text/Text;ILnet/minecraft/client/render/TextRenderer;ZZ)Ljava/util/List;"),
+        method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"),
         index = 0
     )
-    private Text emojiLines(Text text) {
+    private Component polyplus$emojiLines(Component text) {
         return EmojiRegistry.transformLegacy(text);
     }
 }

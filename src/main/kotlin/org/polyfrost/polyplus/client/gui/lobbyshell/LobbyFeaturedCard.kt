@@ -147,6 +147,7 @@ private fun FeaturedLobbyCard(lobby: LobbyShell, modifier: Modifier) {
 
 @Composable
 private fun CardStatus(data: ServerData, revision: Int) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     when {

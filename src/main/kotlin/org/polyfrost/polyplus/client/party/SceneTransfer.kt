@@ -260,7 +260,7 @@ internal object SceneTransfer {
     }
 
     fun touch(path: Path) {
-        runCatching { Files.setLastModifiedTime(path, FileTime.fromMillis(System.currentTimeMillis())) }
+        val _ = runCatching { Files.setLastModifiedTime(path, FileTime.fromMillis(System.currentTimeMillis())) }
     }
 
     private fun trim() {

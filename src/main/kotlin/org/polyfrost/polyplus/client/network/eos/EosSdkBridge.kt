@@ -416,7 +416,7 @@ class EosSdkBridge {
 
     private fun checkCongestion() {
         P2PChannelRegistry.allChannels().forEach { channel ->
-            val socket = channel.currentSocket() ?: return@forEach
+            if (channel.currentSocket() == null) return@forEach
             channel.updateCongestion(outboundQueueBytes() >= CONGESTION_THRESHOLD_BYTES)
         }
     }

@@ -20,7 +20,7 @@ public abstract class MixinSoundOptionsScreen extends OptionsSubScreen {
     @Unique
     private static final int polyplus$ROW_WIDTH = 310;
 
-    private MixinSoundOptionsScreen(Screen lastScreen, Options options, Component title) {
+    protected MixinSoundOptionsScreen(Screen lastScreen, Options options, Component title) {
         super(lastScreen, options, title);
     }
 

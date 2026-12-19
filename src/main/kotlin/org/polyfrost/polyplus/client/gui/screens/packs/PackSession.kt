@@ -32,16 +32,14 @@ import net.minecraft.server.packs.repository.PackSource
 import net.minecraft.world.level.validation.ContentValidationException
 //?} else
 //import net.minecraft.world.level.validation.ForbiddenSymlinkInfo
-import org.polyfrost.polyplus.mixin.client.access.PackEntryAccessor
-import org.polyfrost.polyplus.mixin.client.access.PackModelAccessor
-import org.polyfrost.polyplus.mixin.client.access.PackSelectionScreenAccessor
+import net.minecraft.client.gui.screens.packs.PackSelectionModel.EntryBase
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.resource.pack.ResourcePacks
 import org.polyfrost.oneconfig.utils.v1.Multithreading
-import org.polyfrost.polyplus.mixin.client.access.PackUnopenedPackAccessor
+import net.minecraft.client.resource.pack.ResourcePacks.UnopenedPack
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -188,9 +186,9 @@ private enum class Away { None, Reload, Rebuild }
 
 internal class PackSession(initial: PackSelectionScreen) {
     private var screen: PackSelectionScreen = initial
-    private val access: PackSelectionScreenAccessor get() = screen as Any as PackSelectionScreenAccessor
-    private val model: PackSelectionModel get() = access.`polyplus$model`()
-    private val modelAccess: PackModelAccessor? get() = model as Any as? PackModelAccessor
+    private val access: PackSelectionScreen get() = screen as Any as PackSelectionScreen
+    private val model: PackSelectionModel get() = access.model
+    private val modelAccess: PackSelectionModel? get() = model as Any as? PackSelectionModel
     private val icons = ConcurrentHashMap<String, Optional<ImageBitmap>>()
     private val changedAt = ConcurrentHashMap<String, Long>()
     private var closed = false
@@ -209,7 +207,7 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     val title: String = initial.title.string
 
-    val packDir: Path get() = access.`polyplus$packDir`()
+    val packDir: Path get() = access.packDir
 
     val resources: Boolean = isResources(initial)
 
@@ -446,7 +444,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         if (closed || !foldersEnabled) return
         val dir = folders.dir(target.path) ?: return
         if (PackFiles.isEmptyDir(dir)) {
-            runCatching { Files.deleteIfExists(dir) }
+            val _ = runCatching { Files.deleteIfExists(dir) }
             leaveDeleted(target.path)
             refresh()
         } else {
@@ -520,7 +518,7 @@ internal class PackSession(initial: PackSelectionScreen) {
     }
 
     private fun linkNotice() {
-        runCatching { Notifications.error("Couldn't update folders", "A Packed Packs folder list could not be written. Check free disk space and try again.") }
+        val _ = runCatching { Notifications.error("Couldn't update folders", "A Packed Packs folder list could not be written. Check free disk space and try again.") }
     }
 
     private fun idOf(path: Path): String = "file/" + packDir.relativize(path).toString().replace('\\', '/')
@@ -561,7 +559,7 @@ internal class PackSession(initial: PackSelectionScreen) {
     fun tick() {
         if (away != Away.None && ClientPlatform.currentScreen() === leftFrom) resume()
         if (closed) return
-        if (access.`polyplus$ticksToReload`() == 1L) {
+        if (access.ticksToReload == 1L) {
             rescan()
             refreshCaches()
         }
@@ -693,7 +691,7 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     fun openPackedPacks() {
         if (closed) return
-        modelAccess?.`polyplus$updateRepoSelectedList`()
+        modelAccess?.updateRepoSelectedList()
         val previous = host()
         val target = PackBridges.packedPacksScreen(screen, previous) ?: return
         leave(Away.Rebuild, previous)
@@ -712,7 +710,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             closed = true
             watcher.close()
             dialog = null
-            runCatching { access.`polyplus$closeWatcher`() }
+            val _ = runCatching { access.closeWatcher() }
         } else {
             commitLater()
         }
@@ -761,8 +759,8 @@ internal class PackSession(initial: PackSelectionScreen) {
             return
         }
         val title = screen.title
-        if (!closed) runCatching { access.`polyplus$closeWatcher`() }
-        screen = PackSelectionScreen(args.`polyplus$repository`(), args.`polyplus$output`(), packDir, title)
+        if (!closed) { val _ = runCatching { access.closeWatcher() } }
+        screen = PackSelectionScreen(args.repository, args.output, packDir, title)
         prepare()
         closed = false
         clearPicks()
@@ -771,16 +769,16 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     private fun prepare() {
         //? if >= 1.21.10 {
-        modelAccess?.`polyplus$setOnListChanged`(Consumer {})
+        modelAccess?.onListChanged = Consumer {}
         //?} else {
-        /*modelAccess?.`polyplus$setOnListChanged`(Runnable {})
+        /*modelAccess?.onListChanged = Runnable {}
         *///?}
         rescan()
     }
 
     private fun rescan() {
         model.findNewPacks()
-        access.`polyplus$setTicksToReload`(0L)
+        access.ticksToReload = 0L
     }
 
     private fun refreshCaches() {
@@ -821,7 +819,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             return PackDialog.Notice("Pack not added", "Packs that use symbolic links can't be added from here.")
         }
         if (candidates.isNotEmpty()) {
-            PackSelectionScreenAccessor.`polyplus$copyPacks`(mc, candidates, packDir)
+            PackSelectionScreen.copyPacks(mc, candidates, packDir)
             rescan()
             refreshCaches()
         }
@@ -845,7 +843,7 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     private fun item(entry: PackSelectionModel.Entry): PackItem {
         val compatibility = entry.compatibility
-        val pack = (entry as Any as PackEntryAccessor).`polyplus$pack`()
+        val pack = (entry as PackSelectionModel.EntryBase).pack
         val file = fileOf(pack)
         return PackItem(
             id = entry.id,
@@ -869,7 +867,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         )
     }
 
-    private fun fileOfId(id: String): Path? = entry(id)?.let { fileOf((it as Any as PackEntryAccessor).`polyplus$pack`()) }
+    private fun fileOfId(id: String): Path? = entry(id)?.let { fileOf((it as PackSelectionModel.EntryBase).pack) }
 
     private fun fileOf(pack: Pack): Path? {
         if (!resources) return null
@@ -922,8 +920,8 @@ internal class PackSession(initial: PackSelectionScreen) {
         }
 
         private fun isResources(screen: PackSelectionScreen): Boolean {
-            val model = (screen as Any as PackSelectionScreenAccessor).`polyplus$model`()
-            val repository = (model as Any as? PackModelAccessor)?.`polyplus$repository`()
+            val model = screen.model
+            val repository = ((model as Any as? PackSelectionModel))?.repository
             if (repository != null) return repository === Minecraft.getInstance().resourcePackRepository
             return (screen.title.contents as? TranslatableContents)?.key == "resourcePack.title"
         }
@@ -984,7 +982,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
 
     val isClosed: Boolean get() = closed
 
-    val title: String = I18n.translate("resourcePack.title")
+    val title: String = I18n.get("resourcePack.title")
 
     val packDir: Path = repository.getDirectory().toPath()
 
@@ -1223,7 +1221,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         if (closed) return
         val dir = folders.dir(target.path) ?: return
         if (PackFiles.isEmptyDir(dir)) {
-            runCatching { Files.deleteIfExists(dir) }
+            val _ = runCatching { Files.deleteIfExists(dir) }
             leaveDeleted(target.path)
             refresh()
         } else {
@@ -1323,7 +1321,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     }
 
     private fun nextTick(action: () -> Unit) {
-        Multithreading.submit { mc.executeTask(Runnable { action() }) }
+        Multithreading.submit { mc.submit(Runnable { action() }) }
     }
 
     fun drop(files: List<Path>) {
@@ -1515,7 +1513,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         item.file?.let { runCatching { Files.getLastModifiedTime(it).toMillis() }.getOrNull() } ?: 0L
     }
 
-    private fun fileOf(pack: ResourcePacks.UnopenedPack): File = (pack as Any as PackUnopenedPackAccessor).`polyplus$file`()
+    private fun fileOf(pack: ResourcePacks.UnopenedPack): File = pack.file
 
     private fun idOf(pack: ResourcePacks.UnopenedPack): String = idOf(fileOf(pack).toPath())
 
@@ -1539,8 +1537,8 @@ internal class PackSession private constructor(private val exit: Screen?, privat
             title = file.fileName.toString(),
             description = plain(runCatching { pack.getDescription() }.getOrDefault("")),
             compatible = compatible,
-            warning = if (compatible) "" else I18n.translate(if (format < LEGACY_FORMAT) "resourcePack.incompatible.old" else "resourcePack.incompatible.new"),
-            confirm = if (compatible) "" else I18n.translate(if (format > LEGACY_FORMAT) "resourcePack.incompatible.confirm.new" else "resourcePack.incompatible.confirm.old"),
+            warning = if (compatible) "" else I18n.get(if (format < LEGACY_FORMAT) "resourcePack.incompatible.old" else "resourcePack.incompatible.new"),
+            confirm = if (compatible) "" else I18n.get(if (format > LEGACY_FORMAT) "resourcePack.incompatible.confirm.new" else "resourcePack.incompatible.confirm.old"),
             selected = selected,
             required = false,
             fixed = false,
@@ -1580,7 +1578,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     private fun readIcon(item: PackItem): ImageBitmap? = runCatching {
         val pack = item.pack ?: return@runCatching repository.defaultPack.getIcon()?.let(::bitmap)
         packPng(fileOf(pack))?.let { PolyBitmap.decode(it)?.asComposeImageBitmap() }
-            ?: (pack as Any as PackUnopenedPackAccessor).`polyplus$icon`()?.let(::bitmap)
+            ?: pack.icon?.let(::bitmap)
     }.getOrNull()
 
     private fun packPng(file: File): ByteArray? = runCatching {
@@ -1603,7 +1601,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         private const val LEGACY_FORMAT = 1
         private val FORMATTING = Regex("§.")
 
-        val INCOMPATIBLE_TITLE: String get() = I18n.translate("resourcePack.incompatible.confirm.title")
+        val INCOMPATIBLE_TITLE: String get() = I18n.get("resourcePack.incompatible.confirm.title")
 
         fun names(files: Collection<Path>): String = files.joinToString(", ") { it.fileName.toString() }
 
@@ -1637,7 +1635,7 @@ internal object PackParking {
 internal object PackDeleteNotice {
     fun show(failed: List<Path>) {
         val message = "${PackSession.names(failed)} ${if (failed.size == 1) "is" else "are"} still in the pack folder. It may be in use by the game."
-        runCatching { Notifications.error("Couldn't delete", message) }
+        val _ = runCatching { Notifications.error("Couldn't delete", message) }
     }
 }
 

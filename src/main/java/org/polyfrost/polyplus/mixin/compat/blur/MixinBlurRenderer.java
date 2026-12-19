@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.blur;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
@@ -12,8 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "eu.midnightdust.blur.BlurRenderer", remap = false)
 public class MixinBlurRenderer {
-    @Inject(method = "shouldBlur", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
-    private static void polyplus$keepOwnScreensSharp(CallbackInfoReturnable<Boolean> cir) {
-        if (LobbyScene.showing() || ClientPlatform.INSTANCE.currentScreen() instanceof ComposeScreen) cir.setReturnValue(false);
+    @WrapMethod(method = "shouldBlur", remap = false, require = 0, expect = 0)
+    private static boolean polyplus$keepOwnScreensSharp(Operation<Boolean> original) {
+        if (LobbyScene.showing() || ClientPlatform.INSTANCE.currentScreen() instanceof ComposeScreen) return false;
+        return original.call();
     }
 }

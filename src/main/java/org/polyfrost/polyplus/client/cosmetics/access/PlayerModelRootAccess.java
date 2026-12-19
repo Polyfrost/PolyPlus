@@ -4,20 +4,32 @@ package org.polyfrost.polyplus.client.cosmetics.access;
 import net.minecraft.client.model.geom.ModelPart;
 
 public interface PlayerModelRootAccess {
-    ModelPart polyplus$root();
+    default ModelPart polyplus$root() {
+        throw new AssertionError("implemented by a mixin");
+    }
 }
 //?} else {
 /*import net.minecraft.client.render.model.ModelPart;
 
 public interface PlayerModelRootAccess {
-    ModelPart polyplus$root();
+    default ModelPart polyplus$root() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$resetPart(ModelPart part);
+    default void polyplus$resetPart(ModelPart part) {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$copyRest(ModelPart part, float[] out);
+    default void polyplus$copyRest(ModelPart part, float[] out) {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$markPosed();
+    default void polyplus$markPosed() {
+        throw new AssertionError("implemented by a mixin");
+    }
 
-    void polyplus$resetPose();
+    default void polyplus$resetPose() {
+        throw new AssertionError("implemented by a mixin");
+    }
 }
 *///?}

@@ -13,9 +13,9 @@ import net.minecraft.client.sounds.SoundBufferLibrary;
 
 import java.util.concurrent.CompletableFuture;
 //?} else {
-/*import net.minecraft.client.sound.instance.SoundInstance;
-import net.minecraft.client.sound.system.SoundEngine;
-import net.minecraft.resources.Identifier;
+/*import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.resources.ResourceLocation;
 
 import java.net.URL;
 *///?}
@@ -54,7 +54,7 @@ public class MixinCosmeticSounds {
     }
 
     @WrapMethod(method = "getSoundUrl")
-    private static URL polyplus$cosmeticSoundUrl(Identifier path, Operation<URL> original) {
+    private static URL polyplus$cosmeticSoundUrl(ResourceLocation path, Operation<URL> original) {
         URL own = CosmeticSoundLibrary.url(path);
         return own != null ? own : original.call(path);
     }

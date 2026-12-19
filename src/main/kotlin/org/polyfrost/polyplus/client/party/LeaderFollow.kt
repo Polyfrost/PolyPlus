@@ -223,7 +223,7 @@ object LeaderFollow {
         val session = key?.removePrefix(SESSION_PREFIX)
         val here = key != null && key == PartyPresence.local.location.key
         val current = hosted
-        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader?.player.orEmpty())) {
+        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader.player)) {
             current.here = here
             if (current.requested && System.currentTimeMillis() > current.requestUntil) {
                 current.requested = false
@@ -234,7 +234,7 @@ object LeaderFollow {
         }
         hostedNotice?.let(PartyNotices::retire)
         hostedNotice = null
-        if (session == null || leader == null) {
+        if (session == null) {
             hosted = null
             return
         }
@@ -303,7 +303,7 @@ object LeaderFollow {
             lastKey = key
             dismiss()
             val address = location?.display
-            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key && leader != null) {
+            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key) {
                 val name = PlayerNamesRepository.nameOr(leader.player)
                 card = Card(leader.player, name, address, key, System.currentTimeMillis())
                 if (PartyPresence.local.location.kind != LocationKind.Menu) {

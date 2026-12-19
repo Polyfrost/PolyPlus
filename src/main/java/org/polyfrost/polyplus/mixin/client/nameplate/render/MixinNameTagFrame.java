@@ -12,10 +12,10 @@ import org.polyfrost.polyplus.client.nameplate.render.NameTagCanvas;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.render.block.BlockLayer;
-import net.minecraft.client.render.world.WorldRenderer;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.nameplate.render.LegacyNameTagDeferral;
 import org.polyfrost.polyplus.client.nameplate.render.NameTags;
 *///?}
@@ -63,7 +63,7 @@ public class MixinNameTagFrame {
     *///?} else {
     /*@Inject(
         method = "render(IFJ)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;renderEntities(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Culler;F)V")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;F)V")
     )
     private void polyplus$collectNameTags(int anaglyphPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
         LegacyNameTagDeferral.beginEntities();
@@ -73,7 +73,7 @@ public class MixinNameTagFrame {
         method = "render(IFJ)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/world/WorldRenderer;renderEntities(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/render/Culler;F)V",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;renderEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;F)V",
             shift = At.Shift.AFTER
         )
     )
@@ -83,10 +83,10 @@ public class MixinNameTagFrame {
 
     @WrapOperation(
         method = "render(IFJ)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/entity/Entity;)I")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/world/entity/Entity;)I")
     )
     private int polyplus$drawNameTagsAfterTranslucent(
-        WorldRenderer worldRenderer,
+        LevelRenderer worldRenderer,
         BlockLayer layer,
         double tickDelta,
         int anaglyphPass,
