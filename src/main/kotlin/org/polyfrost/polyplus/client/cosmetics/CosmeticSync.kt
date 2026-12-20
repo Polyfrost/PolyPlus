@@ -9,7 +9,7 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket
 *///?}
 import net.minecraft.resources.Identifier

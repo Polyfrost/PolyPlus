@@ -93,7 +93,7 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
@@ -118,7 +118,7 @@ import org.polyfrost.lint.annotations.AllowInjector;
 
 import java.util.UUID;
 
-@Mixin(value = ClientPlayerEntity.class, priority = 1500)
+@Mixin(value = AbstractClientPlayer.class, priority = 1500)
 @AllowInjector.DuckInterface(reason = "VanillaCapeLookup is also built from lambdas, so it can't have a default body")
 public abstract class MixinAbstractClientPlayer extends Player implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
     @Unique
@@ -173,7 +173,7 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
     @WrapMethod(method = "getCapeTextureLocation")
     private ResourceLocation polyplus$replaceCapeTexture(Operation<ResourceLocation> operation) {
         ResourceLocation original = operation.call();
-        ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
         String namespace = original == null ? null : original.getNamespace();
         CapeLook look = polyplus$capeCache.resolve(self.getUuid(), self.getGameProfile().getName(), namespace, this);
         return CapeResolver.legacyCape(look, original, this);
@@ -194,7 +194,7 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
 
     @Unique
     private PreviewSkin polyplus$localSkin() {
-        UUID playerId = ((ClientPlayerEntity) (Object) this).getUuid();
+        UUID playerId = ((AbstractClientPlayer) (Object) this).getUuid();
         PreviewSkin skin = LocalSkinOverride.forPlayer(playerId);
         if (skin == null) return null;
         PlayerInfo info = getInfo();

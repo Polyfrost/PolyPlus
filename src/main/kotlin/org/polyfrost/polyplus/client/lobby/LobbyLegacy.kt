@@ -28,7 +28,6 @@ import net.minecraft.block.WallBlock
 import net.minecraft.block.material.Material
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
-import net.minecraft.client.ClientPlayerInteractionManager
 import net.minecraft.client.particle.ParticleEngine
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.multiplayer.ClientPacketListener
@@ -52,8 +51,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.util.Mth as MathHelper
 import net.minecraft.world.phys.Vec3
-import net.minecraft.world.LightType
-import net.minecraft.world.WorldView
+import net.minecraft.world.level.LightLayer
+import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.biome.Biome
 import com.mojang.authlib.GameProfile
 import com.mojang.authlib.minecraft.MinecraftProfileTexture
@@ -221,9 +220,9 @@ fun BlockState.canBeReplaced(): Boolean = block.material.isReplaceable
 
 fun Block.defaultBlockState(): BlockState = defaultState()
 
-fun WorldView.getFluidState(pos: BlockPos): LobbyFluid = getBlockState(pos).fluidState
+fun BlockGetter.getFluidState(pos: BlockPos): LobbyFluid = getBlockState(pos).fluidState
 
-fun BlockState.getCollisionShape(level: WorldView, pos: BlockPos): LobbyShape = LobbyShape(collisionTop(this), block is PaneBlock)
+fun BlockState.getCollisionShape(level: BlockGetter, pos: BlockPos): LobbyShape = LobbyShape(collisionTop(this), block is PaneBlock)
 
 private fun collisionTop(state: BlockState): Double {
     val block = state.block
@@ -247,7 +246,7 @@ private fun collisionTop(state: BlockState): Double {
 object LobbyClip {
     private const val MAX_CELLS = 400
 
-    fun clip(level: WorldView, from: Vec3, to: Vec3): LobbyHit {
+    fun clip(level: BlockGetter, from: Vec3, to: Vec3): LobbyHit {
         var x = floor(from.x).toInt()
         var y = floor(from.y).toInt()
         var z = floor(from.z).toInt()
@@ -283,7 +282,7 @@ object LobbyClip {
 
     private fun miss(to: Vec3) = LobbyHit(LobbyHit.Type.MISS, to, BlockPos(to))
 
-    private fun hit(level: WorldView, x: Int, y: Int, z: Int, from: Vec3, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
+    private fun hit(level: BlockGetter, x: Int, y: Int, z: Int, from: Vec3, deltaX: Double, deltaY: Double, deltaZ: Double): LobbyHit? {
         val pos = BlockPos(x, y, z)
         val state = level.getBlockState(pos)
         if (LobbyStage.invisible(state)) return null
@@ -315,8 +314,6 @@ fun Vec3.scale(amount: Double): Vec3 = Vec3(x * amount, y * amount, z * amount)
 
 fun Vec3.lerp(to: Vec3, amount: Double): Vec3 = Vec3(x + (to.x - x) * amount, y + (to.y - y) * amount, z + (to.z - z) * amount)
 
-fun BlockPos.below(amount: Int = 1): BlockPos = down(amount)
-
 fun BlockPos.offset(dx: Int, dy: Int, dz: Int): BlockPos = add(dx, dy, dz)
 
 fun BlockPos.relative(direction: Direction): BlockPos = offset(direction)
@@ -346,15 +343,7 @@ var LivingEntity.yHeadRot: Float
         headYaw = value
     }
 
-var LivingEntity.yHeadRotO: Float
-    get() = lastHeadYaw
-    set(value) {
-        lastHeadYaw = value
-    }
-
 val Entity.bbHeight: Float get() = height
-
-fun Entity.setId(value: Int) = setNetworkId(value)
 
 val Entity.uuid: UUID get() = getUuid()
 
@@ -366,9 +355,7 @@ var Entity.pose: LobbyPose
 
 fun Entity.position(): Vec3 = Vec3(x, y, z)
 
-fun Entity.setPos(x: Double, y: Double, z: Double) = setPosition(x, y, z)
-
-fun Entity.setPos(pos: Vec3) = setPosition(pos.x, pos.y, pos.z)
+fun Entity.setPos(pos: Vec3) = setPos(pos.x, pos.y, pos.z)
 
 fun Entity.setYRot(value: Float) {
     yRot = value
@@ -413,7 +400,7 @@ val ClientLevel.maxSectionY: Int get() = 15
 
 fun ClientLevel.hasChunk(chunkX: Int, chunkZ: Int): Boolean = chunkSource.hasChunk(chunkX, chunkZ)
 
-fun ClientLevel.getBrightness(type: LightType, pos: BlockPos): Int = getLight(type, pos)
+fun ClientLevel.getBrightness(type: LightLayer, pos: BlockPos): Int = getLight(type, pos)
 
 fun ClientLevel.setBlock(pos: BlockPos, state: BlockState, flags: Int) {
     setBlockState(pos, state, flags)
@@ -541,12 +528,6 @@ object LobbyCompat {
     fun removeEntity(level: ClientLevel, entity: Entity) = level.removeEntity(entity)
 }
 
-var Minecraft.gameMode: ClientPlayerInteractionManager?
-    get() = interactionManager
-    set(value) {
-        interactionManager = value
-    }
-
 val Minecraft.mouseHandler: LobbyMouseHandler get() = LobbyMouseHandler
 
 object LobbyMouseHandler {
@@ -561,8 +542,6 @@ fun Minecraft.execute(task: () -> Unit) {
 
 val Options.effectiveRenderDistance: Int get() = viewDistance
 
-
-fun Minecraft.setCameraEntity(entity: Entity?) = setCamera(entity)
 
 fun GameRenderer.setRenderBlockOutline(show: Boolean) {
     this.renderBlockOutline = show

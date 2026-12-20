@@ -19,7 +19,7 @@ import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //?} else {
 /*import net.minecraft.client.gui.screens.TitleScreen
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
@@ -155,7 +155,7 @@ object WorldRoutes {
     }
 
     private fun isExit(screen: Screen): Boolean = screen.javaClass.let {
-        it == TitleScreen::class.java || it == SelectWorldScreen::class.java || it == MultiplayerScreen::class.java
+        it == TitleScreen::class.java || it == SelectWorldScreen::class.java || it == JoinMultiplayerScreen::class.java
     }
 
     private fun clearRoutes() {

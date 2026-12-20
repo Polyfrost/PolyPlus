@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.Screen
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
-import net.minecraft.client.multiplayer.ServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
 import net.minecraft.client.multiplayer.TransferState
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {

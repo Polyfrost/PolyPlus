@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.client.nameplate.render
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.living.player.ClientPlayerEntity
+import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.block.BlockLayer
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.render.platform.GLX
@@ -71,7 +71,7 @@ object LegacyNameTagDeferral {
 
     @JvmStatic
     fun defer(renderer: LivingEntityRenderer<*>, entity: LivingEntity, dx: Double, dy: Double, dz: Double): Boolean {
-        if (!collecting || replaying || entity !is ClientPlayerEntity || !NameTags.bindable(entity)) return false
+        if (!collecting || replaying || entity !is AbstractClientPlayer || !NameTags.bindable(entity)) return false
         if (LegacyCeraShaders.managed()) return false
         if (size == pending.size) pending += Pending()
         val entry = pending[size]

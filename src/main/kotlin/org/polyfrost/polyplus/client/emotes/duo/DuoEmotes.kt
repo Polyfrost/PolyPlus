@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.emotes.duo
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import kotlinx.coroutines.launch
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler

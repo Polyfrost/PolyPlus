@@ -113,7 +113,7 @@ object EmotePoser {
     *///?}
 }
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.model.Model
 import net.minecraft.client.render.model.ModelPart
 import net.minecraft.client.render.model.entity.HumanoidModel
@@ -144,7 +144,7 @@ object EmotePoser {
             posedModel = null
             posedEntity = null
             if (firstPersonHand) return
-            val player = entity as? ClientPlayerEntity ?: return
+            val player = entity as? AbstractClientPlayer ?: return
             val controller = (player as PlayerEmotesAccess).`polyplus$emoteController`()
             if (!controller.isActive) return
             controller.applyToModel(model, PlayerRenderContext.from(player, 0f, walkAnimationSpeed, bob))

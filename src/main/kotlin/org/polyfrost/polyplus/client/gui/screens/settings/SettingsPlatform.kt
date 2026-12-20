@@ -34,7 +34,7 @@ import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen
 import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen
 import net.minecraft.client.gui.screen.menu.resourcepacks.ResourcePacksScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.Options
 *///?}
 //? if >= 1.21.11 {

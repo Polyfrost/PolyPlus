@@ -45,8 +45,7 @@ import net.minecraft.client.renderer.FogRenderer
 //? if < 1.21.5 && > 1.8.9
 /*import com.mojang.blaze3d.systems.RenderSystem*/
 //? if = 1.8.9 {
-/*import net.minecraft.world.chunk.WorldChunk
-import net.minecraft.client.resource.skin.DefaultSkinUtils
+/*import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.client.world.chunk.ClientChunkCache
 import net.minecraft.scoreboard.team.AbstractTeam
 import net.minecraft.world.WorldSettings
@@ -1036,7 +1035,7 @@ object LobbyScene {
             val rig = LobbyCompat.createRig(mc, level, listener)
             mc.player = rig
             rig.noClip = true
-            rig.setId(FIRST_AVATAR_ID - 1)
+            rig.id = FIRST_AVATAR_ID - 1
             return finishBuild(mc, loaded, listener, level, gameMode, rig, anchor)
         } finally {
             mc.level = outerLevel
@@ -1433,7 +1432,7 @@ object LobbyScene {
 
     private fun enter(level: ClientLevel, listener: ClientPacketListener, avatar: LobbyAvatar, id: Int) {
         val slot = avatar.rest
-        avatar.setId(id)
+        avatar.id = id
         if (driven != null) drive(avatar)
         LobbyCompat.snapEntity(avatar, slot.pos, slot.yaw)
         avatar.yHeadRot = slot.yaw

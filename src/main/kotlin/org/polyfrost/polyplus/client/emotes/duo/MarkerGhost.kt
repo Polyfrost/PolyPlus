@@ -9,7 +9,7 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.world.entity.player.PlayerModelPart
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.model.PlayerModelPart
 import net.minecraft.resources.Identifier
 *///?}
@@ -40,11 +40,7 @@ internal class GhostPlayer(level: ClientLevel) : RemotePlayer(level, GameProfile
     var source: AbstractClientPlayer? = null
 
     init {
-        //? if > 1.8.9 {
         id = GHOST_ENTITY_ID
-        //?} else {
-        /*setNetworkId(GHOST_ENTITY_ID)
-        *///?}
     }
 
     //? if > 1.8.9 {
@@ -83,7 +79,7 @@ internal class GhostPlayer(level: ClientLevel) : RemotePlayer(level, GameProfile
     override fun isModelPartVisible(part: PlayerModelPart): Boolean = source?.isModelPartVisible(part) ?: true
 
     fun place(x: Double, y: Double, z: Double, facing: Float) {
-        setPosition(x, y, z)
+        setPos(x, y, z)
         xo = x
         yo = y
         zo = z
@@ -94,7 +90,7 @@ internal class GhostPlayer(level: ClientLevel) : RemotePlayer(level, GameProfile
         bodyYaw = facing
         lastBodyYaw = facing
         headYaw = facing
-        lastHeadYaw = facing
+        yHeadRotO = facing
     }
     *///?}
 

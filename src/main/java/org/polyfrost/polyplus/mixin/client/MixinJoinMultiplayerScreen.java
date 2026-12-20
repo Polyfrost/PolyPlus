@@ -177,8 +177,8 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
@@ -205,7 +205,7 @@ import java.util.Objects;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.lint.annotations.AllowInjector;
 
-@Mixin(MultiplayerScreen.class)
+@Mixin(JoinMultiplayerScreen.class)
 public abstract class MixinJoinMultiplayerScreen extends Screen {
     @Unique private static final int SORT_BUTTON_ID = 0x50505301;
     @Unique private static final int BUTTON_ROW_WIDTH = 308;
@@ -214,7 +214,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     @Unique private static final int LABEL_PADDING = 8;
     @Unique private static final int SCREEN_MARGIN = 10;
 
-    @Shadow private MultiplayerServerListWidget serverList;
+    @Shadow private ServerSelectionList serverList;
     @Shadow private ServerList servers;
     @Shadow private Button editButton;
     @Shadow private Button joinButton;

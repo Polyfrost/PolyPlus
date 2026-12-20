@@ -5,7 +5,7 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.LightType;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.Level;
 import org.polyfrost.polyplus.client.lobby.LobbyLights;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -21,7 +21,7 @@ public class MixinWorld {
     }
 
     @ModifyExpressionValue(method = "findLight", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;getLight()I"))
-    private int polyplus$switchedOffLobbyLight(int original, BlockPos pos, LightType type) {
+    private int polyplus$switchedOffLobbyLight(int original, BlockPos pos, LightLayer type) {
         return LobbyLights.emission(this, pos.toLong(), original);
     }
 }

@@ -5,7 +5,7 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.util.Mth
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewRenderer
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.Minecraft
 *///?}
 import org.polyfrost.plusrenderer.Renderer

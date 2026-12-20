@@ -29,12 +29,12 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 
 #? if = 1.8.9 {
 #inject-interface net/minecraft/client/render/model/entity/HumanoidModel org/polyfrost/polyplus/client/cosmetics/access/PlayerModelRootAccess
-#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerEmotesAccess
-#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerCosmeticsAccess
-#inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/polyplus/client/cosmetics/access/PlayerCapeAccess
-#inject-interface net/minecraft/client/gui/screen/menu/multiplayer/MultiplayerServerListWidget org/polyfrost/polyplus/client/featured/FeaturedServerListAccess
+#inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerEmotesAccess
+#inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerCosmeticsAccess
+#inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerCapeAccess
+#inject-interface net/minecraft/client/gui/screens/multiplayer/ServerSelectionList org/polyfrost/polyplus/client/featured/FeaturedServerListAccess
 #inject-interface net/minecraft/client/render/model/ModelPart org/polyfrost/polyplus/client/cosmetics/access/ModelPartScaleAccess
-#accessible field net/minecraft/client/Minecraft attackCooldown I
+#accessible field net/minecraft/client/Minecraft missTime I
 #accessible method net/minecraft/client/Minecraft doPick ()V
 #accessible field net/minecraft/client/Minecraft profileProperties Lcom/mojang/authlib/properties/PropertyMap;
 #accessible field net/minecraft/client/Minecraft renderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
@@ -42,36 +42,36 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #mutable field net/minecraft/client/Minecraft session Lnet/minecraft/client/Session;
 #accessible field net/minecraft/client/Minecraft timer Lnet/minecraft/client/Timer;
 #accessible method net/minecraft/client/gui/GuiElement fillGradient (IIIIII)V
-#accessible field net/minecraft/client/gui/screen/menu/options/OptionsScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screens/options/OptionsScreen parent Lnet/minecraft/client/gui/screens/Screen;
 #accessible field net/minecraft/client/gui/screen/menu/options/VideoOptionsScreen parent Lnet/minecraft/client/gui/screens/Screen;
 #accessible field net/minecraft/client/gui/screen/menu/resourcepacks/ResourcePacksScreen parent Lnet/minecraft/client/gui/screens/Screen;
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen allowCommands Z
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen bonusChest Z
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen cheatsEnabled Z
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen gameModeName Ljava/lang/String;
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen generatorType I
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen hardcore Z
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen parent Lnet/minecraft/client/gui/screens/Screen;
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen seed Ljava/lang/String;
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen structures Z
-#accessible field net/minecraft/client/gui/screen/menu/world/CreateWorldScreen worldName Ljava/lang/String;
-#accessible field net/minecraft/client/gui/screen/menu/world/CustomizeFlatWorldScreen parent Lnet/minecraft/client/gui/screen/menu/world/CreateWorldScreen;
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen allowCommands Z
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen bonusChest Z
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen cheatsEnabled Z
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen gameModeName Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen generatorType I
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen hardcore Z
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen seed Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen structures Z
+#accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen worldName Ljava/lang/String;
+#accessible field net/minecraft/client/gui/screen/menu/world/CustomizeFlatWorldScreen parent Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;
 #accessible field net/minecraft/client/gui/screen/menu/world/EditWorldScreen parent Lnet/minecraft/client/gui/screens/Screen;
 #accessible field net/minecraft/client/gui/screen/menu/world/EditWorldScreen worldName Ljava/lang/String;
 #accessible class net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen$FlatWorldPreset
 #accessible field net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen PRESETS Ljava/util/List;
 #accessible field net/minecraft/client/gui/screens/DisconnectedScreen reason Lnet/minecraft/network/chat/Component;
 #accessible field net/minecraft/client/gui/screens/DisconnectedScreen title Ljava/lang/String;
-#accessible method net/minecraft/client/gui/screen/menu/GameMenuScreen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
+#accessible method net/minecraft/client/gui/screens/PauseScreen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
 #accessible method net/minecraft/client/gui/screens/Screen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
 #accessible field net/minecraft/client/gui/screens/Screen buttons Ljava/util/List;
 #accessible method net/minecraft/client/gui/screens/TitleScreen drawBackground (IIF)V
-#accessible method net/minecraft/client/gui/widget/ServerListEntryWidget <init> (Lnet/minecraft/client/gui/screen/menu/multiplayer/MultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;)V
+#accessible method net/minecraft/client/gui/widget/ServerListEntryWidget <init> (Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;)V
 #accessible field net/minecraft/client/multiplayer/ClientPacketListener connection Lnet/minecraft/network/Connection;
 #accessible field net/minecraft/client/network/handler/ClientLoginNetworkHandler connection Lnet/minecraft/network/Connection;
 #accessible field net/minecraft/client/particle/Particle lifetime I
 #accessible field net/minecraft/client/render/entity/EntityRenderDispatcher renderers Ljava/util/Map;
-#accessible method net/minecraft/client/render/entity/PlayerRenderer setModelStatus (Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;)V
+#accessible method net/minecraft/client/render/entity/PlayerRenderer setModelStatus (Lnet/minecraft/client/player/AbstractClientPlayer;)V
 #accessible method net/minecraft/client/renderer/GameRenderer getFov (FZ)F
 #accessible field net/minecraft/client/renderer/GameRenderer renderBlockOutline Z
 #accessible field net/minecraft/client/renderer/LevelRenderer dirtyChunks Ljava/util/Set;
@@ -81,7 +81,7 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack file Ljava/io/File;
 #accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack icon Ljava/awt/image/BufferedImage;
 #accessible field net/minecraft/server/MinecraftServer thread Ljava/lang/Thread;
-#accessible method net/minecraft/world/chunk/WorldChunk populateHeightMapOnly ()V
+#accessible method net/minecraft/world/level/chunk/LevelChunk populateHeightMapOnly ()V
 #?}
 
 #? if > 1.8.9 {
@@ -317,9 +317,9 @@ accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/
 #?}
 
 #? if = 1.8.9 {
-#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen aborted Z
-#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen connection Lnet/minecraft/network/Connection;
-#accessible field net/minecraft/client/gui/screen/menu/multiplayer/ConnectScreen parent Lnet/minecraft/client/gui/screens/Screen;
+#accessible field net/minecraft/client/gui/screens/ConnectScreen aborted Z
+#accessible field net/minecraft/client/gui/screens/ConnectScreen connection Lnet/minecraft/network/Connection;
+#accessible field net/minecraft/client/gui/screens/ConnectScreen parent Lnet/minecraft/client/gui/screens/Screen;
 #?}
 
 #? if >= 26.3 {

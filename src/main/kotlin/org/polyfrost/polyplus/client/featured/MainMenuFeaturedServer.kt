@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.featured
 
 //? if > 1.8.9 {
-import net.minecraft.client.multiplayer.ServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
 //?} else {
 /*// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
 // the alias keeps the vanilla class, which a plain import maps to LobbyServerData

@@ -76,7 +76,6 @@ public class MixinGui {
         }
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
-        //~ if = 1.8.9 'missTime' -> 'attackCooldown'
         if (leavingPause) Minecraft.getInstance().missTime = 0;
     }
 

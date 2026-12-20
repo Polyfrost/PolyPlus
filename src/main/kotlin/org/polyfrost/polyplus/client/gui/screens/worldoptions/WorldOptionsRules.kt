@@ -145,7 +145,7 @@ internal object GameRulesPlatform {
             values.forEach { (name, value) -> rules.set(name, value.toString()) }
             if (REDUCED_DEBUG_INFO in values) {
                 val status: Byte = if (rules.getBoolean(REDUCED_DEBUG_INFO)) REDUCED_DEBUG_ON else REDUCED_DEBUG_OFF
-                server.playerManager.all.forEach { it.networkHandler.sendPacket(ClientboundEntityEventPacket(it, status)) }
+                server.playerManager.all.forEach { it.connection.sendPacket(ClientboundEntityEventPacket(it, status)) }
             }
         })
     }

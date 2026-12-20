@@ -63,7 +63,7 @@ import org.polyfrost.polyplus.client.nameplate.material.NameplateMaterialBackend
 *///?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.living.player.ClientPlayerEntity
+import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.gui.Font
 import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
@@ -956,7 +956,7 @@ object NameTags {
     private fun bind(entity: Entity, sneak: Boolean, lowered: Boolean) {
         val bound = binding(entity) ?: return
         if (!NameTagSupport.usable(bound)) return
-        val player = entity as ClientPlayerEntity
+        val player = entity as AbstractClientPlayer
         val signals = PlayerSignals.sample(player)
         val viewer = Minecraft.getInstance().player
         val distance = if (viewer == null) 0.0 else viewer.squaredDistanceTo(entity)
@@ -968,7 +968,7 @@ object NameTags {
     }
 
     private fun binding(entity: Entity): NameTagBinding? {
-        val player = entity as? ClientPlayerEntity ?: return null
+        val player = entity as? AbstractClientPlayer ?: return null
         return NameTagSupport.binding(player.uuid, player.name, player === Minecraft.getInstance().player)
     }
 

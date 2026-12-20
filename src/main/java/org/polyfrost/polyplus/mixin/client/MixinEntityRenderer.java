@@ -43,7 +43,7 @@ public class MixinEntityRenderer {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
@@ -66,7 +66,7 @@ public class MixinEntityRenderer {
 
     @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/chat/Component;getFormattedString()Ljava/lang/String;"))
     private String polyplus$badgeNameTag(String name, LivingEntity entity) {
-        return entity instanceof ClientPlayerEntity player ? PolyPlusBadge.decorate(name, player.getUuid()) : name;
+        return entity instanceof AbstractClientPlayer player ? PolyPlusBadge.decorate(name, player.getUuid()) : name;
     }
 }
 *///?}

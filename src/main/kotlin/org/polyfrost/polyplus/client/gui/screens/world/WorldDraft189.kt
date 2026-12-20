@@ -27,7 +27,7 @@ import org.apache.commons.lang3.StringUtils
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen
 import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen.FlatWorldPreset
 import java.io.File

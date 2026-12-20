@@ -14,7 +14,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 *///?}
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 *///?}
 
@@ -53,7 +53,7 @@ data class PlayerRenderContext(
         *///?} else {
         /*@JvmStatic
         fun from(
-            player: ClientPlayerEntity,
+            player: AbstractClientPlayer,
             // the signature matches the 1.21.1 overload, but 1.8.9 has no swim amount to read with it
             @Suppress("UNUSED_PARAMETER") partialTicks: Float,
             limbSwingAmount: Float,

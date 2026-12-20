@@ -139,8 +139,8 @@ public final class FeaturedServerRowRegistry {
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
 import net.minecraft.client.multiplayer.ServerData;
@@ -157,8 +157,8 @@ public final class FeaturedServerRowRegistry {
 
     public static synchronized Row register(
         ServerListEntryWidget entry,
-        MultiplayerServerListWidget list,
-        MultiplayerScreen screen,
+        ServerSelectionList list,
+        JoinMultiplayerScreen screen,
         ServerData data,
         FeaturedServer server,
         boolean promoted
@@ -174,7 +174,7 @@ public final class FeaturedServerRowRegistry {
 
     // rows belong to a list by identity
     @SuppressWarnings("ReferenceEquality")
-    public static synchronized void release(MultiplayerServerListWidget list) {
+    public static synchronized void release(ServerSelectionList list) {
         var entries = new ArrayList<ServerListEntryWidget>();
         for (var item : ROWS.entrySet()) {
             if (item.getValue().list() == list) entries.add(item.getKey());
@@ -183,9 +183,9 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static final class Header implements EntryListWidget.Entry {
-        private final MultiplayerServerListWidget list;
+        private final ServerSelectionList list;
 
-        public Header(MultiplayerServerListWidget list) {
+        public Header(ServerSelectionList list) {
             this.list = list;
         }
 
@@ -212,13 +212,13 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static final class FolderHeader implements EntryListWidget.Entry {
-        private final MultiplayerServerListWidget list;
-        private final MultiplayerScreen screen;
+        private final ServerSelectionList list;
+        private final JoinMultiplayerScreen screen;
         private final String folder;
         private int x;
         private int width;
 
-        public FolderHeader(MultiplayerServerListWidget list, MultiplayerScreen screen, String folder) {
+        public FolderHeader(ServerSelectionList list, JoinMultiplayerScreen screen, String folder) {
             this.list = list;
             this.screen = screen;
             this.folder = folder;
@@ -228,7 +228,7 @@ public final class FeaturedServerRowRegistry {
             return folder;
         }
 
-        public MultiplayerServerListWidget list() {
+        public ServerSelectionList list() {
             return list;
         }
 
@@ -269,9 +269,9 @@ public final class FeaturedServerRowRegistry {
     }
 
     public static final class Row {
-        private final WeakReference<MultiplayerServerListWidget> list;
+        private final WeakReference<ServerSelectionList> list;
         private final WeakReference<ServerListEntryWidget> entry;
-        private final WeakReference<MultiplayerScreen> screen;
+        private final WeakReference<JoinMultiplayerScreen> screen;
         private final ServerData data;
         private final FeaturedServer server;
         private final boolean promoted;
@@ -284,9 +284,9 @@ public final class FeaturedServerRowRegistry {
         private int dismissHeight;
 
         private Row(
-            MultiplayerServerListWidget list,
+            ServerSelectionList list,
             ServerListEntryWidget entry,
-            MultiplayerScreen screen,
+            JoinMultiplayerScreen screen,
             ServerData data,
             FeaturedServer server,
             boolean promoted
@@ -299,7 +299,7 @@ public final class FeaturedServerRowRegistry {
             this.promoted = promoted;
         }
 
-        public MultiplayerServerListWidget list() {
+        public ServerSelectionList list() {
             return list.get();
         }
 
@@ -307,7 +307,7 @@ public final class FeaturedServerRowRegistry {
             return entry.get();
         }
 
-        public MultiplayerScreen screen() {
+        public JoinMultiplayerScreen screen() {
             return screen.get();
         }
 

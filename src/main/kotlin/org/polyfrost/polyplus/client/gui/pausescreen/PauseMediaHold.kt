@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.pausescreen
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
-//?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-*///?}
 import org.polyfrost.mediasession.MediaInfo
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent

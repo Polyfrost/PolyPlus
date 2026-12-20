@@ -26,11 +26,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
-*///?}
 
 object CosmeticMoments : MomentEffects {
     private const val PLAYER_SCALE = 0.9375f
@@ -159,7 +155,7 @@ object CosmeticMoments : MomentEffects {
         val player = mc.level?.players?.firstOrNull { it.uuid == uuid }
             ?: return if (PolyPlusCosmeticsConfig.isVisible(slot, uuid)) ABSENT else HIDDEN
         if (player.isInvisible || player.isSpectator) return HIDDEN
-        val hidden = (player as? ClientPlayerEntity)?.let(::hiddenSlotsFor)
+        val hidden = (player as? AbstractClientPlayer)?.let(::hiddenSlotsFor)
         if (if (hidden != null) slot in hidden else !PolyPlusCosmeticsConfig.isVisible(slot, uuid)) return HIDDEN
         FirstPersonEffects.place(player, FirstPersonEffects.partialTick(mc), out)
         return player.id

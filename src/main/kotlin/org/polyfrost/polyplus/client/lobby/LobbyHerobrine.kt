@@ -497,7 +497,7 @@ object LobbyHerobrine {
     private fun appear(level: ClientLevel, feet: Vec3, eye: Vec3, look: Vec3, peek: Vec3?) {
         val (gameProfile, skin) = profile ?: return
         val body = Figure(level, gameProfile, skin)
-        body.setId(ENTITY_ID)
+        body.id = ENTITY_ID
         body.isSilent = true
         LobbyCompat.snapEntity(body, feet, 0f)
         face(body, eye)

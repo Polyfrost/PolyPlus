@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.mixin.client;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.resources.language.I18n;
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig;

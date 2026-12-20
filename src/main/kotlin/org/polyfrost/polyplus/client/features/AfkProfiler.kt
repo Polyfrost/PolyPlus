@@ -7,7 +7,7 @@ import net.minecraft.client.player.LocalPlayer
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+/*import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.Options
 *///?}
 import org.apache.logging.log4j.LogManager

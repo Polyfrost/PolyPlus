@@ -186,7 +186,7 @@ internal object WorldOptionsPlatform {
             true,
             true,
             server.getWorld(0).data.defaultGamemode.id,
-            mc.interactionManager?.gameMode?.id,
+            mc.gameMode?.gameMode?.id,
             data.allowCommands(),
             GameRulesPlatform.read(),
             MultiplayerPlatform.state(server),

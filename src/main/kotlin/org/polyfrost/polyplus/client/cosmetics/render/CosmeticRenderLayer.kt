@@ -204,7 +204,7 @@ private fun slotHidden(player: AbstractClientPlayer, uuid: UUID, slot: BodySlot)
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.living.player.ClientPlayerEntity
+import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import net.minecraft.client.render.model.PlayerModelPart
@@ -222,12 +222,12 @@ import org.polyfrost.polyplus.client.render.PoseStack
 import java.util.EnumSet
 import java.util.UUID
 
-internal fun collectsCosmetics(player: ClientPlayerEntity): Boolean {
+internal fun collectsCosmetics(player: AbstractClientPlayer): Boolean {
     val equipment = (player as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`()
     return equipment.equipped().isNotEmpty() || BonusEffects.active(player.uuid, false)
 }
 
-internal fun collectCosmetics(player: ClientPlayerEntity, model: PlayerModel, walkAnimationSpeed: Float, tickDelta: Float, bob: Float) {
+internal fun collectCosmetics(player: AbstractClientPlayer, model: PlayerModel, walkAnimationSpeed: Float, tickDelta: Float, bob: Float) {
     PreviewTryOn.withLobby(PreviewTryOn.lobbyTryOn(player)) {
         val equipment = (player as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`()
         val wearer = CosmeticWearers.wearerId(player.uuid)
@@ -253,7 +253,7 @@ internal fun collectCosmetics(player: ClientPlayerEntity, model: PlayerModel, wa
     }
 }
 
-internal fun hiddenSlotsFor(player: ClientPlayerEntity): Set<BodySlot> {
+internal fun hiddenSlotsFor(player: AbstractClientPlayer): Set<BodySlot> {
     val hidden = BodySlot.entries.filterNotTo(mutableSetOf()) { PolyPlusCosmeticsConfig.isVisible(it, player.uuid) }
     if (PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && player.getArmor(HEAD) != null) {
         hidden += BodySlot.Hat
@@ -268,7 +268,7 @@ internal fun hiddenSlotsFor(player: ClientPlayerEntity): Set<BodySlot> {
 private val BODY_SLOTS = BodySlot.values()
 private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.java)
 
-private fun hiddenSlotsFor(player: ClientPlayerEntity, equipment: CosmeticEquipment): Set<BodySlot> {
+private fun hiddenSlotsFor(player: AbstractClientPlayer, equipment: CosmeticEquipment): Set<BodySlot> {
     val hidden = scratchHidden
     hidden.clear()
     val uuid = player.uuid
@@ -279,7 +279,7 @@ private fun hiddenSlotsFor(player: ClientPlayerEntity, equipment: CosmeticEquipm
     return hidden
 }
 
-private fun slotHidden(player: ClientPlayerEntity, uuid: UUID, slot: BodySlot): Boolean = when {
+private fun slotHidden(player: AbstractClientPlayer, uuid: UUID, slot: BodySlot): Boolean = when {
     !PolyPlusCosmeticsConfig.isVisible(slot, uuid) -> true
     slot == BodySlot.Hat -> PolyPlusCosmeticsConfig.hideHeadCosmeticsWithHelmet && player.getArmor(HEAD) != null
     slot == BodySlot.Boots -> PolyPlusCosmeticsConfig.hideFeetCosmeticsWithBoots && player.getArmor(FEET) != null
@@ -287,18 +287,18 @@ private fun slotHidden(player: ClientPlayerEntity, uuid: UUID, slot: BodySlot): 
     else -> false
 }
 
-private fun capeShown(player: ClientPlayerEntity): Boolean =
+private fun capeShown(player: AbstractClientPlayer): Boolean =
     player.isModelPartVisible(PlayerModelPart.CAPE) && player.capeTextureLocation != null
 
 private const val FEET = 0
 private const val CHEST = 2
 private const val HEAD = 3
 
-class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {
+class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
     private val sharedPoseStack = PoseStack()
 
     override fun render(
-        player: ClientPlayerEntity,
+        player: AbstractClientPlayer,
         walkAnimationProgress: Float,
         walkAnimationSpeed: Float,
         tickDelta: Float,

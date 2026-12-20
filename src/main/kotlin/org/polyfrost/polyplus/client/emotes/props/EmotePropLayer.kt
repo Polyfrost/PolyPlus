@@ -92,7 +92,7 @@ private fun controllerOf(state: Any): EmoteController? =
     (state as? AvatarEmoteRenderAccess)?.`polyplus$boundEmoteController`()?.takeIf { it.isActive }
 //?}
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import org.joml.Matrix4f
@@ -104,12 +104,12 @@ import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.render.VertexConsumer
 import org.polyfrost.polyplus.compat.OverflowAnimationsCompat
 
-class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {
+class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
     private val correction = Matrix4f()
     private val pose = PoseStack()
 
     override fun render(
-        player: ClientPlayerEntity,
+        player: AbstractClientPlayer,
         walkAnimationProgress: Float,
         walkAnimationSpeed: Float,
         tickDelta: Float,

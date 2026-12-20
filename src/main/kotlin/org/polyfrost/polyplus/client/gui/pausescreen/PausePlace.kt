@@ -36,7 +36,7 @@ internal object PauseWorld {
         //? if > 1.8.9 {
         mc.gameMode?.playerMode?.shortDisplayName?.let(Platform.i18n()::getUnformattedText)
         //?} else {
-        /*mc.interactionManager?.gameMode?.toString()?.lowercase()?.replaceFirstChar { it.uppercase() }
+        /*mc.gameMode?.gameMode?.toString()?.lowercase()?.replaceFirstChar { it.uppercase() }
         *///?}
     }.getOrNull().orEmpty()
 

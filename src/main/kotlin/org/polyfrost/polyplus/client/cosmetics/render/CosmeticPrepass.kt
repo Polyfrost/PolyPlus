@@ -133,7 +133,7 @@ object CosmeticPrepass {
 }
 *///?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.living.player.ClientPlayerEntity
+import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.culling.Frustum
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.world.entity.Entity
@@ -158,14 +158,14 @@ object CosmeticPrepass {
         val viewer = mc.cameraEntity
         val sleeping = viewer is LivingEntity && viewer.isSleeping
         for (entity in world.players) {
-            val player = entity as? ClientPlayerEntity ?: continue
+            val player = entity as? AbstractClientPlayer ?: continue
             if (!collectsCosmetics(player)) continue
             if (!dispatcher.shouldRender(player, culler, x, y, z) && player.rider !== mc.player) continue
             if (player === viewer && mc.options.perspective == 0 && !sleeping) continue
             if (player.y >= 0.0 && player.y < 256.0 && !world.isChunkLoaded(BlockPos(player))) continue
             if (player.isLocal && dispatcher.camera !== player) continue
             if (player.isSpectator || (player as PlayerEmotesAccess).`polyplus$emoteController`().isActive) continue
-            val renderer = dispatcher.getRenderer<ClientPlayerEntity>(player) as? PlayerRenderer ?: continue
+            val renderer = dispatcher.getRenderer<AbstractClientPlayer>(player) as? PlayerRenderer ?: continue
             if (!wearsLayer(renderer)) continue
             try {
                 collect(player, renderer, tickDelta)
@@ -175,7 +175,7 @@ object CosmeticPrepass {
         }
     }
 
-    private fun collect(player: ClientPlayerEntity, renderer: PlayerRenderer, tickDelta: Float) {
+    private fun collect(player: AbstractClientPlayer, renderer: PlayerRenderer, tickDelta: Float) {
         if (player.tickCount == 0) {
             player.xo = player.x
             player.yo = player.y
@@ -187,7 +187,7 @@ object CosmeticPrepass {
         model.attackAnimationProgress = pose.getAttackAnimationProgress(player, tickDelta)
         model.riding = player.isRiding
         model.isBaby = player.isBaby
-        val headYaw = pose.getRotatedAngle(player.lastHeadYaw, player.headYaw, tickDelta)
+        val headYaw = pose.getRotatedAngle(player.yHeadRotO, player.headYaw, tickDelta)
         val vehicle = player.vehicle
         val body = if (player.isRiding && vehicle is LivingEntity) vehicle else player
         val yaw = headYaw - pose.getRotatedAngle(body.lastBodyYaw, body.bodyYaw, tickDelta)

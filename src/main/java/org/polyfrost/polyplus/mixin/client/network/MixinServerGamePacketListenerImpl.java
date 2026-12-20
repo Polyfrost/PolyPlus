@@ -28,7 +28,7 @@ public abstract class MixinServerGamePacketListenerImpl {
 }
 //?} else {
 /*import net.minecraft.network.Connection;
-import net.minecraft.server.entity.living.player.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.handler.ServerPlayNetworkHandler;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.host.P2PPeerAlerts;
@@ -42,7 +42,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class MixinServerGamePacketListenerImpl {
     @Shadow
-    public ServerPlayerEntity player;
+    public ServerPlayer player;
 
     @Shadow
     @Final

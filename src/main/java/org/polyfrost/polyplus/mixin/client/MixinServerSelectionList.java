@@ -246,8 +246,8 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerServerListWidget;
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.gui.widget.EntryListWidget;
 import net.minecraft.client.gui.widget.LanServerEntry;
 import net.minecraft.client.gui.widget.ServerListEntryWidget;
@@ -275,9 +275,9 @@ import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-@Mixin(MultiplayerServerListWidget.class)
+@Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
-    @Shadow @Final private MultiplayerScreen parent;
+    @Shadow @Final private JoinMultiplayerScreen parent;
     @Shadow @Final private List<ServerListEntryWidget> servers;
     @Shadow @Final private List<LanServerEntry> lanServers;
     @Shadow @Final private EntryListWidget.Entry scanningWidget;
@@ -368,7 +368,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
 
     @Override
     public void polyplus$rebuildFeaturedServers() {
-        var self = (MultiplayerServerListWidget) (Object) this;
+        var self = (ServerSelectionList) (Object) this;
         Object selection = polyplus$keeping ? polyplus$keptSelection : polyplus$keyOf(currentServerIndex);
         polyplus$keeping = false;
         polyplus$keptSelection = null;
@@ -412,7 +412,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     private void polyplus$addRemote(FeaturedServer server, boolean promoted) {
         var data = new ServerData(server.getName(), server.getAddress(), false);
         var entry = new ServerListEntryWidget(parent, data);
-        FeaturedServerRowRegistry.register(entry, (MultiplayerServerListWidget) (Object) this, parent, data, server, promoted);
+        FeaturedServerRowRegistry.register(entry, (ServerSelectionList) (Object) this, parent, data, server, promoted);
         polyplus$featured.add(entry);
     }
 
@@ -436,7 +436,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             }
             list.save();
         }
-        ((MultiplayerServerListWidget) (Object) this).setServers(list);
+        ((ServerSelectionList) (Object) this).setServers(list);
         var data = list.get(index);
         int shown = polyplus$indexOf(data);
         var folder = ServerFolders.folderOf(data.ip);

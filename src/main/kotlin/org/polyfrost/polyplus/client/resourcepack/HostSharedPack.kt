@@ -20,7 +20,7 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl
 //?}
 //? if = 1.8.9 {
 /*import net.minecraft.network.Connection
-import net.minecraft.server.entity.living.player.ServerPlayerEntity
+import net.minecraft.server.level.ServerPlayer
 *///?}
 
 object HostSharedPack {
@@ -59,7 +59,7 @@ object HostSharedPack {
 
     //? if = 1.8.9 {
     /*@JvmStatic
-    fun offerTo(connection: Connection, player: ServerPlayerEntity) {
+    fun offerTo(connection: Connection, player: ServerPlayer) {
         val pack = prepared.lastOrNull() ?: return
         if (connection.address !is EosP2PAddress) return
 

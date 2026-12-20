@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.components.Button;
 import org.polyfrost.polyplus.client.gui.VanillaMenuButton;
 import org.spongepowered.asm.mixin.Mixin;

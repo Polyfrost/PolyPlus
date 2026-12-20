@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 *///?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screen.menu.GameMenuScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.resources.language.I18n;
@@ -34,7 +34,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 //? if < 26.3 && > 1.8.9 {
 /*@Mixin(PauseScreen.class)
 *///?} elif = 1.8.9 {
-/*@Mixin(GameMenuScreen.class)
+/*@Mixin(PauseScreen.class)
 *///?}
 public class MixinPauseScreen {
     //? if < 26.3 && > 1.8.9 {

@@ -37,7 +37,7 @@ import org.polyfrost.polyplus.client.gui.screens.packs.PackDrops
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+/*import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.resources.language.I18n
 *///?}
 

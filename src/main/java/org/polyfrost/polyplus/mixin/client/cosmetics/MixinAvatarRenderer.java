@@ -190,7 +190,7 @@ public class MixinAvatarRenderer {
 }
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+/*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.PlayerRenderer;
 import org.polyfrost.polyplus.client.lobby.LobbyAntics;
@@ -226,17 +226,17 @@ public class MixinAvatarRenderer {
     }
 
     @Inject(method = "renderRightArm", at = @At("RETURN"))
-    private void polyplus$drawRightHandCosmetics(ClientPlayerEntity player, CallbackInfo ci) {
+    private void polyplus$drawRightHandCosmetics(AbstractClientPlayer player, CallbackInfo ci) {
         FirstPersonHands.render(player, ((PlayerRenderer) (Object) this).getModel().rightArm, true);
     }
 
     @Inject(method = "renderLeftArm", at = @At("RETURN"))
-    private void polyplus$drawLeftHandCosmetics(ClientPlayerEntity player, CallbackInfo ci) {
+    private void polyplus$drawLeftHandCosmetics(AbstractClientPlayer player, CallbackInfo ci) {
         FirstPersonHands.render(player, ((PlayerRenderer) (Object) this).getModel().leftArm, false);
     }
 
-    @Inject(method = "applyRotation(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;FFF)V", at = @At("HEAD"))
-    private void polyplus$leanHerobrine(ClientPlayerEntity player, float bob, float bodyYaw, float tickDelta, CallbackInfo ci) {
+    @Inject(method = "applyRotation(Lnet/minecraft/client/player/AbstractClientPlayer;FFF)V", at = @At("HEAD"))
+    private void polyplus$leanHerobrine(AbstractClientPlayer player, float bob, float bodyYaw, float tickDelta, CallbackInfo ci) {
         LobbyHerobrine.lean(player.getId());
         LobbyAntics.spin(player.getId());
     }

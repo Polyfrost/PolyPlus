@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 /*import net.minecraft.client.renderer.RenderType
 *///?}
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.platform.GLX
 import com.mojang.blaze3d.platform.GlStateManager
@@ -60,7 +60,7 @@ object CapeLayers {
     /*private const val LIGHT_SPLIT = 65536
 
     @JvmStatic
-    fun renderLegacy(texture: Identifier?, renderer: PlayerRenderer, player: ClientPlayerEntity, tickDelta: Float, draw: Runnable) {
+    fun renderLegacy(texture: Identifier?, renderer: PlayerRenderer, player: AbstractClientPlayer, tickDelta: Float, draw: Runnable) {
         val cape = texture?.let(CosmeticAssetCache::capeForTexture)
         if (cape?.isTranslucent == true) {
             GlStateManager.enableBlend()

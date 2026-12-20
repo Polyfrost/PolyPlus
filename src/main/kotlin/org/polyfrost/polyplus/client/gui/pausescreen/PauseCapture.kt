@@ -29,7 +29,7 @@ import net.minecraft.client.gui.screens.reporting.DraftIconButton
 //?} else
 import net.minecraft.client.gui.components.Tooltip
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+/*import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.resources.language.I18n

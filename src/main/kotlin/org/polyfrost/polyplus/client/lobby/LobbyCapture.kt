@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
 /*import net.minecraft.client.gui.screen.game.DeathScreen
-import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+import net.minecraft.client.gui.screens.PauseScreen
 *///?}
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer

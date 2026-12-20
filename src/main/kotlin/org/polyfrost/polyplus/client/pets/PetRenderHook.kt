@@ -582,7 +582,7 @@ object PetRenderHook {
         owner.renderY = player.yo + (player.y - player.yo) * partialTick
         owner.renderZ = player.zo + (player.z - player.zo) * partialTick
         owner.renderBodyYaw = lerpDegrees(partialTick, player.lastBodyYaw, player.bodyYaw)
-        owner.renderHeadYaw = lerpDegrees(partialTick, player.lastHeadYaw, player.headYaw)
+        owner.renderHeadYaw = lerpDegrees(partialTick, player.yHeadRotO, player.headYaw)
         owner.renderPitch = player.xRotO + (player.xRot - player.xRotO) * partialTick
         owner.limbSwing = player.walkAnimationProgress - player.walkAnimationSpeed * (1f - partialTick)
         owner.limbAmount = min(player.lastWalkAnimationSpeed + (player.walkAnimationSpeed - player.lastWalkAnimationSpeed) * partialTick, 1f)

@@ -111,16 +111,16 @@ class LobbyHerobrineLayer(renderer: RenderLayerParent<AvatarRenderState, PlayerM
     }
 }
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import net.minecraft.client.render.platform.GLX
 import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 
-class LobbyHerobrineLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {
+class LobbyHerobrineLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
     override fun render(
-        player: ClientPlayerEntity,
+        player: AbstractClientPlayer,
         walkAnimationProgress: Float,
         walkAnimationSpeed: Float,
         tickDelta: Float,

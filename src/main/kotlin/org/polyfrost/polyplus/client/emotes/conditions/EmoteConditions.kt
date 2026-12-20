@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.emotes.conditions
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 
 object EmoteConditions {
     //? if > 1.8.9 {

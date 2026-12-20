@@ -197,14 +197,14 @@ object PauseAvatar {
     /*@JvmStatic
     fun beginLegacy(entity: LivingEntity): FloatArray? {
         if (!isLocal(entity)) return null
-        val kept = floatArrayOf(entity.bodyYaw, entity.lastBodyYaw, entity.headYaw, entity.lastHeadYaw, entity.xRot, entity.xRotO)
+        val kept = floatArrayOf(entity.bodyYaw, entity.lastBodyYaw, entity.headYaw, entity.yHeadRotO, entity.xRot, entity.xRotO)
         val bodyYaw = bodyNow(entity.bodyYaw)
         val headYaw = headNow(entity.headYaw, bodyYaw)
         val look = pitchNow(entity.xRot)
         entity.bodyYaw = bodyYaw
         entity.lastBodyYaw = bodyYaw
         entity.headYaw = headYaw
-        entity.lastHeadYaw = headYaw
+        entity.yHeadRotO = headYaw
         entity.xRot = look
         entity.xRotO = look
         return kept
@@ -215,7 +215,7 @@ object PauseAvatar {
         entity.bodyYaw = kept[0]
         entity.lastBodyYaw = kept[1]
         entity.headYaw = kept[2]
-        entity.lastHeadYaw = kept[3]
+        entity.yHeadRotO = kept[3]
         entity.xRot = kept[4]
         entity.xRotO = kept[5]
     }
