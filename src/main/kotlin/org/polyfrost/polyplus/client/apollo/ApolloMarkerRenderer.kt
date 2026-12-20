@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
 //? if > 1.8.9 {
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -33,10 +32,11 @@ object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
     private const val HOVER_PAD = 6
     private const val HEAD_SIZE = 8
+    private const val OUTLINE = 0xC0000000.toInt()
 
     /** The removable marker under the crosshair in the last frame, for the middle click. */
     @Volatile
-    private var hoveredRemovable: String? = null
+    private var hoveredId: String? = null
 
     fun initialize() {
         ApolloMarkers.chat = { text -> ClientPlatform.runOnMain { chatLine(Component.literal(text)) } }
@@ -47,15 +47,6 @@ object ApolloMarkerRenderer {
                 Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvent.createVariableRangeEvent(location)), 1f, 1f))
             }
         }
-        // before vanilla handles the pick-block key this tick, so a middle click on a marker doesn't also pick a block
-        ClientTickEvents.START_CLIENT_TICK.register(ClientTickEvents.StartTick { mc ->
-            val id = hoveredRemovable ?: return@StartTick
-            if (ClientPlatform.currentScreen() != null || !ApolloMarkers.isRemovable(id)) return@StartTick
-            if (mc.options.keyPickItem.consumeClick()) {
-                ApolloMarkers.removeByPlayer(id)
-                hoveredRemovable = null
-            }
-        })
     }
 
     private fun chatLine(message: Component) {
@@ -71,7 +62,7 @@ object ApolloMarkerRenderer {
 
     @JvmStatic
     fun render(graphics: Graphics) {
-        hoveredRemovable = null
+        hoveredId = null
         val placed = ApolloMarkers.shown()
         if (placed.isEmpty()) return
         val mc = Minecraft.getInstance()
@@ -89,7 +80,7 @@ object ApolloMarkerRenderer {
             val reach = ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD
             abs(point.x - centerX) <= reach && abs(point.y - centerY) <= reach + 8
         }.minByOrNull { (_, point) -> abs(point.x - centerX) + abs(point.y - centerY) }?.first
-        hoveredRemovable = hovered?.marker?.takeIf { it.middleClickRemove }?.id
+        hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         // far markers first, so nearer ones draw on top
         for ((p, point) in points.sortedByDescending { it.second.distance }) draw(graphics, mc, p.marker, point, p === hovered)
     }
@@ -102,7 +93,9 @@ object ApolloMarkerRenderer {
         val midY = tipY - size
         for (row in -size..size) {
             val half = size - abs(row)
-            graphics.fill(point.x - half - 1, midY + row, point.x + half + 2, midY + row + 1, 0xC0000000.toInt())
+            // the outline stays beside the fill, so a see-through marker colour isn't darkened by it
+            graphics.fill(point.x - half - 1, midY + row, point.x - half + 1, midY + row + 1, OUTLINE)
+            graphics.fill(point.x + maxOf(half, 1), midY + row, point.x + half + 2, midY + row + 1, OUTLINE)
             if (half > 0) graphics.fill(point.x - half + 1, midY + row, point.x + half, midY + row + 1, argb)
         }
         val describe = ApolloMarkers.descriptionAsIcon(marker) && ApolloMarkers.showsDescription(marker, hovered)
@@ -143,8 +136,15 @@ object ApolloMarkerRenderer {
         *///?}
     }
 
-    /** For the rig: whether a removable marker is under the crosshair. */
-    fun hoveredRemovable(): String? = hoveredRemovable
+    /** The removable marker under the crosshair now; the HUD stops updating [hoveredId] while it is hidden. */
+    fun hoveredRemovable(): String? = hoveredId?.takeIf { id ->
+        !ApolloOverlayRenderer.hudHidden(Minecraft.getInstance()) &&
+            ApolloMarkers.shown().any { it.marker.id == id && it.marker.middleClickRemove && ApolloWorld.matches(it.marker.location.world) }
+    }
+
+    /** Removes the marker under the crosshair; false when there is none, so the pick-block key does its usual job. */
+    @JvmStatic
+    fun removeHovered(): Boolean = hoveredRemovable()?.let(ApolloMarkers::removeByPlayer) ?: false
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
@@ -155,8 +155,6 @@ import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.text.LiteralText
-import org.polyfrost.oneconfig.api.event.v1.eventHandler
-import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.server.apollo.Marker
 import java.util.UUID
@@ -168,9 +166,10 @@ object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
     private const val HOVER_PAD = 6
     private const val HEAD_SIZE = 8
+    private const val OUTLINE = 0xC0000000.toInt()
 
     @Volatile
-    private var hoveredRemovable: String? = null
+    private var hoveredId: String? = null
 
     fun initialize() {
         ApolloMarkers.chat = { text -> ClientPlatform.runOnMain { Minecraft.getInstance().gui.chat.addMessage(LiteralText(text)) } }
@@ -178,21 +177,12 @@ object ApolloMarkerRenderer {
         ApolloPings.sound = { id ->
             ClientPlatform.runOnMain { Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier(id.removePrefix("minecraft:")), 1f, 1f)) }
         }
-        // at the start of the tick, before vanilla handles the pick-block key, so the press doesn't also pick a block
-        eventHandler { _: TickEvent.Start ->
-            val id = hoveredRemovable ?: return@eventHandler
-            val mc = Minecraft.getInstance()
-            if (mc.screen == null && ApolloMarkers.isRemovable(id) && mc.options.pickItemKey.consumeClick()) {
-                ApolloMarkers.removeByPlayer(id)
-                hoveredRemovable = null
-            }
-        }
     }
 
     @JvmStatic
     fun render(tickDelta: Float) {
         val mc = Minecraft.getInstance()
-        hoveredRemovable = null
+        hoveredId = null
         val placed = ApolloMarkers.shown()
         if (placed.isEmpty()) return
         if (mc.world == null || ApolloOverlayRenderer.hudHidden(mc)) return
@@ -209,7 +199,7 @@ object ApolloMarkerRenderer {
             val reach = ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD
             abs(point.x - centerX) <= reach && abs(point.y - centerY) <= reach + 8
         }.minByOrNull { (_, point) -> abs(point.x - centerX) + abs(point.y - centerY) }?.first
-        hoveredRemovable = hovered?.marker?.takeIf { it.middleClickRemove }?.id
+        hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in points.sortedByDescending { it.second.distance }) draw(mc, p.marker, point, p === hovered)
     }
 
@@ -219,7 +209,9 @@ object ApolloMarkerRenderer {
         val midY = point.y - size
         for (row in -size..size) {
             val half = size - abs(row)
-            GuiElement.fill(point.x - half - 1, midY + row, point.x + half + 2, midY + row + 1, 0xC0000000.toInt())
+            // the outline stays beside the fill, so a see-through marker colour isn't darkened by it
+            GuiElement.fill(point.x - half - 1, midY + row, point.x - half + 1, midY + row + 1, OUTLINE)
+            GuiElement.fill(point.x + maxOf(half, 1), midY + row, point.x + half + 2, midY + row + 1, OUTLINE)
             if (half > 0) GuiElement.fill(point.x - half + 1, midY + row, point.x + half, midY + row + 1, argb)
         }
         val describe = ApolloMarkers.descriptionAsIcon(marker) && ApolloMarkers.showsDescription(marker, hovered)
@@ -258,7 +250,14 @@ object ApolloMarkerRenderer {
         GuiElement.drawTexture(x, y, 40f, 8f, 8, 8, HEAD_SIZE, HEAD_SIZE, 64f, 64f)
     }
 
-    // For the rig: whether a removable marker is under the crosshair.
-    fun hoveredRemovable(): String? = hoveredRemovable
+    // The removable marker under the crosshair now; the HUD stops updating [hoveredId] while it is hidden.
+    fun hoveredRemovable(): String? = hoveredId?.takeIf { id ->
+        !ApolloOverlayRenderer.hudHidden(Minecraft.getInstance()) &&
+            ApolloMarkers.shown().any { it.marker.id == id && it.marker.middleClickRemove && ApolloWorld.matches(it.marker.location.world) }
+    }
+
+    // Removes the marker under the crosshair; false when there is none, so the pick-block key does its usual job.
+    @JvmStatic
+    fun removeHovered(): Boolean = hoveredRemovable()?.let(ApolloMarkers::removeByPlayer) ?: false
 }
 *///?}

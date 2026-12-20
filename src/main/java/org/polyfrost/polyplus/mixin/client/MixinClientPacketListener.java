@@ -6,8 +6,10 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import org.polyfrost.polyplus.client.apollo.ApolloCrystals;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
@@ -81,6 +83,12 @@ public class MixinClientPacketListener {
     private void polyplus$appearBreaksRings(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
     }
+
+    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
+    private void polyplus$apolloCrystalRemoved(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
+        //~ if >= 26.3 'getEntityIds()' -> 'entityIds()'
+        for (int id : packet.entityIds()) ApolloCrystals.removed(id);
+    }
 }
 //?} else {
 /*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
@@ -92,6 +100,8 @@ import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
 import net.minecraft.network.packet.s2c.play.LoginS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.RemoveEntitiesS2CPacket;
+import org.polyfrost.polyplus.client.apollo.ApolloCrystals;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
@@ -193,6 +203,11 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddPlayer", at = @At("TAIL"))
     private void polyplus$appearBreaksRings(AddPlayerS2CPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
+    }
+
+    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
+    private void polyplus$apolloCrystalRemoved(RemoveEntitiesS2CPacket packet, CallbackInfo ci) {
+        for (int id : packet.getIds()) ApolloCrystals.removed(id);
     }
 }
 *///?}

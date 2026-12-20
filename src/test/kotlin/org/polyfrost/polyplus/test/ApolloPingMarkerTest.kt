@@ -163,6 +163,9 @@ class ApolloPingMarkerTest {
         assertFalse(marker.middleClickRemove)
         assertEquals(1, ApolloMarkers.shown(now = 1_000 + ApolloPings.DEFAULT_DURATION_MS - 1).size)
         assertTrue(ApolloMarkers.shown(now = 1_000 + ApolloPings.DEFAULT_DURATION_MS).isEmpty())
+        // an icon that isn't an item leaves the kind's first letter, even when the kind is named like an item
+        ApolloPings.set(PingMarker.SetTypes(listOf(PingMarker.Type("compass", ApolloIcon.Resource("lunar:textures/compass.png", 16f, 16f))), replace = true))
+        assertEquals(Marker.Target.Entity("compass"), ApolloPings.asMarker(ping.copy(type = "compass")).target)
         // a focused ping is drawn bigger
         val focused = ApolloPings.asMarker(ping.copy(focus = true))
         assertTrue(ApolloMarkers.pinSize(focused, false) > ApolloMarkers.pinSize(marker, false))

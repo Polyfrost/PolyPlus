@@ -84,7 +84,7 @@ object ApolloPings {
             kind = Marker.Kind.NORMAL,
             color = ping.color,
             // an icon that isn't an item can't be drawn, so the kind's first letter stands in for it
-            target = icon?.let { Marker.Target.Item(it as? ApolloIcon.Item ?: ApolloIcon.Item(ping.type, 0, 0)) },
+            target = icon?.let { if (it is ApolloIcon.Item) Marker.Target.Item(it) else Marker.Target.Entity(ping.type) },
             durationMs = ping.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS,
             notify = false,
             chatNotify = false,

@@ -37,6 +37,7 @@ object ApolloStaffModEffects {
     @Volatile
     private var ores: List<Ore> = emptyList()
     private var ticks = 0
+    private var scanned: Any? = null
 
     fun initialize() {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { tick(it) })
@@ -60,9 +61,10 @@ object ApolloStaffModEffects {
             if (ores.isNotEmpty()) ores = emptyList()
             return
         }
-        if (ticks-- > 0) return
-        ticks = XRAY_INTERVAL_TICKS
         val level = mc.level ?: return
+        if (ticks-- > 0 && scanned === level) return
+        ticks = XRAY_INTERVAL_TICKS
+        scanned = level
         val found = ArrayList<Ore>()
         val center = player.blockPosition()
         val pos = BlockPos.MutableBlockPos()
@@ -114,6 +116,7 @@ object ApolloStaffModEffects {
     @Volatile
     private var ores: List<Ore> = emptyList()
     private var ticks = 0
+    private var scanned: Any? = null
 
     fun initialize() {
         eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }
@@ -137,9 +140,10 @@ object ApolloStaffModEffects {
             if (ores.isNotEmpty()) ores = emptyList()
             return
         }
-        if (ticks-- > 0) return
-        ticks = XRAY_INTERVAL_TICKS
         val world = mc.world ?: return
+        if (ticks-- > 0 && scanned === world) return
+        ticks = XRAY_INTERVAL_TICKS
+        scanned = world
         val found = ArrayList<Ore>()
         val center = BlockPos(player)
         scan@ for (dx in -XRAY_RADIUS..XRAY_RADIUS) {

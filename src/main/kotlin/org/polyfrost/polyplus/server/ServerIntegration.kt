@@ -11,6 +11,7 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
 import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
+import org.polyfrost.polyplus.client.apollo.ApolloCrystals
 import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
@@ -94,6 +95,7 @@ object ServerIntegration {
         ApolloLiveChat.initialize()
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
+        ApolloCrystals.initialize()
         ApolloHud.onTimerEnd = { timer ->
             notify(ServerCommand.Notify(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "", 0, null))
         }
