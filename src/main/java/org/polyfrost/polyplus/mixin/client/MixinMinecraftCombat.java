@@ -15,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
+//? if >= 1.21.11
+import net.minecraft.core.component.DataComponents;
 //?} else {
 /*import net.minecraft.client.options.KeyBinding;
 import net.minecraft.world.HitResult;
@@ -34,6 +36,8 @@ public abstract class MixinMinecraftCombat {
         boolean clicked = original.call(key);
         Minecraft minecraft = (Minecraft) (Object) this;
         if (clicked && CombatBindings.allowDigAndUse && key == minecraft.options.keyAttack && minecraft.player.isUsingItem()
+            //? if >= 1.21.11
+            && !minecraft.player.getMainHandItem().has(DataComponents.PIERCING_WEAPON)
             && minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK) {
             startAttack();
         }
