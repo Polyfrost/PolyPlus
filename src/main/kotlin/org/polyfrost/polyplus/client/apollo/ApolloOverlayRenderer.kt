@@ -6,9 +6,11 @@ import com.mojang.serialization.JsonOps
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentSerialization
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
+import net.minecraft.world.scores.Team as ScoreboardTeam
 import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Nametag
@@ -23,6 +25,7 @@ import kotlin.math.tan
 import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics as Graphics
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
 *///?}
 
 /**
@@ -100,11 +103,24 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!forced && (player.isInvisible || player.isDiscrete)) continue
+            if (!forced && (player.isInvisible || player.isDiscrete || hiddenByTeam(mc, player))) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName ?: continue)
             val point = view.project(Vec3(player.x, player.y + player.bbHeight + 0.5, player.z)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
             drawLines(graphics, mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
+        }
+    }
+
+    /** Vanilla's scoreboard team rule for nametags. */
+    private fun hiddenByTeam(mc: Minecraft, player: Player): Boolean {
+        if (player == mc.player) return false
+        val team = player.team ?: return false
+        val own = mc.player?.team
+        return when (team.nameTagVisibility) {
+            ScoreboardTeam.Visibility.NEVER -> true
+            ScoreboardTeam.Visibility.HIDE_FOR_OTHER_TEAMS -> own != null && !team.isAlliedTo(own)
+            ScoreboardTeam.Visibility.HIDE_FOR_OWN_TEAM -> own != null && team.isAlliedTo(own)
+            else -> false
         }
     }
 
@@ -202,7 +218,12 @@ object ApolloOverlayRenderer {
                 //? if >= 26.1 {
                 val fov = camera.fov.toDouble()
                 //?} else {
-                /*val fov = mc.options.fov().get().toDouble()
+                /*//? if >= 1.21.11 {
+                val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+                //?} else {
+                /^val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
+                ^///?}
+                val fov = (mc.gameRenderer as ApolloGameRendererInvoker).`polyplus$getFov`(camera, partialTick, true).toDouble()
                 *///?}
                 val window = mc.window
                 return View(position, yaw, pitch, fov, window.guiScaledWidth, window.guiScaledHeight)
@@ -216,6 +237,8 @@ import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.render.Camera
 import net.minecraft.client.render.Window
 import net.minecraft.entity.Entity
+import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.scoreboard.team.AbstractTeam
 import net.minecraft.text.Text
 import net.minecraft.util.math.Vec3d
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
@@ -297,12 +320,25 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!forced && (player.isInvisible || player.isSneaking)) continue
+            if (!forced && (player.isInvisible || player.isSneaking || hiddenByTeam(mc, player))) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName.formattedString)
             val point = view.project(lerp(player.lastX, player.x, tickDelta), lerp(player.lastY, player.y, tickDelta) + player.height + 0.5,
                 lerp(player.lastZ, player.z, tickDelta)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
             drawLines(mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
+        }
+    }
+
+    // Vanilla's scoreboard team rule for nametags.
+    private fun hiddenByTeam(mc: Minecraft, player: PlayerEntity): Boolean {
+        if (player == mc.player) return false
+        val team = player.scoreboardTeam ?: return false
+        val own = mc.player?.scoreboardTeam
+        return when (team.nameTagVisibility) {
+            AbstractTeam.Visibility.NEVER -> true
+            AbstractTeam.Visibility.HIDE_FOR_OTHER_TEAMS -> own != null && !team.isAlliedTo(own)
+            AbstractTeam.Visibility.HIDE_FOR_OWN_TEAM -> own != null && team.isAlliedTo(own)
+            else -> false
         }
     }
 

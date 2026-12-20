@@ -58,10 +58,11 @@ object ApolloMarkers {
 
     /** The player middle-clicked a marker: gone, if the server lets players remove it. */
     fun removeByPlayer(id: String): Boolean {
-        val placed = markers[id] ?: return false
-        if (!placed.marker.middleClickRemove) return false
+        if (!isRemovable(id)) return false
         return markers.remove(id) != null
     }
+
+    fun isRemovable(id: String): Boolean = markers[id]?.marker?.middleClickRemove == true
 
     fun count() = markers.size
 

@@ -45,6 +45,7 @@ object ApolloLiveChat {
             chat().rescaleChat()
             return
         }
+        if (messages.size >= MAX_MESSAGES) messages.values.removeIf { !contains(it) }
         if (messages.size >= MAX_MESSAGES && !messages.containsKey(id)) return
         val line = Component.empty().append(content)
         messages[id] = line
@@ -90,7 +91,9 @@ object ApolloChatButtons {
     private val buttons = LinkedHashMap<String, Chat.Button>()
 
     fun initialize() {
-        ApolloFeatures.on<Chat.DisplayButtons> { message -> synchronized(buttons) { message.buttons.forEach { buttons[it.id] = it } } }
+        ApolloFeatures.on<Chat.DisplayButtons> { message ->
+            synchronized(buttons) { message.buttons.forEach { if (buttons.size < Chat.MAX_BUTTONS || it.id in buttons) buttons[it.id] = it } }
+        }
         ApolloFeatures.on<Chat.UpdateButton> { update ->
             synchronized(buttons) {
                 val button = buttons[update.id] ?: return@on
@@ -232,6 +235,7 @@ object ApolloLiveChat {
             chat().reset()
             return
         }
+        if (messages.size >= MAX_MESSAGES) messages.values.removeIf { !contains(it) }
         if (messages.size >= MAX_MESSAGES && !messages.containsKey(id)) return
         val line = LiteralText("")
         line.append(content)
@@ -269,7 +273,9 @@ object ApolloChatButtons {
     private val buttons = LinkedHashMap<String, Chat.Button>()
 
     fun initialize() {
-        ApolloFeatures.on<Chat.DisplayButtons> { message -> synchronized(buttons) { message.buttons.forEach { buttons[it.id] = it } } }
+        ApolloFeatures.on<Chat.DisplayButtons> { message ->
+            synchronized(buttons) { message.buttons.forEach { if (buttons.size < Chat.MAX_BUTTONS || it.id in buttons) buttons[it.id] = it } }
+        }
         ApolloFeatures.on<Chat.UpdateButton> { update ->
             synchronized(buttons) {
                 val button = buttons[update.id] ?: return@on

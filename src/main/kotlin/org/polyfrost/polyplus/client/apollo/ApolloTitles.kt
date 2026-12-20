@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloTitleAccessor
 import org.polyfrost.polyplus.server.apollo.Title
 
 //? if > 1.8.9 {
@@ -20,12 +21,6 @@ object ApolloTitles {
     @JvmStatic
     var clearOnServerSwitch = false
 
-    //? if > 1.8.9 {
-    private var lastTitle: Component? = null
-    //?} else {
-    /*private var lastTitle: String? = null
-    *///?}
-
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
 
     fun show(message: Title.Display) {
@@ -40,9 +35,8 @@ object ApolloTitles {
         if (message.subtitle) {
             target.setSubtitle(text)
             // vanilla only draws a subtitle under a title, so keep (or start) one
-            target.setTitle(lastTitle ?: Component.empty())
+            target.setTitle((target as ApolloTitleAccessor).`polyplus$title`() ?: Component.empty())
         } else {
-            lastTitle = text
             target.setTitle(text)
         }
         //?} else {
@@ -57,9 +51,8 @@ object ApolloTitles {
         if (message.subtitle) {
             gui.setTitles(null, text, -1, -1, -1)
             // vanilla only draws a subtitle under a title, so keep (or start) one
-            gui.setTitles(lastTitle ?: "", null, -1, -1, -1)
+            gui.setTitles((gui as ApolloTitleAccessor).`polyplus$title`() ?: "", null, -1, -1, -1)
         } else {
-            lastTitle = text
             gui.setTitles(text, null, -1, -1, -1)
         }
         *///?}
@@ -67,7 +60,6 @@ object ApolloTitles {
 
     fun clear() {
         //? if > 1.8.9 {
-        lastTitle = null
         val target = target() ?: return
         //? if >= 26.1 {
         target.clearTitles()
@@ -76,8 +68,7 @@ object ApolloTitles {
         target.setTitle(Component.empty())
         *///?}
         //?} else {
-        /*lastTitle = null
-        Minecraft.getInstance().gui?.setTitles(null, null, -1, -1, -1)
+        /*Minecraft.getInstance().gui?.setTitles(null, null, -1, -1, -1)
         *///?}
     }
 

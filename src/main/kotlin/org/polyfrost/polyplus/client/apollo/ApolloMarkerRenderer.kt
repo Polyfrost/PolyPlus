@@ -50,7 +50,7 @@ object ApolloMarkerRenderer {
         // before vanilla handles the pick-block key this tick, so a middle click on a marker doesn't also pick a block
         ClientTickEvents.START_CLIENT_TICK.register(ClientTickEvents.StartTick { mc ->
             val id = hoveredRemovable ?: return@StartTick
-            if (ClientPlatform.currentScreen() != null) return@StartTick
+            if (ClientPlatform.currentScreen() != null || !ApolloMarkers.isRemovable(id)) return@StartTick
             if (mc.options.keyPickItem.consumeClick()) {
                 ApolloMarkers.removeByPlayer(id)
                 hoveredRemovable = null
@@ -71,11 +71,9 @@ object ApolloMarkerRenderer {
 
     @JvmStatic
     fun render(graphics: Graphics) {
+        hoveredRemovable = null
         val placed = ApolloMarkers.shown()
-        if (placed.isEmpty()) {
-            hoveredRemovable = null
-            return
-        }
+        if (placed.isEmpty()) return
         val mc = Minecraft.getInstance()
         if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val view = ApolloOverlayRenderer.View.capture(mc) ?: return
@@ -183,7 +181,7 @@ object ApolloMarkerRenderer {
         eventHandler { _: TickEvent.Start ->
             val id = hoveredRemovable ?: return@eventHandler
             val mc = Minecraft.getInstance()
-            if (mc.screen == null && mc.options.pickItemKey.consumeClick()) {
+            if (mc.screen == null && ApolloMarkers.isRemovable(id) && mc.options.pickItemKey.consumeClick()) {
                 ApolloMarkers.removeByPlayer(id)
                 hoveredRemovable = null
             }
@@ -193,11 +191,9 @@ object ApolloMarkerRenderer {
     @JvmStatic
     fun render(tickDelta: Float) {
         val mc = Minecraft.getInstance()
+        hoveredRemovable = null
         val placed = ApolloMarkers.shown()
-        if (placed.isEmpty()) {
-            hoveredRemovable = null
-            return
-        }
+        if (placed.isEmpty()) return
         if (mc.world == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val view = ApolloOverlayRenderer.View.capture(mc, tickDelta) ?: return
         val window = Window(mc)

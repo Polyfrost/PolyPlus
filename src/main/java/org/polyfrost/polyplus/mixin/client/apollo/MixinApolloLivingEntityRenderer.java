@@ -4,55 +4,28 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
-import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
 
 //? if >= 1.21.4 {
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.entity.state.SheepRenderState;
-import net.minecraft.world.item.ItemStack;
-import org.polyfrost.polyplus.server.apollo.Limb;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import java.util.UUID;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 //?} else {
-/*import org.spongepowered.asm.mixin.injection.At;
+/*import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
-//? if >= 1.21.4 && < 1.21.10
-/*import net.minecraft.network.chat.Component;*/
-
-/** Apollo entity module (flip, rainbow sheep) and armor hiding from the limb module. */
+/** Apollo entity module's flip, and on 1.21.1 the nametags PolyPlus draws itself. */
 @Mixin(LivingEntityRenderer.class)
 public class MixinApolloLivingEntityRenderer {
     //? if >= 1.21.4 {
-    @Inject(
+    @ModifyExpressionValue(
         method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
-        at = @At("TAIL")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;isEntityUpsideDown(Lnet/minecraft/world/entity/LivingEntity;)Z")
     )
-    private void polyplus$applyApolloEffects(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
-        if (ApolloNametags.drawsNametag(entity)) state.nameTag = null;
-        if (!ApolloEntityEffects.getActive()) return;
-        int id = entity.getId();
-        UUID uuid = entity.getUUID();
-        if (ApolloEntityEffects.isFlipped(id, uuid)) state.isUpsideDown = true;
-        if (state instanceof HumanoidRenderState humanoid) {
-            if (ApolloEntityEffects.isArmorHidden(uuid, Limb.Armor.HELMET)) humanoid.headEquipment = ItemStack.EMPTY;
-            if (ApolloEntityEffects.isArmorHidden(uuid, Limb.Armor.CHESTPLATE)) humanoid.chestEquipment = ItemStack.EMPTY;
-            if (ApolloEntityEffects.isArmorHidden(uuid, Limb.Armor.LEGGINGS)) humanoid.legsEquipment = ItemStack.EMPTY;
-            if (ApolloEntityEffects.isArmorHidden(uuid, Limb.Armor.BOOTS)) humanoid.feetEquipment = ItemStack.EMPTY;
-        }
-        if (state instanceof SheepRenderState sheep && ApolloEntityEffects.isRainbowSheep(id, uuid)) {
-            //? if >= 1.21.10 {
-            sheep.isJebSheep = true;
-            //?} else {
-            /*sheep.customName = Component.literal("jeb_");*/
-            //?}
-        }
+    private boolean polyplus$apolloFlip(boolean original, @Local(argsOnly = true) LivingEntity entity) {
+        return original || ApolloEntityEffects.isFlipped(entity.getId(), entity.getUUID());
     }
     //?} else {
     /*@Inject(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"), cancellable = true)

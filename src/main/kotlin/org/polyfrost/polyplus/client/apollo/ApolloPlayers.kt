@@ -46,6 +46,11 @@ object ApolloNametags {
 
     fun override(uuid: UUID?): Nametag.Override? = if (active && uuid != null) overrides[uuid] else null
 
+    /** True when the server hid this player's nametag, unless the staff Nametags mod shows it anyway. */
+    @JvmStatic
+    fun isHidden(uuid: UUID): Boolean =
+        override(uuid)?.visibility == Nametag.Visibility.HIDDEN && !ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
+
     fun overrides(): Collection<Nametag.Override> = overrides.values
 
     /**
