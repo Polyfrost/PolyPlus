@@ -36,11 +36,15 @@ object ApolloTitles {
     /** Both lines share one vanilla timer, so a short line must not take a longer one with it. */
     private fun nextTimes(message: Title.Display, shownTicks: Int): Triple<Int, Int, Int> {
         val now = ApolloHud.clock()
+        // a reset, a disconnect or another mod can take both lines down early
+        if (shownTicks <= 0) {
+            titleEnds = 0
+            subtitleEnds = 0
+        }
         val (fadeIn, stay, fadeOut) = times(message, 0)
         val end = now + (fadeIn + stay + fadeOut) * 50L
         if (message.subtitle) subtitleEnds = end else titleEnds = end
-        // vanilla and other mods can take both lines down early
-        return times(message, minOf((if (message.subtitle) titleEnds else subtitleEnds) - now, shownTicks * 50L))
+        return times(message, (if (message.subtitle) titleEnds else subtitleEnds) - now)
     }
 
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
