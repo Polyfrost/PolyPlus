@@ -143,6 +143,12 @@ object ApolloChatButtons {
         val height = (button.size?.second ?: 16f).toInt().coerceIn(1, BOX_HEIGHT)
         val x = (button.position?.x ?: 0f).toInt().coerceIn(0, BOX_WIDTH - width)
         val y = (button.position?.y ?: 0f).toInt().coerceIn(0, BOX_HEIGHT - height)
+        if (button.shape == Chat.Shape.CIRCLE) {
+            val diameter = minOf(width, height)
+            val circleLeft = boxX() + x + (width - diameter) / 2
+            val circleTop = boxY() + y + (height - diameter) / 2
+            return intArrayOf(circleLeft, circleTop, circleLeft + diameter, circleTop + diameter)
+        }
         val left = boxX() + x
         val top = boxY() + y
         return intArrayOf(left, top, left + width, top + height)
@@ -160,8 +166,14 @@ object ApolloChatButtons {
             if (hover) hovered = button
             val background = (if (hover) button.hoveredBackground else null) ?: button.background ?: DEFAULT_BACKGROUND
             val border = (if (hover) button.hoveredBorder else null) ?: button.border ?: background
-            graphics.fill(left, top, right, bottom, border)
-            graphics.fill(left + 1, top + 1, right - 1, bottom - 1, background)
+            if (button.shape == Chat.Shape.CIRCLE) {
+                val canvas = PingCanvas(graphics)
+                canvas.disc(left, top, right - left, border)
+                canvas.disc(left + 1, top + 1, right - left - 2, background)
+            } else {
+                graphics.fill(left, top, right, bottom, border)
+                graphics.fill(left + 1, top + 1, right - 1, bottom - 1, background)
+            }
             drawContent(graphics, mc, button, left, top, right, bottom)
         }
         val tooltip = hovered?.tooltipJson?.takeIf { it.isNotEmpty() } ?: return
@@ -343,6 +355,12 @@ object ApolloChatButtons {
         val height = (button.size?.second ?: 16f).toInt().coerceIn(1, BOX_HEIGHT)
         val x = (button.position?.x ?: 0f).toInt().coerceIn(0, BOX_WIDTH - width)
         val y = (button.position?.y ?: 0f).toInt().coerceIn(0, BOX_HEIGHT - height)
+        if (button.shape == Chat.Shape.CIRCLE) {
+            val diameter = minOf(width, height)
+            val circleLeft = boxX() + x + (width - diameter) / 2
+            val circleTop = boxY() + y + (height - diameter) / 2
+            return intArrayOf(circleLeft, circleTop, circleLeft + diameter, circleTop + diameter)
+        }
         val left = boxX() + x
         val top = boxY() + y
         return intArrayOf(left, top, left + width, top + height)
@@ -360,8 +378,14 @@ object ApolloChatButtons {
             if (hover) hovered = button
             val background = (if (hover) button.hoveredBackground else null) ?: button.background ?: DEFAULT_BACKGROUND
             val border = (if (hover) button.hoveredBorder else null) ?: button.border ?: background
-            GuiElement.fill(left, top, right, bottom, border)
-            GuiElement.fill(left + 1, top + 1, right - 1, bottom - 1, background)
+            if (button.shape == Chat.Shape.CIRCLE) {
+                val canvas = PingCanvas(null)
+                canvas.disc(left, top, right - left, border)
+                canvas.disc(left + 1, top + 1, right - left - 2, background)
+            } else {
+                GuiElement.fill(left, top, right, bottom, border)
+                GuiElement.fill(left + 1, top + 1, right - 1, bottom - 1, background)
+            }
             drawContent(mc, button, left, top, right, bottom)
         }
         val tooltip = hovered?.tooltipJson?.takeIf { it.isNotEmpty() } ?: return

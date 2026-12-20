@@ -91,7 +91,7 @@ object ApolloPings {
             style = Marker.Style(
                 scale = if (ping.focus) FOCUS_SCALE else 1f, animateOnHover = false, compact = false, textShadow = true,
                 ownerSuffix = "", ownerHead = null, showOwner = Marker.Show.NEVER, showCoordinates = Marker.Show.NEVER,
-                showDistance = Marker.Show.ALWAYS, showDescription = Marker.Show.HOVER, descriptionIcon = true,
+                showDistance = Marker.Show.ALWAYS, showDescription = Marker.Show.ALWAYS, descriptionIcon = true,
             ),
         )
     }

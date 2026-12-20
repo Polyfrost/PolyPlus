@@ -111,7 +111,7 @@ object ApolloMarkerRenderer {
             else -> null
         }
         val playerId = (marker.target as? Marker.Target.Player)?.uuid
-        if (icon != null && ApolloMarkers.descriptionAsIcon(marker) && (marker.style?.compact != true || hovered)) {
+        if (icon != null && ApolloMarkers.descriptionAsIcon(marker) && ApolloMarkers.showsDescription(marker, hovered)) {
             ApolloHudRenderer.drawIcon(graphics, mc, icon, icon.name ?: "", point.x - 8, midY - size - 18)
         } else if (playerId != null) {
             drawHead(graphics, mc, playerId, point.x - HEAD_SIZE / 2, midY - HEAD_SIZE / 2)
@@ -227,7 +227,7 @@ object ApolloMarkerRenderer {
             else -> null
         }
         val playerId = (marker.target as? Marker.Target.Player)?.uuid
-        if (icon != null && ApolloMarkers.descriptionAsIcon(marker) && (marker.style?.compact != true || hovered)) {
+        if (icon != null && ApolloMarkers.descriptionAsIcon(marker) && ApolloMarkers.showsDescription(marker, hovered)) {
             ApolloHudRenderer.drawIcon(mc, icon, icon.name ?: "", point.x - 8, midY - size - 18)
         } else if (playerId != null) {
             drawHead(mc, playerId, point.x - HEAD_SIZE / 2, midY - HEAD_SIZE / 2)

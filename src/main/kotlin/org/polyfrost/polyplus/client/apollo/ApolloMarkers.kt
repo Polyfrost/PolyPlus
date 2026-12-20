@@ -112,7 +112,7 @@ object ApolloMarkers {
         if (showsOwner(marker, hovered) && !ownerAsHead(marker)) {
             marker.ownerName.ifBlank { null }?.let { lines += it + (style?.ownerSuffix ?: DEFAULT_OWNER_SUFFIX) }
         }
-        if (!compact && !descriptionAsIcon(marker) && shows(style?.showDescription, Marker.Show.HOVER, hovered)) {
+        if (!descriptionAsIcon(marker) && showsDescription(marker, hovered)) {
             targetName(marker.target)?.let { lines += it }
         }
         if (!compact && shows(style?.showCoordinates, Marker.Show.NEVER, hovered)) {
@@ -127,6 +127,12 @@ object ApolloMarkers {
         val style = marker.style
         if (style?.compact == true && !hovered) return false
         return shows(style?.showOwner, Marker.Show.ALWAYS, hovered)
+    }
+
+    fun showsDescription(marker: Marker.Display, hovered: Boolean): Boolean {
+        val style = marker.style
+        if (style?.compact == true && !hovered) return false
+        return shows(style?.showDescription, Marker.Show.HOVER, hovered)
     }
 
     /** Whether the owner shows as their head rather than their name: when the server asked for that and said who it is. */

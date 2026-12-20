@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.client.ping
 
 import net.minecraft.client.Minecraft
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -37,6 +39,15 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         //?} else {
         /*GuiElement.fill(x0, y0, x1, y1, color)
         *///?}
+    }
+
+    fun disc(x0: Int, y0: Int, diameter: Int, color: Int) {
+        val radius = diameter / 2.0
+        for (row in 0 until diameter) {
+            val dy = row + 0.5 - radius
+            val inset = (radius - sqrt(radius * radius - dy * dy)).roundToInt()
+            fill(x0 + inset, y0 + row, x0 + diameter - inset, y0 + row + 1, color)
+        }
     }
 
     fun gradient(x0: Int, y0: Int, x1: Int, y1: Int, top: Int, bottom: Int) {

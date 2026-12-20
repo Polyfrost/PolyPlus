@@ -159,6 +159,16 @@ class ApolloWorldModulesTest {
     }
 
     @Test
+    fun `marker description follows its display condition`() {
+        fun shown(show: Marker.Show, hovered: Boolean) =
+            ApolloMarkers.showsDescription(fullMarker.copy(style = fullMarker.style!!.copy(showDescription = show)), hovered)
+        assertFalse(shown(Marker.Show.NEVER, hovered = true))
+        assertFalse(shown(Marker.Show.HOVER, hovered = false))
+        assertTrue(shown(Marker.Show.HOVER, hovered = true))
+        assertTrue(shown(Marker.Show.ALWAYS, hovered = false))
+    }
+
+    @Test
     fun `marker owner shows as a head when the server asks`() {
         val head = fullMarker.copy(style = fullMarker.style!!.copy(ownerHead = true))
         assertTrue(ApolloMarkers.ownerAsHead(head))
