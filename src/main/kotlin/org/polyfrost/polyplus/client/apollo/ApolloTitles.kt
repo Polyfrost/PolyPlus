@@ -34,12 +34,13 @@ object ApolloTitles {
     }
 
     /** Both lines share one vanilla timer, so a short line must not take a longer one with it. */
-    private fun nextTimes(message: Title.Display): Triple<Int, Int, Int> {
+    private fun nextTimes(message: Title.Display, shownTicks: Int): Triple<Int, Int, Int> {
         val now = ApolloHud.clock()
         val (fadeIn, stay, fadeOut) = times(message, 0)
         val end = now + (fadeIn + stay + fadeOut) * 50L
         if (message.subtitle) subtitleEnds = end else titleEnds = end
-        return times(message, (if (message.subtitle) titleEnds else subtitleEnds) - now)
+        // vanilla and other mods can take both lines down early
+        return times(message, minOf((if (message.subtitle) titleEnds else subtitleEnds) - now, shownTicks * 50L))
     }
 
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
@@ -48,7 +49,7 @@ object ApolloTitles {
         //? if > 1.8.9 {
         val target = target() ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
-        val (fadeIn, stay, fadeOut) = nextTimes(message)
+        val (fadeIn, stay, fadeOut) = nextTimes(message, (target as ApolloTitleAccessor).`polyplus$titleTime`())
         target.setTimes(fadeIn, stay, fadeOut)
         if (message.subtitle) {
             target.setSubtitle(text)
@@ -61,7 +62,7 @@ object ApolloTitles {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
         // 1.8.9's setTitles takes one thing at a time: times, a title or a subtitle
-        val (fadeIn, stay, fadeOut) = nextTimes(message)
+        val (fadeIn, stay, fadeOut) = nextTimes(message, (gui as ApolloTitleAccessor).`polyplus$titleTime`())
         gui.setTitles(null, null, fadeIn, stay, fadeOut)
         if (message.subtitle) {
             gui.setTitles(null, text, -1, -1, -1)
@@ -74,8 +75,6 @@ object ApolloTitles {
     }
 
     fun clear() {
-        titleEnds = 0
-        subtitleEnds = 0
         //? if > 1.8.9 {
         val target = target() ?: return
         //? if >= 1.21.11 {

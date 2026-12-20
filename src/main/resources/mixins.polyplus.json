@@ -478,8 +478,7 @@
     "client.apollo.MixinApolloInteraction",
     //? if < 26.1
     //"client.apollo.ApolloGameRendererInvoker",
-    //? if = 1.8.9
-    //"client.apollo.ApolloItemInvoker",
+    "client.apollo.ApolloItemInvoker",
     //? if = 1.8.9
     //"client.apollo.ApolloLivingEntityInvoker",
     //? if = 1.8.9

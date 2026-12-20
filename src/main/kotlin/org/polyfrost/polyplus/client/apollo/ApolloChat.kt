@@ -111,7 +111,6 @@ object ApolloChatButtons {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     const val BOX_WIDTH = 320
     const val BOX_HEIGHT = 20
-    private const val MAX_CONTENT_SCALE = 4f
     private const val DEFAULT_BACKGROUND = 0x80000000.toInt()
 
     private val buttons = LinkedHashMap<String, Chat.Button>()
@@ -197,11 +196,14 @@ object ApolloChatButtons {
         val content = button.content ?: return
         val parts = content.parts
         val widths = parts.map { if (it is Chat.Part.Text) mc.font.width(ApolloOverlayRenderer.parse(it.json)) else 16 }
-        // an unset scale arrives as 0
-        val scale = content.scale.takeIf { it > 0f }?.coerceAtMost(MAX_CONTENT_SCALE) ?: 1f
+        val width = widths.sum() + 2 * (parts.size - 1)
+        if (width <= 0) return
+        val height = if (parts.any { it is Chat.Part.Icon }) 16 else 8
+        // an unset scale arrives as 0; a larger one than fits would spill over the chat and other buttons
+        val scale = minOf(content.scale.takeIf { it > 0f } ?: 1f, (right - left) / width.toFloat(), (bottom - top) / height.toFloat())
         val canvas = PingCanvas(graphics)
         canvas.push((left + right) / 2f, (top + bottom) / 2f, scale)
-        var x = -(widths.sum() + 2 * (parts.size - 1)) / 2
+        var x = -width / 2
         parts.forEachIndexed { i, part ->
             when (part) {
                 is Chat.Part.Text -> ApolloHudRenderer.text(graphics, mc, ApolloOverlayRenderer.parse(part.json), x, -4, -1)
@@ -327,7 +329,6 @@ object ApolloChatButtons {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     const val BOX_WIDTH = 320
     const val BOX_HEIGHT = 20
-    private const val MAX_CONTENT_SCALE = 4f
     private const val DEFAULT_BACKGROUND = 0x80000000.toInt()
 
     private val buttons = LinkedHashMap<String, Chat.Button>()
@@ -413,11 +414,14 @@ object ApolloChatButtons {
         val content = button.content ?: return
         val parts = content.parts
         val widths = parts.map { if (it is Chat.Part.Text) mc.textRenderer.getWidth(ApolloOverlayRenderer.parse(it.json)) else 16 }
-        // an unset scale arrives as 0
-        val scale = content.scale.takeIf { it > 0f }?.coerceAtMost(MAX_CONTENT_SCALE) ?: 1f
+        val width = widths.sum() + 2 * (parts.size - 1)
+        if (width <= 0) return
+        val height = if (parts.any { it is Chat.Part.Icon }) 16 else 8
+        // an unset scale arrives as 0; a larger one than fits would spill over the chat and other buttons
+        val scale = minOf(content.scale.takeIf { it > 0f } ?: 1f, (right - left) / width.toFloat(), (bottom - top) / height.toFloat())
         val canvas = PingCanvas(null)
         canvas.push((left + right) / 2f, (top + bottom) / 2f, scale)
-        var x = -(widths.sum() + 2 * (parts.size - 1)) / 2
+        var x = -width / 2
         parts.forEachIndexed { i, part ->
             when (part) {
                 is Chat.Part.Text -> ApolloHudRenderer.text(mc, ApolloOverlayRenderer.parse(part.json), x, -4, -1)

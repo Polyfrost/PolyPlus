@@ -13,11 +13,11 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
-import net.minecraft.world.phys.Vec3
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment.Kind
@@ -86,15 +86,9 @@ object ApolloPacketEnrichment {
         val user = player as? LocalPlayer ?: return
         val item = user.getItemInHand(hand).item
         if (item !is BucketItem || user.isSpectator) return
-        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(bucketTarget(user, item === Items.BUCKET)), json))
-    }
-
-    /** What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources. */
-    private fun bucketTarget(player: LocalPlayer, empty: Boolean): BlockHitResult {
-        val eye = player.eyePosition
-        val end = eye.add(Vec3.directionFromRotation(player.xRot, player.yRot).scale(player.blockInteractionRange()))
-        val fluid = if (empty) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
-        return player.level().clip(ClipContext(eye, end, ClipContext.Block.OUTLINE, fluid, player))
+        val fluid = if (item === Items.BUCKET) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
+        val target = ApolloItemInvoker.`polyplus$getPlayerPOVHitResult`(user.level(), user, fluid)
+        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), json))
     }
 
     private fun tick() {

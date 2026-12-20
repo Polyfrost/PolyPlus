@@ -28,4 +28,8 @@ public interface ApolloTitleAccessor {
     //?} else {
     /*String polyplus$title();
     *///?}
+
+    /** Ticks left until vanilla drops the title and subtitle, 0 when none shows. */
+    @Accessor("titleTime")
+    int polyplus$titleTime();
 }
