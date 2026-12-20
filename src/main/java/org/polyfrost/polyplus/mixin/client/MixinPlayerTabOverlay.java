@@ -125,6 +125,7 @@ public class MixinPlayerTabOverlay {
     )
     private int polyplus$tabBadgeWidth(Font font, FormattedText text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
         if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
         return width;
     }
@@ -140,7 +141,13 @@ public class MixinPlayerTabOverlay {
         ordinal = 0
     )
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
-        if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        if (PolyPlusBadge.tabLayoutDirty) {
+            polyplus$serverLayout = polyplus$foundGlyphs;
+            polyplus$foundGlyphs = false;
+            PolyPlusBadge.tabLayoutDirty = false;
+        }
+        // boards drawn with custom glyphs are aligned to vanilla's column width
+        if (!showHead || !polyplus$serverLayout) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
         polyplus$badgedNameWidth = 0;
         return showHead;
     }
@@ -156,10 +163,16 @@ public class MixinPlayerTabOverlay {
         ordinal = 8
     )
     private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 7) int scoreWidth, @Local(ordinal = 0) boolean showHead) {
-        // the screen width can cap the column below the widest name
-        polyplus$nameColumn = showHead ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        // the column is vanilla's width here, so the badge may not fit
+        polyplus$nameColumn = showHead && polyplus$serverLayout ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
         return columnWidth;
     }
+
+    @Unique
+    private boolean polyplus$foundGlyphs;
+
+    @Unique
+    private boolean polyplus$serverLayout;
 
     @Unique
     private int polyplus$badgedNameWidth;
@@ -198,21 +211,28 @@ public class MixinPlayerTabOverlay {
     )
     private int polyplus$tabBadgeWidth(TextRenderer font, String text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
         if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
         return width;
     }
 
     @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
     private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 1) LocalIntRef maxNameWidth) {
-        if (!showHead) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        if (PolyPlusBadge.tabLayoutDirty) {
+            polyplus$serverLayout = polyplus$foundGlyphs;
+            polyplus$foundGlyphs = false;
+            PolyPlusBadge.tabLayoutDirty = false;
+        }
+        // boards drawn with custom glyphs are aligned to vanilla's column width
+        if (!showHead || !polyplus$serverLayout) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
         polyplus$badgedNameWidth = 0;
         return showHead;
     }
 
     @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 7)
     private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 6) int scoreWidth, @Local(ordinal = 0) boolean showHead) {
-        // the screen width can cap the column below the widest name
-        polyplus$nameColumn = showHead ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        // the column is vanilla's width here, so the badge may not fit
+        polyplus$nameColumn = showHead && polyplus$serverLayout ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
         return columnWidth;
     }
 
@@ -265,6 +285,12 @@ public class MixinPlayerTabOverlay {
         polyplus$badges[index + 1] = y;
         polyplus$badges[index + 2] = onHead;
     }
+
+    @Unique
+    private boolean polyplus$foundGlyphs;
+
+    @Unique
+    private boolean polyplus$serverLayout;
 
     @Unique
     private int polyplus$badgedNameWidth;
