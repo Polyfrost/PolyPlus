@@ -76,10 +76,10 @@ object ApolloMarkerRenderer {
             if (point.distance > MAX_DISTANCE) null else p to point
         }
         // the marker nearest the crosshair, within its pin, is the hovered one
-        val hovered = points.filter { (p, point) ->
-            val reach = ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD
-            abs(point.x - centerX) <= reach && abs(point.y - centerY) <= reach + 8
-        }.minByOrNull { (_, point) -> abs(point.x - centerX) + abs(point.y - centerY) }?.first
+        val hovered = points
+            .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
+            .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
+            .minByOrNull { it.second }?.first
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         // far markers first, so nearer ones draw on top
         for ((p, point) in points.sortedByDescending { it.second.distance }) draw(graphics, mc, p.marker, point, p === hovered)
@@ -195,10 +195,10 @@ object ApolloMarkerRenderer {
             val point = view.project(p.marker.location.x, p.marker.location.y, p.marker.location.z) ?: return@mapNotNull null
             if (point.distance > MAX_DISTANCE) null else p to point
         }
-        val hovered = points.filter { (p, point) ->
-            val reach = ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD
-            abs(point.x - centerX) <= reach && abs(point.y - centerY) <= reach + 8
-        }.minByOrNull { (_, point) -> abs(point.x - centerX) + abs(point.y - centerY) }?.first
+        val hovered = points
+            .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
+            .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
+            .minByOrNull { it.second }?.first
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in points.sortedByDescending { it.second.distance }) draw(mc, p.marker, point, p === hovered)
     }
