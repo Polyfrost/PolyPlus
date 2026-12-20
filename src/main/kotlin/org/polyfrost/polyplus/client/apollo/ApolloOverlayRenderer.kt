@@ -169,15 +169,15 @@ object ApolloOverlayRenderer {
 
     private fun drawMarker(graphics: Graphics, x: Int, y: Int, argb: Int) {
         val color = argb or 0xFF000000.toInt()
-        // a downward arrow, 9 px wide, drawn as shrinking rows over its outline
+        val outline = 0xC0000000.toInt()
+        // a downward arrow, 9 px wide, drawn as shrinking rows with a 1 px outline
+        graphics.fill(x - 4, y - 1, x + 5, y, outline)
         for (row in 0 until 5) {
             val half = 4 - row
-            graphics.fill(x - half - 1, y + row - 1, x + half + 2, y + row, 0xC0000000.toInt())
-        }
-        for (row in 0 until 5) {
-            val half = 4 - row
+            graphics.fill(x - half - 1, y + row, x + half + 2, y + row + 1, outline)
             graphics.fill(x - half, y + row, x + half + 1, y + row + 1, color)
         }
+        graphics.fill(x, y + 5, x + 1, y + 6, outline)
     }
 
     internal class Point(val x: Int, val y: Int, val distance: Double)
@@ -395,15 +395,15 @@ object ApolloOverlayRenderer {
 
     private fun drawMarker(x: Int, y: Int, argb: Int) {
         val color = argb or 0xFF000000.toInt()
-        // a downward arrow, 9 px wide, drawn as shrinking rows over its outline
+        val outline = 0xC0000000.toInt()
+        // a downward arrow, 9 px wide, drawn as shrinking rows with a 1 px outline
+        GuiElement.fill(x - 4, y - 1, x + 5, y, outline)
         for (row in 0 until 5) {
             val half = 4 - row
-            GuiElement.fill(x - half - 1, y + row - 1, x + half + 2, y + row, 0xC0000000.toInt())
-        }
-        for (row in 0 until 5) {
-            val half = 4 - row
+            GuiElement.fill(x - half - 1, y + row, x + half + 2, y + row + 1, outline)
             GuiElement.fill(x - half, y + row, x + half + 1, y + row + 1, color)
         }
+        GuiElement.fill(x, y + 5, x + 1, y + 6, outline)
     }
 
     private fun lerp(from: Double, to: Double, delta: Float) = from + (to - from) * delta
