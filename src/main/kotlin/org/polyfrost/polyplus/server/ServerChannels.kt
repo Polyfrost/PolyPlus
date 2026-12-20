@@ -1,13 +1,17 @@
 package org.polyfrost.polyplus.server
 
 import org.apache.logging.log4j.LogManager
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
+import net.fabricmc.fabric.impl.networking.RegistrationPayload
 import net.minecraft.client.Minecraft
+import net.minecraft.network.Connection
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -33,16 +37,23 @@ class RawPayload(private val type: CustomPacketPayload.Type<RawPayload>, val dat
 
 object ServerChannels {
     private val LOGGER = LogManager.getLogger("PolyPlus/ServerChannels")
-    private val handlers = ConcurrentHashMap<String, (ByteArray) -> Unit>()
+    private val handlers = Collections.synchronizedMap(LinkedHashMap<String, (ByteArray) -> Unit>())
     private val registerListeners = CopyOnWriteArrayList<(Collection<String>) -> Unit>()
+
+    // Kept until the player disconnects, because proxies don't announce their own channels again after a server switch
+    private val serverChannels: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     //? if > 1.8.9 {
     private val types = ConcurrentHashMap<String, CustomPacketPayload.Type<RawPayload>>()
-    private var registerHooked = false
+    private var hooked = false
+    private var serverConnection: Connection? = null
     //?} else {
-    /*private val serverChannels: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /*private var respawned = false
     *///?}
 
+    /**
+     * Channels are announced to servers in the order they are registered here
+     */
     fun register(channel: String, handler: (ByteArray) -> Unit) {
         require(handlers.putIfAbsent(channel, handler) == null) { "Channel $channel is already registered" }
         //? if > 1.8.9 {
@@ -60,7 +71,7 @@ object ServerChannels {
         *///?}
         ClientPlayNetworking.registerGlobalReceiver(type) { payload, _ -> receive(channel, payload.data) }
         types[channel] = type
-        hookRegisterEvent()
+        hookEvents()
         //?}
     }
 
@@ -70,11 +81,9 @@ object ServerChannels {
 
     fun canSend(channel: String): Boolean {
         //? if > 1.8.9 {
-        val type = types[channel] ?: return false
-        return runCatching { ClientPlayNetworking.canSend(type) }.getOrDefault(false)
-        //?} else {
-        /*return channel in serverChannels
-        *///?}
+        if (Minecraft.getInstance().connection?.connection !== serverConnection) return false
+        //?}
+        return channel in serverChannels
     }
 
     fun send(channel: String, data: ByteArray): Boolean = runCatching {
@@ -101,20 +110,33 @@ object ServerChannels {
     }
 
     //? if > 1.8.9 {
-    private fun hookRegisterEvent() {
-        if (registerHooked) return
-        registerHooked = true
+    private fun hookEvents() {
+        if (hooked) return
+        hooked = true
+        // Fabric announces channels in no fixed order, right after this event
+        ClientPlayConnectionEvents.JOIN.register { _, sender, _ ->
+            sender.sendPacket(RegistrationPayload(RegistrationPayload.REGISTER, handlers.keys.map(Identifier::parse)))
+        }
         //? if >= 26.1 {
-        ServerboundPlayChannelEvents.REGISTER.register { _, _, client, channels ->
+        ServerboundPlayChannelEvents.REGISTER.register { handler, _, client, channels ->
             val names = channels.map { it.toString() }
-            client.execute { notifyRegistered(names) }
+            client.execute { onRegistered(handler.connection, names) }
         }
         //?} else {
-        /*C2SPlayChannelEvents.REGISTER.register { _, _, client, channels ->
+        /*C2SPlayChannelEvents.REGISTER.register { handler, _, client, channels ->
             val names = channels.map { it.toString() }
-            client.execute { notifyRegistered(names) }
+            client.execute { onRegistered(handler.connection, names) }
         }
         *///?}
+    }
+
+    private fun onRegistered(connection: Connection, channels: Collection<String>) {
+        if (connection !== serverConnection) {
+            serverConnection = connection
+            serverChannels.clear()
+        }
+        serverChannels += channels
+        notifyRegistered(channels)
     }
     //?}
 
@@ -127,12 +149,21 @@ object ServerChannels {
             val channels = String(bytes, Charsets.UTF_8).split('\u0000').filter { it.isNotEmpty() }
             serverChannels += channels
             notifyRegistered(channels)
+        } else if (channel == "MC|Brand") {
+            // Proxies switch a 1.8 client to another server with respawns instead of a login
+            if (respawned) ServerIntegration.onJoinGame()
         } else {
             receive(channel, bytes)
         }
     }
 
+    @JvmStatic
+    fun onLegacyRespawn() {
+        respawned = true
+    }
+
     internal fun onLegacyJoin() {
+        respawned = false
         if (handlers.isEmpty()) return
         send("REGISTER", handlers.keys.joinToString("\u0000").toByteArray(Charsets.UTF_8))
     }
