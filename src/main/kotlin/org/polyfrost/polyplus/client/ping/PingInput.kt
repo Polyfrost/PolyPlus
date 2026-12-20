@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer
 import org.polyfrost.polyplus.client.apollo.ApolloPings
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -149,11 +150,14 @@ object PingInput {
         pickPress = false
         swallowPick = false
         if (!canPing() || WheelOverlay.isOpen || TextInputFocus.isTyping) return
+        val sharesPick = !fromController && sharesPickInput(PolyPlusConfig.pingKeybind)
+        // this press removes the Apollo marker under the crosshair
+        if (sharesPick && ApolloMarkerRenderer.hoveredRemovable() != null) return
         pending = true
         pressedAt = System.currentTimeMillis()
         dragX = 0.0
         dragY = 0.0
-        if (fromController || !sharesPickInput(PolyPlusConfig.pingKeybind)) return
+        if (!sharesPick) return
         if (hoveredTarget() == null && crosshairInReach() && !usingItem()) pickPress = true else swallowPick = true
     }
 

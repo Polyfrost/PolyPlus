@@ -82,7 +82,7 @@ object ApolloOverlayRenderer {
         val self = mc.player?.uuid
         for (member in team) {
             if (member.player == self) continue
-            val target = memberPosition(mc, member) ?: continue
+            val target = memberPosition(mc, member, view.partialTick) ?: continue
             val point = view.project(target) ?: continue
             drawMarker(graphics, point.x, point.y, member.markerArgb ?: -1)
         }
@@ -103,9 +103,10 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!forced && (player.isInvisible || player.isDiscrete || hiddenByTeam(mc, player))) continue
+            if (!staff && player.isInvisible) continue
+            if (!forced && (player.isDiscrete || hiddenByTeam(mc, player))) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName ?: continue)
-            val point = view.project(Vec3(player.x, player.y + player.bbHeight + 0.5, player.z)) ?: continue
+            val point = view.project(player.getPosition(view.partialTick).add(0.0, player.bbHeight + 0.5, 0.0)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
             drawLines(graphics, mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
         }
@@ -133,9 +134,9 @@ object ApolloOverlayRenderer {
         *///?}
     }
 
-    private fun memberPosition(mc: Minecraft, member: Team.Member): Vec3? {
+    private fun memberPosition(mc: Minecraft, member: Team.Member, partialTick: Float): Vec3? {
         val entity = mc.level?.getPlayerByUUID(member.player)
-        if (entity != null) return Vec3(entity.x, entity.y + entity.bbHeight + 0.6, entity.z)
+        if (entity != null) return entity.getPosition(partialTick).add(0.0, entity.bbHeight + 0.6, 0.0)
         val location = member.location ?: return null
         return Vec3(location.x, location.y + 2.4, location.z)
     }
@@ -175,7 +176,7 @@ object ApolloOverlayRenderer {
     internal class Point(val x: Int, val y: Int, val distance: Double)
 
     /** The camera this frame: position, orientation and field of view, in GUI-scaled screen space. */
-    internal class View(val position: Vec3, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
+    internal class View(val position: Vec3, val partialTick: Float, yaw: Float, pitch: Float, fov: Double, private val width: Int, private val height: Int) {
         private val forward: Vec3
         private val right: Vec3
         private val up: Vec3
@@ -215,18 +216,18 @@ object ApolloOverlayRenderer {
                 val yaw = camera.getYRot()
                 val pitch = camera.getXRot()
                 *///?}
+                //? if >= 1.21.11 {
+                val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
+                //?} else {
+                /*val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
+                *///?}
                 //? if >= 26.1 {
                 val fov = camera.fov.toDouble()
                 //?} else {
-                /*//? if >= 1.21.11 {
-                val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
-                //?} else {
-                /^val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
-                ^///?}
-                val fov = (mc.gameRenderer as ApolloGameRendererInvoker).`polyplus$getFov`(camera, partialTick, true).toDouble()
+                /*val fov = (mc.gameRenderer as ApolloGameRendererInvoker).`polyplus$getFov`(camera, partialTick, true).toDouble()
                 *///?}
                 val window = mc.window
-                return View(position, yaw, pitch, fov, window.guiScaledWidth, window.guiScaledHeight)
+                return View(position, partialTick, yaw, pitch, fov, window.guiScaledWidth, window.guiScaledHeight)
             }
         }
     }
@@ -320,7 +321,8 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!forced && (player.isInvisible || player.isSneaking || hiddenByTeam(mc, player))) continue
+            if (!staff && player.isInvisible) continue
+            if (!forced && (player.isSneaking || hiddenByTeam(mc, player))) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName.formattedString)
             val point = view.project(lerp(player.lastX, player.x, tickDelta), lerp(player.lastY, player.y, tickDelta) + player.height + 0.5,
                 lerp(player.lastZ, player.z, tickDelta)) ?: continue

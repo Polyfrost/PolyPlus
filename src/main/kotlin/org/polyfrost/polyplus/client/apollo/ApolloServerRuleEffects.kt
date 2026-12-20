@@ -36,7 +36,7 @@ object ApolloCompetitiveCommands {
         /*eventHandler { _: TickEvent.End ->
             prompt()
             stopBroadcastWhenDisabled()
-        }.register()
+        }
         *///?}
     }
 

@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 //?} else {
-/*import org.polyfrost.polyplus.client.apollo.ApolloNametags;
+/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import org.polyfrost.polyplus.client.apollo.ApolloNametags;
+import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
@@ -31,6 +33,11 @@ public class MixinApolloLivingEntityRenderer {
     /*@Inject(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"), cancellable = true)
     private void polyplus$apolloNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         if (ApolloNametags.drawsNametag(entity)) cir.setReturnValue(false);
+    }
+
+    @ModifyExpressionValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At(value = "CONSTANT", args = "floatValue=64.0"))
+    private float polyplus$apolloNametagDistance(float distance) {
+        return (float) ApolloServerRules.nametagDistance(distance);
     }
 
     @Inject(method = "isEntityUpsideDown", at = @At("RETURN"), cancellable = true)

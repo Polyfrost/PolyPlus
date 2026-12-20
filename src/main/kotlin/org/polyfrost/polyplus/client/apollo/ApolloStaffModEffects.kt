@@ -116,7 +116,7 @@ object ApolloStaffModEffects {
     private var ticks = 0
 
     fun initialize() {
-        eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }.register()
+        eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }
         ApolloStaffMods.onXrayChanged = {
             ores = emptyList()
             ticks = 0

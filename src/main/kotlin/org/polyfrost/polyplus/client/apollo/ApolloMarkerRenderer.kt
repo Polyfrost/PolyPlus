@@ -185,7 +185,7 @@ object ApolloMarkerRenderer {
                 ApolloMarkers.removeByPlayer(id)
                 hoveredRemovable = null
             }
-        }.register()
+        }
     }
 
     @JvmStatic

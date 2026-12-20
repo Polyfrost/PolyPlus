@@ -135,7 +135,7 @@ object ApolloHud {
         for (c in clocks.values) {
             if (!c.timer || !c.running || c.durationMs <= 0 || c.elapsed(now) < c.durationMs) continue
             if (c.loop) {
-                c.accumulated = 0
+                c.accumulated = c.elapsed(now) % c.durationMs
                 c.startedAt = now
             } else {
                 c.accumulated = c.durationMs

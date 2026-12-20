@@ -61,11 +61,10 @@ object ApolloTitles {
     fun clear() {
         //? if > 1.8.9 {
         val target = target() ?: return
-        //? if >= 26.1 {
+        //? if >= 1.21.11 {
         target.clearTitles()
         //?} else {
-        /*target.setTimes(0, 0, 0)
-        target.setTitle(Component.empty())
+        /*target.clear()
         *///?}
         //?} else {
         /*Minecraft.getInstance().gui?.setTitles(null, null, -1, -1, -1)

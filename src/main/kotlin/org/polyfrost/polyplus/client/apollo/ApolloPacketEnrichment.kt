@@ -46,8 +46,8 @@ object ApolloPacketEnrichment {
             chatOpen = false
             inventoryOpen = false
         }
-        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }.register()
-        eventHandler { _: TickEvent.End -> tick() }.register()
+        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }
+        eventHandler { _: TickEvent.End -> tick() }
     }
 
     /** For the rig: the kinds the server switched on. */
@@ -76,7 +76,9 @@ object ApolloPacketEnrichment {
         val now = System.currentTimeMillis()
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
-        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) send(ApolloEnrichment.useBucket(now, state, hit(mc.hitResult), json))
+        if (Kind.USE_ITEM_BUCKET in kinds && (stack.item is BucketItem || player.offhandItem.item is BucketItem)) {
+            send(ApolloEnrichment.useBucket(now, state, hit(mc.hitResult), json))
+        }
     }
 
     private fun tick() {
@@ -176,8 +178,8 @@ object ApolloPacketEnrichment {
             chatOpen = false
             inventoryOpen = false
         }
-        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }.register()
-        eventHandler { _: TickEvent.End -> tick() }.register()
+        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }
+        eventHandler { _: TickEvent.End -> tick() }
     }
 
     // For the rig: the kinds the server switched on.
