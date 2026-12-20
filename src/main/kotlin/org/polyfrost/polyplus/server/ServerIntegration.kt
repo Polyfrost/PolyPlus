@@ -6,6 +6,7 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.bindings.CodeBindings
@@ -127,8 +128,7 @@ object ServerIntegration {
         val duration = if (command.durationMs <= 0) Notification.DEFAULT_DURATION else Math.clamp(command.durationMs, 1_000L, 60_000L).toFloat()
         val sent = Notifications.send(command.title.take(MAX_TITLE), command.description.take(MAX_DESCRIPTION), duration = duration)
         synchronized(notifications) {
-            val now = System.currentTimeMillis()
-            notifications.removeIf { now - it.createdAt > it.durationMillis }
+            notifications.retainAll(NotificationsManager.active)
             notifications.addLast(sent)
             if (notifications.size > MAX_NOTIFICATIONS) Notifications.dismiss(notifications.removeFirst())
         }
