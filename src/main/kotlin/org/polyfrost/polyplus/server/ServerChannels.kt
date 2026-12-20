@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.server
 
 import org.apache.logging.log4j.LogManager
+import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -46,7 +47,7 @@ object ServerChannels {
     //? if > 1.8.9 {
     private val types = ConcurrentHashMap<String, CustomPacketPayload.Type<RawPayload>>()
     private var hooked = false
-    private var serverConnection: Connection? = null
+    private var serverConnection = WeakReference<Connection>(null)
     //?} else {
     /*private var respawned = false
     *///?}
@@ -81,7 +82,7 @@ object ServerChannels {
 
     fun canSend(channel: String): Boolean {
         //? if > 1.8.9 {
-        if (Minecraft.getInstance().connection?.connection !== serverConnection) return false
+        if (Minecraft.getInstance().connection?.connection !== serverConnection.get()) return false
         //?}
         return channel in serverChannels
     }
@@ -131,8 +132,8 @@ object ServerChannels {
     }
 
     private fun onRegistered(connection: Connection, channels: Collection<String>) {
-        if (connection !== serverConnection) {
-            serverConnection = connection
+        if (connection !== serverConnection.get()) {
+            serverConnection = WeakReference(connection)
             serverChannels.clear()
         }
         serverChannels += channels
