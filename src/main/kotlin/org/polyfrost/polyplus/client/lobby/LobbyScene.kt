@@ -440,6 +440,12 @@ object LobbyScene {
     @JvmStatic
     fun showing(): Boolean = shown() != null
 
+    //? if > 1.8.9 && < 26.3 {
+    /*@JvmStatic
+    fun showingBehindShell(): Boolean =
+        (ClientPlatform.currentScreen() as? ShellScreen)?.shell == ScreenShell.Lobby && showing()
+    *///?}
+
     fun revealStarted(): Boolean = live?.started == true
 
     fun emoteAvatar(uuid: UUID): LobbyAvatar? = live?.avatars?.firstOrNull { it.uuid == uuid && emoteReady(it) }

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Opening Create world, Edit or Recreate from the lobby no longer flashes a black screen before the form appears
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
 
 ## [2.7.7] - 2026-12-20

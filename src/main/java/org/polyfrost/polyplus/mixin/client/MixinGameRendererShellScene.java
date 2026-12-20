@@ -12,6 +12,9 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//? if < 26.3 {
+/*import org.spongepowered.asm.mixin.injection.ModifyVariable;
+*///?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
@@ -25,6 +28,13 @@ public class MixinGameRendererShellScene {
             LobbyScene.onExtractEnd((GameRenderer) (Object) this, deltaTracker);
         }
     }
+
+    //? if < 26.3 {
+    /*@ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true)
+    private boolean polyplus$renderLobbyBehindShell(boolean renderLevel) {
+        return renderLevel || LobbyScene.showingBehindShell();
+    }
+    *///?}
 }
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.render.GameRenderer;
@@ -46,10 +56,12 @@ public class MixinGameRendererShellScene {
 /*import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.polyplus.client.gui.screens.connection.TerrainCard;
+import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
@@ -57,6 +69,11 @@ public class MixinGameRendererShellScene {
     @Inject(method = "render", at = @At("HEAD"))
     private void polyplus$sweepTerrainCard(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
         TerrainCard.sweep(ClientPlatform.INSTANCE.currentScreen());
+    }
+
+    @ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true)
+    private boolean polyplus$renderLobbyBehindShell(boolean renderLevel) {
+        return renderLevel || LobbyScene.showingBehindShell();
     }
 }
 *///?}
