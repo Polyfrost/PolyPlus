@@ -14,7 +14,7 @@ import java.lang.invoke.MethodType
 /**
  * Binds Lunar Client's waypoint mod settings (Apollo's `waypoints.*` options) to what PolyPlus and wWaypoints have for
  * them, so an Apollo server can set them as it can on Lunar:
- * - `enabled` switches wWaypoints off, `death-waypoint` decides whether a death creates a waypoint;
+ * - `enabled` switches wWaypoints and the waypoint beams PolyPlus draws off, `death-waypoint` decides whether a death creates a waypoint;
  * - `add-waypoints-from-chat` (and the older `add-from-chat`) switches chat coordinate links off;
  * - `limit-death-waypoints` with `max-death-waypoints` lowers how many death waypoints a death keeps;
  * - `waypoint-beams` hides the beams of the server's waypoints, which PolyPlus draws.
@@ -56,6 +56,9 @@ object WWaypointsServerRestrictions {
 
     private val isModEnabled: MethodHandle? by lazy { find("isModEnabled", MethodType.methodType(bool)) }
 
+    @Volatile
+    private var allowed = true
+
     // what the server sent for the two death limit settings; Lunar reads them together. Each has its own binding target,
     // since PolyPlus restores a target only once every key on it is reset
     @Volatile
@@ -64,22 +67,19 @@ object WWaypointsServerRestrictions {
     @Volatile
     private var maxDeaths: Int? = null
 
-    /** Whether wWaypoints shows waypoints: false while it's switched off for this server; true without wWaypoints. */
-    fun waypointsEnabled(): Boolean = isModEnabled?.let { runCatching { it.invokeWithArguments() as Boolean }.getOrDefault(true) } ?: true
+    /** Whether the server's waypoints show: false while the server or wWaypoints has waypoints switched off. */
+    fun waypointsEnabled(): Boolean = allowed && (isModEnabled?.let { runCatching { it.invokeWithArguments() as Boolean }.getOrDefault(true) } ?: true)
 
     fun register() {
         bindBool(WAYPOINT_BEAMS, "polyplus:apollo.waypointBeams", "polyplus", read = { ApolloBeams.waypointBeams }, write = { ApolloBeams.waypointBeams = it }, clear = { ApolloBeams.waypointBeams = true })
-        val api = api ?: return
         val setModEnabled = find("setModEnabled", MethodType.methodType(void, bool))
-        val modEnabled = isModEnabled
-        if (setModEnabled != null && modEnabled != null) {
-            bindBool(
-                ENABLED, "wwaypoints:server.modEnabled", "wwaypoints",
-                read = { modEnabled.invokeWithArguments() as Boolean },
-                write = { setModEnabled.invokeWithArguments(it) },
-                clear = { setModEnabled.invokeWithArguments(true) },
-            )
+        val enable = { on: Boolean ->
+            allowed = on
+            setModEnabled?.invokeWithArguments(on)
+            Unit
         }
+        bindBool(ENABLED, "polyplus:apollo.waypoints", "polyplus", read = ::waypointsEnabled, write = enable, clear = { enable(true) })
+        val api = api ?: return
         val setDeaths = find("setDeathWaypoints", MethodType.methodType(void, Boolean::class.javaObjectType))
         val deaths = find("deathWaypointsEnabled", MethodType.methodType(bool))
         if (setDeaths != null && deaths != null) {
