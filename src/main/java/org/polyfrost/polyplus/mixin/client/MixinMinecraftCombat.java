@@ -20,12 +20,12 @@ public abstract class MixinMinecraftCombat {
     //? if > 1.8.9 {
     @WrapWithCondition(method = "startAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.PUTFIELD))
     private boolean polyplus$missCooldown(Minecraft minecraft, int ticks) {
-        return !polyplus$skipMissPenalty();
+        return !CombatBindings.disableMissPenalty;
     }
 
     @WrapWithCondition(method = "startAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;resetAttackStrengthTicker()V"))
     private boolean polyplus$missStrengthReset(LocalPlayer player) {
-        return !polyplus$skipMissPenalty();
+        return !CombatBindings.disableMissPenalty;
     }
 
     @ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isDestroying()Z"))
@@ -38,15 +38,21 @@ public abstract class MixinMinecraftCombat {
         return using && !CombatBindings.allowDigAndUse;
     }
 
-    private boolean polyplus$skipMissPenalty() {
+    @ModifyExpressionValue(method = {"startAttack", "continueAttack"}, at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.GETFIELD))
+    private int polyplus$blockMissCooldown(int ticks) {
         HitResult hit = ((Minecraft) (Object) this).hitResult;
-        return CombatBindings.skipMissPenalty(hit != null && hit.getType() == HitResult.Type.BLOCK);
+        return CombatBindings.missTime(ticks, hit != null && hit.getType() == HitResult.Type.BLOCK);
     }
     //?} else {
     /*@WrapWithCondition(method = "doAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;attackCooldown:I", opcode = Opcodes.PUTFIELD))
     private boolean polyplus$missCooldown(Minecraft minecraft, int ticks) {
+        return !CombatBindings.disableMissPenalty;
+    }
+
+    @ModifyExpressionValue(method = {"doAttack", "handleMouseDown"}, at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;attackCooldown:I", opcode = Opcodes.GETFIELD))
+    private int polyplus$blockMissCooldown(int ticks) {
         HitResult hit = ((Minecraft) (Object) this).crosshairTarget;
-        return !CombatBindings.skipMissPenalty(hit != null && hit.type == HitResult.Type.BLOCK);
+        return CombatBindings.missTime(ticks, hit != null && hit.type == HitResult.Type.BLOCK);
     }
 
     @ModifyExpressionValue(method = "doUse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/ClientPlayerInteractionManager;isMiningBlock()Z"))

@@ -20,8 +20,12 @@ object CombatBindings {
     @JvmField
     var allowDigAndUse = false
 
+    private const val MISS_TICKS = 10
+
+    /** The attack cooldown to use; longer ones than a miss sets come from closing a screen with the button held and stay. */
     @JvmStatic
-    fun skipMissPenalty(targetingBlock: Boolean): Boolean = if (targetingBlock) disableBlockMissPenalty else disableMissPenalty
+    fun missTime(ticks: Int, targetingBlock: Boolean): Int =
+        if (disableBlockMissPenalty && targetingBlock && ticks <= MISS_TICKS) 0 else ticks
 
     fun register() {
         OptionRegistry.register(Flag("disable-miss-penalty") { disableMissPenalty = it })
