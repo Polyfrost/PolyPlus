@@ -110,11 +110,11 @@ class ApolloFeaturesTest {
     }
 
     @Test
-    fun `server addresses resolve like vanilla`() {
-        assertEquals("127.0.0.1" to 25566, ServerPinger.resolve("127.0.0.1:25566"))
-        assertEquals("::1" to 25565, ServerPinger.resolve("[::1]"))
-        assertEquals("::1" to 1234, ServerPinger.resolve("[::1]:1234"))
-        assertEquals("localhost" to 25565, ServerPinger.resolve("localhost"))
+    fun `server addresses parse like vanilla`() {
+        assertEquals("127.0.0.1" to 25566, ServerPinger.parse("127.0.0.1:25566"))
+        assertEquals("::1" to 25565, ServerPinger.parse("[::1]"))
+        assertEquals("::1" to 1234, ServerPinger.parse("[::1]:1234"))
+        assertEquals("localhost" to 25565, ServerPinger.parse("localhost"))
     }
 
     @Test

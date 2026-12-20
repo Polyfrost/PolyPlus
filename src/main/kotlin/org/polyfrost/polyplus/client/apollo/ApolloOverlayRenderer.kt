@@ -35,6 +35,7 @@ import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
 object ApolloOverlayRenderer {
     private const val MAX_DISTANCE = 128.0
     private const val LINE_HEIGHT = 10
+    private const val SNEAKING_TAG_DISTANCE = 32.0
     private const val MAX_PARSED = 1024
 
     private val parsed = ConcurrentHashMap<String, Component>()
@@ -96,6 +97,7 @@ object ApolloOverlayRenderer {
         val staff = ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
         if (!staff && !ApolloNametags.active) return
         val level = mc.level ?: return
+        val self = mc.player
         val firstPerson = mc.options.cameraType.isFirstPerson
         for (player in level.players()) {
             if (player == mc.player && firstPerson) continue
@@ -103,11 +105,12 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!staff && player.isInvisible) continue
-            if (!forced && (player.isDiscrete || hiddenByTeam(mc, player))) continue
+            if (!staff && self != null && player.isInvisibleTo(self)) continue
+            if (!forced && (hiddenByTeam(mc, player) || player.isDiscrete && self?.hasLineOfSight(player) != true)) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName ?: continue)
             val point = view.project(player.getPosition(view.partialTick).add(0.0, player.bbHeight + 0.5, 0.0)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
+            if (!forced && player.isDiscrete && point.distance > SNEAKING_TAG_DISTANCE) continue
             drawLines(graphics, mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
         }
     }
@@ -258,6 +261,7 @@ import kotlin.math.tan
 object ApolloOverlayRenderer {
     private const val MAX_DISTANCE = 128.0
     private const val LINE_HEIGHT = 10
+    private const val SNEAKING_TAG_DISTANCE = 32.0
     private const val MAX_PARSED = 1024
 
     private val parsed = ConcurrentHashMap<String, String>()
@@ -314,6 +318,7 @@ object ApolloOverlayRenderer {
         val staff = ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
         if (!staff && !ApolloNametags.active) return
         val world = mc.world ?: return
+        val self = mc.player
         val firstPerson = mc.options.perspective == 0
         for (player in world.players.toList()) {
             if (player == mc.player && firstPerson) continue
@@ -321,12 +326,13 @@ object ApolloOverlayRenderer {
             if (override == null && !staff) continue
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
-            if (!staff && player.isInvisible) continue
-            if (!forced && (player.isSneaking || hiddenByTeam(mc, player))) continue
+            if (!staff && self != null && player.isInvisibleTo(self)) continue
+            if (!forced && (hiddenByTeam(mc, player) || player.isSneaking && self?.canSee(player) != true)) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName.formattedString)
             val point = view.project(lerp(player.lastX, player.x, tickDelta), lerp(player.lastY, player.y, tickDelta) + player.height + 0.5,
                 lerp(player.lastZ, player.z, tickDelta)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
+            if (!forced && player.isSneaking && point.distance > SNEAKING_TAG_DISTANCE) continue
             drawLines(mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
         }
     }

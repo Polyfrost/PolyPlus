@@ -11,7 +11,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
@@ -26,9 +26,10 @@ import net.minecraft.client.GuiMessage
  * keeps; updating swaps its contents in place, so the line keeps its spot in the chat.
  */
 object ApolloLiveChat {
-    private const val MAX_MESSAGES = 64
+    // as many lines as the chat keeps; the oldest is let go first
+    private const val MAX_MESSAGES = 100
 
-    private val messages = ConcurrentHashMap<Int, MutableComponent>()
+    private val messages = Collections.synchronizedMap(LinkedHashMap<Int, MutableComponent>())
 
     fun initialize() {
         ApolloFeatures.on<Chat.DisplayLive> { message -> ClientPlatform.runOnMain { display(message.messageId, message.json) } }
@@ -45,8 +46,8 @@ object ApolloLiveChat {
             chat().rescaleChat()
             return
         }
-        if (messages.size >= MAX_MESSAGES) messages.values.removeIf { !contains(it) }
-        if (messages.size >= MAX_MESSAGES && !messages.containsKey(id)) return
+        messages.remove(id)
+        if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = Component.empty().append(content)
         messages[id] = line
         val chat = chat()
@@ -211,14 +212,15 @@ import org.polyfrost.polyplus.mixin.client.apollo.ApolloChatGuiAccessor
 import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 
 // 1.8.9: Apollo live chat messages, chat lines the server can rewrite or take back by id, like the newer versions. Each
 // one is a text PolyPlus keeps; updating swaps its contents in place and rebuilds the chat, so the line keeps its spot.
 object ApolloLiveChat {
-    private const val MAX_MESSAGES = 64
+    // as many lines as the chat keeps; the oldest is let go first
+    private const val MAX_MESSAGES = 100
 
-    private val messages = ConcurrentHashMap<Int, LiteralText>()
+    private val messages = Collections.synchronizedMap(LinkedHashMap<Int, LiteralText>())
 
     fun initialize() {
         ApolloFeatures.on<Chat.DisplayLive> { message -> ClientPlatform.runOnMain { display(message.messageId, message.json) } }
@@ -235,8 +237,8 @@ object ApolloLiveChat {
             chat().reset()
             return
         }
-        if (messages.size >= MAX_MESSAGES) messages.values.removeIf { !contains(it) }
-        if (messages.size >= MAX_MESSAGES && !messages.containsKey(id)) return
+        messages.remove(id)
+        if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = LiteralText("")
         line.append(content)
         messages[id] = line

@@ -24,19 +24,21 @@ object ServerPinger {
 
     /** Round-trip time in milliseconds, or null when the server did not answer within [timeoutMs]. */
     fun ping(address: String, timeoutMs: Int): Int? = runCatching {
-        val (host, port) = resolve(address)
-        val ip = InetAddress.getByName(host)
+        val (host, port) = parse(address)
+        val (target, targetPort) = srv(address.trim()) ?: (host to port)
+        val ip = InetAddress.getByName(target)
         require(!isLocal(ip)) { "$address is a local address" }
         Socket().use { socket ->
             // the read timeout starts over with every byte, so a slow drip needs a limit of its own
             CompletableFuture.delayedExecutor(2L * timeoutMs, TimeUnit.MILLISECONDS).execute(socket::close)
             socket.soTimeout = timeoutMs
-            socket.connect(InetSocketAddress(ip, port), timeoutMs)
+            socket.connect(InetSocketAddress(ip, targetPort), timeoutMs)
             val out = DataOutputStream(socket.getOutputStream())
             val input = DataInputStream(socket.getInputStream())
             packet(out) {
                 varint(it, 0x00)
                 varint(it, STATUS_PROTOCOL)
+                // the address as given, not the SRV target: proxies route by it
                 string(it, host)
                 it.writeShort(port)
                 varint(it, 1)
@@ -57,8 +59,8 @@ object ServerPinger {
         ip.isLoopbackAddress || ip.isAnyLocalAddress || ip.isSiteLocalAddress || ip.isLinkLocalAddress || ip.isMulticastAddress ||
             (ip is Inet6Address && ip.address[0].toInt() and 0xFE == 0xFC)
 
-    /** host:port, [ipv6]:port, or a bare host looked up through its `_minecraft._tcp` SRV record like vanilla does. */
-    fun resolve(address: String): Pair<String, Int> {
+    /** host:port, [ipv6]:port, or a bare host on the default port. */
+    fun parse(address: String): Pair<String, Int> {
         val trimmed = address.trim()
         if (trimmed.startsWith("[")) {
             val end = trimmed.indexOf(']')
@@ -70,10 +72,12 @@ object ServerPinger {
         if (colon > 0 && trimmed.indexOf(':') == colon) {
             return trimmed.substring(0, colon) to (trimmed.substring(colon + 1).toIntOrNull() ?: DEFAULT_PORT)
         }
-        return srv(trimmed) ?: (trimmed to DEFAULT_PORT)
+        return trimmed to DEFAULT_PORT
     }
 
+    /** Where a bare host's `_minecraft._tcp` SRV record points, like vanilla; an address with a port has none. */
     private fun srv(host: String): Pair<String, Int>? = runCatching {
+        if (':' in host) return@runCatching null
         val env = Hashtable<String, String>()
         env["java.naming.factory.initial"] = "com.sun.jndi.dns.DnsContextFactory"
         env["com.sun.jndi.dns.timeout.initial"] = "2000"

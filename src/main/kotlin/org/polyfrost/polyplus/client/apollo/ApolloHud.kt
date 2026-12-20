@@ -50,7 +50,8 @@ object ApolloHud {
     }
 
     private val cooldowns = ConcurrentHashMap<String, ShownCooldown>()
-    private val clocks = ConcurrentHashMap<String, Clock>()
+    // a stopwatch and a timer may share an id
+    private val clocks = ConcurrentHashMap<Pair<Boolean, String>, Clock>()
 
     /** Called with the title text when a timer that asked for an in-game notification ends. */
     @JvmStatic
@@ -93,15 +94,16 @@ object ApolloHud {
     }
 
     private fun put(clock: Clock) {
-        if (clocks.size >= MAX_ITEMS && !clocks.containsKey(clock.id)) return
-        clocks[clock.id] = clock
+        val key = clock.timer to clock.id
+        if (clocks.size >= MAX_ITEMS && !clocks.containsKey(key)) return
+        clocks[key] = clock
     }
 
     private fun control(message: Stopwatch.Control) {
         val now = clock()
         val timer = message.target == Stopwatch.Target.TIMER
         // an empty id is the single stopwatch older servers use
-        val target = if (message.id.isEmpty() && !timer) legacyStopwatch() else clocks[message.id]?.takeIf { it.timer == timer } ?: return
+        val target = if (message.id.isEmpty() && !timer) legacyStopwatch() else clocks[timer to message.id] ?: return
         when (message.op) {
             Stopwatch.Op.START -> if (!target.running) {
                 if (target.resetOnStart || target.finished) {
@@ -120,11 +122,11 @@ object ApolloHud {
                 target.finished = false
                 if (target.running) target.startedAt = now
             }
-            Stopwatch.Op.REMOVE -> clocks.remove(target.id)
+            Stopwatch.Op.REMOVE -> clocks.remove(timer to target.id)
         }
     }
 
-    private fun legacyStopwatch(): Clock = clocks.getOrPut("") {
+    private fun legacyStopwatch(): Clock = clocks.getOrPut(false to "") {
         Clock("", "", false, 0, false, false, false, false, null, null, null, null)
     }
 
@@ -149,8 +151,6 @@ object ApolloHud {
     fun cooldowns(): Collection<ShownCooldown> = cooldowns.values
 
     fun clocks(): Collection<Clock> = clocks.values
-
-    fun clock(id: String): Clock? = clocks[id]
 
     /**
      * Formats [ms] with a pattern such as "mm:ss" or "HH:mm:ss.SSS" (H hours, m minutes, s seconds, S fraction).

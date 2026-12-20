@@ -2,10 +2,12 @@ package org.polyfrost.polyplus.client.apollo
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
+import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.component.CustomModelData
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -26,7 +28,7 @@ import net.minecraft.resources.Identifier
 object ApolloHudRenderer {
     private const val COOLDOWN_SPACING = 22
     private const val CLOCK_TOP = 30
-    private val items = ConcurrentHashMap<String, ItemStack>()
+    private val items = ConcurrentHashMap<ApolloIcon.Item, ItemStack>()
 
     @JvmStatic
     fun render(graphics: Graphics) {
@@ -88,7 +90,7 @@ object ApolloHudRenderer {
     }
 
     internal fun drawIcon(graphics: Graphics, mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
-        val stack = (icon as? ApolloIcon.Item)?.name?.let(::item)
+        val stack = (icon as? ApolloIcon.Item)?.let(::item)
         if (stack != null) {
             //? if >= 26.1 {
             graphics.item(stack, x, y)
@@ -102,10 +104,19 @@ object ApolloHudRenderer {
     }
 
     /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
-    private fun item(name: String): ItemStack? = items.getOrPut(name) {
+    private fun item(icon: ApolloIcon.Item): ItemStack? = items.getOrPut(icon) {
+        val name = icon.name.orEmpty()
         val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
         val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
-        if (item == null || item == Items.AIR) ItemStack.EMPTY else ItemStack(item)
+        if (item == null || item == Items.AIR) return@getOrPut ItemStack.EMPTY
+        ItemStack(item).apply {
+            if (icon.customModelData == 0) return@apply
+            //? if >= 1.21.4 {
+            set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(listOf(icon.customModelData.toFloat()), emptyList(), emptyList(), emptyList()))
+            //?} else {
+            /*set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(icon.customModelData))
+            *///?}
+        }
     }.takeIf { !it.isEmpty }
 
     internal fun text(graphics: Graphics, mc: Minecraft, text: Component, x: Int, y: Int, color: Int) {
@@ -133,7 +144,7 @@ import java.util.concurrent.ConcurrentHashMap
 object ApolloHudRenderer {
     private const val COOLDOWN_SPACING = 22
     private const val CLOCK_TOP = 30
-    private val items = ConcurrentHashMap<String, Any>()
+    private val items = ConcurrentHashMap<ApolloIcon.Item, Any>()
 
     @JvmStatic
     fun render() {
@@ -195,7 +206,7 @@ object ApolloHudRenderer {
     }
 
     internal fun drawIcon(mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
-        val stack = (icon as? ApolloIcon.Item)?.name?.let(::item)
+        val stack = (icon as? ApolloIcon.Item)?.let(::item)
         if (stack != null) {
             Lighting.turnOnGui()
             GlStateManager.enableRescaleNormal()
@@ -210,13 +221,15 @@ object ApolloHudRenderer {
 
     // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). Newer servers name
     // flattened items 1.8.9 doesn't have ("minecraft:red_bed"); shorter endings of the name ("bed") find the base item.
-    private fun item(name: String): ItemStack? = (items.getOrPut(name) {
+    // Servers may send a numeric id instead, and the custom model data is the item's damage here.
+    private fun item(icon: ApolloIcon.Item): ItemStack? = (items.getOrPut(icon) {
+        val name = icon.name.orEmpty()
         val id = if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT)
         val namespace = id.substringBefore(':')
         val parts = id.substringAfter(':').split('_')
         parts.indices.asSequence()
             .mapNotNull { Item.REGISTRY.get(Identifier(namespace + ":" + parts.drop(it).joinToString("_"))) }
-            .firstOrNull()?.let(::ItemStack) ?: Unit
+            .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
     } as? ItemStack)
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {

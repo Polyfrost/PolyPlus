@@ -42,6 +42,9 @@ object PingInput {
     private const val DRAG_DELAY_MS = 150L
     private const val DRAG_OPEN_PX = 7.0
     private const val SEND_PITCH = 1.6f
+
+    /** Stands in for the id of a ping sent to an Apollo server, which never tells the sender its id. */
+    private const val APOLLO_PING = ""
     private const val RECEIVE_PITCH = 1.25f
     private const val REPLY_PITCH = 0.9f
     private const val BLOCKED_PITCH = 0.7f
@@ -294,6 +297,12 @@ object PingInput {
     }
 
     private fun escalate(previous: LastTap): Boolean {
+        if (previous.id == APOLLO_PING) {
+            if (previous.hit.kind != PingKind.GO && previous.hit.kind != PingKind.LOOK) return false
+            if (previous.hit.target != null && previous.hit.target.type != PingTargetType.BLOCK) return false
+            send(PingKind.DANGER, previous.hit)
+            return true
+        }
         val ping = PartyPings.pings.value.firstOrNull { it.own && it.id == previous.id } ?: return false
         if (ping.kind != PingKind.GO && ping.kind != PingKind.LOOK) return false
         if (ping.target != null && ping.target.type != PingTargetType.BLOCK) return false
@@ -318,9 +327,9 @@ object PingInput {
             if (sendToApollo(kind, hit)) {
                 hint = null
                 playSound(SEND_PITCH)
-            } else {
-                blocked("Could not ping there")
+                return APOLLO_PING
             }
+            blocked("Could not ping there")
             return null
         }
         val dimension = PartyPings.currentDimension() ?: return null
