@@ -524,6 +524,10 @@
     "compat.iris.MixinVoxySamplers",
     "compat.iris.MixinVoxyUniforms",
     *///?}
+    //? if jade && >= 1.21.10
+    "compat.jade.MixinJadeProfiles",
+    //? if jade && >= 1.21.10
+    "compat.jade.MixinJadeRootConfig",
     //? if > 1.8.9
     "compat.lambdynlights.MixinLambDynLights",
     //? if > 1.8.9

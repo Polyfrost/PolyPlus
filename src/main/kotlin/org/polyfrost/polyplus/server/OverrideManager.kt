@@ -175,6 +175,18 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
         for ((rule, value) in values) set(rule, value)
     }
 
+    /** Runs a [change] that swaps the config behind some targets, so each config keeps its own values. */
+    @Synchronized
+    fun withUserValues(change: Runnable) {
+        if (suspended != null) return change.run()
+        suspendAll()
+        try {
+            change.run()
+        } finally {
+            resumeAll()
+        }
+    }
+
     private fun unlock(target: String) {
         valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> runCatching { binding.setLocked(false) } }
     }
