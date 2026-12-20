@@ -79,12 +79,12 @@ object ApolloPacketEnrichment {
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
         if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            val target = if (stack.item === Items.BUCKET && mc.hitResult !is EntityHitResult) sourceHit(player) else mc.hitResult
+            val target = if (stack.item === Items.BUCKET) sourceHit(player) else mc.hitResult
             send(ApolloEnrichment.useBucket(now, state, hit(target), json))
         }
     }
 
-    /** What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources. */
+    /** What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources and ignores entities. */
     private fun sourceHit(player: LocalPlayer): HitResult {
         val eye = player.eyePosition
         val end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()))
@@ -220,13 +220,12 @@ object ApolloPacketEnrichment {
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, true, json))
         if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            val crosshair = mc.crosshairTarget
-            val target = if (stack.item === Items.BUCKET && crosshair?.type != HitResult.Type.ENTITY) sourceHit(player) else crosshair
+            val target = if (stack.item === Items.BUCKET) sourceHit(player) else mc.crosshairTarget
             send(ApolloEnrichment.useBucket(now, state, hit(target), json))
         }
     }
 
-    // What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources.
+    // What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources and ignores entities.
     private fun sourceHit(player: LocalClientPlayerEntity): HitResult? {
         val eye = player.getEyePosition(1f)
         val look = player.getRotationVector(1f)
