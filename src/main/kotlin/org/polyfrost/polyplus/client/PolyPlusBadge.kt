@@ -129,10 +129,10 @@ object PolyPlusBadge {
 
     @JvmStatic
     fun usesServerGlyphs(text: FormattedText): Boolean =
-        //~ if >= 26.4 'text.visit<' -> 'text.visitUnbounded<'
-        text.visitUnbounded<Unit>({ style, content ->
+        text.visit<Unit>({ style, content ->
             if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
-        }, Style.EMPTY).isPresent
+            //~ if >= 26.4 '}, Style' -> '}, Unit, Style'
+        }, Unit, Style.EMPTY).isPresent
 
     private fun isDefaultFont(style: Style): Boolean =
         //? if >= 1.21.10 {
