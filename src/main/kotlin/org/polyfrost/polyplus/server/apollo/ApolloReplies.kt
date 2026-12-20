@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.int
 import org.polyfrost.polyplus.server.ServerCommand
 import java.util.Base64
 
@@ -63,11 +64,18 @@ object ApolloReplies {
             if (command !is ServerCommand.SetOptions) continue
             for (key in command.values.keys) {
                 if (key.startsWith("combat.") || key in values) continue
-                val value = current(key)
+                val value = hexColor(current(key))
                 if (value is JsonPrimitive && value !is JsonNull) values[key] = value
             }
         }
         return values
+    }
+
+    /** OneConfig stores a colour as [r, g, b, a], or under "rgba" when it has effects; Apollo reads it as hex ARGB. */
+    private fun hexColor(value: JsonElement?): JsonElement? {
+        val rgba = value as? JsonArray ?: (value as? JsonObject)?.get("rgba") as? JsonArray ?: return value
+        val (r, g, b, a) = rgba.map { (it as JsonPrimitive).int }
+        return JsonPrimitive(Integer.toHexString((a shl 24) or (r shl 16) or (g shl 8) or b))
     }
 
     /**

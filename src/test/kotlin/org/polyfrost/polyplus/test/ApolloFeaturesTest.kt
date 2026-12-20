@@ -26,7 +26,9 @@ import org.polyfrost.polyplus.server.apollo.Limb
 import org.polyfrost.polyplus.server.apollo.Transfer
 import java.net.InetAddress
 import java.util.UUID
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.ServerCommand
@@ -107,6 +109,12 @@ class ApolloFeaturesTest {
         assertEquals(mapOf("waypoints.enabled" to JsonPrimitive(false), "waypoints.death-waypoint" to JsonPrimitive(true)), values)
         assertTrue(ApolloReplies.modSettingValues(listOf(ServerCommand.ResetNotifications)) { JsonPrimitive(true) }.isEmpty())
         assertTrue(ApolloReplies.modSettingValues(commands) { JsonNull }.isEmpty())
+
+        val color = listOf(ServerCommand.SetOptions(mapOf("damage-tint.vignette-color" to OptionValue.Str("80ff2010"))))
+        val rgba = JsonArray(listOf(255, 32, 16, 128).map(::JsonPrimitive))
+        for (stored in listOf(rgba, JsonObject(mapOf("rgba" to rgba, "chroma" to JsonPrimitive(true))))) {
+            assertEquals(mapOf("damage-tint.vignette-color" to JsonPrimitive("80ff2010")), ApolloReplies.modSettingValues(color) { stored })
+        }
     }
 
     @Test
