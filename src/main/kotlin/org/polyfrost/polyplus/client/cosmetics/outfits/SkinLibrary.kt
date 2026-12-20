@@ -275,6 +275,10 @@ object SkinLibrary {
         return null
     }
 
+    internal suspend fun textureImage(hash: String): PolyBitmap? = withContext(Dispatchers.IO) {
+        runCatching { textureFile(hash.lowercase()).readBytes() }.getOrNull()?.let(PolyBitmap::decode)
+    }
+
     fun failureMessage(error: Throwable): String = OutfitApi.failureMessage(
         error,
         notFound = "That skin no longer exists.",
@@ -533,7 +537,7 @@ object SkinLibrary {
     private fun loadTexture(hash: String, url: String) {
         PolyPlusClient.SCOPE.launch {
             runSuspendCatching {
-                val file = File(cacheDir, "textures/$hash.png")
+                val file = textureFile(hash)
                 if (!file.isFile) {
                     val image = withContext(Dispatchers.IO) { readCache(hash) }
                         ?: download(url).getOrThrow().let { fresh ->
@@ -564,6 +568,8 @@ object SkinLibrary {
             }
         }
     }
+
+    private fun textureFile(hash: String): File = File(cacheDir, "textures/$hash.png")
 
     private fun textureLocation(hash: String): Identifier =
         Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "skin/$hash")

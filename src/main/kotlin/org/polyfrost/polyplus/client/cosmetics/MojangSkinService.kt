@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.PROFILE_URL
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.accessToken
@@ -174,6 +175,7 @@ object MojangSkinService {
                     overrideChecks++
                 }
                 changedSkinVersion++
+                PolyPlusClient.SCOPE.launch { if (textureLoaded(skin)) updateHead(owner, skin) }
             }
             skin
         }.onFailure { LOGGER.warn("Minecraft skin change failed", it) }
@@ -246,6 +248,15 @@ object MojangSkinService {
                 override = SkinOverride(owner, active, staleHashes(owner), uploadedAt = 0L)
             }
             changedSkinVersion++
+            updateHead(owner, active)
+        }
+    }
+
+    private suspend fun updateHead(owner: UUID, skin: MojangSkin) {
+        val hash = skin.textureHash ?: return
+        val image = SkinLibrary.textureImage(hash) ?: return
+        ClientPlatform.runOnMainSync {
+            if (override?.skin === skin) McPlayerFaces.updateSkin(owner, skin.url, image)
         }
     }
 
