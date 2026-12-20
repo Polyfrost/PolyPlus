@@ -70,10 +70,7 @@ class OverrideManagerTest {
         manager.loadJournal()
         assertEquals(setOf("t:fov"), manager.pendingTargets())
         manager.replay("t:fov", afterCrash::restore)
-        assertEquals(70, afterCrash.value)
-        assertTrue(Files.exists(journal))
-        // the game's own options load after the mods' configs and can bring the server's value back
-        afterCrash.value = 90
+        assertEquals(90, afterCrash.value)
         manager.onGameStarted()
         assertEquals(70, afterCrash.value)
         assertTrue(manager.pendingTargets().isEmpty())
@@ -134,6 +131,7 @@ class OverrideManagerTest {
         assertEquals(setOf("t"), manager.pendingTargets())
         Files.delete(blocker)
         manager.replay("t", binding::restore)
+        manager.onGameStarted()
         assertEquals(70, binding.value)
     }
 
