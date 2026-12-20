@@ -1,13 +1,11 @@
 package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.OptionInstance;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Slice;
 
 //? if >= 26.1 {
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
@@ -22,15 +20,19 @@ import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 /*@Mixin(LightTexture.class)
 *///?}
 public class MixinApolloBrightness {
-    //? if >= 26.1 {
-    @WrapOperation(method = "extract", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"))
-    //?} else {
-    /*@WrapOperation(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"))
-    *///?}
-    private Object polyplus$apolloBrightness(OptionInstance<?> option, Operation<Object> original) {
+    // Hooks the conversion after the option is read, because BetterGamma changes the value that the read returns
+    @ModifyExpressionValue(
+        //? if >= 26.1 {
+        method = "extract",
+        //?} else {
+        /*method = "updateLightTexture",
+        *///?}
+        at = @At(value = "INVOKE", target = "Ljava/lang/Double;floatValue()F", ordinal = 0),
+        slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;gamma()Lnet/minecraft/client/OptionInstance;"))
+    )
+    private float polyplus$apolloBrightness(float original) {
         Double gamma = ApolloServerRules.gamma();
-        if (gamma != null && option == Minecraft.getInstance().options.gamma()) return gamma;
-        return original.call(option);
+        return gamma != null ? gamma.floatValue() : original;
     }
 }
 //?}

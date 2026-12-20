@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
+import org.polyfrost.polyplus.client.featured.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,7 +24,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 
 /**
  * Apollo chat buttons: drawn in the strip above the chat input while the chat is open, and clickable there. Command
- * suggestions, help and errors open over the same strip, so they take its place while they show.
+ * suggestions, help and errors and the emoji overlays open over the same strip, so they take its place while they show.
  */
 @Mixin(ChatScreen.class)
 public class MixinApolloChatScreen {
@@ -32,7 +33,8 @@ public class MixinApolloChatScreen {
 
     @Unique
     private boolean polyplus$stripFree() {
-        return !commandSuggestions.isVisible() && ((ApolloCommandSuggestionsAccessor) commandSuggestions).polyplus$commandUsage().isEmpty();
+        return !((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen() && !commandSuggestions.isVisible()
+            && ((ApolloCommandSuggestionsAccessor) commandSuggestions).polyplus$commandUsage().isEmpty();
     }
 
     //? if >= 26.4 {
@@ -67,6 +69,7 @@ public class MixinApolloChatScreen {
 //?} else {
 /*import net.minecraft.client.gui.screen.game.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
+import org.polyfrost.polyplus.client.featured.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -77,12 +80,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinApolloChatScreen {
     @Inject(method = "render", at = @At("TAIL"))
     private void polyplus$apolloChatButtons(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
-        ApolloChatButtons.render(mouseX, mouseY);
+        if (!((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen()) ApolloChatButtons.render(mouseX, mouseY);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void polyplus$apolloChatButtonClick(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        if (button == 0 && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
+        if (button == 0 && !((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen() && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
     }
 }
 *///?}

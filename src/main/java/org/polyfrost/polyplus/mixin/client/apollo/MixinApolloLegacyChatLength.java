@@ -13,8 +13,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 public class MixinApolloLegacyChatLength {
     @ModifyExpressionValue(method = "init", at = @At(value = "CONSTANT", args = "intValue=100"))
     private int polyplus$apolloChatLength(int vanilla) {
-        Integer rule = ApolloServerRules.getMaxChatLength();
-        return rule == null ? vanilla : Math.max(1, Math.min(vanilla, rule));
+        return Math.min(vanilla, ApolloServerRules.chatLength());
     }
 }
 *///?}
