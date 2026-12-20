@@ -2,22 +2,44 @@ package org.polyfrost.polyplus.mixin.client;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.polyplus.server.bindings.CombatBindings;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 //? if > 1.8.9 {
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
 //?} else {
-/*import net.minecraft.world.HitResult;
+/*import net.minecraft.client.options.KeyBinding;
+import net.minecraft.world.HitResult;
 *///?}
 
 @Mixin(Minecraft.class)
 public abstract class MixinMinecraftCombat {
     //? if > 1.8.9 {
+    @Shadow
+    private boolean startAttack() {
+        throw new AssertionError();
+    }
+
+    // Vanilla throws away clicks made while an item is in use, and a short one is never seen as a held button
+    @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;consumeClick()Z"))
+    private boolean polyplus$digClickWhileUsing(KeyMapping key, Operation<Boolean> original) {
+        boolean clicked = original.call(key);
+        Minecraft minecraft = (Minecraft) (Object) this;
+        if (clicked && CombatBindings.allowDigAndUse && key == minecraft.options.keyAttack && minecraft.player.isUsingItem()
+            && minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK) {
+            startAttack();
+        }
+        return clicked;
+    }
+
     @WrapWithCondition(method = "startAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.PUTFIELD))
     private boolean polyplus$missCooldown(Minecraft minecraft, int ticks) {
         return !CombatBindings.disableMissPenalty;
@@ -44,7 +66,24 @@ public abstract class MixinMinecraftCombat {
         return CombatBindings.missTime(ticks, hit != null && hit.getType() == HitResult.Type.BLOCK);
     }
     //?} else {
-    /*@WrapWithCondition(method = "doAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;attackCooldown:I", opcode = Opcodes.PUTFIELD))
+    /*@Shadow
+    private void doAttack() {
+        throw new AssertionError();
+    }
+
+    // Vanilla throws away clicks made while an item is in use, and a short one is never seen as a held button
+    @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/options/KeyBinding;consumeClick()Z"))
+    private boolean polyplus$digClickWhileUsing(KeyBinding key, Operation<Boolean> original) {
+        boolean clicked = original.call(key);
+        Minecraft minecraft = (Minecraft) (Object) this;
+        if (clicked && CombatBindings.allowDigAndUse && key == minecraft.options.attackKey && minecraft.player.hasItemInUse()
+            && minecraft.crosshairTarget != null && minecraft.crosshairTarget.type == HitResult.Type.BLOCK) {
+            doAttack();
+        }
+        return clicked;
+    }
+
+    @WrapWithCondition(method = "doAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;attackCooldown:I", opcode = Opcodes.PUTFIELD))
     private boolean polyplus$missCooldown(Minecraft minecraft, int ticks) {
         return !CombatBindings.disableMissPenalty;
     }

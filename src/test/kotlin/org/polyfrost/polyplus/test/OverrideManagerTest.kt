@@ -288,4 +288,30 @@ class OverrideManagerTest {
         manager.reset(OverrideSource.APOLLO, "a")
         assertEquals(6, b.value)
     }
+
+    @Test
+    fun `switching the config behind a target keeps both configs' own values`(@TempDir dir: Path) {
+        val profiles = intArrayOf(1, 2)
+        var active = 0
+        val binding = object : Binding {
+            override val key = "a"
+            override val target = "a"
+            override val mod = "test"
+            override val type = "number"
+            override fun snapshot(): JsonElement = JsonPrimitive(profiles[active])
+            override fun apply(value: OptionValue): Boolean {
+                profiles[active] = (value as OptionValue.IntV).value
+                return true
+            }
+            override fun restore(snapshot: JsonElement) {
+                profiles[active] = (snapshot as JsonPrimitive).int
+            }
+        }
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(binding) }
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(9))
+        manager.withUserValues { manager.withUserValues { active = 1 } }
+        assertEquals(listOf(1, 9), profiles.toList())
+        manager.resetAll()
+        assertEquals(listOf(1, 2), profiles.toList())
+    }
 }
