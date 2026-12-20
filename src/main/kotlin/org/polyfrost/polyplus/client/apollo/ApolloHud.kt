@@ -89,6 +89,7 @@ object ApolloHud {
             cooldowns.clear()
             clocks.clear()
             if (ApolloTitles.clearOnServerSwitch) ApolloTitles.clear()
+            ApolloTitles.clearOnServerSwitch = false
         }
     }
 

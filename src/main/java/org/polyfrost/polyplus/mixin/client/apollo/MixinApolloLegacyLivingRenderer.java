@@ -34,6 +34,11 @@ public class MixinApolloLegacyLivingRenderer {
         return (float) ApolloServerRules.nametagDistance(distance);
     }
 
+    @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "CONSTANT", args = "floatValue=32.0"))
+    private float polyplus$apolloSneakingNametagDistance(float distance) {
+        return Math.min(distance, (float) ApolloServerRules.nametagDistance(distance));
+    }
+
     @Inject(method = "applyRotation(Lnet/minecraft/entity/living/LivingEntity;FFF)V", at = @At("TAIL"))
     private void polyplus$apolloFlip(LivingEntity entity, float age, float bodyYaw, float tickDelta, CallbackInfo ci) {
         if (!ApolloEntityEffects.isFlipped(entity.getNetworkId(), entity.getUuid())) return;

@@ -28,7 +28,11 @@ object ApolloCrystals {
     @JvmStatic
     fun hit(crystal: EndCrystal) {
         hits[crystal.id()] = Hit(crystal, System.currentTimeMillis() + WAIT_MS)
+        //? if > 1.8.9 {
         crystal.discard()
+        //?} else {
+        /*Minecraft.getInstance().world?.removeEntity(crystal.id())
+        *///?}
     }
 
     /** The server removed the entity with this id. */

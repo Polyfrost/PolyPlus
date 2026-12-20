@@ -43,7 +43,7 @@ object ApolloStaffModEffects {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { tick(it) })
         ApolloStaffMods.onXrayChanged = {
             ores = emptyList()
-            ticks = 0
+            scanned = null
         }
     }
 
@@ -122,7 +122,7 @@ object ApolloStaffModEffects {
         eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }
         ApolloStaffMods.onXrayChanged = {
             ores = emptyList()
-            ticks = 0
+            scanned = null
         }
     }
 

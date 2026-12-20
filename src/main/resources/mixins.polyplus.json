@@ -514,6 +514,8 @@
     //? if = 1.8.9
     //"client.apollo.ApolloChatGuiAccessor",
     //? if > 1.8.9
+    "client.apollo.ApolloCommandSuggestionsAccessor",
+    //? if > 1.8.9
     "client.apollo.MixinApolloChunkReload",
     //? if > 1.8.9
     "client.apollo.MixinApolloCommands",
