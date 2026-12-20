@@ -8,6 +8,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,6 +22,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 // glow module's outline colour, on the living-entity renderer.
 @Mixin(LivingEntityRenderer.class)
 public class MixinApolloLegacyLivingRenderer {
+    @Shadow
+    protected boolean renderMarker;
+
     @Unique
     private static LivingEntity polyplus$solidEntity;
 
@@ -44,6 +48,13 @@ public class MixinApolloLegacyLivingRenderer {
         if (!ApolloEntityEffects.isFlipped(entity.getNetworkId(), entity.getUuid())) return;
         GlStateManager.translatef(0.0F, entity.height + 0.1F, 0.0F);
         GlStateManager.rotatef(180.0F, 0.0F, 0.0F, 1.0F);
+    }
+
+    // The outline pass shows an invisible entity the server made glow, like the glowing effect on newer versions
+    @ModifyExpressionValue(method = "renderModel(Lnet/minecraft/entity/living/LivingEntity;FFFFFF)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/living/LivingEntity;isInvisible()Z"))
+    private boolean polyplus$apolloGlowInvisible(boolean invisible, LivingEntity entity) {
+        return invisible && !(renderMarker && ApolloEntityEffects.glowColor(entity.getUuid()) != null);
     }
 
     @Inject(method = "setupSolidState(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("HEAD"))
