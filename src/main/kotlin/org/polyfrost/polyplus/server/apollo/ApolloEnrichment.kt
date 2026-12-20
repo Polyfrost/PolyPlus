@@ -44,11 +44,10 @@ object ApolloEnrichment {
         val strafe: Float,
     )
 
-    /** What the crosshair hit when a bucket was used. */
+    /** What a bucket was used on. */
     sealed interface Hit {
         /** [direction] is the face, in Minecraft's order: down, up, north, south, west, east. */
         data class Block(val world: String, val x: Double, val y: Double, val z: Double, val blockX: Int, val blockY: Int, val blockZ: Int, val direction: Int) : Hit
-        data class Entity(val world: String, val x: Double, val y: Double, val z: Double, val entityId: Int, val uuid: UUID?) : Hit
         data object Miss : Hit
     }
 
@@ -115,10 +114,6 @@ object ApolloEnrichment {
             val block = ProtoWriter().string(1, hit.world).sint32(2, hit.blockX).sint32(3, hit.blockY).sint32(4, hit.blockZ).bytes()
             ProtoWriter().bytes(1, ProtoWriter().bytes(1, location(hit.world, hit.x, hit.y, hit.z)).bytes(2, block).int32(3, hit.direction + 1).bytes()).bytes()
         }
-        is Hit.Entity -> {
-            val id = ProtoWriter().int32(1, hit.entityId).also { w -> hit.uuid?.let { w.bytes(2, uuid(it)) } }.bytes()
-            ProtoWriter().bytes(2, ProtoWriter().bytes(1, location(hit.world, hit.x, hit.y, hit.z)).bytes(2, id).bytes()).bytes()
-        }
         Hit.Miss -> ProtoWriter().bytes(3, ByteArray(0)).bytes()
     }
 
@@ -151,16 +146,6 @@ object ApolloEnrichment {
                         "hit_location" to locationJson(hit.world, hit.x, hit.y, hit.z),
                         "block_location" to JsonObject(mapOf("world" to JsonPrimitive(hit.world), "x" to JsonPrimitive(hit.blockX), "y" to JsonPrimitive(hit.blockY), "z" to JsonPrimitive(hit.blockZ))),
                         "direction" to JsonPrimitive(DIRECTIONS.getOrElse(hit.direction) { "DIRECTION_UNSPECIFIED" }),
-                    ),
-                ),
-            ),
-        )
-        is Hit.Entity -> JsonObject(
-            mapOf(
-                "entity" to JsonObject(
-                    mapOf(
-                        "hit_location" to locationJson(hit.world, hit.x, hit.y, hit.z),
-                        "entity_id" to JsonObject(mapOf("entity_id" to JsonPrimitive(hit.entityId)) + (hit.uuid?.let { mapOf("entity_uuid" to uuidJson(it)) } ?: emptyMap())),
                     ),
                 ),
             ),

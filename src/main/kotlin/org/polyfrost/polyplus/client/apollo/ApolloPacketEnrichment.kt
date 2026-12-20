@@ -11,7 +11,6 @@ import net.minecraft.world.item.BucketItem
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
-import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
@@ -79,16 +78,16 @@ object ApolloPacketEnrichment {
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
         if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            val target = if (stack.item === Items.BUCKET) sourceHit(player) else mc.hitResult
-            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
+            send(ApolloEnrichment.useBucket(now, state, hit(bucketTarget(player, stack.item === Items.BUCKET)), json))
         }
     }
 
-    /** What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources and ignores entities. */
-    private fun sourceHit(player: LocalPlayer): HitResult {
+    /** What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources. */
+    private fun bucketTarget(player: LocalPlayer, empty: Boolean): BlockHitResult {
         val eye = player.eyePosition
         val end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()))
-        return player.level().clip(ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player))
+        val fluid = if (empty) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
+        return player.level().clip(ClipContext(eye, end, ClipContext.Block.OUTLINE, fluid, player))
     }
 
     private fun tick() {
@@ -135,18 +134,11 @@ object ApolloPacketEnrichment {
         )
     }
 
-    private fun hit(result: HitResult?): ApolloEnrichment.Hit {
-        val world = ApolloWorld.current
-        return when (result) {
-            is BlockHitResult -> if (result.type == HitResult.Type.MISS) {
-                ApolloEnrichment.Hit.Miss
-            } else {
-                val pos = result.blockPos
-                ApolloEnrichment.Hit.Block(world, result.location.x, result.location.y, result.location.z, pos.x, pos.y, pos.z, result.direction.ordinal)
-            }
-            is EntityHitResult -> ApolloEnrichment.Hit.Entity(world, result.location.x, result.location.y, result.location.z, result.entity.id, result.entity.uuid)
-            else -> ApolloEnrichment.Hit.Miss
-        }
+    private fun hit(result: BlockHitResult): ApolloEnrichment.Hit {
+        if (result.type == HitResult.Type.MISS) return ApolloEnrichment.Hit.Miss
+        val at = result.location
+        val pos = result.blockPos
+        return ApolloEnrichment.Hit.Block(ApolloWorld.current, at.x, at.y, at.z, pos.x, pos.y, pos.z, result.direction.ordinal)
     }
 }
 //?} else {
@@ -220,17 +212,16 @@ object ApolloPacketEnrichment {
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, true, json))
         if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            val target = if (stack.item === Items.BUCKET) sourceHit(player) else mc.crosshairTarget
-            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
+            send(ApolloEnrichment.useBucket(now, state, hit(bucketTarget(player, stack.item === Items.BUCKET)), json))
         }
     }
 
-    // What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources and ignores entities.
-    private fun sourceHit(player: LocalClientPlayerEntity): HitResult? {
+    // What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources.
+    private fun bucketTarget(player: LocalClientPlayerEntity, empty: Boolean): HitResult? {
         val eye = player.getEyePosition(1f)
         val look = player.getRotationVector(1f)
         val end = eye.add(look.x * BUCKET_REACH, look.y * BUCKET_REACH, look.z * BUCKET_REACH)
-        return player.world.rayTrace(eye, end, true, false, false)
+        return player.world.rayTrace(eye, end, empty, !empty, false)
     }
 
     private fun tick() {
@@ -264,17 +255,10 @@ object ApolloPacketEnrichment {
     }
 
     private fun hit(result: HitResult?): ApolloEnrichment.Hit {
-        val world = ApolloWorld.current
-        if (result == null) return ApolloEnrichment.Hit.Miss
+        if (result?.type != HitResult.Type.BLOCK) return ApolloEnrichment.Hit.Miss
         val at = result.facePos
-        return when (result.type) {
-            HitResult.Type.BLOCK -> {
-                val pos = result.getPos()
-                ApolloEnrichment.Hit.Block(world, at.x, at.y, at.z, pos.x, pos.y, pos.z, result.face.ordinal)
-            }
-            HitResult.Type.ENTITY -> ApolloEnrichment.Hit.Entity(world, at.x, at.y, at.z, result.entity.networkId, null)
-            else -> ApolloEnrichment.Hit.Miss
-        }
+        val pos = result.getPos()
+        return ApolloEnrichment.Hit.Block(ApolloWorld.current, at.x, at.y, at.z, pos.x, pos.y, pos.z, result.face.ordinal)
     }
 }
 *///?}

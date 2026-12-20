@@ -9,7 +9,6 @@ import com.lunarclient.apollo.beam.v1.RemoveBeaconBeamMessage
 import com.lunarclient.apollo.beam.v1.ResetBeaconBeamsMessage
 import com.lunarclient.apollo.common.v1.BlockLocation
 import com.lunarclient.apollo.common.v1.Color
-import com.lunarclient.apollo.common.v1.EntityId
 import com.lunarclient.apollo.common.v1.ItemStackIcon
 import com.lunarclient.apollo.common.v1.Location
 import com.lunarclient.apollo.common.v1.PlayerLocation
@@ -32,7 +31,6 @@ import com.lunarclient.apollo.marker.v1.RemoveMarkerMessage
 import com.lunarclient.apollo.marker.v1.ResetMarkersMessage
 import com.lunarclient.apollo.packetenrichment.v1.BlockHit
 import com.lunarclient.apollo.packetenrichment.v1.Direction
-import com.lunarclient.apollo.packetenrichment.v1.EntityHit
 import com.lunarclient.apollo.packetenrichment.v1.Miss
 import com.lunarclient.apollo.packetenrichment.v1.PacketInfo
 import com.lunarclient.apollo.packetenrichment.v1.PlayerAttackMessage
@@ -389,13 +387,8 @@ class ApolloWorldModulesTest {
             BlockHit.newBuilder().setHitLocation(Location.newBuilder().setWorld("world").setX(3.5).setY(63.0).setZ(-1.5))
                 .setBlockLocation(BlockLocation.newBuilder().setWorld("world").setX(3).setY(62).setZ(-2)).setDirection(Direction.DIRECTION_UP),
         ).build()
-        val entity = ApolloEnrichment.Hit.Entity("world", 1.0, 2.0, 3.0, 42, owner)
-        val entityHit = RayTraceResult.newBuilder().setEntity(
-            EntityHit.newBuilder().setHitLocation(Location.newBuilder().setWorld("world").setX(1.0).setY(2.0).setZ(3.0))
-                .setEntityId(EntityId.newBuilder().setEntityId(42).setEntityUuid(uuid(owner))),
-        ).build()
         val missHit = RayTraceResult.newBuilder().setMiss(Miss.getDefaultInstance()).build()
-        for ((hit, proto) in listOf(block to blockHit, entity to entityHit, ApolloEnrichment.Hit.Miss to missHit)) {
+        for ((hit, proto) in listOf(block to blockHit, ApolloEnrichment.Hit.Miss to missHit)) {
             parses(PlayerUseItemBucketMessage.newBuilder().setPacketInfo(packetInfo).setPlayerInfo(selfInfo).setRayTraceResult(proto).build(),
                 ApolloEnrichment.useBucket(time, self, hit, false), ApolloEnrichment.useBucket(time, self, hit, true))
         }
