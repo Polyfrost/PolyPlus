@@ -42,14 +42,19 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var referral by remember { mutableStateOf<ReferralInfo?>(null) }
+    var missedCode by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        referral = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
+    }
 
     fun submit() {
         val name = username.trim()
         if (name.isEmpty() || sending) return
         sending = true
         error = null
+        missedCode = null
         scope.launch {
             val id = withContext(Dispatchers.IO) { PlayersApi.lookupByUsername(name) }
                 .getOrElse {
@@ -58,7 +63,7 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
                     return@launch
                 }
             if (id == null) {
-                error = if (REFERRAL_CODE.matches(name)) referralCodeError(referral) else "No player found with that username"
+                if (REFERRAL_CODE.matches(name)) missedCode = name else error = "No player found with that username"
                 sending = false
                 return@launch
             }
@@ -105,21 +110,17 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             fontSize = 14.sp,
             onSubmit = { submit() },
         )
-        error?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
-        ReferralSection(onDismiss, onLoaded = { referral = it })
+        val shownError = error ?: missedCode?.takeIf { it == username.trim() }?.let { referralCodeError(referral) }
+        shownError?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
+        referral?.let { ReferralSection(it, onDismiss) }
     }
 }
 
 @Composable
-private fun ReferralSection(onDismiss: () -> Unit, onLoaded: (ReferralInfo) -> Unit) {
-    var info by remember { mutableStateOf<ReferralInfo?>(null) }
+private fun ReferralSection(referral: ReferralInfo, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var redeeming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        info = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
-    }
-    val referral = info ?: return
 
     fun redeem() {
         val entered = code.trim()
@@ -136,8 +137,6 @@ private fun ReferralSection(onDismiss: () -> Unit, onLoaded: (ReferralInfo) -> U
             redeeming = false
         }
     }
-
-    LaunchedEffect(referral) { onLoaded(referral) }
 
     val label = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal)
     Text("Your referral code", color = SocialTextSecondary, style = label)
@@ -178,13 +177,13 @@ private fun ReferralSection(onDismiss: () -> Unit, onLoaded: (ReferralInfo) -> U
     }
 }
 
-private val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}")
+private val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}", RegexOption.IGNORE_CASE)
 
 private fun referralCodeError(referral: ReferralInfo?): String = when {
-    referral == null -> "That looks like a referral code, not a username"
-    referral.canRedeem() -> "That looks like a referral code. Enter it in the referral code field below"
-    referral.referredBy != null -> "That looks like a referral code, but you already used one"
-    else -> "That looks like a referral code, but you can only use one in the first few days after you join"
+    referral == null -> "No player found. That looks like a referral code, not a username"
+    referral.canRedeem() -> "No player found. That looks like a referral code: enter it in the referral code field below"
+    referral.referredBy != null -> "No player found. That looks like a referral code, but you already used one"
+    else -> "No player found. That looks like a referral code, but you can only use one in the first few days after you join"
 }
 
 private fun ReferralInfo.canRedeem(): Boolean {
