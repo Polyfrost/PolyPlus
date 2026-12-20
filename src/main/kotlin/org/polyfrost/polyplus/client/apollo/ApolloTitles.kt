@@ -21,30 +21,26 @@ object ApolloTitles {
     @JvmStatic
     var clearOnServerSwitch = false
 
-    private var titleEnds = 0L
-    private var subtitleEnds = 0L
-
-    /** Vanilla's fade in, stay and fade out ticks for [message], staying at least until the other line's [otherLeftMs] are over. */
-    fun times(message: Title.Display, otherLeftMs: Long): Triple<Int, Int, Int> {
+    /**
+     * Vanilla's fade in, stay and fade out ticks for [message]. Both lines share one vanilla timer, so a short line
+     * stays for the [otherTicks] the other line still has, 0 when none shows.
+     */
+    fun times(message: Title.Display, otherTicks: Int): Triple<Int, Int, Int> {
         val vanilla = message.fadeInMs == 0L && message.displayMs == 0L && message.fadeOutMs == 0L
         val fadeIn = if (vanilla) 10 else ticks(message.fadeInMs)
         val stay = if (vanilla) 70 else ticks(message.displayMs)
         val fadeOut = if (vanilla) 20 else ticks(message.fadeOutMs)
-        return Triple(fadeIn, maxOf(stay, ticks(otherLeftMs) - fadeIn - fadeOut), fadeOut)
+        return Triple(fadeIn, maxOf(stay, otherTicks - fadeIn - fadeOut), fadeOut)
     }
 
-    /** Both lines share one vanilla timer, so a short line must not take a longer one with it. */
-    private fun nextTimes(message: Title.Display, shownTicks: Int): Triple<Int, Int, Int> {
-        val now = ApolloHud.clock()
-        // a reset, a disconnect or another mod can take both lines down early
-        if (shownTicks <= 0) {
-            titleEnds = 0
-            subtitleEnds = 0
-        }
-        val (fadeIn, stay, fadeOut) = times(message, 0)
-        val end = now + (fadeIn + stay + fadeOut) * 50L
-        if (message.subtitle) subtitleEnds = end else titleEnds = end
-        return times(message, (if (message.subtitle) titleEnds else subtitleEnds) - now)
+    private fun times(message: Title.Display, shown: ApolloTitleAccessor): Triple<Int, Int, Int> {
+        val other = if (message.subtitle) shown.`polyplus$title`() else shown.`polyplus$subtitle`()
+        //? if > 1.8.9 {
+        val visible = other != null && other.string.isNotEmpty()
+        //?} else {
+        /*val visible = !other.isNullOrEmpty()
+        *///?}
+        return times(message, if (visible) shown.`polyplus$titleTime`() else 0)
     }
 
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
@@ -53,7 +49,7 @@ object ApolloTitles {
         //? if > 1.8.9 {
         val target = target() ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
-        val (fadeIn, stay, fadeOut) = nextTimes(message, (target as ApolloTitleAccessor).`polyplus$titleTime`())
+        val (fadeIn, stay, fadeOut) = times(message, target as ApolloTitleAccessor)
         target.setTimes(fadeIn, stay, fadeOut)
         if (message.subtitle) {
             target.setSubtitle(text)
@@ -66,7 +62,7 @@ object ApolloTitles {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
         // 1.8.9's setTitles takes one thing at a time: times, a title or a subtitle
-        val (fadeIn, stay, fadeOut) = nextTimes(message, (gui as ApolloTitleAccessor).`polyplus$titleTime`())
+        val (fadeIn, stay, fadeOut) = times(message, gui as ApolloTitleAccessor)
         gui.setTitles(null, null, fadeIn, stay, fadeOut)
         if (message.subtitle) {
             gui.setTitles(null, text, -1, -1, -1)

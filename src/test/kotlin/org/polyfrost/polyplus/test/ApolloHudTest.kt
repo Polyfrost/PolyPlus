@@ -13,9 +13,9 @@ class ApolloHudTest {
     @Test
     fun `a short line stays as long as the other one`() {
         assertEquals(Triple(5, 20, 5), ApolloTitles.times(line(250, 1000, 250), 0))
-        assertEquals(Triple(5, 70, 5), ApolloTitles.times(line(250, 1000, 250), 4000))
-        assertEquals(Triple(5, 20, 5), ApolloTitles.times(line(250, 1000, 250), 1000))
-        assertEquals(Triple(10, 70, 20), ApolloTitles.times(line(0, 0, 0), -5000))
+        assertEquals(Triple(5, 70, 5), ApolloTitles.times(line(250, 1000, 250), 80))
+        assertEquals(Triple(5, 20, 5), ApolloTitles.times(line(250, 1000, 250), 20))
+        assertEquals(Triple(10, 70, 20), ApolloTitles.times(line(0, 0, 0), 0))
     }
 
     @Test

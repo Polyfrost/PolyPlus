@@ -58,8 +58,7 @@ object ApolloCrystals {
         val crystal = EndCrystal(level, old.x, old.y, old.z)
         crystal.id = id
         crystal.uuid = old.uuid
-        crystal.setShowBottom(old.showsBottom())
-        crystal.beamTarget = old.beamTarget
+        old.entityData.nonDefaultValues?.let(crystal.entityData::assignValues)
         level.addEntity(crystal)
     }
     //?} else {
@@ -68,7 +67,9 @@ object ApolloCrystals {
     private fun restore(id: Int, old: EndCrystal) {
         val world = Minecraft.getInstance().world ?: return
         if (old.world !== world || world.getEntity(id) != null) return
-        world.forceEntity(id, EndCrystal(world, old.x, old.y, old.z))
+        val crystal = EndCrystal(world, old.x, old.y, old.z)
+        crystal.getSyncedData().update(old.getSyncedData().getAll())
+        world.forceEntity(id, crystal)
     }
     *///?}
 }

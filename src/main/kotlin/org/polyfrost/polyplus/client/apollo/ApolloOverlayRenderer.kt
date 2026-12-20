@@ -169,10 +169,13 @@ object ApolloOverlayRenderer {
 
     private fun drawMarker(graphics: Graphics, x: Int, y: Int, argb: Int) {
         val color = argb or 0xFF000000.toInt()
-        // a downward arrow, 9 px wide, drawn as shrinking rows
+        // a downward arrow, 9 px wide, drawn as shrinking rows over its outline
         for (row in 0 until 5) {
             val half = 4 - row
             graphics.fill(x - half - 1, y + row - 1, x + half + 2, y + row, 0xC0000000.toInt())
+        }
+        for (row in 0 until 5) {
+            val half = 4 - row
             graphics.fill(x - half, y + row, x + half + 1, y + row + 1, color)
         }
     }
@@ -392,10 +395,13 @@ object ApolloOverlayRenderer {
 
     private fun drawMarker(x: Int, y: Int, argb: Int) {
         val color = argb or 0xFF000000.toInt()
-        // a downward arrow, 9 px wide, drawn as shrinking rows
+        // a downward arrow, 9 px wide, drawn as shrinking rows over its outline
         for (row in 0 until 5) {
             val half = 4 - row
             GuiElement.fill(x - half - 1, y + row - 1, x + half + 2, y + row, 0xC0000000.toInt())
+        }
+        for (row in 0 until 5) {
+            val half = 4 - row
             GuiElement.fill(x - half, y + row, x + half + 1, y + row + 1, color)
         }
     }
