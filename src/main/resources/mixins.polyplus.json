@@ -518,6 +518,8 @@
     //? if > 1.8.9
     "client.apollo.MixinApolloCommands",
     "client.apollo.MixinApolloDisconnect",
+    //? if >= 26.2
+    "client.apollo.MixinApolloIrisReload",
     //? if > 1.8.9
     "client.apollo.MixinApolloCrystalOptimizer",
     //? if > 1.8.9
@@ -584,8 +586,6 @@
     "compat.evergreenhud.MixinEvergreenMediaHud",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
-    //? if >= 26.2
-    "compat.iris.MixinIrisReloadKey",
     //? if iris {
     /*"compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
