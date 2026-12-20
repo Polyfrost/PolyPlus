@@ -40,6 +40,7 @@ object ApolloProtocol {
     private const val WIRE_LENGTH = 2
     private const val WIRE_FIXED32 = 5
 
+    private val SHORT_ARGB = Regex("[0-9a-f]{1,7}")
     private val DURATION = Regex("(-?\\d{1,12})(?:\\.(\\d{1,9}))?s")
 
     data class Decoded(val type: String, val commands: List<ServerCommand>?)
@@ -47,7 +48,9 @@ object ApolloProtocol {
     private class Settings(val module: String?, val enable: Boolean, val properties: Map<String, JsonElement>)
 
     fun encodeHandshake(clientVersion: String, minecraftVersion: String): ByteArray {
-        val mcVersion = ProtoWriter().string(1, "v" + minecraftVersion.replace('.', '_')).bytes()
+        // Apollo's enum has no patch version for 1.8
+        val version = if (minecraftVersion == "1.8.9") "1.8" else minecraftVersion
+        val mcVersion = ProtoWriter().string(1, "v" + version.replace('.', '_')).bytes()
         val clientVersionMessage = ProtoWriter().string(1, GIT_BRANCH).string(3, clientVersion).bytes()
         val handshake = ProtoWriter().bytes(1, mcVersion).bytes(2, clientVersionMessage).bytes()
         return ProtoWriter().string(1, TYPE_PREFIX + HANDSHAKE).bytes(2, handshake).bytes()
@@ -137,7 +140,9 @@ object ApolloProtocol {
                 values[prefix + key] = when {
                     primitive.isString -> {
                         require(primitive.content.length <= MAX_VALUE_STRING_BYTES) { "Value of $key is too long" }
-                        OptionValue.Str(primitive.content)
+                        // Apollo sends colours as Integer.toHexString(argb), which drops the leading zeros of a low alpha
+                        val color = key.endsWith("color") && SHORT_ARGB.matches(primitive.content)
+                        OptionValue.Str(if (color) primitive.content.padStart(8, '0') else primitive.content)
                     }
                     primitive.booleanOrNull != null -> OptionValue.Bool(primitive.content.toBoolean())
                     else -> OptionValue.Num(primitive.doubleOrNull ?: continue)
