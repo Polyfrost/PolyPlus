@@ -1,7 +1,9 @@
 package org.polyfrost.polyplus.client.network.p2p
 
-//? if > 1.8.9
+//? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+//?}
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.TitleScreen
@@ -141,6 +143,7 @@ object P2PSessionManager {
         HostSharedPack.registerConfigurationHook()
 
         //? if > 1.8.9 {
+        ClientConfigurationConnectionEvents.DISCONNECT.register { _, _ -> LOGGER.info("Disconnected from server") }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             LOGGER.info("Disconnected from server")
             joinedSessionId = null
