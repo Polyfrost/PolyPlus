@@ -107,6 +107,20 @@ class OverrideManagerTest {
     }
 
     @Test
+    fun `the value a server set is known until its key resets`(@TempDir dir: Path) {
+        val a = FakeBinding("a", "shared", 1)
+        val b = FakeBinding("b", "shared", 1)
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
+        assertEquals(null, manager.value("a"))
+        manager.set(OverrideSource.APOLLO, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.APOLLO, "b", OptionValue.IntV(6))
+        assertEquals(OptionValue.IntV(5), manager.value("a"))
+        manager.reset(OverrideSource.APOLLO, "a")
+        assertEquals(null, manager.value("a"))
+        assertEquals(OptionValue.IntV(6), manager.value("b"))
+    }
+
+    @Test
     fun `resetting one key of a shared target reapplies the other`(@TempDir dir: Path) {
         val a = FakeBinding("a", "shared", 1)
         val b = FakeBinding("b", "shared", 1)

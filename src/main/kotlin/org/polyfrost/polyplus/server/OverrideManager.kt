@@ -74,6 +74,10 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     @Synchronized
     fun isOverridden(key: String): Boolean = bindingsByRule.keys.any { it.key == key }
 
+    /** The value servers set [key] to, for keys that share a target and have to respect each other. */
+    @Synchronized
+    fun value(key: String): OptionValue? = valuesByTarget.values.flatMap { it.entries }.lastOrNull { it.key.key == key }?.value?.second
+
     @Synchronized
     fun set(source: OverrideSource, key: String, value: OptionValue) = set(Rule(source, key), value)
 
