@@ -52,6 +52,12 @@ class ApolloBordersTest {
     }
 
     @Test
+    fun `leaving a border too thin to stand in keeps the player in its middle`() {
+        ApolloBorders.display(border(exit = true, bounds = doubleArrayOf(0.0, -10.0, 0.001, 10.0)), 0)
+        assertArrayEquals(doubleArrayOf(0.0, 0.0), ApolloBorders.clampMove(0.0005, 0.0, 1.0, 0.0, 0), 1.0E-9)
+    }
+
+    @Test
     fun `borders in another world are not shown`() {
         ApolloWorld.current = "world_nether"
         ApolloBorders.display(border(world = "world"), 0)

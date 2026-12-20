@@ -24,6 +24,7 @@ import org.polyfrost.polyplus.server.apollo.Entity
 import org.polyfrost.polyplus.server.apollo.Glow
 import org.polyfrost.polyplus.server.apollo.Limb
 import org.polyfrost.polyplus.server.apollo.Transfer
+import java.net.InetAddress
 import java.util.UUID
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -114,6 +115,14 @@ class ApolloFeaturesTest {
         assertEquals("::1" to 25565, ServerPinger.resolve("[::1]"))
         assertEquals("::1" to 1234, ServerPinger.resolve("[::1]:1234"))
         assertEquals("localhost" to 25565, ServerPinger.resolve("localhost"))
+    }
+
+    @Test
+    fun `local addresses are not pinged`() {
+        for (ip in listOf("127.0.0.1", "0.0.0.0", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.1.1", "::1", "fe80::1", "fd00::1")) {
+            assertTrue(ServerPinger.isLocal(InetAddress.getByName(ip)), ip)
+        }
+        for (ip in listOf("1.1.1.1", "172.32.0.1", "2606:4700::1")) assertFalse(ServerPinger.isLocal(InetAddress.getByName(ip)), ip)
     }
 
     @Test

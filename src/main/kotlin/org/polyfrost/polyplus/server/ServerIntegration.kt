@@ -88,7 +88,7 @@ object ServerIntegration {
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
         ApolloHud.onTimerEnd = { timer ->
-            Notifications.send(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "")
+            notify(ServerCommand.Notify(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "", 0, null))
         }
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->

@@ -62,8 +62,8 @@ object ApolloBorders {
             val wasInside = x > minX && x < maxX && z > minZ && z < maxZ
             val inside = nx > minX && nx < maxX && nz > minZ && nz < maxZ
             if (wasInside && !inside && d.cancelExit) {
-                nx = nx.coerceIn(minX + EDGE, maxX - EDGE)
-                nz = nz.coerceIn(minZ + EDGE, maxZ - EDGE)
+                nx = within(nx, minX, maxX)
+                nz = within(nz, minZ, maxZ)
                 changed = true
             } else if (!wasInside && inside && d.cancelEntry) {
                 // stay on the side the player came from
@@ -78,4 +78,7 @@ object ApolloBorders {
         }
         return if (changed) doubleArrayOf(nx - x, nz - z) else null
     }
+
+    private fun within(value: Double, min: Double, max: Double): Double =
+        if (max - min <= 2 * EDGE) (min + max) / 2 else value.coerceIn(min + EDGE, max - EDGE)
 }

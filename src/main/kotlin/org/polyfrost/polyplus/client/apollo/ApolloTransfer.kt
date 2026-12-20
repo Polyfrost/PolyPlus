@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.server.apollo.ApolloReplies
 import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConfirmScreen
@@ -31,17 +32,29 @@ import net.minecraft.client.options.ServerListEntry as ServerData
 object ApolloTransfer {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     private const val PING_TIMEOUT_MS = 5000
+    private const val MAX_PENDING_PINGS = 4
+    private val pendingPings = AtomicInteger()
+
+    /** Goes up when a session ends, so a late ping result never reaches the next server. */
+    @Volatile
+    private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
     fun initialize() {
+        ApolloFeatures.onReset { session++ }
         ApolloFeatures.on<Transfer.PingRequest> { request ->
+            if (pendingPings.incrementAndGet() > MAX_PENDING_PINGS) {
+                pendingPings.decrementAndGet()
+                return@on
+            }
             val json = ApolloBridge.handlingJson
+            val askedIn = session
             val pings = request.servers.map { server ->
                 CompletableFuture.supplyAsync({ ApolloReplies.PingResult(server, ServerPinger.ping(server, PING_TIMEOUT_MS)) }, pool)
             }
-            CompletableFuture.allOf(*pings.toTypedArray()).thenRun {
+            CompletableFuture.allOf(*pings.toTypedArray()).whenComplete { _, _ -> pendingPings.decrementAndGet() }.thenRun {
                 val results = pings.map { it.join() }
-                ClientPlatform.runOnMain { ApolloBridge.reply(json, ApolloReplies.pingResponse(request.requestId, results, json)) }
+                ClientPlatform.runOnMain { if (askedIn == session) ApolloBridge.reply(json, ApolloReplies.pingResponse(request.requestId, results, json)) }
             }
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->

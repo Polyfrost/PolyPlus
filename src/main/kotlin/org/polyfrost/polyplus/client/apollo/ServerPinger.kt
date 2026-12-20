@@ -3,14 +3,19 @@ package org.polyfrost.polyplus.client.apollo
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Hashtable
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import javax.naming.directory.InitialDirContext
 
 /**
  * Measures a server's ping with the Minecraft status protocol (handshake, status, ping/pong), which every server
- * from 1.7 on answers. Plain sockets, so it works the same on every Minecraft version.
+ * from 1.7 on answers. Plain sockets, so it works the same on every Minecraft version. Addresses on the player's own
+ * machine or network are never pinged, since the server picks the addresses.
  */
 object ServerPinger {
     private const val DEFAULT_PORT = 25565
@@ -20,9 +25,13 @@ object ServerPinger {
     /** Round-trip time in milliseconds, or null when the server did not answer within [timeoutMs]. */
     fun ping(address: String, timeoutMs: Int): Int? = runCatching {
         val (host, port) = resolve(address)
+        val ip = InetAddress.getByName(host)
+        require(!isLocal(ip)) { "$address is a local address" }
         Socket().use { socket ->
+            // the read timeout starts over with every byte, so a slow drip needs a limit of its own
+            CompletableFuture.delayedExecutor(2L * timeoutMs, TimeUnit.MILLISECONDS).execute(socket::close)
             socket.soTimeout = timeoutMs
-            socket.connect(InetSocketAddress(host, port), timeoutMs)
+            socket.connect(InetSocketAddress(ip, port), timeoutMs)
             val out = DataOutputStream(socket.getOutputStream())
             val input = DataInputStream(socket.getInputStream())
             packet(out) {
@@ -43,6 +52,10 @@ object ServerPinger {
             ((System.nanoTime() - sent) / 1_000_000).toInt()
         }
     }.getOrNull()
+
+    internal fun isLocal(ip: InetAddress): Boolean =
+        ip.isLoopbackAddress || ip.isAnyLocalAddress || ip.isSiteLocalAddress || ip.isLinkLocalAddress || ip.isMulticastAddress ||
+            (ip is Inet6Address && ip.address[0].toInt() and 0xFE == 0xFC)
 
     /** host:port, [ipv6]:port, or a bare host looked up through its `_minecraft._tcp` SRV record like vanilla does. */
     fun resolve(address: String): Pair<String, Int> {
