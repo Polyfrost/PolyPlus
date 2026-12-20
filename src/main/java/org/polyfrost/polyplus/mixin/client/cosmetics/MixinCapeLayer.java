@@ -29,9 +29,9 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 *///?}
-   //? if >= 1.21.11 && < 26.3 {
-   /*import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-   *///?}
+//? if >= 1.21.11 && < 26.3 {
+/*import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+*///?}
 
 @Mixin(CapeLayer.class)
 public abstract class MixinCapeLayer {

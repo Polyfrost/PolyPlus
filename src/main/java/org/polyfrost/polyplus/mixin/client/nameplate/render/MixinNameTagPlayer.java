@@ -23,15 +23,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.render.entity.PlayerRenderer;
 import net.minecraft.world.entity.Entity;
 *///?}
-   //? if >= 1.21.10 && < 26.1 {
-   /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-   import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-   import com.mojang.blaze3d.vertex.PoseStack;
-   import net.minecraft.client.renderer.SubmitNodeCollector;
-   import net.minecraft.client.renderer.state.CameraRenderState;
-   import net.minecraft.network.chat.Component;
-   import net.minecraft.world.phys.Vec3;
-   *///?}
+//? if >= 1.21.10 && < 26.1 {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+*///?}
 
 //? if >= 1.21.10 {
 @Mixin(AvatarRenderer.class)

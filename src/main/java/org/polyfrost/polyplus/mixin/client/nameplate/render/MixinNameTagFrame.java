@@ -24,9 +24,9 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 //?} elif >= 1.21.10 {
 /*import net.minecraft.client.renderer.state.LevelRenderState;
 *///?}
-   //? if < 26.2 && >= 1.21.10 {
-   /*import com.mojang.blaze3d.vertex.PoseStack;
-   *///?}
+//? if < 26.2 && >= 1.21.10 {
+/*import com.mojang.blaze3d.vertex.PoseStack;
+*///?}
 
 //? if >= 1.21.10 {
 @Mixin(LevelRenderer.class)

@@ -32,9 +32,9 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 *///?}
-   //? if >= 1.21.11 && < 26.3 {
-   /*import net.minecraft.client.renderer.rendertype.RenderType;
-   *///?}
+//? if >= 1.21.11 && < 26.3 {
+/*import net.minecraft.client.renderer.rendertype.RenderType;
+*///?}
 
 @Mixin(DisplayRenderer.TextDisplayRenderer.class)
 public class MixinDisplayTag {
