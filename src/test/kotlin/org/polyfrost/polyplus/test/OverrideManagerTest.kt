@@ -11,8 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.server.Binding
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.OverrideManager
-import org.polyfrost.polyplus.server.OverrideSources
-import org.polyfrost.polyplus.server.OverrideSources.Source
+import org.polyfrost.polyplus.server.OverrideSource
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -44,16 +43,16 @@ class OverrideManagerTest {
         val binding = FakeBinding("fov.default-fov", "t:fov", 70).also { it.journal = journal }
         val manager = OverrideManager(journal) { if (it == binding.key) listOf(binding) else emptyList() }
 
-        manager.set(binding.key, OptionValue.IntV(90))
+        manager.set(OverrideSource.ONECLIENT, binding.key, OptionValue.IntV(90))
         assertTrue(binding.journalSeenOnApply!!.contains("70"))
         assertEquals(90, binding.value)
         assertTrue(binding.lockState)
 
-        manager.set(binding.key, OptionValue.IntV(100))
+        manager.set(OverrideSource.ONECLIENT, binding.key, OptionValue.IntV(100))
         assertEquals(100, binding.value)
         assertTrue(Files.readString(journal).contains("70"))
 
-        manager.reset(binding.key)
+        manager.reset(OverrideSource.ONECLIENT, binding.key)
         assertEquals(70, binding.value)
         assertFalse(binding.lockState)
         assertFalse(Files.exists(journal))
@@ -63,7 +62,7 @@ class OverrideManagerTest {
     fun `crash leaves the journal and the next launch restores the user's value`(@TempDir dir: Path) {
         val journal = dir.resolve("server-overrides.json")
         val before = FakeBinding("fov.default-fov", "t:fov", 70)
-        OverrideManager(journal) { listOf(before) }.set(before.key, OptionValue.IntV(90))
+        OverrideManager(journal) { listOf(before) }.set(OverrideSource.ONECLIENT, before.key, OptionValue.IntV(90))
         assertEquals(90, before.value)
 
         val afterCrash = FakeBinding("fov.default-fov", "t:fov", 90)
@@ -79,12 +78,12 @@ class OverrideManagerTest {
     @Test
     fun `override before replay keeps the journaled value as the original`(@TempDir dir: Path) {
         val journal = dir.resolve("server-overrides.json")
-        OverrideManager(journal) { listOf(FakeBinding("k", "t", 70)) }.set("k", OptionValue.IntV(90))
+        OverrideManager(journal) { listOf(FakeBinding("k", "t", 70)) }.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(90))
 
         val binding = FakeBinding("k", "t", 90)
         val manager = OverrideManager(journal) { listOf(binding) }
         manager.loadJournal()
-        manager.set("k", OptionValue.IntV(120))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(120))
         manager.resetAll()
         assertEquals(70, binding.value)
         assertFalse(Files.exists(journal))
@@ -96,12 +95,12 @@ class OverrideManagerTest {
         val a = FakeBinding("a", "shared", 1)
         val b = FakeBinding("b", "shared", 1)
         val manager = OverrideManager(journal) { key -> listOf(if (key == "a") a else b) }
-        manager.set("a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
         b.value = a.value
-        manager.set("b", OptionValue.IntV(6))
-        manager.reset("a")
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
+        manager.reset(OverrideSource.ONECLIENT, "a")
         assertEquals(6, b.value)
-        manager.reset("b")
+        manager.reset(OverrideSource.ONECLIENT, "b")
         assertEquals(1, b.value)
     }
 
@@ -110,10 +109,10 @@ class OverrideManagerTest {
         val a = FakeBinding("a", "shared", 1)
         val b = FakeBinding("b", "shared", 1)
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
-        manager.set("a", OptionValue.IntV(5))
-        manager.set("b", OptionValue.IntV(6))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
         a.value = b.value
-        manager.reset("b")
+        manager.reset(OverrideSource.ONECLIENT, "b")
         assertEquals(5, a.value)
     }
 
@@ -125,7 +124,7 @@ class OverrideManagerTest {
         val manager = OverrideManager(journal) { listOf(binding) }
         manager.loadJournal()
         val blocker = Files.createDirectory(dir.resolve("server-overrides.json.tmp"))
-        manager.set("k", OptionValue.IntV(120))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(120))
         assertEquals(90, binding.value)
         assertEquals(setOf("t"), manager.pendingTargets())
         Files.delete(blocker)
@@ -143,7 +142,7 @@ class OverrideManagerTest {
             }
         }
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(binding) }
-        manager.set("k", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(5))
         manager.resetAll()
         assertEquals(1, inner.value)
     }
@@ -153,7 +152,7 @@ class OverrideManagerTest {
         val journal = dir.resolve("server-overrides.json")
         val binding = FakeBinding("k", "t", 1)
         val manager = OverrideManager(journal) { listOf(binding) }
-        manager.set("k", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(5))
         manager.suspendAll()
         manager.suspendAll()
         assertEquals(1, binding.value)
@@ -172,7 +171,7 @@ class OverrideManagerTest {
         val journal = dir.resolve("server-overrides.json")
         val binding = FakeBinding("k", "t", 3)
         val manager = OverrideManager(journal) { listOf(binding) }
-        manager.set("k", OptionValue.Str("nope"))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.Str("nope"))
         assertEquals(3, binding.value)
         assertFalse(binding.lockState)
         assertFalse(manager.isOverridden("k"))
@@ -194,12 +193,12 @@ class OverrideManagerTest {
         val a = FakeBinding("a", "shared", 1)
         val b = FakeBinding("b", "shared", 1)
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
-        manager.set("a", OptionValue.IntV(5))
-        manager.set("b", OptionValue.IntV(6))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
         assertEquals(false to true, a.lockState to b.lockState)
-        manager.reset("b")
+        manager.reset(OverrideSource.ONECLIENT, "b")
         assertEquals(true to false, a.lockState to b.lockState)
-        manager.reset("a")
+        manager.reset(OverrideSource.ONECLIENT, "a")
         assertEquals(false to false, a.lockState to b.lockState)
     }
 
@@ -207,12 +206,12 @@ class OverrideManagerTest {
     fun `server commands during a suspension take effect after it`(@TempDir dir: Path) {
         val bindings = listOf("a", "b", "c").associateWith { FakeBinding(it, it, 1) }
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(bindings.getValue(it)) }
-        manager.set("a", OptionValue.IntV(5))
-        manager.set("b", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(5))
         manager.suspendAll()
-        manager.reset("a")
-        manager.set("b", OptionValue.IntV(6))
-        manager.set("c", OptionValue.IntV(7))
+        manager.reset(OverrideSource.ONECLIENT, "a")
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
+        manager.set(OverrideSource.ONECLIENT, "c", OptionValue.IntV(7))
         assertEquals(listOf(1, 1, 1), bindings.values.map { it.value })
         manager.resumeAll()
         assertEquals(listOf(1, 6, 7), bindings.values.map { it.value })
@@ -229,7 +228,7 @@ class OverrideManagerTest {
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(first) }
         manager.onRegistered(late)
         assertEquals(2, late.value)
-        manager.set("k", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "k", OptionValue.IntV(5))
         first.value = 9
         manager.enforce()
         assertEquals(5, first.value)
@@ -248,9 +247,9 @@ class OverrideManagerTest {
         val order = ArrayList<String>()
         val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> order += key; listOf(if (key == "a") a else b) }
         manager.suspendAll()
-        manager.set("a", OptionValue.IntV(5))
-        manager.set("b", OptionValue.IntV(6))
-        manager.set("a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
         manager.resumeAll()
         assertEquals(listOf("b", "a"), order)
     }
@@ -258,21 +257,35 @@ class OverrideManagerTest {
     @Test
     fun `a reset from one protocol keeps the other's overrides`(@TempDir dir: Path) {
         val bindings = listOf("a", "b").associateWith { FakeBinding(it, it, 1) }
-        val sources = OverrideSources(OverrideManager(dir.resolve("server-overrides.json")) { listOf(bindings.getValue(it)) }) { it in bindings }
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(bindings.getValue(it)) }
         fun values() = bindings.values.map { it.value }
-        sources.set(Source.APOLLO, "a", OptionValue.IntV(5))
-        sources.set(Source.ONECLIENT, "a", OptionValue.IntV(6))
-        sources.set(Source.ONECLIENT, "b", OptionValue.IntV(7))
-        sources.set(Source.ONECLIENT, "unsupported", OptionValue.IntV(8))
+        manager.set(OverrideSource.APOLLO, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(6))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(7))
         assertEquals(listOf(6, 7), values())
-        sources.reset(Source.APOLLO, "b")
+        manager.reset(OverrideSource.APOLLO, "b")
         assertEquals(listOf(6, 7), values())
-        sources.resetAll(Source.ONECLIENT)
+        manager.suspendAll()
+        manager.resumeAll()
+        assertEquals(listOf(6, 7), values())
+        manager.resetAll(OverrideSource.ONECLIENT)
         assertEquals(listOf(5, 1), values())
-        sources.set(Source.ONECLIENT, "a", OptionValue.IntV(6))
-        sources.reset(Source.APOLLO, "a")
-        assertEquals(listOf(6, 1), values())
-        sources.clear()
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.Str("rejected"))
+        manager.reset(OverrideSource.APOLLO, "a")
         assertEquals(listOf(1, 1), values())
+        assertFalse(manager.isOverridden("a"))
+    }
+
+    @Test
+    fun `a reset brings back the newest remaining override of a shared target`(@TempDir dir: Path) {
+        val a = FakeBinding("a", "shared", 1)
+        val b = FakeBinding("b", "shared", 1)
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
+        manager.set(OverrideSource.ONECLIENT, "a", OptionValue.IntV(5))
+        manager.set(OverrideSource.ONECLIENT, "b", OptionValue.IntV(6))
+        manager.set(OverrideSource.APOLLO, "a", OptionValue.IntV(7))
+        b.value = 0
+        manager.reset(OverrideSource.APOLLO, "a")
+        assertEquals(6, b.value)
     }
 }
