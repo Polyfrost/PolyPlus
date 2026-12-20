@@ -37,9 +37,17 @@ public abstract class MixinApolloLegacyGlow {
     @Inject(method = "shouldRenderEntityOutlines", at = @At("RETURN"), cancellable = true)
     private void polyplus$apolloGlowPass(CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ() && entityOutlineRenderTarget != null && entityOutline != null && minecraft.player != null
-            && ApolloEntityEffects.hasGlow()) {
+            && polyplus$glowingEntityLoaded()) {
             cir.setReturnValue(true);
         }
+    }
+
+    private boolean polyplus$glowingEntityLoaded() {
+        if (!ApolloEntityEffects.hasGlow() || world == null) return false;
+        for (Entity entity : world.getEntities()) {
+            if (ApolloEntityEffects.glowColor(entity.getUuid()) != null) return true;
+        }
+        return false;
     }
 
     @WrapOperation(method = "renderEntities", at = @At(value = "INVOKE",
