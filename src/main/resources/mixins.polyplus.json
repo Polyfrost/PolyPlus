@@ -194,7 +194,6 @@
     "client.MixinScreenWatermark",
     //? if > 1.8.9
     "client.MixinWatermarkMouse",
-    //? if > 1.8.9
     "client.MixinServerList",
     "client.MixinServerSelectionList",
     //? if = 1.8.9

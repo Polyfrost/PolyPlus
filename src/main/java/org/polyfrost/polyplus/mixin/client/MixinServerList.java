@@ -67,4 +67,33 @@ public abstract class MixinServerList {
         });
     }
 }
-//?}
+//?} else {
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.io.File;
+import net.minecraft.client.options.ServerList;
+import net.minecraft.nbt.NbtCompound;
+import org.polyfrost.polyplus.client.featured.ServerListWriter;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(ServerList.class)
+public abstract class MixinServerList {
+    @WrapOperation(
+        method = "load",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/NbtIo;read(Ljava/io/File;)Lnet/minecraft/nbt/NbtCompound;")
+    )
+    private NbtCompound polyplus$readPendingWrite(File file, Operation<NbtCompound> original) {
+        NbtCompound pending = ServerListWriter.pending();
+        return pending != null ? (NbtCompound) pending.copy() : original.call(file);
+    }
+
+    @WrapOperation(
+        method = "save",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/NbtIo;writeSafely(Lnet/minecraft/nbt/NbtCompound;Ljava/io/File;)V")
+    )
+    private void polyplus$writeInBackground(NbtCompound tag, File file, Operation<Void> original) {
+        ServerListWriter.submit(tag, () -> original.call(tag, file));
+    }
+}
+*///?}

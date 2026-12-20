@@ -2,6 +2,9 @@ package org.polyfrost.polyplus.client.featured
 
 //? if > 1.8.9 {
 import net.minecraft.nbt.CompoundTag
+//?} else {
+/*import net.minecraft.nbt.NbtCompound as CompoundTag
+*///?}
 import org.apache.logging.log4j.LogManager
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
@@ -51,4 +54,3 @@ object ServerListWriter {
         fun run()
     }
 }
-//?}
