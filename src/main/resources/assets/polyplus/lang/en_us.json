@@ -41,5 +41,6 @@
   "polyplus.apollo.transfer.message": "This server wants to move you to %s. Connect?",
   "polyplus.apollo.link.title": "Open this link from the server?",
   "polyplus.apollo.competitive.title": "Leave the game?",
-  "polyplus.apollo.competitive.message": "You are in a competitive game. Running %s may take you out of it. Run it anyway?"
+  "polyplus.apollo.competitive.message": "You are in a competitive game. Running %s may take you out of it. Run it anyway?",
+  "polyplus.apollo.competitive.disconnect": "You are in a competitive game. Disconnect anyway?"
 }

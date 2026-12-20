@@ -17,8 +17,8 @@ import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 *///?}
 
 /**
- * The `competitive-game` server rule: commands the server marked as leaving the game ask first, so a stray `/hub`
- * doesn't throw a match away.
+ * The `competitive-game` server rule: disconnecting and commands the server marked as leaving the game ask first, so a
+ * stray `/hub` doesn't throw a match away.
  */
 object ApolloCompetitiveCommands {
     @Volatile private var pending: String? = null
@@ -51,15 +51,25 @@ object ApolloCompetitiveCommands {
     private fun prompt() {
         val command = pending ?: return
         pending = null
-        //? if > 1.8.9 {
+        ask(Component.translatable("polyplus.apollo.competitive.message", "/" + command.removePrefix("/"))) { answer(command, it) }
+    }
+
+    /** Called when the player quits to the title; returns true when [disconnect] only runs once they confirm. */
+    @JvmStatic
+    fun interceptDisconnect(disconnect: Runnable): Boolean {
+        if (!ApolloServerRules.competitiveGame) return false
+        ask(Component.translatable("polyplus.apollo.competitive.disconnect")) { accepted ->
+            if (accepted) disconnect.run() else ClientPlatform.setScreen(null)
+        }
+        return true
+    }
+
+    private fun ask(message: Component, answer: (Boolean) -> Unit) {
         val title = Component.translatable("polyplus.apollo.competitive.title")
-        val message = Component.translatable("polyplus.apollo.competitive.message", "/" + command.removePrefix("/"))
-        ClientPlatform.setScreen(ConfirmScreen({ accepted -> answer(command, accepted) }, title, message))
+        //? if > 1.8.9 {
+        ClientPlatform.setScreen(ConfirmScreen({ answer(it) }, title, message))
         //?} else {
-        /*val title = Component.translatable("polyplus.apollo.competitive.title")
-        val message = Component.translatable("polyplus.apollo.competitive.message", "/" + command.removePrefix("/"))
-        val listener = ConfirmationListener { accepted, _ -> answer(command, accepted) }
-        ClientPlatform.setScreen(ConfirmScreen(listener, title.string, message.string, 0))
+        /*ClientPlatform.setScreen(ConfirmScreen(ConfirmationListener { accepted, _ -> answer(accepted) }, title.string, message.string, 0))
         *///?}
     }
 
@@ -97,13 +107,28 @@ object ApolloCompetitiveCommands {
 
 /**
  * The `disable-shaders` server rule: turns Iris shaders off while the rule is on and back on afterwards, if they were
- * on before. Iris is optional, so it is reached through its public API by reflection.
+ * on before. Iris is optional, so it is reached through its public API by reflection. Iris reloads its shaders with its
+ * own key, so `disable-chunk-reloading` swallows that key here.
  */
 object ApolloShaders {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
+    private const val CHECK_TICKS = 20
     private var disabledByServer = false
+    private var failed = false
+    private var ticks = 0
 
     fun initialize() {
+        if (!FabricLoader.getInstance().isModLoaded("iris")) return
+        //? if > 1.8.9 {
+        ClientTickEvents.START_CLIENT_TICK.register(ClientTickEvents.StartTick { mc ->
+            if (ApolloServerRules.disableChunkReloading) {
+                val reload = mc.options.keyMappings.firstOrNull { it.name == "iris.keybind.reload" }
+                while (reload?.consumeClick() == true) Unit
+            }
+            // the player can turn shaders back on from Iris' key or screen while the rule is on
+            if (ApolloServerRules.disableShaders && ++ticks % CHECK_TICKS == 0) update()
+        })
+        //?}
         val previous = ApolloServerRules.onChanged
         ApolloServerRules.onChanged = {
             previous()
@@ -112,7 +137,7 @@ object ApolloShaders {
     }
 
     private fun update() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) return
+        if (failed) return
         runCatching {
             // look methods up on the API interfaces: the implementations are not public
             val apiType = Class.forName("net.irisshaders.iris.api.v0.IrisApi")
@@ -127,6 +152,9 @@ object ApolloShaders {
                 disabledByServer = false
                 set.invoke(config, true)
             }
-        }.onFailure { LOGGER.warn("Could not change Iris shaders for the disable-shaders server rule", it) }
+        }.onFailure {
+            failed = true
+            LOGGER.warn("Could not change Iris shaders for the disable-shaders server rule", it)
+        }
     }
 }

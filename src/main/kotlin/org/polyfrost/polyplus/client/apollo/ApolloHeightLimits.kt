@@ -40,7 +40,7 @@ object ApolloHeightLimits {
         return limits[world] ?: if (world.isEmpty() && limits.size == 1) limits.values.first() else null
     }
 
-    /** Blocks the player can still place above their feet before the limit (the limit itself is the last buildable Y). */
+    /** Blocks the player can still place above their feet before the limit (the limit is the first Y where placing is denied). */
     fun blocksLeft(limit: Int, feetY: Double): Int = (limit - floor(feetY).toInt()).coerceAtLeast(0)
 
     /** The counter's text after the limit's name: what's left, or that the limit is reached. */
@@ -70,8 +70,8 @@ object ApolloHeightLimits {
     /** How much of the plane's opacity is left this far out from the player: it fades out towards [PLANE_RADIUS]. */
     fun planeFade(dx: Double, dz: Double): Float = (1.0 - sqrt(dx * dx + dz * dz) / PLANE_RADIUS).coerceIn(0.0, 1.0).toFloat()
 
-    /** The plane sits on top of the last buildable block, where the next one would go. */
-    fun planeY(limit: Int): Double = limit + 1.0
+    /** The plane sits on top of the last buildable block, where placing is denied. */
+    fun planeY(limit: Int): Double = limit.toDouble()
 
     fun count() = limits.size
 }

@@ -137,7 +137,7 @@ object ApolloOverlayRenderer {
     private fun memberPosition(mc: Minecraft, member: Team.Member, partialTick: Float): Vec3? {
         val entity = mc.level?.getPlayerByUUID(member.player)
         if (entity != null) return entity.getPosition(partialTick).add(0.0, entity.bbHeight + 0.6, 0.0)
-        val location = member.location ?: return null
+        val location = member.location?.takeIf { ApolloWorld.matches(it.world) } ?: return null
         return Vec3(location.x, location.y + 2.4, location.z)
     }
 
@@ -353,7 +353,7 @@ object ApolloOverlayRenderer {
             return doubleArrayOf(lerp(entity.lastX, entity.x, tickDelta), lerp(entity.lastY, entity.y, tickDelta) + entity.height + 0.6,
                 lerp(entity.lastZ, entity.z, tickDelta))
         }
-        val location = member.location ?: return null
+        val location = member.location?.takeIf { ApolloWorld.matches(it.world) } ?: return null
         return doubleArrayOf(location.x, location.y + 2.4, location.z)
     }
 

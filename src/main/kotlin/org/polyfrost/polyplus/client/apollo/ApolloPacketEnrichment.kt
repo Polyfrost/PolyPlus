@@ -76,7 +76,7 @@ object ApolloPacketEnrichment {
         val now = System.currentTimeMillis()
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
-        if (Kind.USE_ITEM_BUCKET in kinds && (stack.item is BucketItem || player.offhandItem.item is BucketItem)) {
+        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
             send(ApolloEnrichment.useBucket(now, state, hit(mc.hitResult), json))
         }
     }

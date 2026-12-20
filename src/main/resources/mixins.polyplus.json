@@ -517,6 +517,7 @@
     "client.apollo.MixinApolloChunkReload",
     //? if > 1.8.9
     "client.apollo.MixinApolloCommands",
+    "client.apollo.MixinApolloDisconnect",
     //? if > 1.8.9
     "client.apollo.MixinApolloCrystalOptimizer",
     //? if > 1.8.9

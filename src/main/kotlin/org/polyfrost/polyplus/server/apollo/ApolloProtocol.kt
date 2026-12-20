@@ -210,7 +210,8 @@ object ApolloProtocol {
         return Settings(module, enable, properties)
     }
 
-    private fun readValue(reader: ProtoReader): JsonElement? {
+    /** A `google.protobuf.Value`. Lists hold plain values only: a list inside a list is dropped. */
+    private fun readValue(reader: ProtoReader, inList: Boolean = false): JsonElement? {
         var value: JsonElement? = null
         while (reader.hasMore()) {
             val tag = reader.tag()
@@ -219,10 +220,17 @@ object ApolloProtocol {
                 2 -> JsonPrimitive(Double.fromBits(reader.fixed64()))
                 3 -> JsonPrimitive(reader.string(MAX_VALUE_STRING_BYTES))
                 4 -> JsonPrimitive(reader.varint() != 0L)
+                6 -> if (inList) null.also { reader.skip(tag) } else readList(reader.message())
                 else -> null.also { reader.skip(tag) }
             }
         }
         return value
+    }
+
+    private fun readList(reader: ProtoReader): JsonArray {
+        val values = ArrayList<JsonElement>()
+        reader.forEachField { number, tag -> if (number == 1) readValue(reader.message(), inList = true)?.let(values::add) else reader.skip(tag) }
+        return JsonArray(values)
     }
 
     private fun readNotification(reader: ProtoReader): ServerCommand.Notify {

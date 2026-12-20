@@ -31,8 +31,8 @@ import net.minecraft.client.renderer.RenderType
 
 /**
  * Draws the [ApolloHeightLimits] limit as a plane of the world border's force-field texture, in the HUD counter's
- * colour (emissive, so the world's lighting doesn't darken it), over the blocks around the player once they're close to it. It sits where the next block above the limit
- * would go and fades out away from the player.
+ * colour (emissive, so the world's lighting doesn't darken it), over the blocks around the player once
+ * they're close to it. It sits on top of the last buildable block and fades out away from the player.
  */
 object ApolloHeightLimitRenderer {
     private val TEXTURE = Identifier.withDefaultNamespace("textures/misc/forcefield.png")

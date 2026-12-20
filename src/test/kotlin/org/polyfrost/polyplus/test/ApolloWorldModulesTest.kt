@@ -240,7 +240,7 @@ class ApolloWorldModulesTest {
 
     @Test
     fun `height limit plane sits above the last buildable block and fades out`() {
-        assertEquals(201.0, ApolloHeightLimits.planeY(200))
+        assertEquals(200.0, ApolloHeightLimits.planeY(200))
         // stronger the closer the player is to the limit
         assertTrue(ApolloHeightLimits.planeAlpha(0) > ApolloHeightLimits.planeAlpha(5))
         assertTrue(ApolloHeightLimits.planeAlpha(5) > ApolloHeightLimits.planeAlpha(ApolloHeightLimits.WARN_BLOCKS))

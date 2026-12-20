@@ -22,6 +22,7 @@ import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.apollo.ApolloProtocol
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
@@ -41,6 +42,17 @@ class ApolloProtocolTest {
 
     private fun settings(module: String, enable: Boolean, properties: Map<String, Value>) =
         ConfigurableSettings.newBuilder().setApolloModule(module).setEnable(enable).putAllProperties(properties).build()
+
+    @Test
+    fun `list settings keep their values`() {
+        fun string(value: String) = Value.newBuilder().setStringValue(value).build()
+        val list = ListValue.newBuilder().addValues(string("/leave")).addValues(string("/lobby")).build()
+        val message = OverrideConfigurableSettingsMessage.newBuilder()
+            .addConfigurableSettings(settings("server_rule", true, mapOf("competitive-commands" to Value.newBuilder().setListValue(list).build())))
+            .build()
+        val commands = JsonArray(listOf(JsonPrimitive("/leave"), JsonPrimitive("/lobby")))
+        assertCommands(listOf(ServerCommand.Apollo(ModuleOptions("server_rule", true, mapOf("competitive-commands" to commands)))), message)
+    }
 
     @Test
     fun `override settings map mod_setting and combat keys`() {
