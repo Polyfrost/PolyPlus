@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.client.apollo
 
-import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Marker
 import java.util.concurrent.ConcurrentHashMap
@@ -25,6 +24,9 @@ object ApolloMarkers {
     @Volatile
     var chat: (String) -> Unit = {}
 
+    @Volatile
+    var popup: (String, String) -> Unit = { _, _ -> }
+
     fun initialize() {
         ApolloFeatures.on<Marker.Display> { display(it, System.currentTimeMillis()) }
         ApolloFeatures.on<Marker.Remove> { markers.remove(it.id) }
@@ -38,7 +40,7 @@ object ApolloMarkers {
         val expiresAt = now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS)
         val fresh = markers.put(marker.id, Placed(marker, expiresAt)) == null
         if (!fresh) return
-        if (marker.notify) runCatching { Notifications.send(title(marker), description(marker)) }
+        if (marker.notify) runCatching { popup(title(marker), description(marker)) }
         if (marker.chatNotify) runCatching { chat("${title(marker)}: ${description(marker)}") }
     }
 

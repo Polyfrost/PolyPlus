@@ -77,6 +77,7 @@ object ServerIntegration {
         ApolloTransfer.initialize()
         ApolloOverlay.initialize()
         ApolloMarkers.initialize()
+        ApolloMarkers.popup = { title, description -> notify(ServerCommand.Notify(title, description, 0, null)) }
         ApolloMarkerRenderer.initialize()
         ApolloPings.initialize()
         ApolloHeightLimits.initialize()
