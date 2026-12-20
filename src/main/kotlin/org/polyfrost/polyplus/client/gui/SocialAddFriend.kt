@@ -177,7 +177,7 @@ private fun ReferralSection(referral: ReferralInfo, onDismiss: () -> Unit) {
     }
 }
 
-private val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}", RegexOption.IGNORE_CASE)
+private val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}")
 
 private fun referralCodeError(referral: ReferralInfo?): String = when {
     referral == null -> "No player found. That looks like a referral code, not a username"
