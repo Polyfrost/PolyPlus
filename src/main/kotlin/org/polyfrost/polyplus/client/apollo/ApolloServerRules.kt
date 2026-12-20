@@ -23,9 +23,9 @@ object ApolloServerRules {
     @JvmStatic @Volatile var disableChunkReloading = false
     @JvmStatic @Volatile var disableBroadcasting = false
     @JvmStatic @Volatile var antiPortalTraps = false
-    @JvmStatic @Volatile var brightness: Int? = null
-    @JvmStatic @Volatile var nametagRenderDistance: Int? = null
-    @JvmStatic @Volatile var maxChatLength: Int? = null
+    private val brightness = Override("override-brightness", "brightness", 1, 10_000, 50)
+    private val nametagRenderDistance = Override("override-nametag-render-distance", "nametag-render-distance", 1, 96, 64)
+    private val maxChatLength = Override("override-max-chat-length", "max-chat-length", 1, 256, 256)
     @JvmStatic @Volatile var crystalOptimizer = false
 
     /** Run after the rules change, so features that cache state (shaders) can react. */
@@ -47,9 +47,9 @@ object ApolloServerRules {
         disableChunkReloading = false
         disableBroadcasting = false
         antiPortalTraps = false
-        brightness = null
-        nametagRenderDistance = null
-        maxChatLength = null
+        brightness.reset()
+        nametagRenderDistance.reset()
+        maxChatLength.reset()
         crystalOptimizer = false
     }
 
@@ -71,38 +71,51 @@ object ApolloServerRules {
         p.bool("disable-broadcasting")?.let { disableBroadcasting = it }
         p.bool("anti-portal-traps")?.let { antiPortalTraps = it }
         p.bool("crystal-optimizer")?.let { crystalOptimizer = it }
-        brightness = override(p, "override-brightness", "brightness", brightness, 1, 10_000, 50)
-        nametagRenderDistance = override(p, "override-nametag-render-distance", "nametag-render-distance", nametagRenderDistance, 1, 96, 64)
-        maxChatLength = override(p, "override-max-chat-length", "max-chat-length", maxChatLength, 1, 256, 256)
+        brightness.apply(p)
+        nametagRenderDistance.apply(p)
+        maxChatLength.apply(p)
         onChanged()
     }
 
-    /** "override-x" turns the value on or off; "x" sets it. Values outside Apollo's range are clamped. */
-    private fun override(p: Map<String, JsonElement>, flag: String, key: String, current: Int?, min: Int, max: Int, default: Int): Int? {
-        val enabled = p.bool(flag) ?: (current != null)
-        if (!enabled) return null
-        val value = (p[key] as? JsonPrimitive)?.doubleOrNull?.toInt() ?: current ?: default
-        return value.coerceIn(min, max)
+    /**
+     * "override-x" turns the value on or off; "x" sets it. The two can arrive in separate messages, in either order.
+     * Values outside Apollo's range are clamped.
+     */
+    private class Override(private val flag: String, private val key: String, private val min: Int, private val max: Int, private val default: Int) {
+        @Volatile private var enabled = false
+        @Volatile private var value = default
+
+        fun get(): Int? = if (enabled) value else null
+
+        fun apply(p: Map<String, JsonElement>) {
+            (p[key] as? JsonPrimitive)?.doubleOrNull?.let { value = it.toInt().coerceIn(min, max) }
+            p.bool(flag)?.let { enabled = it }
+        }
+
+        fun reset() {
+            enabled = false
+            value = default
+        }
     }
 
     private fun Map<String, JsonElement>.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
-    fun nametagDistance(): Double = nametagRenderDistance?.toDouble() ?: DEFAULT_NAMETAG_DISTANCE
+    fun nametagDistance(): Double = nametagRenderDistance.get()?.toDouble() ?: DEFAULT_NAMETAG_DISTANCE
 
     /** The server's nametag distance in blocks, or [vanilla] when it set none. */
     @JvmStatic
-    fun nametagDistance(vanilla: Double): Double = nametagRenderDistance?.toDouble() ?: vanilla
+    fun nametagDistance(vanilla: Double): Double = nametagRenderDistance.get()?.toDouble() ?: vanilla
 
     /** Like [nametagDistance] but squared, for vanilla's squared-distance checks. */
     @JvmStatic
-    fun nametagDistanceSquared(vanilla: Double): Double = nametagRenderDistance?.let { it.toDouble() * it } ?: vanilla
+    fun nametagDistanceSquared(vanilla: Double): Double = nametagRenderDistance.get()?.let { it.toDouble() * it } ?: vanilla
 
     /** Brightness as a gamma value: Apollo's percent (50 = vanilla "Moody"..."Bright" range) over 100. */
     @JvmStatic
-    fun gamma(): Double? = brightness?.let { it / 100.0 }
+    fun gamma(): Double? = brightness.get()?.let { it / 100.0 }
 
     @JvmStatic
-    fun chatLength(): Int = maxChatLength ?: DEFAULT_MAX_CHAT_LENGTH
+    fun chatLength(): Int = maxChatLength.get() ?: DEFAULT_MAX_CHAT_LENGTH
 
     /** True when [command] (with or without the slash) is one the server marked as leaving a competitive game. */
     @JvmStatic

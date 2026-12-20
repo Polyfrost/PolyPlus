@@ -86,6 +86,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.polyfrost.polyplus.client.apollo.ApolloServerRules
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.apollo.ApolloEntityRef
 import org.polyfrost.polyplus.server.apollo.ApolloHudPosition
@@ -407,6 +408,24 @@ class ApolloModulesTest {
             .putProperties("override-brightness", Value.newBuilder().setBoolValue(true).build())
             .build()
         check(ModuleOptions("server_rule", true, mapOf("override-brightness" to JsonPrimitive(true))), message)
+    }
+
+    @Test
+    fun `a server rule value can arrive before its override flag`() {
+        val reset = ApolloServerRules.onChanged
+        ApolloServerRules.onChanged = {}
+        try {
+            ApolloServerRules.apply(ModuleOptions("server_rule", true, mapOf("max-chat-length" to JsonPrimitive(100))))
+            assertEquals(256, ApolloServerRules.chatLength())
+            ApolloServerRules.apply(ModuleOptions("server_rule", true, mapOf("override-max-chat-length" to JsonPrimitive(true))))
+            assertEquals(100, ApolloServerRules.chatLength())
+            ApolloServerRules.reset()
+            ApolloServerRules.apply(ModuleOptions("server_rule", true, mapOf("override-max-chat-length" to JsonPrimitive(true))))
+            assertEquals(256, ApolloServerRules.chatLength())
+        } finally {
+            ApolloServerRules.reset()
+            ApolloServerRules.onChanged = reset
+        }
     }
 
     // malformed input

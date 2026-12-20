@@ -58,7 +58,8 @@ object ServerIntegration {
     @JvmField
     val overrides = OverrideManager(
         FabricLoader.getInstance().configDir.resolve("polyplus").resolve("server-overrides.json"),
-        OptionRegistry::bindings,
+        // the shaders binding belongs to an Apollo rule, so it isn't in the registry that OneClient servers are told about
+        { key -> if (key == ApolloShaders.KEY) listOf(ApolloShaders.binding) else OptionRegistry.bindings(key) },
     ).also { it.loadJournal() }
 
     @JvmField

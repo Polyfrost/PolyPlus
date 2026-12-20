@@ -1,12 +1,18 @@
 package org.polyfrost.polyplus.client.apollo
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.server.OptionValue
+import org.polyfrost.polyplus.server.ServerIntegration
+import org.polyfrost.polyplus.server.bindings.CodeBinding
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.gui.screens.ConfirmScreen
 //?} else {
@@ -106,16 +112,24 @@ object ApolloCompetitiveCommands {
 }
 
 /**
- * The `disable-shaders` server rule: turns Iris shaders off while the rule is on and back on afterwards, if they were
- * on before. Iris is optional, so it is reached through its public API by reflection. Iris reloads its shaders with its
+ * The `disable-shaders` server rule: turns Iris shaders off while the rule is on and back to the player's choice
+ * afterwards. Iris saves the change to disk, so it goes through the override journal, which also undoes it after a
+ * crash. Iris is optional, so it is reached through its public API by reflection. Iris reloads its shaders with its
  * own key, so `disable-chunk-reloading` swallows that key here.
  */
 object ApolloShaders {
-    private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
-    private const val CHECK_TICKS = 20
-    private var disabledByServer = false
-    private var failed = false
-    private var ticks = 0
+    const val KEY = "apollo.iris-shaders"
+
+    val binding = CodeBinding(
+        KEY, KEY, "iris", "bool", null,
+        read = { JsonPrimitive(shadersEnabled()) },
+        write = { value -> (value == OptionValue.Bool(false)).also { if (it) setShaders(false) } },
+        reset = { setShaders(it.jsonPrimitive.boolean) },
+    )
+
+    // look methods up on the API interfaces: the implementations are not public
+    private val apiType by lazy { Class.forName("net.irisshaders.iris.api.v0.IrisApi") }
+    private val configType by lazy { Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig") }
 
     fun initialize() {
         if (!FabricLoader.getInstance().isModLoaded("iris")) return
@@ -125,9 +139,8 @@ object ApolloShaders {
                 val reload = mc.options.keyMappings.firstOrNull { it.name == "iris.keybind.reload" }
                 while (reload?.consumeClick() == true) Unit
             }
-            // the player can turn shaders back on from Iris' key or screen while the rule is on
-            if (ApolloServerRules.disableShaders && ++ticks % CHECK_TICKS == 0) update()
         })
+        ClientLifecycleEvents.CLIENT_STARTED.register { ServerIntegration.overrides.replay(KEY, binding::restore) }
         //?}
         val previous = ApolloServerRules.onChanged
         ApolloServerRules.onChanged = {
@@ -137,24 +150,20 @@ object ApolloShaders {
     }
 
     private fun update() {
-        if (failed) return
-        runCatching {
-            // look methods up on the API interfaces: the implementations are not public
-            val apiType = Class.forName("net.irisshaders.iris.api.v0.IrisApi")
-            val configType = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig")
-            val config = apiType.getMethod("getConfig").invoke(apiType.getMethod("getInstance").invoke(null))
-            val enabled = configType.getMethod("areShadersEnabled").invoke(config) as Boolean
-            val set = configType.getMethod("setShadersEnabledAndApply", Boolean::class.javaPrimitiveType)
-            if (ApolloServerRules.disableShaders && enabled) {
-                set.invoke(config, false)
-                disabledByServer = true
-            } else if (!ApolloServerRules.disableShaders && disabledByServer) {
-                disabledByServer = false
-                set.invoke(config, true)
-            }
-        }.onFailure {
-            failed = true
-            LOGGER.warn("Could not change Iris shaders for the disable-shaders server rule", it)
+        if (ApolloServerRules.disableShaders) {
+            ServerIntegration.overrides.set(KEY, OptionValue.Bool(false))
+        } else {
+            ServerIntegration.overrides.reset(KEY)
+        }
+    }
+
+    private fun config(): Any = apiType.getMethod("getConfig").invoke(apiType.getMethod("getInstance").invoke(null))
+
+    private fun shadersEnabled(): Boolean = configType.getMethod("areShadersEnabled").invoke(config()) as Boolean
+
+    private fun setShaders(enabled: Boolean) {
+        if (shadersEnabled() != enabled) {
+            configType.getMethod("setShadersEnabledAndApply", Boolean::class.javaPrimitiveType).invoke(config(), enabled)
         }
     }
 }
