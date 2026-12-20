@@ -16,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object ApolloHud {
     private const val MAX_ITEMS = 64
-    private const val MAX_DURATION_MS = 24L * 60 * 60 * 1000
 
     @JvmStatic
     var clock: () -> Long = System::currentTimeMillis
@@ -60,7 +59,7 @@ object ApolloHud {
     fun initialize() {
         ApolloFeatures.on<Cooldown.Display> {
             if (cooldowns.size >= MAX_ITEMS && !cooldowns.containsKey(it.name)) return@on
-            cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceIn(0, MAX_DURATION_MS))
+            cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceAtLeast(0))
         }
         ApolloFeatures.on<Cooldown.Remove> { cooldowns.remove(it.name) }
         ApolloFeatures.on<Cooldown.Reset> { cooldowns.clear() }
@@ -71,7 +70,7 @@ object ApolloHud {
         ApolloFeatures.on<Stopwatch.AddTimer> {
             put(
                 Clock(
-                    it.id, it.name, true, it.durationMs.coerceIn(0, MAX_DURATION_MS), it.loop, false, it.hideWhenStopped,
+                    it.id, it.name, true, it.durationMs.coerceAtLeast(0), it.loop, false, it.hideWhenStopped,
                     it.inGameNotification, it.titleJson, it.displayFormat, it.textArgb, it.position,
                 ),
             )

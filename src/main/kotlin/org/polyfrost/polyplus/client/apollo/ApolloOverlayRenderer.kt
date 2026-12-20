@@ -106,11 +106,12 @@ object ApolloOverlayRenderer {
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
             if (!staff && self != null && player.isInvisibleTo(self)) continue
-            if (!forced && (hiddenByTeam(mc, player) || player.isDiscrete && self?.hasLineOfSight(player) != true)) continue
+            if (!forced && hiddenByTeam(mc, player)) continue
+            if (!staff && player.isDiscrete && self?.hasLineOfSight(player) != true) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName ?: continue)
             val point = view.project(player.getPosition(view.partialTick).add(0.0, player.bbHeight + 0.5, 0.0)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
-            if (!forced && player.isDiscrete && point.distance > SNEAKING_TAG_DISTANCE) continue
+            if (!staff && player.isDiscrete && point.distance > SNEAKING_TAG_DISTANCE) continue
             drawLines(graphics, mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
         }
     }
@@ -327,12 +328,13 @@ object ApolloOverlayRenderer {
             if (override?.visibility == Nametag.Visibility.HIDDEN && !staff) continue
             val forced = staff || override?.visibility == Nametag.Visibility.SHOWN
             if (!staff && self != null && player.isInvisibleTo(self)) continue
-            if (!forced && (hiddenByTeam(mc, player) || player.isSneaking && self?.canSee(player) != true)) continue
+            if (!forced && hiddenByTeam(mc, player)) continue
+            if (!staff && player.isSneaking && self?.canSee(player) != true) continue
             val lines = override?.linesJson?.takeIf { it.isNotEmpty() }?.map(::parse) ?: listOf(player.displayName.formattedString)
             val point = view.project(lerp(player.lastX, player.x, tickDelta), lerp(player.lastY, player.y, tickDelta) + player.height + 0.5,
                 lerp(player.lastZ, player.z, tickDelta)) ?: continue
             if (!staff && point.distance > ApolloServerRules.nametagDistance()) continue
-            if (!forced && player.isSneaking && point.distance > SNEAKING_TAG_DISTANCE) continue
+            if (!staff && player.isSneaking && point.distance > SNEAKING_TAG_DISTANCE) continue
             drawLines(mc, lines, point.x, point.y - (lines.size - 1) * LINE_HEIGHT / 2, true, true)
         }
     }

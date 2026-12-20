@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
@@ -40,10 +41,12 @@ object ApolloLiveChat {
     private fun display(id: Int, json: String) {
         val content = ApolloOverlayRenderer.parse(json)
         val existing = messages[id]
-        if (existing != null && contains(existing)) {
+        val index = if (existing == null) -1 else allMessages().indexOfFirst { it.content() === existing }
+        if (existing != null && index >= 0) {
             existing.siblings.clear()
             existing.siblings.add(content)
-            chat().rescaleChat()
+            allMessages()[index] = renewed(allMessages()[index])
+            rebuild()
             return
         }
         messages.remove(id)
@@ -60,13 +63,33 @@ object ApolloLiveChat {
 
     private fun remove(id: Int) {
         val line = messages.remove(id) ?: return
-        val chat = chat()
-        if (allMessages().removeIf { (it as GuiMessage).content() === line }) chat.rescaleChat()
+        if (allMessages().removeIf { it.content() === line }) rebuild()
     }
 
-    private fun contains(line: Component) = allMessages().any { (it as GuiMessage).content() === line }
+    /** The same chat line as if it was just sent, so a line that keeps updating doesn't fade out. */
+    private fun renewed(message: GuiMessage): GuiMessage {
+        //? if >= 26.2 {
+        val now = Minecraft.getInstance().gui.hud.guiTicks
+        //?} else {
+        /*val now = Minecraft.getInstance().gui.guiTicks
+        *///?}
+        //? if >= 26.1 {
+        return GuiMessage(now, message.content(), message.signature(), message.source(), message.tag())
+        //?} else {
+        /*return GuiMessage(now, message.content(), message.signature(), message.tag())
+        *///?}
+    }
 
-    private fun allMessages(): MutableList<*> = (chat() as ChatComponentAccessor).`polyplus$allMessages`() as MutableList<*>
+    /** Wraps the chat's lines again without moving a player who is reading older messages. */
+    private fun rebuild() {
+        val chat = chat()
+        val scroll = (chat as ChatComponentAccessor).`polyplus$scroll`()
+        chat.rescaleChat()
+        chat.scrollChat(scroll)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun allMessages() = (chat() as ChatComponentAccessor).`polyplus$allMessages`() as MutableList<GuiMessage>
 
     private fun chat(): ChatComponent =
         //? if >= 26.2 {
@@ -87,6 +110,7 @@ object ApolloChatButtons {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     const val BOX_WIDTH = 320
     const val BOX_HEIGHT = 20
+    private const val MAX_CONTENT_SCALE = 4f
     private const val DEFAULT_BACKGROUND = 0x80000000.toInt()
 
     private val buttons = LinkedHashMap<String, Chat.Button>()
@@ -151,16 +175,22 @@ object ApolloChatButtons {
 
     /** Text and icon parts laid out left to right, centred in the button. */
     private fun drawContent(graphics: Graphics, mc: Minecraft, button: Chat.Button, left: Int, top: Int, right: Int, bottom: Int) {
-        val parts = button.content?.parts ?: return
+        val content = button.content ?: return
+        val parts = content.parts
         val widths = parts.map { if (it is Chat.Part.Text) mc.font.width(ApolloOverlayRenderer.parse(it.json)) else 16 }
-        var x = (left + right) / 2 - (widths.sum() + 2 * (parts.size - 1)) / 2
+        // an unset scale arrives as 0
+        val scale = content.scale.takeIf { it > 0f }?.coerceAtMost(MAX_CONTENT_SCALE) ?: 1f
+        val canvas = PingCanvas(graphics)
+        canvas.push((left + right) / 2f, (top + bottom) / 2f, scale)
+        var x = -(widths.sum() + 2 * (parts.size - 1)) / 2
         parts.forEachIndexed { i, part ->
             when (part) {
-                is Chat.Part.Text -> ApolloHudRenderer.text(graphics, mc, ApolloOverlayRenderer.parse(part.json), x, (top + bottom) / 2 - 4, -1)
-                is Chat.Part.Icon -> ApolloHudRenderer.drawIcon(graphics, mc, part.icon, "?", x, (top + bottom) / 2 - 8)
+                is Chat.Part.Text -> ApolloHudRenderer.text(graphics, mc, ApolloOverlayRenderer.parse(part.json), x, -4, -1)
+                is Chat.Part.Icon -> ApolloHudRenderer.drawIcon(graphics, mc, part.icon, "?", x, -8)
             }
             x += widths[i] + 2
         }
+        canvas.pop()
     }
 
     /** Runs the button under the mouse; true when one was clicked. */
@@ -207,6 +237,7 @@ import net.minecraft.client.resource.language.I18n
 import net.minecraft.text.LiteralText
 import net.minecraft.text.Text
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloChatGuiAccessor
 import org.polyfrost.polyplus.server.TextComponents
@@ -231,10 +262,13 @@ object ApolloLiveChat {
     private fun display(id: Int, json: String) {
         val content = parse(json)
         val existing = messages[id]
-        if (existing != null && contains(existing)) {
+        val index = if (existing == null) -1 else allMessages().indexOfFirst { it.text === existing }
+        if (existing != null && index >= 0) {
             existing.siblings.clear()
             existing.append(content)
-            chat().reset()
+            // as if it was just sent, so a line that keeps updating doesn't fade out
+            allMessages()[index] = ChatMessage(Minecraft.getInstance().gui.ticks, existing, allMessages()[index].id)
+            rebuild()
             return
         }
         messages.remove(id)
@@ -247,14 +281,20 @@ object ApolloLiveChat {
 
     private fun remove(id: Int) {
         val line = messages.remove(id) ?: return
-        if (allMessages().removeIf { it.text === line }) chat().reset()
+        if (allMessages().removeIf { it.text === line }) rebuild()
+    }
+
+    // Wraps the chat's lines again without moving a player who is reading older messages.
+    private fun rebuild() {
+        val chat = chat()
+        val scroll = (chat as ApolloChatGuiAccessor).`polyplus$scroll`()
+        chat.reset()
+        chat.scroll(scroll)
     }
 
     private fun parse(json: String): Text =
         (if (TextComponents.nestsDeeperThan(json, TextComponents.MAX_COMPONENT_DEPTH)) null else runCatching { Text.Serializer.fromJson(json) }.getOrNull())
             ?: LiteralText(ApolloOverlayRenderer.parse(json))
-
-    private fun contains(line: Text) = allMessages().any { it.text === line }
 
     private fun allMessages(): MutableList<ChatMessage> = (chat() as ApolloChatGuiAccessor).`polyplus$messages`()
 
@@ -270,6 +310,7 @@ object ApolloChatButtons {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     const val BOX_WIDTH = 320
     const val BOX_HEIGHT = 20
+    private const val MAX_CONTENT_SCALE = 4f
     private const val DEFAULT_BACKGROUND = 0x80000000.toInt()
 
     private val buttons = LinkedHashMap<String, Chat.Button>()
@@ -334,16 +375,22 @@ object ApolloChatButtons {
 
     // Text and icon parts laid out left to right, centred in the button.
     private fun drawContent(mc: Minecraft, button: Chat.Button, left: Int, top: Int, right: Int, bottom: Int) {
-        val parts = button.content?.parts ?: return
+        val content = button.content ?: return
+        val parts = content.parts
         val widths = parts.map { if (it is Chat.Part.Text) mc.textRenderer.getWidth(ApolloOverlayRenderer.parse(it.json)) else 16 }
-        var x = (left + right) / 2 - (widths.sum() + 2 * (parts.size - 1)) / 2
+        // an unset scale arrives as 0
+        val scale = content.scale.takeIf { it > 0f }?.coerceAtMost(MAX_CONTENT_SCALE) ?: 1f
+        val canvas = PingCanvas(null)
+        canvas.push((left + right) / 2f, (top + bottom) / 2f, scale)
+        var x = -(widths.sum() + 2 * (parts.size - 1)) / 2
         parts.forEachIndexed { i, part ->
             when (part) {
-                is Chat.Part.Text -> ApolloHudRenderer.text(mc, ApolloOverlayRenderer.parse(part.json), x, (top + bottom) / 2 - 4, -1)
-                is Chat.Part.Icon -> ApolloHudRenderer.drawIcon(mc, part.icon, "?", x, (top + bottom) / 2 - 8)
+                is Chat.Part.Text -> ApolloHudRenderer.text(mc, ApolloOverlayRenderer.parse(part.json), x, -4, -1)
+                is Chat.Part.Icon -> ApolloHudRenderer.drawIcon(mc, part.icon, "?", x, -8)
             }
             x += widths[i] + 2
         }
+        canvas.pop()
     }
 
     // Runs the button under the mouse; true when one was clicked.

@@ -10,5 +10,8 @@ import java.util.List;
 public interface ChatComponentAccessor {
     @Accessor("allMessages")
     List<?> polyplus$allMessages();
+
+    @Accessor("chatScrollbarPos")
+    int polyplus$scroll();
 }
 //?}
