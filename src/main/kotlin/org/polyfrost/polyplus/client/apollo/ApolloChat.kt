@@ -250,6 +250,7 @@ import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.gui.chat.ChatGui
 import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
+import net.minecraft.client.gui.screen.game.ChatScreen
 import net.minecraft.client.render.Window
 import net.minecraft.client.resource.language.I18n
 import net.minecraft.text.LiteralText
@@ -354,6 +355,10 @@ object ApolloChatButtons {
     private fun boxX() = 2
 
     private fun boxY() = Window(Minecraft.getInstance()).scaledHeight.toInt() - 14 - BOX_HEIGHT - 2
+
+    // How far the chat log moves up so its newest line clears the button box: vanilla's log ends 28 above the screen's bottom.
+    @JvmStatic
+    fun chatShift(): Int = if (Minecraft.getInstance().screen is ChatScreen && buttons().isNotEmpty()) 14 + BOX_HEIGHT + 2 - 28 else 0
 
     // The button's rectangle on screen (left, top, right, bottom), clamped into the box.
     fun bounds(button: Chat.Button): IntArray {
