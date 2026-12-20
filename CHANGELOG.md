@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
 - The pause screen's media card no longer keeps the last song's cover on Windows
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
+- Answering No to Iris's Vulkan warning in the video settings returns to the settings instead of Sodium's screen, and the warning no longer stops responding when it opens again
 
 ## [2.7.7] - 2026-12-20
 

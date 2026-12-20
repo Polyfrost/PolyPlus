@@ -23,6 +23,7 @@ import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
+import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptions
 import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptionsPlatform
 import org.polyfrost.polyplus.client.social.SocialOverlay
@@ -177,7 +178,9 @@ class OneClientPauseScreen(
     //? if > 1.8.9 {
     override fun isPauseScreen(): Boolean = vanilla.isPauseScreen
 
-    override fun onClose() = closeIfCurrent()
+    override fun onClose() {
+        if (!ScreenRouter.uncover(this)) closeIfCurrent()
+    }
     //?} else {
     /*override fun shouldPauseGame(): Boolean = true
     *///?}

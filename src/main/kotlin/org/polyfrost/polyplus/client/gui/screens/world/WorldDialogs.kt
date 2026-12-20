@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
+import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
@@ -22,6 +23,7 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 abstract class WorldDialogShell(shell: ScreenShell) : WorldShellScreen(shell) {
     @Composable
@@ -31,9 +33,19 @@ abstract class WorldDialogShell(shell: ScreenShell) : WorldShellScreen(shell) {
 }
 
 class ConfirmDialogShell(shell: ScreenShell, private val spec: DialogSpec) : WorldDialogShell(shell) {
+    internal val covered: Screen? = ClientPlatform.currentScreen()
+
     private var answered = false
 
     override val title: String get() = spec.title
+
+    //? if > 1.8.9 {
+    // Mods can use the open dialog as a parent screen, so it can be shown again after it was answered.
+    override fun added() {
+        super.added()
+        answered = false
+    }
+    //?}
 
     override fun back() = answer(false)
 

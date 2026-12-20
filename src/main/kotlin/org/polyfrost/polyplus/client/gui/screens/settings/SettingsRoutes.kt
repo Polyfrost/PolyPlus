@@ -26,11 +26,13 @@ object SettingsRoutes {
     fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (screen === passing) {
             passing = null
-            if (SettingsPlatform.replaces(screen)) kept += screen
+            if (SettingsPlatform.replaces(screen) || SettingsPlatform.isSodiumScreen(screen)) kept += screen
             return null
         }
         if (screen in kept) return null
-        if (!SettingsPlatform.replaces(screen)) return null
+        val fromOurs = origin != null && SettingsPlatform.isSodiumScreen(screen)
+        if (!fromOurs && !SettingsPlatform.replaces(screen)) return null
+        if (ClientPlatform.currentScreen() is SettingsScreen) return Routed.Consumed
         val shell = origin ?: ScreenRouter.fallbackShell()
         if (origin == ScreenShell.InGame) {
             (ClientPlatform.currentScreen() as? OneClientPauseScreen)?.let { pause ->
