@@ -85,7 +85,7 @@ object ApolloPacketEnrichment {
     /** What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources. */
     private fun bucketTarget(player: LocalPlayer, empty: Boolean): BlockHitResult {
         val eye = player.eyePosition
-        val end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()))
+        val end = eye.add(player.calculateViewVector(player.xRot, player.yRot).scale(player.blockInteractionRange()))
         val fluid = if (empty) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
         return player.level().clip(ClipContext(eye, end, ClipContext.Block.OUTLINE, fluid, player))
     }
@@ -153,6 +153,7 @@ import net.minecraft.world.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment.Kind
@@ -162,8 +163,6 @@ import org.polyfrost.polyplus.server.apollo.ModuleOptions
 // 1.8.9: Apollo's packet enrichment messages, like the newer versions. 1.8.9 has no off hand, so item use is always
 // the main hand.
 object ApolloPacketEnrichment {
-    private const val BUCKET_REACH = 5.0
-
     @Volatile
     private var kinds: Set<Kind> = emptySet()
 
@@ -211,17 +210,11 @@ object ApolloPacketEnrichment {
         val now = System.currentTimeMillis()
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, true, json))
-        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            send(ApolloEnrichment.useBucket(now, state, hit(bucketTarget(player, stack.item === Items.BUCKET)), json))
+        val item = stack.item
+        if (Kind.USE_ITEM_BUCKET in kinds && item is BucketItem) {
+            val target = (item as ApolloItemInvoker).`polyplus$getUseTarget`(player.world, player, item === Items.BUCKET)
+            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
         }
-    }
-
-    // What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources.
-    private fun bucketTarget(player: LocalClientPlayerEntity, empty: Boolean): HitResult? {
-        val eye = player.getEyePosition(1f)
-        val look = player.getRotationVector(1f)
-        val end = eye.add(look.x * BUCKET_REACH, look.y * BUCKET_REACH, look.z * BUCKET_REACH)
-        return player.world.rayTrace(eye, end, empty, !empty, false)
     }
 
     private fun tick() {
