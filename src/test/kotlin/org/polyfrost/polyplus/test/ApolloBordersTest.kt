@@ -52,6 +52,18 @@ class ApolloBordersTest {
     }
 
     @Test
+    fun `a move stopped by one border doesn't end inside another`() {
+        // the diagonal jumps past the blocked corner, and the arena wall would pull it back into the blocked area
+        for (ids in listOf("a" to "b", "b" to "a")) {
+            ApolloBorders.clear()
+            ApolloBorders.display(border(id = ids.first, entry = true, bounds = doubleArrayOf(8.0, 0.0, 9.99999, 5.0)), 0)
+            ApolloBorders.display(border(id = ids.second, exit = true, bounds = doubleArrayOf(-10.0, -10.0, 9.99, 10.0)), 0)
+            val move = requireNotNull(ApolloBorders.clampMove(9.5, -0.5, 1.0, 1.0, 0))
+            assertTrue(9.5 + move[0] < 9.99 && -0.5 + move[1] < 0.0)
+        }
+    }
+
+    @Test
     fun `leaving a border too thin to stand in keeps the player in its middle`() {
         ApolloBorders.display(border(exit = true, bounds = doubleArrayOf(0.0, -10.0, 0.001, 10.0)), 0)
         assertArrayEquals(doubleArrayOf(0.0, 0.0), ApolloBorders.clampMove(0.0005, 0.0, 1.0, 0.0, 0), 1.0E-9)

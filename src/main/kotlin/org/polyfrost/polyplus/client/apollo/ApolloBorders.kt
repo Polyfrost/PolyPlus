@@ -48,7 +48,8 @@ object ApolloBorders {
 
     /**
      * The horizontal move (dx, dz) from (x, z) with every border's no-entry and no-exit rule applied: a move that would
-     * cross such a border stops just short of it. Returns null when nothing changes.
+     * cross such a border stops just short of it, or doesn't happen when that spot is across another border. Returns
+     * null when nothing changes.
      */
     fun clampMove(x: Double, z: Double, dx: Double, dz: Double, now: Long): DoubleArray? {
         if (dx == 0.0 && dz == 0.0) return null
@@ -76,7 +77,16 @@ object ApolloBorders {
                 changed = true
             }
         }
-        return if (changed) doubleArrayOf(nx - x, nz - z) else null
+        if (!changed) return null
+        // stopping at one border can land the player across another one
+        return if (shown().any { it.forbids(x, z, nx, nz, now) }) doubleArrayOf(0.0, 0.0) else doubleArrayOf(nx - x, nz - z)
+    }
+
+    private fun Shown.forbids(x: Double, z: Double, nx: Double, nz: Double, now: Long): Boolean {
+        val (minX, minZ, maxX, maxZ) = bounds(now)
+        val wasInside = x > minX && x < maxX && z > minZ && z < maxZ
+        val inside = nx > minX && nx < maxX && nz > minZ && nz < maxZ
+        return if (wasInside) !inside && display.cancelExit else inside && display.cancelEntry
     }
 
     private fun within(value: Double, min: Double, max: Double): Double =

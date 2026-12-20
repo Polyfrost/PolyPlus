@@ -23,6 +23,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 /*import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
 import net.minecraft.client.options.ServerListEntry as ServerData
+import org.lwjgl.input.Keyboard
 *///?}
 
 /**
@@ -71,7 +72,12 @@ object ApolloTransfer {
         ClientPlatform.setScreen(ConfirmScreen({ accepted -> answer(request, json, accepted, previous) }, title, message))
         //?} else {
         /*val listener = ConfirmationListener { accepted, _ -> answer(request, json, accepted, previous) }
-        ClientPlatform.setScreen(ConfirmScreen(listener, title.string, message.string, 0))
+        ClientPlatform.setScreen(object : ConfirmScreen(listener, title.string, message.string, 0) {
+            // vanilla closes the screen on Escape without telling the listener
+            override fun keyPressed(chr: Char, key: Int) {
+                if (key == Keyboard.KEY_ESCAPE) listener.confirmResult(false, 0) else super.keyPressed(chr, key)
+            }
+        })
         *///?}
     }
 
