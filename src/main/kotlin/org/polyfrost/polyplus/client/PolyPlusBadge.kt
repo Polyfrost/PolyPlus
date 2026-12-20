@@ -125,14 +125,14 @@ object PolyPlusBadge {
     var tabLayoutDirty = true
 
     //? if > 1.8.9 {
-    private val SERVER_GLYPHS = Optional.of(Unit)
+    private val SERVER_GLYPHS = Optional.of(true)
 
     @JvmStatic
     fun usesServerGlyphs(text: FormattedText): Boolean =
-        text.visit<Unit>({ style, content ->
+        text.visit<Boolean>({ style, content ->
             if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
-            //~ if >= 26.4 '}, Style' -> '}, Unit, Style'
-        }, Unit, Style.EMPTY).isPresent
+            //~ if >= 26.4 '}, Style' -> '}, false, Style'
+        }, false, Style.EMPTY).orElse(false)
 
     private fun isDefaultFont(style: Style): Boolean =
         //? if >= 1.21.10 {

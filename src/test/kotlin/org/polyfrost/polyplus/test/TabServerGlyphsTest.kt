@@ -29,7 +29,7 @@ class TabServerGlyphsTest {
     //? if > 1.8.9 {
     @Test
     fun `a custom font on part of the name is a server layout`() {
-        assertTrue(PolyPlusBadge.usesServerGlyphs(Component.literal("Player ").append(PolyPlusBadge.badgeIcon.copy())))
+        assertTrue(PolyPlusBadge.usesServerGlyphs(Component.literal("Player ").append(Component.literal("VIP").withStyle(PolyPlusBadge.badgeIcon.style))))
     }
 
     //? if >= 26.4 {
@@ -37,7 +37,7 @@ class TabServerGlyphsTest {
     fun `a name that repeats itself endlessly stops the scan`() {
         var name: Component = Component.literal("a")
         repeat(30) { name = Component.empty().append(name).append(name) }
-        assertTimeoutPreemptively(Duration.ofSeconds(5)) { PolyPlusBadge.usesServerGlyphs(name) }
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) { assertFalse(PolyPlusBadge.usesServerGlyphs(name)) }
     }
     //?}
 
