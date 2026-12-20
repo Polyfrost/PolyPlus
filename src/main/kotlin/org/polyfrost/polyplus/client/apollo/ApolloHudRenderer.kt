@@ -47,8 +47,10 @@ object ApolloHudRenderer {
             val style = cooldown.style
             graphics.fill(x - 1, y - 1, x + 17, y + 17, 0x80000000.toInt())
             drawIcon(graphics, mc, cooldown.icon, cooldown.name, x, y)
-            graphics.fill(x - 1, y + 18, x + 17, y + 20, 0x80000000.toInt())
-            graphics.fill(x - 1, y + 18, x - 1 + (18 * fraction).toInt(), y + 20, (style?.circleStart ?: -1) or 0xFF000000.toInt())
+            val edge = style?.circleEdge
+            if (edge != null) graphics.fill(x - 2, y + 17, x + 18, y + 21, edge or 0xFF000000.toInt())
+            graphics.fill(x - 1, y + 18, x + 17, y + 20, if (edge != null) 0xFF000000.toInt() else 0x80000000.toInt())
+            graphics.fill(x - 1, y + 18, x - 1 + (18 * fraction).toInt(), y + 20, ApolloHud.barColor(style, fraction))
             val seconds = if (left >= 10_000) "${left / 1000}" else "%.1f".format(Locale.ROOT, left / 1000.0)
             text(graphics, mc, Component.literal(seconds), x + 8 - mc.font.width(seconds) / 2, y + 22, style?.text ?: -1)
             x += COOLDOWN_SPACING
@@ -164,8 +166,10 @@ object ApolloHudRenderer {
             val style = cooldown.style
             GuiElement.fill(x - 1, y - 1, x + 17, y + 17, 0x80000000.toInt())
             drawIcon(mc, cooldown.icon, cooldown.name, x, y)
-            GuiElement.fill(x - 1, y + 18, x + 17, y + 20, 0x80000000.toInt())
-            GuiElement.fill(x - 1, y + 18, x - 1 + (18 * fraction).toInt(), y + 20, (style?.circleStart ?: -1) or 0xFF000000.toInt())
+            val edge = style?.circleEdge
+            if (edge != null) GuiElement.fill(x - 2, y + 17, x + 18, y + 21, edge or 0xFF000000.toInt())
+            GuiElement.fill(x - 1, y + 18, x + 17, y + 20, if (edge != null) 0xFF000000.toInt() else 0x80000000.toInt())
+            GuiElement.fill(x - 1, y + 18, x - 1 + (18 * fraction).toInt(), y + 20, ApolloHud.barColor(style, fraction))
             val seconds = if (left >= 10_000) "${left / 1000}" else "%.1f".format(Locale.ROOT, left / 1000.0)
             text(mc, seconds, x + 8 - font.getWidth(seconds) / 2, y + 22, style?.text ?: -1)
             x += COOLDOWN_SPACING

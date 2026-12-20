@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.player.LocalPlayer
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.BucketItem
 import net.minecraft.world.item.Items
@@ -59,7 +60,7 @@ object ApolloPacketEnrichment {
         ApolloBridge.reply(json, message)
     }
 
-    /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloAttack]: Apollo only describes attacks on players. */
+    /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction]: Apollo only describes attacks on players. */
     @JvmStatic
     fun onAttack(player: Any, entity: Any) {
         if (Kind.ATTACK !in kinds) return
@@ -69,18 +70,23 @@ object ApolloPacketEnrichment {
     }
 
     private fun onUse() {
-        if (Kind.USE_ITEM !in kinds && Kind.USE_ITEM_BUCKET !in kinds) return
+        if (Kind.USE_ITEM !in kinds) return
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
         val mainHand = !player.mainHandItem.isEmpty
         val stack = if (mainHand) player.mainHandItem else player.offhandItem
         if (stack.isEmpty) return
-        val now = System.currentTimeMillis()
-        val state = state(player)
-        if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
-        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            send(ApolloEnrichment.useBucket(now, state, hit(bucketTarget(player, stack.item === Items.BUCKET)), json))
-        }
+        send(ApolloEnrichment.useItem(System.currentTimeMillis(), state(player), mainHand, json))
+    }
+
+    /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction], once no block or entity took the click. */
+    @JvmStatic
+    fun onItemUsed(player: Any, hand: InteractionHand) {
+        if (Kind.USE_ITEM_BUCKET !in kinds) return
+        val user = player as? LocalPlayer ?: return
+        val item = user.getItemInHand(hand).item
+        if (item !is BucketItem || user.isSpectator) return
+        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(bucketTarget(user, item === Items.BUCKET)), json))
     }
 
     /** What a bucket is used on: unlike the crosshair target, it ignores entities, and an empty bucket stops at fluid sources. */
@@ -194,7 +200,7 @@ object ApolloPacketEnrichment {
         ApolloBridge.reply(json, message)
     }
 
-    // From MixinApolloAttack: Apollo only describes attacks on players.
+    // From MixinApolloInteraction: Apollo only describes attacks on players.
     @JvmStatic
     fun onAttack(player: Any, entity: Any) {
         if (Kind.ATTACK !in kinds) return
@@ -204,18 +210,22 @@ object ApolloPacketEnrichment {
     }
 
     private fun onUse() {
-        if (Kind.USE_ITEM !in kinds && Kind.USE_ITEM_BUCKET !in kinds) return
+        if (Kind.USE_ITEM !in kinds) return
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return
-        val stack = player.getItemInHand() ?: return
-        val now = System.currentTimeMillis()
-        val state = state(player)
-        if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, true, json))
-        val item = stack.item
-        if (Kind.USE_ITEM_BUCKET in kinds && item is BucketItem) {
-            val target = (item as ApolloItemInvoker).`polyplus$getUseTarget`(player.world, player, item === Items.BUCKET)
-            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
-        }
+        if (player.getItemInHand() == null) return
+        send(ApolloEnrichment.useItem(System.currentTimeMillis(), state(player), true, json))
+    }
+
+    // From MixinApolloInteraction, once no block or entity took the click.
+    @JvmStatic
+    fun onItemUsed(player: Any) {
+        if (Kind.USE_ITEM_BUCKET !in kinds) return
+        val user = player as? LocalClientPlayerEntity ?: return
+        val item = user.getItemInHand()?.item
+        if (item !is BucketItem || user.isSpectator) return
+        val target = (item as ApolloItemInvoker).`polyplus$getUseTarget`(user.world, user, item === Items.BUCKET)
+        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), json))
     }
 
     private fun tick() {

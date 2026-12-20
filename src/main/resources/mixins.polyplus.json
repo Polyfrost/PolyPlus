@@ -475,7 +475,7 @@
     "client.apollo.MixinApolloFire",
     "client.apollo.MixinApolloHud",
     "client.apollo.ApolloTitleAccessor",
-    "client.apollo.MixinApolloAttack",
+    "client.apollo.MixinApolloInteraction",
     //? if < 26.1
     //"client.apollo.ApolloGameRendererInvoker",
     //? if = 1.8.9

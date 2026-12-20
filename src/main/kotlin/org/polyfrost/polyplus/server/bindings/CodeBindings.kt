@@ -145,17 +145,27 @@ object CodeBindings {
     private fun hurtCam() {
         val tilt = { Minecraft.getInstance().options.damageTiltStrength() }
         val target = "minecraft:options.damageTiltStrength"
-        fun binding(key: String, type: String, bounds: List<Double>?, serverValue: (Double) -> JsonElement, value: (OptionValue) -> Double?) = CodeBinding(
+        val disableKey = "hurt-cam.disable-hurt-cam"
+        val intensityKey = "hurt-cam.hurt-shaking-intensity"
+        val overrides = ServerIntegration.overrides
+        val disabled = { (overrides.value(disableKey) as? OptionValue.Bool)?.value }
+        val intensity = { overrides.value(intensityKey)?.asDouble()?.let { Math.clamp(it, 0.0, 1.0) } ?: overrides.original(target)?.jsonPrimitive?.double }
+        fun binding(key: String, type: String, bounds: List<Double>?, serverValue: () -> JsonElement, value: (OptionValue) -> Double?) = CodeBinding(
             key, target, "minecraft", type, bounds,
             read = { JsonPrimitive(tilt().get()) },
             write = { v -> value(v)?.let { tilt().set(it) } != null },
             reset = { tilt().set(it.jsonPrimitive.double); Minecraft.getInstance().options.save() },
-            serverValue = { serverValue(tilt().get()) },
+            serverValue = serverValue,
         )
         resolve(
             "minecraft",
-            "hurt-cam.disable-hurt-cam" to { listOf(binding(it, "bool", null, { tilt -> JsonPrimitive(tilt == 0.0) }) { v -> (v as? OptionValue.Bool)?.let { b -> if (b.value) 0.0 else ServerIntegration.overrides.original(target)?.jsonPrimitive?.double } }) },
-            "hurt-cam.hurt-shaking-intensity" to { listOf(binding(it, "number", listOf(0.0, 1.0), ::JsonPrimitive) { v -> v.asDouble()?.let { d -> Math.clamp(d, 0.0, 1.0) } }) },
+            disableKey to {
+                listOf(binding(it, "bool", null, { JsonPrimitive(disabled() ?: (tilt().get() == 0.0)) }) { v -> (v as? OptionValue.Bool)?.let { b -> if (b.value) 0.0 else intensity() } })
+            },
+            // The intensity keeps its own value while the hurt cam is off, whichever of the two the server sends last
+            intensityKey to {
+                listOf(binding(it, "number", listOf(0.0, 1.0), { JsonPrimitive(intensity() ?: tilt().get()) }) { v -> v.asDouble()?.let { d -> if (disabled() == true) 0.0 else Math.clamp(d, 0.0, 1.0) } })
+            },
         )
     }
     //?} else {

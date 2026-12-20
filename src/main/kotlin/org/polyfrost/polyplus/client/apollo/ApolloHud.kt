@@ -22,6 +22,17 @@ object ApolloHud {
 
     class ShownCooldown(val name: String, val icon: ApolloIcon?, val style: Cooldown.Style?, val startMs: Long, val durationMs: Long)
 
+    /** The opaque bar colour with [left] (1 to 0) of the cooldown to go: the start colour fading to the end colour. */
+    fun barColor(style: Cooldown.Style?, left: Float): Int {
+        val start = style?.circleStart ?: -1
+        val end = style?.circleEnd ?: start
+        val rgb = listOf(16, 8, 0).fold(0) { color, shift ->
+            val to = end ushr shift and 0xFF
+            color or ((to + ((start ushr shift and 0xFF) - to) * left).toInt() shl shift)
+        }
+        return rgb or 0xFF000000.toInt()
+    }
+
     /** A stopwatch counts up from zero; a timer counts down from its duration. Both start stopped. */
     class Clock(
         val id: String,

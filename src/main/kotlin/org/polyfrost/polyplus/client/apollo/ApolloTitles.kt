@@ -21,17 +21,35 @@ object ApolloTitles {
     @JvmStatic
     var clearOnServerSwitch = false
 
+    private var titleEnds = 0L
+    private var subtitleEnds = 0L
+
+    /** Vanilla's fade in, stay and fade out ticks for [message], staying at least until the other line's [otherLeftMs] are over. */
+    fun times(message: Title.Display, otherLeftMs: Long): Triple<Int, Int, Int> {
+        val vanilla = message.fadeInMs == 0L && message.displayMs == 0L && message.fadeOutMs == 0L
+        val fadeIn = if (vanilla) 10 else ticks(message.fadeInMs)
+        val stay = if (vanilla) 70 else ticks(message.displayMs)
+        val fadeOut = if (vanilla) 20 else ticks(message.fadeOutMs)
+        return Triple(fadeIn, maxOf(stay, ticks(otherLeftMs) - fadeIn - fadeOut), fadeOut)
+    }
+
+    /** Both lines share one vanilla timer, so a short line must not take a longer one with it. */
+    private fun nextTimes(message: Title.Display): Triple<Int, Int, Int> {
+        val now = ApolloHud.clock()
+        val (fadeIn, stay, fadeOut) = times(message, 0)
+        val end = now + (fadeIn + stay + fadeOut) * 50L
+        if (message.subtitle) subtitleEnds = end else titleEnds = end
+        return times(message, (if (message.subtitle) titleEnds else subtitleEnds) - now)
+    }
+
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
 
     fun show(message: Title.Display) {
         //? if > 1.8.9 {
         val target = target() ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
-        if (message.fadeInMs == 0L && message.displayMs == 0L && message.fadeOutMs == 0L) {
-            target.resetTitleTimes()
-        } else {
-            target.setTimes(ticks(message.fadeInMs), ticks(message.displayMs), ticks(message.fadeOutMs))
-        }
+        val (fadeIn, stay, fadeOut) = nextTimes(message)
+        target.setTimes(fadeIn, stay, fadeOut)
         if (message.subtitle) {
             target.setSubtitle(text)
             // vanilla only draws a subtitle under a title, so keep (or start) one
@@ -43,11 +61,8 @@ object ApolloTitles {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
         // 1.8.9's setTitles takes one thing at a time: times, a title or a subtitle
-        if (message.fadeInMs == 0L && message.displayMs == 0L && message.fadeOutMs == 0L) {
-            gui.resetTitleTimes()
-        } else {
-            gui.setTitles(null, null, ticks(message.fadeInMs), ticks(message.displayMs), ticks(message.fadeOutMs))
-        }
+        val (fadeIn, stay, fadeOut) = nextTimes(message)
+        gui.setTitles(null, null, fadeIn, stay, fadeOut)
         if (message.subtitle) {
             gui.setTitles(null, text, -1, -1, -1)
             // vanilla only draws a subtitle under a title, so keep (or start) one
@@ -59,6 +74,8 @@ object ApolloTitles {
     }
 
     fun clear() {
+        titleEnds = 0
+        subtitleEnds = 0
         //? if > 1.8.9 {
         val target = target() ?: return
         //? if >= 1.21.11 {
