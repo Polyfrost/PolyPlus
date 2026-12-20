@@ -83,7 +83,7 @@ internal object MenuIntegrations {
         val painter: Painter? by lazy {
             guard("icon") {
                 if (spec.icon.endsWith(".svg", ignoreCase = true)) OversampledSvgPainter(iconBytes, SVG_OVERSAMPLE, "polyplus-menu:${spec.id}")
-                else BitmapPainter(PolyBitmap.decode(iconBytes)!!.asComposeImageBitmap())
+                else BitmapPainter(checkNotNull(PolyBitmap.decode(iconBytes)) { "unreadable icon" }.asComposeImageBitmap())
             }
         }
 
@@ -125,8 +125,9 @@ internal object MenuIntegrations {
 
         private fun <T> guard(what: String, block: () -> T): T? = try {
             block()
+        } catch (e: VirtualMachineError) {
+            throw e
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
             if (!broken) {
                 broken = true
                 logger.warn("Dropping menu entry {} from {}: its {} failed", spec.id, spec.modId, what, e)
@@ -137,14 +138,11 @@ internal object MenuIntegrations {
 
     private val instances = HashMap<String, Any>()
 
+    // callers name a class that implements the type they ask for, and a wrong one fails where it's used
     @Suppress("UNCHECKED_CAST")
     private fun <T> instance(className: String): T = instances.getOrPut(className) {
         val type = Class.forName(className, true, MenuIntegrations::class.java.classLoader)
-        try {
-            type.getConstructor().newInstance()
-        } catch (e: NoSuchMethodException) {
-            type.getField("INSTANCE").get(null)
-        }
+        type.constructors.find { it.parameterCount == 0 }?.newInstance() ?: type.getField("INSTANCE").get(null)
     } as T
 
     private val entries: List<Entry> by lazy {
