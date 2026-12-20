@@ -213,6 +213,10 @@ class ApolloWorldModulesTest {
         try {
             ApolloMarkers.display(fullMarker.copy(notify = false), now = 0)
             assertEquals("Danger from Steve: Red Bed at 10, 64, -4", chat)
+            // sent again after it expired, while nothing drew the markers
+            chat = null
+            ApolloMarkers.display(fullMarker.copy(notify = false), now = 1_000_000)
+            assertEquals("Danger from Steve: Red Bed at 10, 64, -4", chat)
         } finally {
             ApolloMarkers.chat = {}
         }

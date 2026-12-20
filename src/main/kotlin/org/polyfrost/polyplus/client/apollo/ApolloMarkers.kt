@@ -36,7 +36,7 @@ object ApolloMarkers {
     }
 
     internal fun display(marker: Marker.Display, now: Long) {
-        if (markers.size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
+        if (shown(now).size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
         val expiresAt = now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS)
         val fresh = markers.put(marker.id, Placed(marker, expiresAt)) == null
         if (!fresh) return
@@ -46,7 +46,7 @@ object ApolloMarkers {
 
     /** Places or replaces [marker] without any notice: for Apollo pings, which the server shows as they come. */
     internal fun place(marker: Marker.Display, now: Long) {
-        if (markers.size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
+        if (shown(now).size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
         markers[marker.id] = Placed(marker, now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS))
     }
 
