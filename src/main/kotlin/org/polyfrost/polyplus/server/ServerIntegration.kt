@@ -33,6 +33,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloPacketEnrichment
 import org.polyfrost.polyplus.client.apollo.ApolloTransfer
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
+import org.polyfrost.polyplus.server.OverrideSources.Source
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.bindings.CodeBindings
@@ -64,6 +65,8 @@ object ServerIntegration {
 
     @JvmField
     val waypoints = ServerWaypointState { WWaypointsServerWaypoints.sink }
+
+    private val sources = OverrideSources(overrides) { OptionRegistry.bindings(it).isNotEmpty() }
 
     private val sessionStartListeners = CopyOnWriteArrayList<Runnable>()
     private val notifications = ArrayDeque<Notification>()
@@ -125,17 +128,17 @@ object ServerIntegration {
         return OptionRegistry.keys() + NOTIFICATION
     }
 
-    fun dispatch(command: ServerCommand) {
+    fun dispatch(source: Source, command: ServerCommand) {
         runCatching {
             when (command) {
                 is ServerCommand.SetOptions -> {
                     for ((key, value) in command.values) {
-                        if (value == null) overrides.reset(key) else overrides.set(key, value)
+                        if (value == null) sources.reset(source, key) else sources.set(source, key, value)
                     }
                     debugNotify(command.values.map { (key, value) -> if (value == null) "$key reset" else "$key = ${value.asLookupKey()}" })
                 }
                 ServerCommand.ResetOptions -> {
-                    overrides.resetAll()
+                    sources.resetAll(source)
                     debugNotify(listOf("All settings reset"))
                 }
                 is ServerCommand.Notify -> notify(command)
@@ -185,7 +188,7 @@ object ServerIntegration {
     }
 
     fun onSessionEnd() {
-        runCatching { overrides.resetAll() }.onFailure { LOGGER.error("Could not reset server overrides", it) }
+        runCatching { sources.clear() }.onFailure { LOGGER.error("Could not reset server overrides", it) }
         clearNotifications()
         runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }
         ApolloWorld.current = ""

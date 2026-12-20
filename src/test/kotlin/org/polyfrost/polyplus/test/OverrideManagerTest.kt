@@ -11,6 +11,8 @@ import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.server.Binding
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.OverrideManager
+import org.polyfrost.polyplus.server.OverrideSources
+import org.polyfrost.polyplus.server.OverrideSources.Source
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -251,5 +253,26 @@ class OverrideManagerTest {
         manager.set("a", OptionValue.IntV(5))
         manager.resumeAll()
         assertEquals(listOf("b", "a"), order)
+    }
+
+    @Test
+    fun `a reset from one protocol keeps the other's overrides`(@TempDir dir: Path) {
+        val bindings = listOf("a", "b").associateWith { FakeBinding(it, it, 1) }
+        val sources = OverrideSources(OverrideManager(dir.resolve("server-overrides.json")) { listOf(bindings.getValue(it)) }) { it in bindings }
+        fun values() = bindings.values.map { it.value }
+        sources.set(Source.APOLLO, "a", OptionValue.IntV(5))
+        sources.set(Source.ONECLIENT, "a", OptionValue.IntV(6))
+        sources.set(Source.ONECLIENT, "b", OptionValue.IntV(7))
+        sources.set(Source.ONECLIENT, "unsupported", OptionValue.IntV(8))
+        assertEquals(listOf(6, 7), values())
+        sources.reset(Source.APOLLO, "b")
+        assertEquals(listOf(6, 7), values())
+        sources.resetAll(Source.ONECLIENT)
+        assertEquals(listOf(5, 1), values())
+        sources.set(Source.ONECLIENT, "a", OptionValue.IntV(6))
+        sources.reset(Source.APOLLO, "a")
+        assertEquals(listOf(6, 1), values())
+        sources.clear()
+        assertEquals(listOf(1, 1), values())
     }
 }

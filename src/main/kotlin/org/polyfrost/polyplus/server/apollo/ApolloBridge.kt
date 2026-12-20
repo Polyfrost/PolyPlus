@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.ServerChannels
+import org.polyfrost.polyplus.server.OverrideSources.Source
 import org.polyfrost.polyplus.server.ServerIntegration
 import java.util.concurrent.ConcurrentHashMap
 import org.polyfrost.polyplus.server.ServerCommand
@@ -61,7 +62,7 @@ object ApolloBridge {
         }
         handlingJson = json
         try {
-            commands.forEach(ServerIntegration::dispatch)
+            commands.forEach { ServerIntegration.dispatch(Source.APOLLO, it) }
         } finally {
             handlingJson = false
         }
