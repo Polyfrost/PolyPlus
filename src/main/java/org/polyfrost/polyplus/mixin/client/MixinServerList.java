@@ -14,11 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Vanilla writes servers.dat on the render thread for every add, delete and reorder, which freezes the
- * game on slow disks. The tag is still built on the caller's thread; only the file work is queued,
- * and a load that comes before the write is done gets the queued tag.
- */
 @Mixin(ServerList.class)
 public abstract class MixinServerList {
     @Unique private CompoundTag polyplus$pendingTag;

@@ -11,10 +11,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicReference
 
-/**
- * Writes servers.dat on a background thread so saving the server list never blocks the render thread.
- * Writes run in submission order; [pending] is the newest tag that is not on disk yet.
- */
 object ServerListWriter {
     private val logger = LogManager.getLogger("PolyPlus/ServerListWriter")
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus server list writer").apply { isDaemon = true } }
