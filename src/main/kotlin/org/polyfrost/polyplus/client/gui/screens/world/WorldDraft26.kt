@@ -96,6 +96,7 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
     init {
         bindVanilla(screen)
         ui.addListener { tick.intValue++ }
+        ui.onChanged()
     }
 
     private inline fun <T> read(block: () -> T): T {
