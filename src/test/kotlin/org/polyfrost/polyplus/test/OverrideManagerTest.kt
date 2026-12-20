@@ -219,4 +219,37 @@ class OverrideManagerTest {
         manager.resumeAll()
         assertEquals(listOf(1, 1, 1), bindings.values.map { it.value })
     }
+
+    @Test
+    fun `player's change is put back and a late binding joins the override`(@TempDir dir: Path) {
+        val first = FakeBinding("k", "first", 1)
+        val late = FakeBinding("k", "late", 2)
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(first) }
+        manager.onRegistered(late)
+        assertEquals(2, late.value)
+        manager.set("k", OptionValue.IntV(5))
+        first.value = 9
+        manager.enforce()
+        assertEquals(5, first.value)
+        manager.onRegistered(late)
+        assertEquals(5, late.value)
+        manager.resetAll()
+        assertEquals(1 to 2, first.value to late.value)
+        manager.enforce()
+        assertEquals(1 to 2, first.value to late.value)
+    }
+
+    @Test
+    fun `repeated command during a suspension keeps the latest order`(@TempDir dir: Path) {
+        val a = FakeBinding("a", "shared", 1)
+        val b = FakeBinding("b", "shared", 1)
+        val order = ArrayList<String>()
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> order += key; listOf(if (key == "a") a else b) }
+        manager.suspendAll()
+        manager.set("a", OptionValue.IntV(5))
+        manager.set("b", OptionValue.IntV(6))
+        manager.set("a", OptionValue.IntV(5))
+        manager.resumeAll()
+        assertEquals(listOf("b", "a"), order)
+    }
 }

@@ -31,6 +31,7 @@ object OptionRegistry {
     fun register(binding: Binding) {
         ServerIntegration.overrides.replay(binding.target, binding::restore)
         bindings.computeIfAbsent(binding.key) { CopyOnWriteArrayList() }.add(binding)
+        ServerIntegration.overrides.onRegistered(binding)
         reports[binding.key] = Report(binding.mod, modVersion(binding.mod), "resolved", binding.type, binding.bounds)
     }
 

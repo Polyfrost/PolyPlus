@@ -21,7 +21,6 @@ import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 import org.polyfrost.polyplus.PolyPlusConstants
 import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
-import java.util.function.Predicate
 import java.util.function.Supplier
 
 class OneConfigBinding private constructor(
@@ -48,14 +47,6 @@ class OneConfigBinding private constructor(
     override val type: String = if (enumValues != null) "enum" else kind.name.lowercase()
     override val bounds: List<Double>? = if (kind == Kind.NUMBER) bounds(initialProperty) else null
     private val lock = Supplier { Property.Display.DISABLED }
-    private var locked: Any? = null
-
-    // Mod cards and "Reset settings" write to a disabled option too. Setting the value again instead of
-    // cancelling the write lets the mod's own callbacks end on the server's value.
-    private val keepLocked = Predicate<Any?> { value ->
-        if (value != locked) property.set(locked)
-        false
-    }
 
     override fun snapshot(): JsonElement? {
         val value = property.get() ?: return null
@@ -81,11 +72,7 @@ class OneConfigBinding private constructor(
 
     override fun setLocked(locked: Boolean) {
         property.removeDisplayConditionIf { it === lock }
-        property.removeCallback(keepLocked)
-        if (!locked) return
-        this.locked = property.get()
-        property.addDisplayCondition(lock)
-        property.addCallback(keepLocked)
+        if (locked) property.addDisplayCondition(lock)
     }
 
     private fun convert(value: OptionValue): Any? = when (kind) {

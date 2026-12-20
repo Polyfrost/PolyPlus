@@ -12,6 +12,7 @@ import org.polyfrost.polyplus.server.Binding
 import org.polyfrost.polyplus.server.OneConfigBindings
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.OptionValue
+import org.polyfrost.polyplus.server.ServerIntegration
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
@@ -31,6 +32,8 @@ import kotlin.math.roundToInt
 //? if jade {
 import snownee.jade.api.config.IWailaConfig
 //?}
+//? if jade && < 1.21.10
+/*import snownee.jade.Jade*/
 //? if jade && >= 1.21.10 {
 import snownee.jade.api.JadeIds
 import net.minecraft.resources.Identifier
@@ -47,15 +50,12 @@ class CodeBinding(
     private val read: () -> JsonElement,
     private val write: (OptionValue) -> Boolean,
     private val reset: (JsonElement) -> Unit,
-    private val lock: (Boolean) -> Unit = {},
 ) : Binding {
     override fun snapshot(): JsonElement? = guarded(null, read)
 
     override fun apply(value: OptionValue): Boolean = guarded(false) { write(value) }
 
     override fun restore(snapshot: JsonElement) = reset(snapshot)
-
-    override fun setLocked(locked: Boolean) = lock(locked)
 
     private inline fun <T> guarded(fallback: T, block: () -> T): T = try {
         block()
@@ -136,19 +136,18 @@ object CodeBindings {
         )
 
     //? if > 1.8.9 {
-    private var tiltBeforeOverride = 1.0
-
     private fun hurtCam() {
         val tilt = { Minecraft.getInstance().options.damageTiltStrength() }
+        val target = "minecraft:options.damageTiltStrength"
         fun binding(key: String, type: String, bounds: List<Double>?, value: (OptionValue) -> Double?) = CodeBinding(
-            key, "minecraft:options.damageTiltStrength", "minecraft", type, bounds,
-            read = { JsonPrimitive(tilt().get().also { tiltBeforeOverride = it }) },
+            key, target, "minecraft", type, bounds,
+            read = { JsonPrimitive(tilt().get()) },
             write = { v -> value(v)?.let { tilt().set(it) } != null },
             reset = { tilt().set(it.jsonPrimitive.double); Minecraft.getInstance().options.save() },
         )
         resolve(
             "minecraft",
-            "hurt-cam.disable-hurt-cam" to { listOf(binding(it, "bool", null) { v -> (v as? OptionValue.Bool)?.let { b -> if (b.value) 0.0 else tiltBeforeOverride } }) },
+            "hurt-cam.disable-hurt-cam" to { listOf(binding(it, "bool", null) { v -> (v as? OptionValue.Bool)?.let { b -> if (b.value) 0.0 else ServerIntegration.overrides.original(target)?.jsonPrimitive?.double } }) },
             "hurt-cam.hurt-shaking-intensity" to { listOf(binding(it, "number", listOf(0.0, 1.0)) { v -> v.asDouble()?.let { d -> Math.clamp(d, 0.0, 1.0) } }) },
         )
     }
@@ -217,7 +216,7 @@ object CodeBindings {
         //?} else {
         /*val general = { IWailaConfig.get().general }
         val overlay = { IWailaConfig.get().overlay }
-        val save = {}
+        val save = { Jade.CONFIG.save() }
         val plugins = emptyArray<Pair<String, (String) -> List<Binding>>>()
         for (key in listOf("waila.show-block-coords", "waila.show-correct-tool")) {
             if (FabricLoader.getInstance().isModLoaded("jade")) OptionRegistry.unresolved(key, "jade", "this Jade version can't change plugin options through its API")
