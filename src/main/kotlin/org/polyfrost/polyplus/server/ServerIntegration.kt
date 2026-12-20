@@ -102,6 +102,8 @@ object ServerIntegration {
         onSessionEnd()
         //? if = 1.8.9
         /*ServerChannels.onLegacyJoin()*/
+        // picks up HUDs added since the last scan before the server's first rules arrive
+        runCatching(SwitchBindings::scan).onFailure { LOGGER.error("Could not look for new HUDs", it) }
         OneClientApi.onSessionStart()
         for (listener in sessionStartListeners) {
             runCatching { listener.run() }.onFailure { LOGGER.error("Session start listener failed", it) }
@@ -125,6 +127,8 @@ object ServerIntegration {
         val duration = if (command.durationMs <= 0) Notification.DEFAULT_DURATION else Math.clamp(command.durationMs, 1_000L, 60_000L).toFloat()
         val sent = Notifications.send(command.title.take(MAX_TITLE), command.description.take(MAX_DESCRIPTION), duration = duration)
         synchronized(notifications) {
+            val now = System.currentTimeMillis()
+            notifications.removeIf { now - it.createdAt > it.durationMillis }
             notifications.addLast(sent)
             if (notifications.size > MAX_NOTIFICATIONS) Notifications.dismiss(notifications.removeFirst())
         }
