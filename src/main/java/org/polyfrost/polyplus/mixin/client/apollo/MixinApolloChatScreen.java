@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import org.polyfrost.polyplus.client.featured.EmojiOverlayAccess;
+import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -69,7 +69,7 @@ public class MixinApolloChatScreen {
 //?} else {
 /*import net.minecraft.client.gui.screen.game.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import org.polyfrost.polyplus.client.featured.EmojiOverlayAccess;
+import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
