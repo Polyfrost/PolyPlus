@@ -133,6 +133,8 @@ class BlockHighlightStyleTest {
     fun `the editor writes into the CBH 2_97 layer list`() {
         val draft = BlockHighlightDraft(listConfig())
         draft.outlineColor = 0x5BCEFA
+        draft.outlineOpacity = 0.5f
+        draft.outlineWidth = 4f
         draft.seeThrough = true
 
         val json = draft.toJson()
@@ -140,5 +142,15 @@ class BlockHighlightStyleTest {
         val style = BlockHighlightStyle.parse(json)
         assertEquals(0x5BCEFA to 0x5BCEFA, style.layers.last().colors.at(0))
         assertTrue(style.layers.all { it.depth == Depth.ALWAYS_PASS })
+        assertEquals(listOf(7.5f, 4f), style.layers.map { it.width })
+        assertEquals(128, style.layers.last().colors.alpha)
+    }
+
+    @Test
+    fun `reading an empty CBH 2_97 layer list leaves it empty`() {
+        val draft = BlockHighlightDraft("""{"layers": []}""")
+        draft.outlineWidth
+        draft.fill = true
+        assertFalse(draft.toJson().contains("{}"))
     }
 }

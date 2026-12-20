@@ -195,7 +195,7 @@ class BlockHighlightDraft(json: String) {
     private val root: JsonObject = JsonParser.parseString(json).asJsonObject
     private val layerList: JsonArray? get() = root.get("layers")?.takeIf { it.isJsonArray }?.asJsonArray
     private val primary: JsonObject
-        get() = layerList?.let { list -> list.firstOrNull() as? JsonObject ?: JsonObject().also { list.add(it) } }
+        get() = layerList?.let { list -> list.firstOrNull() as? JsonObject ?: JsonObject() }
             ?: root.obj("primary")
     private val lineLayers: List<JsonObject>
         get() = layerList?.mapNotNull { it as? JsonObject } ?: LAYERS.map { root.obj(it) }
