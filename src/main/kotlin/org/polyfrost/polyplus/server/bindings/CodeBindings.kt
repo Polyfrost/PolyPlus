@@ -210,7 +210,8 @@ object CodeBindings {
         val save = { IWailaConfig.get().save() }
         fun plugin(key: String, id: Identifier) = IWailaConfig.get().plugin().let { config ->
             require(id in config.values()) { "Jade has no plugin option $id" }
-            bool(key, "jade:plugin.$id", "jade", { IWailaConfig.get().plugin().get(id) }, { v -> check(IWailaConfig.get().plugin().set(id, v)) }, save)
+            // values() is what the player chose; get() also has the server's own Jade sync in it
+            bool(key, "jade:plugin.$id", "jade", { IWailaConfig.get().plugin().values()[id] as Boolean }, { v -> check(IWailaConfig.get().plugin().set(id, v)) }, save)
         }
         val plugins = arrayOf<Pair<String, (String) -> List<Binding>>>(
             "waila.show-block-coords" to { listOf(plugin(it, JadeIds.CORE_COORDINATES)) },
@@ -228,7 +229,9 @@ object CodeBindings {
         resolve(
             "jade",
             "waila.enabled" to {
-                listOf(bool(it, "jade:general.displayTooltip", "jade", { general().shouldDisplayTooltip() }, { v -> general().setDisplayTooltip(v) }, save))
+                // shouldDisplayTooltip() is also false while OneConfig has Jade switched off
+                val displayTooltip = general().javaClass.getDeclaredField("displayTooltip").apply { isAccessible = true }
+                listOf(bool(it, "jade:general.displayTooltip", "jade", { displayTooltip.getBoolean(general()) }, { v -> general().setDisplayTooltip(v) }, save))
             },
             "waila.show-entities" to {
                 listOf(bool(it, "jade:general.displayEntities", "jade", { general().displayEntities }, { v -> general().displayEntities = v }, save))
