@@ -10,30 +10,30 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import net.minecraft.client.gui.screens.Screen
-import org.polyfrost.design.ui.ExperimentalDesignUiApi
-import org.polyfrost.design.ui.components.Badge
-import org.polyfrost.design.ui.components.BadgeStyle
-import org.polyfrost.design.ui.components.BadgeTone
-
-//? if > 1.8.9 {
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.loader.api.metadata.CustomValue
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.host.OversampledSvgPainter
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.util.function.Function
 import java.util.function.IntSupplier
+
+//? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import java.lang.ref.WeakReference
 //?}
 
 internal data class MenuEntrySpec(
@@ -67,7 +67,6 @@ internal fun parseMenuEntries(
 }
 
 internal object MenuIntegrations {
-    //? if > 1.8.9 {
     private const val KEY = "polyplus:menu"
     private const val BADGE_POLL_MILLIS = 1000L
     private const val SVG_OVERSAMPLE = 2f
@@ -174,6 +173,7 @@ internal object MenuIntegrations {
 
     fun buttons(): List<ModIntegrationButton> = entries.filterNot { it.broken }.map { it.button }
 
+    //? if > 1.8.9 {
     private var promptTarget: WeakReference<Screen>? = null
     private var prompted = false
 
@@ -191,9 +191,7 @@ internal object MenuIntegrations {
             entries.firstNotNullOfOrNull { entry -> entry.prompt(it) }?.let(ClientPlatform::setScreen)
         }
     }
-    //?} else {
-    /*fun buttons(): List<ModIntegrationButton> = emptyList()
-    *///?}
+    //?}
 }
 
 internal fun badgeLabel(count: Int): String? = when {
