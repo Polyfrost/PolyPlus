@@ -3,11 +3,11 @@ package org.polyfrost.polyplus.test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.polyplus.server.OneConfigBinding
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 class ServerValueTest {
     enum class Mode { HOLD, TOGGLE, OTHER }
