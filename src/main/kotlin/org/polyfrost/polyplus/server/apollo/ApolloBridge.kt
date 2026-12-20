@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.ServerChannels
+import org.polyfrost.polyplus.server.OverrideSources.Source
 import org.polyfrost.polyplus.server.ServerIntegration
 import java.util.concurrent.ConcurrentHashMap
 
@@ -47,6 +48,6 @@ object ApolloBridge {
             if (loggedTypes.size < MAX_LOGGED_TYPES && loggedTypes.add(decoded.type)) LOGGER.debug("Ignoring Apollo message {}", decoded.type)
             return
         }
-        commands.forEach(ServerIntegration::dispatch)
+        commands.forEach { ServerIntegration.dispatch(Source.APOLLO, it) }
     }
 }
