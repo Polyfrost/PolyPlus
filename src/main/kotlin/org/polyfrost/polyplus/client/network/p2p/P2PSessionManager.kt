@@ -142,6 +142,7 @@ object P2PSessionManager {
 
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
+            LOGGER.info("Disconnected from server")
             joinedSessionId = null
             stopHosting()
             PackHttpBridge.setPackSource(null)
@@ -155,6 +156,7 @@ object P2PSessionManager {
     //? if = 1.8.9 {
     /*@JvmStatic
     fun onClientDisconnected() {
+        LOGGER.info("Disconnected from server")
         joinedSessionId = null
         stopHosting()
         PackHttpBridge.setPackSource(null)
