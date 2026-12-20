@@ -8,6 +8,8 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.BucketItem
+import net.minecraft.world.item.Items
+import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
@@ -77,8 +79,16 @@ object ApolloPacketEnrichment {
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, mainHand, json))
         if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
-            send(ApolloEnrichment.useBucket(now, state, hit(mc.hitResult), json))
+            val target = if (stack.item === Items.BUCKET && mc.hitResult !is EntityHitResult) sourceHit(player) else mc.hitResult
+            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
         }
+    }
+
+    /** What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources. */
+    private fun sourceHit(player: LocalPlayer): HitResult {
+        val eye = player.eyePosition
+        val end = eye.add(player.getViewVector(1f).scale(player.blockInteractionRange()))
+        return player.level().clip(ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player))
     }
 
     private fun tick() {
@@ -146,6 +156,7 @@ import net.minecraft.client.gui.screen.game.ChatScreen
 import net.minecraft.client.gui.screen.game.inventory.PlayerInventoryScreen
 import net.minecraft.entity.living.player.PlayerEntity
 import net.minecraft.item.BucketItem
+import net.minecraft.item.Items
 import net.minecraft.world.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
@@ -159,6 +170,8 @@ import org.polyfrost.polyplus.server.apollo.ModuleOptions
 // 1.8.9: Apollo's packet enrichment messages, like the newer versions. 1.8.9 has no off hand, so item use is always
 // the main hand.
 object ApolloPacketEnrichment {
+    private const val BUCKET_REACH = 5.0
+
     @Volatile
     private var kinds: Set<Kind> = emptySet()
 
@@ -206,7 +219,19 @@ object ApolloPacketEnrichment {
         val now = System.currentTimeMillis()
         val state = state(player)
         if (Kind.USE_ITEM in kinds) send(ApolloEnrichment.useItem(now, state, true, json))
-        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) send(ApolloEnrichment.useBucket(now, state, hit(mc.crosshairTarget), json))
+        if (Kind.USE_ITEM_BUCKET in kinds && stack.item is BucketItem) {
+            val crosshair = mc.crosshairTarget
+            val target = if (stack.item === Items.BUCKET && crosshair?.type != HitResult.Type.ENTITY) sourceHit(player) else crosshair
+            send(ApolloEnrichment.useBucket(now, state, hit(target), json))
+        }
+    }
+
+    // What an empty bucket scoops from: unlike the crosshair target, it stops at fluid sources.
+    private fun sourceHit(player: LocalClientPlayerEntity): HitResult? {
+        val eye = player.getEyePosition(1f)
+        val look = player.getRotationVector(1f)
+        val end = eye.add(look.x * BUCKET_REACH, look.y * BUCKET_REACH, look.z * BUCKET_REACH)
+        return player.world.rayTrace(eye, end, true, false, false)
     }
 
     private fun tick() {
