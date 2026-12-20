@@ -77,11 +77,12 @@ object ApolloMarkerRenderer {
         }
         // far markers first, so nearer ones draw on top
         val drawOrder = points.sortedByDescending { it.second.distance }
-        // the marker nearest the crosshair, within its pin, is the hovered one; the one drawn on top wins a tie
-        val hovered = drawOrder.asReversed()
-            .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
-            .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
-            .minByOrNull { it.second }?.first
+        // the pin drawn on top at the crosshair (with its outline) is hovered, else one the crosshair is close to
+        fun topmost(pad: Int) = drawOrder.lastOrNull { (p, point) ->
+            val size = ApolloMarkers.pinSize(p.marker, false)
+            abs(point.x - centerX) + abs(point.y - size - centerY) <= size + pad
+        }?.first
+        val hovered = topmost(1) ?: topmost(HOVER_PAD)
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in drawOrder) draw(graphics, mc, p.marker, point, p === hovered)
     }
@@ -197,10 +198,11 @@ object ApolloMarkerRenderer {
             if (point.distance > MAX_DISTANCE) null else p to point
         }
         val drawOrder = points.sortedByDescending { it.second.distance }
-        val hovered = drawOrder.asReversed()
-            .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
-            .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
-            .minByOrNull { it.second }?.first
+        fun topmost(pad: Int) = drawOrder.lastOrNull { (p, point) ->
+            val size = ApolloMarkers.pinSize(p.marker, false)
+            abs(point.x - centerX) + abs(point.y - size - centerY) <= size + pad
+        }?.first
+        val hovered = topmost(1) ?: topmost(HOVER_PAD)
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in drawOrder) draw(mc, p.marker, point, p === hovered)
     }
