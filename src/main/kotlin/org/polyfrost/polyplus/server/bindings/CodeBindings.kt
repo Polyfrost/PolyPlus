@@ -226,7 +226,9 @@ object CodeBindings {
         resolve(
             "jade",
             "waila.enabled" to {
-                listOf(bool(it, "jade:general.displayTooltip", "jade", { general().shouldDisplayTooltip() }, { v -> general().setDisplayTooltip(v) }, save))
+                // shouldDisplayTooltip() is also false while OneConfig has Jade switched off
+                val displayTooltip = general().javaClass.getDeclaredField("displayTooltip").apply { isAccessible = true }
+                listOf(bool(it, "jade:general.displayTooltip", "jade", { displayTooltip.getBoolean(general()) }, { v -> general().setDisplayTooltip(v) }, save))
             },
             "waila.show-entities" to {
                 listOf(bool(it, "jade:general.displayEntities", "jade", { general().displayEntities }, { v -> general().displayEntities = v }, save))
