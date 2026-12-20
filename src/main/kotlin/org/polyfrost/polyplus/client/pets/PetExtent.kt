@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.pets
 
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -12,9 +11,6 @@ class PetExtent internal constructor(
     private val maxZ: Float,
     val top: Float,
 ) {
-    /** Widest the footprint gets from any side, whatever its yaw. */
-    val span: Float = hypot(maxX - minX, maxZ - minZ)
-
     fun reach(yawRadians: Float, towardX: Float, towardZ: Float): Float {
         val c = cos(yawRadians)
         val s = sin(yawRadians)
