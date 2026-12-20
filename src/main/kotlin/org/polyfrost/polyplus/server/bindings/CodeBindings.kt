@@ -99,22 +99,22 @@ object CodeBindings {
     }
 
     private fun resolveMods() {
+        val loader = FabricLoader.getInstance()
+        // These functions name the mods' classes, so even calling one without its mod crashes
         //? if > 1.8.9 {
         hurtCam()
         //?} else {
-        /*itemPhysic()
+        /*if (loader.isModLoaded("itemphysiclite")) itemPhysic()
         *///?}
         //? if zoomify
-        zoomify()
-        // jade() touches Jade's classes directly, so it must not run without Jade
+        if (loader.isModLoaded("zoomify")) zoomify()
         //? if jade
-        if (FabricLoader.getInstance().isModLoaded("jade")) jade()
+        if (loader.isModLoaded("jade")) jade()
         WWaypointsServerRestrictions.register()
         SwitchBindings.scan()
     }
 
     private fun resolve(mod: String, vararg keys: Pair<String, (String) -> List<Binding>>) {
-        if (!FabricLoader.getInstance().isModLoaded(mod)) return
         for ((key, create) in keys) {
             runCatching { create(key).onEach { checkNotNull(it.snapshot()) { "${it.target} can't be read" } } }
                 .onSuccess { it.forEach(OptionRegistry::register) }
@@ -223,7 +223,7 @@ object CodeBindings {
         val save = { Jade.CONFIG.save() }
         val plugins = emptyArray<Pair<String, (String) -> List<Binding>>>()
         for (key in listOf("waila.show-block-coords", "waila.show-correct-tool")) {
-            if (FabricLoader.getInstance().isModLoaded("jade")) OptionRegistry.unresolved(key, "jade", "this Jade version can't change plugin options through its API")
+            OptionRegistry.unresolved(key, "jade", "this Jade version can't change plugin options through its API")
         }
         *///?}
         resolve(
