@@ -198,7 +198,7 @@ if (isOrnithe) {
             "**/mixin/compat/sodium/**",
             "**/mixin/compat/voicechat/**",
             "**/mixin/compat/waveycapes/**",
-        ) + if (wwaypointsOrnitheFile == null) listOf("**/mixin/compat/wwaypoints/**") else emptyList()
+        )
         java.exclude(excluded)
         kotlin.exclude(excluded)
     }
@@ -208,7 +208,7 @@ if (isOrnithe) {
 val missingCompat = buildList {
     if (optionalProperty("deps.iris") == null) add("**/compat/iris/**")
     if (optionalProperty("deps.sodium") == null) add("**/mixin/compat/sodium/**")
-    if (optionalProperty("deps.wwaypoints") == null) add("**/mixin/compat/wwaypoints/**")
+    if (optionalProperty("deps.wwaypoints") == null && wwaypointsOrnitheFile == null) add("**/mixin/compat/wwaypoints/**")
 }
 if (missingCompat.isNotEmpty()) {
     sourceSets.main {
