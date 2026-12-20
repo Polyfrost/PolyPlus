@@ -1,12 +1,12 @@
 mod.name = "PolyPlus"
 mod.id = "polyplus"
-mod.version = "2.7.5"
+mod.version = "2.7.7"
 mod.group = "org.polyfrost"
 
 deps.fabric_loader = "0.19.5"
 deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 deps.oneconfig = "1.12.1"
-deps.polycompose = "3.2.1"
+deps.polycompose = "3.2.2"
 deps.kotlin = "2.4.20"
 deps.ktor = "3.5.2"
 deps.sentry = "7.22.6"
@@ -31,6 +31,9 @@ deps.osl_entrypoints = "0.6.1+mc13w16a-mc1.14.4"
 deps.osl_core = "0.11.0+mc14w27a-mc1.14.4"
 deps.osl_keybinds = "0.3.0+mc13w36a-mc17w15a"
 deps.soundfix = "HZ3MW8tG"
+deps.evergreenhud = "SbEQNaUw"
+deps.o_itemphysiclite = "jIZ9eX42"
+deps.osl_config = "0.6.3+mc14w27a-mc15w39c"
 
 ["1.21.1"]
 mod.mc_compat = "1.21.1"
@@ -40,6 +43,10 @@ deps.sodium = "mc1.21.1-0.8.13-fabric"
 deps.iris = "1.8.14-beta.1+1.21.1-fabric"
 deps.distanthorizons = "3.3.3-1.21.1"
 deps.wwaypoints = "EstksdcM" # 0.9.1
+deps.evergreenhud = "YSvpoIQT"
+deps.zoomify = "6jrMC48Z"
+deps.yacl = "o3cDn8Vp"
+deps.jade = "adpNvTZS"
 
 ["1.21.11"]
 mod.mc_compat = "1.21.11"
@@ -49,6 +56,10 @@ deps.sodium = "mc1.21.11-0.8.13-fabric"
 deps.iris = "1.10.8+1.21.11-fabric"
 deps.distanthorizons = "3.3.3-1.21.11"
 deps.wwaypoints = "mwbjdxf8" # 0.9.1
+deps.evergreenhud = "YjEX9asb"
+deps.zoomify = "gI5KZI8V"
+deps.yacl = "pHWDw3Vc"
+deps.jade = "swJhAyak"
 
 ["26.1"]
 mod.mc_compat = "~26.1"
@@ -58,6 +69,10 @@ deps.sodium = "mc26.1.2-0.9.1-fabric"
 deps.iris = "1.11.4+26.1-fabric"
 deps.distanthorizons = "3.3.3-26.1.2"
 deps.wwaypoints = "UMGmAF63" # 0.9.1
+deps.evergreenhud = "Nm2eHJwP"
+deps.zoomify = "gwKcDOSy"
+deps.yacl = "IODousKT"
+deps.jade = "fW2xykin"
 
 ["26.2"]
 mod.mc_compat = "~26.2"
@@ -67,6 +82,10 @@ deps.sodium = "mc26.2-0.9.1-fabric"
 deps.iris = "1.11.4+26.2-fabric"
 deps.distanthorizons = "3.3.3-26.2"
 deps.wwaypoints = "BpV3lCbB" # 0.9.1
+deps.evergreenhud = "ZgIEZ7fn"
+deps.zoomify = "D64cvU6G"
+deps.yacl = "DoR7RYgi"
+deps.jade = "ue8CO97w"
 
 ["26.3"]
 mod.mc_compat = "~26.3"
@@ -76,6 +95,10 @@ deps.sodium = "mc26.3r1-0.9.2-beta.2-fabric"
 deps.iris = "1.11.7+26.3-fabric"
 deps.distanthorizons = "3.3.4-26.3"
 deps.wwaypoints = "pBrcJcG2" # 0.9.1
+deps.evergreenhud = "ayZKSwmD"
+deps.zoomify = "RUBpNu00"
+deps.yacl = "s9SjoFu1"
+deps.jade = "71CTWqdE"
 
 ["26.4"]
 mod.mc_compat = "~26.4"
@@ -83,3 +106,7 @@ mod.mc_releases = "26.4, 26.4.1"
 deps.fabric_loader = "0.20.1"
 deps.fabric_api = "0.169.2+26.4"
 deps.sodium = "mc26.4-0.9.4-fabric"
+deps.evergreenhud = "dEX4Gk3t"
+deps.zoomify = "4zz5dAAC"
+deps.yacl = "f3Fh91cl"
+deps.jade = "cyoM09gp"

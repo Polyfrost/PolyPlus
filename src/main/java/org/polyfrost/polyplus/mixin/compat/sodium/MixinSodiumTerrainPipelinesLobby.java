@@ -4,7 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if >= 26.4 {
-/*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
@@ -22,14 +22,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-*///?}
+//?}
 
 // Sodium on 26.4 builds its terrain pipelines here instead of in ShaderChunkRenderer
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines", remap = false)
 public abstract class MixinSodiumTerrainPipelinesLobby {
     //? if >= 26.4 {
-    /*@Unique
+    @Unique
     private static final String polyplus$BUILDER = "Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;";
     @Unique
     private static final String polyplus$IDENTIFIER = "Lnet/minecraft/resources/Identifier;";
@@ -119,5 +119,5 @@ public abstract class MixinSodiumTerrainPipelinesLobby {
     private static Identifier polyplus$fragment(Identifier id) {
         return polyplus$building ? LobbySodiumUniforms.lobbyId(id) : id;
     }
-    *///?}
+    //?}
 }

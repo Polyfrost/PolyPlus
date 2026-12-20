@@ -7,7 +7,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 //? if > 1.8.9 {
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,10 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,7 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.Text
@@ -325,13 +324,7 @@ private fun Banner(server: RealmsServer, entry: RealmEntry) {
             }
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, CardSurface))))
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 6.dp)
-                .clip(headShape(OwnerHead))
-                .border(1.dp, SocialBorderColor, headShape(OwnerHead)),
-        ) { RealmHead(entry, OwnerHead) }
+        RealmHead(entry, OwnerHead, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp), ring = SocialBorderColor.compositeOver(CardSurface))
     }
 }
 
@@ -348,8 +341,8 @@ private fun PeopleLine(online: Int, friends: List<UUID>) {
         )
         if (friends.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                friends.take(MAX_FRIEND_HEADS).forEach { PlayerHead(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                friends.take(MAX_FRIEND_HEADS).forEach { PlayerFace(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
             }
             Text(
                 if (friends.size == 1) "1 friend" else "${friends.size} friends",
@@ -515,6 +508,6 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
 
 @Composable
 private fun InviteHead(invite: PendingInvite, size: Dp) {
-    PlayerHead(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
+    PlayerFace(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
 }
 //?}

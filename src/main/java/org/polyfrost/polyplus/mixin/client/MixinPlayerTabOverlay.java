@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -13,6 +14,7 @@ import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,7 +29,7 @@ public class MixinPlayerTabOverlay {
     @WrapOperation(
         //? if >= 26.1 {
         //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractRenderState",
+        method = "extractContents",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"
@@ -57,8 +59,13 @@ public class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
+        int offset = 0;
+        if (polyplus$badged(info)) {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
+                PolyPlusBadge.blitTab(graphics, x, y);
+                offset = PolyPlusBadge.BADGE_ADVANCE;
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
+        }
         original.call(graphics, font, name, x + offset, y, color);
     }
     //?} elif >= 1.21.8 {
@@ -72,8 +79,13 @@ public class MixinPlayerTabOverlay {
         Operation<Void> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
+        int offset = 0;
+        if (polyplus$badged(info)) {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
+                PolyPlusBadge.blitTab(graphics, x, y);
+                offset = PolyPlusBadge.BADGE_ADVANCE;
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
+        }
         original.call(graphics, font, name, x + offset, y, color);
     }
     *///?} else {
@@ -87,8 +99,13 @@ public class MixinPlayerTabOverlay {
         Operation<Integer> original,
         @Local PlayerInfo info
     ) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) PolyPlusBadge.blitTab(graphics, x, y);
+        int offset = 0;
+        if (polyplus$badged(info)) {
+            if (font.width(name) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
+                PolyPlusBadge.blitTab(graphics, x, y);
+                offset = PolyPlusBadge.BADGE_ADVANCE;
+            } else PolyPlusBadge.blitTabHead(graphics, x - PolyPlusBadge.TAB_HEAD_ADVANCE, y);
+        }
         return original.call(graphics, font, name, x + offset, y, color);
     }
     *///?}
@@ -96,7 +113,7 @@ public class MixinPlayerTabOverlay {
     @WrapOperation(
         //? if >= 26.1 {
         //~ if >= 26.4 'extractRenderState' -> 'extractContents'
-        method = "extractRenderState",
+        method = "extractContents",
         //?} else {
         /*method = "render",
         *///?}
@@ -107,12 +124,72 @@ public class MixinPlayerTabOverlay {
         )
     )
     private int polyplus$tabBadgeWidth(Font font, FormattedText text, Operation<Integer> original, @Local PlayerInfo info) {
-        return original.call(font, text) + polyplus$badgeOffset(info);
+        int width = original.call(font, text);
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
+        if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
+        return width;
+    }
+
+    @ModifyVariable(
+        //? if >= 26.1 {
+        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+        method = "extractContents",
+        //?} else {
+        /*method = "render",
+        *///?}
+        at = @At("STORE"),
+        ordinal = 0
+    )
+    private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
+        if (PolyPlusBadge.tabLayoutDirty) {
+            polyplus$serverLayout = polyplus$foundGlyphs;
+            polyplus$foundGlyphs = false;
+            PolyPlusBadge.tabLayoutDirty = false;
+        }
+        polyplus$vanillaNameWidth = maxNameWidth.get();
+        // boards drawn with custom glyphs are aligned to vanilla's column width
+        if (!showHead || !polyplus$serverLayout) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        polyplus$badgedNameWidth = 0;
+        return showHead;
+    }
+
+    @ModifyVariable(
+        //? if >= 26.1 {
+        //~ if >= 26.4 'extractRenderState' -> 'extractContents'
+        method = "extractContents",
+        //?} else {
+        /*method = "render",
+        *///?}
+        at = @At("STORE"),
+        ordinal = 8
+    )
+    private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 7) int scoreWidth, @Local(ordinal = 0) boolean showHead, @Local(ordinal = 2) LocalIntRef maxNameWidth) {
+        // scores are placed after the widest name, so undo the widening a screen capped column has no room for
+        int overflow = (showHead ? PolyPlusBadge.TAB_HEAD_ADVANCE : 0) + maxNameWidth.get() + scoreWidth + 13 - columnWidth;
+        if (overflow > 0) maxNameWidth.set(Math.max(polyplus$vanillaNameWidth, maxNameWidth.get() - overflow));
+        // the column is vanilla's width here, so the badge may not fit
+        polyplus$nameColumn = showHead && polyplus$serverLayout ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        return columnWidth;
     }
 
     @Unique
-    private static int polyplus$badgeOffset(PlayerInfo info) {
-        return info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
+    private boolean polyplus$foundGlyphs;
+
+    @Unique
+    private boolean polyplus$serverLayout;
+
+    @Unique
+    private int polyplus$vanillaNameWidth;
+
+    @Unique
+    private int polyplus$badgedNameWidth;
+
+    @Unique
+    private int polyplus$nameColumn;
+
+    @Unique
+    private static boolean polyplus$badged(PlayerInfo info) {
+        return info != null && PolyPlusBadge.shouldBadgeTab(info);
     }
 }
 //?} else {
@@ -120,6 +197,7 @@ public class MixinPlayerTabOverlay {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import java.util.Arrays;
 import net.minecraft.client.gui.overlay.PlayerTabOverlay;
 import net.minecraft.client.network.PlayerInfo;
@@ -130,6 +208,7 @@ import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(value = PlayerTabOverlay.class, priority = 1500)
 public class MixinPlayerTabOverlay {
@@ -138,7 +217,37 @@ public class MixinPlayerTabOverlay {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderer;getWidth(Ljava/lang/String;)I", ordinal = 0)
     )
     private int polyplus$tabBadgeWidth(TextRenderer font, String text, Operation<Integer> original, @Local PlayerInfo info) {
-        return original.call(font, text) + polyplus$badgeOffset(info);
+        int width = original.call(font, text);
+        // every online player is measured, but only the first 80 are drawn
+        if (polyplus$measuredRows++ >= 80) return width;
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
+        if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
+        return width;
+    }
+
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 0)
+    private boolean polyplus$widenForBadge(boolean showHead, @Local(ordinal = 1) LocalIntRef maxNameWidth) {
+        if (PolyPlusBadge.tabLayoutDirty) {
+            polyplus$serverLayout = polyplus$foundGlyphs;
+            polyplus$foundGlyphs = false;
+            PolyPlusBadge.tabLayoutDirty = false;
+        }
+        polyplus$vanillaNameWidth = maxNameWidth.get();
+        // boards drawn with custom glyphs are aligned to vanilla's column width
+        if (!showHead || !polyplus$serverLayout) maxNameWidth.set(Math.max(maxNameWidth.get(), polyplus$badgedNameWidth));
+        polyplus$badgedNameWidth = 0;
+        polyplus$measuredRows = 0;
+        return showHead;
+    }
+
+    @ModifyVariable(method = "render", at = @At("STORE"), ordinal = 7)
+    private int polyplus$measureNameColumn(int columnWidth, @Local(ordinal = 6) int scoreWidth, @Local(ordinal = 0) boolean showHead, @Local(ordinal = 1) LocalIntRef maxNameWidth) {
+        // scores are placed after the widest name, so undo the widening a screen capped column has no room for
+        int overflow = (showHead ? PolyPlusBadge.TAB_HEAD_ADVANCE : 0) + maxNameWidth.get() + scoreWidth + 13 - columnWidth;
+        if (overflow > 0) maxNameWidth.set(Math.max(polyplus$vanillaNameWidth, maxNameWidth.get() - overflow));
+        // the column is vanilla's width here, so the badge may not fit
+        polyplus$nameColumn = showHead && polyplus$serverLayout ? columnWidth - scoreWidth - PolyPlusBadge.TAB_HEAD_ADVANCE - 13 : Integer.MAX_VALUE;
+        return columnWidth;
     }
 
     @WrapOperation(
@@ -149,8 +258,13 @@ public class MixinPlayerTabOverlay {
         }
     )
     private int polyplus$tabBadge(TextRenderer font, String text, float x, float y, int color, Operation<Integer> original, @Local PlayerInfo info) {
-        int offset = polyplus$badgeOffset(info);
-        if (offset != 0) polyplus$queueBadge((int) x, (int) y);
+        int offset = 0;
+        if (polyplus$badged(info)) {
+            if (font.getWidth(text) + PolyPlusBadge.BADGE_ADVANCE <= polyplus$nameColumn) {
+                polyplus$queueBadge((int) x, (int) y, 0);
+                offset = PolyPlusBadge.BADGE_ADVANCE;
+            } else polyplus$queueBadge((int) x - PolyPlusBadge.TAB_HEAD_ADVANCE, (int) y, 1);
+        }
         return original.call(font, text, x + offset, y, color);
     }
 
@@ -162,29 +276,51 @@ public class MixinPlayerTabOverlay {
             original.call(width, scoreboard, objective);
         } finally {
             for (int i = 0; i < polyplus$badgeCount; i++) {
-                PolyPlusBadge.blitTab(polyplus$badges[i * 2], polyplus$badges[i * 2 + 1]);
+                int x = polyplus$badges[i * 3];
+                int y = polyplus$badges[i * 3 + 1];
+                if (polyplus$badges[i * 3 + 2] != 0) PolyPlusBadge.blitTabHead(x, y);
+                else PolyPlusBadge.blitTab(x, y);
             }
             polyplus$badgeCount = 0;
         }
     }
 
     @Unique
-    private int[] polyplus$badges = new int[32];
+    private int[] polyplus$badges = new int[48];
 
     @Unique
     private int polyplus$badgeCount;
 
     @Unique
-    private void polyplus$queueBadge(int x, int y) {
-        int index = polyplus$badgeCount++ * 2;
-        if (index + 1 >= polyplus$badges.length) polyplus$badges = Arrays.copyOf(polyplus$badges, polyplus$badges.length * 2);
+    private void polyplus$queueBadge(int x, int y, int onHead) {
+        int index = polyplus$badgeCount++ * 3;
+        if (index + 2 >= polyplus$badges.length) polyplus$badges = Arrays.copyOf(polyplus$badges, polyplus$badges.length * 2);
         polyplus$badges[index] = x;
         polyplus$badges[index + 1] = y;
+        polyplus$badges[index + 2] = onHead;
     }
 
     @Unique
-    private static int polyplus$badgeOffset(PlayerInfo info) {
-        return info != null && PolyPlusBadge.shouldBadgeTab(info) ? PolyPlusBadge.BADGE_ADVANCE : 0;
+    private boolean polyplus$foundGlyphs;
+
+    @Unique
+    private boolean polyplus$serverLayout;
+
+    @Unique
+    private int polyplus$measuredRows;
+
+    @Unique
+    private int polyplus$vanillaNameWidth;
+
+    @Unique
+    private int polyplus$badgedNameWidth;
+
+    @Unique
+    private int polyplus$nameColumn;
+
+    @Unique
+    private static boolean polyplus$badged(PlayerInfo info) {
+        return info != null && PolyPlusBadge.shouldBadgeTab(info);
     }
 }
 *///?}

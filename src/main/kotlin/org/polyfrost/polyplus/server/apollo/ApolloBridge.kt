@@ -1,0 +1,83 @@
+package org.polyfrost.polyplus.server.apollo
+
+import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.server.OptionRegistry
+import org.polyfrost.polyplus.server.ServerChannels
+import org.polyfrost.polyplus.server.OverrideSource
+import org.polyfrost.polyplus.server.ServerIntegration
+import java.util.concurrent.ConcurrentHashMap
+import org.polyfrost.polyplus.server.ServerCommand
+
+object ApolloBridge {
+    private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
+    private const val MAX_LOGGED_TYPES = 64
+    private val loggedTypes: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private var handshakeSent = false
+    /** Malformed messages are logged up to this many times per session, so a flood can't fill the log. */
+    private const val MAX_MALFORMED_LOGS = 8
+    private var malformedLogs = 0
+
+    fun initialize() {
+        // Servers may send JSON rules as soon as they see the main channel, so it has to be announced last
+        ServerChannels.register(ApolloProtocol.JSON_CHANNEL) { handle(it, true, ApolloProtocol::decodeJson) }
+        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, false, ApolloProtocol::decode) }
+        ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
+        ServerIntegration.addSessionStartListener {
+            handshakeSent = false
+            malformedLogs = 0
+            if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
+        }
+    }
+
+    private fun sendHandshake() {
+        if (handshakeSent) return
+        handshakeSent = true
+        ServerChannels.send(ApolloProtocol.CHANNEL, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION))
+    }
+
+    /** True while a message from `apollo:json` is being handled; replies go back on the same channel. */
+    @Volatile
+    var handlingJson = false
+        private set
+
+    /** Sends a client-to-server message built by [ApolloReplies] on `lunar:apollo` or `apollo:json`. */
+    fun reply(json: Boolean, message: ByteArray): Boolean =
+        ServerChannels.send(if (json) ApolloProtocol.JSON_CHANNEL else ApolloProtocol.CHANNEL, message)
+
+    private fun handle(data: ByteArray, json: Boolean, decoder: (ByteArray, Collection<String>) -> ApolloProtocol.Decoded) {
+        val decoded = try {
+            decoder(data, OptionRegistry.keys())
+        } catch (e: Exception) {
+            if (malformedLogs < MAX_MALFORMED_LOGS) {
+                malformedLogs++
+                LOGGER.warn("Dropping malformed Apollo message ({} bytes): {}", data.size, e.toString())
+            }
+            return
+        }
+        val commands = decoded.commands
+        if (commands == null) {
+            if (loggedTypes.size < MAX_LOGGED_TYPES && loggedTypes.add(decoded.type)) LOGGER.debug("Ignoring Apollo message {}", decoded.type)
+            return
+        }
+        handlingJson = json
+        try {
+            commands.forEach { ServerIntegration.dispatch(OverrideSource.APOLLO, it) }
+        } finally {
+            handlingJson = false
+        }
+        reportModSettings(commands, json)
+    }
+
+    /**
+     * Tells the server which values the client now uses for the mod settings it just changed, as Lunar Client does;
+     * Apollo's status API and its option update event depend on it. Only options PolyPlus really applies are
+     * reported, so the server never sees a value nothing here uses; combat options belong to another module.
+     */
+    private fun reportModSettings(commands: List<ServerCommand>, json: Boolean) {
+        val values = ApolloReplies.modSettingValues(commands) { key ->
+            OptionRegistry.bindings(key).firstOrNull()?.let { runCatching { it.serverValue() }.getOrNull() }
+        }
+        if (values.isNotEmpty()) reply(json, ApolloReplies.modSettings(values, json))
+    }
+}

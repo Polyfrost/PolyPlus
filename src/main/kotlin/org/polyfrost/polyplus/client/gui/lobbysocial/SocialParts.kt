@@ -11,7 +11,7 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyUserTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
@@ -154,7 +154,7 @@ internal fun PersonHead(person: SocialPerson, size: Dp, modifier: Modifier = Mod
     val circle = PolyTheme.current.circleShape
     val invited = person.pendingInvite && LocalSocialLook.current.narrowLists
     Box(modifier.size(size)) {
-        PlayerHead(person.seed, size, Modifier, shape = headShape(size))
+        PlayerFace(person.seed, size, Modifier, shape = headShape(size))
         if (person.online || invited) {
             Box(
                 Modifier
@@ -181,10 +181,10 @@ internal fun ThreadFace(thread: SocialThread, size: Dp) {
     when {
         first == null -> Box(Modifier.size(size).clip(PolyTheme.shape(size / 5)).background(PolyTheme.current.componentBackground))
         !thread.group -> PersonHead(first, size)
-        second == null -> PlayerHead(first.seed, size, Modifier, shape = headShape(size))
+        second == null -> PlayerFace(first.seed, size, Modifier, shape = headShape(size))
         else -> Box(Modifier.size(size)) {
-            PlayerHead(first.seed, size * GROUP_FACE_SCALE, Modifier, shape = headShape(size * GROUP_FACE_SCALE))
-            PlayerHead(second.seed, size * GROUP_FACE_SCALE, Modifier.align(Alignment.BottomEnd), shape = headShape(size * GROUP_FACE_SCALE))
+            PlayerFace(first.seed, size * GROUP_FACE_SCALE, Modifier, shape = headShape(size * GROUP_FACE_SCALE))
+            PlayerFace(second.seed, size * GROUP_FACE_SCALE, Modifier.align(Alignment.BottomEnd), shape = headShape(size * GROUP_FACE_SCALE))
         }
     }
 }
@@ -431,10 +431,12 @@ internal fun FriendDetailPanel(state: SocialPageState, snapshot: SocialSnapshot,
         if (person.online) PartyInvitePrompt(person.id, Modifier.fillMaxWidth())
         if (groups.isNotEmpty()) SectionHeader("Shared groups")
         ScrollFade(Modifier.weight(1f).fillMaxWidth(), 6.dp) {
-            groups.forEach { group ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThreadFace(group, 24.dp)
-                    Text(group.title, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Column(Modifier.padding(horizontal = 2.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                groups.forEach { group ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThreadFace(group, 24.dp)
+                        Text(group.title, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                    }
                 }
             }
         }

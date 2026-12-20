@@ -128,6 +128,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to PolyPlus drops or comes back.",
+    )
+    @Volatile
+    var connectionNotifications = true
+
+    @JvmStatic
+    @Switch(
         title = "Resource Pack Version Warnings",
         description = "Ask for confirmation before enabling a resource pack made for a different Minecraft version. Turn this off to enable such packs right away.",
     )
@@ -312,6 +320,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic @Include
     var onboardingBlockHighlightSettled = false
+
+    @JvmStatic
+    @Switch(
+        title = "Notify on Server Setting Changes",
+        description = "Show a notification whenever a server changes or resets one of your mod settings. Useful for debugging server integrations.",
+        category = "Multiplayer",
+    )
+    var notifyServerSettingChanges = false
 
     @JvmStatic
     @Switch(

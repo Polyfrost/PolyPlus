@@ -16,7 +16,7 @@ import kotlin.random.Random
 
 internal data class GiftDoor(val key: SlotKey, val ready: Boolean)
 
-internal data class GiftHit(val key: SlotKey?)
+internal data class GiftHit(val key: SlotKey?, val gift: Boolean)
 
 internal class GiftPoint(val x: Double, val y: Double, val z: Double)
 

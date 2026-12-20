@@ -131,6 +131,14 @@ class WebSocketBackoffTest {
     }
 
     @Test
+    fun `only connections that stay up reset the backoff`() {
+        val start = 1_000_000L
+        assertFalse(PolyConnection.connectionWasStable(0L, start))
+        assertFalse(PolyConnection.connectionWasStable(start, start + 29_999L))
+        assertTrue(PolyConnection.connectionWasStable(start, start + 30_000L))
+    }
+
+    @Test
     fun `backoff is jittered rather than fixed`() {
         val seen = (1..SAMPLES).map { reconnectDelay(10) }.toSet()
         assertTrue(seen.size > 1, "expected jitter, every attempt returned ${seen.first()}")

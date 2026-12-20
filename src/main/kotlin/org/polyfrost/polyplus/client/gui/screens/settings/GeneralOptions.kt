@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
 //? if > 1.8.9 {
@@ -16,6 +16,10 @@ import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralChatAccessor
 import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralMouseAccessor
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.options.GameOptions
+import org.polyfrost.polyplus.client.features.PylonRawInput
+*///?}
+//? if > 1.8.9 && < 26.3 {
+/*import com.mojang.blaze3d.platform.InputConstants
 *///?}
 //? if >= 26.2 {
 import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen
@@ -81,17 +85,22 @@ internal object GeneralOptions {
 
     private fun mouse(): List<GeneralSection> {
         val o = options
+        //? if < 26.3 {
+        /*val rawInput = listOf(o.rawMouseInput()).filter { InputConstants.isRawMouseInputSupported() }
+        *///?} else {
+        val rawInput = emptyList<OptionInstance<*>>()
+        //?}
         return grouped(
-            SettingsGeneralMouseAccessor.`polyplus$options`(o),
+            SettingsGeneralMouseAccessor.`polyplus$options`(o) + rawInput,
             //? if >= 1.21.10 {
             listOf(
-                "Movement" to setOf(o.sensitivity(), o.invertMouseX(), o.invertMouseY()),
+                "Movement" to setOf(o.sensitivity(), o.invertMouseX(), o.invertMouseY()) + rawInput,
                 "Scrolling" to setOf(o.mouseWheelSensitivity(), o.discreteMouseScroll()),
                 "Cursor" to setOf(o.allowCursorChanges()),
             ),
             //?} else {
             /*listOf(
-                "Movement" to setOf(o.sensitivity(), o.invertYMouse()),
+                "Movement" to setOf(o.sensitivity(), o.invertYMouse()) + rawInput,
                 "Scrolling" to setOf(o.mouseWheelSensitivity(), o.discreteMouseScroll()),
                 "Other" to emptySet(),
             ),
@@ -257,7 +266,7 @@ internal object GeneralOptions {
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))
-        SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE)))
+        SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE) + listOfNotNull(rawInputRow())))
         SettingsCategory.Chat -> listOf(
             section(
                 "Messages",
@@ -285,5 +294,12 @@ internal object GeneralOptions {
     }
 
     private fun section(title: String, rows: List<SettingRow>): GeneralSection = GeneralSection(SettingSection(title, rows))
+
+    private fun rawInputRow(): SettingRow? {
+        if (!PylonRawInput.isAvailable) return null
+        return SettingRow(RAW_INPUT_KEY, SettingsLabels.label(RAW_INPUT_KEY, "Raw Input"), null, SettingKind.Toggle(PylonRawInput.enabled) { PylonRawInput.enabled = it })
+    }
+
+    private const val RAW_INPUT_KEY = "polyplus.rawInput"
 }
 *///?}

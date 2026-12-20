@@ -13,7 +13,7 @@ import net.minecraft.world.level.GameType
 /*import net.minecraft.client.Minecraft
 import net.minecraft.server.integrated.IntegratedServer
 import net.minecraft.world.Difficulty
-import net.minecraft.world.WorldSettings.GameMode as GameType
+import net.minecraft.world.level.GameType
 *///?}
 //? if >= 1.21.11 {
 import net.minecraft.server.permissions.Permissions
