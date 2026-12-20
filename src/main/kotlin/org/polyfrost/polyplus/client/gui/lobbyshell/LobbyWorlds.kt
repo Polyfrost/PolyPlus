@@ -34,6 +34,9 @@ internal class LobbyWorlds {
     val loaded: Boolean
         get() = state.let { it != null && it.phase != WorldListPhase.Loading }
 
+    val none: Boolean
+        get() = state.let { it != null && it.phase == WorldListPhase.Ready && it.worlds.isEmpty() }
+
     fun reload() {
         val shared = SingleplayerState.of(ClientPlatform.currentScreen())
         state = shared

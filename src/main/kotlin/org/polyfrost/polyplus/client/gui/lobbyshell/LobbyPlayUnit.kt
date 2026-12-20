@@ -435,6 +435,7 @@ private fun EmptyHero(lobby: LobbyShell, source: PlaySource) {
     }
     val flows = remember { SingleplayerFlows() }
     val action: (@Composable () -> Unit)? = when {
+        leaderHostedWorld() == null && lobby.nothingSaved(source) -> null
         source == PlaySource.Multiplayer -> { { TextButton(text = "Add server", icon = LobbyIcons.PLUS, onClick = lobby::addServer, style = ControlStyle.Secondary) } }
         singleplayer && lobby.worlds.loaded -> { { TextButton(text = "Create world", icon = LobbyIcons.PLUS, onClick = flows::create, style = ControlStyle.Secondary) } }
         else -> null
@@ -457,16 +458,30 @@ private fun EmptyIcon(name: String) {
     }
 }
 
+private fun LobbyShell.nothingSaved(source: PlaySource): Boolean = when (source) {
+    PlaySource.Multiplayer -> activeServer() == null
+    PlaySource.Singleplayer -> worlds.none
+    PlaySource.Replays -> false
+}
+
 @Composable
 private fun PlayRow(lobby: LobbyShell, source: PlaySource) {
     val singleplayer = source == PlaySource.Singleplayer
     val session by P2PSessionManager.currentSessionIdFlow.collectAsState()
     val world = lobby.activeWorld()?.takeIf { it.playable }
     val ready = if (singleplayer) world != null else lobby.activeServer() != null
+    val empty = if (singleplayer) lobby.worlds.none else !ready
+    val flows = remember { SingleplayerFlows() }
     val label = when {
         ready -> "Play"
-        singleplayer -> "Choose a world"
-        else -> "Choose a server"
+        !singleplayer -> "Add server"
+        empty -> "Create world"
+        else -> "Choose a world"
+    }
+    val action = when {
+        !empty -> lobby::play
+        singleplayer -> flows::create
+        else -> lobby::addServer
     }
     val together = ready && canPlayTogether()
     val hosted = leaderHostedWorld()
@@ -477,7 +492,7 @@ private fun PlayRow(lobby: LobbyShell, source: PlaySource) {
             PlayButton(Modifier.weight(1f), hosted.status ?: "Join $leader", "$leader is hosting a world", onClick = LeaderFollow::joinHosted)
             if (ready) HostTile(if (singleplayer) "minecraft-block" else "globe-01", "Play", lobby::play)
         } else {
-            PlayButton(Modifier.weight(1f), label, null, zoom = ready, onClick = lobby::play)
+            PlayButton(Modifier.weight(1f), label, null, zoom = ready, onClick = action)
             if (together) {
                 HostTile("users-01", "Play together") { startPlayTogether(if (singleplayer) world else lobby.activeServer()) }
             } else if (singleplayer && world != null && hostable(world, session)) {
