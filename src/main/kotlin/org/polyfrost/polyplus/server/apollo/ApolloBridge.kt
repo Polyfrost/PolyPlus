@@ -18,8 +18,9 @@ object ApolloBridge {
     private var malformedLogs = 0
 
     fun initialize() {
-        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, false, ApolloProtocol::decode) }
+        // Servers may send JSON rules as soon as they see the main channel, so it has to be announced last
         ServerChannels.register(ApolloProtocol.JSON_CHANNEL) { handle(it, true, ApolloProtocol::decodeJson) }
+        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, false, ApolloProtocol::decode) }
         ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
         ServerIntegration.addSessionStartListener {
             handshakeSent = false

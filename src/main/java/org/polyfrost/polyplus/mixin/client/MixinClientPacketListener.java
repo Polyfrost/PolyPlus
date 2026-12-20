@@ -167,8 +167,9 @@ public class MixinClientPacketListener {
     }
 
     @Inject(method = "handlePlayerRespawn", at = @At("TAIL"))
-    private void polyplus$respawnBreaksRings(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
+    private void polyplus$respawned(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
         WearerJumps.localRespawned();
+        ServerChannels.onLegacyRespawn();
     }
 
     @Inject(
