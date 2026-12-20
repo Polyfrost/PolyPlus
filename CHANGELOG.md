@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
+- The onboarding Block Highlight preview and your outline colour, opacity, thickness and see-through choices work with Custom Block Highlight 2.97 and newer
 
 ## [2.7.7] - 2026-12-20
 
