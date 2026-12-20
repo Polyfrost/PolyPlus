@@ -66,7 +66,8 @@ class OneConfigBinding private constructor(
 
     override fun restore(snapshot: JsonElement) {
         val value = fromSnapshot(snapshot) ?: error("Journal value $snapshot does not fit $target")
-        check(!property.set(value)) { "$target rejected the user's value" }
+        // Runs the callbacks even if the config already has the value: after a crash, the copy a mod keeps in the game's options may not
+        check(!property.setReferential(value)) { "$target rejected the user's value" }
         tree?.let { check(ConfigManager.active().save(it)) { "$treeId could not be saved" } }
     }
 
