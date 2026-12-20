@@ -80,4 +80,16 @@ class OneClientProtocolTest {
         assertEquals("", TextComponents.toPlainText(deep))
         assertEquals("", TextComponents.toPlainText("[".repeat(200_000)))
     }
+
+    @Test
+    fun `translated text uses the client's language`() {
+        val previous = TextComponents.language
+        TextComponents.language = { key, args -> if (key == "chat.type.text") String.format("<%s> %s", *args) else key }
+        try {
+            assertEquals("<Alice> Hello", TextComponents.toPlainText("""{"translate":"chat.type.text","with":["Alice",{"text":"Hello"}]}"""))
+            assertEquals("Fallback Bob", TextComponents.toPlainText("""{"translate":"unknown.key","fallback":"Fallback %s","with":["Bob"]}"""))
+        } finally {
+            TextComponents.language = previous
+        }
+    }
 }

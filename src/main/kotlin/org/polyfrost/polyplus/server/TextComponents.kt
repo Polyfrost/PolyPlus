@@ -15,6 +15,13 @@ object TextComponents {
     /** Deepest component nesting a server's JSON text may use; deeper text is shown empty. */
     const val MAX_COMPONENT_DEPTH = 64
 
+    /** Passed as arguments, so a translation comes back as a format that takes the real ones. */
+    private val PLACEHOLDERS = Array(16) { "%${it + 1}\$s" }
+
+    /** Turns a translation key and its arguments into text in the client's language, or returns the key if there is none. */
+    @Volatile
+    internal var language: (String, Array<String>) -> String = { key, _ -> key }
+
     fun toPlainText(json: String): String {
         // too deep to read safely, and its raw JSON would be a wall of brackets
         if (nestsDeeperThan(json, MAX_COMPONENT_DEPTH)) return ""
@@ -49,10 +56,13 @@ object TextComponents {
             is JsonArray -> element.forEach { append(it, out, depth + 1) }
             is JsonObject -> {
                 val text = element.string("text")
-                val translate = element.string("translate")
+                val key = element.string("translate")
                 when {
                     text != null -> out.append(text)
-                    translate != null -> appendTranslation(element.string("fallback") ?: translate, element["with"] as? JsonArray, out, depth)
+                    key != null -> {
+                        val format = language(key, PLACEHOLDERS).takeIf { it != key } ?: element.string("fallback") ?: key
+                        appendTranslation(format, element["with"] as? JsonArray, out, depth)
+                    }
                     element.string("keybind") != null -> out.append(element.string("keybind"))
                     element.string("selector") != null -> out.append(element.string("selector"))
                     element["score"] is JsonObject -> (element["score"] as JsonObject).string("value")?.let(out::append)

@@ -7,6 +7,10 @@ import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.apollo.ApolloBorders
+import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
+import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
+import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
 import org.polyfrost.polyplus.client.apollo.ApolloHud
@@ -35,11 +39,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
-//?}
-import org.polyfrost.polyplus.client.apollo.ApolloBorders
-import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
-import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
-import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
+import net.minecraft.client.resources.language.I18n
+//?} else {
+/*import net.minecraft.client.resource.language.I18n
+*///?}
 
 object ServerIntegration {
     private val LOGGER = LogManager.getLogger("PolyPlus/ServerIntegration")
@@ -93,6 +96,11 @@ object ServerIntegration {
         ApolloHud.onTimerEnd = { timer ->
             notify(ServerCommand.Notify(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "", 0, null))
         }
+        //? if > 1.8.9 {
+        TextComponents.language = { key, args -> I18n.get(key, *args) }
+        //?} else {
+        /*TextComponents.language = { key, args -> I18n.translate(key, *args) }
+        *///?}
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
             if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
