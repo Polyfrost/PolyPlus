@@ -16,6 +16,8 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     private data class Rule(val source: OverrideSource, val key: String)
 
     private val pending = LinkedHashMap<String, JsonElement>()
+    /** Restores done while the game starts, null once it has started. */
+    private var startupRestores: LinkedHashMap<String, (JsonElement) -> Unit>? = LinkedHashMap()
     private val originals = LinkedHashMap<String, JsonElement>()
     private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<Rule, Pair<Binding, OptionValue>>>()
     private val heldByTarget = HashMap<String, JsonElement?>()
@@ -43,12 +45,25 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     fun replay(target: String, restore: (JsonElement) -> Unit) {
         val snapshot = pending[target] ?: return
         if (target in originals) return
+        startupRestores?.put(target, restore)
         runCatching { restore(snapshot) }
             .onSuccess {
+                if (startupRestores != null) return
                 pending.remove(target)
                 writeJournal()
             }
             .onFailure { LOGGER.error("Could not restore {} from the server override journal", target, it) }
+    }
+
+    /**
+     * Restores the journal's values once more and clears them from it. Mods like PolySprint keep a setting in the game's
+     * options too, which load after the mods' configs and bring the server's value back.
+     */
+    @Synchronized
+    fun onGameStarted() {
+        val restores = startupRestores ?: return
+        startupRestores = null
+        restores.forEach(::replay)
     }
 
     @Synchronized

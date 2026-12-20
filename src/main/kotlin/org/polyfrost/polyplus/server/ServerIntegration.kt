@@ -55,6 +55,7 @@ object ServerIntegration {
         //?}
         var ticks = 0
         eventHandler { _: TickEvent.End ->
+            overrides.onGameStarted()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
                 runCatching(SwitchBindings::huds)
                 overrides.enforce()
