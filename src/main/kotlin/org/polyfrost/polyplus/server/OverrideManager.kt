@@ -81,11 +81,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     @Synchronized
     fun enforce() {
         for ((target, values) in valuesByTarget) {
-            val (binding, value) = values.values.last()
-            if (read(binding) == heldByTarget[target]) continue
-            unlock(target)
-            runCatching { binding.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", binding.key, target, it) }
-            lock(target)
+            if (read(values.values.last().first) != heldByTarget[target]) reapply(target)
         }
     }
 
@@ -120,9 +116,18 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
             values.remove(rule)
             values[rule] = binding to value
             bindingsByRule[rule] = (bindingsByRule[rule].orEmpty() + binding).distinct()
+            lock(target)
         } else if (fresh) {
             restoreTarget(binding)
+        } else {
+            reapply(target)
         }
+    }
+
+    private fun reapply(target: String) {
+        val (binding, value) = valuesByTarget[target]?.values?.lastOrNull() ?: return
+        unlock(target)
+        runCatching { binding.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", binding.key, target, it) }
         lock(target)
     }
 
@@ -141,14 +146,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
             val values = valuesByTarget[binding.target] ?: continue
             unlock(binding.target)
             values.remove(rule)
-            val remaining = values.values.lastOrNull()
-            if (remaining == null) {
-                restoreTarget(binding)
-            } else {
-                val (other, value) = remaining
-                runCatching { other.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", other.key, other.target, it) }
-                lock(binding.target)
-            }
+            if (values.isEmpty()) restoreTarget(binding) else reapply(binding.target)
         }
     }
 
