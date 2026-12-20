@@ -7,6 +7,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.server.Binding
 import org.polyfrost.polyplus.server.OneConfigBindings
 import org.polyfrost.polyplus.server.OptionRegistry
@@ -143,15 +144,19 @@ object CodeBindings {
         )
     }
     //?} else {
-    /*private fun itemPhysic() = resolve(
-        "itemphysiclite",
-        "item-physics.enabled" to {
-            listOf(bool(it, "itemphysiclite:toggled", "itemphysiclite", { OSLConfig.toggled.get() }, { v -> OSLConfig.toggled.set(v) }))
-        },
-        "item-physics.rotation-speed" to {
-            listOf(number(it, "itemphysiclite:fallingRotationSpeed", "itemphysiclite", null, { OSLConfig.fallingRotationSpeed.get().toDouble() }, { v -> OSLConfig.fallingRotationSpeed.set(v.toFloat()) }))
-        },
-    )
+    /*private fun itemPhysic() {
+        val toggle = { key: String ->
+            listOf(bool(key, "itemphysiclite:toggled", "itemphysiclite", { OSLConfig.toggled.get() }, { v -> OSLConfig.toggled.set(v) }, DefaultSettings::saveItemPhysic))
+        }
+        resolve(
+            "itemphysiclite",
+            "item-physics.enabled" to toggle,
+            "mod.itemphysiclite.enabled" to toggle,
+            "item-physics.rotation-speed" to {
+                listOf(number(it, "itemphysiclite:fallingRotationSpeed", "itemphysiclite", null, { OSLConfig.fallingRotationSpeed.get().toDouble() }, { v -> OSLConfig.fallingRotationSpeed.set(v.toFloat()) }, DefaultSettings::saveItemPhysic))
+            },
+        )
+    }
     *///?}
 
     //? if zoomify {

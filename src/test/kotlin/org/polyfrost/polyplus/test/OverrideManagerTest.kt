@@ -186,4 +186,37 @@ class OverrideManagerTest {
         assertTrue(manager.pendingTargets().isEmpty())
         assertTrue(Files.exists(dir.resolve("server-overrides.json.corrupt")))
     }
+
+    @Test
+    fun `only the binding whose value is in place holds the lock`(@TempDir dir: Path) {
+        val a = FakeBinding("a", "shared", 1)
+        val b = FakeBinding("b", "shared", 1)
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
+        manager.set("a", OptionValue.IntV(5))
+        manager.set("b", OptionValue.IntV(6))
+        assertEquals(false to true, a.lockState to b.lockState)
+        manager.reset("b")
+        assertEquals(true to false, a.lockState to b.lockState)
+        manager.reset("a")
+        assertEquals(false to false, a.lockState to b.lockState)
+    }
+
+    @Test
+    fun `server commands during a suspension take effect after it`(@TempDir dir: Path) {
+        val bindings = listOf("a", "b", "c").associateWith { FakeBinding(it, it, 1) }
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(bindings.getValue(it)) }
+        manager.set("a", OptionValue.IntV(5))
+        manager.set("b", OptionValue.IntV(5))
+        manager.suspendAll()
+        manager.reset("a")
+        manager.set("b", OptionValue.IntV(6))
+        manager.set("c", OptionValue.IntV(7))
+        assertEquals(listOf(1, 1, 1), bindings.values.map { it.value })
+        manager.resumeAll()
+        assertEquals(listOf(1, 6, 7), bindings.values.map { it.value })
+        manager.suspendAll()
+        manager.resetAll()
+        manager.resumeAll()
+        assertEquals(listOf(1, 1, 1), bindings.values.map { it.value })
+    }
 }
