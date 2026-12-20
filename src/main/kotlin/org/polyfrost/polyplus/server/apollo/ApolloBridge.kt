@@ -76,7 +76,7 @@ object ApolloBridge {
      */
     private fun reportModSettings(commands: List<ServerCommand>, json: Boolean) {
         val values = ApolloReplies.modSettingValues(commands) { key ->
-            OptionRegistry.bindings(key).firstOrNull()?.let { runCatching { it.snapshot() }.getOrNull() }
+            OptionRegistry.bindings(key).firstOrNull()?.let { runCatching { it.serverValue() }.getOrNull() }
         }
         if (values.isNotEmpty()) reply(json, ApolloReplies.modSettings(values, json))
     }
