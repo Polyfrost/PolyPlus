@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.client.network.p2p
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
-import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 //?}
 import net.minecraft.client.Minecraft
@@ -49,8 +48,11 @@ import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.social.toUserMessage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
+import java.net.InetSocketAddress
+import java.net.SocketAddress
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
@@ -127,8 +129,23 @@ object P2PSessionManager {
 
     data class JoinTarget(val host: EosProductUserId, val socket: EosP2PSocketId)
 
+    private val loggedJoin = AtomicReference<SocketAddress?>()
+
+    /** Proxies send a new login packet on every backend switch, so one line per connection */
     @JvmStatic
-    fun logLeave() = LOGGER.info("Disconnected from server")
+    fun logJoin(address: SocketAddress?, typedAddress: String?) {
+        if (address !is InetSocketAddress || address.hostString == P2P_PLACEHOLDER_IP || loggedJoin.getAndSet(address) === address) return
+        //? if > 1.8.9 {
+        val typed = typedAddress?.let(ServerAddress::parseString)
+        LOGGER.info("Joined multiplayer server {}, {}", typed?.host ?: address.hostString, typed?.port ?: address.port)
+        //?} else {
+        /*LOGGER.info("Joined multiplayer server {}, {}", address.hostString, address.port)
+        *///?}
+    }
+
+    private fun logLeave() {
+        if (loggedJoin.getAndSet(null) != null) LOGGER.info("Disconnected from server")
+    }
 
     fun earlyInitialize() {
         val unsupported = EosNativeSupport.unsupportedReason
@@ -147,7 +164,7 @@ object P2PSessionManager {
         HostSharedPack.registerConfigurationHook()
 
         //? if > 1.8.9 {
-        ClientLoginConnectionEvents.DISCONNECT.register { _, _ -> logLeave() }
+        ClientPlayConnectionEvents.JOIN.register { handler, _, client -> logJoin(handler.connection.remoteAddress, client.currentServer?.ip) }
         ClientConfigurationConnectionEvents.DISCONNECT.register { _, _ -> logLeave() }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             logLeave()

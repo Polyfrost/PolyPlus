@@ -119,6 +119,7 @@ import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
+import org.polyfrost.polyplus.mixin.client.access.ClientCommonPacketListenerAccessor;
 import org.polyfrost.polyplus.server.ServerChannels;
 import org.polyfrost.polyplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
@@ -163,6 +164,7 @@ public class MixinClientPacketListener {
 
     @Inject(method = "handleLogin", at = @At("TAIL"))
     private void polyplus$serverSession(LoginS2CPacket packet, CallbackInfo ci) {
+        P2PSessionManager.logJoin(((ClientCommonPacketListenerAccessor) this).polyplus$getConnection().getAddress(), null);
         ServerIntegration.onJoinGame();
     }
 

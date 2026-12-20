@@ -84,7 +84,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.packet.s2c.login.HelloS2CPacket;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate;
-import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -167,7 +166,6 @@ public class MixinClientHandshakePacketListenerImpl {
 
     @Inject(method = "onDisconnect", at = @At("HEAD"))
     private void polyplus$loginDisconnected(CallbackInfo ci) {
-        P2PSessionManager.logLeave();
         MinecraftLoginGate.onLoginSettled(this.connection);
     }
 }
