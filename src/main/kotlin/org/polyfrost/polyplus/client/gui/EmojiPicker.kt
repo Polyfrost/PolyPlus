@@ -39,9 +39,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -107,6 +109,7 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
                 CompositionLocalProvider(LocalSearchFieldFocused provides remember { mutableStateOf(false) }) {
                     EmojiPickerPanel(
                         onPick = onPick,
+                        onClose = close,
                         onSubmit = {
                             close()
                             onSubmit()
@@ -119,10 +122,11 @@ internal fun EmojiPickerButton(enabled: Boolean = true, returnFocus: FocusReques
 }
 
 @Composable
-private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
+private fun EmojiPickerPanel(onPick: (String) -> Unit, onClose: () -> Unit, onSubmit: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var picks by remember { mutableIntStateOf(0) }
     var picked by remember { mutableStateOf(false) }
+    var enterHeld by remember { mutableStateOf(false) }
     var hovered by remember { mutableStateOf<EmojiRegistry.EmojiEntry?>(null) }
     val searchFocused = LocalSearchFieldFocused.current
     val searchFocus = remember { FocusRequester() }
@@ -150,15 +154,26 @@ private fun EmojiPickerPanel(onPick: (String) -> Unit, onSubmit: () -> Unit) {
             query = query,
             onQueryChange = {
                 val next = it.take(SEARCH_MAX_LENGTH)
-                if (next != query) picked = false
+                if (next != query && next.isNotBlank()) picked = false
                 query = next
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { searchFocused?.value = it.hasFocus }
-                .onPreviewKeyEvent { it.isShiftPressed && (it.key == Key.Enter || it.key == Key.NumPadEnter) },
+                .onPreviewKeyEvent { event ->
+                    val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
+                    if (enter && event.type == KeyEventType.KeyUp) {
+                        if (enterHeld && !picked && query.isBlank()) onClose()
+                        enterHeld = false
+                    } else if (enter && !enterHeld) {
+                        enterHeld = true
+                        if (!event.isShiftPressed) {
+                            if (picked) onSubmit() else if (query.isNotBlank()) EmojiRegistry.search(query).firstOrNull()?.let(pick)
+                        }
+                    }
+                    enter
+                },
             placeholder = "Search emoji",
-            onSubmit = { if (query.isBlank() || picked) onSubmit() else results.firstOrNull()?.let(pick) },
             clearable = false,
             focusRequester = searchFocus,
         )
