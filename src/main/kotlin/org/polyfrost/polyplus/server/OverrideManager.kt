@@ -13,8 +13,10 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     private val pending = LinkedHashMap<String, JsonElement>()
     private val originals = LinkedHashMap<String, JsonElement>()
     private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<String, Pair<Binding, OptionValue>>>()
+    private val heldByTarget = HashMap<String, JsonElement?>()
     private val bindingsByKey = LinkedHashMap<String, List<Binding>>()
-    private var suspended = emptyMap<String, OptionValue>()
+    /** What the server wants while the user's values are in place, null when the overrides are active. */
+    private var suspended: LinkedHashMap<String, OptionValue>? = null
 
     @Synchronized
     fun loadJournal() {
@@ -45,51 +47,89 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     }
 
     @Synchronized
+    fun isActive(): Boolean = bindingsByKey.isNotEmpty()
+
+    @Synchronized
     fun isOverridden(key: String): Boolean = key in bindingsByKey
 
     @Synchronized
     fun set(key: String, value: OptionValue) {
-        val applied = ArrayList<Binding>()
-        for (binding in bindingsFor(key)) {
-            val target = binding.target
-            val fresh = target !in originals
-            if (fresh) {
-                val snapshot = pending[target] ?: runCatching { binding.snapshot() }.getOrNull()
-                if (snapshot == null) {
-                    LOGGER.warn("Not overriding {}: could not read the user's value of {}", key, target)
-                    continue
-                }
-                originals[target] = snapshot
-                if (!writeJournal()) {
-                    originals.remove(target)
-                    LOGGER.warn("Not overriding {}: the restore journal could not be written", key)
-                    continue
-                }
-                pending.remove(target)
-            }
-            val ok = runCatching { binding.apply(value) }
-                .onFailure { LOGGER.error("Applying server value for {} to {} failed", key, target, it) }
-                .getOrDefault(false)
-            if (ok) {
-                val values = valuesByTarget.getOrPut(target) { LinkedHashMap() }
-                values.remove(key)
-                values[key] = binding to value
-                applied += binding
-                runCatching { binding.setLocked(true) }
-            } else if (fresh) {
-                restoreTarget(binding)
-            }
+        suspended?.let {
+            it.remove(key)
+            it[key] = value
+            return
         }
-        if (applied.isNotEmpty()) {
-            bindingsByKey[key] = (bindingsByKey[key].orEmpty() + applied).distinct()
+        bindingsFor(key).forEach { override(it, value) }
+    }
+
+    /** Applies the server's value to a [binding] that was registered after the server set its key. */
+    @Synchronized
+    fun onRegistered(binding: Binding) {
+        val first = bindingsByKey[binding.key]?.firstOrNull() ?: return
+        valuesByTarget[first.target]?.get(binding.key)?.let { (_, value) -> override(binding, value) }
+    }
+
+    /** Puts the server's values back where the player changed them, which a mod's own screens still allow. */
+    @Synchronized
+    fun enforce() {
+        for ((target, values) in valuesByTarget) {
+            val (binding, value) = values.values.last()
+            if (read(binding) == heldByTarget[target]) continue
+            unlock(target)
+            runCatching { binding.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", binding.key, target, it) }
+            lock(target)
         }
     }
 
+    /** The player's own value of [target] while a server overrides it. */
+    @Synchronized
+    fun original(target: String): JsonElement? = originals[target]
+
+    private fun override(binding: Binding, value: OptionValue) {
+        val key = binding.key
+        val target = binding.target
+        val fresh = target !in originals
+        if (fresh) {
+            val snapshot = pending[target] ?: read(binding)
+            if (snapshot == null) {
+                LOGGER.warn("Not overriding {}: could not read the user's value of {}", key, target)
+                return
+            }
+            originals[target] = snapshot
+            if (!writeJournal()) {
+                originals.remove(target)
+                LOGGER.warn("Not overriding {}: the restore journal could not be written", key)
+                return
+            }
+            pending.remove(target)
+        }
+        unlock(target)
+        val ok = runCatching { binding.apply(value) }
+            .onFailure { LOGGER.error("Applying server value for {} to {} failed", key, target, it) }
+            .getOrDefault(false)
+        if (ok) {
+            val values = valuesByTarget.getOrPut(target) { LinkedHashMap() }
+            values.remove(key)
+            values[key] = binding to value
+            bindingsByKey[key] = (bindingsByKey[key].orEmpty() + binding).distinct()
+        } else if (fresh) {
+            restoreTarget(binding)
+        }
+        lock(target)
+    }
+
+    private fun read(binding: Binding): JsonElement? = runCatching { binding.snapshot() }.getOrNull()
+
     @Synchronized
     fun reset(key: String) {
+        suspended?.let {
+            it.remove(key)
+            return
+        }
         val bindings = bindingsByKey.remove(key) ?: return
         for (binding in bindings) {
             val values = valuesByTarget[binding.target] ?: continue
+            unlock(binding.target)
             values.remove(key)
             val remaining = values.values.lastOrNull()
             if (remaining == null) {
@@ -97,36 +137,49 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
             } else {
                 val (other, value) = remaining
                 runCatching { other.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", other.key, other.target, it) }
+                lock(binding.target)
             }
         }
     }
 
     @Synchronized
     fun resetAll() {
-        suspended = emptyMap()
+        suspended?.clear()
         bindingsByKey.keys.toList().forEach(::reset)
     }
 
     @Synchronized
     fun suspendAll() {
-        if (bindingsByKey.isEmpty()) return
-        val values = valuesByTarget.values.flatMap { byKey -> byKey.map { (key, applied) -> key to applied.second } }.toMap()
+        if (suspended != null) return
+        val values = LinkedHashMap<String, OptionValue>()
+        for (byKey in valuesByTarget.values) byKey.mapValuesTo(values) { it.value.second }
         resetAll()
         suspended = values
     }
 
     @Synchronized
     fun resumeAll() {
-        val values = suspended
-        suspended = emptyMap()
+        val values = suspended ?: return
+        suspended = null
         values.forEach(::set)
+    }
+
+    private fun unlock(target: String) {
+        valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> runCatching { binding.setLocked(false) } }
+    }
+
+    // Only the binding whose value is in place holds the lock
+    private fun lock(target: String) {
+        val (binding, _) = valuesByTarget[target]?.values?.lastOrNull() ?: return
+        runCatching { binding.setLocked(true) }
+        heldByTarget[target] = read(binding)
     }
 
     private fun restoreTarget(binding: Binding) {
         val target = binding.target
         valuesByTarget.remove(target)
+        heldByTarget.remove(target)
         val snapshot = originals[target] ?: return
-        runCatching { binding.setLocked(false) }
         val restored = runCatching { binding.restore(snapshot) }
             .onFailure { LOGGER.error("Could not restore the user's value of {}; it stays in the journal for the next launch", target, it) }
             .isSuccess

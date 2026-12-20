@@ -9,18 +9,18 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
+import org.polyfrost.oneconfig.api.ui.v1.ReadOnlyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.findMasterSwitch
 import org.polyfrost.polyplus.server.OneConfigBinding
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.OptionValue
-import java.util.concurrent.ConcurrentHashMap
 
+@OptIn(ExperimentalOneConfigUiApi::class)
 object SwitchBindings {
     private val LOGGER = LogManager.getLogger("PolyPlus/SwitchBindings")
-    private val lockedToggles: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private var listening = false
 
     @Synchronized
     fun scan() {
@@ -43,17 +43,13 @@ object SwitchBindings {
             if (OptionRegistry.bindings(key).isNotEmpty()) continue
             val toggle = ModToggles.toggleFor(id)
             if (toggle != null && toggle !is PropertyModToggle) {
-                listen()
+                if (toggle is ReadOnlyModToggle) continue
                 OptionRegistry.register(
                     CodeBinding(
                         key, "oneconfig-toggle:$id", id, "bool", null,
                         read = { JsonPrimitive(toggle.isEnabled) },
-                        write = { v ->
-                            lockedToggles -= id
-                            (v as? OptionValue.Bool)?.let { toggle.isEnabled = it.value } != null
-                        },
+                        write = { v -> (v as? OptionValue.Bool)?.let { toggle.isEnabled = it.value } != null },
                         reset = { toggle.isEnabled = it.jsonPrimitive.boolean },
-                        lock = { locked -> if (locked && !toggle.isEnabled) lockedToggles += id else lockedToggles -= id },
                     ),
                 )
                 continue
@@ -70,18 +66,22 @@ object SwitchBindings {
         }
     }
 
-    private fun huds() {
+    /** Also run while overrides are active, as every copy of a HUD has its own tree and the player can add more. */
+    @Synchronized
+    fun huds() {
         for (hud in HudManager.instances()) {
             val id = hud.id?.removeSuffix(".json") ?: continue
             val key = "hud.$id.enabled"
-            if (OptionRegistry.bindings(key).isNotEmpty()) continue
             val tree = hud.tree?.takeIf { it.getProp("hidden") != null }
             if (tree != null) {
+                val target = OneConfigBinding.target(tree.id, "hidden")
+                if (OptionRegistry.bindings(key).any { it.target == target }) continue
                 OneConfigBinding.create(key, "oneconfig", tree, "hidden", invert = true)
                     .onSuccess(OptionRegistry::register)
                     .onFailure { OptionRegistry.unresolved(key, "oneconfig", it.message ?: it.toString()) }
                 continue
             }
+            if (OptionRegistry.bindings(key).isNotEmpty()) continue
             OptionRegistry.register(
                 CodeBinding(
                     key, "oneconfig-hud:$id", "oneconfig", "bool", null,
@@ -113,14 +113,6 @@ object SwitchBindings {
                     reset = { setVanilla.invoke(null, id, it.jsonPrimitive.boolean) },
                 ),
             )
-        }
-    }
-
-    private fun listen() {
-        if (listening) return
-        listening = true
-        ModToggles.addListener { id, enabled ->
-            if (enabled && id in lockedToggles) ModToggles.toggleFor(id)?.isEnabled = false
         }
     }
 

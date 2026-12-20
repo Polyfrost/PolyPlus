@@ -631,14 +631,18 @@ object DefaultSettings {
         val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val toggled = type.getField("toggled").get(null)
         toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false)
+        saveItemPhysic()
+        logger.info("Disabled ItemPhysicLite")
+    }
 
+    fun saveItemPhysic() {
+        val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val managers = findClass(OSL_CONFIG_MANAGER_IMPL)?.getDeclaredField("MANAGERS")
             ?.apply { isAccessible = true }?.get(null) as? Map<*, *> ?: error("$OSL_CONFIG_MANAGER_IMPL is missing")
         val config = managers.values.filterNotNull().firstNotNullOfOrNull { manager ->
             (manager.javaClass.getMethod("getConfigs").invoke(manager) as Collection<*>).firstOrNull(type::isInstance)
         } ?: error("ItemPhysicLite has not registered its config")
         findClass(OSL_CONFIG_MANAGER)!!.getMethod("save", findClass(OSL_CONFIG)).invoke(null, config)
-        logger.info("Disabled ItemPhysicLite")
     }
 
     private fun disableLootBeams() {

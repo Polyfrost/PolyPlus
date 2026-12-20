@@ -2,6 +2,8 @@ package org.polyfrost.polyplus.server
 
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
@@ -46,6 +48,7 @@ object ServerIntegration {
     private const val MAX_TITLE = 256
     private const val MAX_DESCRIPTION = 2048
     private const val MAX_DEBUG_LINES = 8
+    private const val ENFORCE_INTERVAL_TICKS = 20
 
     @JvmField
     val overrides = OverrideManager(
@@ -95,6 +98,13 @@ object ServerIntegration {
             if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
         }
         //?}
+        var ticks = 0
+        eventHandler { _: TickEvent.End ->
+            if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
+                runCatching(SwitchBindings::huds)
+                overrides.enforce()
+            }
+        }
         SelfTest.initialize()
     }
 
