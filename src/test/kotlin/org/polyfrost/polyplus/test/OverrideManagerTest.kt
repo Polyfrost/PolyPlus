@@ -104,6 +104,68 @@ class OverrideManagerTest {
     }
 
     @Test
+    fun `resetting one key of a shared target reapplies the other`(@TempDir dir: Path) {
+        val a = FakeBinding("a", "shared", 1)
+        val b = FakeBinding("b", "shared", 1)
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { key -> listOf(if (key == "a") a else b) }
+        manager.set("a", OptionValue.IntV(5))
+        manager.set("b", OptionValue.IntV(6))
+        a.value = b.value
+        manager.reset("b")
+        assertEquals(5, a.value)
+    }
+
+    @Test
+    fun `failed journal write keeps the crash snapshot`(@TempDir dir: Path) {
+        val journal = dir.resolve("server-overrides.json")
+        val binding = FakeBinding("k", "t", 90)
+        Files.writeString(journal, """{"t":70}""")
+        val manager = OverrideManager(journal) { listOf(binding) }
+        manager.loadJournal()
+        val blocker = Files.createDirectory(dir.resolve("server-overrides.json.tmp"))
+        manager.set("k", OptionValue.IntV(120))
+        assertEquals(90, binding.value)
+        assertEquals(setOf("t"), manager.pendingTargets())
+        Files.delete(blocker)
+        manager.replay("t", binding::restore)
+        assertEquals(70, binding.value)
+    }
+
+    @Test
+    fun `binding is unlocked before its value is restored`(@TempDir dir: Path) {
+        val inner = FakeBinding("k", "t", 1)
+        val binding = object : Binding by inner {
+            override fun restore(snapshot: JsonElement) {
+                check(!inner.lockState)
+                inner.restore(snapshot)
+            }
+        }
+        val manager = OverrideManager(dir.resolve("server-overrides.json")) { listOf(binding) }
+        manager.set("k", OptionValue.IntV(5))
+        manager.resetAll()
+        assertEquals(1, inner.value)
+    }
+
+    @Test
+    fun `suspended overrides return on top of the new profile's value`(@TempDir dir: Path) {
+        val journal = dir.resolve("server-overrides.json")
+        val binding = FakeBinding("k", "t", 1)
+        val manager = OverrideManager(journal) { listOf(binding) }
+        manager.set("k", OptionValue.IntV(5))
+        manager.suspendAll()
+        manager.suspendAll()
+        assertEquals(1, binding.value)
+        assertFalse(Files.exists(journal))
+        binding.value = 2
+        manager.resumeAll()
+        assertEquals(5, binding.value)
+        manager.resetAll()
+        assertEquals(2, binding.value)
+        manager.resumeAll()
+        assertEquals(2, binding.value)
+    }
+
+    @Test
     fun `rejected value leaves nothing behind`(@TempDir dir: Path) {
         val journal = dir.resolve("server-overrides.json")
         val binding = FakeBinding("k", "t", 3)

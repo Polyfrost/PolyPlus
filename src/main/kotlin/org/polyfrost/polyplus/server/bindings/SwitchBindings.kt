@@ -48,9 +48,12 @@ object SwitchBindings {
                     CodeBinding(
                         key, "oneconfig-toggle:$id", id, "bool", null,
                         read = { JsonPrimitive(toggle.isEnabled) },
-                        write = { v -> (v as? OptionValue.Bool)?.let { toggle.isEnabled = it.value } != null },
+                        write = { v ->
+                            lockedToggles -= id
+                            (v as? OptionValue.Bool)?.let { toggle.isEnabled = it.value } != null
+                        },
                         reset = { toggle.isEnabled = it.jsonPrimitive.boolean },
-                        lock = { locked -> if (locked) lockedToggles += id else lockedToggles -= id },
+                        lock = { locked -> if (locked && !toggle.isEnabled) lockedToggles += id else lockedToggles -= id },
                     ),
                 )
                 continue
@@ -72,6 +75,13 @@ object SwitchBindings {
             val id = hud.id?.removeSuffix(".json") ?: continue
             val key = "hud.$id.enabled"
             if (OptionRegistry.bindings(key).isNotEmpty()) continue
+            val tree = hud.tree?.takeIf { it.getProp("hidden") != null }
+            if (tree != null) {
+                OneConfigBinding.create(key, "oneconfig", tree, "hidden", invert = true)
+                    .onSuccess(OptionRegistry::register)
+                    .onFailure { OptionRegistry.unresolved(key, "oneconfig", it.message ?: it.toString()) }
+                continue
+            }
             OptionRegistry.register(
                 CodeBinding(
                     key, "oneconfig-hud:$id", "oneconfig", "bool", null,
@@ -99,7 +109,7 @@ object SwitchBindings {
                 CodeBinding(
                     key, "vanillahud:vanilla.$id", "vanillahud", "bool", null,
                     read = { JsonPrimitive(isVanilla.invoke(null, id) as Boolean) },
-                    write = { v -> (v as? OptionValue.Bool)?.let { setVanilla.invoke(null, id, it.value) } != null },
+                    write = { v -> (v as? OptionValue.Bool)?.also { setVanilla.invoke(null, id, it.value) } != null },
                     reset = { setVanilla.invoke(null, id, it.jsonPrimitive.boolean) },
                 ),
             )

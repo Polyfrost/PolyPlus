@@ -12,8 +12,9 @@ import java.nio.file.StandardCopyOption
 class OverrideManager(private val journalPath: Path, private val bindingsFor: (String) -> List<Binding>) {
     private val pending = LinkedHashMap<String, JsonElement>()
     private val originals = LinkedHashMap<String, JsonElement>()
-    private val keysByTarget = HashMap<String, MutableSet<String>>()
+    private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<String, Pair<Binding, OptionValue>>>()
     private val bindingsByKey = LinkedHashMap<String, List<Binding>>()
+    private var suspended = emptyMap<String, OptionValue>()
 
     @Synchronized
     fun loadJournal() {
@@ -53,7 +54,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
             val target = binding.target
             val fresh = target !in originals
             if (fresh) {
-                val snapshot = pending.remove(target) ?: runCatching { binding.snapshot() }.getOrNull()
+                val snapshot = pending[target] ?: runCatching { binding.snapshot() }.getOrNull()
                 if (snapshot == null) {
                     LOGGER.warn("Not overriding {}: could not read the user's value of {}", key, target)
                     continue
@@ -64,12 +65,15 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
                     LOGGER.warn("Not overriding {}: the restore journal could not be written", key)
                     continue
                 }
+                pending.remove(target)
             }
             val ok = runCatching { binding.apply(value) }
                 .onFailure { LOGGER.error("Applying server value for {} to {} failed", key, target, it) }
                 .getOrDefault(false)
             if (ok) {
-                keysByTarget.getOrPut(target) { LinkedHashSet() }.add(key)
+                val values = valuesByTarget.getOrPut(target) { LinkedHashMap() }
+                values.remove(key)
+                values[key] = binding to value
                 applied += binding
                 runCatching { binding.setLocked(true) }
             } else if (fresh) {
@@ -85,25 +89,47 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     fun reset(key: String) {
         val bindings = bindingsByKey.remove(key) ?: return
         for (binding in bindings) {
-            val keys = keysByTarget[binding.target] ?: continue
-            keys.remove(key)
-            if (keys.isEmpty()) restoreTarget(binding)
+            val values = valuesByTarget[binding.target] ?: continue
+            values.remove(key)
+            val remaining = values.values.lastOrNull()
+            if (remaining == null) {
+                restoreTarget(binding)
+            } else {
+                val (other, value) = remaining
+                runCatching { other.apply(value) }.onFailure { LOGGER.error("Reapplying {} to {} failed", other.key, other.target, it) }
+            }
         }
     }
 
     @Synchronized
     fun resetAll() {
+        suspended = emptyMap()
         bindingsByKey.keys.toList().forEach(::reset)
+    }
+
+    @Synchronized
+    fun suspendAll() {
+        if (bindingsByKey.isEmpty()) return
+        val values = valuesByTarget.values.flatMap { byKey -> byKey.map { (key, applied) -> key to applied.second } }.toMap()
+        resetAll()
+        suspended = values
+    }
+
+    @Synchronized
+    fun resumeAll() {
+        val values = suspended
+        suspended = emptyMap()
+        values.forEach(::set)
     }
 
     private fun restoreTarget(binding: Binding) {
         val target = binding.target
-        keysByTarget.remove(target)
+        valuesByTarget.remove(target)
         val snapshot = originals[target] ?: return
+        runCatching { binding.setLocked(false) }
         val restored = runCatching { binding.restore(snapshot) }
             .onFailure { LOGGER.error("Could not restore the user's value of {}; it stays in the journal for the next launch", target, it) }
             .isSuccess
-        runCatching { binding.setLocked(false) }
         originals.remove(target)
         if (!restored) pending[target] = snapshot
         writeJournal()
