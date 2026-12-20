@@ -70,7 +70,6 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
@@ -353,7 +352,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PlayerHead(account.id, HEAD_SIZE, Modifier, shape = headShape(HEAD_SIZE), contentDescription = null)
+        PlayerFace(account.id, HEAD_SIZE, Modifier, shape = headShape(HEAD_SIZE), contentDescription = null)
         Column(Modifier.weight(1f)) {
             Text(
                 account.username,

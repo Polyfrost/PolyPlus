@@ -81,7 +81,7 @@ public abstract class MixinLevelLoadingScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        int mouseX, int mouseY, float tickDelta,
+        //int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         TerrainCard.Claim card = polyplus$card;
@@ -123,7 +123,7 @@ public abstract class MixinLevelLoadingScreen {
         /*GuiGraphics graphics,
         *///?}
         //? if < 26.4
-        int mouseX, int mouseY, float tickDelta,
+        //int mouseX, int mouseY, float tickDelta,
         CallbackInfo ci
     ) {
         if (!MainMenuReplacement.enabled() || Mods.INSTANCE.getSmoothLoadingScreen()) return;

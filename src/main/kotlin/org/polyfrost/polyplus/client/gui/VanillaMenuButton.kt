@@ -24,6 +24,7 @@ import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
+import java.util.WeakHashMap
 //?} else
 //import net.minecraft.client.gui.widget.ButtonWidget
 
@@ -37,18 +38,25 @@ object VanillaMenuButton {
     private const val ICON = 12
     private const val BADGE_RADIUS = 2.5f
     private val BADGE_COLOR = Color(0xFFE5484D)
+    private val added = WeakHashMap<Screen, Button>()
 
     fun register() {
         ScreenEvents.AFTER_INIT.addPhaseOrdering(Event.DEFAULT_PHASE, LATE_PHASE)
         ScreenEvents.AFTER_INIT.register(LATE_PHASE) { _, screen, _, _ ->
             val vanillaTitle = screen is TitleScreen && !MainMenuReplacement.replacesTitleScreen()
             if (vanillaTitle || MainMenuReplacement.isMenu(screen)) MenuIntegrations.onMenuInit(screen)
+            // AFTER_INIT also fires on resize, and OptionsScreen only re-lays out its widgets there instead of rebuilding them
+            added[screen]?.takeIf { it in screen.children() }?.let {
+                it.x = screen.width - SIZE - MARGIN
+                return@register
+            }
             val button = when {
                 screen is OptionsScreen -> optionsButton(screen.width)
                 vanillaTitle -> lobbyButton(screen.width)
                 else -> return@register
             }
             (screen as ScreenAccessor).polyplusAddRenderableWidget(button)
+            added[screen] = button
             if (vanillaTitle) addMenuIntegrations(screen, button.x)
         }
     }
@@ -65,10 +73,10 @@ object VanillaMenuButton {
         }
         if (placed.isEmpty()) return
         //? if >= 26.4 {
-        /*ScreenEvents.afterExtract(screen).register { _, ctx -> InlinePolyCanvas.draw(ctx) { drawIcons(it, screen, placed) } }
-        *///?} elif >= 26.1 {
-        ScreenEvents.afterExtract(screen).register { _, ctx, _, _, _ -> InlinePolyCanvas.draw(ctx) { drawIcons(it, screen, placed) } }
-        //?} else {
+        ScreenEvents.afterExtract(screen).register { _, ctx -> InlinePolyCanvas.draw(ctx) { drawIcons(it, screen, placed) } }
+        //?} elif >= 26.1 {
+        /*ScreenEvents.afterExtract(screen).register { _, ctx, _, _, _ -> InlinePolyCanvas.draw(ctx) { drawIcons(it, screen, placed) } }
+        *///?} else {
         /*ScreenEvents.afterRender(screen).register { _, ctx, _, _, _ -> InlinePolyCanvas.draw(ctx) { drawIcons(it, screen, placed) } }
         *///?}
     }

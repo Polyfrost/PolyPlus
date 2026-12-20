@@ -110,9 +110,15 @@ data class FeaturedServersSnapshot(
     val multiplayerDismissedCampaignIds: Set<String> = emptySet(),
     val expiresAtMillis: Long = 0L,
     val revision: Long = 0L,
+    val sponsoredOrderSeed: Long? = null,
 ) {
+    private val orderedServers: List<FeaturedServer> by lazy {
+        val seed = sponsoredOrderSeed ?: return@lazy servers
+        servers.sortedWith(compareBy<FeaturedServer> { sponsoredOrderKey(seed, it.id) }.thenBy { it.id })
+    }
+
     fun visibleServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
-        if (nowMillis < expiresAtMillis) servers else emptyList()
+        if (nowMillis < expiresAtMillis) orderedServers else emptyList()
 
     fun mainMenuFeaturedServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
         activeFeaturedServers(nowMillis) { !it.dismissibleInMainMenu || it.campaignId !in mainMenuDismissedCampaignIds }
@@ -144,6 +150,13 @@ data class FeaturedServersSnapshot(
     fun sponsoredServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> {
         val featuredIds = featuredServers(nowMillis).asSequence().map(FeaturedServer::id).toHashSet()
         return visibleServers(nowMillis).filterNot { it.id in featuredIds }
+    }
+
+    private fun sponsoredOrderKey(seed: Long, id: String): Long {
+        var z = seed + id.hashCode().toLong() * -0x61c8864680b583ebL
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
     }
 }
 
