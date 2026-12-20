@@ -17,7 +17,9 @@ import org.polyfrost.polyplus.server.OptionValue
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.client.Minecraft
 //?} else {
-/*import xyz.tryfle.oitemphysic.config.OSLConfig
+/*import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import xyz.tryfle.oitemphysic.config.OSLConfig
 *///?}
 //? if zoomify {
 import dev.isxander.yacl3.config.v3.ConfigEntry
@@ -84,7 +86,14 @@ object CodeBindings {
         //? if > 1.8.9 {
         ClientLifecycleEvents.CLIENT_STARTED.register { resolveMods() }
         //?} else {
-        /*resolveMods()
+        /*// OSL loads its configs while the game starts. A journal replay before that would save defaults over them.
+        var resolved = false
+        eventHandler { _: TickEvent.End ->
+            if (!resolved) {
+                resolved = true
+                resolveMods()
+            }
+        }
         *///?}
     }
 
