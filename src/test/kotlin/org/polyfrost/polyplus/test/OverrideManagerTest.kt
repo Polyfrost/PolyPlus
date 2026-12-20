@@ -179,6 +179,18 @@ class OverrideManagerTest {
     }
 
     @Test
+    fun `rejected update doesn't accept the player's change`(@TempDir dir: Path) {
+        val scale = FakeBinding("scale", "t", 1)
+        val manager = OverrideManager(dir.resolve("journal.json")) { listOf(scale) }
+        manager.set(OverrideSource.ONECLIENT, "scale", OptionValue.IntV(5))
+        scale.value = 2
+        manager.set(OverrideSource.ONECLIENT, "scale", OptionValue.Str("rejected"))
+        assertEquals(5, scale.value)
+        manager.resetAll()
+        assertEquals(1, scale.value)
+    }
+
+    @Test
     fun `corrupt journal is kept aside`(@TempDir dir: Path) {
         val journal = dir.resolve("server-overrides.json")
         Files.writeString(journal, "{not json")

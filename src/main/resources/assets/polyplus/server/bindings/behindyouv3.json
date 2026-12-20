@@ -3,6 +3,6 @@
   "config": "behindyouv3.json",
   "options": {
     "snaplook.enabled": { "path": "isEnabled" },
-    "snaplook.snaplook-toggle-mode": { "path": "Keybinds.frontKeybindHandleMode", "enum": { "false": "Hold", "true": "Toggle" } }
+    "snaplook.snaplook-toggle-mode": { "paths": ["Keybinds.backKeybindHandleMode", "Keybinds.frontKeybindHandleMode"], "enum": { "false": "Hold", "true": "Toggle" } }
   }
 }
