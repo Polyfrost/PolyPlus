@@ -66,7 +66,6 @@ import org.polyfrost.polyplus.client.privacy.RichTextPrivacy
 import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
-import org.polyfrost.polyplus.client.serverapi.OneClientServerApi
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.party.Parties
 import org.polyfrost.polyplus.client.party.PartyRepository
@@ -75,6 +74,7 @@ import org.polyfrost.polyplus.client.status.StatusPage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
+import org.polyfrost.polyplus.server.ServerIntegration
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -185,6 +185,7 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("server integration") { ServerIntegration.initialize() }
         step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
         step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
@@ -225,7 +226,6 @@ object PolyPlusClient {
         step("session refresh") { SessionRefresh.register() }
         step("featured servers") { FeaturedServers.warmUp() }
         step("status page") { StatusPage.start() }
-        step("oneclient server api") { OneClientServerApi.initialize() }
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
