@@ -17,6 +17,7 @@ import org.polyfrost.oneconfig.internal.ui.api.findMasterSwitch
 import org.polyfrost.polyplus.server.OneConfigBinding
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.OptionValue
+import org.polyfrost.polyplus.server.ServerIntegration
 
 @OptIn(ExperimentalOneConfigUiApi::class)
 object SwitchBindings {
@@ -72,6 +73,8 @@ object SwitchBindings {
         for (hud in HudManager.instances()) {
             val id = hud.id?.removeSuffix(".json") ?: continue
             val key = "hud.$id.enabled"
+            // the HUD's visibility key flips what is shown without changing the value the server set
+            if (hud.visibilityKeyActive && ServerIntegration.overrides.isOverridden(key)) hud.resetVisibilityKey()
             val tree = hud.tree?.takeIf { it.getProp("hidden") != null }
             if (tree != null) {
                 val target = OneConfigBinding.target(tree.id, "hidden")

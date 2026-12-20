@@ -14,7 +14,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
-//?}
+import net.minecraft.client.resources.language.I18n
+//?} else {
+/*import net.minecraft.client.resource.language.I18n
+*///?}
 
 object ServerIntegration {
     private val LOGGER = LogManager.getLogger("PolyPlus/ServerIntegration")
@@ -39,6 +42,11 @@ object ServerIntegration {
         OneConfigBindings.initialize()
         OneClientApi.initialize()
         ApolloBridge.initialize()
+        //? if > 1.8.9 {
+        TextComponents.language = { key, args -> I18n.get(key, *args) }
+        //?} else {
+        /*TextComponents.language = { key, args -> I18n.translate(key, *args) }
+        *///?}
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
             if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
