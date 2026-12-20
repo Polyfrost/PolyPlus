@@ -9,14 +9,19 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
+/** The API a server used for an override. One server can use both, and a reset from one keeps the other's overrides. */
+enum class OverrideSource { ONECLIENT, APOLLO }
+
 class OverrideManager(private val journalPath: Path, private val bindingsFor: (String) -> List<Binding>) {
+    private data class Rule(val source: OverrideSource, val key: String)
+
     private val pending = LinkedHashMap<String, JsonElement>()
     private val originals = LinkedHashMap<String, JsonElement>()
-    private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<String, Pair<Binding, OptionValue>>>()
+    private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<Rule, Pair<Binding, OptionValue>>>()
     private val heldByTarget = HashMap<String, JsonElement?>()
-    private val bindingsByKey = LinkedHashMap<String, List<Binding>>()
+    private val bindingsByRule = LinkedHashMap<Rule, List<Binding>>()
     /** What the server wants while the user's values are in place, null when the overrides are active. */
-    private var suspended: LinkedHashMap<String, OptionValue>? = null
+    private var suspended: LinkedHashMap<Rule, OptionValue>? = null
 
     @Synchronized
     fun loadJournal() {
@@ -47,26 +52,29 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     }
 
     @Synchronized
-    fun isActive(): Boolean = bindingsByKey.isNotEmpty()
+    fun isActive(): Boolean = bindingsByRule.isNotEmpty()
 
     @Synchronized
-    fun isOverridden(key: String): Boolean = key in bindingsByKey
+    fun isOverridden(key: String): Boolean = bindingsByRule.keys.any { it.key == key }
 
     @Synchronized
-    fun set(key: String, value: OptionValue) {
+    fun set(source: OverrideSource, key: String, value: OptionValue) = set(Rule(source, key), value)
+
+    private fun set(rule: Rule, value: OptionValue) {
         suspended?.let {
-            it.remove(key)
-            it[key] = value
+            it.remove(rule)
+            it[rule] = value
             return
         }
-        bindingsFor(key).forEach { override(it, value) }
+        bindingsFor(rule.key).forEach { override(rule, it, value) }
     }
 
     /** Applies the server's value to a [binding] that was registered after the server set its key. */
     @Synchronized
     fun onRegistered(binding: Binding) {
-        val first = bindingsByKey[binding.key]?.firstOrNull() ?: return
-        valuesByTarget[first.target]?.get(binding.key)?.let { (_, value) -> override(binding, value) }
+        val first = bindingsByRule.entries.firstOrNull { it.key.key == binding.key }?.value?.firstOrNull() ?: return
+        val rules = valuesByTarget[first.target].orEmpty().filterKeys { it.key == binding.key }
+        for ((rule, current) in rules) override(rule, binding, current.second)
     }
 
     /** Puts the server's values back where the player changed them, which a mod's own screens still allow. */
@@ -85,8 +93,8 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     @Synchronized
     fun original(target: String): JsonElement? = originals[target]
 
-    private fun override(binding: Binding, value: OptionValue) {
-        val key = binding.key
+    private fun override(rule: Rule, binding: Binding, value: OptionValue) {
+        val key = rule.key
         val target = binding.target
         val fresh = target !in originals
         if (fresh) {
@@ -109,9 +117,9 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
             .getOrDefault(false)
         if (ok) {
             val values = valuesByTarget.getOrPut(target) { LinkedHashMap() }
-            values.remove(key)
-            values[key] = binding to value
-            bindingsByKey[key] = (bindingsByKey[key].orEmpty() + binding).distinct()
+            values.remove(rule)
+            values[rule] = binding to value
+            bindingsByRule[rule] = (bindingsByRule[rule].orEmpty() + binding).distinct()
         } else if (fresh) {
             restoreTarget(binding)
         }
@@ -121,16 +129,18 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     private fun read(binding: Binding): JsonElement? = runCatching { binding.snapshot() }.getOrNull()
 
     @Synchronized
-    fun reset(key: String) {
+    fun reset(source: OverrideSource, key: String) = reset(Rule(source, key))
+
+    private fun reset(rule: Rule) {
         suspended?.let {
-            it.remove(key)
+            it.remove(rule)
             return
         }
-        val bindings = bindingsByKey.remove(key) ?: return
+        val bindings = bindingsByRule.remove(rule) ?: return
         for (binding in bindings) {
             val values = valuesByTarget[binding.target] ?: continue
             unlock(binding.target)
-            values.remove(key)
+            values.remove(rule)
             val remaining = values.values.lastOrNull()
             if (remaining == null) {
                 restoreTarget(binding)
@@ -142,16 +152,17 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
         }
     }
 
+    /** Resets everything [source] set, or every override when it is null. */
     @Synchronized
-    fun resetAll() {
-        suspended?.clear()
-        bindingsByKey.keys.toList().forEach(::reset)
+    fun resetAll(source: OverrideSource? = null) {
+        val rules = suspended?.keys ?: bindingsByRule.keys
+        rules.filter { source == null || it.source == source }.forEach { reset(it) }
     }
 
     @Synchronized
     fun suspendAll() {
         if (suspended != null) return
-        val values = LinkedHashMap<String, OptionValue>()
+        val values = LinkedHashMap<Rule, OptionValue>()
         for (byKey in valuesByTarget.values) byKey.mapValuesTo(values) { it.value.second }
         resetAll()
         suspended = values
@@ -161,7 +172,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     fun resumeAll() {
         val values = suspended ?: return
         suspended = null
-        values.forEach(::set)
+        for ((rule, value) in values) set(rule, value)
     }
 
     private fun unlock(target: String) {

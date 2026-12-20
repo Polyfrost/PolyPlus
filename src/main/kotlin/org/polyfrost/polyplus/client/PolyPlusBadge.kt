@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
+import java.util.Optional
 import java.util.UUID
 
 //? if >= 26.1 {
@@ -32,6 +33,7 @@ import net.minecraft.client.gui.GuiPipeline
 //? if > 1.8.9 {
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
@@ -118,6 +120,33 @@ object PolyPlusBadge {
     fun clearTabCache() {
         proxiedTabUuids.clear()
     }
+
+    @JvmField
+    var tabLayoutDirty = true
+
+    //? if > 1.8.9 {
+    private val SERVER_GLYPHS = Optional.of(true)
+
+    @JvmStatic
+    fun usesServerGlyphs(text: FormattedText): Boolean =
+        text.visit<Boolean>({ style, content ->
+            if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
+            //~ if >= 26.4 '}, Style' -> '}, false, Style'
+        }, false, Style.EMPTY).orElse(false)
+
+    private fun isDefaultFont(style: Style): Boolean =
+        //? if >= 1.21.10 {
+        style.font == FontDescription.DEFAULT
+        //?} else {
+        /*style.font == Style.DEFAULT_FONT
+        *///?}
+    //?} else {
+    /*@JvmStatic
+    fun usesServerGlyphs(text: String): Boolean = text.any(::isPrivateUse)
+    *///?}
+
+    // the surrogate range covers the supplementary private use planes
+    private fun isPrivateUse(c: Char): Boolean = c in '\uE000'..'\uF8FF' || c in '\uDB80'..'\uDBFF'
 
     private fun resolveProxiedTabUuid(info: PlayerInfo): UUID? {
         //? if > 1.8.9 {

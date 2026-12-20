@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.server.OptionValue
+import org.polyfrost.polyplus.server.OverrideSource
 import org.polyfrost.polyplus.server.ServerIntegration
 import org.polyfrost.polyplus.server.bindings.CodeBinding
 
@@ -151,9 +152,9 @@ object ApolloShaders {
 
     private fun update() {
         if (ApolloServerRules.disableShaders) {
-            ServerIntegration.overrides.set(KEY, OptionValue.Bool(false))
+            ServerIntegration.overrides.set(OverrideSource.APOLLO, KEY, OptionValue.Bool(false))
         } else {
-            ServerIntegration.overrides.reset(KEY)
+            ServerIntegration.overrides.reset(OverrideSource.APOLLO, KEY)
         }
     }
 

@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.server
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
-import org.polyfrost.polyplus.server.OverrideSources.Source
 
 object OneClientApi {
     private val LOGGER = LogManager.getLogger("PolyPlus/OneClientApi")
@@ -58,13 +57,13 @@ object OneClientApi {
                 LOGGER.info("Server runs the OneClient server API {} (protocol {})", packet.serverApiVersion, packet.protocolVersion)
                 ServerChannels.send(OneClientProtocol.CHANNEL, OneClientProtocol.encodeCapabilities(ServerIntegration.capabilities()))
             }
-            is OneClientProtocol.Command -> ServerIntegration.dispatch(Source.ONECLIENT, packet.command)
+            is OneClientProtocol.Command -> ServerIntegration.dispatch(OverrideSource.ONECLIENT, packet.command)
             is OneClientProtocol.LobbyScenes -> {
                 scenePolicy = packet.policy
                 LOGGER.info("Server set lobby scene capture to {}", packet.policy)
             }
             is OneClientProtocol.RawNotification -> ServerIntegration.dispatch(
-                Source.ONECLIENT,
+                OverrideSource.ONECLIENT,
                 ServerCommand.Notify(
                     TextComponents.toPlainText(packet.titleJson),
                     TextComponents.toPlainText(packet.descriptionJson),
