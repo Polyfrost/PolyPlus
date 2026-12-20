@@ -13,20 +13,23 @@ import org.polyfrost.polyplus.client.featured.ServerListWriter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Vanilla writes servers.dat on the render thread for every add, delete and reorder, which freezes the
- * game on slow disks. The tag is still built on the caller's thread; only the file work is queued.
+ * game on slow disks. The tag is still built on the caller's thread; only the file work is queued,
+ * and a load that comes before the write is done gets the queued tag.
  */
 @Mixin(ServerList.class)
 public abstract class MixinServerList {
     @Unique private CompoundTag polyplus$pendingTag;
 
-    @Inject(method = "load", at = @At("HEAD"))
-    private void polyplus$waitForPendingWrites(CallbackInfo ci) {
-        ServerListWriter.flush();
+    @WrapOperation(
+        method = "load",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/NbtIo;read(Ljava/nio/file/Path;)Lnet/minecraft/nbt/CompoundTag;")
+    )
+    private CompoundTag polyplus$readPendingWrite(Path path, Operation<CompoundTag> original) {
+        CompoundTag pending = ServerListWriter.pending();
+        return pending != null ? pending.copy() : original.call(path);
     }
 
     @WrapOperation(
@@ -57,7 +60,7 @@ public abstract class MixinServerList {
         CompoundTag tag = polyplus$pendingTag;
         polyplus$pendingTag = null;
         if (tag == null) return;
-        ServerListWriter.submit(() -> {
+        ServerListWriter.submit(tag, () -> {
             Path temp = Files.createTempFile(dir, "servers", ".dat");
             NbtIo.write(tag, temp);
             original.call(current, temp, backup);
