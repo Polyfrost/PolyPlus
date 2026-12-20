@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbysocial
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -19,9 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.lobbyHover
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
@@ -96,15 +96,15 @@ internal fun Modifier.socialSelectableRow(
     val hovered by source.collectIsHoveredAsState()
     val filled = socialRowFilled(selected)
     val edge = when {
-        selected && !filled -> OneConfigTheme.accent
-        hovered && !selected -> OneConfigTheme.current.borderColor
+        selected && !filled -> PolyTheme.accent
+        hovered && !selected -> PolyTheme.current.borderColor
         else -> Color.Transparent
     }
     clip(outline)
-        .background(if (filled) OneConfigTheme.accent else Color.Transparent)
+        .background(if (filled) PolyTheme.accent else Color.Transparent)
         .border(1.dp, edge, outline)
         .hoverable(source)
-        .oneConfigClickable(label, onClick, A11yRole.Option, selected = selected, shape = outline, indication = false, interactionSource = source)
+        .control(label, onClick, A11yRole.Option, selected = selected, shape = outline, indication = false, interactionSource = source)
 }
 
 @Composable

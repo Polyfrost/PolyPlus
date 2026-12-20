@@ -1,8 +1,8 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -68,9 +69,9 @@ import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen as JoinMultiplayerScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
-import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.client.network.MultiplayerServerListPinger as ServerStatusPinger
 import net.minecraft.client.options.ServerListEntry as ServerData
 import net.minecraft.client.options.ServerList
@@ -79,23 +80,23 @@ import net.minecraft.realms.RealmsBridge
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon as OneConfigIcon
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.ProvidePopupSounds
+import org.polyfrost.design.ui.components.Icon as OneConfigIcon
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
@@ -106,6 +107,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LocalGlassRegistry
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneBlur
 import org.polyfrost.polyplus.client.host.HostWorldManager
+import org.polyfrost.polyplus.client.launcher.AccountSwitch
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.Base64
@@ -141,6 +143,10 @@ class PolyPlusMainMenuScreen :
 
     override val closeOnEscape: Boolean get() = false
 
+    //? if >= 1.21.10 {
+    override fun canInterruptWithAnotherScreen(): Boolean = true
+    //?}
+
     //? if = 1.8.9 {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
         syncGuiScaleState()
@@ -174,13 +180,13 @@ class PolyPlusMainMenuScreen :
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     *///?} elif >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         syncGuiScaleState()
         MenuPanorama.drawMenuPanorama(ctx, width, height)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?}
 
@@ -464,8 +470,8 @@ private fun CenterColumn(modifier: Modifier, actions: MenuActions) {
         MainLogo()
         Spacer(Modifier.height(16.dp))
         Box(contentAlignment = Alignment.Center) {
-            Text("ONECLIENT", modifier = Modifier.offset(y = 3.dp), color = OneConfigTheme.current.onMediaShadow.copy(alpha = WORDMARK_SHADOW_ALPHA), style = OneConfigTheme.current.typography.body.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), textAlign = TextAlign.Center)
-            Text("ONECLIENT", color = OneConfigTheme.current.onMedia, style = OneConfigTheme.current.typography.body.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), textAlign = TextAlign.Center)
+            Text("ONECLIENT", modifier = Modifier.offset(y = 3.dp), color = PolyTheme.current.onMediaShadow.copy(alpha = WORDMARK_SHADOW_ALPHA), style = PolyTheme.current.typography.body.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), textAlign = TextAlign.Center)
+            Text("ONECLIENT", color = PolyTheme.current.onMedia, style = PolyTheme.current.typography.body.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(48.dp))
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -485,8 +491,8 @@ private fun CenterColumn(modifier: Modifier, actions: MenuActions) {
 @Composable
 private fun MainLogo() {
     Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-        Icon(ASSETS + "logo.svg", OneConfigTheme.current.onMediaShadow.copy(alpha = WORDMARK_SHADOW_ALPHA), Modifier.size(96.dp).offset(y = 3.dp))
-        Icon(ASSETS + "logo.svg", OneConfigTheme.current.onMedia, Modifier.size(96.dp))
+        Icon(ASSETS + "logo.svg", PolyTheme.current.onMediaShadow.copy(alpha = WORDMARK_SHADOW_ALPHA), Modifier.size(96.dp).offset(y = 3.dp))
+        Icon(ASSETS + "logo.svg", PolyTheme.current.onMedia, Modifier.size(96.dp))
     }
 }
 
@@ -576,7 +582,7 @@ private fun RightColumn(modifier: Modifier, screen: Screen, onAccounts: () -> Un
     ) {
         MenuPlayerPreview(Modifier.fillMaxWidth())
         if (!PolyPlusMainMenuConfig.hideMainMenuAltManager) {
-            AccountPill(name = playerName(), onClick = onAccounts)
+            AccountPill(onClick = onAccounts)
         }
         if (!PolyPlusMainMenuConfig.hideMainMenuHostWorld && PrivacyConsent.allowsOnlineServices()) {
             HostWorldButton(screen)
@@ -595,16 +601,19 @@ private fun ModIntegrationBar(
     modifier: Modifier,
     screen: Screen,
 ) {
-    val buttons = ModIntegrationButtons.available()
+    val buttons = ModIntegrationButtons.available() + remember { MenuIntegrations.buttons() }
     if (buttons.isEmpty()) return
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         buttons.forEach { button ->
-            MenuIconButton(
-                icon = button.icon,
-                label = button.tooltip,
-                tooltipPlacement = TooltipPlacement.AboveCenter,
-                onClick = { button.onClick(screen) },
-            )
+            ModIntegrationBadge(button) {
+                MenuIconButton(
+                    icon = button.icon,
+                    label = button.tooltip,
+                    tooltipPlacement = TooltipPlacement.AboveCenter,
+                    painter = button.painter,
+                    onClick = { button.onClick(screen) },
+                )
+            }
         }
     }
 }
@@ -649,12 +658,12 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
     Column(
         modifier = modifier
             .width(300.dp)
-            .menuFrost(OneConfigTheme.current.modCardShape, MenuCardRadius, OneConfigTheme.current.modCardBackground, false)
+            .menuFrost(PolyTheme.current.modCardShape, MenuCardRadius, PolyTheme.current.modCardBackground, false)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("SPONSORED", color = SocialTextSecondary, style = OneConfigTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text("SPONSORED", color = SocialTextSecondary, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Spacer(Modifier.weight(1f))
             if (MainMenuFeaturedServer.isDismissible(server)) {
                 DismissButton { MainMenuFeaturedServer.dismiss(server) }
@@ -663,8 +672,8 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CardThumbnail(catalogIcon ?: favicon)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(campaign.title, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                Text(campaign.description, color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(campaign.title, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(campaign.description, color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         CallToActionButton(campaign.ctaLabel) { actions.connect(data) }
@@ -673,7 +682,7 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
 
 @Composable
 private fun CardThumbnail(image: ImageBitmap?) {
-    val modifier = Modifier.size(42.dp).clip(OneConfigTheme.shape(6.dp))
+    val modifier = Modifier.size(42.dp).clip(PolyTheme.shape(6.dp))
     if (image != null) {
         Image(
             image,
@@ -695,7 +704,7 @@ private fun DismissButton(onClick: () -> Unit) {
         style = ControlStyle.Ghost,
         size = ControlSize.Compact,
         trailing = { Icon(ASSETS + "x-close.svg", ButtonDefaults.contentColor(ControlStyle.Ghost), Modifier.size(11.dp)) },
-        labelStyle = OneConfigTheme.current.typography.caption,
+        labelStyle = PolyTheme.current.typography.caption,
     )
 }
 
@@ -714,13 +723,13 @@ private fun Footer(modifier: Modifier, screen: Screen, edgeX: (Float) -> Dp, edg
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(ASSETS + "footer-logo.svg", OneConfigTheme.current.onMedia, Modifier.size(25.dp))
-            FooterBrandText(platformLabel(), secondary = OneConfigTheme.current.onMedia.copy(alpha = FOOTER_MUTED_ALPHA))
+            Icon(ASSETS + "footer-logo.svg", PolyTheme.current.onMedia, Modifier.size(25.dp))
+            FooterBrandText(platformLabel(), secondary = PolyTheme.current.onMedia.copy(alpha = FOOTER_MUTED_ALPHA))
         }
         CopyrightText(
             screen,
             fontSize = 13.sp,
-            color = OneConfigTheme.current.onMedia.copy(alpha = FOOTER_MUTED_ALPHA),
+            color = PolyTheme.current.onMedia.copy(alpha = FOOTER_MUTED_ALPHA),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = edgeX(24f), bottom = edgeY(18f)),
@@ -783,29 +792,31 @@ private fun ServerRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .menuListRow(OneConfigTheme.current.buttonShape, OneConfigTheme.current.modCardBackground, "$title, $subtitle", hover.interactionSource, hover.hovered, onClick)
+            .menuListRow(PolyTheme.current.buttonShape, PolyTheme.current.modCardBackground, "$title, $subtitle", hover.interactionSource, hover.hovered, onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        val iconModifier = Modifier.size(42.dp).clip(OneConfigTheme.shape(6.dp))
+        val iconModifier = Modifier.size(42.dp).clip(PolyTheme.shape(6.dp))
         if (favicon != null) {
             Image(favicon, contentDescription = null, modifier = iconModifier, contentScale = ContentScale.Crop)
         } else {
             RasterImage(fallbackPng, iconModifier, contentScale = ContentScale.Crop)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = OneConfigTheme.current.typography.body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(subtitle, color = SocialTextSecondary, style = OneConfigTheme.current.typography.label.copy(fontWeight = FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(title, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(subtitle, color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
         Icon(ASSETS + "chevron-right.svg", chevronTint, Modifier.size(20.dp))
     }
 }
 
 @Composable
-private fun AccountPill(name: String, onClick: () -> Unit) {
-    val localId = runCatching { Minecraft.getInstance().user.profileId }.getOrNull()
-    val headShape = OneConfigTheme.current.checkBoxShape
+private fun AccountPill(onClick: () -> Unit) {
+    AccountSwitch.revision
+    val name = playerName()
+    val localId = runCatching { ClientPlatform.localPlayerUuid() }.getOrNull()
+    val headShape = PolyTheme.current.checkBoxShape
     val hover = rememberHoverState()
     val ink = ButtonDefaults.contentColor(ControlStyle.Secondary)
     val chevronTint by animateColorAsState(if (hover.hovered) ink else MenuMutedIcon, menuFade())
@@ -816,7 +827,7 @@ private fun AccountPill(name: String, onClick: () -> Unit) {
         contentDescription = "Accounts, $name",
         leading = {
             if (localId != null) {
-                PlayerHead(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
+                PlayerFace(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
             } else {
                 RasterImage(ASSETS + "avatar.png", Modifier.size(28.dp).clip(headShape), contentScale = ContentScale.Crop)
             }
@@ -839,9 +850,10 @@ private fun MenuIconButton(
     danger: Boolean = false,
     tooltip: String? = label,
     tooltipPlacement: TooltipPlacement = TooltipPlacement.BelowEnd,
+    painter: Painter? = null,
     onClick: () -> Unit = {},
 ) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val dangerTint by animateColorAsState(if (danger && hovered) SocialDangerText else theme.textColor, menuFade())
@@ -858,7 +870,8 @@ private fun MenuIconButton(
         restTint = theme.textColor,
         glass = false,
     ) { tint ->
-        Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
+        if (painter != null) OneConfigIcon(painter, null, Modifier.size(18.dp), tint)
+        else Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
     }
 }
 

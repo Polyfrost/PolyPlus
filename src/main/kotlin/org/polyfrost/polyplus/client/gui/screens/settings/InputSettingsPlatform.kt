@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -113,7 +113,7 @@ internal object InputSettingsPlatform {
     fun openAccessibilityGuide(parent: Screen) {
         val uri = CommonLinks.ACCESSIBILITY_HELP
         SettingsRoutes.pass(ConfirmLinkScreen({ open ->
-            if (open) ClientPlatform.openUri(uri.toString())
+            if (open) ClientPlatform.openUri(uri)
             SettingsRoutes.pass(parent)
         //? if >= 26.3 {
         }, uri, true))

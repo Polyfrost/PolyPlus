@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -16,13 +16,13 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ThemeStyle
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.PolyThemeData
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.surfaceOpacity
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -60,7 +60,7 @@ private fun legibleOn(color: Color, ink: Color, surface: Color): Color {
 
 @Composable
 private fun readableText(color: Color): Color {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     return legibleOn(color, theme.textColor, theme.popupBackground)
 }
 
@@ -80,7 +80,7 @@ private const val PANEL_BORDER_ANGLE_DEG = 20.0
 
 internal val SocialPanelBorderBrush: Brush
     @Composable get() {
-        val ink = OneConfigTheme.current.textColor
+        val ink = PolyTheme.current.textColor
         return remember(ink) { panelBorderBrush(ink) }
     }
 
@@ -104,55 +104,55 @@ private fun panelBorderBrush(ink: Color): Brush = object : ShaderBrush() {
 }
 
 internal val SocialTextPrimary: Color
-    @Composable get() = OneConfigTheme.current.textColor
+    @Composable get() = PolyTheme.current.textColor
 
 internal val SocialTextSecondary: Color
-    @Composable get() = OneConfigTheme.current.textColorSecondary
+    @Composable get() = PolyTheme.current.textColorSecondary
 
 internal val SocialBorderColor: Color
-    @Composable get() = OneConfigTheme.current.borderColor
+    @Composable get() = PolyTheme.current.borderColor
 
 internal val SocialWindowShape: Shape
     @Composable
-    get() = OneConfigTheme.current.backgroundShape
+    get() = PolyTheme.current.backgroundShape
 
-internal val OneConfigUITheme.translucentSurfaces: Boolean
+internal val PolyThemeData.translucentSurfaces: Boolean
     get() = popupBackground.alpha < 1f
 
-internal val liquidGlassTheme: Boolean
-    @Composable get() = OneConfigTheme.current.style == ThemeStyle.Glass
+internal val polyGlassTheme: Boolean
+    @Composable get() = PolyTheme.current.style == ThemeStyle.Glass
 
 private const val DEFAULT_PAGE_OPACITY = 88f
 private const val FULL_OPACITY = 100f
 
 @Composable
 private fun surfaceOpacity(color: Color, percent: Float, defaultPercent: Float): Color {
-    val alpha = if (OneConfigTheme.current.translucentSurfaces) color.alpha * percent / defaultPercent else percent / FULL_OPACITY
+    val alpha = if (PolyTheme.current.translucentSurfaces) color.alpha * percent / defaultPercent else percent / FULL_OPACITY
     return color.copy(alpha = alpha.coerceIn(0f, 1f))
 }
 
 internal val SocialWindowBackground: Color
-    @Composable get() = surfaceOpacity(OneConfigTheme.current.pageBackground, ShellController.shared.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
+    @Composable get() = surfaceOpacity(PolyTheme.current.pageBackground, ShellController.shared.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
 
 internal val SocialPanelShape: Shape
     @Composable
-    get() = OneConfigTheme.current.popupShape
+    get() = PolyTheme.current.popupShape
 
 internal val SocialPopupBackground: Color
-    @Composable get() = OneConfigTheme.current.popupBackground
+    @Composable get() = PolyTheme.current.popupBackground
 
 internal val SocialCardBackground: Color
-    @Composable get() = OneConfigTheme.current.modCardBackground
+    @Composable get() = PolyTheme.current.modCardBackground
 
 internal val SocialFieldShape: Shape
     @Composable
-    get() = OneConfigTheme.shapes.medium
+    get() = PolyTheme.shapes.medium
 
 internal val SocialControlBackground: Color
-    @Composable get() = OneConfigTheme.current.componentBackground
+    @Composable get() = PolyTheme.current.componentBackground
 
 internal val SocialHoverBorder: Color
-    @Composable get() = OneConfigTheme.current.textColorSecondary
+    @Composable get() = PolyTheme.current.textColorSecondary
 
 internal val Color.asSocialSelected: Color get() = copy(alpha = 0.22f)
 
@@ -161,7 +161,7 @@ private const val PANEL_ALPHA_FLOOR = 0.72f
 
 internal val PanelSurface: Color
     @Composable get() {
-        val theme = OneConfigTheme.current
+        val theme = PolyTheme.current
         val glass = theme.pageBackground
         return when {
             theme.style == ThemeStyle.Glass -> LocalTheme.current.surfaceOpacity(glass, ShellController.shared.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
@@ -172,4 +172,4 @@ internal val PanelSurface: Color
     }
 
 internal val CardSurface: Color
-    @Composable get() = OneConfigTheme.current.componentBackground.compositeOver(OneConfigTheme.current.popupBackground)
+    @Composable get() = PolyTheme.current.componentBackground.compositeOver(PolyTheme.current.popupBackground)

@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.lobby
 
 import net.minecraft.core.BlockPos
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -16,10 +17,24 @@ class LobbySurvey(val origin: BlockPos, val minY: Int, val realm: LobbyRealm = L
     val block = IntArray(CELLS)
     val kind = ByteArray(CELLS)
     val lit = BooleanArray(CELLS)
+    var hidden = 0
 
     fun index(cellX: Int, cellZ: Int): Int = (cellX + RADIUS) * SIDE + cellZ + RADIUS
 
     companion object {
+        const val AIR = 0
+        const val INVISIBLE = 1
+        const val DECOR = 2
+        const val SOLID = 3
+
+        inline fun surface(from: Int, bottom: Int, ground: Boolean, at: (Int) -> Int): Int {
+            for (y in from downTo bottom) {
+                val shape = at(y)
+                if (shape == SOLID || (!ground && shape == DECOR)) return y
+            }
+            return bottom - 1
+        }
+
         const val RADIUS = 32
         const val STEP = 2
         const val SIDE = RADIUS * 2 + 1
@@ -260,16 +275,20 @@ object LobbySceneScore {
     fun judge(survey: LobbySurvey): Verdict {
         var best: Verdict? = null
         var worst: Rejection? = null
+        var worstDistance = Int.MAX_VALUE
         var scored: Verdict? = null
         val accepted = ArrayList<Verdict>()
-        val reach = CANDIDATE_REACH
+        val reach = CANDIDATE_REACH / CANDIDATE_STEP * CANDIDATE_STEP
         for (cellX in -reach..reach step CANDIDATE_STEP) {
             for (cellZ in -reach..reach step CANDIDATE_STEP) {
                 val verdict = candidate(survey, cellX, cellZ) ?: continue
                 if (verdict.breakdown != null && verdict.score > (scored?.score ?: Double.NEGATIVE_INFINITY)) scored = verdict
                 if (verdict.rejection != null) {
-                    if (cellX == 0 && cellZ == 0) worst = verdict.rejection
-                    worst = worst ?: verdict.rejection
+                    val distance = abs(cellX) + abs(cellZ)
+                    if (distance < worstDistance) {
+                        worst = verdict.rejection
+                        worstDistance = distance
+                    }
                 } else {
                     accepted += verdict
                     if (verdict.score > (best?.score ?: Double.NEGATIVE_INFINITY)) best = verdict
@@ -278,6 +297,36 @@ object LobbySceneScore {
         }
         val found = best ?: return Verdict(null, 0.0, worst ?: Rejection.SMALL, scored?.breakdown, realm = survey.realm)
         return found.copy(realm = survey.realm, options = accepted.map { it.copy(realm = survey.realm) })
+    }
+
+    fun describe(survey: LobbySurvey): String {
+        val center = survey.index(0, 0)
+        val height = survey.ground[center] + 1
+        val stage = stageShape(survey, 0, 0, height)
+        val kinds = IntArray(LobbySurvey.WALL + 1)
+        for (kind in survey.kind) kinds[kind.toInt()]++
+        val rises = IntArray(5)
+        forCells(0, 0, PAD_RADIUS) { x, z ->
+            val index = survey.index(x, z)
+            val kind = survey.kind[index]
+            if (kind != LobbySurvey.NATURAL && kind != LobbySurvey.BUILT) return@forCells
+            val rise = survey.ground[index] + 1 - survey.origin.y
+            rises[
+                when {
+                    rise < -PAD_RISE -> 0
+                    rise < -FLAT_RISE -> 1
+                    rise <= FLAT_RISE -> 2
+                    rise <= PAD_RISE -> 3
+                    else -> 4
+                },
+            ]++
+        }
+        return String.format(
+            Locale.ROOT,
+            "feet %d, ground %d, top %d, kind %d, flat %.2f, sky %.2f, pad %.2f, kinds %s, rises %s, hidden %d",
+            survey.origin.y, height, survey.top[center] + 1, survey.kind[center], stage.first, stage.second,
+            padShape(survey, 0, 0, height), kinds.joinToString("/"), rises.joinToString("/"), survey.hidden,
+        )
     }
 
     fun choose(verdict: Verdict, view: LobbyCaptureView, keep: (Verdict) -> Boolean): Verdict {
@@ -305,7 +354,10 @@ object LobbySceneScore {
         if (kind == LobbySurvey.UNLOADED) return null
         val feet = survey.origin.y
         val height = survey.ground[center] + 1
-        if (kind != LobbySurvey.NATURAL && kind != LobbySurvey.BUILT) return Verdict(null, 0.0, reject(survey, cellX, cellZ, kind))
+        if (kind != LobbySurvey.NATURAL && kind != LobbySurvey.BUILT) {
+            if (kind == LobbySurvey.VOID && (cellX != 0 || cellZ != 0)) return null
+            return Verdict(null, 0.0, reject(survey, cellX, cellZ, kind))
+        }
         if (abs(height - feet) > PLAYER_RISE) return null
 
         val stage = stageShape(survey, cellX, cellZ, height)

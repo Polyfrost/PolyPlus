@@ -6,6 +6,8 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.emoji.EmojiRegistry
+import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.network.http.CursorPage
 import org.polyfrost.polyplus.client.network.http.GroupsApi
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
@@ -366,8 +368,10 @@ object GroupsRepository {
 
         val groupName = groups.value.firstOrNull { it.id == groupId }?.takeIf { it.kind == GroupKind.Group }?.name
         val title = { name: String -> groupName?.let { "[$it] $name" } ?: name }
-        val preview = if (content.length > 80) content.take(77) + "..." else content
-        val notice = Notifications.info(title(PlayerNamesRepository.nameOr(sender)), preview)
+        // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
+        val text = EmojiRegistry.toShortcodes(content, always = true)
+        val preview = if (text.length > 80) text.take(77) + "..." else text
+        val notice = Notifications.send(title(PlayerNamesRepository.nameOr(sender)), preview, iconName = SOCIAL_ASSETS + "message-chat-circle.svg")
         PlayerNamesRepository.whenResolved(sender) { notice.update(title = title(it)) }
         val toasts = messageToasts.computeIfAbsent(groupId) { CopyOnWriteArrayList() }
         toasts.add(notice)

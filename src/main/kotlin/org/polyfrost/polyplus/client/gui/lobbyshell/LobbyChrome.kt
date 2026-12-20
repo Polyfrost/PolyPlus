@@ -1,12 +1,17 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
+import org.polyfrost.compose.host.LocalMaxDensity
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.compose.host.controller.focusWhenShown
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.VisibilityThreshold
@@ -53,7 +58,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -82,26 +89,28 @@ import kotlinx.coroutines.withContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.options.OptionsScreen
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11y
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuItemSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuList
+import net.minecraft.client.resources.language.I18n
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.ButtonDefaults
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuItemSize
+import org.polyfrost.design.ui.components.MenuList
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.ToggleRow
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
@@ -114,6 +123,8 @@ import org.polyfrost.polyplus.client.gui.FooterBrandText
 import org.polyfrost.polyplus.client.gui.MainMenuRasterAssets
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.MenuScale
+import org.polyfrost.polyplus.client.gui.ModIntegrationBadge
+import org.polyfrost.polyplus.client.gui.ModIntegrationButton
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -122,15 +133,24 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.CopyrightText
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
+import org.polyfrost.polyplus.client.gui.events.EventRevealHost
+import org.polyfrost.polyplus.client.gui.events.EventTagPill
+import org.polyfrost.polyplus.client.gui.events.EventsPage
+import org.polyfrost.polyplus.client.gui.events.EventsStage
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 import org.polyfrost.polyplus.client.gui.SocialToastHost
-import org.polyfrost.oneconfig.api.ui.v1.components.ToastDefaults
+import org.polyfrost.design.ui.components.ToastDefaults
 import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
+import org.polyfrost.polyplus.client.gui.badgeLabel
+import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.motionDistance
+import org.polyfrost.polyplus.client.lobby.LobbyAdvent
+import org.polyfrost.polyplus.client.lobby.LobbyGift
 import org.polyfrost.polyplus.client.social.SocialErrors
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPage
 import org.polyfrost.polyplus.client.gui.marketplace.MarketplacePage
@@ -151,6 +171,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyAntics
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
 import org.polyfrost.polyplus.client.lobby.LobbyGrab
 import org.polyfrost.polyplus.client.lobby.LobbyHologram
+import org.polyfrost.polyplus.client.lobby.LobbyLights
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
@@ -171,11 +192,12 @@ import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.gui.widgets.WidgetColumn
 import org.polyfrost.polyplus.client.gui.widgets.WidgetScope
 import org.polyfrost.polyplus.client.gui.widgets.WidgetSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val FROST_MILLIS = 220
 private const val REVEAL_MILLIS = 700
+private const val HIDE_MILLIS = 200
 private const val PLAY_SLIDE_MILLIS = 240
 private const val AVATAR_HOLD_MS = 250L
 
@@ -191,7 +213,7 @@ private val TABS = listOf(
 )
 
 private fun LobbyTab.activeOn(page: LobbyPage): Boolean = when (this.page) {
-    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings
+    LobbyPage.Home -> page != LobbyPage.Wardrobe && page != LobbyPage.Social && page != LobbyPage.Events && page != LobbyPage.Marketplace && page != LobbyPage.Stats && page != LobbyPage.News && page != LobbyPage.Settings
     else -> this.page == page
 }
 
@@ -203,18 +225,19 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
     val chromeShown by remember { derivedStateOf { chrome > 0f } }
     val departing by remember { derivedStateOf { depart > 0f } }
     LaunchedEffect(Unit) { NewsFeed.refresh() }
-    val frost = animateFloatAsState(if (lobby.page.frosted) 1f else 0f, tween(FROST_MILLIS))
+    val frost = animateFloatAsState(if (lobby.page.frosted && !EventsStage.clear && !(lobby.page == LobbyPage.Events && EventsStage.festive())) 1f else 0f, tween(FROST_MILLIS))
     val reveal = animateFloatAsState(if (lobby.setup) 0f else 1f, tween(REVEAL_MILLIS))
+    val shown = animateFloatAsState(if (lobby.uiHidden) 0f else 1f, fadeSpec(tween(HIDE_MILLIS, easing = FastOutSlowInEasing)))
     LaunchedEffect(Unit) {
         launch(Dispatchers.IO) {
             MainMenuRasterAssets.preload()
             Outfit
         }
     }
-    DisposableEffect(feed, frost, reveal) {
+    DisposableEffect(feed, frost, reveal, shown) {
         feed.glass = {
             LobbyGlass.pageFrost = frost.value
-            LobbyGlass.chrome = if (lobby.setup) feed.chrome.floatValue else feed.chrome.floatValue * reveal.value
+            LobbyGlass.chrome = if (lobby.setup) feed.chrome.floatValue else feed.chrome.floatValue * reveal.value * shown.value
         }
         onDispose {
             feed.glass = null
@@ -232,7 +255,7 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
         StartupOverlay.rootWidth = widthPx
         val fullscreen = MacSafeArea.fullscreen()
         val notchPx = remember(widthPx, heightPx, fullscreen) { MacSafeArea.topShare() * heightPx }
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, (heightPx - notchPx) / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, (heightPx - notchPx) / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         val notch = with(density) { notchPx.toDp() }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
@@ -241,9 +264,10 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
                     Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome }) { LobbySetup(lobby) }
                 }
             } else {
-                Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome * reveal.value }) {
+                Box(Modifier.fillMaxSize().padding(top = notch).graphicsLayer { alpha = chrome * reveal.value * shown.value }) {
                     LobbyChrome(lobby, screen, feed, IntSize(widthPx.roundToInt(), heightPx.roundToInt()), notchPx.roundToInt())
                 }
+                if (lobby.uiHidden) Box(Modifier.fillMaxSize().showUiOnPress(lobby))
                 lobby.tour?.let { tour -> TourLayer(tour, lobby.anchors, lobby::endTour) }
             }
             if (departing) {
@@ -280,7 +304,7 @@ private fun AccountsDock(lobby: LobbyShell) {
 @Composable
 private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int) {
     LobbyDarkChrome {
-        val sceneScrim = OneConfigTheme.current.pageBackground.copy(alpha = 1f)
+        val sceneScrim = PolyTheme.current.pageBackground.copy(alpha = 1f)
         Box(
             Modifier
                 .fillMaxWidth()
@@ -299,10 +323,24 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .background(Brush.verticalGradient(listOf(sceneScrim.copy(alpha = 0f), sceneScrim.copy(alpha = 0.6f)))),
         )
     }
-    Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) { when (lobby.page) {
+    val revealing = EventsStage.clear
+    val wanted = EventsRepository.running().isNotEmpty()
+    val festive = EventsStage.festive()
+    val doors = EventsStage.doors()
+    val board = EventsStage.boardDoors()
+    SideEffect {
+        LobbyGift.wanted = wanted
+        LobbyGift.festive = festive
+        LobbyGift.home = lobby.page == LobbyPage.Home && lobby.calm()
+        if (LobbyGift.doors != doors) LobbyGift.doors = doors
+        if (LobbyAdvent.doors != board) LobbyAdvent.doors = board
+    }
+    val claiming = EventsRepository.claiming
+    LaunchedEffect(claiming) { EventsStage.settleCharge() }
+    Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
         LobbyPage.Home -> {
-            Box(Modifier.fillMaxSize().avatarTaps(lobby, notch))
-            SceneTags(feed, root, notch)
+            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null || LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
+            SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
         }
         LobbyPage.Wardrobe -> WardrobePage(onBack = { lobby.show(LobbyPage.Home) }, onMarketplace = { lobby.show(LobbyPage.Marketplace) })
@@ -316,6 +354,17 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         LobbyPage.Replays -> ReplaysPage(lobby.activeReplay(), onBack = { lobby.show(LobbyPage.Home) }, onSelect = lobby::select, onWatch = lobby::watch)
         LobbyPage.Marketplace -> MarketplacePage(onBack = { lobby.show(LobbyPage.Home) }, onWardrobe = { lobby.show(LobbyPage.Wardrobe) })
         LobbyPage.Social -> SocialPage { lobby.show(LobbyPage.Home) }
+        LobbyPage.Events -> {
+            if (LobbyAdvent.framed && EventsStage.boardEvent != null) {
+                Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).doorTaps(lobby, notch))
+            }
+            EventsPage(
+                onBack = { lobby.show(LobbyPage.Home) },
+                onWardrobe = { lobby.show(LobbyPage.Wardrobe) },
+                onMarketplace = { lobby.show(LobbyPage.Marketplace) },
+                onLinkAccount = lobby::openAccounts,
+            )
+        }
         LobbyPage.Stats -> StatsPage(lobby) { lobby.show(LobbyPage.Home) }
         LobbyPage.News -> NewsPage { lobby.show(LobbyPage.Home) }
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
@@ -343,7 +392,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 val widgetRoom = stackHeight - LobbyLayout.Top - LobbyLayout.Gap - STACK_ROW_GAP - with(density) { stackRest.toDp() }
                 val widgetScope = remember(lobby, screen, stackWidth) { LobbyWidgetScope(lobby, screen, stackWidth) }
                 if (widgetRoom > 0.dp) {
-                    WidgetColumn(WidgetSurface.LOBBY, stackWidth, widgetRoom, { panel(it) }, widgetScope, Modifier.padding(bottom = STACK_ROW_GAP))
+                    WidgetColumn(WidgetSurface.LOBBY, stackWidth, widgetRoom, { panel(it) }, widgetScope, Modifier.padding(bottom = STACK_ROW_GAP), LobbyLayout.PanelRadius)
                 }
             }
             Column(Modifier.onSizeChanged { stackRest = it.height }) {
@@ -373,7 +422,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             }
         }
     }
-    val playAway by Motion.animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing))
+    val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
     if (playAway < 1f) {
         PlayUnit(
             lobby,
@@ -381,7 +430,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .align(Alignment.BottomEnd)
                 .padding(end = LobbyLayout.Margin, bottom = LobbyLayout.Margin)
                 .width(LobbyLayout.UnitWidth)
-                .offset { IntOffset((playAway * (LobbyLayout.UnitWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
+                .offset { IntOffset(motionDistance(playAway * (LobbyLayout.UnitWidth + LobbyLayout.Margin).toPx()).roundToInt(), 0) }
                 .graphicsLayer { alpha = 1f - playAway }
                 .tourAnchor(lobby.anchors, TourAnchor.Play)
                 .a11yRegion(A11yRegion.Play),
@@ -391,6 +440,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         CustomizePanel(lobby)
         AccountsDock(lobby)
     }
+    EventRevealHost(lobby.page, if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
     if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
     if (lobby.page != LobbyPage.Social) {
         SocialToastHost(Modifier.padding(top = LobbyLayout.Top - ToastDefaults.margin))
@@ -415,12 +465,12 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
     val party by PartyRepository.party.collectAsState()
     val prompt = !open || (SocialChatLink.active == null && party?.chatGroupId == null)
     val hover = rememberHoverState()
-    val shape = OneConfigTheme.shape(20.dp)
+    val shape = PolyTheme.shape(20.dp)
     val action = if (prompt) {
         Modifier
             .border(1.dp, if (hover.hovered) SocialHoverBorder else Color.Transparent, shape)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable("Open Social", { lobby.openSocial() }, shape = shape)
+            .control("Open Social", { lobby.openSocial() }, shape = shape)
     } else {
         Modifier
     }
@@ -503,16 +553,19 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
 }
 
 private const val NAV_SIDE = 490
+private const val INLINE_MENU_INTEGRATIONS = 1
 private const val INVITE_PENDING = "pending"
 
 @Composable
 private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
+    val integrations = rememberMenuIntegrations()
     Row(Modifier.tourAnchor(lobby.anchors, TourAnchor.Tools).a11yRegion(A11yRegion.Tools), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val mc = Minecraft.getInstance()
         ServiceStatusButton()
         NavIconButton(SOCIAL_ASSETS + "discord.svg", "Join our Discord", { ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL) })
         NotificationsButton()
         ModMenuSlot(screen)
+        MenuIntegrationSlots(integrations.take(INLINE_MENU_INTEGRATIONS), screen)
         NavIconButton("settings", "Mods", { PolyPlusOneConfigIntegration.openMods() })
         NavIconButton("cog", "Minecraft settings", {
             //? if >= 26.3 || < 26.1 {
@@ -521,7 +574,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
             /*ClientPlatform.setScreen(OptionsScreen(screen, mc.options, false))
             *///?}
         })
-        MoreButton(lobby, screen)
+        MoreButton(lobby, integrations.drop(INLINE_MENU_INTEGRATIONS), screen)
         Spacer(Modifier.width(2.dp))
         ProfileChip(lobby, Modifier.weight(1f, fill = false))
         if (!ClientPlatform.isMac) NavIconButton("maximise", "Toggle fullscreen", ::toggleFullscreen)
@@ -533,7 +586,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
 private fun ServiceStatusButton() {
     val status by StatusPage.status.collectAsState()
     val current = status?.takeUnless { it.operational } ?: return
-    val tint = if (current.maintenance) OneConfigTheme.current.warning else KitDangerColor
+    val tint = if (current.maintenance) PolyTheme.current.warning else KitDangerColor
     NavIconButton("alert-circle", "${current.summary()}. Open status page", { ClientPlatform.openUri(StatusPage.PAGE_URL) }, tint = tint)
 }
 
@@ -604,19 +657,36 @@ private fun ModMenuSlot(screen: Screen) {
 }
 
 @Composable
+private fun MenuIntegrationSlots(integrations: List<ModIntegrationButton>, screen: Screen) {
+    integrations.forEach { button ->
+        val painter = button.painter ?: return@forEach
+        ModIntegrationBadge(button) {
+            IconButton(
+                button.tooltip,
+                { button.onClick(screen) },
+                style = IconButtonStyle.Hairline,
+                tooltipPlacement = TooltipPlacement.BelowStart,
+                restTint = SocialTextPrimary,
+                frameSize = NavButtonSize,
+            ) { tint -> Icon(painter, null, Modifier.size(18.dp), tint) }
+        }
+    }
+}
+
+@Composable
 private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
     val hover = rememberHoverState()
     Row(
         modifier
             .rowFrame(false, hover.hovered || lobby.accountsOpen)
             .hoverable(hover.interactionSource)
-            .oneConfigClickable("Accounts, ${ClientPlatform.localPlayerName()}", lobby::toggleAccounts)
-            .padding(start = 6.dp),
+            .control("Accounts, ${ClientPlatform.localPlayerDisplayName()}", lobby::toggleAccounts)
+            .padding(start = 6.dp, top = 3.dp, end = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(ClientPlatform.localPlayerName(), Modifier.weight(1f, fill = false), style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+        Text(ClientPlatform.localPlayerDisplayName(), Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 32.dp, modifier = Modifier, shape = headShape(32.dp))
     }
 }
 
@@ -693,7 +763,7 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
             QuitPortrait(player)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 DialogTitle("Quit the game?")
-                Text(ClientPlatform.localPlayerName(), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                Text(ClientPlatform.localPlayerDisplayName(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
         }
         Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -716,16 +786,16 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
 @Composable
 private fun QuitPortrait(player: UUID) {
     Box {
-        PlayerHead(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
+        PlayerFace(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
                 .offset(x = 8.dp, y = 8.dp)
                 .size(28.dp)
-                .clip(OneConfigTheme.current.circleShape)
-                .background(OneConfigTheme.current.popupBackground)
+                .clip(PolyTheme.current.circleShape)
+                .background(PolyTheme.current.popupBackground)
                 .padding(2.dp)
-                .clip(OneConfigTheme.current.circleShape)
+                .clip(PolyTheme.current.circleShape)
                 .background(SocialDangerColor),
             contentAlignment = Alignment.Center,
         ) {
@@ -749,21 +819,24 @@ private fun QuitRecap(today: Long?, lastPlace: String?) {
 @Composable
 private fun QuitStat(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(value, style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(label, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(value, style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
 
 @Composable
-private fun MoreButton(lobby: LobbyShell, screen: Screen) {
-    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, screen, close) } }
+private fun MoreButton(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen) {
+    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, integrations, screen, close) } }
 }
 
 @Composable
-private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
+private fun MoreMenu(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen, onClose: () -> Unit) {
     val theme = themeToggle()
     val entries = buildList<MenuEntry> {
         if (theme != null) add(MenuAction(theme.label, theme.toggle, icon = theme.icon, size = MenuItemSize.Regular))
+        if (lobby.page == LobbyPage.Home) {
+            add(MenuAction(I18n.get("polyplus.mainmenu.hideInterface"), { onClose(); lobby.hideUi() }, icon = "eye-off", shortcutHint = lobby.hideKeyName, size = MenuItemSize.Regular))
+        }
         add(MenuAction("Replay tour", { onClose(); lobby.replayTour() }, icon = SOCIAL_ASSETS + "play-circle.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to OneClient v1 main menu", { onClose(); MainMenuReplacement.switchToPolyPlusMenu() }, icon = SOCIAL_ASSETS + "logo.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to vanilla main menu", { onClose(); MainMenuReplacement.switchToVanilla() }, icon = SOCIAL_ASSETS + "minecraft-block.svg", size = MenuItemSize.Regular))
@@ -771,6 +844,10 @@ private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
             ModIntegrationButtons.withoutModMenu().forEach { button ->
                 add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, icon = button.icon, size = MenuItemSize.Regular))
             }
+        }
+        integrations.forEach { button ->
+            val painter = button.painter ?: return@forEach
+            add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, painter = painter, badge = badgeLabel(button.badge()), size = MenuItemSize.Regular))
         }
     }
     MenuList(entries, {}, Modifier.width(MORE_MENU_WIDTH.dp), MenuItemSize.Regular)
@@ -780,14 +857,71 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent()
-            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed || size.width <= 0 || size.height <= 0) continue
+            if (size.width <= 0 || size.height <= 0) continue
             val at = event.changes.firstOrNull()?.position ?: continue
-            if (!lobby.calm() || !LobbyGrab.touches(sceneX(at), sceneY(at, notch))) continue
+            when (event.type) {
+                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) {
+                    val gift = LobbyGift.hover(sceneX(at), sceneY(at, notch))
+                    if (gift?.gift == true) LobbyAdvent.leave() else if (LobbyAdvent.hover(sceneX(at), sceneY(at, notch)) != null) LobbyGift.leave()
+                } else {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
+                PointerEventType.Exit -> {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
+            }
+            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
+            if (!lobby.calm()) continue
+            val gift = LobbyGift.hit(sceneX(at), sceneY(at, notch))
+            val door = if (gift?.gift == true) null else LobbyAdvent.hit(sceneX(at), sceneY(at, notch))
+            if (door != null || gift != null) {
+                event.changes.forEach { it.consume() }
+                LobbyAdvent.leave()
+                EventsStage.openGift(door ?: gift?.key) { lobby.show(LobbyPage.Events) }
+                continue
+            }
+            if (!LobbyGrab.touches(sceneX(at), sceneY(at, notch))) {
+                if (LobbyLights.click(sceneX(at), sceneY(at, notch))) event.changes.forEach { it.consume() }
+                continue
+            }
             event.changes.forEach { it.consume() }
             avatarGesture(lobby, at, notch)
         }
     }
 }
+
+private fun Modifier.showUiOnPress(lobby: LobbyShell): Modifier = pointerInput(lobby) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            event.changes.forEach { it.consume() }
+            if (event.type == PointerEventType.Press) lobby.showUi()
+        }
+    }
+}
+
+private fun Modifier.doorTaps(lobby: LobbyShell, notch: Int): Modifier = pointerInput(lobby, notch) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            if (size.width <= 0 || size.height <= 0) continue
+            val at = event.changes.firstOrNull()?.position ?: continue
+            when (event.type) {
+                PointerEventType.Move, PointerEventType.Enter -> LobbyAdvent.hover(sceneX(at), sceneY(at, notch))
+                PointerEventType.Exit -> LobbyAdvent.leave()
+            }
+            if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
+            val door = LobbyAdvent.hit(sceneX(at), sceneY(at, notch)) ?: continue
+            event.changes.forEach { it.consume() }
+            EventsStage.pickDoor(door)
+        }
+    }
+}
+
+@Composable
+private fun giftShown(): Boolean = remember { derivedStateOf { LobbyGift.anchor != null } }.value
 
 private fun AwaitPointerEventScope.sceneX(at: Offset): Double = at.x / size.width.toDouble()
 
@@ -828,18 +962,35 @@ private suspend fun AwaitPointerEventScope.avatarGesture(lobby: LobbyShell, pres
 }
 
 @Composable
-private fun BoxScope.SceneTags(feed: LobbyFeed, root: IntSize, notch: Int) {
-    val accent = OneConfigTheme.accent
+private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize, notch: Int) {
+    val accent = PolyTheme.accent
     SideEffect {
         LobbyHologram.accent = accent.toArgb() and 0xFFFFFF
         feed.root = root
     }
     val tags by feed.tags
+    val gifted by remember { derivedStateOf { LobbyGift.anchor != null } }
+    if (gifted) {
+        Box(
+            Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                layout(0, 0) {
+                    val gift = LobbyGift.anchor ?: return@layout
+                    val x = ((gift.x + 1f) * 0.5f * root.width).roundToInt()
+                    val y = ((1f - gift.y) * 0.5f * root.height).roundToInt()
+                    placeable.placeWithLayer(x - placeable.width / 2, y - placeable.height - notch)
+                }
+            },
+        ) {
+            EventTagPill(!lobby.setup && lobby.tour == null, idle = true) { EventsStage.openGift(null) { lobby.show(LobbyPage.Events) } }
+        }
+    }
     tags.forEach { label ->
         key(label.name) {
             val spot = remember(feed, label.name) { feed.spot(label.name) }
             SceneTag(
                 label,
+                lobby,
                 Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
                     layout(0, 0) {
@@ -910,17 +1061,23 @@ private fun LobbyScene.Label.sameTag(other: LobbyScene.Label): Boolean =
     name == other.name && isLocal == other.isLocal && invite == other.invite && whereabouts == other.whereabouts
 
 @Composable
-private fun SceneTag(label: LobbyScene.Label, modifier: Modifier) {
+private fun SceneTag(label: LobbyScene.Label, lobby: LobbyShell, modifier: Modifier) {
     val shape = SocialFieldShape
     val hover = lobbyHover(label.name)
     val focused = LobbyScene.focused == label.name
     val speaking = label.name in partySpeakingNames()
-    val ring by Motion.animateColorAsState(
-        if (speaking) SocialSuccessColor else if (label.isLocal || focused) OneConfigTheme.accent else SocialBorderColor,
-        tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing),
+    val ring by animateColorAsState(
+        if (speaking) SocialSuccessColor else if (label.isLocal || focused) PolyTheme.accent else SocialBorderColor,
+        fadeSpec(tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing)),
     )
     val lift by Motion.animateFloatAsState(if (focused) TAG_FOCUS_SCALE else 1f, tween(TAG_EASE_MILLIS, easing = FastOutSlowInEasing))
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (label.isLocal && !giftShown()) {
+            EventTagPill(!lobby.setup && lobby.tour == null) {
+                EventsStage.focusPill()
+                lobby.show(LobbyPage.Events)
+            }
+        }
         Row(
             hover
                 .graphicsLayer {
@@ -929,19 +1086,19 @@ private fun SceneTag(label: LobbyScene.Label, modifier: Modifier) {
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 }
                 .height(if (label.whereabouts != null) TAG_TWO_LINE_HEIGHT.dp else 30.dp)
-                .sceneFrost(8.dp, floating = false)
+                .sceneFrost(8.dp, floating = false, layout = false)
                 .clip(shape)
-                .background(OneConfigTheme.current.popupBackground)
+                .background(PolyTheme.current.popupBackground)
                 .border(1.dp, ring, shape)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label.name, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                label.whereabouts?.let { Text(it, Modifier.widthIn(max = TAG_WHEREABOUTS_WIDTH.dp), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
+                Text(if (label.isLocal) ClientPlatform.localPlayerDisplayName() else label.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                label.whereabouts?.let { Text(it, Modifier.widthIn(max = TAG_WHEREABOUTS_WIDTH.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
             }
-            if (label.isLocal) Text("You", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            if (label.isLocal) Text("You", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             label.invite?.let { SceneTagInvite(it) }
         }
     }

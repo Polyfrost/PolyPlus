@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.gui
 
+import androidx.compose.ui.graphics.painter.Painter
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 
@@ -19,8 +20,12 @@ internal class ModIntegrationButton(
     val isPresent: () -> Boolean,
     val onClick: (Screen) -> Unit,
     logo: () -> ByteArray? = { null },
+    painter: () -> Painter? = { null },
+    val badge: () -> Int = { 0 },
 ) {
     val logo: ByteArray? by lazy(logo)
+
+    val painter: Painter? by lazy(painter)
 }
 
 internal object ModIntegrationButtons {

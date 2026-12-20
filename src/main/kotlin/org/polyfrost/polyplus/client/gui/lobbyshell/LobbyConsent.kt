@@ -1,13 +1,13 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ToggleRow
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.ToggleRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.lobbysocial.socialSurface
 import org.polyfrost.polyplus.client.legal.LegalDocument
@@ -39,7 +39,7 @@ internal fun rememberOnlineConsent(): MutableState<Boolean> = remember { mutable
 
 @Composable
 internal fun ConsentStep(reason: String, modifier: Modifier, onDismiss: () -> Unit, onAccepted: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     var document by remember { mutableStateOf<LegalDocument?>(null) }
     var agreed by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -51,7 +51,7 @@ internal fun ConsentStep(reason: String, modifier: Modifier, onDismiss: () -> Un
     Column(modifier.socialSurface().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PanelTitle("Turn on online services")
         Text(reason, Modifier, theme.mutedText, theme.typography.body)
-        Text("Declining keeps crash reporting and all online features off.", Modifier, theme.mutedText, theme.typography.small)
+        Text("Declining turns off crash reports and Polyfrost's online features. Minecraft multiplayer still works.", Modifier, theme.mutedText, theme.typography.small)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
                 text = "Terms of Service",

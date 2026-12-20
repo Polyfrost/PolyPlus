@@ -117,7 +117,8 @@ internal object ServerListModButtons {
     private fun read(screen: JoinMultiplayerScreen): List<Found> {
         val own = ownWidgets(screen)
         return screen.children().filterIsInstance<AbstractButton>()
-            .filter { it.visible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
+            //~ if >= 26.4 'it.visible' -> 'it.isVisible'
+            .filter { it.isVisible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
             .mapNotNull { button ->
                 val handler = (button as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`() }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)

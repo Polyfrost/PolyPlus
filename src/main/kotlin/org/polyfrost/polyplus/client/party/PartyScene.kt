@@ -88,8 +88,18 @@ object PartyScene {
 
     private var consents: Map<String, Boolean> = parseConsents(PolyPlusPartyConfig.partySceneConsents)
 
+    private var retaggedFrom: MemberScene? = null
+    private var retagged: MemberScene? = null
+
     fun localScene(): MemberScene? {
-        followed()?.let { return if (it.mcVersion == mcVersion) it else it.copy(mcVersion = mcVersion) }
+        followed()?.let {
+            if (it.mcVersion == mcVersion) return it
+            if (retaggedFrom !== it) {
+                retaggedFrom = it
+                retagged = it.copy(mcVersion = mcVersion)
+            }
+            return retagged
+        }
         val entry = ownEntry() ?: return published
         val scene = describe(entry)
         val previous = published
@@ -107,10 +117,7 @@ object PartyScene {
         return minOf(diff, DAY_TICKS - diff)
     }
 
-    private fun currentEntry(): LobbySceneEntry? {
-        if (LobbyScene.phase != LobbyScene.Phase.READY) return null
-        return LobbyScene.findScene(LobbyScene.currentId ?: return null)
-    }
+    private fun currentEntry(): LobbySceneEntry? = LobbyScene.loadedEntry()
 
     private fun ownEntry(): LobbySceneEntry? {
         if (following && LobbyScene.phase == LobbyScene.Phase.READY) LobbySceneStore.queue().firstOrNull()?.let { return it }
@@ -219,8 +226,8 @@ object PartyScene {
         val fallback = bundledEntry(scene.fallback) ?: LobbySceneStore.bundledScenes.first()
         if (scene.kind != SceneKind.Capture) return listOf(bundledEntry(scene.id) ?: fallback)
         if (!loadable(scene)) return listOf(fallback)
-        val cached = SceneTransfer.cached(scene.id) ?: return listOf(fallback)
-        SceneTransfer.touch(cached)
+        val bytes = SceneTransfer.cachedBytes(scene.id) ?: return listOf(fallback)
+        val cached = SceneTransfer.cacheFile(scene.id)
         val entry = LobbySceneEntry(
             "party:${scene.id}",
             cached.toString(),
@@ -230,7 +237,7 @@ object PartyScene {
             scene.clock.toLong(),
             0.0,
             0L,
-            Files.size(cached),
+            bytes,
             0,
             0,
             LobbySnapshot.dataVersion,

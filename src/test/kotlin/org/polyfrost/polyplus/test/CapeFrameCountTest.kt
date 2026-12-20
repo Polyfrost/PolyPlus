@@ -11,29 +11,32 @@ import org.polyfrost.polyplus.client.cosmetics.capeFrameIndex
 import org.polyfrost.polyplus.client.cosmetics.capeFrameOffset
 import org.polyfrost.polyplus.client.cosmetics.capeMillisPerFrameFromName
 import org.polyfrost.polyplus.client.cosmetics.capeFrameWithinBudget
+import org.polyfrost.polyplus.client.cosmetics.hasPartialAlpha
+import org.polyfrost.polyplus.client.cosmetics.premultipliedOpaque
 import org.polyfrost.polyplus.client.utils.copyFrameInto
+import org.polyfrost.polyplus.client.utils.toPackedArgb
 import java.awt.image.BufferedImage
 
 class CapeFrameCountTest {
     @Test
     fun `a whole-number stack of the static cape is a sheet`() {
-        assertEquals(8, detectVerticalTextureFrameCount(64, 32, 64, 256, 0f, minFrames = 2))
-        assertEquals(2, detectVerticalTextureFrameCount(64, 32, 64, 64, 0f, minFrames = 2), "two frames is a legitimate cape")
-        assertEquals(16, detectVerticalTextureFrameCount(512, 256, 512, 4096, 0f, minFrames = 2), "HD capes stack the same way")
+        assertEquals(8, detectVerticalTextureFrameCount(64, 32, 64, 256))
+        assertEquals(2, detectVerticalTextureFrameCount(64, 32, 64, 64), "two frames is a legitimate cape")
+        assertEquals(16, detectVerticalTextureFrameCount(512, 256, 512, 4096), "HD capes stack the same way")
     }
 
     @Test
     fun `a sheet that is not a clean stack falls back to the static cape`() {
-        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 200, 0f, minFrames = 2), "a ragged multiple is not a stack")
-        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 128, 256, 0f, minFrames = 2), "a different width is not a stack")
-        assertEquals(1, detectVerticalTextureFrameCount(64, 0, 64, 256, 0f, minFrames = 2), "a zero-height cape cannot be divided into")
-        assertEquals(1, detectVerticalTextureFrameCount(0, 32, 0, 256, 0f, minFrames = 2), "a zero-width cape is not a stack")
+        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 200), "a ragged multiple is not a stack")
+        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 128, 256), "a different width is not a stack")
+        assertEquals(1, detectVerticalTextureFrameCount(64, 0, 64, 256), "a zero-height cape cannot be divided into")
+        assertEquals(1, detectVerticalTextureFrameCount(0, 32, 0, 256), "a zero-width cape is not a stack")
     }
 
     @Test
     fun `a sheet that is just the static cape is one frame`() {
-        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 32, 0f, minFrames = 2))
-        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 0, 0f, minFrames = 2), "an empty sheet is one frame, never zero")
+        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 32))
+        assertEquals(1, detectVerticalTextureFrameCount(64, 32, 64, 0), "an empty sheet is one frame, never zero")
     }
 
     @Test
@@ -146,6 +149,56 @@ class CapeFrameCountTest {
     }
 
     @Test
+    fun `a byte-backed sheet gives the same frames before and after packing`() {
+        val frameHeight = 2
+        val sheet = BufferedImage(2, frameHeight * 3, BufferedImage.TYPE_4BYTE_ABGR)
+        for (y in 0 until sheet.height) {
+            for (x in 0 until 2) sheet.setRGB(x, y, pixel(x, y))
+        }
+        val packed = sheet.toPackedArgb()
+        assertEquals(BufferedImage.TYPE_INT_ARGB, packed.type)
+        assertTrue(packed.toPackedArgb() === packed, "an already packed sheet is not copied again")
+
+        for (image in listOf(sheet, packed)) {
+            for (frame in 0 until 3) {
+                NativeImage(2, frameHeight, true).use { target ->
+                    image.copyFrameInto(target, frame * frameHeight, IntArray(2 * frameHeight))
+                    for (y in 0 until frameHeight) {
+                        for (x in 0 until 2) {
+                            assertEquals(
+                                pixel(x, frame * frameHeight + y),
+                                target.argbAt(x, y),
+                                "pixel $x,$y of frame $frame from a type ${image.type} sheet",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `an indexed sheet is not packed and still gives its frames`() {
+        val frameHeight = 2
+        val sheet = BufferedImage(2, frameHeight * 3, BufferedImage.TYPE_BYTE_INDEXED)
+        for (y in 0 until sheet.height) {
+            for (x in 0 until 2) sheet.setRGB(x, y, pixel(x, y))
+        }
+        assertTrue(sheet.toPackedArgb() === sheet, "packing a palette sheet would quadruple its memory")
+
+        for (frame in 0 until 3) {
+            NativeImage(2, frameHeight, true).use { target ->
+                sheet.copyFrameInto(target, frame * frameHeight, IntArray(2 * frameHeight))
+                for (y in 0 until frameHeight) {
+                    for (x in 0 until 2) {
+                        assertEquals(sheet.getRGB(x, frame * frameHeight + y), target.argbAt(x, y), "pixel $x,$y of frame $frame")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `copyFrameInto refuses a frame that does not fit the sheet`() {
         val sheet = BufferedImage(2, 4, BufferedImage.TYPE_INT_ARGB)
         NativeImage(2, 2, true).use { target ->
@@ -174,6 +227,28 @@ class CapeFrameCountTest {
         assertFalse(capeFrameWithinBudget(1024, 513), "one row past the budget")
         assertFalse(capeFrameWithinBudget(4096, 2048), "too big to re-upload every frame")
         assertTrue(capeFrameWithinBudget(64, 65536 / 2048), "2048 frames of a vanilla cape is fine")
+    }
+
+    @Test
+    fun `only partial alpha makes a cape translucent`() {
+        val cutout = BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB)
+        cutout.setRGB(0, 0, 0xFFFFFFFF.toInt())
+        assertFalse(hasPartialAlpha(cutout), "fully clear and fully opaque pixels are a cutout")
+        assertFalse(hasPartialAlpha(BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB)), "an image without alpha is opaque")
+        cutout.setRGB(3, 3, 0x80FFFFFF.toInt())
+        assertTrue(hasPartialAlpha(cutout))
+    }
+
+    @Test
+    fun `a glow folds its alpha into the colour`() {
+        val glow = BufferedImage(3, 1, BufferedImage.TYPE_INT_ARGB)
+        glow.setRGB(0, 0, 0x00FFFFFF)
+        glow.setRGB(1, 0, 0x80FF8040.toInt())
+        glow.setRGB(2, 0, 0xFF102030.toInt())
+        val out = premultipliedOpaque(glow)
+        assertEquals(0xFF000000.toInt(), out.getRGB(0, 0), "a clear pixel adds nothing")
+        assertEquals(0xFF804020.toInt(), out.getRGB(1, 0))
+        assertEquals(0xFF102030.toInt(), out.getRGB(2, 0))
     }
 
     private fun pixel(x: Int, y: Int): Int = 0xFF000000.toInt() or (0x113300 * (y + 1)) or (x + 1)

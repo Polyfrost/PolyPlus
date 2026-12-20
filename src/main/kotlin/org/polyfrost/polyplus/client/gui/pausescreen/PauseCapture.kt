@@ -9,6 +9,8 @@ import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 //? if > 1.8.9
 import org.polyfrost.polyplus.client.gui.WidgetPress
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+//? if = 1.8.9
+//import org.polyfrost.polyplus.compat.replay.FlashbackReplays
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 
 //? if > 1.8.9 {
@@ -27,7 +29,10 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.mixin.client.access.AbstractWidgetAccessor
 import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.ImageButtonAccessor
-import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
+//? if >= 26.4 {
+import net.minecraft.client.gui.screens.reporting.DraftIconButton
+//?} else
+//import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
 import org.polyfrost.polyplus.mixin.client.access.SpriteIconButtonAccessor
 import org.polyfrost.polyplus.mixin.client.access.TooltipAccessor
 //?} else {
@@ -57,6 +62,12 @@ internal class PauseEntry(
             enabled == other.enabled && tooltip == other.tooltip && sprite === other.sprite
 }
 
+object PauseCaptureInit {
+    @JvmStatic
+    var running = false
+        internal set
+}
+
 internal class PauseCapture(private val vanilla: PauseScreen) {
     var entries by mutableStateOf<List<PauseEntry>>(emptyList())
         private set
@@ -76,11 +87,16 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     val more: List<PauseEntry> get() = entries.filter { it.slot == PauseSlot.MORE }
 
     fun sync(width: Int, height: Int) {
-        //? if >= 1.21.11 {
-        vanilla.init(width, height)
-        //?} else {
-        /*vanilla.init(Minecraft.getInstance(), width, height)
-        *///?}
+        PauseCaptureInit.running = true
+        try {
+            //? if >= 1.21.11 {
+            vanilla.init(width, height)
+            //?} else {
+            /*vanilla.init(Minecraft.getInstance(), width, height)
+            *///?}
+        } finally {
+            PauseCaptureInit.running = false
+        }
         ReplayProviders.available.forEach { runCatching { it.detachPauseOverlay(vanilla) } }
         store(read())
     }
@@ -116,9 +132,10 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
-        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.visible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
-        val mirrored = shown.filter(::mirrorable)
-        uncaptured = shown.count { !mirrored.contains(it) && it !is AbstractStringWidget }
+        //~ if >= 26.4 'it.visible' -> 'it.isVisible'
+        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.isVisible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
+        val mirrored = shown.filter(::mirrorable).distinctBy(::stackKey)
+        uncaptured = shown.count { !mirrorable(it) && it !is AbstractStringWidget }
         val resolved = mirrored.map { it to slotOf(it) }.toMutableList()
         if (resolved.none { it.second.slot == PauseSlot.QUIT }) {
             val bottom = resolved.filter { it.first.width >= WIDE_BUTTON }.maxByOrNull { it.first.y }
@@ -141,21 +158,33 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     private fun tooltipKey(widget: AbstractWidget): String? {
         val tooltip = (widget as AbstractWidgetAccessor).`polyplus$tooltip`().get() ?: return null
-        return ((tooltip as TooltipAccessor).`polyplus$message`().contents as? TranslatableContents)?.key
+        //~ if >= 26.4 '`polyplus$message`().contents' -> '`polyplus$messages`().firstOrNull()?.contents'
+        return ((tooltip as TooltipAccessor).`polyplus$messages`().firstOrNull()?.contents as? TranslatableContents)?.key
     }
 
     private fun mirrorable(widget: AbstractWidget): Boolean =
         widget !is AbstractStringWidget && widget !is AbstractSliderButton && widget !is EditBox
 
+    private fun stackKey(widget: AbstractWidget): List<Any?> = listOf(
+        widget.javaClass,
+        (widget as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`().javaClass },
+        widget.message,
+        widget.x,
+        widget.y,
+        widget.width,
+        widget.height,
+    )
+
     private class Slotted(val slot: PauseSlot, val group: String, val glyph: String)
 
     private fun slotOf(widget: AbstractWidget): Slotted {
-        if (widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
+        //~ if >= 26.4 'widget === (vanilla as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'widget is DraftIconButton'
+        if (widget is DraftIconButton) return Slotted(PauseSlot.QUIT, GROUP_GAME, GLYPH_LEAVE)
         val key = (widget.message.contents as? TranslatableContents)?.key
         return when (key) {
             "menu.returnToGame" -> Slotted(PauseSlot.RESUME, GROUP_GAME, GLYPH_ROW)
             "menu.options" -> Slotted(PauseSlot.OPTIONS, GROUP_GAME, "cog")
-            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld" ->
+            "menu.shareToLan", "menu.multiplayerOptions.button", "polyplus.hostWorld", "betterscreens.server-list" ->
                 Slotted(PauseSlot.WORLD, GROUP_GAME, GLYPH_WORLD)
             "gui.advancements" -> Slotted(PauseSlot.ADVANCEMENTS, GROUP_GAME, "star")
             "gui.stats" -> Slotted(PauseSlot.STATS, GROUP_GAME, "align")
@@ -201,7 +230,8 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             is SpriteIconButton -> {
                 val access = widget as SpriteIconButtonAccessor
                 //? if >= 1.21.9 {
-                access.`polyplus$sprite`()?.get(widget.isActive, false)
+                //~ if >= 26.4 '`polyplus$sprite`()?.get(' -> '`polyplus$sprite`()?.sprites()?.get('
+                access.`polyplus$sprite`()?.sprites()?.get(widget.isActive, false)
                 //?} else {
                 /*access.`polyplus$sprite`()
                 *///?}
@@ -219,7 +249,8 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //?} else {
     /*private fun read(): List<PauseEntry> {
         uncaptured = 0
-        return (vanilla as ScreenAccessor).`polyplus$buttons`().filter { it.visible }.map { button ->
+        val flashbackControls = FlashbackReplays.available
+        return (vanilla as ScreenAccessor).`polyplus$buttons`().filter { it.visible && !(flashbackControls && it.id in LEGACY_FLASHBACK_CONTROLS) }.map { button ->
             val slot = when (button.id) {
                 LEGACY_RESUME -> PauseSlot.RESUME
                 LEGACY_OPTIONS -> PauseSlot.OPTIONS
@@ -278,6 +309,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         const val LEGACY_ACHIEVEMENTS = 5
         const val LEGACY_STATS = 6
         const val LEGACY_LAN = 7
+        val LEGACY_FLASHBACK_CONTROLS = 0x46424C..0x464250
         *///?}
     }
 }

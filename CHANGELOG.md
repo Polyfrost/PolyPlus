@@ -5,13 +5,342 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.7] - 2026-12-20
 
 ### Changed
-- Sentry crash reports no longer send your computer name
+- Player heads are drawn in 3D
 
 ### Fixed
+- The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
+- Turning your player in the wardrobe no longer moves the background when you have a pet equipped
+- The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
+- Clicking a door on the lobby's advent board opens the calendar on that day
+- Unequipping a glove pair in the Marketplace removes both gloves, not just one
+- Message notifications show a chat icon instead of the info icon
+- Debugify users are no longer kicked by some servers' sign checks
+- Expanded scene cards show the full reason a scene can't be used
+- Legs no longer show through boots while walking or sneaking
+
+## [2.7.6] - 2026-12-19
+
+### Added
+- A "Connection Notifications" option can hide the notifications shown when the connection to PolyPlus drops or comes back
+
+### Fixed
+- PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
+- The 26.4 server compatibility layer now works for more servers, such as MCC Island
+
+## [2.7.5] - 2026-12-18
+
+### Added
+- Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
+
+### Fixed
+- Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
+- The main menu lobby stays on screen during background resource reloads, such as after leaving a server with a resource pack
+
+## [2.7.4] - 2026-12-17
+
+### Fixed
+- Partner servers at the top of the server list now show in each player's own random order too. Everyone gets a new order once with this update
+
+## [2.7.3] - 2026-12-17
+
+### Changed
+- Sponsored servers show in a random order for each player, and the order stays the same between launches
+
+## [2.7.2] - 2026-12-16
+
+### Changed
+- LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
+
+### Fixed
+- A broken panorama cache no longer drops resource packs
+
+## [2.7.1] - 2026-12-15
+
+### Changed
+- Sponsored servers can be shown only on the Minecraft versions they support
+
+### Fixed
+- Typing in chat no longer re-checks the whole message for emoji every frame
+- Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
+- The Mount Opacity card shows on 1.8.9
+- The Fullbright card in the setup works with BetterGamma, separately on 1.8.9 and modern
+
+## [2.7.0] - 2026-12-15
+
+### Fixed
+- The lobby, pause, social and connection screens get smaller at low GUI scales instead of always filling the window
+
+## [2.6.9] - 2026-12-15
+
+### Changed
+- Colored auras like Crystal Aura take the aura tint again
+
+### Fixed
+- Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
+- The lobby wave reveal works with Argentum 1.2
+- Advent calendar door numbers no longer flicker on 1.8.9 with mods that force text shadows
+- MinecraftCapes capes follow your cape order on 1.8.9
+- Switching pages while a reward is showing, like Play → All, closes the reward instead of doing nothing
+- Closing Customize returns to the vanilla pause menu when the Unfocused style showed it
+- The emoji picker search gets typed characters on 1.21.1 and 1.21.11
+
+## [2.6.8] - 2026-12-12
+
+### Added
+- Referral codes: share yours from Social → Add friend or the events page, and new players can enter a friend's code there
+
+### Fixed
+- 1.8.9 name tags stay hidden behind water again with PolyNametag
+- The lobby keeps mod data with Lithostitched and other mods that add their own data registries
+- The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
+
+## [2.6.7] - 2026-12-11
+
+### Changed
+- BetterGamma now shows as "Gamma (Fullbright)" in the mod list
+
+## [2.6.6] - 2026-12-11
+
+### Changed
+- PolyPlus no longer works with wWaypoints versions older than 0.9.0
+
+### Fixed
+- The multiplayer screen no longer crashes while a sponsored server is still loading
+
+## [2.6.5] - 2026-12-11
+
+### Changed
+- Sponsored servers show at the top of the server list with a dismiss button. Dismissed ones move to the Sponsored section, where you can restore them
+
+## [2.6.4] - 2026-12-11
+
+### Added
+- Sponsored servers in the lobby server list sit in their own section that you can collapse or dismiss
+
+### Changed
+- Texture sheet cosmetics and lobby props play at 10 fps
+- Animated capes copy frames faster and use less memory
+- The launcher terms check no longer reads settings.json on every call
+- PolyPlus stops polling and EOS login while Mojang rejects your session
+
+### Fixed
+- Wings sit behind capes instead of clipping through them
+- No gap shows between the left and right boots
+- Colored auras keep their own colors instead of taking the aura tint
+- Aura icons in the wardrobe show the right particle
+- The lobby is no longer grey with Voxy-aware Iris shader packs
+- Lobby screens stay visible with Impact Frames
+- The lobby stays open across the F3+F6 debug screen
+- Bobby no longer touches the lobby and preview worlds
+- Dynamic FPS keeps its frame rate without flipping its state
+- The vanilla panorama shows on 26.4
+- Small caps in server MOTDs draw as scaled capitals
+- Esc dismisses chat emoji suggestions, and they stay dismissed until you leave the word
+- The pause menu skips Essential's menu build on the hidden capture screen
+- The player preview cape matches the rendered skin
+- Unequipping a cosmetic removes it from the marketplace preview
+- The server player list tooltip updates once a ping finishes
+- Event rewards and cover images reset when the event changes
+- Microsoft outages are no longer reported as a revoked sign-in
+- The launcher's signed-out flag is kept when accounts are saved
+- The saved token expiry is the Minecraft token's, not the Microsoft token's
+- Bundled mods missing from the mod order are sorted properly
+
+## [2.6.3] - 2026-12-09
+
+### Added
+- Added support for Minecraft 26.4
+- A new Cursor on Disconnect option puts the cursor on Disconnect (or Save and Quit) when you pause
+
+### Changed
+- Needs OneConfig 1.11.2 and PolyCompose 3.1.5
+- The Socials keybind now defaults to Shift + K, since Shift + ` also toggles Discord's overlay. If you never changed it, it moves to Shift + K for you
+- The startup timing notice says OneClient when you launch through the OneClient launcher (#596)
+- The Pet Play cosmetics option is now called Pet Interactions
+- Party presence no longer reads lobby scene files every tick
+- The OneConfig mod list shows LootBeams, EffectTimerPlus, and VignetteTweaks as Loot Beams, Effect Timer, and Vignette Tweaks
+
+### Fixed
+- Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
+- The game no longer crashes on startup with VulkanMod
+- The main menu account pill updates after you switch accounts
+- Flashback prompts open over the OneClient pause screen
+- The Spotlight pause stage gives the camera and HUD back when OneConfig's HUD editor opens
+- The party bar keeps the player head square when space is tight
+- Temporary server errors while connecting to PolyPlus no longer show raw error text
+- Weekdays without play show an empty bar in the Stats week chart
+- Cosmetics on 1.8.9 no longer lose faces after a stuck arrow's hitbox renders
+- The advent tree and gifts stay in the lobby when the event board doesn't fit
+- Lobby collisions for top slabs, signs, banners, pressure plates, and open fence gates are right on 1.8.9
+- Saved lobby scenes stay available with extra resource packs enabled
+
+## [2.6.2] - 2026-12-07
+
+### Changed
+- Needs PolyCompose 3.1.3
+
+### Removed
+- Dropped support for Minecraft 1.21.4–1.21.10
+
+### Fixed
+- Cape glow layers and translucent capes render again
+- Wings keep their authored angle
+- The lobby scene check works on Hypixel lobbies
+- The wardrobe tab row no longer gets cut off by Redeem code
+- Slow startups wait for main thread tasks instead of timing out
+- The lobby wave reveal works with Argentum 1.1 and Celeritas 2.6
+- Party voice stays on peer-to-peer until the EOS room is joined
+- The LootBeams OneConfig card shows the LootBeams icon
+
+## [2.6.1] - 2026-12-05
+
+### Fixed
+- Emote previews in the wardrobe and Marketplace show up again on 1.8.9
+
+## [2.6.0] - 2026-12-05
+
+### Added
+- You can choose the order your capes show in. PolyPlus, Minecraft, OptiFine, MinecraftCapes, Cosmetica, Wynntils and other cape mods each keep their own cape, and the first one in the order with a cape is the one that shows. PolyPlus stays first unless you turn it off, and your elytra uses the same cape
+- Cosmetica capes appear on the Capes page, and you can equip or unequip them there while signed in to Cosmetica
+- On 1.8.9 with Cera, the Capes page can open OptiFine's cape editor already signed in. Your cape updates when you come back to the game
+- Your Wynntils cape appears on the Capes page
+- Lobby avatars show the Female Gender Mod or Feminine Gender Mod body layer, for friends who use its cloud sync too
+- Favourite an outfit in the wardrobe with the star that shows on hover. Double-click an outfit to wear it, or its name to rename it
+- Redeem gift codes in the wardrobe or the Marketplace. The cosmetics show up in your wardrobe right away
+- Customizing a Superflat world opens a PolyPlus screen with your layers, presets and the preset code on one page
+- With e4mc installed, the World panel shows your world's e4mc address and a button to copy it
+- With Emotecraft installed, its emotes show up in the emote wheel after your own wheels
+- Click a light in the lobby to turn it off or back on
+- Your hide-GUI key (F1 by default) or the More menu hides the lobby interface so only the scene shows. Press Escape or click to bring it back
+- The lobby avatar sometimes faceplants or sticks the landing when you drop it
+- A Clock Format setting to show the clock widget in 12-hour or 24-hour time
+- A Pause media setting that pauses music or videos while the pause menu is open and resumes them when you go back to the game. It's off by default
+- With SoundTweaks installed, the sound settings have a button that opens it so you can set the volume of single sounds
+- On 1.8.9 with Cera installed, Options has a Shader Packs button and Video settings has a Shader Packs tab
+
+### Changed
+- The Capes page has a new layout. It shows which cape is showing and who can see it, and lets you manage each provider's cape and set your cape order
+- Capes from the Capes or Cape Provider mods show where they come from, like "OptiFine cape, through Capes"
+- The media widget and Mute During Media work without EvergreenHUD
+- Emotes face where you're looking instead of where your body points
+- With reduced motion on, animations use short fades instead of cutting, and a held avatar still dangles a little
+- The social menu animates when it closes, like the OneConfig menu
+- With the lobby as your main menu, the server list button in the pause menu opens the OneClient server list
+- The "Last played" world and the lobby's default world are the last world you played on this Minecraft version
+- The lobby's Performance widget is hidden by default. If you already set up your lobby widgets, they stay as they are
+- Spotlight no longer shows a flat player model when the camera can't move to you. The Player preview switch covers Full and Spotlight and is off by default
+- The terms prompt says that declining only turns off Polyfrost's online features and that Minecraft multiplayer still works
+
+### Fixed
+- Switching accounts also updates friends, chat reports and telemetry
+- The Capes mod's cape selector shows the account you switched to, with its skin and cape
+- With WaveyCapes installed, the Capes mod's cape selector shows capes again
+- WaveyCapes shows your PolyPlus cape, or no cape when PolyPlus hides it, instead of a cape from another mod
+- When Mojang rate-limits cape requests, PolyPlus waits before trying again, and the Capes page says why a cape couldn't load
+- PolyPlus's 3D cape stays visible when Wynntils' cosmetics feature is off
+- Female Gender Mod settings you change in-game save after you've been in the lobby
+- Emotes play in the Marketplace and wardrobe previews. Emote cards show the emote on your own skin, play it when you hover or select them, and no longer have a checkerboard background
+- The wardrobe no longer shows a Sleep button for pets that can't sleep, like the Highland Cow
+- Flashback's save dialog shows up after you leave a world with the lobby or PolyPlus menu
+- The lobby no longer shows behind the mod menu after you switch to the OneClient v1 or vanilla main menu
+- The OneClient watermark, its settings and the OneClient window title show even when you don't start the game from the OneClient launcher. You can turn off the window title in the Watermark settings
+- Leaving a world with Smooth Loading Screen installed no longer crashes the game, and its loading screens show instead of PolyPlus's dark background
+- OneConfig no longer shows up twice in the pause screen's More menu
+- Fixed the lobby falling back to the vanilla title screen and pausing Sulkan shaders (#344)
+
+## [2.5.4] - 2026-12-03
+
+### Added
+- A Lobby Effects setting with Auto, Full, Reduced and Off, in the lobby's Customize panel and in PolyPlus's settings. Auto uses Reduced on weaker graphics cards, and Off turns off the lobby's post-processing
+- On first launch, Minecraft's GUI scale is set to fit your monitor's resolution
+
+### Changed
+- Reduced lobby effects are lighter on your graphics card. Blur, glow and depth of field render at a lower resolution, and whatever's in focus stays sharp
+- Weaker graphics cards now get depth of field in the lobby
+- Boot cosmetics fit over your skin's pants layer
+- The GUI scale slider is no longer in onboarding
+
+### Fixed
+- The lobby now works with Litematica installed
+- Sodium video settings that open a confirm screen, like Iris shader options, are now saved
+- Answering the world backup prompt twice no longer crashes the game
+- Stopping sounds no longer closes mod files, which broke other mods
+- The memory check no longer stutters the game on launch
+
+## [2.5.3] - 2026-12-02
+
+### Changed
+- Event tasks that need a linked Discord account now have a Link button that opens the Accounts panel
+
+## [2.5.2] - 2026-12-02
+
+### Fixed
+- The game no longer crashes when joining a world if Windows Smart App Control blocks PolyPlus's renderer. Cosmetics that need it are turned off instead
+- Chat text no longer draws over the emoji picker on 1.21.6 and newer
+- The Decline button in the onboarding terms is no longer cut off
+- Long names in the Wardrobe use the full width of the card before they're cut off
+
+## [2.5.1] - 2026-12-01
+
+### Fixed
+- When linking Discord, you can now copy the link or open it again if your browser didn't open
+- Hotwire no longer opens itself the first time you launch the game
+
+## [2.5.0] - 2026-12-01
+
+### Added
+- Pets that follow you around, wander, play and rest
+- Your pets can play with other players' pets. A Pet Play setting picks who they play with: Everyone, Friends Only or Off
+- Emotes can have props, particles and sounds
+- Some cosmetics let you pick a custom color palette. Each one keeps its colors, even when it's unequipped
+- You can try on cosmetics in the Wardrobe and the lobby
+- Owned cosmetics have Equip and Unequip buttons in the Marketplace, so you no longer have to open the Wardrobe to wear them
+- The emoji picker accepts Discord short names, like :rofl:
+- Events in the lobby. Each event has its own page of rewards, and some rewards ask you to finish a few tasks first
+- A December advent calendar in the lobby, with a Christmas tree and gifts next to it. A new door is ready each day from December 1 to 24, and clicking a gift takes you to the board
+- A soundboard for party voice. Add clips of up to 10 seconds (MP3, WAV, OGG or FLAC) in the new Soundboard tab, star your favorites and set a volume for each one, or hold a key to pick one from a wheel. OGG clips don't play on 1.8.9
+- You can mute or turn down someone's soundboard just for yourself, and the party leader can mute it for the whole party. Their voice isn't affected
+- Noise suppression for your mic, with a strength slider
+- Echo cancellation, which keeps what your speakers play out of your mic. It's off by default
+- Automatic mic sensitivity, on by default for new players
+- A mic level meter, a sensitivity slider and a mic test in the voice settings
+- Push to mute
+- The party list shows when someone has a poor voice connection
+- Voice can read out when people join or leave (not on 1.8.9)
+- Onboarding asks whether the OneConfig keybind should open the Mods Menu or the HUD Editor first
+- Hotwire and LootBeams have icons in the mods list
+- A Share Performance Stats setting, on by default. It sends your in-game FPS, basic hardware info (CPU, GPU and RAM), video settings and installed mods to OneClient so performance problems get caught and fixed. If spark is installed, it also sends a one-minute profile while you're AFK. Nothing is sent unless you've allowed online services
+- Controller support with Controlify. The lobby, onboarding, wardrobe, social windows and pause screens all work with a gamepad, and the emote and ping wheels follow the right stick. B switches between your emote wheels while one is open. In the lobby, Y lets you answer party invites and join requests
+- Controlify controls for opening Socials and the Wardrobe, the emote wheel, pings and party voice. Opening Socials or the Wardrobe and the voice toggles can also go in Controlify's radial menu
+- Duo emotes: ask another player to do an emote with you. They can accept or decline with a keybind, and a Duo Emote Requests setting picks who can ask you
+
+### Changed
+- Cosmetics are now rendered in Rust by Polyfrost's plus-renderer, so they're slightly faster and look the same as on the website and in the launcher
+- The emoji picker is sorted by category
+- Wardrobe cards show how many items are bundled instead of how many variants there are
+- If the OneClient Menu fails to load, its button stays greyed out until you restart
+- Sentry crash reports no longer send your computer name
+- Store cards show the live preview, like the Wardrobe does, instead of playing an animated clip when you hover over them
+- The lobby play card reopens on the tab you last used
+- The Compact pause screen has a Mods button
+- The HUD Editor shows the OneClient logo in the middle
+- Needs OneConfig 1.10.0 and PolyCompose 3.1.0
+
+### Fixed
+- Fixed the lobby UI staying hidden when using Iris shaders
+- Fixed emojis not showing in social and instance chat
+- Fixed Marketplace card previews not loading
+- Fixed your own cape showing in the store preview while the previewed cape loads
+- Fixed PolyPlus keeping Dynamic FPS at full frame rate while the game is minimized
+- Fixed holes in the Shield Height preview during onboarding
+- Fixed lobby scenes with invalid block entities, like the lush cave
 - Intentional throws from Hotwire are no longer sent to Sentry
+- Fixed emoji vanishing from message notifications. They now show as short names, like :smile:
+- Fixed a crash when joining a world on 26.1 and newer if the lobby couldn't load some items
+- Fixed the OneClient badge not showing on you while you appear offline
 
 ## [2.4.1] - 2026-11-25
 

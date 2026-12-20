@@ -32,6 +32,8 @@
     "client.access.RealmsMainScreenAccessor",
     //? if > 1.8.9
     "client.access.RealmsVisitUrlAccessor",
+    //? if >= 26.4
+    "client.access.ServerStatusListenerAccessor",
     //? if = 1.8.9
     //"client.access.LegacyConnectScreenAccessor",
     //? if = 1.8.9
@@ -48,6 +50,12 @@
     //"client.access.WorldLegacyCreateAccessor",
     //? if = 1.8.9
     //"client.access.WorldLegacyEditAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetAccessor",
+    //? if = 1.8.9
+    //"client.access.WorldLegacyFlatPresetsAccessor",
     //? if = 1.8.9
     //"client.access.SettingsLegacyOptionsAccessor",
     //? if = 1.8.9
@@ -84,6 +92,8 @@
     "client.access.WorldDirectJoinAccessor",
     //? if > 1.8.9
     "client.access.WorldEditScreenAccessor",
+    //? if > 1.8.9
+    "client.access.WorldFlatScreenAccessor",
     "client.MixinAbstractSelectionList",
     //? if > 1.8.9
     "client.PackFolderRepositorySourceMixin",
@@ -122,9 +132,13 @@
     "client.MixinGameNarrator",
     //? if > 1.8.9
     "client.MixinGenericMessageScreen",
+    //? if >= 1.21.10
+    "client.MixinDebugOptionsScreen",
     "client.MixinLevelLoadingScreen",
     "client.MixinGameRendererShellScene",
     "client.MixinMinecraftWorldLoad",
+    //? if > 1.8.9
+    "client.MixinBackupConfirmScreen",
     //? if < 1.21.9 && > 1.8.9
     //"client.MixinLevelLoadingProgress",
     //? if = 1.8.9
@@ -141,7 +155,6 @@
     "client.MixinMinecraftCombat",
     //? if = 1.8.9
     //"client.MixinMinecraftStartGame",
-    "client.MixinMinecraftSystemReport",
     "client.MixinMinecraftTitle",
     //? if > 1.8.9
     "client.MixinMouseHandler",
@@ -166,11 +179,18 @@
     "client.MixinPanorama",
     //? if <26.3
     //"client.MixinPauseScreen",
+    "client.MixinPauseScreenCursor",
     "client.MixinPlayerTabOverlay",
     //? if = 1.8.9
     //"client.MixinProgressRenderer",
     "client.MixinRenderTarget",
     "client.MixinScreen",
+    //? if > 1.8.9
+    "client.MixinSoundEngineExecutor",
+    //? if > 1.8.9
+    "client.MixinSoundOptionsScreen",
+    //? if = 1.8.9
+    //"client.MixinSoundsScreen",
     "client.MixinScreenWatermark",
     //? if > 1.8.9
     "client.MixinWatermarkMouse",
@@ -179,6 +199,8 @@
     //"client.MixinSession",
     //? if > 1.8.9
     "client.MixinTabButton",
+    //? if >= 26.4
+    "client.MixinTextureManager",
     "client.MixinTitleScreen",
     //? if = 1.8.9
     //"client.MixinUnopenedPack",
@@ -190,8 +212,10 @@
     "client.access.AbstractWidgetAccessor",
     //? if > 1.8.9
     "client.access.ButtonAccessor",
+    //? if > 1.8.9 && < 26.4
+    //"client.access.PauseScreenAccessor",
     //? if > 1.8.9
-    "client.access.PauseScreenAccessor",
+    "client.access.MouseHandlerAccessor",
     //? if > 1.8.9
     "client.access.CameraAccessor",
     //? if > 1.8.9
@@ -223,11 +247,12 @@
     "client.access.OnlineServerEntryInvoker",
     //? if > 1.8.9
     "client.access.OptionsAccessor",
+    //? if > 1.8.9
+    "client.access.PlayerSocialManagerAccessor",
     //? if >= 1.21.10
     "client.access.ParticleEngineAccessor",
     //? if = 1.8.9
     //"client.access.ParticleAccessor",
-    //? if >= 1.21.8 || < 1.21.5
     "client.access.PostChainAccessor",
     //? if >= 1.21.8 || = 1.21.4
     "client.access.PostPassAccessor",
@@ -235,8 +260,10 @@
     "client.access.RealmsAvailabilityAccessor",
     //? if >= 1.21.5
     "client.access.RealmsClientAccessor",
-    //? if >= 1.21.5
-    "client.access.RenderPipelinesAccessor",
+    //? if > 1.8.9
+    "client.access.ReportingContextAccessor",
+    //? if >= 1.21.5 && < 26.4
+    //"client.access.RenderPipelinesAccessor",
     "client.access.ScreenAccessor",
     //? if > 1.8.9 && < 1.21.11
     //"client.access.ScreenBindAccessor",
@@ -253,15 +280,41 @@
     //? if <1.21.8
     //"client.cosmetics.EntityRenderDispatcherAccessor",
     "client.cosmetics.LivingEntityRendererInvoker",
+    //? if < 1.21.10
+    //"client.cosmetics.LivingEntityPoseInvoker",
     "client.cosmetics.MixinAbstractClientPlayer",
     "client.cosmetics.MixinAvatarRenderer",
     //? if >= 1.21.4
     "client.cosmetics.MixinAvatarRenderState",
-    //? if >= 1.21.4
+    //? if >= 1.21.10
+    "client.cosmetics.MixinCustomGeometryPose",
+    //? if > 1.8.9
     "client.cosmetics.MixinCapeLayer",
+    //? if = 1.8.9
+    //"client.cosmetics.MixinLegacyCapeLayer",
+    //? if >= 1.21.4
+    "client.cosmetics.MixinWearerJumpSync",
+    "client.cosmetics.MixinCosmeticEffectsRender",
+    "client.cosmetics.MixinCosmeticSounds",
+    //? if = 1.8.9
+    //"client.cosmetics.MixinCosmeticSoundPool",
+    //? if > 1.8.9
+    "client.cosmetics.MixinEmoteLayerPose",
     //? if = 1.21.1 || = 1.8.9
     //"client.cosmetics.MixinLivingEntityRenderer",
+    //? if = 1.8.9
+    //"client.cosmetics.MixinModelPartScale",
     "client.cosmetics.MixinPlayerModel",
+    //? if = 1.21.1 || = 1.8.9
+    //"client.cosmetics.PlayerRendererPoseInvoker",
+    "client.emotes.MixinMarkerGhostRender",
+    //? if >= 1.21.10
+    "client.pets.MixinPetExtract",
+    "client.pets.MixinPetRender",
+    "client.pets.MixinPetOwnerParts",
+    "client.signals.MixinLivingEntitySwing",
+    //? if = 1.8.9
+    //"client.signals.SignalsTimerAccessor",
     //? if > 1.8.9
     "client.lobby.MixinCamera",
     //? if > 1.8.9
@@ -272,12 +325,16 @@
     "client.lobby.MixinSoundEngine",
     //? if >= 1.21.8
     "client.lobby.MixinChunkSectionLayer",
+    //? if >= 26.1
+    "client.lobby.MixinComponentInitializerLobby",
+    //? if >= 26.1
+    "client.lobby.MixinLevelChunkLobby",
+    //? if > 1.8.9
+    "client.lobby.MixinBlockLightEngineLobby",
     //? if < 1.21.11 && > 1.8.9
     //"client.lobby.MixinClientLevel",
     //? if = 1.8.9
     //"client.lobby.MixinClientWorld",
-    //? if < 1.21.11 && >= 1.21.5
-    //"client.lobby.MixinCompositeRenderType",
     //? if >= 1.21.11
     "client.lobby.MixinRenderTypeHologram",
     //? if < 1.21.5 && > 1.8.9
@@ -293,8 +350,8 @@
     "client.lobby.MixinEntityRenderer",
     //? if >= 1.21.11
     "client.lobby.MixinEnvironmentAttributeSystem",
-    //? if < 26.1 && > 1.8.9
-    //"client.lobby.MixinFogRenderer",
+    //? if > 1.8.9
+    "client.lobby.MixinFogRenderer",
     //? if = 1.8.9
     //"client.lobby.MixinGameGui",
     "client.lobby.MixinGameRenderer",
@@ -303,7 +360,7 @@
     //"client.lobby.MixinLevelRenderer",
     //? if < 1.21.8 && > 1.8.9
     //"client.lobby.MixinLevelRendererSections",
-    //? if < 1.21.11 && > 1.8.9
+    //? if < 26.1 && > 1.8.9
     //"client.lobby.MixinLightTexture",
     //? if > 1.8.9
     "client.lobby.MixinInitialScreens",
@@ -357,15 +414,52 @@
     "client.privacy.MixinAnvilScreen",
     //? if = 1.8.9
     //"client.MixinEmojiTextRenderer",
+    //? if >= 1.21.4
+    "client.nameplate.render.MixinNameTagState",
+    "client.nameplate.render.MixinNameTagPlayer",
+    //? if >= 26.1 || = 1.8.9
+    "client.nameplate.render.MixinNameTagEntity",
+    //? if > 1.8.9
+    "client.nameplate.render.MixinNameTagCapture",
+    //? if >= 1.21.10 || = 1.8.9
+    "client.nameplate.render.MixinNameTagFrame",
+    //? if > 1.8.9
+    "client.nameplate.render.MixinNameTagFrameEnd",
+    //? if = 1.8.9
+    //"client.nameplate.render.MixinNameTagSneak",
+    //? if >= 1.21.4
+    "client.nameplate.render.MixinDisplayTagState",
+    //? if > 1.8.9
+    "client.nameplate.render.MixinDisplayTag",
+    //? if >= 1.21.5
+    "client.nameplate.MixinNameplateMaterialDraw",
+    //? if = 26.2
+    //"client.nameplate.MixinNameplatePreparedType",
+    //? if >= 26.3
+    "client.nameplate.NameplatePipelineCacheAccessor",
+    //? if >= 26.3
+    "client.nameplate.NameplatePipelineCacheMapAccessor",
+    //? if >= 1.21.5 && < 26.3
+    //"client.nameplate.NameplateGlPipelinesAccessor",
+    //? if >= 26.1 && < 26.3
+    //"client.nameplate.NameplateDeviceBackendAccessor",
+    //? if = 26.2
+    //"client.nameplate.NameplateVulkanPipelinesAccessor",
+    //? if >= 1.21.5
+    "client.nameplate.MixinNameplatePackEncoder",
+    //? if >= 26.3
+    "client.nameplate.MixinNameplatePackPipeline",
+    //? if > 1.8.9 && < 1.21.5
+    //"client.nameplate.MixinNameplatePackVertexBuffer",
+    "client.nameplate.MixinNameplateOwnTag",
     "client.network.MixinClientCommonPacketListenerImpl",
+    //? if >= 26.4
+    "client.network.MixinConnectScreenConnector",
+    //? if >= 26.4
+    "client.network.MixinServerStatusPinger",
   ],
   "mixins": [
     "MixinCrashReport",
-    //? if > 1.8.9
-    "MixinSystemReport",
-    //? if > 1.8.9
-    "client.access.HolderReferenceInvoker",
-    "client.access.MappedRegistryAccessor",
     //? if > 1.8.9
     "client.access.TranslatableContentsInvoker",
     "client.network.MixinConnection",
@@ -386,13 +480,19 @@
     //? if = 1.8.9
     //"compat.argentum.MixinTextBatcher",
     //? if dh {
-    "compat.distanthorizons.MixinDhClientApi",
+    /*"compat.distanthorizons.MixinDhClientApi",
     "compat.distanthorizons.MixinDhClientWorlds",
     "compat.distanthorizons.MixinDhSharedApi",
     "compat.distanthorizons.MixinDhVanillaFog",
-    //?}
+    *///?}
     //? if >= 1.21.10
     "compat.betterf3.MixinBetterF3Bossbar",
+    //? if > 1.8.9
+    "compat.bobby.MixinBobby",
+    //? if > 1.8.9
+    "compat.capes.MixinCapesPlaceholderEntity",
+    //? if >= 26.1
+    "compat.capes.MixinCapesPlaceholderEntityRenderer",
     //? if > 1.8.9
     "compat.clothconfig.MixinGsonConfigSerializer",
     //? if > 1.8.9
@@ -407,17 +507,23 @@
     //? if > 1.8.9
     "compat.essential.MixinPartnerModConfig",
     //? if > 1.8.9
+    "compat.essential.MixinEssentialPauseProxyButtons",
+    //? if > 1.8.9
     "compat.entityculling.MixinNMSCullingHelper",
     //? if > 1.8.9
     "compat.euphoria.MixinSodiumConsole",
     "compat.evergreenhud.MixinEvergreenMediaHud",
+    //? if > 1.8.9
+    "compat.flashback.MixinFlashbackScreens",
     //? if iris {
-    "compat.iris.MixinIrisCommonUniforms",
+    /*"compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
     "compat.iris.MixinIrisFinalPass",
     "compat.iris.MixinIrisPipelineManager",
     "compat.iris.MixinIrisTransformPatcher",
-    //?}
+    "compat.iris.MixinVoxySamplers",
+    "compat.iris.MixinVoxyUniforms",
+    *///?}
     //? if > 1.8.9
     "compat.lambdynlights.MixinLambDynLights",
     //? if > 1.8.9
@@ -433,17 +539,29 @@
     //? if > 1.8.9
     "compat.polytone.MixinPolytoneFabric",
     //? if >= 26.2
+    "compat.smoothloadingscreen.GuiRendererDrawAccessor",
+    //? if >= 26.2
+    "compat.smoothloadingscreen.MixinGuiRendererEmptyScissor",
+    //? if sodium && >= 26.2
     "compat.sodium.MixinDefaultChunkRendererLobby",
-    //? if > 1.8.9
+    //? if sodium
     "compat.sodium.MixinRenderSectionManager",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderChunkRendererLobby",
     //? if sodium && < 26.2
     //"compat.sodium.MixinShaderLoaderLobby",
-    //? if >= 26.2
-    "compat.sodium.MixinShaderChunkRendererPipelineLobby",
-    //? if > 1.8.9
+    //? if sodium && >= 26.2 && < 26.4
+    //"compat.sodium.MixinShaderChunkRendererPipelineLobby",
+    //? if sodium && >= 26.4
+    "compat.sodium.MixinSodiumTerrainPipelinesLobby",
+    //? if sodium
     "compat.sodium.MixinSodiumConfigBuilder",
+    //? if = 1.8.9
+    //"compat.soundfix.MixinSoundBufferLibrary",
+    //? if = 1.8.9
+    //"compat.soundfix.SoundBufferAccessor",
+    //? if = 1.8.9
+    //"compat.soundfix.MixinSoundEngineExecutor",
     //? if sodium && >= 1.21.10 && < 26.1
     //"compat.sodium.MixinSodiumWorldRendererLobby",
     //? if > 1.8.9
@@ -454,18 +572,14 @@
     "compat.waveycapes.MixinCustomCapeRenderLayer",
     //? if > 1.8.9
     "compat.waveycapes.MixinPlayerWrapper",
-    //? if > 1.8.9
-    "compat.wwaypoints.MixinLocalPlayer",
-    //? if > 1.8.9
-    "compat.wwaypoints.MixinServerFeaturePolicy",
-    //? if > 1.8.9
-    "compat.wwaypoints.ServerFeaturePolicyInvoker",
-    //? if > 1.8.9
-    "compat.wwaypoints.MixinSharingLiveConnection",
-    //? if > 1.8.9
-    "compat.wwaypoints.MixinToggleSneakService",
-    //? if > 1.8.9
-    "compat.wwaypoints.MixinUiToast",
+    //? if wwaypoints
+    //"compat.wwaypoints.MixinServerFeaturePolicy",
+    //? if wwaypoints
+    //"compat.wwaypoints.ServerFeaturePolicyInvoker",
+    //? if wwaypoints
+    //"compat.wwaypoints.MixinSharingLiveConnection",
+    //? if wwaypoints
+    //"compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9
     //"client.network.MixinPlayerManager",
     "client.network.ServerCommonPacketListenerAccessor"

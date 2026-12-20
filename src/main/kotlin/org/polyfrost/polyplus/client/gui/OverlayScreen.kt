@@ -1,5 +1,5 @@
 // OneConfig's public UI API is still marked experimental
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui
 
@@ -10,7 +10,8 @@ import androidx.compose.ui.Modifier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ProvidePopupSounds
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 
 //? if >= 26.1 {
@@ -62,7 +63,7 @@ abstract class OverlayScreen(previousScreen: Screen?) :
         super.renderBackground(ctx, mouseX, mouseY, tickDelta)
     }
     *///?} else if > 1.8.9 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         if (!inGame()) {
             if (MenuPanorama.panoramaReady()) {
                 Minecraft.getInstance().gameRenderer
@@ -77,12 +78,12 @@ abstract class OverlayScreen(previousScreen: Screen?) :
             ctx.blurBeforeThisStratum()
             MenuBackgroundPass.renderInline(ctx)
         }
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
         if (!inGame()) return
-        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
+        super.extractBackground(ctx)
     }
     //?}
 

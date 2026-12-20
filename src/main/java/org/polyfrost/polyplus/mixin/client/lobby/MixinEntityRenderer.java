@@ -27,13 +27,6 @@ public class MixinEntityRenderer {
     }
     //?}
 
-    //? if = 1.21.10 {
-    /*@ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/debug/DebugScreenEntryList;isCurrentlyEnabled(Lnet/minecraft/resources/ResourceLocation;)Z"))
-    private boolean polyplus$hideLobbyHitboxes(boolean original) {
-        return original && !LobbyScene.terrainActive();
-    }
-    *///?}
-
     @ModifyReturnValue(method = "getPackedLightCoords", at = @At("RETURN"))
     private int polyplus$keyLightLobbyCast(int original, Entity entity, float partialTickTime) {
         return PauseAvatar.light(entity, LobbyScene.lightFor(entity, original));

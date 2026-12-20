@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
@@ -16,20 +16,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.TabActivation
-import org.polyfrost.oneconfig.api.ui.v1.components.TabBadgePlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.TabActivation
+import org.polyfrost.design.ui.components.TabBadgePlacement
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.ModIntegrationButton
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
+import org.polyfrost.polyplus.client.gui.MenuIntegrations
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 
 private val NAV_UNDERLINE_WIDTH = 27.dp
 private val NAV_UNDERLINE_HEIGHT = 2.dp
@@ -38,7 +39,7 @@ private val NAV_UNDERLINE_HEIGHT = 2.dp
 internal fun Wordmark(modifier: Modifier = Modifier, mark: Modifier = Modifier, word: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(mark) { LobbyIcon("logo", size = 28.dp) }
-        Box(word) { Text("ONECLIENT", style = OneConfigTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), maxLines = 1, softWrap = false) }
+        Box(word) { Text("ONECLIENT", style = PolyTheme.current.typography.body.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, fontFamily = Outfit), maxLines = 1, softWrap = false) }
     }
 }
 
@@ -82,3 +83,7 @@ internal fun rememberModMenu(): Pair<ModIntegrationButton, ImageBitmap?>? {
     val logo = remember(button) { button?.let { decodeModLogo(it.logo) } }
     return button?.let { it to logo }
 }
+
+@Composable
+internal fun rememberMenuIntegrations(): List<ModIntegrationButton> =
+    if (PolyPlusMainMenuConfig.hideMainMenuModButtons) emptyList() else remember { MenuIntegrations.buttons() }

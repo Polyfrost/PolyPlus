@@ -1,11 +1,11 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.ping
 
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
@@ -27,7 +27,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 //?} else {
-/*import net.minecraft.block.Block
+/*import net.minecraft.world.level.block.Block
 import net.minecraft.entity.ItemEntity
 import net.minecraft.entity.living.player.PlayerEntity
 import net.minecraft.item.Item
@@ -116,7 +116,7 @@ object PingMarkers {
             return
         }
         val canvas = PingCanvas(graphics)
-        val now = System.currentTimeMillis()
+        val now = PingReplay.now()
         val viewer = viewerPosition(partialTicks) ?: return
         val ids = pings.mapTo(HashSet()) { it.id }
         lastPositions.keys.retainAll(ids)
@@ -150,7 +150,7 @@ object PingMarkers {
 
     internal fun visiblePings(): List<Ping> {
         if (!PolyPlusPartyConfig.pingsEnabled) return emptyList()
-        val all = PartyPings.pings.value
+        val all = if (PingReplay.active) PingReplay.pings() else PartyPings.pings.value
         return if (PolyPlusPartyConfig.pingsShowOthers) all else all.filter { it.own }
     }
 
@@ -233,7 +233,7 @@ object PingMarkers {
             val id = entity.uuid.toString()
             if (id in wanted) byUuid[id] = entity
         }
-        val now = System.currentTimeMillis()
+        val now = PingReplay.now()
         for (ping in pings) {
             val target = ping.target ?: continue
             if (ping.id in lostTargets) continue

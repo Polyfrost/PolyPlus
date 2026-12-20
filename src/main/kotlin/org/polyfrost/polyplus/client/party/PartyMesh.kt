@@ -6,6 +6,7 @@ import org.polyfrost.polyplus.client.network.eos.EosP2PSocketId
 import org.polyfrost.polyplus.client.network.eos.EosProductUserId
 import org.polyfrost.polyplus.client.network.eos.EosSdkBridge
 import org.polyfrost.polyplus.client.network.http.PartyApi
+import org.polyfrost.polyplus.client.network.http.responses.VoiceTransport
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import java.nio.ByteBuffer
 import java.time.Instant
@@ -60,6 +61,8 @@ internal object PartyMesh {
 
     val running: Boolean get() = partyId != null
 
+    val rendering: Boolean get() = speaker != null
+
     fun start(party: String) {
         if (partyId == party) return
         stop()
@@ -68,6 +71,7 @@ internal object PartyMesh {
         seq = 0
         speaker = PartyAudio.openSpeaker(PartyVoiceSettings.outputDevice(), ::mixInto)
         if (speaker == null) LOGGER.warn("Party voice has no speaker; you won't hear your party")
+        LocalMonitor.restart()
         passJob = PolyPlusClient.SCOPE.launch { keepPass(party) }
     }
 
@@ -79,6 +83,7 @@ internal object PartyMesh {
         pass = null
         speaker?.stop()
         speaker = null
+        LocalMonitor.restart()
         val current = bridge
         peers.values.forEach { peer -> current?.closeConnection(SOCKET, peer.puid) }
         peers.clear()
@@ -207,8 +212,30 @@ internal object PartyMesh {
                 peer.remoteMuted = bits and 1 != 0
                 peer.remoteDeafened = bits and 2 != 0
             }
+            else -> {
+                if (!peer.accepted) return true
+                val packet = ByteArray(2 + data.remaining())
+                packet[0] = type
+                packet[1] = VERSION
+                data.get(packet, 2, packet.size - 2)
+                VoicePackets.route(received.remote.raw, packet, VoiceTransport.P2p)
+            }
         }
         return true
+    }
+
+    fun broadcast(packet: ByteArray) {
+        val bridge = bridge ?: return
+        for (peer in peers.values) {
+            if (!peer.accepted) continue
+            bridge.sendPacket(SOCKET, peer.puid, ByteBuffer.wrap(packet), EosSdkBridge.PacketReliability.UnreliableUnordered)
+        }
+    }
+
+    fun sendTo(puid: String, packet: ByteArray) {
+        val bridge = bridge ?: return
+        val peer = peers[puid]?.takeIf { it.accepted } ?: return
+        bridge.sendPacket(SOCKET, peer.puid, ByteBuffer.wrap(packet), EosSdkBridge.PacketReliability.UnreliableUnordered)
     }
 
     private var lastState = 0
@@ -225,6 +252,9 @@ internal object PartyMesh {
     }
 
     private val encoded = ByteArray(PartyAudio.MAX_PACKET)
+    private val audioFrame = ByteBuffer.allocate(2 + 3 + PartyAudio.MAX_PACKET)
+    private val silence = ShortArray(PartyAudio.FRAME_SAMPLES)
+    private val DEFAULT_MIX = PeerMix(1f, 0f, false)
 
     fun onCapture(frame: ShortArray, transmit: Boolean) {
         if (partyId == null) return
@@ -232,16 +262,22 @@ internal object PartyMesh {
         if (!transmit && !sending) return
         val last = !transmit
         sending = transmit
-        val pcm = if (last) ShortArray(PartyAudio.FRAME_SAMPLES) else frame
+        val pcm = if (last) silence else frame
         val length = runCatching { encoder.encode(pcm, 0, PartyAudio.FRAME_SAMPLES, encoded, 0, encoded.size) }.getOrDefault(0)
         if (length <= 0) return
-        val body = encoded.copyOf(length)
         val sequence = seq
         seq = (seq + 1) and 0xFFFF
         val packetPrefix = (sequence shl 8) or (if (last) 1 else 0)
+        val packet = audioFrame
+        packet.clear()
+        packet.put(AUDIO).put(VERSION)
+        packet.putShort((packetPrefix shr 8).toShort()).put(packetPrefix.toByte())
+        packet.put(encoded, 0, length)
+        packet.flip()
         for (peer in peers.values) {
             if (!peer.accepted) continue
-            bridge.sendPacket(SOCKET, peer.puid, frame(AUDIO, body, packetPrefix, 3), EosSdkBridge.PacketReliability.UnreliableUnordered)
+            packet.rewind()
+            bridge.sendPacket(SOCKET, peer.puid, packet, EosSdkBridge.PacketReliability.UnreliableUnordered)
         }
     }
 
@@ -255,6 +291,12 @@ internal object PartyMesh {
     fun connected(): Set<String> = peers.values.filter { it.accepted }.mapTo(HashSet()) { it.puid.raw }
 
     private fun mixInto(out: ShortArray) {
+        mixPeers(out)
+        LocalMonitor.mixShared(out)
+        EchoReference.rendered(out)
+    }
+
+    private fun mixPeers(out: ShortArray) {
         if (deafened) {
             peers.values.forEach { it.jitter.clear() }
             return
@@ -262,7 +304,7 @@ internal object PartyMesh {
         val master = outputGain
         for (peer in peers.values) {
             val pcm = peer.jitter.next() ?: continue
-            val setting = mix[peer.puid.raw] ?: PeerMix(1f, 0f, false)
+            val setting = mix[peer.puid.raw] ?: DEFAULT_MIX
             if (setting.silenced) continue
             val gain = setting.gain * master
             if (gain <= 0f) continue

@@ -1,12 +1,12 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.realms
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 //? if > 1.8.9 {
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,10 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,21 +39,21 @@ import androidx.compose.ui.unit.dp
 import com.mojang.realmsclient.RealmsAvailability
 import com.mojang.realmsclient.dto.PendingInvite
 import com.mojang.realmsclient.dto.RealmsServer
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.ConfirmDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.ConfirmDialog
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.polyplus.client.gui.PlayerFace
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
@@ -207,12 +207,12 @@ private fun NoticeCard(screen: RealmsShellScreen, notice: RealmsNotice) {
         Modifier
             .fillMaxWidth()
             .cardFrame(selected = false, hovered = false)
-            .background(Brush.horizontalGradient(listOf(OneConfigTheme.accent.copy(alpha = STRIP_WASH), Color.Transparent)))
+            .background(Brush.horizontalGradient(listOf(PolyTheme.accent.copy(alpha = STRIP_WASH), Color.Transparent)))
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(notice.message, Modifier.weight(1f), style = OneConfigTheme.current.typography.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(notice.message, Modifier.weight(1f), style = PolyTheme.current.typography.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
         TextButton(notice.label, onClick = { screen.openNotice(notice) }, size = ControlSize.Large)
         if (notice.dismissable) IconButton(SOCIAL_ASSETS + "x-close.svg", "Dismiss", { screen.dismissNotice(notice.id) })
     }
@@ -271,7 +271,7 @@ private fun RealmCard(screen: RealmsShellScreen, server: RealmsServer, modifier:
                 Text(
                     if (setup) "New realm" else entry.name,
                     Modifier.weight(1f),
-                    style = OneConfigTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium),
+                    style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     softWrap = false,
@@ -281,14 +281,14 @@ private fun RealmCard(screen: RealmsShellScreen, server: RealmsServer, modifier:
             val warning = entry.warning
             Text(
                 warning ?: detail(server, entry),
-                color = if (warning != null) SocialDangerText else OneConfigTheme.current.mutedText,
-                style = OneConfigTheme.current.typography.small,
+                color = if (warning != null) SocialDangerText else PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
             Box(Modifier.fillMaxWidth().height(MotdHeight)) {
-                Text(cardLine(server, entry, mine, setup), color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(cardLine(server, entry, mine, setup), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             PeopleLine(here.size, friendsHere)
             RealmActions(screen, server, mine, setup)
@@ -324,36 +324,30 @@ private fun Banner(server: RealmsServer, entry: RealmEntry) {
             }
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, CardSurface))))
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 6.dp)
-                .clip(headShape(OwnerHead))
-                .border(1.dp, SocialBorderColor, headShape(OwnerHead)),
-        ) { RealmHead(entry, OwnerHead) }
+        RealmHead(entry, OwnerHead, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp), ring = SocialBorderColor.compositeOver(CardSurface))
     }
 }
 
 @Composable
 private fun PeopleLine(online: Int, friends: List<UUID>) {
     Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ThemedIcon(USERS_ICON, OneConfigTheme.current.mutedText, 14.dp)
+        ThemedIcon(USERS_ICON, PolyTheme.current.mutedText, 14.dp)
         Text(
             if (online > 0) "$online online" else "No one online",
-            color = OneConfigTheme.current.mutedText,
-            style = OneConfigTheme.current.typography.small,
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.small,
             maxLines = 1,
             softWrap = false,
         )
         if (friends.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                friends.take(MAX_FRIEND_HEADS).forEach { PlayerHead(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                friends.take(MAX_FRIEND_HEADS).forEach { PlayerFace(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
             }
             Text(
                 if (friends.size == 1) "1 friend" else "${friends.size} friends",
-                color = OneConfigTheme.current.textColor,
-                style = OneConfigTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
+                color = PolyTheme.current.textColor,
+                style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 softWrap = false,
             )
@@ -450,7 +444,7 @@ private fun realmEntry(server: RealmsServer, mine: Boolean, online: Int): RealmE
 private fun ColumnScope.InviteList(screen: RealmsShellScreen) {
     val invites = screen.invites
     screen.inviteProblem?.let {
-        Text(it, color = SocialDangerText, style = OneConfigTheme.current.typography.small)
+        Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small)
     }
     when {
         invites == null -> StateBlock("Loading invites", loading = true)
@@ -483,7 +477,7 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
             .height(RowHeight)
             .cardFrame(selected = false, hovered = hover.hovered)
             .hoverable(hover.interactionSource)
-            .background(Brush.horizontalGradient(listOf(OneConfigTheme.accent.copy(alpha = STRIP_WASH), Color.Transparent)))
+            .background(Brush.horizontalGradient(listOf(PolyTheme.accent.copy(alpha = STRIP_WASH), Color.Transparent)))
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -492,7 +486,7 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 invite.inviteRealm.ifBlank { "Realm" },
-                style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
+                style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
@@ -500,8 +494,8 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
             Text(
                 listOfNotNull(invite.inviteOwner.takeIf { it.isNotBlank() }?.let { "From $it" }, invite.inviteAge)
                     .joinToString(" · "),
-                color = OneConfigTheme.current.mutedText,
-                style = OneConfigTheme.current.typography.small,
+                color = PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
@@ -514,6 +508,6 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
 
 @Composable
 private fun InviteHead(invite: PendingInvite, size: Dp) {
-    PlayerHead(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
+    PlayerFace(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
 }
 //?}

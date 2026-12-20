@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.world
 
@@ -22,15 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.lobbyshell.DrillRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelHint
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelPageColumn
@@ -112,7 +112,7 @@ fun CreateWorldContent(draft: WorldDraft, step: Int, invalidRules: MutableMap<St
 
 @Composable
 private fun CreateFooter(draft: WorldDraft, step: Int, count: Int, go: (Int) -> Unit, blocked: String?) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton("Cancel", draft::cancel, style = ControlStyle.Ghost, size = ControlSize.Large)
         TextButton("Use vanilla screen", draft::useVanilla, style = ControlStyle.Ghost, size = ControlSize.Large)
@@ -134,7 +134,7 @@ private fun CreateFooter(draft: WorldDraft, step: Int, count: Int, go: (Int) -> 
 
 @Composable
 private fun WorldStep(draft: WorldDraft, onNext: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier.fillMaxWidth().card(WorldKit.CardRadius).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -329,8 +329,8 @@ private fun GameRulesBlock(draft: WorldDraft, invalidRules: MutableMap<String, S
             Text(
                 "Not a valid number: ${broken.joinToString { it.label }}",
                 Modifier.padding(start = 4.dp),
-                color = OneConfigTheme.current.error,
-                style = OneConfigTheme.current.typography.small,
+                color = PolyTheme.current.error,
+                style = PolyTheme.current.typography.small,
             )
         }
         if (shown.isEmpty()) PanelHint("No game rules match that search.")
@@ -339,8 +339,8 @@ private fun GameRulesBlock(draft: WorldDraft, invalidRules: MutableMap<String, S
                 Text(
                     category,
                     Modifier.padding(start = 4.dp, top = 6.dp),
-                    color = OneConfigTheme.current.textColorSecondary,
-                    style = OneConfigTheme.current.typography.smallMedium,
+                    color = PolyTheme.current.textColorSecondary,
+                    style = PolyTheme.current.typography.smallMedium,
                 )
                 Column(Modifier.fillMaxWidth().card(WorldKit.CardRadius).padding(4.dp)) {
                     list.forEach { rule ->
@@ -358,7 +358,7 @@ private fun GameRulesBlock(draft: WorldDraft, invalidRules: MutableMap<String, S
 
 @Composable
 private fun NumberRuleRow(rule: WorldRule, value: String, valid: Boolean, onChange: (String) -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -108,11 +108,7 @@ internal object GameRulesPlatform {
         }
     }
 
-    //? if >= 1.21.4 {
-    private fun visit(rules: GameRules, visitor: GameRules.GameRuleTypeVisitor) = rules.visitGameRuleTypes(visitor)
-    //?} else {
-    /*private fun visit(rules: GameRules, visitor: GameRules.GameRuleTypeVisitor) = GameRules.visitGameRuleTypes(visitor)
-    *///?}
+    private fun visit(rules: GameRules, visitor: GameRules.GameRuleTypeVisitor) = GameRules.visitGameRuleTypes(visitor)
 
     private fun entryOf(id: String, descriptionId: String, category: GameRules.Category, bool: Boolean, value: Any): RuleEntry =
         RuleEntry(
