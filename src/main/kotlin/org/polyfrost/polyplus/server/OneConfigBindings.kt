@@ -12,6 +12,7 @@ import kotlinx.serialization.json.intOrNull
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -27,7 +28,7 @@ class OneConfigBinding private constructor(
     override val mod: String,
     private val treeId: String,
     private val path: String,
-    private val property: Property<Any?>,
+    private val initialProperty: Property<Any?>,
     private val kind: Kind,
     private val scale: Double?,
     private val invert: Boolean,
@@ -35,9 +36,16 @@ class OneConfigBinding private constructor(
 ) : Binding {
     enum class Kind { BOOL, NUMBER, STRING, ENUM, COLOR }
 
+    private val tree: Tree?
+        get() = ConfigManager.active().trees().firstOrNull { it.id == treeId }
+
+    // Switching OneConfig profiles rebuilds the trees, so the property can't be kept.
+    private val property: Property<Any?>
+        get() = tree?.getProp(*path.split('.').toTypedArray())?.let { Property.recast(it) } ?: initialProperty
+
     override val target: String = target(treeId, path)
     override val type: String = if (enumValues != null) "enum" else kind.name.lowercase()
-    override val bounds: List<Double>? = if (kind == Kind.NUMBER) bounds(property) else null
+    override val bounds: List<Double>? = if (kind == Kind.NUMBER) bounds(initialProperty) else null
     private val lock = Supplier { Property.Display.DISABLED }
 
     override fun snapshot(): JsonElement? {
@@ -58,8 +66,8 @@ class OneConfigBinding private constructor(
 
     override fun restore(snapshot: JsonElement) {
         val value = fromSnapshot(snapshot) ?: error("Journal value $snapshot does not fit $target")
-        property.set(value)
-        ConfigManager.active().trees().firstOrNull { it.id == treeId }?.let { ConfigManager.active().save(it) }
+        check(!property.set(value)) { "$target rejected the user's value" }
+        tree?.let { check(ConfigManager.active().save(it)) { "$treeId could not be saved" } }
     }
 
     override fun setLocked(locked: Boolean) {
@@ -201,8 +209,24 @@ object OneConfigBindings {
 
     fun initialize() {
         for (file in readFiles()) awaiting.computeIfAbsent(file.config) { mutableListOf() } += file
+        ConfigManager.addProfileChangeListener(ProfileSwitch)
         ConfigManager.addTreeRegistrationListener(::onTreeRegistered)
         ConfigManager.active().trees().toList().forEach(::onTreeRegistered)
+    }
+
+    // Profiles are saved and loaded with the user's values, never the server's.
+    private object ProfileSwitch : ConfigManager.ProfileChangeListener {
+        override fun onProfileSaving(profile: String) {
+            ServerIntegration.overrides.suspendAll()
+            // OneConfig's own snapshot listener runs first and has already captured the server's values.
+            CompatSnapshots.INSTANCE.onProfileSaving(profile)
+        }
+
+        override fun onProfileUnloading(profile: String) = ServerIntegration.overrides.suspendAll()
+
+        override fun onProfileChanged(newProfile: String) = Unit
+
+        override fun onProfileOperationFinished() = ServerIntegration.overrides.resumeAll()
     }
 
     fun reportMissingTrees() {
