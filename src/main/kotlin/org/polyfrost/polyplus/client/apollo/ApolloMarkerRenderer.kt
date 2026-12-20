@@ -30,7 +30,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer
  */
 object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
-    private const val HOVER_PAD = 6
+    private const val HOVER_PAD = 5
     private const val HEAD_SIZE = 8
     private const val OUTLINE = 0xC0000000.toInt()
 
@@ -80,9 +80,10 @@ object ApolloMarkerRenderer {
         // the pin drawn on top at the crosshair (with its outline) is hovered, else one the crosshair is close to
         fun topmost(pad: Int) = drawOrder.lastOrNull { (p, point) ->
             val size = ApolloMarkers.pinSize(p.marker, false)
-            abs(point.x - centerX) + abs(point.y - size - centerY) <= size + pad
+            val dy = abs(point.y - size - centerY)
+            dy <= size + pad && abs(point.x - centerX) + dy <= size + 1 + pad
         }?.first
-        val hovered = topmost(1) ?: topmost(HOVER_PAD)
+        val hovered = topmost(0) ?: topmost(HOVER_PAD)
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in drawOrder) draw(graphics, mc, p.marker, point, p === hovered)
     }
@@ -166,7 +167,7 @@ import kotlin.math.abs
 // marker under the crosshair removes it when the server allows that.
 object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
-    private const val HOVER_PAD = 6
+    private const val HOVER_PAD = 5
     private const val HEAD_SIZE = 8
     private const val OUTLINE = 0xC0000000.toInt()
 
@@ -200,9 +201,10 @@ object ApolloMarkerRenderer {
         val drawOrder = points.sortedByDescending { it.second.distance }
         fun topmost(pad: Int) = drawOrder.lastOrNull { (p, point) ->
             val size = ApolloMarkers.pinSize(p.marker, false)
-            abs(point.x - centerX) + abs(point.y - size - centerY) <= size + pad
+            val dy = abs(point.y - size - centerY)
+            dy <= size + pad && abs(point.x - centerX) + dy <= size + 1 + pad
         }?.first
-        val hovered = topmost(1) ?: topmost(HOVER_PAD)
+        val hovered = topmost(0) ?: topmost(HOVER_PAD)
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
         for ((p, point) in drawOrder) draw(mc, p.marker, point, p === hovered)
     }
