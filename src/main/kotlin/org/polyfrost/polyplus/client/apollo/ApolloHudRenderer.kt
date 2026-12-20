@@ -32,7 +32,6 @@ object ApolloHudRenderer {
 
     @JvmStatic
     fun render(graphics: Graphics) {
-        ApolloHud.tick()
         val mc = Minecraft.getInstance()
         if (ApolloOverlayRenderer.hudHidden(mc) || mc.level == null) return
         val width = mc.window.guiScaledWidth
@@ -148,7 +147,6 @@ object ApolloHudRenderer {
 
     @JvmStatic
     fun render() {
-        ApolloHud.tick()
         val mc = Minecraft.getInstance()
         if (ApolloOverlayRenderer.hudHidden(mc) || mc.world == null) return
         val window = Window(mc)

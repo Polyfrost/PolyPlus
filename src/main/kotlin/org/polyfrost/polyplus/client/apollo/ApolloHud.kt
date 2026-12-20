@@ -130,7 +130,7 @@ object ApolloHud {
         Clock("", "", false, 0, false, false, false, false, null, null, null, null)
     }
 
-    /** Advances timers: a looping timer starts over, others stop and notify once. Call once per frame or tick. */
+    /** Advances timers: a looping timer starts over, others stop and notify once. */
     fun tick() {
         val now = clock()
         cooldowns.values.removeIf { now - it.startMs >= it.durationMs }

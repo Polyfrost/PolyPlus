@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
 import org.polyfrost.polyplus.client.apollo.ApolloBorders;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -28,6 +29,19 @@ public abstract class MixinApolloLegacyBorderMovement {
             self.move(clamped[0], dy, clamped[1]);
         } finally {
             polyplus$clamped = false;
+        }
+    }
+
+    // Blocks can turn a move that went around a border into one that ends inside it
+    @Inject(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;setPositionFromShape()V", ordinal = 1))
+    private void polyplus$apolloBorderCollision(double dx, double dy, double dz, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (self != Minecraft.getInstance().player) return;
+        Box shape = self.getShape();
+        double x = (shape.minX + shape.maxX) / 2;
+        double z = (shape.minZ + shape.maxZ) / 2;
+        if (ApolloBorders.INSTANCE.forbidden(self.x, self.z, x, z, System.currentTimeMillis())) {
+            self.setShape(shape.moved(self.x - x, 0, self.z - z));
         }
     }
 }

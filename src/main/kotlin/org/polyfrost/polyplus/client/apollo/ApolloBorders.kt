@@ -79,8 +79,11 @@ object ApolloBorders {
         }
         if (!changed) return null
         // stopping at one border can land the player across another one
-        return if (shown().any { it.forbids(x, z, nx, nz, now) }) doubleArrayOf(0.0, 0.0) else doubleArrayOf(nx - x, nz - z)
+        return if (forbidden(x, z, nx, nz, now)) doubleArrayOf(0.0, 0.0) else doubleArrayOf(nx - x, nz - z)
     }
+
+    /** Whether going from (x, z) to (nx, nz) breaks any border's no-entry or no-exit rule. */
+    fun forbidden(x: Double, z: Double, nx: Double, nz: Double, now: Long): Boolean = shown().any { it.forbids(x, z, nx, nz, now) }
 
     private fun Shown.forbids(x: Double, z: Double, nx: Double, nz: Double, now: Long): Boolean {
         val (minX, minZ, maxX, maxZ) = bounds(now)
