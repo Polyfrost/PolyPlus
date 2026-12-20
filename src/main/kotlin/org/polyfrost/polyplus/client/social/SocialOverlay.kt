@@ -90,7 +90,7 @@ object SocialOverlay {
     }
 
     fun close() {
-        (currentScreen() as? SocialOverlayScreen)?.dismiss()
+        (currentScreen() as? SocialOverlayScreen)?.requestClose()
     }
 
     fun isShowing(): Boolean = when (val screen = currentScreen()) {

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.worldoptions
 
@@ -14,13 +14,13 @@ import com.mojang.blaze3d.platform.InputConstants
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelPageColumn
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell

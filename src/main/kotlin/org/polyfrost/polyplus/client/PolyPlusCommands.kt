@@ -101,6 +101,7 @@ object PolyPlusCommands {
         root = root.then(CosmeticCommands.build())
         root = root.then(ParticleCommands.build())
         root = root.then(ApolloCommands.build())
+        if (PolyPlusConstants.IS_DEV_ENV) root = root.then(DevBundleCommands.build())
         //?}
 
         return root

@@ -44,6 +44,7 @@ object DiscordLink {
         val loaded: Boolean = false,
         val loading: Boolean = false,
         val waiting: Boolean = false,
+        val url: String? = null,
         val unlinking: Boolean = false,
         val unavailable: Unavailable? = null,
         val joinServer: Boolean = true,
@@ -58,21 +59,28 @@ object DiscordLink {
 
     @Volatile private var loadedFor: UUID? = null
 
+    @Volatile private var loadJob: Job? = null
+
     fun available(): Boolean = PrivacyConsent.allowsOnlineServices()
 
     fun refresh() {
         if (!available()) {
-            cancelLink()
-            _state.value = State()
+            reset()
             return
         }
         val owner = ClientPlatform.localPlayerUuid()
         if (owner != loadedFor) {
-            cancelLink()
-            _state.value = State()
+            reset()
             loadedFor = owner
         }
-        PolyPlusClient.SCOPE.launch { lock.withLock { load() } }
+        if (loadJob?.isActive == true) return
+        loadJob = PolyPlusClient.SCOPE.launch { lock.withLock { load() } }
+    }
+
+    private fun reset() {
+        cancelLink()
+        loadJob?.cancel()
+        _state.value = State()
     }
 
     fun startLink() {
@@ -85,6 +93,7 @@ object DiscordLink {
                     report("Couldn't start linking Discord", it)
                     return@launch
                 }
+                _state.update { it.copy(url = url) }
                 ClientPlatform.openUri(url)
                 val before = _state.value.link?.let { it.providerUserId to it.linkedAt }
                 val deadline = System.currentTimeMillis() + WAIT_MS
@@ -100,15 +109,18 @@ object DiscordLink {
                     val link = AccountApi.links().getOrNull()?.discord() ?: continue
                     if ((link.providerUserId to link.linkedAt) == before) continue
                     _state.update { it.copy(link = link, loaded = true, unavailable = null) }
+                    // Linking can grant cosmetics; don't rely on the websocket to deliver them.
+                    PolyPlusClient.refreshCosmetics()
                     notify("Discord linked as ${link.label()}")
                     if (_state.value.joinServer) ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL)
                     return@launch
                 }
+                LOGGER.warn("Discord link wasn't completed within {} seconds", WAIT_MS / 1000)
                 notify("Didn't hear back from Discord. Try linking again.")
             } finally {
                 if (waitJob === coroutineContext.job) {
                     waitJob = null
-                    _state.update { it.copy(waiting = false) }
+                    _state.update { it.copy(waiting = false, url = null) }
                 }
             }
         }
@@ -123,7 +135,7 @@ object DiscordLink {
     fun cancelLink() {
         waitJob?.cancel()
         waitJob = null
-        _state.update { it.copy(waiting = false) }
+        _state.update { it.copy(waiting = false, url = null) }
     }
 
     fun unlink() {

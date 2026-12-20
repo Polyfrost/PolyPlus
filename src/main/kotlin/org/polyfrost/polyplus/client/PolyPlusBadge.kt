@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
+import org.polyfrost.polyplus.client.nameplate.NameplateBadges
 import java.util.UUID
 
 //? if >= 26.1 {
@@ -14,12 +15,18 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.FontDescription
 //?}
 
-//? if >= 1.21.8 {
-import net.minecraft.client.renderer.RenderPipelines
-//?}
+//? if >= 26.4 {
+import net.minecraft.client.gui.GuiPipeline
+//?} elif >= 1.21.8 {
+/*import net.minecraft.client.renderer.pipeline.RenderPipelines
+*///?}
 
 //? if < 26.1 && > 1.8.9 {
 /*import net.minecraft.client.gui.GuiGraphics
+*///?}
+
+//? if < 1.21.8 && > 1.8.9 {
+/*import com.mojang.blaze3d.systems.RenderSystem
 *///?}
 
 //? if > 1.8.9 {
@@ -31,10 +38,6 @@ import net.minecraft.network.chat.Style
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.client.render.platform.GlStateManager
 import org.polyfrost.polyplus.client.emoji.EmojiFont
-*///?}
-
-//? if >= 1.21.4 && < 1.21.8 {
-/*import net.minecraft.client.renderer.RenderType
 *///?}
 
 object PolyPlusBadge {
@@ -62,13 +65,27 @@ object PolyPlusBadge {
     @JvmField
     val badgeIcon: Component = Component.literal(GLYPH.substring(0, 1)).setStyle(BADGE_STYLE)
 
+    private val GAP_FONT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "badge_gap")
+
+    private val GAP_STYLE: Style =
+        //? if >= 1.21.10 {
+        Style.EMPTY.withFont(FontDescription.Resource(GAP_FONT))
+        //?} else {
+        /*Style.EMPTY.withFont(GAP_FONT)
+        *///?}
+
+    @JvmField
+    val badgeGap: Component = Component.literal(GLYPH).setStyle(GAP_STYLE)
+
     @JvmStatic
     fun decorate(name: Component, uuid: UUID): Component {
         if (!shouldBadge(uuid)) return name
 
-        return Component.empty()
-            .append(badgeGlyph)
-            .append(name)
+        return when (NameplateBadges.placement(uuid)) {
+            NameplateBadges.NONE -> Component.empty().append(badgeGlyph).append(name)
+            NameplateBadges.PLACED -> name
+            else -> Component.empty().append(badgeGap).append(name)
+        }
     }
     //?}
 
@@ -158,6 +175,12 @@ object PolyPlusBadge {
         /*profile.getId()
         *///?}
 
+    const val TAB_HEAD_ADVANCE = 9
+    private const val TAB_HEAD_SIZE = 8
+    private val HEAD_BADGE_TEXTURE: Identifier = Identifier.fromNamespaceAndPath("polyplus", "textures/badge_head.png")
+    private const val HEAD_TEX_SIZE = 80
+    private const val HEAD_BADGE_SIZE = 5
+
     @JvmStatic
     //? if >= 26.1 {
     fun blitTab(graphics: GuiGraphicsExtractor, x: Int, y: Int) {
@@ -166,50 +189,72 @@ object PolyPlusBadge {
     *///?} else {
     /*fun blitTab(x: Int, y: Int) {
     *///?}
-        val bx = x + PAD_LEFT
-        val by = y + BADGE_Y_OFFSET
+        //? if > 1.8.9 {
+        blitBadge(graphics, BADGE_TEXTURE, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H, TEX_W, TEX_H)
+        //?} else {
+        /*blitBadge(BADGE_TEXTURE, x + PAD_LEFT, y + BADGE_Y_OFFSET, BADGE_W, BADGE_H, TEX_W, TEX_H)
+        *///?}
+    }
+
+    @JvmStatic
+    //? if >= 26.1 {
+    fun blitTabHead(graphics: GuiGraphicsExtractor, headX: Int, headY: Int) {
+    //?} elif > 1.8.9 {
+    /*fun blitTabHead(graphics: GuiGraphics, headX: Int, headY: Int) {
+    *///?} else {
+    /*fun blitTabHead(headX: Int, headY: Int) {
+    *///?}
+        val bx = headX + TAB_HEAD_SIZE - HEAD_BADGE_SIZE + 1
+        val by = headY + TAB_HEAD_SIZE - HEAD_BADGE_SIZE + 1
+        //? if > 1.8.9 {
+        blitBadge(graphics, HEAD_BADGE_TEXTURE, bx, by, HEAD_BADGE_SIZE, HEAD_BADGE_SIZE, HEAD_TEX_SIZE, HEAD_TEX_SIZE)
+        //?} else {
+        /*blitBadge(HEAD_BADGE_TEXTURE, bx, by, HEAD_BADGE_SIZE, HEAD_BADGE_SIZE, HEAD_TEX_SIZE, HEAD_TEX_SIZE)
+        *///?}
+    }
+
+    //? if >= 26.1 {
+    private fun blitBadge(graphics: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
+    //?} elif > 1.8.9 {
+    /*private fun blitBadge(graphics: GuiGraphics, texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
+    *///?} else {
+    /*private fun blitBadge(texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
+    *///?}
         //? if >= 1.21.8 {
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            BADGE_TEXTURE,
-            bx, by,
+            //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
+            GuiPipeline.TEXTURED,
+            texture,
+            x, y,
             0f, 0f,
-            BADGE_W, BADGE_H,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
+            width, height,
+            texW, texH,
+            texW, texH,
         )
-        //?} else if >= 1.21.4 {
-        /*graphics.blit(
-            RenderType::guiTextured,
-            BADGE_TEXTURE,
-            bx, by,
+        //?} elif > 1.8.9 {
+        /*RenderSystem.enableBlend()
+        graphics.blit(
+            texture,
+            x, y,
+            width, height,
             0f, 0f,
-            BADGE_W, BADGE_H,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
+            texW, texH,
+            texW, texH,
         )
-        *///?} elif > 1.8.9 {
-        /*graphics.blit(
-            BADGE_TEXTURE,
-            bx, by,
-            BADGE_W, BADGE_H,
-            0f, 0f,
-            TEX_W, TEX_H,
-            TEX_W, TEX_H,
-        )
+        RenderSystem.disableBlend()
         *///?} else {
-        /*drawBadge(bx, by)
+        /*drawBadge(texture, x, y, width, height, texW, texH)
         *///?}
     }
 
     //? if = 1.8.9 {
     /*@JvmStatic
-    fun drawBadge(x: Int, y: Int) {
-        Minecraft.getInstance().textureManager.bind(BADGE_TEXTURE)
+    fun drawBadge(texture: Identifier, x: Int, y: Int, width: Int, height: Int, texW: Int, texH: Int) {
+        Minecraft.getInstance().textureManager.bind(texture)
         GlStateManager.enableBlend()
         GlStateManager.blendFuncSeparate(770, 771, 1, 0)
         GlStateManager.color4f(1f, 1f, 1f, 1f)
-        GuiElement.drawTexture(x, y, 0f, 0f, TEX_W, TEX_H, BADGE_W, BADGE_H, TEX_W.toFloat(), TEX_H.toFloat())
+        GuiElement.drawTexture(x, y, 0f, 0f, texW, texH, width, height, texW.toFloat(), texH.toFloat())
     }
 
     const val LEGACY_CHAR = '\uE000'
@@ -218,15 +263,22 @@ object PolyPlusBadge {
     const val LEGACY_GAP_ADVANCE = PAD_RIGHT
 
     @JvmStatic
+    var inlineHidden: Boolean = false
+
+    @JvmStatic
     fun drawInline(x: Float, y: Float, alpha: Float) {
+        if (inlineHidden) return
         val bx = x + PAD_LEFT
         val by = y + BADGE_Y_OFFSET
         EmojiFont.drawLegacyQuad(BADGE_TEXTURE, bx, by, bx + BADGE_W, by + BADGE_H, 0f, 0f, 1f, 1f, alpha)
     }
 
     @JvmStatic
-    fun decorate(name: String, uuid: UUID): String =
-        if (shouldBadge(uuid)) "$LEGACY_CHAR$LEGACY_GAP$name" else name
+    fun decorate(name: String, uuid: UUID): String = when {
+        !shouldBadge(uuid) -> name
+        NameplateBadges.placement(uuid) == NameplateBadges.PLACED -> name
+        else -> "$LEGACY_CHAR$LEGACY_GAP$name"
+    }
     *///?}
     //?}
 }

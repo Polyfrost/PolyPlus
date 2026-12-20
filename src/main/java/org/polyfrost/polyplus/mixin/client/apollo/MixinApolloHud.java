@@ -28,10 +28,13 @@ import net.minecraft.client.gui.GuiGraphics;
 /*@Mixin(Gui.class)
 *///?}
 public class MixinApolloHud {
-    //? if >= 26.1 {
-    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("TAIL"))
+    //? if >= 26.4 {
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+    private void polyplus$apolloHud(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("TAIL"))
     private void polyplus$apolloHud(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-    //?} else {
+    *///?} else {
     /*@Inject(method = "render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V", at = @At("TAIL"))
     private void polyplus$apolloHud(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
     *///?}

@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.PlayerModelPart
 //?} else {
 /*import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.resource.Identifier
+import net.minecraft.resources.Identifier
 *///?}
 //? if >= 1.21.10 {
 import net.minecraft.world.entity.player.PlayerSkin
@@ -21,14 +21,16 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 import net.minecraft.world.phys.Vec3
 //? if = 1.8.9
-/*import net.minecraft.entity.Entity*/
-import org.polyfrost.polyplus.client.cosmetics.CapeResolver
-//? if = 1.8.9
-/*import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache*/
-//? if = 1.8.9
-/*import org.polyfrost.polyplus.client.cosmetics.MojangCapeService*/
+//import net.minecraft.world.entity.Entity
+//? if > 1.8.9 {
+import org.polyfrost.polyplus.client.cosmetics.PlayerSkinCache
+import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess
+//?} else {
+/*import org.polyfrost.polyplus.client.cosmetics.access.VanillaCapeLookup
+*///?}
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.hypot
 
 class LobbyAvatar(
@@ -42,7 +44,11 @@ class LobbyAvatar(
     val isLocal: Boolean,
     rest: LobbySlot,
     private val skinSource: () -> PlayerSkin,
+//? if > 1.8.9 {
 ) : RemotePlayer(level, profile) {
+//?} else {
+/*) : RemotePlayer(level, profile), VanillaCapeLookup {
+*///?}
     enum class Arrival { WAITING, ARRIVING, LANDED }
 
     var rest = rest
@@ -79,10 +85,16 @@ class LobbyAvatar(
     *///?}
 
     //? if > 1.8.9 {
+    private var capeSkinCache: PlayerSkinCache? = null
+
+    private fun capeSkins(): PlayerSkinCache =
+        capeSkinCache ?: PlayerSkinCache((this as PlayerCapeAccess).`polyplus$capeCache`()).also { capeSkinCache = it }
+
     override fun getSkin(): PlayerSkin {
-        if (!isLocal) return CapeResolver.applyCape(uuid, gameProfile, skinSource())
-        val skin = CapeResolver.applyCape(uuid, LocalAccountSkin.profile(), LocalAccountSkin.skin())
-        val chosen = LobbyWardrobe.preview?.skin?.let { LocalSkinOverride.withSkin(skin, it) } ?: LocalSkinOverride.apply(uuid, skin)
+        if (!isLocal) return capeSkins().cape(uuid, gameProfile, skinSource())
+        val skin = capeSkins().cape(uuid, LocalAccountSkin.profile(), LocalAccountSkin.skin())
+        val chosen = (LobbyWardrobe.preview?.skin ?: ClientPlatform.displaySkin(uuid))?.let { LocalSkinOverride.withSkin(skin, it) }
+            ?: LocalSkinOverride.apply(uuid, skin)
         return LobbyWardrobe.withPreviewCape(chosen)
     }
     //?} else {
@@ -92,7 +104,7 @@ class LobbyAvatar(
 
     private fun account(): LocalAccountSkin.Textures? = if (isLocal) LocalAccountSkin.textures() else friendSkin
 
-    private fun chosenSkin() = (LobbyWardrobe.preview?.skin ?: LocalSkinOverride.forPlayer(uuid)).takeIf { isLocal }
+    private fun chosenSkin() = (LobbyWardrobe.preview?.skin ?: ClientPlatform.displaySkin(uuid) ?: LocalSkinOverride.forPlayer(uuid)).takeIf { isLocal }
 
     override fun getSkinTextureLocation(): Identifier = chosenSkin()?.texture ?: account()?.texture ?: skinSource().texture()
 
@@ -107,15 +119,10 @@ class LobbyAvatar(
 
     override fun getCapeTextureLocation(): Identifier? {
         if (isLocal) LobbyWardrobe.previewCape()?.let { return it }
-        val game = super.getCapeTextureLocation()
-        if (game != null && CapeResolver.keepsModCape(game.namespace)) return game
-        CosmeticAssetCache.getCapeTexture(uuid)?.let { return it }
-        if (isLocal && MojangCapeService.overridesLocalCape(uuid)) {
-            MojangCapeService.localCapeTexture()?.let { return it }
-            if (MojangCapeService.localCapeHidden()) return null
-        }
-        return account()?.cape ?: game
+        return super.getCapeTextureLocation()
     }
+
+    override fun `polyplus$vanillaCape`(): Any? = account()?.cape
 
     var scale = 1f
         private set

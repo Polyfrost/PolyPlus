@@ -21,15 +21,22 @@ import net.minecraft.client.input.MouseButtonEvent;
 /** Apollo chat buttons: drawn in the strip above the chat input while the chat is open, and clickable there. */
 @Mixin(ChatScreen.class)
 public class MixinApolloChatScreen {
-    //? if >= 26.1 {
+    //? if >= 26.4 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void polyplus$apolloChatButtons(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        ApolloChatButtons.render(graphics, graphics.mouseX(), graphics.mouseY());
+    }
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("TAIL"))
     private void polyplus$apolloChatButtons(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-    //?} else {
-    /*@Inject(method = "render", at = @At("TAIL"))
-    private void polyplus$apolloChatButtons(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-    *///?}
         ApolloChatButtons.render(graphics, mouseX, mouseY);
     }
+    *///?} else {
+    /*@Inject(method = "render", at = @At("TAIL"))
+    private void polyplus$apolloChatButtons(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        ApolloChatButtons.render(graphics, mouseX, mouseY);
+    }
+    *///?}
 
     //? if >= 1.21.10 {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.ping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
+import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
@@ -26,9 +27,9 @@ import kotlin.math.roundToInt
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.world.phys.HitResult
 //?} else {
-/*import net.minecraft.resource.Identifier
+/*import net.minecraft.resources.Identifier
 import net.minecraft.world.HitResult
-import org.polyfrost.oneconfig.internal.legacy.InputConstants as LegacyInputConstants
+import com.mojang.blaze3d.platform.InputConstants as LegacyInputConstants
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 *///?}
 
@@ -53,6 +54,8 @@ object PingInput {
     private const val HINT_TEXT = 0xFFFFFFFF.toInt()
     private const val MIN_ALPHA = 0.05f
     private const val MS_PER_SECOND = 1000L
+    private const val STICK_OPEN = 0.6f
+    private const val STICK_NEUTRAL = 0.3f
 
     @Volatile
     private var held = false
@@ -65,6 +68,9 @@ object PingInput {
 
     private var pickPress = false
     private var swallowPick = false
+    private var controllerHeld = false
+    private var stickArmed = false
+    private var keyHeld = false
 
     private val downKeys = HashSet<Int>()
     private val downMouse = HashSet<Int>()
@@ -96,6 +102,21 @@ object PingInput {
     fun onKeybindState(pressed: Boolean) {
         ensureStarted()
         if (rawSeen) return
+        keyboard(pressed)
+    }
+
+    fun onControllerState(pressed: Boolean) {
+        ensureStarted()
+        if (pressed == controllerHeld) return
+        controllerHeld = pressed
+        if (pressed) stickArmed = Controllers.rightStick.getDistance() < STICK_OPEN
+        if (keyHeld) return
+        if (pressed) press(fromController = true) else release()
+    }
+
+    private fun keyboard(pressed: Boolean) {
+        keyHeld = pressed
+        if (controllerHeld) return
         if (pressed) press() else release()
     }
 
@@ -107,7 +128,7 @@ object PingInput {
         if (active == rawActive) return
         rawActive = active
         rawSeen = true
-        if (active) press() else release()
+        keyboard(active)
     }
 
     private fun resetRaw() {
@@ -115,12 +136,14 @@ object PingInput {
         downMouse.clear()
         if (!rawActive) return
         rawActive = false
+        keyHeld = false
+        if (controllerHeld) return
         held = false
         pending = false
         pickPress = false
     }
 
-    private fun press() {
+    private fun press(fromController: Boolean = false) {
         held = true
         pending = false
         pickPress = false
@@ -130,7 +153,7 @@ object PingInput {
         pressedAt = System.currentTimeMillis()
         dragX = 0.0
         dragY = 0.0
-        if (!sharesPickInput(PolyPlusConfig.pingKeybind)) return
+        if (fromController || !sharesPickInput(PolyPlusConfig.pingKeybind)) return
         if (hoveredTarget() == null && crosshairInReach() && !usingItem()) pickPress = true else swallowPick = true
     }
 
@@ -227,7 +250,10 @@ object PingInput {
 
     private fun tick() {
         if (!held) swallowPick = false
-        if (pending && held && System.currentTimeMillis() - pressedAt >= HOLD_MS) {
+        val stick = Controllers.rightStick.getDistance()
+        if (controllerHeld && !stickArmed && stick < STICK_NEUTRAL) stickArmed = true
+        val flicked = controllerHeld && stickArmed && stick >= STICK_OPEN
+        if (pending && held && (flicked || System.currentTimeMillis() - pressedAt >= HOLD_MS)) {
             pending = false
             pickPress = false
             if (canPing() && !WheelOverlay.isOpen) openWheel()
@@ -363,10 +389,11 @@ object PingInput {
     private fun playSound(pitch: Float, blocked: Boolean = false) {
         if (!PolyPlusPartyConfig.pingsSound) return
         //? if > 1.8.9 {
-        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()
+        //~ if >= 26.4 'NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()' -> 'NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL'
+        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         //?} else {
-        /*val sound = Identifier(if (blocked) "note.bass" else "note.pling")
+        /*val sound = Identifier.fromNamespaceAndPath(if (blocked) "note.bass" else "note.pling")
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         *///?}
     }

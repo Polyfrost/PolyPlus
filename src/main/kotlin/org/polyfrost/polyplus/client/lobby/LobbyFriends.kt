@@ -16,10 +16,12 @@ import org.polyfrost.oneconfig.internal.legacy.PlayerSkin
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
+import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -59,7 +61,7 @@ object LobbyFriends {
     fun tick() {
         if (++ticks < REFRESH_TICKS) return
         ticks = 0
-        refresh()
+        if (!PolyAuthorization.isSignInBlocked()) refresh()
     }
 
     fun cast(): LobbyCast {
@@ -71,9 +73,9 @@ object LobbyFriends {
             .filter { friend -> friend.online && members.none { PartyRepository.samePlayer(it.player, friend.player) } }
             .map { it.player }
         val everyone = party + others
+        CosmeticSync.subscribeFriends(everyone + ClientPlatform.localPlayerUuid().toString())
         if (everyone.isEmpty()) return EMPTY
         PlayerNamesRepository.resolve(everyone)
-        CosmeticSync.subscribeFriends(everyone)
         val names = PlayerNamesRepository.names.value
         val whereabouts = figures.associate { it.player to it.whereabouts }
         return LobbyCast(known(party, names, whereabouts), known(others, names, emptyMap()))

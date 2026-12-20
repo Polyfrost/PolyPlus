@@ -1,17 +1,18 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipPlacement
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector2D
@@ -61,7 +62,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.rememberPartyConversation
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlinx.coroutines.launch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
+import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val MESSAGE_LIMIT = 500
@@ -77,32 +78,39 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
     Row(
         modifier.height(LobbyLayout.BarHeight).panel().padding(start = (LobbyLayout.BarHeight - BarHeadSize) / 2, end = BarPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BarGap),
     ) {
-        BoxWithConstraints(Modifier.weight(1f, fill = fill)) {
-            val current = party
-            if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
-        }
-        PartyControls(lobby, party)
+        PartyBarLayout(
+            Modifier.weight(1f, fill = fill),
+            BarGap,
+            partyRosterMinWidth(party),
+            roster = {
+                BoxWithConstraints {
+                    val current = party
+                    if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
+                }
+            },
+            controls = { PartyControls(party) },
+        )
+        PartyInviteCards(lobby)
     }
 }
 
 @Composable
 private fun SoloRoster() {
-    BarEntry(ClientPlatform.localPlayerName(), "You") { PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
+    BarEntry(ClientPlatform.localPlayerDisplayName(), ClientPlatform.localPlayerName(), "You") { PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
 }
 
 @Composable
-private fun BarEntry(name: String, detail: String, head: @Composable () -> Unit) {
+private fun BarEntry(name: String, focusName: String, detail: String, head: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         head()
-        Column(lobbyHover(name).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = OneConfigTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            Text(detail, color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Column(lobbyHover(focusName).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            Text(detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }
     }
 }
@@ -128,8 +136,8 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
     ) {
         if (conversation == null) {
             Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemedIcon("text", OneConfigTheme.current.mutedText, 16.dp)
-                Text("Press Enter to open Social", color = OneConfigTheme.current.mutedText, style = OneConfigTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+                ThemedIcon("text", PolyTheme.current.mutedText, 16.dp)
+                Text("Press Enter to open Social", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             }
             return@Column
         }

@@ -1,13 +1,19 @@
 package org.polyfrost.polyplus.client.features
 
 //? if wwaypoints
-import com.wwaypoints.WaypointsClient
+//import com.wwaypoints.WaypointsClient
 import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping
 //?} else {
 /*import net.minecraft.client.options.KeyBinding as KeyMapping
 import org.lwjgl.opengl.Display
+*///?}
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
+/*import org.lwjgl.glfw.GLFW
+import org.lwjgl.system.MemoryStack
 *///?}
 //? if >= 1.21.4
 import net.minecraft.client.InactivityFpsLimit
@@ -26,6 +32,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readLines
 import kotlin.io.path.writeText
+import kotlin.math.roundToInt
 
 object DefaultSettings {
     private val logger = LogManager.getLogger("PolyPlus/DefaultSettings")
@@ -62,6 +69,7 @@ object DefaultSettings {
     private const val CBH_ID = "custom-block-highlight"
     private const val ITEM_PHYSIC_ID = "itemphysiclite"
     private const val WWAYPOINTS_ID = "wwaypoints"
+    private const val LOOT_BEAMS_ID = "lootbeams"
 
     private const val IQ_PHASE_THREE_CONFIG = "net.iqaddons.mod.config.categories.PhaseThreeConfig"
     private const val RESOURCEFUL_CONFIGURATIONS = "com.teamresourceful.resourcefulconfig.common.config.Configurations"
@@ -74,6 +82,8 @@ object DefaultSettings {
         Regex("""^(\s*)"?$BOBBY_DYNAMIC_MULTI_WORLD"?\s*([=:])\s*.*$""")
 
     private const val ITEM_PHYSIC_CONFIG = "xyz.tryfle.oitemphysic.config.OSLConfig"
+    private const val LOOT_BEAMS_CONFIG = "com.lootbeams.core.ConfigManager"
+    private const val LOOT_BEAMS_ONECONFIG = "com.lootbeams.compat.oneconfig.LootBeamsOneConfig"
     private const val OSL_CONFIG = "net.ornithemc.osl.config.api.config.Config"
     private const val OSL_CONFIG_MANAGER = "net.ornithemc.osl.config.api.ConfigManager"
     private const val OSL_CONFIG_MANAGER_IMPL = "net.ornithemc.osl.config.impl.ConfigManagerImpl"
@@ -132,12 +142,21 @@ object DefaultSettings {
             ),
         )
         //?}
+        add(
+            Task(
+                id = "vanilla-gui-scale",
+                label = "Minecraft GUI scale",
+                isPresent = { !PolyPlusConfig.onboardingCompleted && !Mods.guiSlider },
+                apply = ::applyMonitorGuiScale,
+                coveredByLegacyFlag = false,
+            ),
+        )
         UNBIND_ALL_NAMESPACES.forEach { namespace ->
             add(unbindTask(namespace) { key -> namespace in key.split('.') })
         }
         UNBIND_KEYS.forEach { key -> add(unbindTask(key) { it == key }) }
         //? if wwaypoints {
-        add(
+        /*add(
             Task(
                 id = "unbind:wwaypoints-create-waypoint",
                 label = "keybinds",
@@ -155,7 +174,7 @@ object DefaultSettings {
                 coveredByLegacyFlag = false,
             ),
         )
-        //?}
+        *///?}
         add(
             Task(
                 id = "better-screens",
@@ -224,6 +243,15 @@ object DefaultSettings {
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
                 apply = ::disableItemPhysic,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        add(
+            Task(
+                id = "loot-beams-off",
+                label = "LootBeams",
+                isPresent = { modLoaded(LOOT_BEAMS_ID) && findClass(LOOT_BEAMS_CONFIG) != null },
+                apply = ::disableLootBeams,
                 coveredByLegacyFlag = false,
             ),
         )
@@ -384,6 +412,59 @@ object DefaultSettings {
         *///?}
     }
 
+    fun applyMonitorGuiScale() {
+        val options = Minecraft.getInstance().options ?: return
+        //? if > 1.8.9 {
+        if (options.guiScale().get() != 0) return
+        //?} else {
+        /*if (options.guiScale != 0) return
+        *///?}
+        val (width, height) = monitorPixels() ?: return
+        OnboardingFeatures.applyGuiScale(recommendedGuiScale(width, height))
+    }
+
+    internal fun recommendedGuiScale(width: Int, height: Int): Int =
+        minOf(width / 640.0, height / 360.0).roundToInt().coerceAtLeast(1)
+
+    private fun monitorPixels(): Pair<Int, Int>? {
+        //? if >= 26.3 {
+        val display = SDLVideo.SDL_GetDisplayForWindow(Minecraft.getInstance().window.handle())
+            .takeIf { it != 0 } ?: SDLVideo.SDL_GetPrimaryDisplay()
+        val mode = SDLVideo.SDL_GetDesktopDisplayMode(display) ?: return null
+        val density = mode.pixel_density().coerceAtLeast(1f)
+        return (mode.w() * density).roundToInt() to (mode.h() * density).roundToInt()
+        //?} elif > 1.8.9 {
+        /*val monitor = Minecraft.getInstance().window.findBestMonitor() ?: return null
+        //? if >= 26.2 {
+        val mode = monitor.currentMode()
+        val handle = monitor.monitor()
+        //?} else {
+        /^val mode = monitor.currentMode
+        val handle = monitor.monitor
+        ^///?}
+        val scale = if (ClientPlatform.isMac) MemoryStack.stackPush().use { stack ->
+            val x = stack.mallocFloat(1)
+            GLFW.glfwGetMonitorContentScale(handle, x, stack.mallocFloat(1))
+            x.get(0).coerceAtLeast(1f)
+        } else 1f
+        return (mode.width * scale).roundToInt() to (mode.height * scale).roundToInt()
+        *///?} else {
+        /*val mode = Display.getDesktopDisplayMode() ?: return null
+        val density = pylonPixelDensity()
+        return (mode.width * density).roundToInt() to (mode.height * density).roundToInt()
+        *///?}
+    }
+
+    //? if <= 1.8.9 {
+    /*private fun pylonPixelDensity(): Float = runCatching {
+        val display = Class.forName("pl.tomgirl.pylon.window.DisplaySdl")
+        val instance = display.getMethod("instance").invoke(null)
+        if (display.getMethod("isHighPixelDensity").invoke(instance) as Boolean) {
+            (display.getMethod("getPixelDensity").invoke(instance) as Float).coerceAtLeast(1f)
+        } else 1f
+    }.getOrDefault(1f)
+    *///?}
+
     //? if >= 1.21.4 {
     private fun reduceFpsOnlyWhenMinimized() {
         val options = Minecraft.getInstance().options ?: return
@@ -434,7 +515,7 @@ object DefaultSettings {
     }
 
     //? if wwaypoints {
-    // wWaypoints registers a create key per label preset and only binds the default preset's out of the box
+    /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box
     private fun unbindWWaypointsCreateKeys() {
         //? if > 1.8.9 {
         val createKeys = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }
@@ -459,7 +540,7 @@ object DefaultSettings {
         /*val popupKey = WaypointsClient.getSignGuiPopupToggleKey().unwrap()*/
         unbindMatching { it == popupKey }
     }
-    //?}
+    *///?}
 
     private fun applyBetterScreens() {
         setYaclField(BETTER_SCREENS_CONFIG, "preventClosingScreens", true)
@@ -558,6 +639,16 @@ object DefaultSettings {
         } ?: error("ItemPhysicLite has not registered its config")
         findClass(OSL_CONFIG_MANAGER)!!.getMethod("save", findClass(OSL_CONFIG)).invoke(null, config)
         logger.info("Disabled ItemPhysicLite")
+    }
+
+    private fun disableLootBeams() {
+        val manager = findClass(LOOT_BEAMS_CONFIG) ?: error("$LOOT_BEAMS_CONFIG is missing")
+        val data = manager.getMethod("getData").invoke(null)
+        data.javaClass.getField("enabled").setBoolean(data, false)
+        manager.getMethod("save").invoke(null)
+        // its OneConfig page keeps a copy of the switch that would write the old value back on its next save
+        findClass(LOOT_BEAMS_ONECONFIG)?.getMethod("syncFromModConfigAndSave")?.invoke(null)
+        logger.info("Disabled LootBeams")
     }
 
     private fun setYaclField(className: String, fieldName: String, value: Boolean) {

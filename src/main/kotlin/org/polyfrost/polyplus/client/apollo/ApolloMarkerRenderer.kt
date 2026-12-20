@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.core.Holder
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvent
@@ -42,7 +43,8 @@ object ApolloMarkerRenderer {
         ApolloPings.sound = { id ->
             val location = Identifier.tryParse(id)
             if (location != null) ClientPlatform.runOnMain {
-                Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(location), 1f, 1f))
+                //~ if >= 26.4 'SoundEvent.createVariableRangeEvent(location)' -> 'Holder.direct(SoundEvent.createVariableRangeEvent(location))'
+                Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvent.createVariableRangeEvent(location)), 1f, 1f))
             }
         }
         // before vanilla handles the pick-block key this tick, so a middle click on a marker doesn't also pick a block
