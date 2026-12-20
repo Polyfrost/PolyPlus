@@ -56,8 +56,11 @@ internal fun parseMenuEntries(
     val id = fields["id"].orEmpty()
     when {
         missing.isNotEmpty() -> onInvalid("entry ${id.ifEmpty { "?" }} is missing $missing")
+
         !id.startsWith("$modId:") || id.length == modId.length + 1 -> onInvalid("id $id must look like $modId:<name>")
+
         !taken.add(id) -> onInvalid("id $id is already used")
+
         else -> return@mapNotNull MenuEntrySpec(
             modId, id, fields.getValue("tooltip"), fields.getValue("icon"), fields.getValue("screen"),
             fields["badge"]?.takeIf { it.isNotBlank() }, fields["prompt"]?.takeIf { it.isNotBlank() },
