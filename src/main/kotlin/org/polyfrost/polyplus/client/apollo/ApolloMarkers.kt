@@ -8,8 +8,8 @@ import kotlin.math.roundToInt
 import kotlin.math.floor
 
 /**
- * Markers an Apollo server placed (its marker module): kept until removed, reset or, when the server gave a duration,
- * until it runs out. [ApolloMarkerRenderer] draws them; the player can middle-click one away when the server allows it.
+ * Markers an Apollo server placed (its marker module): kept until removed, reset or
+ * their time runs out. [ApolloMarkerRenderer] draws them; the player can middle-click one away when the server allows it.
  */
 object ApolloMarkers {
     private const val MAX_MARKERS = 256
@@ -17,6 +17,9 @@ object ApolloMarkers {
     class Placed(val marker: Marker.Display, val expiresAt: Long)
 
     private val markers = ConcurrentHashMap<String, Placed>()
+
+    /** How long a marker stays when the server leaves it to the client. */
+    private const val DEFAULT_DURATION_MS = 60_000L
 
     /** Where chat notices go; the renderer side sets it, so this stays free of Minecraft's chat classes. */
     @Volatile
@@ -32,7 +35,7 @@ object ApolloMarkers {
 
     internal fun display(marker: Marker.Display, now: Long) {
         if (markers.size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
-        val expiresAt = if (marker.durationMs > 0) now + marker.durationMs else Long.MAX_VALUE
+        val expiresAt = now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS)
         val fresh = markers.put(marker.id, Placed(marker, expiresAt)) == null
         if (!fresh) return
         if (marker.notify) runCatching { Notifications.send(title(marker), description(marker)) }
@@ -42,7 +45,7 @@ object ApolloMarkers {
     /** Places or replaces [marker] without any notice: for Apollo pings, which the server shows as they come. */
     internal fun place(marker: Marker.Display, now: Long) {
         if (markers.size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
-        markers[marker.id] = Placed(marker, if (marker.durationMs > 0) now + marker.durationMs else Long.MAX_VALUE)
+        markers[marker.id] = Placed(marker, now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS))
     }
 
     fun remove(id: String) = markers.remove(id)
@@ -162,11 +165,14 @@ object ApolloMarkers {
         return (base * scale * grow).roundToInt().coerceAtLeast(2)
     }
 
-    /** The marker's colour: the server's, else one per kind. */
-    fun argb(marker: Marker.Display): Int = (marker.color ?: when (marker.kind) {
-        Marker.Kind.NORMAL -> 0x4FA3FF
-        Marker.Kind.DANGER -> 0xFF5050
-        Marker.Kind.INFO -> 0xFFD23F
-        Marker.Kind.INTEREST -> 0x4CE07A
-    }) or 0xFF000000.toInt()
+    /** The marker's colour: the server's, else one per kind. A colour without alpha is plain RGB, so it's opaque. */
+    fun argb(marker: Marker.Display): Int {
+        val color = marker.color ?: when (marker.kind) {
+            Marker.Kind.NORMAL -> 0x4FA3FF
+            Marker.Kind.DANGER -> 0xFF5050
+            Marker.Kind.INFO -> 0xFFD23F
+            Marker.Kind.INTEREST -> 0x4CE07A
+        }
+        return if (color ushr 24 == 0) color or 0xFF000000.toInt() else color
+    }
 }

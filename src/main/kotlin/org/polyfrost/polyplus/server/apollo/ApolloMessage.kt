@@ -230,7 +230,7 @@ object Marker {
         val kind: Kind,
         val color: Int?,
         val target: Target?,
-        /** How long the marker stays, 0 for until removed. */
+        /** How long the marker stays, 0 for the client's default. */
         val durationMs: Long,
         val notify: Boolean,
         val chatNotify: Boolean,

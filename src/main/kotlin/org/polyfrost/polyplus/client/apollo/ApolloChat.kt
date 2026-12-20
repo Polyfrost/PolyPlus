@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
 import java.util.Collections
+import kotlin.math.hypot
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
@@ -154,6 +155,12 @@ object ApolloChatButtons {
         return intArrayOf(left, top, left + width, top + height)
     }
 
+    private fun contains(button: Chat.Button, x: Double, y: Double): Boolean {
+        val (left, top, right, bottom) = bounds(button)
+        if (button.shape == Chat.Shape.CIRCLE) return hypot(x - (left + right) / 2.0, y - (top + bottom) / 2.0) <= (right - left) / 2.0
+        return x >= left && x < right && y >= top && y < bottom
+    }
+
     @JvmStatic
     fun render(graphics: Graphics, mouseX: Int, mouseY: Int) {
         val all = buttons()
@@ -162,7 +169,7 @@ object ApolloChatButtons {
         var hovered: Chat.Button? = null
         for (button in all) {
             val (left, top, right, bottom) = bounds(button)
-            val hover = mouseX in left until right && mouseY in top until bottom
+            val hover = contains(button, mouseX.toDouble(), mouseY.toDouble())
             if (hover) hovered = button
             val background = (if (hover) button.hoveredBackground else null) ?: button.background ?: DEFAULT_BACKGROUND
             val border = (if (hover) button.hoveredBorder else null) ?: button.border ?: background
@@ -208,10 +215,7 @@ object ApolloChatButtons {
     /** Runs the button under the mouse; true when one was clicked. */
     @JvmStatic
     fun click(mouseX: Double, mouseY: Double): Boolean {
-        val button = buttons().lastOrNull {
-            val (left, top, right, bottom) = bounds(it)
-            mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom
-        } ?: return false
+        val button = buttons().lastOrNull { contains(it, mouseX, mouseY) } ?: return false
         when (val action = button.action) {
             is Chat.Action.RunCommand -> {
                 val command = action.command
@@ -256,6 +260,7 @@ import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
 import java.util.Collections
+import kotlin.math.hypot
 
 // 1.8.9: Apollo live chat messages, chat lines the server can rewrite or take back by id, like the newer versions. Each
 // one is a text PolyPlus keeps; updating swaps its contents in place and rebuilds the chat, so the line keeps its spot.
@@ -366,6 +371,12 @@ object ApolloChatButtons {
         return intArrayOf(left, top, left + width, top + height)
     }
 
+    private fun contains(button: Chat.Button, x: Double, y: Double): Boolean {
+        val (left, top, right, bottom) = bounds(button)
+        if (button.shape == Chat.Shape.CIRCLE) return hypot(x - (left + right) / 2.0, y - (top + bottom) / 2.0) <= (right - left) / 2.0
+        return x >= left && x < right && y >= top && y < bottom
+    }
+
     @JvmStatic
     fun render(mouseX: Int, mouseY: Int) {
         val all = buttons()
@@ -374,7 +385,7 @@ object ApolloChatButtons {
         var hovered: Chat.Button? = null
         for (button in all) {
             val (left, top, right, bottom) = bounds(button)
-            val hover = mouseX in left until right && mouseY in top until bottom
+            val hover = contains(button, mouseX.toDouble(), mouseY.toDouble())
             if (hover) hovered = button
             val background = (if (hover) button.hoveredBackground else null) ?: button.background ?: DEFAULT_BACKGROUND
             val border = (if (hover) button.hoveredBorder else null) ?: button.border ?: background
@@ -420,10 +431,7 @@ object ApolloChatButtons {
     // Runs the button under the mouse; true when one was clicked.
     @JvmStatic
     fun click(mouseX: Double, mouseY: Double): Boolean {
-        val button = buttons().lastOrNull {
-            val (left, top, right, bottom) = bounds(it)
-            mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom
-        } ?: return false
+        val button = buttons().lastOrNull { contains(it, mouseX, mouseY) } ?: return false
         when (val action = button.action) {
             is Chat.Action.RunCommand -> Minecraft.getInstance().player?.sendChat(action.command)
             is Chat.Action.OpenUrl -> openUrl(action.url)

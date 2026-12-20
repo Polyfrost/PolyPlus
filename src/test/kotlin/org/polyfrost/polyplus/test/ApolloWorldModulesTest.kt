@@ -198,13 +198,14 @@ class ApolloWorldModulesTest {
     fun `markers expire, and players remove them only when allowed`() {
         val quiet = fullMarker.copy(notify = false, chatNotify = false)
         ApolloMarkers.display(quiet, now = 1_000)
-        ApolloMarkers.display(quiet.copy(id = "forever", durationMs = 0, middleClickRemove = false), now = 1_000)
+        ApolloMarkers.display(quiet.copy(id = "default", durationMs = 0, middleClickRemove = false), now = 1_000)
         assertEquals(2, ApolloMarkers.shown(now = 30_999).size)
-        assertEquals(listOf("forever"), ApolloMarkers.shown(now = 31_000).map { it.marker.id })
-        assertFalse(ApolloMarkers.removeByPlayer("forever"))
+        assertEquals(listOf("default"), ApolloMarkers.shown(now = 31_000).map { it.marker.id })
+        assertFalse(ApolloMarkers.removeByPlayer("default"))
+        assertTrue(ApolloMarkers.shown(now = 61_000).isEmpty())
         ApolloMarkers.display(quiet, now = 40_000)
         assertTrue(ApolloMarkers.removeByPlayer("bed"))
-        assertEquals(1, ApolloMarkers.count())
+        assertEquals(0, ApolloMarkers.count())
     }
 
     @Test
@@ -218,6 +219,8 @@ class ApolloWorldModulesTest {
             ApolloMarkers.chat = {}
         }
         assertEquals(0xFFFF2020.toInt(), ApolloMarkers.argb(fullMarker))
+        assertEquals(0x80FF2020.toInt(), ApolloMarkers.argb(fullMarker.copy(color = 0x80FF2020.toInt())))
+        assertEquals(0xFFFF2020.toInt(), ApolloMarkers.argb(fullMarker.copy(color = 0xFF2020)))
         assertEquals(0xFF4FA3FF.toInt(), ApolloMarkers.argb(fullMarker.copy(kind = Marker.Kind.NORMAL, color = null)))
         assertEquals("Iron Golem", ApolloMarkers.targetName(Marker.Target.Entity("minecraft:iron_golem")))
         assertNull(ApolloMarkers.targetName(Marker.Target.Entity("minecraft:")))
