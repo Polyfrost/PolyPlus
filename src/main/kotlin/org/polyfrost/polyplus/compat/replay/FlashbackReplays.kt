@@ -34,10 +34,7 @@ import java.util.zip.ZipFile
 
 object FlashbackReplays : ReplayProvider {
     private const val MAIN = "com.moulberry.flashback.Flashback"
-    //? if > 1.8.9 {
     private const val SELECT_SCREEN = "com.moulberry.flashback.screen.select_replay.SelectReplayScreen"
-    //?} else
-    //private const val SELECT_SCREEN = "org.polyfrost.flashbacklegacy.screen.LegacySelectReplayScreen"
     private const val METADATA = "metadata.json"
     private const val ICON = "icon.png"
     private const val MILLIS_PER_TICK = 50L
