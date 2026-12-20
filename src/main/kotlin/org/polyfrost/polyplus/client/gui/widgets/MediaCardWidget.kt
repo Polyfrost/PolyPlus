@@ -104,18 +104,18 @@ private fun MediaCard(reduced: Boolean) {
                             Text("Nothing playing", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                             Text("Play something in another app", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         } else {
-                            Title(track.displayTitle, 14.sp, hover.hovered && !reduced)
+                            Title(track.info.displayTitle, 14.sp, hover.hovered && !reduced)
                             MetaLine(track, accent, reduced)
                         }
                     }
                     Spacer(Modifier.width(INNER_GAP))
-                    PlayButton(track?.playing == true, track != null, tone, PLAY, PLAY_ICON, track?.canToggle == true)
+                    PlayButton(track?.info?.playing == true, track != null, tone, PLAY, PLAY_ICON, track?.info?.canToggle == true)
                 }
                 Spacer(Modifier.height(ROW_GAP))
                 Row(Modifier.fillMaxWidth().height(BOTTOM_ROW), verticalAlignment = Alignment.CenterVertically) {
-                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.canPrevious == true, SystemMedia::previous)
+                    SkipButton(MediaGlyph.PREVIOUS, "Previous", SKIP, SKIP_ICON, track?.info?.canPrevious == true, SystemMedia::previous)
                     Progress(track, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP))
-                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.canNext == true, SystemMedia::next)
+                    SkipButton(MediaGlyph.NEXT, "Next", SKIP, SKIP_ICON, track?.info?.canNext == true, SystemMedia::next)
                 }
             }
         }
@@ -124,10 +124,10 @@ private fun MediaCard(reduced: Boolean) {
 
 @Composable
 private fun MetaLine(track: PauseMediaTrack, accent: Color, reduced: Boolean) {
-    val meta = listOf(track.artist.trim(), track.playerName).filter { it.isNotBlank() }.distinct().joinToString(META_SEPARATOR)
+    val meta = listOf(track.info.artist.trim(), track.info.appName).filter { it.isNotBlank() }.distinct().joinToString(META_SEPARATOR)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (meta.isNotEmpty()) Text(meta, Modifier.weight(1f, fill = false), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        if (track.playing) Equalizer(accent, reduced)
+        if (track.info.playing) Equalizer(accent, reduced)
     }
 }
 
@@ -152,12 +152,12 @@ private fun Progress(track: PauseMediaTrack?, accent: Color, modifier: Modifier)
         }
         return
     }
-    val now = rememberClock(track.playing)
-    val seconds by remember(track) { derivedStateOf { track.positionAt(now.value) / 1000L } }
+    val now = rememberClock(track.info.playing)
+    val seconds by remember(track) { derivedStateOf { track.info.positionAt(now.value) / 1000L } }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         TabularLabel(mediaClock(seconds * 1000L), 10.sp, muted, FontWeight.Normal)
         ProgressFill(track, now, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP))
-        if (track.lengthMs > 0) TabularLabel(mediaClock(track.lengthMs), 10.sp, muted, FontWeight.Normal)
+        if (track.info.lengthMs > 0) TabularLabel(mediaClock(track.info.lengthMs), 10.sp, muted, FontWeight.Normal)
     }
 }
 

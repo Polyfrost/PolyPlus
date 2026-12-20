@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- The pause screen's media card shows "Spotify" for the Spotify desktop app on Windows instead of leaving the name out
+- The pause screen's media card shows the artist and album correctly for the Apple Music app on Windows
+- The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
+- The pause screen's media card no longer keeps the last song's cover on Windows
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
 
 ## [2.7.7] - 2026-12-20
