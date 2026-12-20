@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.network.p2p
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 //?}
 import net.minecraft.client.Minecraft
@@ -126,6 +127,9 @@ object P2PSessionManager {
 
     data class JoinTarget(val host: EosProductUserId, val socket: EosP2PSocketId)
 
+    @JvmStatic
+    fun logLeave() = LOGGER.info("Disconnected from server")
+
     fun earlyInitialize() {
         val unsupported = EosNativeSupport.unsupportedReason
         if (unsupported == null) {
@@ -143,9 +147,10 @@ object P2PSessionManager {
         HostSharedPack.registerConfigurationHook()
 
         //? if > 1.8.9 {
-        ClientConfigurationConnectionEvents.DISCONNECT.register { _, _ -> LOGGER.info("Disconnected from server") }
+        ClientLoginConnectionEvents.DISCONNECT.register { _, _ -> logLeave() }
+        ClientConfigurationConnectionEvents.DISCONNECT.register { _, _ -> logLeave() }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            LOGGER.info("Disconnected from server")
+            logLeave()
             joinedSessionId = null
             stopHosting()
             PackHttpBridge.setPackSource(null)
@@ -159,7 +164,7 @@ object P2PSessionManager {
     //? if = 1.8.9 {
     /*@JvmStatic
     fun onClientDisconnected() {
-        LOGGER.info("Disconnected from server")
+        logLeave()
         joinedSessionId = null
         stopHosting()
         PackHttpBridge.setPackSource(null)
