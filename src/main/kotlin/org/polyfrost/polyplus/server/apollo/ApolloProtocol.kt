@@ -38,6 +38,7 @@ object ApolloProtocol {
     private const val COMBAT = "combat"
     private const val COMBAT_PREFIX = "combat."
 
+    private val SHORT_ARGB = Regex("[0-9a-f]{1,7}")
     private val DURATION = Regex("(-?\\d{1,12})(?:\\.(\\d{1,9}))?s")
 
     data class Decoded(val type: String, val commands: List<ServerCommand>?)
@@ -155,7 +156,9 @@ object ApolloProtocol {
                 values[prefix + key] = when {
                     primitive.isString -> {
                         require(primitive.content.length <= MAX_VALUE_STRING_BYTES) { "Value of $key is too long" }
-                        OptionValue.Str(primitive.content)
+                        // Apollo sends colours as Integer.toHexString(argb), which drops the leading zeros of a low alpha
+                        val color = key.endsWith("color") && SHORT_ARGB.matches(primitive.content)
+                        OptionValue.Str(if (color) primitive.content.padStart(8, '0') else primitive.content)
                     }
                     primitive.booleanOrNull != null -> OptionValue.Bool(primitive.content.toBoolean())
                     else -> OptionValue.Num(primitive.doubleOrNull ?: continue)
