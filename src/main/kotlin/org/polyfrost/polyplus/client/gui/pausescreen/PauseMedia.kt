@@ -39,20 +39,6 @@ internal object PauseMedia {
     fun read(): PauseMediaTrack? {
         val info = SystemMedia.current() ?: return null
         val art = SystemMedia.art()
-        return PauseMediaTrack(
-            info.title,
-            info.artist,
-            info.player,
-            info.playing,
-            info.positionMs,
-            info.lengthMs,
-            info.sampledAtMs,
-            info.canPrevious,
-            info.canNext,
-            info.canToggle,
-            art?.bitmap,
-            art?.accent,
-            art?.average,
-        )
+        return PauseMediaTrack(info, art?.bitmap, art?.accent, art?.average)
     }
 }
