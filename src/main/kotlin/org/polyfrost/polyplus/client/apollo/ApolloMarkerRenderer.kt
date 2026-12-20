@@ -75,14 +75,15 @@ object ApolloMarkerRenderer {
             val point = view.project(Vec3(p.marker.location.x, p.marker.location.y, p.marker.location.z)) ?: return@mapNotNull null
             if (point.distance > MAX_DISTANCE) null else p to point
         }
+        // far markers first, so nearer ones draw on top
+        val drawOrder = points.sortedByDescending { it.second.distance }
         // the marker nearest the crosshair, within its pin, is the hovered one; the one drawn on top wins a tie
-        val hovered = points.sortedBy { it.second.distance }
+        val hovered = drawOrder.asReversed()
             .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
             .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
             .minByOrNull { it.second }?.first
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
-        // far markers first, so nearer ones draw on top
-        for ((p, point) in points.sortedByDescending { it.second.distance }) draw(graphics, mc, p.marker, point, p === hovered)
+        for ((p, point) in drawOrder) draw(graphics, mc, p.marker, point, p === hovered)
     }
 
     private fun draw(graphics: Graphics, mc: Minecraft, marker: Marker.Display, point: ApolloOverlayRenderer.Point, hovered: Boolean) {
@@ -195,12 +196,13 @@ object ApolloMarkerRenderer {
             val point = view.project(p.marker.location.x, p.marker.location.y, p.marker.location.z) ?: return@mapNotNull null
             if (point.distance > MAX_DISTANCE) null else p to point
         }
-        val hovered = points.sortedBy { it.second.distance }
+        val drawOrder = points.sortedByDescending { it.second.distance }
+        val hovered = drawOrder.asReversed()
             .map { (p, point) -> p to abs(point.x - centerX) + abs(point.y - ApolloMarkers.pinSize(p.marker, false) - centerY) }
             .filter { (p, distance) -> distance <= ApolloMarkers.pinSize(p.marker, false) + HOVER_PAD }
             .minByOrNull { it.second }?.first
         hoveredId = hovered?.marker?.takeIf { it.middleClickRemove }?.id
-        for ((p, point) in points.sortedByDescending { it.second.distance }) draw(mc, p.marker, point, p === hovered)
+        for ((p, point) in drawOrder) draw(mc, p.marker, point, p === hovered)
     }
 
     private fun draw(mc: Minecraft, marker: Marker.Display, point: ApolloOverlayRenderer.Point, hovered: Boolean) {
