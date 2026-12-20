@@ -95,6 +95,7 @@ import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.ControlSize
@@ -122,6 +123,8 @@ import org.polyfrost.polyplus.client.gui.FooterBrandText
 import org.polyfrost.polyplus.client.gui.MainMenuRasterAssets
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.MenuScale
+import org.polyfrost.polyplus.client.gui.ModIntegrationBadge
+import org.polyfrost.polyplus.client.gui.ModIntegrationButton
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -143,6 +146,7 @@ import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
+import org.polyfrost.polyplus.client.gui.badgeLabel
 import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
@@ -549,16 +553,19 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
 }
 
 private const val NAV_SIDE = 490
+private const val INLINE_MENU_INTEGRATIONS = 1
 private const val INVITE_PENDING = "pending"
 
 @Composable
 private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
+    val integrations = rememberMenuIntegrations()
     Row(Modifier.tourAnchor(lobby.anchors, TourAnchor.Tools).a11yRegion(A11yRegion.Tools), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val mc = Minecraft.getInstance()
         ServiceStatusButton()
         NavIconButton(SOCIAL_ASSETS + "discord.svg", "Join our Discord", { ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL) })
         NotificationsButton()
         ModMenuSlot(screen)
+        MenuIntegrationSlots(integrations.take(INLINE_MENU_INTEGRATIONS), screen)
         NavIconButton("settings", "Mods", { PolyPlusOneConfigIntegration.openMods() })
         NavIconButton("cog", "Minecraft settings", {
             //? if >= 26.3 || < 26.1 {
@@ -567,7 +574,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
             /*ClientPlatform.setScreen(OptionsScreen(screen, mc.options, false))
             *///?}
         })
-        MoreButton(lobby, screen)
+        MoreButton(lobby, integrations.drop(INLINE_MENU_INTEGRATIONS), screen)
         Spacer(Modifier.width(2.dp))
         ProfileChip(lobby, Modifier.weight(1f, fill = false))
         if (!ClientPlatform.isMac) NavIconButton("maximise", "Toggle fullscreen", ::toggleFullscreen)
@@ -645,6 +652,23 @@ private fun ModMenuSlot(screen: Screen) {
                 restTint = SocialTextPrimary,
                 frameSize = NavButtonSize,
             ) { tint -> ModLogo(logo, MOD_LOGO_SIZE, tint) }
+        }
+    }
+}
+
+@Composable
+private fun MenuIntegrationSlots(integrations: List<ModIntegrationButton>, screen: Screen) {
+    integrations.forEach { button ->
+        val painter = button.painter ?: return@forEach
+        ModIntegrationBadge(button) {
+            IconButton(
+                button.tooltip,
+                { button.onClick(screen) },
+                style = IconButtonStyle.Hairline,
+                tooltipPlacement = TooltipPlacement.BelowStart,
+                restTint = SocialTextPrimary,
+                frameSize = NavButtonSize,
+            ) { tint -> Icon(painter, null, Modifier.size(18.dp), tint) }
         }
     }
 }
@@ -801,12 +825,12 @@ private fun QuitStat(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun MoreButton(lobby: LobbyShell, screen: Screen) {
-    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, screen, close) } }
+private fun MoreButton(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen) {
+    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, integrations, screen, close) } }
 }
 
 @Composable
-private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
+private fun MoreMenu(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen, onClose: () -> Unit) {
     val theme = themeToggle()
     val entries = buildList<MenuEntry> {
         if (theme != null) add(MenuAction(theme.label, theme.toggle, icon = theme.icon, size = MenuItemSize.Regular))
@@ -820,6 +844,10 @@ private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
             ModIntegrationButtons.withoutModMenu().forEach { button ->
                 add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, icon = button.icon, size = MenuItemSize.Regular))
             }
+        }
+        integrations.forEach { button ->
+            val painter = button.painter ?: return@forEach
+            add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, painter = painter, badge = badgeLabel(button.badge()), size = MenuItemSize.Regular))
         }
     }
     MenuList(entries, {}, Modifier.width(MORE_MENU_WIDTH.dp), MenuItemSize.Regular)
