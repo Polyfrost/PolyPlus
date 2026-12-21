@@ -25,7 +25,7 @@ object ApolloServerRules {
     @Volatile private var rulesReceived = false
     @Volatile private var antiPortalTrapsRule = true
 
-    /** On by default as in Apollo, but only once an Apollo server sent its server rules. 1.8.9 only. */
+    /** On by default as in Apollo, but only once an Apollo server sent its server rules. */
     @JvmStatic val antiPortalTraps get() = rulesReceived && antiPortalTrapsRule
     private val brightness = Override("override-brightness", "brightness", 1, 10_000, 50)
     private val nametagRenderDistance = Override("override-nametag-render-distance", "nametag-render-distance", 1, 96, 64)
