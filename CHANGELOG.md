@@ -5,6 +5,11 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Joining and leaving a server are now written to the game log, so OneClient can count server playtime correctly
+
 ## [2.7.11] - 2026-12-22
 
 ### Changed
@@ -65,7 +70,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
 - The pause screen's media card no longer keeps the last song's cover on Windows
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
-- Joining and leaving a server are now written to the game log, so OneClient can count server playtime correctly
 
 ## [2.7.7] - 2026-12-20
 
