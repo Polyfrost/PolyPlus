@@ -80,6 +80,7 @@ object ApolloWorldRenderer {
     *///?}
 
     fun initialize() {
+        // 1.21.11: vanilla flushes entity submissions once, before AFTER_ENTITIES; later ones would wait for the hand pass
         //? if >= 26.1 {
         LevelRenderEvents.COLLECT_SUBMITS.register { context ->
             pose = context.poseStack()
@@ -87,7 +88,7 @@ object ApolloWorldRenderer {
             render()
         }
         //?} elif >= 1.21.11 {
-        /*WorldRenderEvents.AFTER_ENTITIES.register { context ->
+        /*WorldRenderEvents.BEFORE_ENTITIES.register { context ->
             pose = context.matrices()
             collector = context.commandQueue()
             render()

@@ -15,8 +15,8 @@ object ApolloTransferConsent {
     /** Blocks on DNS; call it off the render thread. */
     fun allows(target: String, source: String): Boolean {
         val sourceHost = host(source) ?: return false
-        val whitelist = queryNames(target).flatMap { name -> whitelist(txt(name)) }
-        return allows(whitelist, sourceHost)
+        // the whitelist is the union over all names, so the first name that allows the source settles it
+        return queryNames(target).any { name -> allows(whitelist(txt(name)), sourceHost) }
     }
 
     /** The target host and its parent domains, down to the registrable two-label name; none for an IP address. */

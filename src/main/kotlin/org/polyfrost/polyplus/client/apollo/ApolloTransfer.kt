@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -50,8 +51,13 @@ object ApolloTransfer {
     private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
-    /** The request whose DNS consent lookup is running; one at a time, so a server can't pile them up. */
-    private val lookup = AtomicReference<Any?>()
+    // One transfer request at a time, from the request until the player answers; others are rejected. A prompt that
+    // something else replaced (a server opening an inventory) no longer holds it.
+    private val busy = AtomicReference<Any?>()
+    @Volatile
+    private var prompt: Screen? = null
+    // one blocking DNS lookup at a time across sessions; it can outlive its timeout, and requests meanwhile get the prompt
+    private val dnsRunning = AtomicBoolean()
 
     //? if > 1.8.9 {
     // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered for the
@@ -65,7 +71,8 @@ object ApolloTransfer {
     fun initialize() {
         ApolloFeatures.onReset {
             session++
-            lookup.set(null)
+            busy.set(null)
+            prompt = null
         }
         //? if > 1.8.9 {
         ClientLoginConnectionEvents.INIT.register { handler, _ ->
@@ -91,44 +98,69 @@ object ApolloTransfer {
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
             val json = ApolloBridge.handlingJson
-            val token = Any()
-            if (!lookup.compareAndSet(null, token)) {
+            val held = busy.get()
+            val open = prompt
+            if (held != null && (open == null || ClientPlatform.currentScreen() === open)) {
                 ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
                 return@on
             }
+            val token = Any()
+            busy.set(token)
+            prompt = null
             val askedIn = session
             val source = currentServer()
-            CompletableFuture.supplyAsync({ source != null && ApolloTransferConsent.allows(request.server, source) }, pool)
-                .completeOnTimeout(false, CONSENT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            val consent = if (source != null && dnsRunning.compareAndSet(false, true)) {
+                CompletableFuture.supplyAsync({
+                    try {
+                        ApolloTransferConsent.allows(request.server, source)
+                    } finally {
+                        dnsRunning.set(false)
+                    }
+                }, pool)
+            } else {
+                CompletableFuture.completedFuture(false)
+            }
+            consent.completeOnTimeout(false, CONSENT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 .exceptionally { false }
                 .thenAccept { consented ->
                     ClientPlatform.runOnMain {
-                        lookup.compareAndSet(token, null)
-                        if (askedIn != session) return@runOnMain
-                        if (consented) answer(request, json, true, ClientPlatform.currentScreen()) else confirm(request, json)
+                        if (busy.get() !== token) return@runOnMain
+                        if (askedIn != session) {
+                            busy.compareAndSet(token, null)
+                            return@runOnMain
+                        }
+                        if (consented) answer(request, json, true, ClientPlatform.currentScreen(), token) else confirm(request, json, token)
                     }
                 }
         }
     }
 
-    private fun confirm(request: Transfer.TransferRequest, json: Boolean) {
+    private fun confirm(request: Transfer.TransferRequest, json: Boolean, token: Any) {
         val previous = ClientPlatform.currentScreen()
         val title = Component.translatable("polyplus.apollo.transfer.title")
         val message = Component.translatable("polyplus.apollo.transfer.message", request.server)
         //? if > 1.8.9 {
-        ClientPlatform.setScreen(ConfirmScreen({ accepted -> answer(request, json, accepted, previous) }, title, message))
+        val screen = ConfirmScreen({ accepted -> answer(request, json, accepted, previous, token) }, title, message)
         //?} else {
-        /*val listener = ConfirmationListener { accepted, _ -> answer(request, json, accepted, previous) }
-        ClientPlatform.setScreen(object : ConfirmScreen(listener, title.string, message.string, 0) {
+        /*val listener = ConfirmationListener { accepted, _ -> answer(request, json, accepted, previous, token) }
+        val screen = object : ConfirmScreen(listener, title.string, message.string, 0) {
             // vanilla closes the screen on Escape without telling the listener
             override fun keyPressed(chr: Char, key: Int) {
                 if (key == Keyboard.KEY_ESCAPE) listener.confirmResult(false, 0) else super.keyPressed(chr, key)
             }
-        })
+        }
         *///?}
+        prompt = screen
+        ClientPlatform.setScreen(screen)
     }
 
-    private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?) {
+    private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?, token: Any) {
+        prompt = null
+        if (!busy.compareAndSet(token, null)) {
+            // a stale prompt (its session ended): just close it
+            ClientPlatform.setScreen(previous)
+            return
+        }
         ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, accepted, json))
         if (!accepted) {
             ClientPlatform.setScreen(previous)

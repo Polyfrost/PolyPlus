@@ -30,10 +30,11 @@ object ApolloBeamRenderer {
     private const val GLOW_RADIUS = 0.25f
 
     fun initialize() {
+        // 1.21.11: vanilla flushes entity submissions once, before AFTER_ENTITIES; later ones would wait for the hand pass
         //? if >= 26.1 {
         LevelRenderEvents.COLLECT_SUBMITS.register { context -> submit(context.poseStack(), context.submitNodeCollector()) }
         //?} elif >= 1.21.10 {
-        /*WorldRenderEvents.AFTER_ENTITIES.register { context -> submit(context.matrices(), context.commandQueue()) }
+        /*WorldRenderEvents.BEFORE_ENTITIES.register { context -> submit(context.matrices(), context.commandQueue()) }
         *///?} else {
         /*WorldRenderEvents.AFTER_ENTITIES.register { context ->
             val pose = context.matrixStack() ?: return@register
