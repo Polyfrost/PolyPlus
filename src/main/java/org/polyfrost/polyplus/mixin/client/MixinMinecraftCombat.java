@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
 //? if >= 1.21.11
 import net.minecraft.core.component.DataComponents;
@@ -46,11 +45,6 @@ public abstract class MixinMinecraftCombat {
 
     @WrapWithCondition(method = "startAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.PUTFIELD))
     private boolean polyplus$missCooldown(Minecraft minecraft, int ticks) {
-        return !CombatBindings.disableMissPenalty;
-    }
-
-    @WrapWithCondition(method = "startAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;resetAttackStrengthTicker()V"))
-    private boolean polyplus$missStrengthReset(LocalPlayer player) {
         return !CombatBindings.disableMissPenalty;
     }
 
