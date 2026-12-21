@@ -23,6 +23,7 @@ object ServerListWriter {
     fun submit(tag: CompoundTag, write: ThrowingRunnable) = synchronized(lock) {
         queued.set(tag)
         executor.execute {
+            if (queued.get() !== tag) return@execute
             try {
                 write.run()
                 queued.compareAndSet(tag, null)

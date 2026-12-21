@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
 
 ## [2.7.7] - 2026-12-20
@@ -16,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
 - Turning your player in the wardrobe no longer moves the background when you have a pet equipped
 - The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A "Connection Notifications" option can hide the notifications shown when the connection to PolyPlus drops or comes back
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - PolyPlus no longer reconnects and refetches everything every second when its server keeps dropping the connection
 - The 26.4 server compatibility layer now works for more servers, such as MCC Island
 
@@ -41,12 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
 - The main menu lobby stays on screen during background resource reloads, such as after leaving a server with a resource pack
 
 ## [2.7.4] - 2026-12-17
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Partner servers at the top of the server list now show in each player's own random order too. Everyone gets a new order once with this update
 
 ## [2.7.3] - 2026-12-17
@@ -60,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - LootBeams is off by default. Players who have it on now find it off once, and it stays on if they turn it back on
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - A broken panorama cache no longer drops resource packs
 
 ## [2.7.1] - 2026-12-15
@@ -68,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sponsored servers can be shown only on the Minecraft versions they support
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Typing in chat no longer re-checks the whole message for emoji every frame
 - Onboarding offers mod cards you haven't answered yet after switching Minecraft versions or installing a mod
 - The Mount Opacity card shows on 1.8.9
@@ -76,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.0] - 2026-12-15
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The lobby, pause, social and connection screens get smaller at low GUI scales instead of always filling the window
 
 ## [2.6.9] - 2026-12-15
@@ -84,6 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Colored auras like Crystal Aura take the aura tint again
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fullbright mods like BetterGamma and Gamma Utils no longer wash out the lobby
 - The lobby wave reveal works with Argentum 1.2
 - Advent calendar door numbers no longer flicker on 1.8.9 with mods that force text shadows
@@ -98,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Referral codes: share yours from Social → Add friend or the events page, and new players can enter a friend's code there
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - 1.8.9 name tags stay hidden behind water again with PolyNametag
 - The lobby keeps mod data with Lithostitched and other mods that add their own data registries
 - The lobby no longer turns off with mods like Sophisticated Backpacks when a mod item can't load its components
@@ -113,6 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PolyPlus no longer works with wWaypoints versions older than 0.9.0
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The multiplayer screen no longer crashes while a sponsored server is still loading
 
 ## [2.6.5] - 2026-12-11
@@ -132,6 +143,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PolyPlus stops polling and EOS login while Mojang rejects your session
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Wings sit behind capes instead of clipping through them
 - No gap shows between the left and right boots
 - Colored auras keep their own colors instead of taking the aura tint
@@ -169,6 +181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OneConfig mod list shows LootBeams, EffectTimerPlus, and VignetteTweaks as Loot Beams, Effect Timer, and Vignette Tweaks
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Host World no longer shows next to Open to LAN in the pause menu when the Host World button setting is off
 - The game no longer crashes on startup with VulkanMod
 - The main menu account pill updates after you switch accounts
@@ -191,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dropped support for Minecraft 1.21.4–1.21.10
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Cape glow layers and translucent capes render again
 - Wings keep their authored angle
 - The lobby scene check works on Hypixel lobbies
@@ -203,6 +217,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.6.1] - 2026-12-05
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Emote previews in the wardrobe and Marketplace show up again on 1.8.9
 
 ## [2.6.0] - 2026-12-05
@@ -240,6 +255,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The terms prompt says that declining only turns off Polyfrost's online features and that Minecraft multiplayer still works
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Switching accounts also updates friends, chat reports and telemetry
 - The Capes mod's cape selector shows the account you switched to, with its skin and cape
 - With WaveyCapes installed, the Capes mod's cape selector shows capes again
@@ -269,6 +285,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GUI scale slider is no longer in onboarding
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The lobby now works with Litematica installed
 - Sodium video settings that open a confirm screen, like Iris shader options, are now saved
 - Answering the world backup prompt twice no longer crashes the game
@@ -283,6 +300,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.5.2] - 2026-12-02
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - The game no longer crashes when joining a world if Windows Smart App Control blocks PolyPlus's renderer. Cosmetics that need it are turned off instead
 - Chat text no longer draws over the emoji picker on 1.21.6 and newer
 - The Decline button in the onboarding terms is no longer cut off
@@ -291,6 +309,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.5.1] - 2026-12-01
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - When linking Discord, you can now copy the link or open it again if your browser didn't open
 - Hotwire no longer opens itself the first time you launch the game
 
@@ -335,6 +354,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Needs OneConfig 1.10.0 and PolyCompose 3.1.0
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed the lobby UI staying hidden when using Iris shaders
 - Fixed emojis not showing in social and instance chat
 - Fixed Marketplace card previews not loading
@@ -356,6 +376,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skipping onboarding leaves your PolyBlur settings as they are
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed lobby music starting late and without fading in when another mod loads sounds in the background (like RSLS)
 - Fixed lobby music sometimes not playing again after leaving the lobby during the startup sound
 - Fixed the emoji picker ignoring left clicks on 26.3
@@ -368,6 +389,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - You can drag your lobby avatar up to 10 blocks away and drop it. It gets back up, runs back to its spot and waves
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed pings landing away from the crosshair when using Freelook
 - Fixed the resource pack menu lagging the game when your resource pack folder has unzipped packs in it
 - Fixed lobby scenes captured above or below normal world height failing to load. You can no longer capture a scene there
@@ -375,6 +397,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.3.2] - 2026-11-23
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed your nametag showing behind the avatar on the pause screen
 - Fixed cosmetics made of several parts splitting apart on the body
 - Fixed resource pack icons missing in the pack menu on 1.8.9
@@ -385,6 +408,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.3.1] - 2026-11-22
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed pings on players and mobs following them through walls. A ping now moves with its target only while the target is on your screen and in plain sight, and stays where you last saw it otherwise
 - Fixed pings tracking targets that are invisible, in spectator mode or past your render distance
 - Fixed being able to ping players and mobs past your render distance
@@ -402,6 +426,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Socials messages show the time the way your system clock does, in the lobby and in game
 
 ### Fixed
+- Adding, removing and moving servers in the server list no longer freezes the game while the list saves
 - Fixed the connection status text and progress bar sitting off center
 - Fixed the Add Server screen rejecting addresses with spaces at the start or end
 - Fixed the lobby world vanishing into the sky a few seconds in when using Iris shaders on 1.21.1 and 1.21.4
