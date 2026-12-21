@@ -56,7 +56,12 @@ object ApolloOverlay {
         }
         tracks.clear()
         tracks.putAll(next)
-        team = members
+        // like Lunar Client, an update that leaves out a member's name or colour keeps the last one
+        val last = team.associateBy { it.player }
+        team = members.map { member ->
+            val previous = last[member.player] ?: return@map member
+            member.copy(nameJson = member.nameJson ?: previous.nameJson, markerArgb = member.markerArgb ?: previous.markerArgb)
+        }
     }
 
     /** A member's position at [now], part way from the previous update to the last one over the time between them. */

@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.client.apollo
 
 import net.minecraft.client.Minecraft
+//? if > 1.8.9
+import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloTitleAccessor
 import org.polyfrost.polyplus.server.apollo.Title
 
@@ -58,8 +60,11 @@ object ApolloTitles {
         val text = ApolloOverlayRenderer.parse(message.textJson)
         target.setTimes(fadeIn, stay, fadeOut)
         if (subtitle) target.setSubtitle(text) else target.setTitle(text)
-        // vanilla only starts the timer for a title, so a subtitle alone would never show or expire
-        if (subtitle) (target as ApolloTitleAccessor).`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
+        // vanilla only starts the timer for a title and draws nothing without one, so a subtitle alone needs both
+        if (subtitle) {
+            val shown = target as ApolloTitleAccessor
+            if (shown.`polyplus$title`() == null) target.setTitle(Component.empty()) else shown.`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
+        }
         //?} else {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)

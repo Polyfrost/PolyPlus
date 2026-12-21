@@ -280,7 +280,8 @@ object ApolloMarkerRenderer {
     private fun head(canvas: PingCanvas, uuid: UUID, x: Float, y: Float) {
         val id = uuid.toString()
         canvas.push(x, y, HEAD_SIZE.toFloat() / PingFaces.SIDE)
-        val face = PingFaces.pixels(id)
+        // the server picks these ids: only players this connection knows, so a face never starts a profile lookup
+        val face = if (listed(uuid)) PingFaces.pixels(id) else null
         if (face == null) {
             canvas.fill(0, 0, PingFaces.SIDE, PingFaces.SIDE, PingFaces.placeholder(id))
         } else {
@@ -293,6 +294,12 @@ object ApolloMarkerRenderer {
         }
         canvas.pop()
     }
+
+    //? if > 1.8.9 {
+    private fun listed(uuid: UUID) = Minecraft.getInstance().connection?.getPlayerInfo(uuid) != null
+    //?} else {
+    /*private fun listed(uuid: UUID) = Minecraft.getInstance().networkHandler?.getOnlinePlayer(uuid) != null
+    *///?}
 
     /** The removable marker under the crosshair now; nothing is hovered while markers aren't drawn. */
     fun hoveredRemovable(): String? = hoveredId?.takeIf { id ->
