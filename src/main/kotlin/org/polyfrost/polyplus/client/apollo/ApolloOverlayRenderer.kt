@@ -22,9 +22,9 @@ import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
 *///?}
 
 /**
- * Apollo text parsing shared by the Apollo pieces, and the staff Nametags mod's tags, which show every player's name on
- * the HUD through walls and at any distance. Holograms, markers, team markers and X-ray ores are drawn in the world by
- * [ApolloWorldRenderer].
+ * Apollo text parsing shared by the Apollo pieces, Apollo markers ([ApolloMarkerRenderer]), and the staff Nametags
+ * mod's tags, which show every player's name on the HUD through walls and at any distance. Holograms, team markers and
+ * X-ray ores are drawn in the world by [ApolloWorldRenderer].
  */
 object ApolloOverlayRenderer {
     private const val LINE_HEIGHT = 10
@@ -48,11 +48,15 @@ object ApolloOverlayRenderer {
 
     @JvmStatic
     fun render(graphics: Graphics) {
-        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)) return
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return
-        if (hudHidden(mc)) return
+        if (hudHidden(mc)) {
+            ApolloMarkerRenderer.clearHover()
+            return
+        }
         val view = View.capture(mc)
+        ApolloMarkerRenderer.render(graphics, view.partialTick)
+        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)) return
         val firstPerson = mc.options.cameraType.isFirstPerson
         for (player in level.players()) {
             if (player == mc.player && firstPerson) continue
@@ -162,8 +166,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
 
-// 1.8.9: Apollo text parsing, and the staff Nametags mod's tags on the HUD, like the newer versions. Holograms,
-// markers, team markers and X-ray ores are drawn in the world by ApolloWorldRenderer.
+// 1.8.9: Apollo text parsing, markers and the staff Nametags mod's tags on the HUD, like the newer versions.
+// Holograms, team markers and X-ray ores are drawn in the world by ApolloWorldRenderer.
 object ApolloOverlayRenderer {
     private const val LINE_HEIGHT = 10
     private const val MAX_PARSED = 1024
@@ -185,10 +189,14 @@ object ApolloOverlayRenderer {
 
     @JvmStatic
     fun render(tickDelta: Float) {
-        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)) return
         val mc = Minecraft.getInstance()
         val world = mc.world ?: return
-        if (hudHidden(mc)) return
+        if (hudHidden(mc)) {
+            ApolloMarkerRenderer.clearHover()
+            return
+        }
+        ApolloMarkerRenderer.render(null, tickDelta)
+        if (!ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)) return
         val view = View.capture(mc, tickDelta) ?: return
         val firstPerson = mc.options.perspective == 0
         for (player in world.players.toList()) {
