@@ -6,18 +6,13 @@ import net.minecraft.nbt.CompoundTag
 /*import net.minecraft.nbt.NbtCompound as CompoundTag
 *///?}
 import org.apache.logging.log4j.LogManager
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 import java.util.concurrent.atomic.AtomicReference
 
 object ServerListWriter {
     private val logger = LogManager.getLogger("PolyPlus/ServerListWriter")
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus server list writer").apply { isDaemon = true } }
     private val queued = AtomicReference<CompoundTag?>()
-
-    @Volatile
-    private var last: Future<*> = CompletableFuture.completedFuture(null)
 
     init {
         Runtime.getRuntime().addShutdownHook(Thread(::flush, "PolyPlus server list flush"))
@@ -27,13 +22,12 @@ object ServerListWriter {
     @Synchronized
     fun submit(tag: CompoundTag, write: ThrowingRunnable) {
         queued.set(tag)
-        last = executor.submit {
+        executor.execute {
             try {
                 write.run()
+                queued.compareAndSet(tag, null)
             } catch (e: Exception) {
                 logger.error("Couldn't save server list", e)
-            } finally {
-                queued.compareAndSet(tag, null)
             }
         }
     }
@@ -42,7 +36,7 @@ object ServerListWriter {
     fun pending(): CompoundTag? = queued.get()
 
     private fun flush() {
-        runCatching { last.get() }.onFailure { logger.warn("Waiting for the server list write failed", it) }
+        runCatching { executor.submit {}.get() }.onFailure { logger.warn("Waiting for the server list write failed", it) }
     }
 
     fun interface ThrowingRunnable {
