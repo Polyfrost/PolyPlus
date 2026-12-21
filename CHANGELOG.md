@@ -5,9 +5,10 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.9] - 2026-12-21
 
 ### Fixed
+- Nametags from Apollo servers show in the world like normal nametags instead of as a second, large tag drawn over the screen
 - Hotwire no longer opens by itself over the main menu after a crash
 
 ## [2.7.8] - 2026-12-21
