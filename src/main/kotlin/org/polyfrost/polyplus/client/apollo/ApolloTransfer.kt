@@ -92,6 +92,13 @@ object ApolloTransfer {
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
             val json = ApolloBridge.handlingJson
+            //? if > 1.8.9 {
+            // vanilla swaps a bad address for server.invalid and drops the current connection
+            if (!ServerAddress.isValidAddress(request.server)) {
+                ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
+                return@on
+            }
+            //?}
             val held = busy.get()
             val open = prompt
             if (held != null && (open == null || ClientPlatform.currentScreen() === open)) {
