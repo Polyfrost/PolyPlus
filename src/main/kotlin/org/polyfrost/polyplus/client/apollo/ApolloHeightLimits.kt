@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 
 /**
  * Build height limits an Apollo server set per world (its height limit module). Once the player gets close,
- * [ApolloHudRenderer] shows how many blocks they can still stack and [ApolloHeightLimitRenderer] draws the limit as a
+ * [ApolloHeightLimitHud] shows how many blocks they can still stack and [ApolloHeightLimitRenderer] draws the limit as a
  * plane over the blocks around them.
  */
 object ApolloHeightLimits {
