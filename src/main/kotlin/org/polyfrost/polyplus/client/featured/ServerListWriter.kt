@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference
 object ServerListWriter {
     private val logger = LogManager.getLogger("PolyPlus/ServerListWriter")
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus server list writer").apply { isDaemon = true } }
+    private val lock = Any()
     private val queued = AtomicReference<CompoundTag?>()
 
     init {
@@ -19,8 +20,7 @@ object ServerListWriter {
     }
 
     @JvmStatic
-    @Synchronized
-    fun submit(tag: CompoundTag, write: ThrowingRunnable) {
+    fun submit(tag: CompoundTag, write: ThrowingRunnable) = synchronized(lock) {
         queued.set(tag)
         executor.execute {
             try {
@@ -36,7 +36,7 @@ object ServerListWriter {
     fun pending(): CompoundTag? = queued.get()
 
     private fun flush() {
-        runCatching { executor.submit {}.get() }.onFailure { logger.warn("Waiting for the server list write failed", it) }
+        runCatching { synchronized(lock) { executor.submit {} }.get() }.onFailure { logger.warn("Waiting for the server list write failed", it) }
     }
 
     fun interface ThrowingRunnable {
