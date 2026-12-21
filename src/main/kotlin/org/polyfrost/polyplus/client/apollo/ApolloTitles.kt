@@ -58,11 +58,14 @@ object ApolloTitles {
         val text = ApolloOverlayRenderer.parse(message.textJson)
         target.setTimes(fadeIn, stay, fadeOut)
         if (subtitle) target.setSubtitle(text) else target.setTitle(text)
+        // vanilla only starts the timer for a title, so a subtitle alone would never show or expire
+        if (subtitle) (target as ApolloTitleAccessor).`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
         //?} else {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
         gui.setTitles(null, null, fadeIn, stay, fadeOut)
         if (subtitle) gui.setTitles(null, text, -1, -1, -1) else gui.setTitles(text, null, -1, -1, -1)
+        if (subtitle) (gui as ApolloTitleAccessor).`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
         *///?}
         scale = message.scale
         interpolationScale = message.interpolationScale

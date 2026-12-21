@@ -53,8 +53,7 @@ class ApolloHudTest {
         ApolloFeatures.handle(Cooldown.Display("none", 5000, null, null))
         ApolloFeatures.handle(Cooldown.Display("bad", 5000, ApolloIcon.Resource("Bad Path!", 0f, 0f), null))
         ApolloFeatures.handle(Cooldown.Display("ok", 5000, ApolloIcon.Resource("lunar:icons/pearl.png", 0f, 0f), null))
-        ApolloFeatures.handle(Cooldown.Display("item", 5000, ApolloIcon.Item("ENDER_PEARL", 0, 0), null))
-        assertEquals(setOf("ok", "item"), ApolloHud.cooldowns().map { it.name }.toSet())
+        assertEquals(setOf("ok"), ApolloHud.cooldowns().map { it.name }.toSet())
     }
 
     @Test

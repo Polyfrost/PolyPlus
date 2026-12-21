@@ -157,7 +157,10 @@ object ApolloMarkerRenderer {
                 ((hoverProgress[marker.id] ?: 0f) + if (hovered) step else -step).coerceIn(0f, 1f)
             } else 0f
             hoverProgress[marker.id] = hover
-            shown += Shown(marker, point.x, point.y, sqrt(dx * dx + dy * dy + dz * dz), hovered, hover)
+            val distance = sqrt(dx * dx + dy * dy + dz * dz)
+            // too small to draw: also not hovered, so it can't take middle-click
+            if (ApolloMarkers.size(marker, hover, distance) <= 0f) continue
+            shown += Shown(marker, point.x, point.y, distance, hovered, hover)
         }
         if (hoverProgress.size > shown.size) hoverProgress.keys.retainAll(shown.mapTo(HashSet()) { it.marker.id })
         // far markers first, so nearer ones draw on top, and the nearest hovered one is the one middle-click removes
@@ -183,10 +186,10 @@ object ApolloMarkerRenderer {
         val pinHalfWidth = canvas.width(PIN) / 2f
         // the diamond's tip on the marked spot, over a slightly bigger dark one as its outline
         canvas.push(0f, middle, (pin + 1) / PIN_HALF)
-        text(canvas, PIN, -pinHalfWidth, -PIN_MIDDLE, OUTLINE)
+        text(canvas, PIN, -pinHalfWidth, -PIN_MIDDLE, OUTLINE, true)
         canvas.pop()
         canvas.push(0f, middle, pin / PIN_HALF)
-        text(canvas, PIN, -pinHalfWidth, -PIN_MIDDLE, ApolloMarkers.argb(marker))
+        text(canvas, PIN, -pinHalfWidth, -PIN_MIDDLE, ApolloMarkers.argb(marker), true)
         canvas.pop()
         if (!ApolloMarkers.compact(marker)) drawDescription(canvas, marker, shown.hovered, pin, middle)
         drawLabel(canvas, marker, shown.hovered, shown.distance)
@@ -213,7 +216,7 @@ object ApolloMarkerRenderer {
             else -> {
                 val name = icon?.name?.let(ApolloMarkers::pretty) ?: ApolloMarkers.targetName(target) ?: return
                 val initial = name.take(1).uppercase()
-                text(canvas, initial, -canvas.width(initial) / 2f + 0.5f, middle - PIN_MIDDLE + 0.5f, -1)
+                text(canvas, initial, -canvas.width(initial) / 2f + 0.5f, middle - PIN_MIDDLE + 0.5f, -1, true)
             }
         }
     }
@@ -221,6 +224,7 @@ object ApolloMarkerRenderer {
     private fun drawLabel(canvas: PingCanvas, marker: Marker.Display, hovered: Boolean, distance: Double) {
         val lines = ApolloMarkers.labelLines(marker, hovered, distance)
         val owner = marker.ownerId?.takeIf { ApolloMarkers.ownerAsHead(marker) && ApolloMarkers.showsOwner(marker, hovered) }
+        val shadow = marker.style?.textShadow ?: true
         var y = 4f
         if (ApolloMarkers.compact(marker)) {
             // one row: owner head, the description as an item icon or the target's head (else its name), then the text
@@ -254,7 +258,7 @@ object ApolloMarkerRenderer {
                 head(canvas, targetHead, x, y)
                 x += HEAD_SIZE + ROW_GAP
             }
-            if (row.isNotEmpty()) text(canvas, row, x, y, -1)
+            if (row.isNotEmpty()) text(canvas, row, x, y, -1, shadow)
             return
         }
         if (owner != null) {
@@ -262,14 +266,14 @@ object ApolloMarkerRenderer {
             y += HEAD_SIZE + 2
         }
         for (line in lines) {
-            text(canvas, line, -canvas.width(line) / 2f, y, -1)
+            text(canvas, line, -canvas.width(line) / 2f, y, -1, shadow)
             y += LINE_HEIGHT
         }
     }
 
-    private fun text(canvas: PingCanvas, text: String, x: Float, y: Float, color: Int) {
+    private fun text(canvas: PingCanvas, text: String, x: Float, y: Float, color: Int, shadow: Boolean) {
         canvas.push(x, y, 1f)
-        canvas.text(text, 0, 0, color)
+        canvas.text(text, 0, 0, color, shadow)
         canvas.pop()
     }
 

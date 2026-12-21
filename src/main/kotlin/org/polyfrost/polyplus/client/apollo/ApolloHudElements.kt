@@ -213,8 +213,6 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     override fun update(): Boolean {
         val now = ApolloHud.clock()
         val live = ApolloHud.cooldowns().sortedBy { it.name }.mapNotNull { cooldown ->
-            // Lunar Client drops a cooldown whose item does not exist
-            if (cooldown.icon is ApolloIcon.Item && ApolloHudRenderer.item(cooldown.icon) == null) return@mapNotNull null
             val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
             val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
             val seconds = ApolloHud.cooldownText(left)

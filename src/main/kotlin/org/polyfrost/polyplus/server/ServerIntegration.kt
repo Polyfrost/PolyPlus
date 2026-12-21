@@ -147,7 +147,7 @@ object ServerIntegration {
                     overrides.resetAll(source)
                     debugNotify(listOf("All settings reset"))
                 }
-                is ServerCommand.Notify -> notify(command)
+                is ServerCommand.Notify -> notify(command, source)
                 ServerCommand.ResetNotifications -> clearNotifications()
                 is ServerCommand.UpdateWorld -> {
                     ApolloWorld.current = command.world
@@ -202,8 +202,12 @@ object ServerIntegration {
         OneClientApi.onSessionEnd()
     }
 
-    private fun notify(command: ServerCommand.Notify) {
-        val duration = if (command.durationMs <= 0) Notification.DEFAULT_DURATION_MILLIS else command.durationMs
+    private fun notify(command: ServerCommand.Notify, source: OverrideSource = OverrideSource.APOLLO) {
+        val duration = when {
+            command.durationMs <= 0 -> Notification.DEFAULT_DURATION_MILLIS
+            source == OverrideSource.ONECLIENT -> command.durationMs.coerceIn(1_000L, 60_000L)
+            else -> command.durationMs
+        }
         val icon = command.icon?.let(ApolloHudElements::resource)
         val sent = Notifications.send(command.title.take(MAX_TITLE), command.description.take(MAX_DESCRIPTION), icon = icon, durationMillis = duration)
         synchronized(notifications) {

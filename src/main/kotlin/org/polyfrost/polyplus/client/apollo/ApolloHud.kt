@@ -74,6 +74,8 @@ object ApolloHud {
         ApolloFeatures.on<Cooldown.Display> {
             val icon = it.icon ?: return@on
             if (icon is ApolloIcon.Resource && !LOCATION.matches(icon.location)) return@on
+            // Lunar Client drops a cooldown whose item does not exist, and keeps the one it would have replaced
+            if (icon is ApolloIcon.Item && ApolloHudRenderer.item(icon) == null) return@on
             if (cooldowns.size >= MAX_ITEMS && !cooldowns.containsKey(it.name)) return@on
             cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceAtLeast(0))
         }
