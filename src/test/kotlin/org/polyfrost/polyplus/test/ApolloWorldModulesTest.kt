@@ -150,10 +150,13 @@ class ApolloWorldModulesTest {
         assertEquals(listOf("Steve's Marker"), ApolloMarkers.labelLines(plain, hovered = false, distance = 12.4))
         assertEquals(listOf("Steve's Marker", "12m"), ApolloMarkers.labelLines(plain, hovered = true, distance = 12.4))
         assertTrue(ApolloMarkers.descriptionAsIcon(plain))
-        // compact markers keep only the distance until hovered; an icon description isn't repeated as text
-        val compact = fullMarker.copy(style = fullMarker.style!!.copy(compact = true, showDistance = Marker.Show.ALWAYS, descriptionIcon = true))
+        // compact markers always use the owner's head and the description icon, and drop the owner suffix
+        val compact = fullMarker.copy(style = fullMarker.style!!.copy(compact = true, showDistance = Marker.Show.ALWAYS, descriptionIcon = false))
+        assertTrue(ApolloMarkers.ownerAsHead(compact))
+        assertTrue(ApolloMarkers.descriptionAsIcon(compact))
         assertEquals(listOf("12m"), ApolloMarkers.labelLines(compact, hovered = false, distance = 12.4))
-        assertEquals(listOf("Steve (team)", "10, 64, -4", "12m"), ApolloMarkers.labelLines(compact, hovered = true, distance = 12.4))
+        assertEquals(listOf("10, 64, -4", "12m"), ApolloMarkers.labelLines(compact, hovered = true, distance = 12.4))
+        assertEquals(listOf("Steve", "12m"), ApolloMarkers.labelLines(compact.copy(ownerId = null), hovered = false, distance = 12.4))
     }
 
     @Test
@@ -188,8 +191,11 @@ class ApolloWorldModulesTest {
         assertEquals(6, ApolloMarkers.pinSize(fullMarker.copy(style = null), false))
         assertEquals(9, ApolloMarkers.pinSize(fullMarker, false))
         assertEquals(12, ApolloMarkers.pinSize(fullMarker, true))
-        // a hostile scale is clamped
-        assertEquals(24, ApolloMarkers.pinSize(fullMarker.copy(style = fullMarker.style!!.copy(scale = 1e9f, animateOnHover = false)), true))
+        // scale is clamped to Apollo's 0.5 to 2
+        assertEquals(12, ApolloMarkers.pinSize(fullMarker.copy(style = fullMarker.style!!.copy(scale = 1e9f, animateOnHover = false)), true))
+        assertEquals(3, ApolloMarkers.pinSize(fullMarker.copy(style = fullMarker.style!!.copy(scale = 0.01f)), false))
+        // no style: the Markers mod animates on hover
+        assertEquals(8, ApolloMarkers.pinSize(fullMarker.copy(style = null), true))
     }
 
     @Test
@@ -197,10 +203,11 @@ class ApolloWorldModulesTest {
         val quiet = fullMarker.copy(notify = false, chatNotify = false)
         ApolloMarkers.display(quiet, now = 1_000)
         ApolloMarkers.display(quiet.copy(id = "default", durationMs = 0, middleClickRemove = false), now = 1_000)
-        assertEquals(2, ApolloMarkers.shown(now = 30_999).size)
-        assertEquals(listOf("default"), ApolloMarkers.shown(now = 31_000).map { it.marker.id })
+        // an unset duration is the Markers mod's 20 seconds
+        assertEquals(2, ApolloMarkers.shown(now = 20_999).size)
         assertFalse(ApolloMarkers.removeByPlayer("default"))
-        assertTrue(ApolloMarkers.shown(now = 61_000).isEmpty())
+        assertEquals(listOf("bed"), ApolloMarkers.shown(now = 21_000).map { it.marker.id })
+        assertTrue(ApolloMarkers.shown(now = 31_000).isEmpty())
         ApolloMarkers.display(quiet, now = 40_000)
         assertTrue(ApolloMarkers.removeByPlayer("bed"))
         assertEquals(0, ApolloMarkers.count())
@@ -223,7 +230,7 @@ class ApolloWorldModulesTest {
         assertEquals(0xFFFF2020.toInt(), ApolloMarkers.argb(fullMarker))
         assertEquals(0x80FF2020.toInt(), ApolloMarkers.argb(fullMarker.copy(color = 0x80FF2020.toInt())))
         assertEquals(0xFFFF2020.toInt(), ApolloMarkers.argb(fullMarker.copy(color = 0xFF2020)))
-        assertEquals(0xFF4FA3FF.toInt(), ApolloMarkers.argb(fullMarker.copy(kind = Marker.Kind.NORMAL, color = null)))
+        assertEquals(0xBEAEE1FC.toInt(), ApolloMarkers.argb(fullMarker.copy(kind = Marker.Kind.NORMAL, color = null)))
         assertEquals("Iron Golem", ApolloMarkers.targetName(Marker.Target.Entity("minecraft:iron_golem")))
         assertNull(ApolloMarkers.targetName(Marker.Target.Entity("minecraft:")))
     }

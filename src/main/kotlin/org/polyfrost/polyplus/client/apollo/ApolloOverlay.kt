@@ -5,7 +5,7 @@ import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Team
 import java.util.concurrent.ConcurrentHashMap
 
-/** What the server sent for Apollo holograms and team markers; [ApolloOverlayRenderer] draws it on the HUD. */
+/** What the server sent for Apollo holograms and team markers; [ApolloWorldRenderer] draws it in the world. */
 object ApolloOverlay {
     private const val MAX_HOLOGRAMS = 256
 
