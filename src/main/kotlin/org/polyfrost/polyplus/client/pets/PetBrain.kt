@@ -11,6 +11,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -123,10 +124,13 @@ internal class PetMind(val seed: Long) {
     var wayInside = false
     var wayEnteredAt = Double.NaN
     var blockEnteredAt = Double.NaN
+    var blocked = false
     var waySide = 0.0
     var wayYaw = Float.NaN
     var clearAt = Int.MIN_VALUE
     var clearOffset = Double.NaN
+    var clearReach = 0.0
+    var lowFlight = false
     var escapeOffset = Double.NaN
     var embeddedSince = Double.NaN
     var farSince = Double.NaN
@@ -278,8 +282,10 @@ internal object PetBrain {
             mind.focus.clear()
             mind.glideWaiting = false
         }
+        val wasBlocked = mind.blocked
+        trackBlocking(body, asset, owner, now, full)
         val keep = canContinue(pet, asset, owner, now, full)
-        if (body.ticks >= mind.nextThink || !keep) {
+        if (body.ticks >= mind.nextThink || !keep || mind.blocked && !wasBlocked) {
             mind.nextThink = body.ticks + THINK_TICKS
             choose(pet, asset, owner, level, now, time, full, keep)
         }
@@ -341,7 +347,7 @@ internal object PetBrain {
     internal fun ownerFree(archetype: PetArchetype, owner: PetOwner, mind: PetMind, now: Double): Boolean {
         if (now < mind.flinchUntil) return false
         if (owner.flag(PlayerSignals.IS_EMOTING) || owner.flag(PlayerSignals.IS_SLEEPING) || owner.flag(PlayerSignals.IS_GLIDING)) return false
-        return archetype == PetArchetype.Shoulder || !owner.busy(now)
+        return !mind.blocked && (archetype == PetArchetype.Shoulder || !owner.busy(now))
     }
 
     fun playRoom(pet: PetManager.Pet, asset: PetAsset, x: Double, y: Double, z: Double): Double {
@@ -470,7 +476,7 @@ internal object PetBrain {
         val shoulder = asset.archetype == PetArchetype.Shoulder
         return when (goal) {
             PetGoal.CatchUp -> !shoulder && !waitingForGlide(asset, owner, mind, full) && body.distance > leash * CATCH_UP_LEASHES
-            PetGoal.React -> full && reacting(body, asset, owner, mind, now)
+            PetGoal.React -> full && reacting(asset, owner, mind, now)
             PetGoal.Play -> body.directive.active
             PetGoal.Follow -> !shoulder && !holdingSit(mind, now) && body.distance > followStart(asset, mind, now)
             else -> true
@@ -487,7 +493,7 @@ internal object PetBrain {
         return when (mind.goal) {
             PetGoal.CatchUp -> !waitingForGlide(asset, owner, mind, full) && followGap(body, asset, owner) > followStop(mind, now) &&
                 !(owner.busy(now) && body.distance <= followStart(asset, mind, now))
-            PetGoal.React -> full && reacting(body, asset, owner, mind, now)
+            PetGoal.React -> full && reacting(asset, owner, mind, now)
             PetGoal.Play -> body.directive.active
             PetGoal.Follow -> followGap(body, asset, owner) > followStop(mind, now)
             PetGoal.Look -> full && now < mind.leisureUntil && mind.focus.kind != PetSenses.NONE
@@ -517,16 +523,21 @@ internal object PetBrain {
     private fun waitingForGlide(asset: PetAsset, owner: PetOwner, mind: PetMind, full: Boolean): Boolean =
         full && asset.archetype == PetArchetype.Walking && (owner.flag(PlayerSignals.IS_GLIDING) || mind.glideWaiting)
 
-    private fun reacting(body: PetBody, asset: PetAsset, owner: PetOwner, mind: PetMind, now: Double): Boolean =
+    private fun reacting(asset: PetAsset, owner: PetOwner, mind: PetMind, now: Double): Boolean =
         ownerNeeds(asset, owner, mind, now) || asset.archetype != PetArchetype.Shoulder && mind.glideWaiting ||
-            blocking(body, asset, owner, now)
+            mind.blocked
 
-    private fun blocking(body: PetBody, asset: PetAsset, owner: PetOwner, now: Double): Boolean {
+    private fun trackBlocking(body: PetBody, asset: PetAsset, owner: PetOwner, now: Double, full: Boolean) {
         val mind = body.mind
-        val cone = if (mind.goal == PetGoal.React) WAY_CONE_EXIT else WAY_CONE
-        if (asset.archetype != PetArchetype.Flying || !owner.flag(PlayerSignals.IS_MOVING) || body.distance > BLOCKING_REACH ||
-            sightAngle(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset)) >= cone
-        ) {
+        val cone = if (mind.blocked) WAY_CONE_EXIT else WAY_CONE
+        val inside = full && asset.archetype == PetArchetype.Flying && owner.flag(PlayerSignals.IS_MOVING) &&
+            eyeDistance(body, owner, PetSimulation.height(asset)) <= BLOCKING_REACH &&
+            sightAngle(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset)) < cone
+        mind.blocked = settled(mind, inside, now)
+    }
+
+    internal fun settled(mind: PetMind, inside: Boolean, now: Double): Boolean {
+        if (!inside) {
             mind.blockEnteredAt = Double.NaN
             return false
         }
@@ -712,7 +723,7 @@ internal object PetBrain {
                 steer.faceYaw = owner.bodyYaw
             }
             now < mind.flinchUntil || owner.flag(PlayerSignals.IS_EMOTING) -> lookAtOwner(owner, steer)
-            owner.busy(now) || blocking(body, asset, owner, now) -> stayClear(body, asset, owner, level, now, steer)
+            owner.busy(now) || mind.blocked -> stayClear(body, asset, owner, level, now, steer)
         }
     }
 
@@ -724,24 +735,47 @@ internal object PetBrain {
         pickSide(mind, owner, dx, dz)
         followLook(mind, owner)
         val radius = if (flying) CLEAR_FLY_RADIUS else if (owner.inCombat(now)) CLEAR_COMBAT_RADIUS else CLEAR_RADIUS
-        if (PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS)) {
-            mind.clearAt = body.ticks
-            val reach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
-            mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
-            mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
-        }
-        val y = if (flying) owner.y + mind.flyUp + bob(body) else owner.y
-        if (inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now)) {
-            mind.closing = false
-            if (!mind.escapeOffset.isNaN()) {
-                val reach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
-                val yaw = Math.toRadians(owner.headYaw + mind.escapeOffset)
-                steer.go(owner.x - sin(yaw) * reach, y, owner.z + cos(yaw) * reach, RUN, CLEAR_STOP, !flying)
+        val escapeReach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
+        fun flightY() = if (!flying) owner.y else if (mind.lowFlight) body.y else owner.y + mind.flyUp + bob(body)
+        fun search(probeY: Double) {
+            mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, escapeReach, WAY_ESCAPE, WAY_ESCAPE_WIDE, probeY)
+            mind.clearReach = radius
+            mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE, probeY)
+            if (flying && mind.clearOffset.isNaN()) {
+                val rear = REAR_REACHES.firstOrNull { open(level, asset, owner, mind.wayYaw, 180.0, it, probeY) }
+                if (rear != null) {
+                    mind.clearOffset = 180.0
+                    mind.clearReach = rear
+                }
             }
+        }
+        val inWay = inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now) || flying && mind.blocked
+        val blockedTarget = flying && (
+            !mind.clearOffset.isNaN() && !open(level, asset, owner, mind.wayYaw, mind.clearOffset, mind.clearReach, flightY()) ||
+                !mind.escapeOffset.isNaN() && !open(level, asset, owner, owner.headYaw, mind.escapeOffset, escapeReach, flightY())
+            )
+        if (blockedTarget || PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS)) {
+            mind.clearAt = body.ticks
+            mind.lowFlight = false
+            search(flightY())
+            val usable = if (inWay) !mind.escapeOffset.isNaN() || flying && !mind.clearOffset.isNaN() else !mind.clearOffset.isNaN()
+            if (flying && !usable) {
+                mind.lowFlight = true
+                search(body.y)
+            }
+        }
+        val y = flightY()
+        val reach = if (flying) mind.clearReach else radius
+        if (inWay && !mind.escapeOffset.isNaN()) {
+            mind.closing = false
+            val yaw = Math.toRadians(owner.headYaw + mind.escapeOffset)
+            steer.go(owner.x - sin(yaw) * escapeReach, y, owner.z + cos(yaw) * escapeReach, RUN, CLEAR_STOP, !flying)
+        } else if (inWay && !flying) {
+            mind.closing = false
         } else if (!mind.clearOffset.isNaN()) {
             val yaw = Math.toRadians(mind.wayYaw + mind.clearOffset)
-            val x = owner.x - sin(yaw) * radius
-            val z = owner.z + cos(yaw) * radius
+            val x = owner.x - sin(yaw) * reach
+            val z = owner.z + cos(yaw) * reach
             if (flying) {
                 steer.go(x, y, z, RUN, CLEAR_STOP, false)
             } else {
@@ -787,21 +821,24 @@ internal object PetBrain {
         radius: Double,
         near: Double,
         wide: Double,
+        y: Double,
     ): Double {
         for (attempt in 0 until CLEAR_TRIES) {
             val offset = (if (attempt % 2 == 0) near else wide) * if (attempt < 2) side else -side
-            if (open(level, asset, owner, yaw, offset, radius)) return offset
+            if (open(level, asset, owner, yaw, offset, radius, y)) return offset
         }
-        if (asset.archetype != PetArchetype.Flying) return Double.NaN
-        return if (open(level, asset, owner, yaw, 180.0, radius)) 180.0 else side * near
+        return Double.NaN
     }
 
-    private fun open(level: ClientLevel, asset: PetAsset, owner: PetOwner, yaw: Float, offset: Double, radius: Double): Boolean {
+    private fun open(level: ClientLevel, asset: PetAsset, owner: PetOwner, yaw: Float, offset: Double, radius: Double, y: Double): Boolean {
         val angle = Math.toRadians(yaw + offset)
         val x = owner.x - sin(angle) * radius
         val z = owner.z + cos(angle) * radius
-        if (asset.archetype != PetArchetype.Flying) return standable(level, asset, x, owner.y, z)
-        return !PetCollision.overlaps(level, x, owner.y, z, PetSimulation.halfWidth(asset), PetSimulation.height(asset))
+        if (asset.archetype != PetArchetype.Flying) return standable(level, asset, x, y, z)
+        val halfWidth = PetSimulation.halfWidth(asset)
+        val height = PetSimulation.height(asset)
+        return !PetCollision.overlaps(level, x, y, z, halfWidth, height) &&
+            PetCollision.hazard(level, x, y, z, halfWidth, height) != PetCollision.DANGER
     }
 
     private fun standable(level: ClientLevel, asset: PetAsset, x: Double, y: Double, z: Double): Boolean {
@@ -823,6 +860,11 @@ internal object PetBrain {
         if (mind.wayEnteredAt.isNaN()) mind.wayEnteredAt = now
         mind.wayInside = now - mind.wayEnteredAt >= WAY_SETTLE_SECONDS
         return mind.wayInside
+    }
+
+    private fun eyeDistance(body: PetBody, owner: PetOwner, height: Double): Double {
+        val ty = body.y + height * 0.5 - owner.y - owner.eyeHeight
+        return sqrt((body.x - owner.x).pow(2) + ty * ty + (body.z - owner.z).pow(2))
     }
 
     private fun sightAngle(body: PetBody, owner: PetOwner, halfWidth: Double, height: Double): Double {
@@ -1170,6 +1212,7 @@ internal object PetBrain {
     private const val MOOD_HURT = -0.2f
     private const val WAY_CONE = 40.0
     private const val BLOCKING_REACH = 3.0
+    private val REAR_REACHES = doubleArrayOf(CLEAR_FLY_RADIUS, 1.0, 0.5)
     private const val WAY_CONE_EXIT = 52.0
     private const val WAY_REACH = 10.0
     private const val WAY_SETTLE_SECONDS = 0.25
