@@ -407,6 +407,9 @@ object ApolloWorldRenderer {
             dispatcher.cameraYaw, if (front) -dispatcher.cameraPitch else dispatcher.cameraPitch, tickDelta,
         )
         GlStateManager.disableLighting()
+        // pulled-in overlays sit at 32 blocks, where fog fully covers them at two-chunk render distance
+        val fog = GL11.glIsEnabled(GL11.GL_FOG)
+        GlStateManager.disableFog()
         GlStateManager.enableBlend()
         GlStateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO)
         GlStateManager.enableTexture()
@@ -419,6 +422,7 @@ object ApolloWorldRenderer {
         GlStateManager.depthMask(true)
         GlStateManager.disableBlend()
         GlStateManager.color4f(1f, 1f, 1f, 1f)
+        if (fog) GlStateManager.enableFog()
     }
 
     private fun renderHolograms(mc: Minecraft, frame: Frame) {
