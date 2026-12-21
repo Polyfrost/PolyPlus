@@ -168,7 +168,8 @@ private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
 }
 
 /** Moves a HUD to where the server asked, unless the player has placed it themselves. */
-private data class CooldownRow(val name: String, val icon: ApolloIcon?, val left: Float, val seconds: String, val style: Cooldown.Style?)
+// the resource bitmap is looked up in update, so a late load changes the row and redraws the icon
+private data class CooldownRow(val name: String, val icon: ApolloIcon?, val bitmap: PolyBitmap?, val left: Float, val seconds: String, val style: Cooldown.Style?)
 
 class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cooldowns", category = Category.COMBAT) {
     override val description: String
@@ -204,9 +205,10 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
             val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
             val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
             val seconds = if (left >= 10_000) "${left / 1000}" else "%.1f".format(Locale.ROOT, left / 1000.0)
-            CooldownRow(cooldown.name, cooldown.icon, fraction, seconds, cooldown.style)
+            val bitmap = (cooldown.icon as? ApolloIcon.Resource)?.let { ApolloHudElements.resource(it.location) }
+            CooldownRow(cooldown.name, cooldown.icon, bitmap, fraction, seconds, cooldown.style)
         }
-        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) listOf(CooldownRow("sample", SAMPLE_PEARL, 0.6f, "9.0", null)) else live
+        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) listOf(CooldownRow("sample", SAMPLE_PEARL, null, 0.6f, "9.0", null)) else live
         if (next == rows.value) return false
         rows.value = next
         return true
@@ -245,7 +247,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
         val centered = PolyModifier.align(PolyAlign.Center)
         NodeColumn(2f * scale) {
             NodeBox(modifier = centered.size(SLOT * scale, SLOT * scale)) {
-                ApolloIconNode(row.icon, row.name, ICON * scale, centered)
+                ApolloIconNode(row.icon, row.bitmap, row.name, ICON * scale, centered)
             }
             NodeCanvas(centered.size(SLOT * scale, BAR * scale)) { x, y, w, h ->
                 val edge = row.style?.circleEdge
@@ -266,7 +268,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
 /** An Apollo icon: an item, or a resource pack texture or SVG, with the name's first letter when neither loads. */
 @Composable
-private fun ApolloIconNode(icon: ApolloIcon?, name: String, size: Float, modifier: PolyModifier) {
+private fun ApolloIconNode(icon: ApolloIcon?, bitmap: PolyBitmap?, name: String, size: Float, modifier: PolyModifier) {
     if (icon is ApolloIcon.Item) {
         val stack = ApolloHudRenderer.item(icon)
         if (stack != null) {
@@ -274,19 +276,16 @@ private fun ApolloIconNode(icon: ApolloIcon?, name: String, size: Float, modifie
             return
         }
     }
-    if (icon is ApolloIcon.Resource) {
-        val bitmap = ApolloHudElements.resource(icon.location)
-        if (bitmap != null) {
-            NodeCanvas(modifier.size(size, size)) { x, y, w, h ->
-                // advanced icons cut a region out of a sheet; UVs above 1 are in the sheet's pixels
-                val ranged = icon.maxU > icon.minU && icon.maxV > icon.minV
-                val uScale = if (ranged && icon.maxU > 1f) bitmap.width.toFloat() else 1f
-                val vScale = if (ranged && icon.maxV > 1f) bitmap.height.toFloat() else 1f
-                if (ranged) image(bitmap, x, y, w, h, icon.minU / uScale, icon.minV / vScale, icon.maxU / uScale, icon.maxV / vScale, PolyColor.WHITE)
-                else image(bitmap, x, y, w, h)
-            }
-            return
+    if (icon is ApolloIcon.Resource && bitmap != null) {
+        NodeCanvas(modifier.size(size, size)) { x, y, w, h ->
+            // advanced icons cut a region out of a sheet; UVs above 1 are in the sheet's pixels
+            val ranged = icon.maxU > icon.minU && icon.maxV > icon.minV
+            val uScale = if (ranged && icon.maxU > 1f) bitmap.width.toFloat() else 1f
+            val vScale = if (ranged && icon.maxV > 1f) bitmap.height.toFloat() else 1f
+            if (ranged) image(bitmap, x, y, w, h, icon.minU / uScale, icon.minV / vScale, icon.maxU / uScale, icon.maxV / vScale, PolyColor.WHITE)
+            else image(bitmap, x, y, w, h)
         }
+        return
     }
     NodeMcText(name.substringAfter(':').take(1).uppercase(), modifier = modifier, literal = true)
 }

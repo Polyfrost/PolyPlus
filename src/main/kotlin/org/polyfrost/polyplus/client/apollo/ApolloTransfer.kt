@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
@@ -48,19 +49,32 @@ object ApolloTransfer {
     private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
+    /** One transfer request at a time, so a server can't pile up DNS lookups or stack confirmation screens. */
+    private val transferPending = AtomicBoolean()
+
     //? if > 1.8.9 {
-    // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered until the
-    // next connection that isn't the transfer.
+    // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered for the
+    // connection the transfer opens. A login that starts long after the transfer (a failed one, then a manual join)
+    // isn't it, and falls back to the ServerData.
+    private const val TRANSFER_LOGIN_NANOS = 15_000_000_000L
+    private class PendingTransfer(val host: String, val at: Long)
+    @Volatile
+    private var pendingTransfer: PendingTransfer? = null
     @Volatile
     private var transferredTo: String? = null
-    @Volatile
-    private var transferring = false
     //?}
 
     fun initialize() {
-        ApolloFeatures.onReset { session++ }
+        ApolloFeatures.onReset {
+            session++
+            transferPending.set(false)
+        }
         //? if > 1.8.9 {
-        ClientLoginConnectionEvents.INIT.register { _, _ -> if (transferring) transferring = false else transferredTo = null }
+        ClientLoginConnectionEvents.INIT.register { _, _ ->
+            val pending = pendingTransfer
+            pendingTransfer = null
+            transferredTo = pending?.takeIf { System.nanoTime() - it.at < TRANSFER_LOGIN_NANOS }?.host
+        }
         //?}
         ApolloFeatures.on<Transfer.PingRequest> { request ->
             if (pendingPings.incrementAndGet() > MAX_PENDING_PINGS) {
@@ -79,6 +93,10 @@ object ApolloTransfer {
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
             val json = ApolloBridge.handlingJson
+            if (!transferPending.compareAndSet(false, true)) {
+                ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
+                return@on
+            }
             val askedIn = session
             val source = currentServer()
             CompletableFuture.supplyAsync({ source != null && ApolloTransferConsent.allows(request.server, source) }, pool)
@@ -86,7 +104,10 @@ object ApolloTransfer {
                 .exceptionally { false }
                 .thenAccept { consented ->
                     ClientPlatform.runOnMain {
-                        if (askedIn != session) return@runOnMain
+                        if (askedIn != session) {
+                            transferPending.set(false)
+                            return@runOnMain
+                        }
                         if (consented) answer(request, json, true, ClientPlatform.currentScreen()) else confirm(request, json)
                     }
                 }
@@ -111,6 +132,7 @@ object ApolloTransfer {
     }
 
     private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?) {
+        transferPending.set(false)
         ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, accepted, json))
         if (!accepted) {
             ClientPlatform.setScreen(previous)
@@ -128,8 +150,7 @@ object ApolloTransfer {
         val address = ServerAddress.parseString(server)
         val connection = mc.connection
         if (connection != null) {
-            transferredTo = server
-            transferring = true
+            pendingTransfer = PendingTransfer(server, System.nanoTime())
             //? if >= 26.4 {
             connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
             //?} else {

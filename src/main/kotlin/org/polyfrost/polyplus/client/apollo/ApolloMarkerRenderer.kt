@@ -22,6 +22,7 @@ object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
     private const val HEAD_SIZE = 8f
     private const val ICON_SIZE = 16f
+    private const val ROW_GAP = 2f
     private const val PIN = "\u25C6"
     private const val OUTLINE = 0xC0000000.toInt()
     /** Half the diamond glyph's height, and where its middle sits below the top of the line, in text pixels. */
@@ -108,7 +109,7 @@ object ApolloMarkerRenderer {
             ApolloWorldRenderer.nested(0f, middle, size / PIN_HALF) {
                 ApolloWorldRenderer.text(PIN, -pinHalfWidth, -PIN_MIDDLE, ApolloMarkers.argb(marker), false, true, 0)
             }
-            drawDescription(marker, hovered, size, middle)
+            if (!ApolloMarkers.compact(marker)) drawDescription(marker, hovered, size, middle)
             drawLabel(marker, hovered, shown.distance)
         }
     }
@@ -139,12 +140,24 @@ object ApolloMarkerRenderer {
         val shadow = marker.style?.textShadow ?: true
         var y = 4f
         if (ApolloMarkers.compact(marker)) {
+            // one row: owner head, description icon, then the text
             val row = lines.joinToString("  ")
-            val rowWidth = ApolloWorldRenderer.width(row)
-            val headWidth = if (owner == null) 0f else HEAD_SIZE + if (row.isEmpty()) 0f else 2f
-            var x = -(headWidth + rowWidth) / 2f
-            if (owner != null) ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
-            x += headWidth
+            val target = marker.target
+            val icon = if (!ApolloMarkers.showsDescription(marker, hovered)) null else when (target) {
+                is Marker.Target.Item -> target.icon
+                is Marker.Target.Block -> target.icon
+                else -> null
+            }
+            val widths = listOfNotNull(owner?.let { HEAD_SIZE }, icon?.let { ICON_SIZE }, ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() })
+            var x = -(widths.sum() + ROW_GAP * (widths.size - 1).coerceAtLeast(0)) / 2f
+            if (owner != null) {
+                ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
+                x += HEAD_SIZE + ROW_GAP
+            }
+            if (icon != null) {
+                ApolloWorldRenderer.item(icon, x + ICON_SIZE / 2, y + HEAD_SIZE / 2, ICON_SIZE)
+                x += ICON_SIZE + ROW_GAP
+            }
             if (row.isNotEmpty()) ApolloWorldRenderer.text(row, x, y, -1, shadow, true, 0)
             return
         }
@@ -183,6 +196,7 @@ object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
     private const val HEAD_SIZE = 8f
     private const val ICON_SIZE = 16f
+    private const val ROW_GAP = 2f
     private const val PIN = "\u25C6"
     private const val OUTLINE = 0xC0000000.toInt()
     private const val PIN_HALF = 3f
@@ -250,7 +264,7 @@ object ApolloMarkerRenderer {
             ApolloWorldRenderer.nested(0f, middle, size / PIN_HALF) {
                 ApolloWorldRenderer.text(PIN, -pinHalfWidth, -PIN_MIDDLE, ApolloMarkers.argb(marker), false, true, 0)
             }
-            drawDescription(marker, hovered, size, middle)
+            if (!ApolloMarkers.compact(marker)) drawDescription(marker, hovered, size, middle)
             drawLabel(marker, hovered, shown.distance)
         }
     }
@@ -281,12 +295,24 @@ object ApolloMarkerRenderer {
         val shadow = marker.style?.textShadow ?: true
         var y = 4f
         if (ApolloMarkers.compact(marker)) {
+            // one row: owner head, description icon, then the text
             val row = lines.joinToString("  ")
-            val rowWidth = ApolloWorldRenderer.width(row)
-            val headWidth = if (owner == null) 0f else HEAD_SIZE + if (row.isEmpty()) 0f else 2f
-            var x = -(headWidth + rowWidth) / 2f
-            if (owner != null) ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
-            x += headWidth
+            val target = marker.target
+            val icon = if (!ApolloMarkers.showsDescription(marker, hovered)) null else when (target) {
+                is Marker.Target.Item -> target.icon
+                is Marker.Target.Block -> target.icon
+                else -> null
+            }
+            val widths = listOfNotNull(owner?.let { HEAD_SIZE }, icon?.let { ICON_SIZE }, ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() })
+            var x = -(widths.sum() + ROW_GAP * (widths.size - 1).coerceAtLeast(0)) / 2f
+            if (owner != null) {
+                ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
+                x += HEAD_SIZE + ROW_GAP
+            }
+            if (icon != null) {
+                ApolloWorldRenderer.item(icon, x + ICON_SIZE / 2, y + HEAD_SIZE / 2, ICON_SIZE)
+                x += ICON_SIZE + ROW_GAP
+            }
             if (row.isNotEmpty()) ApolloWorldRenderer.text(row, x, y, -1, shadow, true, 0)
             return
         }
