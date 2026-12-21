@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Settings to turn off sponsored servers (Multiplayer) and crash reports (Privacy)
+
 ### Fixed
 - Nameplate effects work properly with Cera on 1.8.9
+- Creating a OneConfig profile no longer accepts the Terms of Service again after you declined them
 
 ## [2.7.11] - 2026-12-22
 
