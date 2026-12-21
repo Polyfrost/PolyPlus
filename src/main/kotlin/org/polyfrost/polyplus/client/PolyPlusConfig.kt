@@ -331,6 +331,62 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
+        title = "Lunar Client Server Features",
+        description = "Let servers that support Lunar Client (Apollo) show their holograms, waypoints, cooldowns, team markers and other extras.",
+        category = "Multiplayer",
+    )
+    var apolloEnabled = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Holograms",
+        description = "Show floating text that servers place in the world through Lunar Client support.",
+        category = "Multiplayer",
+    )
+    var apolloHolograms = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Cooldowns",
+        description = "Show item cooldowns that servers send, such as shield or ender pearl cooldowns.",
+        category = "Multiplayer",
+    )
+    var apolloCooldowns = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Timers",
+        description = "Show stopwatches and timers that servers send.",
+        category = "Multiplayer",
+    )
+    var apolloTimers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Team Markers",
+        description = "Show a marker above teammates when a server shares your team.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Markers",
+        description = "Show map markers and pings that servers place.",
+        category = "Multiplayer",
+    )
+    var apolloMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Build Height Limit",
+        description = "Show the build height limit when a server sends it.",
+        category = "Multiplayer",
+    )
+    var apolloHeightLimit = true
+
+    @JvmStatic
+    @Switch(
         title = "PolyPlus User Indicators",
         description = "Show a badge on the nametag and tab list of players who are using PolyPlus.",
     )
