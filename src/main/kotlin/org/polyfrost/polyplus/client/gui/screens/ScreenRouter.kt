@@ -63,7 +63,6 @@ object ScreenRouter {
 
     fun fallbackShell(): ScreenShell = if (inGame()) ScreenShell.InGame else ScreenShell.Menu
 
-    /** Closes the dialog covering [screen], so a mod that closes [screen] from the dialog's callback isn't left on the dialog. */
     internal fun uncover(screen: Screen): Boolean {
         val dialog = ClientPlatform.currentScreen() as? ConfirmDialogShell ?: return false
         if (dialog.covered !== screen) return false

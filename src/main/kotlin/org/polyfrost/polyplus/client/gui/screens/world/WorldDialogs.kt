@@ -40,7 +40,6 @@ class ConfirmDialogShell(shell: ScreenShell, private val spec: DialogSpec) : Wor
     override val title: String get() = spec.title
 
     //? if > 1.8.9 {
-    // Mods can use the open dialog as a parent screen, so it can be shown again after it was answered.
     override fun added() {
         super.added()
         answered = false
