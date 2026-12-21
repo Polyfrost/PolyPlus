@@ -200,8 +200,9 @@ object ServerChannels {
     }
 
     internal fun onLegacyJoin() {
+        // a proxy hop keeps the channels the proxy already has registered, so the switches apply only on login
+        if (!respawned) onConnectionStart()
         respawned = false
-        onConnectionStart()
         val announced = handlers.keys.filter(active::contains)
         if (announced.isEmpty()) return
         send("REGISTER", announced.joinToString("\u0000").toByteArray(Charsets.UTF_8))
@@ -209,6 +210,7 @@ object ServerChannels {
 
     internal fun onLegacyDisconnect() {
         serverChannels.clear()
+        respawned = false
     }
     *///?}
 }

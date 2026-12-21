@@ -15,6 +15,7 @@ class ApolloTransferConsentTest {
         assertEquals(emptyList<String>(), ApolloTransferConsent.queryNames("127.0.0.1:25565"))
         assertEquals(emptyList<String>(), ApolloTransferConsent.queryNames("localhost"))
         assertNull(ApolloTransferConsent.host("[::1]:25565"))
+        assertEquals("play.example.com", ApolloTransferConsent.host("arena@Play.Example.com:25566?region=eu"))
     }
 
     @Test

@@ -173,7 +173,7 @@ object ApolloTransfer {
         val connection = mc.connection
         if (connection != null) {
             //? if >= 26.4 {
-            connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
+            connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, address.properties.asMap()))
             //?} else {
             /*connection.handleTransfer(ClientboundTransferPacket(address.host, address.port))
             *///?}

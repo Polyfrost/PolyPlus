@@ -41,7 +41,9 @@ object ApolloTransferConsent {
     /** Lowercase host without port or trailing dot, or null for an IP literal or nothing. */
     fun host(address: String): String? {
         if (address.isBlank()) return null
-        val host = ServerPinger.parse(address).first.lowercase().removeSuffix(".")
+        // 26.4 addresses can carry `id@host` and `host?key=value` routing properties
+        val bare = address.substringBeforeLast('?').substringAfter('@')
+        val host = ServerPinger.parse(bare).first.lowercase().removeSuffix(".")
         if (host.isEmpty() || ':' in host || IPV4.matches(host)) return null
         return host
     }
