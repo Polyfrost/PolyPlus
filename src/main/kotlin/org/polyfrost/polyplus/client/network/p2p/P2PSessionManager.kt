@@ -516,7 +516,13 @@ object P2PSessionManager {
         }
         if (isCurrent(bridge)) _status.value = EosStatus.Ready
 
-        bridge.queryNatType().onSuccess { LOGGER.info("EOS P2P NAT type: {}", it) }
+        bridge.queryNatType()
+            .onSuccess { LOGGER.info("EOS P2P NAT type: {}", it) }
+            .onFailure {
+                if (isCurrent(bridge)) {
+                    LOGGER.warn("EOS NAT type query failed with {} files open: {}", EosFailureDiagnosis.openFileDescriptors(), it.toString())
+                }
+            }
         return true
     }
 

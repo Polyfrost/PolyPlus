@@ -225,6 +225,7 @@ class EosSdkBridge {
             return
         }
         sdkInitialized = true
+        if (EosRtcSupport.isMac) EosLowDescriptors.install()
 
         logTarget = this
         synchronized(sdkLock) {

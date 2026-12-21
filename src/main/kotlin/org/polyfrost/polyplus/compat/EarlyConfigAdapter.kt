@@ -4,11 +4,13 @@ import net.fabricmc.loader.api.LanguageAdapter
 import net.fabricmc.loader.api.LanguageAdapterException
 import net.fabricmc.loader.api.ModContainer
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.network.eos.EosLowDescriptors
 
 @Suppress("unused")
 class EarlyConfigAdapter : LanguageAdapter {
 
     init {
+        if (System.getProperty("os.name").startsWith("Mac")) EosLowDescriptors.reserve()
         try {
             ModConfigDefaults.applyEarly()
         } catch (e: Throwable) {
