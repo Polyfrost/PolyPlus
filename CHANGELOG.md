@@ -5,7 +5,13 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.8] - 2026-12-21
+
+### Added
+- Support for Lunar Client's Apollo server API, so servers that use it can show waypoints, cooldowns, titles, glow, borders, nametags, holograms, notifications and more
+- Support for version 2 of the PolyPlus server API
+- Other mods can add their own buttons to the main menu
+- Cosmetics unlocked by linking Discord show a "Link Discord to unlock" action in the Store instead of checkout
 
 ### Fixed
 - The pause screen's media card shows "Spotify" for the Spotify desktop app on Windows instead of leaving the name out
