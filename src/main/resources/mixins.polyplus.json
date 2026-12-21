@@ -591,6 +591,8 @@
     "compat.evergreenhud.MixinEvergreenMediaHud",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
+    //? if > 1.8.9
+    "compat.hotwire.MixinHotwireCrashNotice",
     //? if iris {
     /*"compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",
