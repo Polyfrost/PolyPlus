@@ -7,15 +7,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.client.resources.DefaultPlayerSkin
-import net.minecraft.core.component.DataComponents
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemDisplayContext
-import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
-import net.minecraft.world.item.component.CustomModelData
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -24,7 +18,6 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Team
-import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -65,7 +58,6 @@ object ApolloWorldRenderer {
     private class ParsedHologram(val message: Hologram.Display, val lines: List<FormattedCharSequence>, val widths: IntArray)
 
     private val holograms = ConcurrentHashMap<String, ParsedHologram>()
-    private val items = ConcurrentHashMap<ApolloIcon.Item, ItemStack>()
 
     /** The camera this frame, for billboards and for what the crosshair is on. */
     internal class Frame(val camera: Vec3, val rotation: Quaternionf, private val forward: Vector3f, private val up: Vector3f, private val right: Vector3f, val partialTick: Float) {
@@ -259,7 +251,7 @@ object ApolloWorldRenderer {
 
     /** An item's GUI model, [size] text pixels across, centred on [x], [y]. Depth-tested, like items in the world. */
     internal fun item(icon: ApolloIcon.Item, x: Float, y: Float, size: Float): Boolean {
-        val stack = item(icon) ?: return false
+        val stack = ApolloHudRenderer.item(icon) ?: return false
         val mc = Minecraft.getInstance()
         pose.pushPose()
         pose.translate(x, y, 0f)
@@ -274,22 +266,6 @@ object ApolloWorldRenderer {
         pose.popPose()
         return true
     }
-
-    /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
-    private fun item(icon: ApolloIcon.Item): ItemStack? = items.getOrPut(icon) {
-        val name = icon.name.orEmpty()
-        val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
-        val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
-        if (item == null || item == Items.AIR) return@getOrPut ItemStack.EMPTY
-        ItemStack(item).apply {
-            if (icon.customModelData == 0) return@apply
-            //? if >= 1.21.4 {
-            set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(listOf(icon.customModelData.toFloat()), emptyList(), emptyList(), emptyList()))
-            //?} else {
-            /*set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(icon.customModelData))
-            *///?}
-        }
-    }.takeIf { !it.isEmpty }
 
     /** A player's face with its hat layer, [size] text pixels across from [x], [y], through walls. */
     internal fun head(uuid: UUID, x: Float, y: Float, size: Float) {
@@ -333,15 +309,11 @@ import net.minecraft.client.resource.model.ModelTransformations
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.platform.Lighting
 import net.minecraft.client.resource.skin.DefaultSkinUtils
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.resource.Identifier
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Team
-import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.cos
@@ -362,7 +334,6 @@ object ApolloWorldRenderer {
     private class ParsedHologram(val message: Hologram.Display, val lines: List<String>, val widths: IntArray)
 
     private val holograms = ConcurrentHashMap<String, ParsedHologram>()
-    private val items = ConcurrentHashMap<ApolloIcon.Item, Any>()
 
     // The camera this frame: the GL origin (the camera entity's interpolated feet), the eye, and the view angles.
     internal class Frame(
@@ -549,7 +520,7 @@ object ApolloWorldRenderer {
 
     // An item's GUI model, size text pixels across, centred on x, y. Depth-tested, like items in the world.
     internal fun item(icon: ApolloIcon.Item, x: Float, y: Float, size: Float): Boolean {
-        val stack = item(icon) ?: return false
+        val stack = ApolloHudRenderer.item(icon) ?: return false
         GlStateManager.pushMatrix()
         GlStateManager.translatef(x, y, 0f)
         // the billboard's z points away from the camera; the model's front faces +z
@@ -564,18 +535,6 @@ object ApolloWorldRenderer {
         GlStateManager.popMatrix()
         return true
     }
-
-    // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). Newer servers name
-    // flattened items 1.8.9 doesn't have ("minecraft:red_bed"); shorter endings of the name ("bed") find the base item.
-    private fun item(icon: ApolloIcon.Item): ItemStack? = (items.getOrPut(icon) {
-        val name = icon.name.orEmpty()
-        val id = if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT)
-        val namespace = id.substringBefore(':')
-        val parts = id.substringAfter(':').split('_')
-        parts.indices.asSequence()
-            .mapNotNull { Item.REGISTRY.get(Identifier(namespace + ":" + parts.drop(it).joinToString("_"))) }
-            .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
-    } as? ItemStack)
 
     // A player's face with its hat layer, size text pixels across from x, y, through walls.
     internal fun head(uuid: UUID, x: Float, y: Float, size: Float) {
