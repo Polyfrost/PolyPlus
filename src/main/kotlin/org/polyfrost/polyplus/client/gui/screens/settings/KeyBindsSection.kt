@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalFoundationApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
@@ -13,16 +13,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -39,11 +35,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -56,83 +54,34 @@ import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.KeyCap
 import org.polyfrost.design.ui.components.SearchField
-import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.SegmentedChips
-import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
-import org.polyfrost.design.ui.components.cardSurface
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
+import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
 
 private val ChipMinWidth = 104.dp
-private val ChipHeight = 30.dp
-private val RowMinHeight = 56.dp
+private val ChipHeight = 28.dp
+private val RowMinHeight = 38.dp
 private const val MAX_QUERY = 64
 private const val MOUSE_PREFIX = "key.mouse."
 private const val REVEAL_DELAY_MILLIS = 150L
 internal const val KEYBIND_FOCUS = "keybind:"
 
-internal enum class KeyBindSearch(val label: String, val placeholder: String) {
-    Name("Name", "Search by name"),
-    Key("Key", "Search by key"),
-    Category("Category", "Search by category"),
-    Any("Everything", "Search names, keys and categories"),
-}
-
-internal enum class KeyBindView { All, Conflicts, Unbound }
-
-internal enum class KeyBindSort(val label: String) {
-    Default("Default order"),
-    NameAZ("Name A to Z"),
-    NameZA("Name Z to A"),
-    KeyAZ("Key A to Z"),
-    KeyZA("Key Z to A"),
-}
-
 internal class KeyBindsState {
+    var query by mutableStateOf("")
+    var filter by mutableStateOf(KeyBindFilter.All)
+    var keyboard by mutableStateOf(false)
     var selectedKey by mutableStateOf<String?>(null)
     var showFree by mutableStateOf(false)
-}
 
-private val Prefixes = listOf(
-    "name:" to KeyBindSearch.Name,
-    "key:" to KeyBindSearch.Key,
-    "category:" to KeyBindSearch.Category,
-    "cat:" to KeyBindSearch.Category,
-)
-
-private fun matches(row: KeyBindRow, query: String, mode: KeyBindSearch): Boolean {
-    var needle = query.trim().lowercase()
-    var active = mode
-    Prefixes.firstOrNull { needle.startsWith(it.first) }?.let { (prefix, forced) ->
-        needle = needle.removePrefix(prefix).trim()
-        active = forced
-    }
-    if (needle.isEmpty()) return true
-    fun byKey(): Boolean {
-        val key = row.key.lowercase()
-        return if (needle.length == 1) key == needle else needle in key
-    }
-    fun byCategory(): Boolean = needle in row.category.lowercase() || needle in row.owner.lowercase()
-    return when (active) {
-        KeyBindSearch.Name -> needle in row.name.lowercase()
-        KeyBindSearch.Key -> byKey()
-        KeyBindSearch.Category -> byCategory()
-        KeyBindSearch.Any -> needle in row.name.lowercase() || byKey() || byCategory()
-    }
-}
-
-private fun sorted(rows: List<KeyBindRow>, sort: KeyBindSort): List<KeyBindRow> = when (sort) {
-    KeyBindSort.Default -> rows
-    KeyBindSort.NameAZ -> rows.sortedBy { it.name.lowercase() }
-    KeyBindSort.NameZA -> rows.sortedByDescending { it.name.lowercase() }
-    KeyBindSort.KeyAZ -> rows.sortedWith(compareBy<KeyBindRow>({ it.unbound }, { it.key.lowercase() }, { it.name.lowercase() }))
-    KeyBindSort.KeyZA -> rows.sortedWith(compareBy<KeyBindRow>({ it.unbound }).thenByDescending { it.key.lowercase() }.thenByDescending { it.name.lowercase() })
+    val narrowed: Boolean get() = query.isNotBlank() || filter != KeyBindFilter.All || selectedKey != null
 }
 
 @Composable
@@ -142,32 +91,20 @@ private fun rememberKeyBindRows(refresh: Int): List<KeyBindRow> {
 }
 
 @Composable
-internal fun KeyBindsKeymap(state: KeyBindsState, refresh: Int) {
-    if (!KeyBindsPlatform.keymap) return
-    val rows = rememberKeyBindRows(refresh)
-    Keymap(rows, state.selectedKey, { state.selectedKey = it }, state.showFree, { state.showFree = it })
-}
-
-@Composable
-internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
-    var query by remember { mutableStateOf("") }
-    var mode by remember { mutableStateOf(KeyBindSearch.Name) }
-    var view by remember { mutableStateOf(KeyBindView.All) }
-    var sort by remember { mutableStateOf(KeyBindSort.Default) }
-    var category by remember { mutableStateOf<String?>(null) }
+internal fun KeyBindsSection(state: KeyBindsState, refresh: Int, options: @Composable () -> Unit) {
     var confirmReset by remember { mutableStateOf(false) }
     var reveal by remember { mutableIntStateOf(0) }
     val requester = remember { BringIntoViewRequester() }
     val focus = LocalSettingsFocus.current
     LaunchedEffect(focus) {
-        snapshotFlow { focus.key }.collect {
-            val name = focus.take(KEYBIND_FOCUS) ?: return@collect
-            query = name.take(MAX_QUERY)
-            mode = KeyBindSearch.Name
-            view = KeyBindView.All
-            category = null
+        snapshotFlow { focus.key }.collect { key ->
+            if (key == null) return@collect
+            // Any search result clears the bind filter, since a narrowed list hides the options above it.
+            val name = focus.take(KEYBIND_FOCUS)
+            state.query = name?.take(MAX_QUERY).orEmpty()
+            state.filter = KeyBindFilter.All
             state.selectedKey = null
-            reveal++
+            if (name != null) reveal++
         }
     }
     LaunchedEffect(reveal) {
@@ -176,113 +113,47 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
         requester.bringIntoView()
     }
     val selectedKey = state.selectedKey
-    val target = KeyBindCapture.target
-    val revision = KeyBindCapture.revision
     val rows = rememberKeyBindRows(refresh)
-    val changed = remember(refresh, revision) { KeyBindsPlatform.anyChanged() }
+    val changed = rows.any { !it.isDefault }
     DisposableEffect(Unit) { onDispose { KeyBindsPlatform.stop() } }
-    val categories = remember(rows) { rows.map { it.category }.distinct() }
-    val conflictCount = rows.count { it.conflicts.isNotEmpty() }
-    val unboundCount = rows.count { it.unbound }
-    val filtered = rows.filter { row ->
-        (selectedKey == null || (!row.unbound && row.uses(selectedKey))) &&
-            (category == null || row.category == category) &&
-            when (view) {
-                KeyBindView.All -> true
-                KeyBindView.Conflicts -> row.conflicts.isNotEmpty()
-                KeyBindView.Unbound -> row.unbound
-            } &&
-            matches(row, query, mode)
+    val shown = rows.filter { row ->
+        (selectedKey == null || (!row.unbound && row.uses(selectedKey))) && state.filter.accepts(row) && row.matches(state.query)
     }
-    val shown = sorted(filtered, sort)
-    val flat = sort != KeyBindSort.Default
-    val theme = PolyTheme.current
 
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(requester), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeader(KeyBindsPlatform.text("controls.keybinds.title"), Modifier.padding(start = 4.dp).weight(1f), contentPadding = PaddingValues(0.dp))
             SearchField(
-                query,
-                { query = it.take(MAX_QUERY) },
+                state.query,
+                { state.query = it.take(MAX_QUERY) },
                 Modifier.weight(1f),
-                placeholder = mode.placeholder,
+                placeholder = "Search by name, key or mod",
                 size = ControlSize.Regular,
             )
-            Select(
-                selected = mode,
-                options = KeyBindSearch.entries,
-                onSelect = { mode = it },
-                modifier = Modifier.width(140.dp),
-                label = { it.label },
-                size = ControlSize.Regular,
-                contentDescription = "Search by",
-            )
-        }
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SegmentedChips(
-                KeyBindView.entries,
-                view,
-                { view = it },
-                Modifier.align(Alignment.CenterVertically),
-                label = {
-                    when (it) {
-                        KeyBindView.All -> "All"
-                        KeyBindView.Conflicts -> "Clashing ($conflictCount)"
-                        KeyBindView.Unbound -> "Not bound ($unboundCount)"
-                    }
-                },
-            )
-            Select(
-                selected = category,
-                options = listOf<String?>(null) + categories,
-                onSelect = { category = it },
-                modifier = Modifier.width(190.dp),
-                label = { it ?: "All categories" },
-                contentDescription = "Category",
-            )
-            Select(
-                selected = sort,
-                options = KeyBindSort.entries,
-                onSelect = { sort = it },
-                modifier = Modifier.width(160.dp),
-                label = { it.label },
-                contentDescription = "Sort",
-            )
+            if (KeyBindsPlatform.keymap) {
+                TextButton(
+                    if (state.keyboard) "Hide keyboard" else "Show keyboard",
+                    {
+                        state.keyboard = !state.keyboard
+                        if (!state.keyboard) state.selectedKey = null
+                    },
+                )
+            }
             TextButton(KeyBindsPlatform.text("controls.resetAll"), { confirmReset = true }, enabled = changed)
         }
-        selectedKey?.let { keyId ->
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Showing key binds on", color = theme.textColorSecondary, style = theme.typography.small, maxLines = 1)
-                KeyCap(keymapLabel(keyId).ifEmpty { "Space" })
-                TextButton("Show all", { state.selectedKey = null }, style = ControlStyle.Ghost)
-            }
+        SegmentedChips(KeyBindFilter.entries, state.filter, { state.filter = it }, label = { it.label(rows) })
+        if (state.keyboard) {
+            Keymap(rows, selectedKey, { state.selectedKey = it }, state.showFree, { state.showFree = it })
         }
-        if (shown.isEmpty()) {
-            val free = selectedKey != null && rows.none { !it.unbound && it.uses(selectedKey) }
-            if (free) {
-                EmptyState(
-                    "Nothing uses ${keymapLabel(selectedKey!!)}",
-                    Modifier.fillMaxWidth().height(160.dp),
-                    text = "Click a key bind's button, then press this key to use it.",
-                )
-            } else {
-                EmptyState("No key binds match", Modifier.fillMaxWidth().height(160.dp), text = "Try a different search or filter.")
-            }
-        } else if (flat) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target) } }
-            }
-        } else {
-            shown.groupBy { it.category }.forEach { (title, groupRows) ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(title, Modifier.padding(start = 4.dp, top = 4.dp), contentPadding = PaddingValues(0.dp))
-                    groupRows.forEach { row -> key(row.id) { KeyBindCard(row, row.id == target) } }
-                }
-            }
+        if (selectedKey != null) SelectedKey(selectedKey) { state.selectedKey = null }
+        if (!state.narrowed) options()
+        when {
+            shown.isNotEmpty() -> groupKeyBinds(shown).forEach { group -> key(group.id) { GroupCard(group, state.narrowed) } }
+            selectedKey != null && rows.none { !it.unbound && it.uses(selectedKey) } -> EmptyState(
+                "Nothing uses ${keymapLabel(selectedKey)}",
+                Modifier.fillMaxWidth().height(160.dp),
+                text = "Click a key bind's button, then press this key to use it.",
+            )
+            else -> EmptyState("No key binds match", Modifier.fillMaxWidth().height(160.dp), text = "Try a different search or filter.")
         }
     }
     if (confirmReset) {
@@ -303,7 +174,59 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
 }
 
 @Composable
-private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
+private fun SelectedKey(keyId: String, clear: () -> Unit) {
+    val theme = PolyTheme.current
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Showing key binds on", color = theme.textColorSecondary, style = theme.typography.small, maxLines = 1)
+        KeyCap(keymapLabel(keyId).ifEmpty { "Space" })
+        TextButton("Show all", clear, style = ControlStyle.Ghost)
+    }
+}
+
+@Composable
+private fun GroupCard(group: KeyBindGroup, narrowed: Boolean) {
+    val theme = PolyTheme.current
+    val open = narrowed || KeyBindFolds.isOpen(group.id)
+    val clashes = group.rows.count { it.conflicts.isNotEmpty() }
+    val source = remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
+    Column(Modifier.fillMaxWidth().card(14.dp).padding(6.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = RowMinHeight)
+                .background(theme.textColor.copy(alpha = if (hovered && !narrowed) 0.06f else 0f), theme.shapes.field)
+                .control(
+                    group.title + if (open) ", open" else ", closed",
+                    { KeyBindFolds.toggle(group.id) },
+                    enabled = !narrowed,
+                    shape = theme.shapes.field,
+                    indication = false,
+                    interactionSource = source,
+                )
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LobbyIcon("chevron-right", theme.textColorSecondary, 16.dp, Modifier.rotate(if (open) 90f else 0f))
+            Text(
+                group.title,
+                Modifier.weight(1f),
+                color = theme.textColor,
+                style = theme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+            )
+            if (clashes > 0) Text("$clashes clashing", color = theme.error, style = theme.typography.caption, maxLines = 1)
+            Text(group.rows.size.toString(), color = theme.textColorSecondary, style = theme.typography.caption, maxLines = 1)
+        }
+        if (open) group.rows.forEach { row -> key(row.id) { KeyBindLine(row, row.id == KeyBindCapture.target) } }
+    }
+}
+
+@Composable
+private fun KeyBindLine(row: KeyBindRow, capturing: Boolean) {
     val theme = PolyTheme.current
     val conflict = row.conflicts.isNotEmpty() && !capturing
     val source = remember { MutableInteractionSource() }
@@ -312,35 +235,32 @@ private fun KeyBindCard(row: KeyBindRow, capturing: Boolean) {
         Modifier
             .fillMaxWidth()
             .hoverable(source)
-            .cardSurface()
+            .background(theme.textColor.copy(alpha = if (hovered) 0.04f else 0f), theme.shapes.field)
             .heightIn(min = RowMinHeight)
-            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 36.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(row.name, color = theme.textColor, style = theme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(
+            if (capturing) "Press a key, or Escape to unbind" else row.name,
+            Modifier.weight(1f),
+            color = theme.textColor,
+            style = theme.typography.body,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+        )
+        if (conflict) {
             Text(
-                "${row.owner} / ${row.category}",
-                color = theme.textColorSecondary,
+                "Same key as " + row.conflicts.joinToString(", "),
+                Modifier.weight(1f).padding(end = 4.dp),
+                color = theme.error,
                 style = theme.typography.caption,
+                textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
-            if (conflict) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon("alert-circle", null, Modifier.size(12.dp), tint = theme.error)
-                    Text(
-                        "Clashes with " + row.conflicts.joinToString(", "),
-                        color = theme.error,
-                        style = theme.typography.caption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false,
-                    )
-                }
-            }
         }
         val resetLabel = KeyBindsPlatform.text("controls.reset")
         Row(Modifier.alpha(if (row.isDefault) 0f else 1f)) {

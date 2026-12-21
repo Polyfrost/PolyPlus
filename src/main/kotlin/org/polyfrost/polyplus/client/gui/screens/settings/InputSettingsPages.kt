@@ -133,9 +133,7 @@ private fun ControlsPage() {
     val keys = remember { KeyBindsState() }
     InputPageScroll { columns ->
         InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
-        KeyBindsKeymap(keys, refresh)
-        sections.forEach { SectionBlock(it, columns, changed) }
-        KeyBindsSection(keys, refresh)
+        KeyBindsSection(keys, refresh) { sections.forEach { SectionBlock(it, columns, changed) } }
     }
 }
 

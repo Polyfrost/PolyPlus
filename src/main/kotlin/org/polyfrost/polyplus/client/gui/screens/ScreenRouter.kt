@@ -14,6 +14,8 @@ import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionRoutes
 import org.polyfrost.polyplus.client.gui.screens.packs.PackRoutes
 import org.polyfrost.polyplus.client.gui.screens.realms.RealmsRoutes
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.gui.screens.settings.KeyBindsScreen
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsRoutes
 import org.polyfrost.polyplus.client.gui.screens.world.WorldRoutes
 import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptionsRoutes
@@ -41,6 +43,8 @@ object ScreenRouter {
         val inLobby = origin == ScreenShell.Lobby
         val config = PolyPlusScreensConfig
         return (if (config.customSettings) SettingsRoutes.route(screen, origin) else null)
+            //? if > 1.8.9
+            ?: (if (config.customKeyBinds) KeyBindsScreen.replace(screen) else null)
             ?: (if (config.customWorlds || inLobby) WorldRoutes.route(screen, origin) else null)
             ?: (if (config.customConnecting) ConnectionRoutes.route(screen, origin) else null)
             ?: (if (config.customSettings) PackRoutes.route(screen, origin) else null)

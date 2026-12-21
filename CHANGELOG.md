@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Key Binds screen is now OneClient's own: one search box, binds grouped by mod in sections you can fold, and a clear "Same key as" note on binds that clash. Turn it off with Screens > Key binds (not on 1.8.9)
+
+### Changed
+- The Keybinds settings page is simpler: compact rows in foldable groups, one search box, and the keyboard view is behind a "Show keyboard" button
+
 ### Fixed
 - Hotwire no longer opens by itself over the main menu after a crash
+- Key binds no longer say debug binds (F3 + a key) clash with normal binds on that key
 
 ## [2.7.8] - 2026-12-21
 
