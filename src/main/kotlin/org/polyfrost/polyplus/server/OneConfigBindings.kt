@@ -6,9 +6,12 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.render.PolyColor
@@ -56,6 +59,17 @@ class OneConfigBinding private constructor(
             Kind.STRING -> JsonPrimitive(value as String)
             Kind.ENUM -> JsonPrimitive((value as Enum<*>).name)
             Kind.COLOR -> toJson(adapter(property.type)?.serialize(value) ?: return null)
+        }
+    }
+
+    override fun serverValue(): JsonElement? {
+        val snapshot = snapshot() ?: return null
+        return when {
+            // Every mapped option is a switch for the server, so a mode its map doesn't name counts as on
+            enumValues != null -> JsonPrimitive(property.get() != enumValues["false"])
+            invert -> JsonPrimitive(!snapshot.jsonPrimitive.boolean)
+            scale != null -> JsonPrimitive(snapshot.jsonPrimitive.double / scale)
+            else -> snapshot
         }
     }
 

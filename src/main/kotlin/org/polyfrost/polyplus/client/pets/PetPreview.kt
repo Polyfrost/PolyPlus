@@ -133,11 +133,34 @@ object PetPreview {
     @JvmStatic
     fun pairShift(pet: PetAsset?): Float = max(0f, pairFar(pet) - PLAYER_HALF_WIDTH) / 2f
 
-    @JvmStatic
-    fun pairFit(pet: PetAsset?, width: Float): Float {
+    private fun pairFit(pet: PetAsset?, width: Float): Float {
         val far = pairFar(pet)
         if (far <= 0f) return 1f
         return min(1f, width / (far + PLAYER_HALF_WIDTH + PAIR_MARGIN))
+    }
+
+    /**
+     * Pixels per block for a preview `h` pixels tall whose player is `height` blocks tall, shrunk so a standing pet fits beside it.
+     * [bottomFade] is the fraction of the preview's height that fades out at its bottom edge.
+     */
+    @JvmStatic
+    fun pairScale(pet: PetAsset?, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, height: Float, bottomFade: Float): Float {
+        val base = h * modelScale
+        val scale = base * pairFit(pet, w / base)
+        if (pairFar(pet) <= 0f) return scale
+        // a bust framing cuts the player at the waist, which hides a pet standing at their feet
+        val head = h * verticalAnchor - base * height / 2f
+        return min(scale, (h * (1f - bottomFade) - head) / height)
+    }
+
+    /** Screen y of the player's middle once [pairScale] shrank the preview from `h * modelScale`. */
+    @JvmStatic
+    fun pairCentre(h: Int, modelScale: Float, verticalAnchor: Float, height: Float, bottomFade: Float, scale: Float): Float {
+        val base = h * modelScale
+        val centre = h * verticalAnchor
+        if (scale >= base || centre + base * height / 2f <= h * (1f - bottomFade)) return centre
+        // shrinking about the middle would drop the head of a bust framing towards the bottom edge, so the head stays put
+        return centre - (base - scale) * height / 2f
     }
 
     //? if >= 1.21.10 {

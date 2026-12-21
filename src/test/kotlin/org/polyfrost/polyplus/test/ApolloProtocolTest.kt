@@ -6,7 +6,6 @@ import com.google.protobuf.ListValue
 import com.google.protobuf.Message
 import com.google.protobuf.NullValue
 import com.google.protobuf.Value
-import com.google.protobuf.util.JsonFormat
 import com.lunarclient.apollo.common.v1.Icon
 import com.lunarclient.apollo.common.v1.SimpleResourceLocationIcon
 import com.lunarclient.apollo.configurable.v1.ConfigurableSettings
@@ -14,46 +13,49 @@ import com.lunarclient.apollo.configurable.v1.OverrideConfigurableSettingsMessag
 import com.lunarclient.apollo.notification.v1.DisplayNotificationMessage
 import com.lunarclient.apollo.notification.v1.ResetNotificationsMessage
 import com.lunarclient.apollo.player.v1.PlayerHandshakeMessage
-import com.lunarclient.apollo.waypoint.v1.RemoveWaypointMessage
+import com.lunarclient.apollo.richpresence.v1.ResetServerRichPresenceMessage
+import com.google.protobuf.util.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.polyfrost.polyplus.server.OptionValue
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.apollo.ApolloProtocol
+import org.polyfrost.polyplus.server.apollo.ModuleOptions
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 class ApolloProtocolTest {
     private val knownKeys = listOf("fov.enabled", "zoom.smooth-zoom", "combat.disable-miss-penalty", "combat.allow-dig-and-use")
 
-    private val typeRegistry = JsonFormat.TypeRegistry.newBuilder()
-        .add(OverrideConfigurableSettingsMessage.getDescriptor())
-        .add(ConfigurableSettings.getDescriptor())
-        .add(DisplayNotificationMessage.getDescriptor())
-        .add(ResetNotificationsMessage.getDescriptor())
-        .add(RemoveWaypointMessage.getDescriptor())
-        .build()
+    private val support = ApolloTestSupport(
+        knownKeys,
+        OverrideConfigurableSettingsMessage.getDefaultInstance(),
+        ConfigurableSettings.getDefaultInstance(),
+        DisplayNotificationMessage.getDefaultInstance(),
+        ResetNotificationsMessage.getDefaultInstance(),
+        ResetServerRichPresenceMessage.getDefaultInstance(),
+    )
 
-    private fun decodeAll(message: Message): List<ApolloProtocol.Decoded> {
-        val any = Any.pack(message)
-        val printer = JsonFormat.printer().usingTypeRegistry(typeRegistry)
-        return listOf(
-            ApolloProtocol.decode(any.toByteArray(), knownKeys),
-            ApolloProtocol.decodeJson(printer.print(any).toByteArray(), knownKeys),
-            ApolloProtocol.decodeJson(printer.preservingProtoFieldNames().print(any).toByteArray(), knownKeys),
-        )
-    }
-
-    private fun assertCommands(expected: List<ServerCommand>?, message: Message) {
-        for (decoded in decodeAll(message)) {
-            assertEquals(message.descriptorForType.fullName, decoded.type)
-            assertEquals(expected, decoded.commands)
-        }
-    }
+    private fun assertCommands(expected: List<ServerCommand>?, message: Message) = support.assertCommands(expected, message)
 
     private fun settings(module: String, enable: Boolean, properties: Map<String, Value>) =
         ConfigurableSettings.newBuilder().setApolloModule(module).setEnable(enable).putAllProperties(properties).build()
+
+    @Test
+    fun `list settings keep their values`() {
+        fun string(value: String) = Value.newBuilder().setStringValue(value).build()
+        val list = ListValue.newBuilder().addValues(string("/leave")).addValues(string("/lobby")).build()
+        val message = OverrideConfigurableSettingsMessage.newBuilder()
+            .addConfigurableSettings(settings("server_rule", true, mapOf("competitive-commands" to Value.newBuilder().setListValue(list).build())))
+            .build()
+        val commands = JsonArray(listOf(JsonPrimitive("/leave"), JsonPrimitive("/lobby")))
+        assertCommands(listOf(ServerCommand.Apollo(ModuleOptions("server_rule", true, mapOf("competitive-commands" to commands)))), message)
+    }
 
     @Test
     fun `override settings map mod_setting and combat keys`() {
@@ -83,7 +85,8 @@ class ApolloProtocolTest {
             "zoom.smooth-zoom" to null,
             "combat.disable-miss-penalty" to OptionValue.Bool(true),
         )
-        assertCommands(listOf(ServerCommand.SetOptions(expected)), message)
+        val waypointOptions = ModuleOptions("waypoint", true, mapOf("server-handles-waypoints" to JsonPrimitive(true)))
+        assertCommands(listOf(ServerCommand.SetOptions(expected), ServerCommand.Apollo(waypointOptions)), message)
     }
 
     @Test
@@ -120,7 +123,7 @@ class ApolloProtocolTest {
     @Test
     fun `reset notifications and unknown types`() {
         assertCommands(listOf(ServerCommand.ResetNotifications), ResetNotificationsMessage.getDefaultInstance())
-        assertCommands(null, RemoveWaypointMessage.newBuilder().setName("spawn").build())
+        assertCommands(null, ResetServerRichPresenceMessage.getDefaultInstance())
     }
 
     @Test
@@ -146,8 +149,22 @@ class ApolloProtocolTest {
         assertEquals("oneclient", handshake.lunarClientVersion.gitBranch)
         assertEquals("1.2.3+1.21.1", handshake.lunarClientVersion.semver)
         assertEquals("", handshake.lunarClientVersion.gitCommit)
-        val legacy = Any.parseFrom(ApolloProtocol.encodeHandshake("1.2.3+1.8.9", "1.8.9")).unpack(PlayerHandshakeMessage::class.java)
-        assertEquals("v1_8", legacy.minecraftVersion.enum)
+    }
+
+    @Test
+    fun `handshake also goes out as JSON on apollo json`() {
+        val any = Any.newBuilder()
+        val registry = JsonFormat.TypeRegistry.newBuilder().add(PlayerHandshakeMessage.getDescriptor()).build()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1", json = true).toString(Charsets.UTF_8), any)
+        assertEquals(Any.parseFrom(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1")), any.build())
+    }
+
+    @Test
+    fun `any Apollo channel in a REGISTER triggers the handshake like Lunar Client`() {
+        for (channel in listOf("lunar:apollo", "apollo:json", "lunarclient:pm")) {
+            assertTrue(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", channel)), channel)
+        }
+        assertFalse(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", "bungeecord:main")))
     }
 
     @Test
@@ -157,6 +174,16 @@ class ApolloProtocolTest {
             val command = ApolloProtocol.decode(message.toByteArray(), knownKeys).commands!!.single() as ServerCommand.SetOptions
             assertEquals(argb, command.values["damage-tint.vignette-color"]!!.asArgb())
         }
+    }
+
+    @Test
+    fun `handshake uses Apollo's version names`() {
+        assertEquals("v1_8", ApolloProtocol.apolloVersion("1.8.9"))
+        assertEquals("v1_12", ApolloProtocol.apolloVersion("1.12.2"))
+        assertEquals("v1_21_11", ApolloProtocol.apolloVersion("1.21.11"))
+        assertEquals("v26_3", ApolloProtocol.apolloVersion("26.3"))
+        val legacy = Any.parseFrom(ApolloProtocol.encodeHandshake("1.4.6+1.8.9", "1.8.9")).unpack(PlayerHandshakeMessage::class.java)
+        assertEquals("v1_8", legacy.minecraftVersion.enum)
     }
 
     @Test
@@ -173,6 +200,31 @@ class ApolloProtocolTest {
             repeat(1 + random.nextInt(4)) { bytes[random.nextInt(bytes.size)] = random.nextInt(256).toByte() }
             try {
                 ApolloProtocol.decode(bytes, knownKeys)
+            } catch (_: IllegalArgumentException) {
+            }
+        }
+    }
+
+    @Test
+    fun `malformed json is rejected without errors`() {
+        val combat = """{"apollo_module":"combat","enable":true,"properties":{"disable-miss-penalty":true},""" +
+            """"@type":"type.googleapis.com/lunarclient.apollo.configurable.v1.ConfigurableSettings"}"""
+        val bad = listOf(
+            "", "{", "not json", "null", "{}", """{"@type":5}""", combat.dropLast(1),
+            "[".repeat(ApolloProtocol.MAX_PACKET_BYTES / 2), "{\"a\":".repeat(20_000),
+        )
+        for (text in bad) {
+            assertThrows<IllegalArgumentException>(text.take(40)) { ApolloProtocol.decodeJson(text.toByteArray(), knownKeys) }
+        }
+        val oversized = combat.replace("\"enable\"", "\"pad\":\"" + "x".repeat(ApolloProtocol.MAX_PACKET_BYTES) + "\",\"enable\"")
+        assertThrows<IllegalArgumentException> { ApolloProtocol.decodeJson(oversized.toByteArray(), knownKeys) }
+
+        val random = Random(7)
+        repeat(10_000) {
+            val bytes = combat.toByteArray()
+            repeat(1 + random.nextInt(4)) { bytes[random.nextInt(bytes.size)] = random.nextInt(256).toByte() }
+            try {
+                ApolloProtocol.decodeJson(bytes, knownKeys)
             } catch (_: IllegalArgumentException) {
             }
         }

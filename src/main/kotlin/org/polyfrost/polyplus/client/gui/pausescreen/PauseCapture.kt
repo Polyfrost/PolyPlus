@@ -9,8 +9,6 @@ import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 //? if > 1.8.9
 import org.polyfrost.polyplus.client.gui.WidgetPress
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-//? if = 1.8.9
-//import org.polyfrost.polyplus.compat.replay.FlashbackReplays
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 
 //? if > 1.8.9 {
@@ -249,8 +247,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //?} else {
     /*private fun read(): List<PauseEntry> {
         uncaptured = 0
-        val flashbackControls = FlashbackReplays.available
-        return (vanilla as ScreenAccessor).`polyplus$buttons`().filter { it.visible && !(flashbackControls && it.id in LEGACY_FLASHBACK_CONTROLS) }.map { button ->
+        return (vanilla as ScreenAccessor).`polyplus$buttons`().filter { it.visible }.map { button ->
             val slot = when (button.id) {
                 LEGACY_RESUME -> PauseSlot.RESUME
                 LEGACY_OPTIONS -> PauseSlot.OPTIONS
@@ -309,7 +306,6 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         const val LEGACY_ACHIEVEMENTS = 5
         const val LEGACY_STATS = 6
         const val LEGACY_LAN = 7
-        val LEGACY_FLASHBACK_CONTROLS = 0x46424C..0x464250
         *///?}
     }
 }

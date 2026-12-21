@@ -15,6 +15,9 @@ interface Binding {
     val bounds: List<Double>? get() = null
 
     fun snapshot(): JsonElement?
+
+    /** The value in use in the form [apply] takes, where [snapshot] holds what the mod stores. */
+    fun serverValue(): JsonElement? = snapshot()
     fun apply(value: OptionValue): Boolean
     fun restore(snapshot: JsonElement)
     fun setLocked(locked: Boolean) {}
