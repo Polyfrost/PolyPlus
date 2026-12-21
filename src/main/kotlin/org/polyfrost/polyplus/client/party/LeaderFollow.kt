@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -307,7 +308,7 @@ object LeaderFollow {
                 val name = PlayerNamesRepository.nameOr(leader.player)
                 card = Card(leader.player, name, address, key, System.currentTimeMillis())
                 if (PartyPresence.local.location.kind != LocationKind.Menu) {
-                    notice = PartyNotices.send("$name is playing on $address", PartyNotices.MOVE_MS, "Join", { joinFromNotice(key) })
+                    notice = PartyNotices.send("$name is playing on ${PolyPlusRecentServers.shownAddress(address)}", PartyNotices.MOVE_MS, "Join", { joinFromNotice(key) })
                 }
             }
         }

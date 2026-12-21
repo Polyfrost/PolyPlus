@@ -561,15 +561,16 @@ private fun LeftColumn(
 }
 
 private fun serverStatusText(server: ServerData): String {
+    val address = PolyPlusRecentServers.shownAddress(server.ip)
     //? if > 1.8.9 {
     val players = server.players
     return when {
         players != null -> "%,d players online".format(players.online())
-        else -> server.ip
+        else -> address
     }
     //?} else {
     /*val online = server.onlinePlayers?.replace(Regex("\u00a7."), "")?.substringBefore('/')?.trim()?.toIntOrNull()
-    return if (online != null) "%,d players online".format(online) else server.ip
+    return if (online != null) "%,d players online".format(online) else address
     *///?}
 }
 

@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.party
 
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +102,13 @@ object PlayTogether {
     fun canStart(): Boolean {
         val party = PartyRepository.party.value ?: return false
         return PartyRepository.isLeader(party) && party.members.size > 1 && active?.let { it.stage == Stage.DONE } != false
+    }
+
+    fun label(destination: PlayDestination): String {
+        val address = destination.address?.trim() ?: return destination.name
+        val name = destination.name.trim()
+        val isAddress = name.equals(address, ignoreCase = true) || name.equals(address.take(MAX_NAME), ignoreCase = true)
+        return if (isAddress) PolyPlusRecentServers.shownAddress(destination.name) else destination.name
     }
 
     fun serverDestination(address: String, name: String) =
@@ -224,7 +232,7 @@ object PlayTogether {
         current.partyId = party.id
         active?.check?.close()
         active = current
-        val where = destination.name
+        val where = label(destination)
         if (alreadyThere(current)) {
             respond(current, PlayResponse.Joined)
             current.stage = Stage.DONE
@@ -257,7 +265,7 @@ object PlayTogether {
     }
 
     private fun offerJoin(current: Active) {
-        val where = current.destination.name
+        val where = label(current.destination)
         if (canJoinLate(current)) {
             PartyNotices.send("${current.leaderName} started Play together on $where", PartyNotices.MOVE_MS, "Join", { joinFromNotice(current) })
         } else {
@@ -448,9 +456,9 @@ object PlayTogether {
             when (check.poll()) {
                 ServerCheck.Result.INCOMPATIBLE -> {
                     val needs = check.serverVersion.ifBlank { null }
-                    current.warning = needs?.let { "${current.destination.name} needs Minecraft $it and you're on ${PartyScene.mcVersion}" }
-                        ?: "${current.destination.name} needs a different Minecraft version than your ${PartyScene.mcVersion}"
-                    incompatible(current, PlayReason.Version, "Can't join ${current.destination.name}")
+                    current.warning = needs?.let { "${label(current.destination)} needs Minecraft $it and you're on ${PartyScene.mcVersion}" }
+                        ?: "${label(current.destination)} needs a different Minecraft version than your ${PartyScene.mcVersion}"
+                    incompatible(current, PlayReason.Version, "Can't join ${label(current.destination)}")
                 }
                 ServerCheck.Result.UNREACHABLE, ServerCheck.Result.OK -> current.check = null
                 ServerCheck.Result.PENDING -> if (now - current.checkAt > CHECK_TIMEOUT_MS) {
@@ -475,7 +483,7 @@ object PlayTogether {
         val destination = current.destination
         if (alreadyThere(current)) {
             respond(current, PlayResponse.Joined)
-            finish(current, if (current.leading) "Your party is on its way to ${destination.name}" else "You're already on ${destination.name}")
+            finish(current, if (current.leading) "Your party is on its way to ${label(destination)}" else "You're already on ${label(destination)}")
             return
         }
         if (destination.kind == PlayDestinationKind.Server) {
@@ -536,11 +544,11 @@ object PlayTogether {
             return
         }
         if (current.destination.kind == PlayDestinationKind.Server) followJoin(current, now)
-        if (current.stage == Stage.CONNECTING && now - current.connectAt > JOIN_TIMEOUT_MS) failed(current, "Couldn't join ${current.destination.name}")
+        if (current.stage == Stage.CONNECTING && now - current.connectAt > JOIN_TIMEOUT_MS) failed(current, "Couldn't join ${label(current.destination)}")
     }
 
     private fun followJoin(current: Active, now: Long) {
-        val where = current.destination.name
+        val where = label(current.destination)
         val ended = SessionRefresh.takeEndedAttempt()
         if (ended != null) {
             val failure = ended.failure

@@ -202,10 +202,15 @@ object PolyPlusRecentServers {
 
     @JvmStatic
     fun listLabel(name: String?, ip: String?): String {
-        if (name != null && !isDefaultName(name) && !isRawIp(name)) return name.trim()
         val address = ip?.trim().orEmpty()
-        val hide = runCatching { Minecraft.getInstance().options.hideServerAddress }.getOrDefault(false)
-        if (address.isNotEmpty() && !hide && !isRawIp(address)) return address
+        if (name != null && !isDefaultName(name) && !isRawIp(name) && !name.trim().equals(address, ignoreCase = true)) return name.trim()
+        if (address.isNotEmpty() && !addressHidden() && !isRawIp(address)) return address
         return GENERIC_NAME
     }
+
+    @JvmStatic
+    fun shownAddress(address: String): String = if (addressHidden()) GENERIC_NAME else address
+
+    @JvmStatic
+    fun addressHidden(): Boolean = runCatching { Minecraft.getInstance().options.hideServerAddress }.getOrDefault(false)
 }

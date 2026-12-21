@@ -96,6 +96,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Players on Minecraft 26.4.1 can now join 26.4 servers, and the server list no longer shows them as incompatible
 
+### Added
+- "Hide server address" toggle in OneClient's Online > Servers settings. It sets Minecraft's own hideServerAddress option, which had no button.
+
 ### Fixed
 - Resizing the window on the vanilla Options screen no longer adds another OneClient button each time
 - The main menu lobby stays on screen during background resource reloads, such as after leaving a server with a resource pack
