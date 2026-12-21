@@ -535,6 +535,10 @@
     //? if > 1.8.9
     "client.apollo.MixinApolloCrystalOptimizer",
     //? if > 1.8.9
+    "client.apollo.MixinApolloPortalTraps",
+    "client.apollo.MixinApolloCustomHead",
+    "client.apollo.MixinApolloHeldItem",
+    //? if > 1.8.9
     "client.apollo.MixinApolloNametagDistance",
     //? if >= 26.4
     "client.network.MixinConnectScreenConnector",
