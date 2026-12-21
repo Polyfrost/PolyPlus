@@ -28,6 +28,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.SvgMask
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Cooldown
 import java.util.Locale
@@ -62,9 +63,14 @@ object ApolloHudElements {
         HudManager.register(ApolloCooldownHud(), PolyPlusConstants.ID, icon)
         HudManager.register(ApolloTimersHud(), PolyPlusConstants.ID, icon)
         HudManager.register(ApolloHeightLimitHud(), PolyPlusConstants.ID, icon)
+        // the next server's pack may use the same ids for other textures
+        ApolloFeatures.onReset {
+            resources.clear()
+            misses.clear()
+        }
     }
 
-    // shortcut: a loaded resource stays cached until restart; clear on resource reload if servers swap packs live
+    // shortcut: a loaded resource stays cached for the session; clear on resource reload if servers swap packs live
     private val resources = ConcurrentHashMap<String, PolyBitmap>()
     // a miss is retried later: the server's resource pack may still be loading when the first cooldown arrives
     private val misses = ConcurrentHashMap<String, Long>()

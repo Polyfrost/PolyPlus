@@ -140,15 +140,22 @@ object ApolloMarkerRenderer {
         val shadow = marker.style?.textShadow ?: true
         var y = 4f
         if (ApolloMarkers.compact(marker)) {
-            // one row: owner head, description icon, then the text
-            val row = lines.joinToString("  ")
-            val target = marker.target
-            val icon = if (!ApolloMarkers.showsDescription(marker, hovered)) null else when (target) {
+            // one row: owner head, the description as an item icon or the target's head (else its name), then the text
+            val target = marker.target.takeIf { ApolloMarkers.showsDescription(marker, hovered) }
+            val icon = when (target) {
                 is Marker.Target.Item -> target.icon
                 is Marker.Target.Block -> target.icon
                 else -> null
             }
-            val widths = listOfNotNull(owner?.let { HEAD_SIZE }, icon?.let { ICON_SIZE }, ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() })
+            val targetHead = (target as? Marker.Target.Player)?.uuid
+            val targetName = target?.takeIf { icon == null && targetHead == null }?.let(ApolloMarkers::targetName)
+            val row = (listOfNotNull(targetName) + lines).joinToString("  ")
+            val widths = listOfNotNull(
+                owner?.let { HEAD_SIZE },
+                icon?.let { ICON_SIZE },
+                targetHead?.let { HEAD_SIZE },
+                ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() },
+            )
             var x = -(widths.sum() + ROW_GAP * (widths.size - 1).coerceAtLeast(0)) / 2f
             if (owner != null) {
                 ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
@@ -157,6 +164,10 @@ object ApolloMarkerRenderer {
             if (icon != null) {
                 ApolloWorldRenderer.item(icon, x + ICON_SIZE / 2, y + HEAD_SIZE / 2, ICON_SIZE)
                 x += ICON_SIZE + ROW_GAP
+            }
+            if (targetHead != null) {
+                ApolloWorldRenderer.head(targetHead, x, y, HEAD_SIZE)
+                x += HEAD_SIZE + ROW_GAP
             }
             if (row.isNotEmpty()) ApolloWorldRenderer.text(row, x, y, -1, shadow, true, 0)
             return
@@ -295,15 +306,22 @@ object ApolloMarkerRenderer {
         val shadow = marker.style?.textShadow ?: true
         var y = 4f
         if (ApolloMarkers.compact(marker)) {
-            // one row: owner head, description icon, then the text
-            val row = lines.joinToString("  ")
-            val target = marker.target
-            val icon = if (!ApolloMarkers.showsDescription(marker, hovered)) null else when (target) {
+            // one row: owner head, the description as an item icon or the target's head (else its name), then the text
+            val target = marker.target.takeIf { ApolloMarkers.showsDescription(marker, hovered) }
+            val icon = when (target) {
                 is Marker.Target.Item -> target.icon
                 is Marker.Target.Block -> target.icon
                 else -> null
             }
-            val widths = listOfNotNull(owner?.let { HEAD_SIZE }, icon?.let { ICON_SIZE }, ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() })
+            val targetHead = (target as? Marker.Target.Player)?.uuid
+            val targetName = target?.takeIf { icon == null && targetHead == null }?.let(ApolloMarkers::targetName)
+            val row = (listOfNotNull(targetName) + lines).joinToString("  ")
+            val widths = listOfNotNull(
+                owner?.let { HEAD_SIZE },
+                icon?.let { ICON_SIZE },
+                targetHead?.let { HEAD_SIZE },
+                ApolloWorldRenderer.width(row).toFloat().takeIf { row.isNotEmpty() },
+            )
             var x = -(widths.sum() + ROW_GAP * (widths.size - 1).coerceAtLeast(0)) / 2f
             if (owner != null) {
                 ApolloWorldRenderer.head(owner, x, y, HEAD_SIZE)
@@ -312,6 +330,10 @@ object ApolloMarkerRenderer {
             if (icon != null) {
                 ApolloWorldRenderer.item(icon, x + ICON_SIZE / 2, y + HEAD_SIZE / 2, ICON_SIZE)
                 x += ICON_SIZE + ROW_GAP
+            }
+            if (targetHead != null) {
+                ApolloWorldRenderer.head(targetHead, x, y, HEAD_SIZE)
+                x += HEAD_SIZE + ROW_GAP
             }
             if (row.isNotEmpty()) ApolloWorldRenderer.text(row, x, y, -1, shadow, true, 0)
             return

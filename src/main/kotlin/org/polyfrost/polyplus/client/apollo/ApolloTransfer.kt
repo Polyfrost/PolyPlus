@@ -14,7 +14,7 @@ import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.protocol.common.ClientboundTransferPacket
+import org.polyfrost.polyplus.mixin.client.apollo.ApolloTransferAccessor
 //?} else {
 /*import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
@@ -49,17 +50,14 @@ object ApolloTransfer {
     private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
-    /** One transfer request at a time, so a server can't pile up DNS lookups or stack confirmation screens. */
-    private val transferPending = AtomicBoolean()
+    /** The request whose DNS consent lookup is running; one at a time, so a server can't pile them up. */
+    private val lookup = AtomicReference<Any?>()
 
     //? if > 1.8.9 {
     // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered for the
-    // connection the transfer opens. A login that starts long after the transfer (a failed one, then a manual join)
-    // isn't it, and falls back to the ServerData.
-    private const val TRANSFER_LOGIN_NANOS = 15_000_000_000L
-    private class PendingTransfer(val host: String, val at: Long)
+    // next login, if vanilla marks that login as a transfer.
     @Volatile
-    private var pendingTransfer: PendingTransfer? = null
+    private var pendingTransfer: String? = null
     @Volatile
     private var transferredTo: String? = null
     //?}
@@ -67,13 +65,13 @@ object ApolloTransfer {
     fun initialize() {
         ApolloFeatures.onReset {
             session++
-            transferPending.set(false)
+            lookup.set(null)
         }
         //? if > 1.8.9 {
-        ClientLoginConnectionEvents.INIT.register { _, _ ->
+        ClientLoginConnectionEvents.INIT.register { handler, _ ->
             val pending = pendingTransfer
             pendingTransfer = null
-            transferredTo = pending?.takeIf { System.nanoTime() - it.at < TRANSFER_LOGIN_NANOS }?.host
+            transferredTo = pending?.takeIf { (handler as ApolloTransferAccessor).`polyplus$wasTransferredTo`() }
         }
         //?}
         ApolloFeatures.on<Transfer.PingRequest> { request ->
@@ -93,7 +91,8 @@ object ApolloTransfer {
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
             val json = ApolloBridge.handlingJson
-            if (!transferPending.compareAndSet(false, true)) {
+            val token = Any()
+            if (!lookup.compareAndSet(null, token)) {
                 ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
                 return@on
             }
@@ -104,10 +103,8 @@ object ApolloTransfer {
                 .exceptionally { false }
                 .thenAccept { consented ->
                     ClientPlatform.runOnMain {
-                        if (askedIn != session) {
-                            transferPending.set(false)
-                            return@runOnMain
-                        }
+                        lookup.compareAndSet(token, null)
+                        if (askedIn != session) return@runOnMain
                         if (consented) answer(request, json, true, ClientPlatform.currentScreen()) else confirm(request, json)
                     }
                 }
@@ -132,7 +129,6 @@ object ApolloTransfer {
     }
 
     private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?) {
-        transferPending.set(false)
         ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, accepted, json))
         if (!accepted) {
             ClientPlatform.setScreen(previous)
@@ -150,7 +146,7 @@ object ApolloTransfer {
         val address = ServerAddress.parseString(server)
         val connection = mc.connection
         if (connection != null) {
-            pendingTransfer = PendingTransfer(server, System.nanoTime())
+            pendingTransfer = server
             //? if >= 26.4 {
             connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
             //?} else {
