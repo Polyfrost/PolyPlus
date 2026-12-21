@@ -72,6 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D
 
 ### Fixed
+- The pause cursor lands on the button again on Linux (X11/XWayland) when it is moved to the Disconnect button
 - The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
 - Turning your player in the wardrobe no longer moves the background when you have a pet equipped
 - The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
