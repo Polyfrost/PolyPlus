@@ -46,6 +46,7 @@ object ApolloPacketEnrichment {
             kinds = emptySet()
             chatOpen = false
             inventoryOpen = false
+            attackedPick = null
         }
         eventHandler { _: TickEvent.End -> tick() }
     }
@@ -182,6 +183,7 @@ object ApolloPacketEnrichment {
             kinds = emptySet()
             chatOpen = false
             inventoryOpen = false
+            attackedPick = null
         }
         eventHandler { _: TickEvent.End -> tick() }
     }

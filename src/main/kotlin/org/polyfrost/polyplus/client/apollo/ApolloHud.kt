@@ -74,6 +74,7 @@ object ApolloHud {
         ApolloFeatures.on<Cooldown.Display> {
             val icon = it.icon ?: return@on
             if (icon is ApolloIcon.Resource && !LOCATION.matches(icon.location)) return@on
+            if (cooldowns.size >= MAX_ITEMS && !cooldowns.containsKey(it.name)) return@on
             cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceAtLeast(0))
         }
         ApolloFeatures.on<Cooldown.Remove> { cooldowns.remove(it.name) }

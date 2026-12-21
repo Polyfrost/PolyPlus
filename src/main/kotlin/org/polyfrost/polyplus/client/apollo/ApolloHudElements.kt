@@ -75,10 +75,15 @@ object ApolloHudElements {
     // a miss is retried later: the server's resource pack may still be loading when the first cooldown arrives
     private val misses = ConcurrentHashMap<String, Long>()
     private const val MISS_RETRY_NANOS = 5_000_000_000L
+    private const val MAX_CACHED = 256
 
     /** A resource pack texture (PNG) or SVG an Apollo icon points at. */
     fun resource(location: String): PolyBitmap? {
         resources[location]?.let { return it }
+        if (resources.size + misses.size >= MAX_CACHED) {
+            resources.clear()
+            misses.clear()
+        }
         val now = System.nanoTime()
         misses[location]?.let { if (now - it < MISS_RETRY_NANOS) return null }
         val bitmap = loadResource(location)

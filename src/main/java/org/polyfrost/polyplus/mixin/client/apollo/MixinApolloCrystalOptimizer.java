@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinApolloCrystalOptimizer {
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void polyplus$apolloCrystalOptimizer(Player player, Entity target, CallbackInfo ci) {
-        if (!ApolloServerRules.getCrystalOptimizer() || !(target instanceof EndCrystal crystal)) return;
+        if (!ApolloServerRules.getCrystalOptimizer() || player.isSpectator() || !(target instanceof EndCrystal crystal)) return;
         if (ApolloCrystals.damages(player)) ApolloCrystals.hit(crystal);
         else ci.cancel();
     }

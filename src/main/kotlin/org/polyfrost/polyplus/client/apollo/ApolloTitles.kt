@@ -70,6 +70,9 @@ object ApolloTitles {
     }
 
     fun clear() {
+        scale = 1f
+        interpolationScale = 0f
+        rate = 0f
         //? if > 1.8.9 {
         val target = target() ?: return
         //? if >= 1.21.11 {
@@ -77,8 +80,11 @@ object ApolloTitles {
         //?} else {
         /*target.clear()
         *///?}
+        target.resetTitleTimes()
         //?} else {
-        /*Minecraft.getInstance().gui?.setTitles(null, null, -1, -1, -1)
+        /*val gui = Minecraft.getInstance().gui ?: return
+        gui.setTitles(null, null, -1, -1, -1)
+        gui.resetTitleTimes()
         *///?}
     }
 

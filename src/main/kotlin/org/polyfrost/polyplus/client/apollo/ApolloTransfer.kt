@@ -13,6 +13,9 @@ import org.polyfrost.polyplus.server.apollo.ApolloReplies
 import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -46,7 +49,10 @@ object ApolloTransfer {
     /** Goes up when a session ends, so a late ping result never reaches the next server. */
     @Volatile
     private var session = 0
-    private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
+    private const val MAX_PING_THREADS = 20
+    // a lookup or socket can outlive its timeout, so a server sending many requests must not get a thread for each
+    private val pings = ThreadPoolExecutor(0, MAX_PING_THREADS, 60, TimeUnit.SECONDS, SynchronousQueue()) { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
+    private val consent = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus Apollo transfer consent").apply { isDaemon = true } }
 
     private class Pending(val requestId: Transfer.RequestId, val json: Boolean)
 
@@ -79,8 +85,12 @@ object ApolloTransfer {
             val pings = ServerPinger.plan(request.servers).map { (server, ping) ->
                 val timedOut = ApolloReplies.PingResult(server, null)
                 if (!ping) return@map CompletableFuture.completedFuture(timedOut)
-                CompletableFuture.supplyAsync({ ApolloReplies.PingResult(server, ServerPinger.ping(server, PING_TIMEOUT_MS)) }, pool)
-                    .completeOnTimeout(timedOut, PING_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+                try {
+                    CompletableFuture.supplyAsync({ ApolloReplies.PingResult(server, ServerPinger.ping(server, PING_TIMEOUT_MS)) }, pings)
+                        .completeOnTimeout(timedOut, PING_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
+                } catch (_: RejectedExecutionException) {
+                    CompletableFuture.completedFuture(timedOut)
+                }
             }
             CompletableFuture.allOf(*pings.toTypedArray()).thenRun {
                 val results = pings.map { it.join() }
@@ -122,7 +132,7 @@ object ApolloTransfer {
                     } finally {
                         dnsRunning.set(false)
                     }
-                }, pool)
+                }, consent)
             } else {
                 CompletableFuture.completedFuture(false)
             }

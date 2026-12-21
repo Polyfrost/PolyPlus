@@ -51,12 +51,14 @@ object ApolloMarkerRenderer {
     private const val PIN_MIDDLE = 4f
     private const val HOVER_RADIUS = 5f
     private const val HOVER_DELAY_MS = 1000L
+    private const val HOVER_STALE_MS = 200L
     private const val HOVER_ANIMATION_MS = 250f
     private const val SOUND_VOLUME = 0.5f
 
     /** The removable marker under the crosshair in the last frame, for the middle click. */
     @Volatile
     private var hoveredId: String? = null
+    private var hoveredAt = 0L
     private val hoverProgress = HashMap<String, Float>()
     private var lastFrameAt = 0L
 
@@ -161,6 +163,7 @@ object ApolloMarkerRenderer {
         // far markers first, so nearer ones draw on top, and the nearest hovered one is the one middle-click removes
         shown.sortByDescending { it.distance }
         hoveredId = shown.lastOrNull { it.hovered && it.marker.middleClickRemove }?.marker?.id
+        hoveredAt = System.currentTimeMillis()
         if (shown.isEmpty()) return
         val canvas = PingCanvas(graphics)
         val guiScale = Platform.screen().viewportWidth() / width
@@ -289,7 +292,8 @@ object ApolloMarkerRenderer {
 
     /** The removable marker under the crosshair now; nothing is hovered while markers aren't drawn. */
     fun hoveredRemovable(): String? = hoveredId?.takeIf { id ->
-        ApolloMarkers.shown().any { it.marker.id == id && it.marker.middleClickRemove }
+        // the HUD skips drawing (F1, markers off) without telling us, so only a hover from a recent frame counts
+        System.currentTimeMillis() - hoveredAt < HOVER_STALE_MS && ApolloMarkers.shown().any { it.marker.id == id && it.marker.middleClickRemove }
     }
 
     /** Removes the marker under the crosshair; false when there is none, so the pick-block key does its usual job. */
