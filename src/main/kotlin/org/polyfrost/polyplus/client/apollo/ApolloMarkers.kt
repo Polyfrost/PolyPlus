@@ -8,7 +8,7 @@ import kotlin.math.floor
 
 /**
  * Markers an Apollo server placed (its marker module): kept until removed, reset or
- * their time runs out. [ApolloMarkerRenderer] draws them; the player can middle-click one away when the server allows it.
+ * their time runs out. [ApolloMarkerRenderer] draws them in the world; the player can middle-click one away when the server allows it.
  */
 object ApolloMarkers {
     private const val MAX_MARKERS = 256
@@ -17,8 +17,8 @@ object ApolloMarkers {
 
     private val markers = ConcurrentHashMap<String, Placed>()
 
-    /** How long a marker stays when the server leaves it to the client. */
-    private const val DEFAULT_DURATION_MS = 60_000L
+    /** How long a marker stays when the server leaves it to the client: Lunar's Markers mod default. */
+    private const val DEFAULT_DURATION_MS = 20_000L
 
     /** Where chat notices go; the renderer side sets it, so this stays free of Minecraft's chat classes. */
     @Volatile
@@ -107,41 +107,39 @@ object ApolloMarkers {
     /**
      * The text lines under a marker: owner, description, coordinates and distance, each when its condition says so.
      * Unset parts follow Apollo's own defaults: the owner always (with "'s Marker" when no style came), the distance
-     * and description on hover, coordinates never, the description as the target's icon. Compact markers show only the
-     * distance until hovered. An owner shown as a head ([ownerAsHead]) has no line here.
+     * and description on hover, coordinates never, the description as the target's icon. Compact markers lay these
+     * out in one row ([compact]) with the owner as a head, the description as an icon and no owner suffix. An owner
+     * shown as a head ([ownerAsHead]) has no line here.
      */
     fun labelLines(marker: Marker.Display, hovered: Boolean, distance: Double): List<String> {
         val style = marker.style
         val lines = ArrayList<String>(4)
-        val compact = style?.compact == true && !hovered
         if (showsOwner(marker, hovered) && !ownerAsHead(marker)) {
-            marker.ownerName.ifBlank { null }?.let { lines += it + (style?.ownerSuffix ?: DEFAULT_OWNER_SUFFIX) }
+            val suffix = if (compact(marker)) "" else style?.ownerSuffix ?: DEFAULT_OWNER_SUFFIX
+            marker.ownerName.ifBlank { null }?.let { lines += it + suffix }
         }
         if (!descriptionAsIcon(marker) && showsDescription(marker, hovered)) {
             targetName(marker.target)?.let { lines += it }
         }
-        if (!compact && shows(style?.showCoordinates, Marker.Show.NEVER, hovered)) {
-            lines += blockCoordinates(marker)
-        }
+        if (shows(style?.showCoordinates, Marker.Show.NEVER, hovered)) lines += blockCoordinates(marker)
         if (shows(style?.showDistance, Marker.Show.HOVER, hovered)) lines += "${distance.roundToInt()}m"
         return lines
     }
 
-    /** Whether the owner shows under the marker right now (Apollo's default: always, unless compact and not hovered). */
-    fun showsOwner(marker: Marker.Display, hovered: Boolean): Boolean {
-        val style = marker.style
-        if (style?.compact == true && !hovered) return false
-        return shows(style?.showOwner, Marker.Show.ALWAYS, hovered)
-    }
+    /** Apollo's compact layout: everything in a single row. */
+    fun compact(marker: Marker.Display): Boolean = marker.style?.compact == true
 
-    fun showsDescription(marker: Marker.Display, hovered: Boolean): Boolean {
-        val style = marker.style
-        if (style?.compact == true && !hovered) return false
-        return shows(style?.showDescription, Marker.Show.HOVER, hovered)
-    }
+    /** Whether the owner shows under the marker right now (Apollo's default: always). */
+    fun showsOwner(marker: Marker.Display, hovered: Boolean): Boolean = shows(marker.style?.showOwner, Marker.Show.ALWAYS, hovered)
 
-    /** Whether the owner shows as their head rather than their name: when the server asked for that and said who it is. */
-    fun ownerAsHead(marker: Marker.Display): Boolean = marker.style?.ownerHead == true && marker.ownerId != null
+    fun showsDescription(marker: Marker.Display, hovered: Boolean): Boolean =
+        shows(marker.style?.showDescription, Marker.Show.HOVER, hovered)
+
+    /**
+     * Whether the owner shows as their head rather than their name: when the server asked for that (compact markers
+     * always do) and said who it is.
+     */
+    fun ownerAsHead(marker: Marker.Display): Boolean = (compact(marker) || marker.style?.ownerHead == true) && marker.ownerId != null
 
     private fun shows(show: Marker.Show?, default: Marker.Show, hovered: Boolean): Boolean =
         when (if (show == null || show == Marker.Show.DEFAULT) default else show) {
@@ -153,27 +151,33 @@ object ApolloMarkers {
     private const val DEFAULT_OWNER_SUFFIX = "'s Marker"
 
     /** Whether the description shows as the target's icon (Apollo's default) rather than as text. */
-    fun descriptionAsIcon(marker: Marker.Display): Boolean = marker.style?.descriptionIcon ?: true
+    fun descriptionAsIcon(marker: Marker.Display): Boolean = compact(marker) || marker.style?.descriptionIcon ?: true
 
     /** The marked block's coordinates, as Minecraft shows them. */
     private fun blockCoordinates(marker: Marker.Display): String =
         marker.location.let { "${floor(it.x).toInt()}, ${floor(it.y).toInt()}, ${floor(it.z).toInt()}" }
 
-    /** The pin's half-size in GUI pixels: the server's scale (0 means 1), bigger while hovered if it asked for that. */
+    /**
+     * The pin's half-size in text pixels: the server's scale (0 means 1, else Apollo's 0.5 to 2), bigger while hovered
+     * when it animates (the Markers mod's default).
+     */
     fun pinSize(marker: Marker.Display, hovered: Boolean): Int {
-        val scale = marker.style?.scale?.takeIf { it > 0f }?.coerceIn(0.25f, 4f) ?: 1f
-        val base = if (marker.style?.compact == true) 4f else 6f
-        val grow = if (hovered && marker.style?.animateOnHover == true) 1.3f else 1f
+        val scale = marker.style?.scale?.takeIf { it > 0f }?.coerceIn(0.5f, 2f) ?: 1f
+        val base = if (compact(marker)) 4f else 6f
+        val grow = if (hovered && marker.style?.animateOnHover != false) 1.3f else 1f
         return (base * scale * grow).roundToInt().coerceAtLeast(2)
     }
 
-    /** The marker's colour: the server's, else one per kind. A colour without alpha is plain RGB, so it's opaque. */
+    /**
+     * The marker's colour: the server's, else the Markers mod's default for its kind. A server colour without alpha is
+     * plain RGB, so it's opaque.
+     */
     fun argb(marker: Marker.Display): Int {
-        val color = marker.color ?: when (marker.kind) {
-            Marker.Kind.NORMAL -> 0x4FA3FF
-            Marker.Kind.DANGER -> 0xFF5050
-            Marker.Kind.INFO -> 0xFFD23F
-            Marker.Kind.INTEREST -> 0x4CE07A
+        val color = marker.color ?: return when (marker.kind) {
+            Marker.Kind.NORMAL -> 0xBEAEE1FC.toInt()
+            Marker.Kind.DANGER -> 0xBEFF4200.toInt()
+            Marker.Kind.INFO -> 0xFF349EEB.toInt()
+            Marker.Kind.INTEREST -> 0xFFFFAA00.toInt()
         }
         return if (color ushr 24 == 0) color or 0xFF000000.toInt() else color
     }

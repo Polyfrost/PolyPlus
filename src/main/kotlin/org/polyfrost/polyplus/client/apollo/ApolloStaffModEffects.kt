@@ -11,11 +11,12 @@ import org.polyfrost.polyplus.server.apollo.StaffMod
 
 /**
  * What the Apollo staff mods do once granted and on: BHop jumps whenever the player is on the ground and moving
- * forward; X-ray finds ores around the player, which [ApolloOverlayRenderer] marks through walls.
+ * forward; X-ray finds ores around the player, which [ApolloWorldRenderer] marks in the world through walls.
  */
 object ApolloStaffModEffects {
     private const val XRAY_RADIUS = 20
-    private const val XRAY_INTERVAL_TICKS = 20
+    // two x-slices of the cube a tick, so a full scan takes about a second without a spike
+    private const val XRAY_SLICES_PER_TICK = 2
     private const val MAX_ORES = 512
 
     class Ore(val x: Double, val y: Double, val z: Double, val argb: Int)
@@ -36,8 +37,13 @@ object ApolloStaffModEffects {
 
     @Volatile
     private var ores: List<Ore> = emptyList()
-    private var ticks = 0
+    private var pending = ArrayList<Ore>()
+    private var nextSlice = XRAY_RADIUS + 1
+    private var centerX = 0
+    private var centerY = 0
+    private var centerZ = 0
     private var scanned: Any? = null
+    private val pos = BlockPos.MutableBlockPos()
 
     fun initialize() {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { tick(it) })
@@ -62,23 +68,32 @@ object ApolloStaffModEffects {
             return
         }
         val level = mc.level ?: return
-        if (ticks-- > 0 && scanned === level) return
-        ticks = XRAY_INTERVAL_TICKS
-        scanned = level
-        val found = ArrayList<Ore>()
-        val center = player.blockPosition()
-        val pos = BlockPos.MutableBlockPos()
-        scan@ for (dx in -XRAY_RADIUS..XRAY_RADIUS) {
-            for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
+        if (scanned !== level || nextSlice > XRAY_RADIUS) {
+            if (scanned !== level) ores = emptyList()
+            scanned = level
+            val center = player.blockPosition()
+            centerX = center.x
+            centerY = center.y
+            centerZ = center.z
+            pending = ArrayList()
+            nextSlice = -XRAY_RADIUS
+        }
+        repeat(XRAY_SLICES_PER_TICK) {
+            if (nextSlice > XRAY_RADIUS) return@repeat
+            val x = centerX + nextSlice++
+            scan@ for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
                 for (dz in -XRAY_RADIUS..XRAY_RADIUS) {
-                    pos.set(center.x + dx, center.y + dy, center.z + dz)
+                    pos.set(x, centerY + dy, centerZ + dz)
                     val color = oreColors[level.getBlockState(pos).block] ?: continue
-                    found += Ore(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
-                    if (found.size >= MAX_ORES) break@scan
+                    pending += Ore(x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
+                    if (pending.size >= MAX_ORES) {
+                        nextSlice = XRAY_RADIUS + 1
+                        break@scan
+                    }
                 }
             }
         }
-        ores = found
+        if (nextSlice > XRAY_RADIUS) ores = pending
     }
 }
 //?} else {
@@ -92,10 +107,11 @@ import org.polyfrost.polyplus.mixin.client.apollo.ApolloLivingEntityInvoker
 import org.polyfrost.polyplus.server.apollo.StaffMod
 
 // 1.8.9: what the Apollo staff mods do once granted and on, like the newer versions: BHop jumps whenever the player is
-// on the ground and moving forward; X-ray finds ores around the player, which ApolloOverlayRenderer marks through walls.
+// on the ground and moving forward; X-ray finds ores around the player, which ApolloWorldRenderer marks in the world through walls.
 object ApolloStaffModEffects {
     private const val XRAY_RADIUS = 20
-    private const val XRAY_INTERVAL_TICKS = 20
+    // two x-slices of the cube a tick, so a full scan takes about a second without a spike
+    private const val XRAY_SLICES_PER_TICK = 2
     private const val MAX_ORES = 512
 
     class Ore(val x: Double, val y: Double, val z: Double, val argb: Int)
@@ -115,8 +131,13 @@ object ApolloStaffModEffects {
 
     @Volatile
     private var ores: List<Ore> = emptyList()
-    private var ticks = 0
+    private var pending = ArrayList<Ore>()
+    private var nextSlice = XRAY_RADIUS + 1
+    private var centerX = 0
+    private var centerY = 0
+    private var centerZ = 0
     private var scanned: Any? = null
+    private val pos = BlockPos.Mutable()
 
     fun initialize() {
         eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }
@@ -141,22 +162,32 @@ object ApolloStaffModEffects {
             return
         }
         val world = mc.world ?: return
-        if (ticks-- > 0 && scanned === world) return
-        ticks = XRAY_INTERVAL_TICKS
-        scanned = world
-        val found = ArrayList<Ore>()
-        val center = BlockPos(player)
-        scan@ for (dx in -XRAY_RADIUS..XRAY_RADIUS) {
-            for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
+        if (scanned !== world || nextSlice > XRAY_RADIUS) {
+            if (scanned !== world) ores = emptyList()
+            scanned = world
+            val center = BlockPos(player)
+            centerX = center.x
+            centerY = center.y
+            centerZ = center.z
+            pending = ArrayList()
+            nextSlice = -XRAY_RADIUS
+        }
+        repeat(XRAY_SLICES_PER_TICK) {
+            if (nextSlice > XRAY_RADIUS) return@repeat
+            val x = centerX + nextSlice++
+            scan@ for (dy in -XRAY_RADIUS..XRAY_RADIUS) {
                 for (dz in -XRAY_RADIUS..XRAY_RADIUS) {
-                    val pos = BlockPos(center.x + dx, center.y + dy, center.z + dz)
+                    pos.set(x, centerY + dy, centerZ + dz)
                     val color = oreColors[world.getBlockState(pos).block] ?: continue
-                    found += Ore(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
-                    if (found.size >= MAX_ORES) break@scan
+                    pending += Ore(x + 0.5, pos.y + 0.5, pos.z + 0.5, color)
+                    if (pending.size >= MAX_ORES) {
+                        nextSlice = XRAY_RADIUS + 1
+                        break@scan
+                    }
                 }
             }
         }
-        ores = found
+        if (nextSlice > XRAY_RADIUS) ores = pending
     }
 }
 *///?}
