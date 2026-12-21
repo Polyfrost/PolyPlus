@@ -15,7 +15,7 @@ import net.minecraft.client.gui.Hud;
 *///?}
 
 /**
- * Applies Apollo's title scale to vanilla's title (4x) and subtitle (2x) scale. The slice starts at the title's
+ * Applies Apollo's title scale to vanilla's title (4x) and subtitle (2x) scale, one factor for both as on Lunar Client. The slice starts at the title's
  * profiler section, so on 1.8.9, where titles are drawn inside the whole HUD render, only those scale calls match.
  */
 //? if >= 26.2 {
@@ -52,7 +52,7 @@ public class MixinApolloTitleScale {
         }
     )
     private float polyplus$apolloTitleScale(float scale) {
-        return scale * ApolloTitles.scale((ApolloTitleAccessor) this, false);
+        return scale * ApolloTitles.scale();
     }
 
     @ModifyExpressionValue(
@@ -67,6 +67,6 @@ public class MixinApolloTitleScale {
         }
     )
     private float polyplus$apolloSubtitleScale(float scale) {
-        return scale * ApolloTitles.scale((ApolloTitleAccessor) this, true);
+        return scale * ApolloTitles.scale();
     }
 }

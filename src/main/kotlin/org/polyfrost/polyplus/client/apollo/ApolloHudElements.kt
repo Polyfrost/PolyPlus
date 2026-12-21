@@ -207,14 +207,16 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     override fun update(): Boolean {
         val now = ApolloHud.clock()
-        val live = ApolloHud.cooldowns().sortedBy { it.name }.map { cooldown ->
+        val live = ApolloHud.cooldowns().sortedBy { it.name }.mapNotNull { cooldown ->
+            // Lunar Client drops a cooldown whose item does not exist
+            if (cooldown.icon is ApolloIcon.Item && ApolloHudRenderer.item(cooldown.icon) == null) return@mapNotNull null
             val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
             val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
-            val seconds = if (left >= 10_000) "${left / 1000}" else "%.1f".format(Locale.ROOT, left / 1000.0)
+            val seconds = ApolloHud.cooldownText(left)
             val bitmap = (cooldown.icon as? ApolloIcon.Resource)?.let { ApolloHudElements.resource(it.location) }
             CooldownRow(cooldown.name, cooldown.icon, bitmap, fraction, seconds, cooldown.style)
         }
-        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) listOf(CooldownRow("sample", SAMPLE_PEARL, null, 0.6f, "9.0", null)) else live
+        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) listOf(CooldownRow("sample", SAMPLE_PEARL, null, 0.6f, "9.0s", null)) else live
         if (next == rows.value) return false
         rows.value = next
         return true
@@ -256,7 +258,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
         val centered = PolyModifier.align(PolyAlign.Center)
         NodeColumn(2f * scale) {
             NodeBox(modifier = centered.size(SLOT * scale, SLOT * scale)) {
-                ApolloIconNode(row.icon, row.bitmap, row.name, ICON * scale, centered)
+                ApolloIconNode(row.icon, row.bitmap, ICON * scale, centered)
             }
             NodeCanvas(centered.size(SLOT * scale, BAR * scale)) { x, y, w, h ->
                 val edge = row.style?.circleEdge
@@ -275,9 +277,9 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     }
 }
 
-/** An Apollo icon: an item, or a resource pack texture or SVG, with the name's first letter when neither loads. */
+/** An Apollo icon: an item, or a resource pack texture or SVG. */
 @Composable
-private fun ApolloIconNode(icon: ApolloIcon?, bitmap: PolyBitmap?, name: String, size: Float, modifier: PolyModifier) {
+private fun ApolloIconNode(icon: ApolloIcon?, bitmap: PolyBitmap?, size: Float, modifier: PolyModifier) {
     if (icon is ApolloIcon.Item) {
         val stack = ApolloHudRenderer.item(icon)
         if (stack != null) {
@@ -294,9 +296,7 @@ private fun ApolloIconNode(icon: ApolloIcon?, bitmap: PolyBitmap?, name: String,
             if (ranged) image(bitmap, x, y, w, h, icon.minU / uScale, icon.minV / vScale, icon.maxU / uScale, icon.maxV / vScale, PolyColor.WHITE)
             else image(bitmap, x, y, w, h)
         }
-        return
     }
-    NodeMcText(name.substringAfter(':').take(1).uppercase(), modifier = modifier, literal = true)
 }
 
 class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.INFO, "") {
@@ -331,10 +331,9 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
         val now = ApolloHud.clock()
         val shown = ApolloHud.clocks().filter { it.position == null && (!it.hideWhenStopped || it.running) }.sortedBy { it.id }
         hasContent = shown.isNotEmpty() || !isReal || HudManager.isEditing
-        if (shown.isEmpty()) return if (hasContent) listOf(TextRun("Timer: 1:30")) else emptyList()
+        if (shown.isEmpty()) return if (hasContent) listOf(TextRun("0:01:30")) else emptyList()
         return shown.mapIndexed { i, clock ->
-            val value = ApolloHud.format(clock.shown(now), clock.format)
-            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val label = ApolloHud.format(clock.shown(now), clock.format)
             TextRun(if (i > 0) "\n$label" else label, clock.textArgb?.let { PolyColor(it or OPAQUE) })
         }
     }

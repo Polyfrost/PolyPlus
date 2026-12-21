@@ -43,8 +43,7 @@ object ApolloHudRenderer {
         for (clock in ApolloHud.clocks()) {
             val position = clock.position ?: continue
             if (clock.hideWhenStopped && !clock.running) continue
-            val value = ApolloHud.format(clock.shown(now), clock.format)
-            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val label = ApolloHud.format(clock.shown(now), clock.format)
             val textWidth = mc.font.width(label)
             // negative coordinates count from the right and bottom edges
             val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
@@ -121,8 +120,7 @@ object ApolloHudRenderer {
         for (clock in ApolloHud.clocks()) {
             val position = clock.position ?: continue
             if (clock.hideWhenStopped && !clock.running) continue
-            val value = ApolloHud.format(clock.shown(now), clock.format)
-            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val label = ApolloHud.format(clock.shown(now), clock.format)
             val textWidth = mc.textRenderer.getWidth(label)
             val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
             val y = position.y.toInt().let { if (it < 0) height + it else it }
