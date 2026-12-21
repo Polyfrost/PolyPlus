@@ -16,6 +16,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
 import org.polyfrost.polyplus.client.apollo.ApolloHud
+import org.polyfrost.polyplus.client.apollo.ApolloHudElements
 import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules
 import org.polyfrost.polyplus.client.apollo.ApolloShaders
@@ -88,6 +89,7 @@ object ServerIntegration {
         ApolloBeamRenderer.initialize()
         ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
+        ApolloHudElements.register()
         ApolloNametags.initialize()
         ApolloStaffMods.initialize()
         ApolloServerRules.initialize()
