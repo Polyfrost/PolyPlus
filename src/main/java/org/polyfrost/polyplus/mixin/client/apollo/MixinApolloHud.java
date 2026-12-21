@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if > 1.8.9 {
 import net.minecraft.client.DeltaTracker;
-import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloHudRenderer;
 import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,12 +48,12 @@ public class MixinApolloHud {
     private void polyplus$apolloHud(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
     *///?}
         ApolloOverlayRenderer.render(graphics);
-        ApolloMarkerRenderer.render(graphics);
+        ApolloHudRenderer.renderClocks(graphics);
     }
 }
 //?} else {
 /*import net.minecraft.client.gui.GameGui;
-import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
+import org.polyfrost.polyplus.client.apollo.ApolloHudRenderer;
 import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -74,7 +74,7 @@ public class MixinApolloHud {
     )
     private void polyplus$apolloHud(float tickDelta, CallbackInfo ci) {
         ApolloOverlayRenderer.render(tickDelta);
-        ApolloMarkerRenderer.render(tickDelta);
+        ApolloHudRenderer.renderClocks();
     }
 }
 *///?}

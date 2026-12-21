@@ -12,12 +12,6 @@ import org.polyfrost.polyplus.server.apollo.Marker
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-//? if >= 26.1 {
-import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
-//?} else {
-/*import net.minecraft.client.gui.GuiGraphics as Graphics
-*///?}
-
 /**
  * Draws Apollo markers in the world, through walls, at a readable size far away: a diamond pin in the marker's colour
  * with the item it points at above it (or the player's head on the pin, for a player), and text under it (owner, what
@@ -66,9 +60,6 @@ object ApolloMarkerRenderer {
     /** Markers are drawn in the world by [renderWorld]; kept for the HUD hook. */
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
-    fun render(graphics: Graphics) {
-    }
-
     internal fun clearHover() {
         hoveredId = null
     }
@@ -214,9 +205,6 @@ object ApolloMarkerRenderer {
     // Markers are drawn in the world by renderWorld; kept for the HUD hook.
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
-    fun render(tickDelta: Float) {
-    }
-
     internal fun clearHover() {
         hoveredId = null
     }

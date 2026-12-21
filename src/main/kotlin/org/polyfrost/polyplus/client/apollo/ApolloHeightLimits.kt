@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.HeightLimit
 import java.util.concurrent.ConcurrentHashMap
@@ -59,6 +60,7 @@ object ApolloHeightLimits {
 
     /** What the counter shows for the player's feet at [feetY], or null while they're not close to the limit. */
     fun shown(feetY: Double): Pair<HeightLimit.Override, Int>? {
+        if (!PolyPlusConfig.apolloHeightLimit) return null
         val limit = current() ?: return null
         val blocks = blocksLeft(limit.limit, feetY)
         return if (blocks > WARN_BLOCKS) null else limit to blocks

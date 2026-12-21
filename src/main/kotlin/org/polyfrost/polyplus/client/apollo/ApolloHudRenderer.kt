@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.CustomModelData
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -24,9 +25,34 @@ import net.minecraft.resources.Identifier
 /*import net.minecraft.resources.ResourceLocation as Identifier
 *///?}
 
-/** Shared drawing helpers for Apollo icons and text; the cooldown, timer and height limit HUDs live in [ApolloHudElements]. */
+/**
+ * Shared drawing helpers for Apollo icons and text, and the clocks a server placed itself; the cooldown, timer and
+ * height limit HUDs live in [ApolloHudElements].
+ */
 object ApolloHudRenderer {
     private val items = ConcurrentHashMap<ApolloIcon.Item, ItemStack>()
+
+    /** Stopwatches and timers with a server position, each where the server put it; the rest are in the timers HUD. */
+    @JvmStatic
+    fun renderClocks(graphics: Graphics) {
+        val mc = Minecraft.getInstance()
+        if (!PolyPlusConfig.apolloTimers || ApolloOverlayRenderer.hudHidden(mc) || mc.level == null) return
+        val width = mc.window.guiScaledWidth
+        val height = mc.window.guiScaledHeight
+        val now = ApolloHud.clock()
+        for (clock in ApolloHud.clocks()) {
+            val position = clock.position ?: continue
+            if (clock.hideWhenStopped && !clock.running) continue
+            val value = ApolloHud.format(clock.shown(now), clock.format)
+            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val textWidth = mc.font.width(label)
+            // negative coordinates count from the right and bottom edges
+            val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
+            val y = position.y.toInt().let { if (it < 0) height + it else it }
+            graphics.fill(x - 2, y - 2, x + textWidth + 2, y + 9, 0x60000000)
+            text(graphics, mc, Component.literal(label), x, y, clock.textArgb ?: -1)
+        }
+    }
 
     internal fun drawIcon(graphics: Graphics, mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
         val stack = (icon as? ApolloIcon.Item)?.let(::item)
@@ -68,18 +94,42 @@ object ApolloHudRenderer {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiElement
+import net.minecraft.client.render.Window
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.platform.Lighting
 import net.minecraft.item.Item
 import net.minecraft.item.ItemStack
 import net.minecraft.resource.Identifier
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-// 1.8.9: shared drawing helpers for Apollo icons and text, like the newer versions.
+// 1.8.9: shared drawing helpers for Apollo icons and text, and server-placed clocks, like the newer versions.
 object ApolloHudRenderer {
     private val items = ConcurrentHashMap<ApolloIcon.Item, Any>()
+
+    @JvmStatic
+    fun renderClocks() {
+        val mc = Minecraft.getInstance()
+        if (!PolyPlusConfig.apolloTimers || ApolloOverlayRenderer.hudHidden(mc) || mc.world == null) return
+        val window = Window(mc)
+        val width = window.scaledWidth.toInt()
+        val height = window.scaledHeight.toInt()
+        val now = ApolloHud.clock()
+        for (clock in ApolloHud.clocks()) {
+            val position = clock.position ?: continue
+            if (clock.hideWhenStopped && !clock.running) continue
+            val value = ApolloHud.format(clock.shown(now), clock.format)
+            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val textWidth = mc.textRenderer.getWidth(label)
+            val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
+            val y = position.y.toInt().let { if (it < 0) height + it else it }
+            GuiElement.fill(x - 2, y - 2, x + textWidth + 2, y + 9, 0x60000000)
+            text(mc, label, x, y, clock.textArgb ?: -1)
+        }
+    }
 
     internal fun drawIcon(mc: Minecraft, icon: ApolloIcon?, name: String, x: Int, y: Int) {
         val stack = (icon as? ApolloIcon.Item)?.let(::item)

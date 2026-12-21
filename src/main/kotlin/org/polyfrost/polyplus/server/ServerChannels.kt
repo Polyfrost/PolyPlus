@@ -199,9 +199,9 @@ object ServerChannels {
         respawned = true
     }
 
-    internal fun onLegacyJoin(newConnection: Boolean) {
+    internal fun onLegacyJoin() {
         respawned = false
-        if (newConnection) onConnectionStart()
+        onConnectionStart()
         val announced = handlers.keys.filter(active::contains)
         if (announced.isEmpty()) return
         send("REGISTER", announced.joinToString("\u0000").toByteArray(Charsets.UTF_8))

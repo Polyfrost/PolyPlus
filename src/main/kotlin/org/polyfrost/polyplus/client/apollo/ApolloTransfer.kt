@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
@@ -47,8 +48,20 @@ object ApolloTransfer {
     private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
+    //? if > 1.8.9 {
+    // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered until the
+    // next connection that isn't the transfer.
+    @Volatile
+    private var transferredTo: String? = null
+    @Volatile
+    private var transferring = false
+    //?}
+
     fun initialize() {
         ApolloFeatures.onReset { session++ }
+        //? if > 1.8.9 {
+        ClientLoginConnectionEvents.INIT.register { _, _ -> if (transferring) transferring = false else transferredTo = null }
+        //?}
         ApolloFeatures.on<Transfer.PingRequest> { request ->
             if (pendingPings.incrementAndGet() > MAX_PENDING_PINGS) {
                 pendingPings.decrementAndGet()
@@ -115,6 +128,8 @@ object ApolloTransfer {
         val address = ServerAddress.parseString(server)
         val connection = mc.connection
         if (connection != null) {
+            transferredTo = server
+            transferring = true
             //? if >= 26.4 {
             connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
             //?} else {
@@ -130,5 +145,9 @@ object ApolloTransfer {
         *///?}
     }
 
-    private fun currentServer(): String? = Minecraft.getInstance().currentServer?.ip
+    //? if > 1.8.9 {
+    private fun currentServer(): String? = transferredTo ?: Minecraft.getInstance().currentServer?.ip
+    //?} else {
+    /*private fun currentServer(): String? = Minecraft.getInstance().currentServer?.ip
+    *///?}
 }

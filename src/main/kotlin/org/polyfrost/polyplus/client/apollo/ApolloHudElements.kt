@@ -28,7 +28,6 @@ import org.polyfrost.oneconfig.api.notifications.v1.SvgMask
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusConfig
-import org.polyfrost.polyplus.server.apollo.ApolloHudPosition
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Cooldown
 import java.util.Locale
@@ -65,11 +64,21 @@ object ApolloHudElements {
         HudManager.register(ApolloHeightLimitHud(), PolyPlusConstants.ID, icon)
     }
 
-    // shortcut: a failed or changed resource stays cached until restart; clear on resource reload if servers swap packs live
-    private val resources = ConcurrentHashMap<String, Optional<PolyBitmap>>()
+    // shortcut: a loaded resource stays cached until restart; clear on resource reload if servers swap packs live
+    private val resources = ConcurrentHashMap<String, PolyBitmap>()
+    // a miss is retried later: the server's resource pack may still be loading when the first cooldown arrives
+    private val misses = ConcurrentHashMap<String, Long>()
+    private const val MISS_RETRY_NANOS = 5_000_000_000L
 
     /** A resource pack texture (PNG) or SVG an Apollo icon points at. */
-    fun resource(location: String): PolyBitmap? = resources.getOrPut(location) { Optional.ofNullable(loadResource(location)) }.orElse(null)
+    fun resource(location: String): PolyBitmap? {
+        resources[location]?.let { return it }
+        val now = System.nanoTime()
+        misses[location]?.let { if (now - it < MISS_RETRY_NANOS) return null }
+        val bitmap = loadResource(location)
+        if (bitmap == null) misses[location] = now else resources[location] = bitmap
+        return bitmap
+    }
 
     private fun loadResource(location: String): PolyBitmap? {
         val namespace = if (':' in location) location.substringBefore(':').lowercase(Locale.ROOT) else "minecraft"
@@ -159,21 +168,6 @@ private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
 }
 
 /** Moves a HUD to where the server asked, unless the player has placed it themselves. */
-private class ServerPlacement {
-    private var placed: ApolloHudPosition? = null
-    var playerMoved = false
-
-    fun apply(hud: Hud, position: ApolloHudPosition?) {
-        if (position == null || position == placed || playerMoved || !hud.isReal) return
-        if (placed == null && !hud.isAtDefaultPosition) return
-        placed = position
-        // negative coordinates count from the right and bottom edges
-        val x = if (position.x < 0) HudManager.guiScreenWidth + position.x - hud.scaledWidth else position.x
-        val y = if (position.y < 0) HudManager.guiScreenHeight + position.y - hud.scaledHeight else position.y
-        hud.withSystemPosition { hud.setAbsolutePosition(x, y) }
-    }
-}
-
 private data class CooldownRow(val name: String, val icon: ApolloIcon?, val left: Float, val seconds: String, val style: Cooldown.Style?)
 
 class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cooldowns", category = Category.COMBAT) {
@@ -306,7 +300,6 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
 
     // read from the Hud constructor, before this class's fields are set
     private var ready = false
-    private val placement = ServerPlacement()
     private var hasContent = false
 
     override var hidden: Boolean
@@ -328,8 +321,7 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
 
     override fun getTextRuns(): List<TextRun> {
         val now = ApolloHud.clock()
-        val shown = ApolloHud.clocks().filter { !it.hideWhenStopped || it.running }.sortedBy { it.id }
-        placement.apply(this, shown.firstNotNullOfOrNull { it.position })
+        val shown = ApolloHud.clocks().filter { it.position == null && (!it.hideWhenStopped || it.running) }.sortedBy { it.id }
         hasContent = shown.isNotEmpty() || !isReal || HudManager.isEditing
         if (shown.isEmpty()) return if (hasContent) listOf(TextRun("Timer: 1:30")) else emptyList()
         return shown.mapIndexed { i, clock ->
@@ -337,10 +329,6 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
             val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
             TextRun(if (i > 0) "\n$label" else label, clock.textArgb?.let { PolyColor(it or OPAQUE) })
         }
-    }
-
-    override fun onUserMoved() {
-        placement.playerMoved = true
     }
 
     override fun shouldShow(): Boolean = PolyPlusConfig.apolloTimers && hasContent

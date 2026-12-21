@@ -51,7 +51,11 @@ object ApolloEntityEffects {
         ApolloFeatures.on<Glow.Override> { put(glow, it.player, it.argb ?: TEAM_COLOR) }
         ApolloFeatures.on<Glow.Reset> { glow.remove(it.player); touch() }
         ApolloFeatures.on<Glow.ResetAll> { glow.clear(); touch() }
-        ApolloFeatures.on<ColoredFire.Override> { put(fire, it.player, it.argb) }
+        ApolloFeatures.on<ColoredFire.Override> {
+            put(fire, it.player, it.argb)
+            // a player who unloads before the next tick check still counts as having been loaded
+            if (isPlayerLoaded(it.player)) fireLoaded += it.player
+        }
         ApolloFeatures.on<ColoredFire.Reset> { removeFire(it.player) }
         ApolloFeatures.on<ColoredFire.ResetAll> { fire.clear(); fireLoaded.clear(); touch() }
         ApolloFeatures.on<ModuleOptions> { options ->

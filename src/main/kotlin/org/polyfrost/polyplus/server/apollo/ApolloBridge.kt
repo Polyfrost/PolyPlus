@@ -29,7 +29,6 @@ object ApolloBridge {
         ServerChannels.register(ApolloProtocol.CHANNEL, enabled) { handle(it, false, ApolloProtocol::decode) }
         ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
         ServerIntegration.addSessionStartListener { if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake() }
-        // only a full session end resets these; a proxy server switch keeps the Apollo session and its handshake
         ApolloFeatures.onReset {
             handshakeSent = false
             malformedLogs = 0
