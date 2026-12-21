@@ -20,7 +20,6 @@ import kotlin.math.sqrt
  */
 object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
-    private const val DRAW_DISTANCE = 32.0
     private const val HEAD_SIZE = 8f
     private const val ICON_SIZE = 16f
     private const val ROW_GAP = 2f
@@ -99,12 +98,7 @@ object ApolloMarkerRenderer {
     private fun draw(frame: ApolloWorldRenderer.Frame, shown: Shown, hovered: Boolean) {
         val marker = shown.marker
         val location = marker.location
-        // pulled in and shrunk alike, so it looks the same but stays inside the far plane at low render distances
-        val pull = minOf(1.0, DRAW_DISTANCE / shown.distance)
-        val x = frame.eyeX + (location.x - frame.eyeX) * pull
-        val y = frame.eyeY + (location.y - frame.eyeY) * pull
-        val z = frame.eyeZ + (location.z - frame.eyeZ) * pull
-        ApolloWorldRenderer.billboard(frame, x, y, z, shown.scale * pull.toFloat()) {
+        ApolloWorldRenderer.billboard(frame, location.x, location.y, location.z, shown.scale, true) {
             val size = ApolloMarkers.pinSize(marker, hovered)
             val middle = -size.toFloat()
             val pinHalfWidth = ApolloWorldRenderer.width(PIN) / 2f
@@ -211,7 +205,6 @@ import kotlin.math.sqrt
 // crosshair removes it when the server allows that.
 object ApolloMarkerRenderer {
     private const val MAX_DISTANCE = 512.0
-    private const val DRAW_DISTANCE = 32.0
     private const val HEAD_SIZE = 8f
     private const val ICON_SIZE = 16f
     private const val ROW_GAP = 2f
@@ -272,12 +265,7 @@ object ApolloMarkerRenderer {
     private fun draw(frame: ApolloWorldRenderer.Frame, shown: Shown, hovered: Boolean) {
         val marker = shown.marker
         val location = marker.location
-        // pulled in and shrunk alike, so it looks the same but stays inside the far plane at low render distances
-        val pull = minOf(1.0, DRAW_DISTANCE / shown.distance)
-        val x = frame.eyeX + (location.x - frame.eyeX) * pull
-        val y = frame.eyeY + (location.y - frame.eyeY) * pull
-        val z = frame.eyeZ + (location.z - frame.eyeZ) * pull
-        ApolloWorldRenderer.billboard(frame, x, y, z, shown.scale * pull.toFloat()) {
+        ApolloWorldRenderer.billboard(frame, location.x, location.y, location.z, shown.scale, true) {
             val size = ApolloMarkers.pinSize(marker, hovered)
             val middle = -size.toFloat()
             val pinHalfWidth = ApolloWorldRenderer.width(PIN) / 2f

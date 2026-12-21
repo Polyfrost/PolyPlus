@@ -98,7 +98,12 @@ object ApolloTransfer {
                 ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
                 return@on
             }
-            //?}
+            //?} else {
+            /*if (runCatching { ServerPinger.parse(request.server).second }.getOrNull() !in 1..65535) {
+                ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
+                return@on
+            }
+            *///?}
             val held = busy.get()
             val open = prompt
             if (held != null && (open == null || ClientPlatform.currentScreen() === open)) {

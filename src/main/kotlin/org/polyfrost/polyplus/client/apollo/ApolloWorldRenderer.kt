@@ -52,6 +52,11 @@ object ApolloWorldRenderer {
     private const val HOLOGRAM_BACKGROUND = 0x40000000
     /** Beyond this many blocks, markers and team markers stop shrinking with distance. */
     private const val FIXED_SIZE_DISTANCE = 8.0
+
+    // with pullIn, billboards past this are pulled in and shrunk alike: they look the same but stay inside the far
+    // plane at low render distances. Only for ones drawn through walls, since pulling in skips the depth test's walls.
+    @PublishedApi
+    internal const val DRAW_DISTANCE = 32.0
     private const val TEAM_MARKER_SCALE = 1.5f
     private const val ORE_SCALE = 0.06f
 
@@ -154,7 +159,7 @@ object ApolloWorldRenderer {
             if (dx * dx + dy * dy + dz * dz > HOLOGRAM_DISTANCE * HOLOGRAM_DISTANCE) continue
             val parsed = parsed(mc, message)
             val background = if (message.background) HOLOGRAM_BACKGROUND else 0
-            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE) {
+            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE, message.throughWalls) {
                 // centred on the location, one armour-stand name apart like vanilla hologram stacks
                 var top = -parsed.lines.size * LINE_HEIGHT / 2f
                 for (i in parsed.lines.indices) {
@@ -185,7 +190,7 @@ object ApolloWorldRenderer {
             val dz = position.z - frame.camera.z
             val scale = fixedSizeScale(dx, dy, dz) * TEAM_MARKER_SCALE
             // the arrow's tip on the spot above the head
-            billboard(frame, position.x, position.y, position.z, scale) {
+            billboard(frame, position.x, position.y, position.z, scale, true) {
                 text(arrow, -half, -mc.font.lineHeight + 1f, (member.markerArgb ?: -1) or 0xFF000000.toInt(), true, true, 0)
             }
         }
@@ -202,7 +207,7 @@ object ApolloWorldRenderer {
         val square = Component.literal("\u25A0").visualOrderText
         val half = mc.font.width(square) / 2f
         for (ore in ores) {
-            billboard(frame, ore.x, ore.y, ore.z, ORE_SCALE) {
+            billboard(frame, ore.x, ore.y, ore.z, ORE_SCALE, true) {
                 text(square, -half, -4f, ore.argb, false, true, 0)
             }
         }
@@ -215,15 +220,20 @@ object ApolloWorldRenderer {
     }
 
     /** Runs [draw] in a camera-facing plane at the spot, in text pixels ([scale] world units each, y down), like nametags. */
-    internal inline fun billboard(frame: Frame, x: Double, y: Double, z: Double, scale: Float, draw: () -> Unit) {
+    internal inline fun billboard(frame: Frame, x: Double, y: Double, z: Double, scale: Float, pullIn: Boolean, draw: () -> Unit) {
+        val dx = x - frame.camera.x
+        val dy = y - frame.camera.y
+        val dz = z - frame.camera.z
+        val pull = if (pullIn) minOf(1.0, DRAW_DISTANCE / Math.sqrt(dx * dx + dy * dy + dz * dz)) else 1.0
         pose.pushPose()
-        pose.translate(x - frame.camera.x, y - frame.camera.y, z - frame.camera.z)
+        pose.translate(dx * pull, dy * pull, dz * pull)
         //? if >= 26.3 {
         pose.rotate(frame.rotation)
         //?} else {
         /*pose.mulPose(frame.rotation)
         *///?}
-        pose.scale(scale, -scale, scale)
+        val size = scale * pull.toFloat()
+        pose.scale(size, -size, size)
         draw()
         pose.popPose()
     }
@@ -329,6 +339,11 @@ object ApolloWorldRenderer {
     private const val HOLOGRAM_DISTANCE = 128.0
     private const val HOLOGRAM_BACKGROUND = 0x40000000
     private const val FIXED_SIZE_DISTANCE = 8.0
+
+    // with pullIn, billboards past this are pulled in and shrunk alike: they look the same but stay inside the far
+    // plane at low render distances. Only for ones drawn through walls, since pulling in skips the depth test's walls.
+    @PublishedApi
+    internal const val DRAW_DISTANCE = 32.0
     private const val TEAM_MARKER_SCALE = 1.5f
     private const val ORE_SCALE = 0.06f
 
@@ -417,7 +432,7 @@ object ApolloWorldRenderer {
             if (dx * dx + dy * dy + dz * dz > HOLOGRAM_DISTANCE * HOLOGRAM_DISTANCE) continue
             val parsed = parsed(mc, message)
             val background = if (message.background) HOLOGRAM_BACKGROUND else 0
-            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE) {
+            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE, message.throughWalls) {
                 // centred on the location, one armour-stand name apart like vanilla hologram stacks
                 var top = -parsed.lines.size * LINE_HEIGHT / 2f
                 for (i in parsed.lines.indices) {
@@ -445,7 +460,7 @@ object ApolloWorldRenderer {
             val position = memberPosition(mc, member, frame.partialTick) ?: continue
             val scale = fixedSizeScale(position[0] - frame.eyeX, position[1] - frame.eyeY, position[2] - frame.eyeZ) * TEAM_MARKER_SCALE
             // the arrow's tip on the spot above the head
-            billboard(frame, position[0], position[1], position[2], scale) {
+            billboard(frame, position[0], position[1], position[2], scale, true) {
                 text(arrow, -half, -mc.textRenderer.fontHeight + 1f, (member.markerArgb ?: -1) or 0xFF000000.toInt(), true, true, 0)
             }
         }
@@ -467,7 +482,7 @@ object ApolloWorldRenderer {
         val square = "\u25A0"
         val half = width(square) / 2f
         for (ore in ores) {
-            billboard(frame, ore.x, ore.y, ore.z, ORE_SCALE) {
+            billboard(frame, ore.x, ore.y, ore.z, ORE_SCALE, true) {
                 text(square, -half, -4f, ore.argb, false, true, 0)
             }
         }
@@ -479,12 +494,17 @@ object ApolloWorldRenderer {
     }
 
     // Runs draw in a camera-facing plane at the spot, in text pixels (scale world units each, y down), like nametags.
-    internal inline fun billboard(frame: Frame, x: Double, y: Double, z: Double, scale: Float, draw: () -> Unit) {
+    internal inline fun billboard(frame: Frame, x: Double, y: Double, z: Double, scale: Float, pullIn: Boolean, draw: () -> Unit) {
+        val dx = x - frame.eyeX
+        val dy = y - frame.eyeY
+        val dz = z - frame.eyeZ
+        val pull = if (pullIn) minOf(1.0, DRAW_DISTANCE / sqrt(dx * dx + dy * dy + dz * dz)) else 1.0
+        val size = scale * pull.toFloat()
         GlStateManager.pushMatrix()
-        GlStateManager.translated(x - frame.originX, y - frame.originY, z - frame.originZ)
+        GlStateManager.translated(frame.eyeX + dx * pull - frame.originX, frame.eyeY + dy * pull - frame.originY, frame.eyeZ + dz * pull - frame.originZ)
         GlStateManager.rotatef(-frame.yaw, 0f, 1f, 0f)
         GlStateManager.rotatef(frame.pitch, 1f, 0f, 0f)
-        GlStateManager.scalef(-scale, -scale, scale)
+        GlStateManager.scalef(-size, -size, size)
         draw()
         GlStateManager.popMatrix()
     }
