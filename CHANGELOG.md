@@ -5,6 +5,24 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.10] - 2026-12-21
+
+### Added
+- Settings to turn each Apollo feature on or off, like waypoints, holograms, team markers and server titles
+- Apollo cooldowns, timers and the height limit are HUDs you can move in the HUD editor
+
+### Changed
+- Apollo holograms, team markers, waypoints and staff X-ray ores are drawn in the world, and stay visible at low render distances
+- Apollo titles use the server's scale and fade times
+- Apollo transfers work like vanilla transfers and skip the prompt when the target server's DNS allows the server you are on
+
+### Fixed
+- Apollo features keep working after a proxy moves you to another server
+- Apollo coloured fire and entity effects are cleared when players unload or you change worlds
+- Apollo mod setting requests are answered, so servers can read the features you have on
+- Apollo clocks placed by the server show at the server's position
+- The Apollo overlay is drawn under chat
+
 ## [2.7.9] - 2026-12-21
 
 ### Fixed
