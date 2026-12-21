@@ -32,6 +32,8 @@ interface ShellWidget {
 
     fun isAvailable(surface: WidgetSurface): Boolean = true
 
+    fun hasContent(surface: WidgetSurface): Boolean = true
+
     @Composable
     fun Content(scope: WidgetScope)
 }

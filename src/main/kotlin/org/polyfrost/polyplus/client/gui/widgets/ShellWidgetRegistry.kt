@@ -170,7 +170,7 @@ object ShellWidgetRegistry {
 
     fun view(s: WidgetSurface): List<ShellWidget> = ids(s)
         .mapNotNull { find(it) }
-        .filter { it.on(s) && !ShellWidgetGuard.blocked(it.id) && it.available(s) }
+        .filter { it.on(s) && !ShellWidgetGuard.blocked(it.id) && it.available(s) && it.filled(s) }
 
     fun all(s: WidgetSurface): List<ShellWidget> = (builtIns + snapshot).filter { it.on(s) && it.available(s) }
 
@@ -208,6 +208,8 @@ object ShellWidgetRegistry {
     private fun ShellWidget.on(s: WidgetSurface): Boolean = runCatching { s in surfaces }.getOrDefault(false)
 
     private fun ShellWidget.available(s: WidgetSurface): Boolean = runCatching { isAvailable(s) }.getOrDefault(false)
+
+    private fun ShellWidget.filled(s: WidgetSurface): Boolean = runCatching { hasContent(s) }.getOrDefault(true)
 }
 
 internal object WidgetMigration {

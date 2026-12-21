@@ -70,6 +70,7 @@ private val SKIP_ICON = 12.dp
 private val PROGRESS = 4.dp
 private val PROGRESS_GAP = 8.dp
 private const val META_SEPARATOR = " · "
+private const val EMPTY_GRACE_MILLIS = 5000L
 
 object MediaCardWidget : ShellWidget {
     override val id = "polyplus:media"
@@ -79,7 +80,16 @@ object MediaCardWidget : ShellWidget {
     override val surfaces = setOf(WidgetSurface.LOBBY, WidgetSurface.PAUSE)
     override val bleed = true
 
+    @Volatile
+    private var lastSeen = 0L
+
     override fun isAvailable(surface: WidgetSurface): Boolean = SystemMedia.supported()
+
+    override fun hasContent(surface: WidgetSurface): Boolean {
+        val now = System.currentTimeMillis()
+        if (SystemMedia.current() != null) lastSeen = now
+        return lastSeen != 0L && now - lastSeen < EMPTY_GRACE_MILLIS
+    }
 
     @Composable
     override fun Content(scope: WidgetScope) = MediaCard(scope.reducedMotion)
