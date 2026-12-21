@@ -7,6 +7,12 @@ import net.minecraft.entity.living.LivingEntity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
+import org.polyfrost.polyplus.client.apollo.ApolloStaffMods;
+import org.polyfrost.polyplus.server.apollo.Nametag;
+import org.polyfrost.polyplus.server.apollo.StaffMod;
+import net.minecraft.client.Minecraft;
+import net.minecraft.entity.living.player.PlayerEntity;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -30,7 +36,18 @@ public class MixinApolloLegacyLivingRenderer {
 
     @Inject(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
     private void polyplus$apolloNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (ApolloNametags.drawsNametag(entity)) cir.setReturnValue(false);
+        boolean staffDraws = entity instanceof PlayerEntity && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS);
+        if (staffDraws || ApolloNametags.isHidden(entity.getUuid())) cir.setReturnValue(false);
+    }
+
+    // a SHOWN override forces the tag past the scoreboard team rule, like on Lunar
+    @ModifyReturnValue(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("RETURN"))
+    private boolean polyplus$forceApolloNametag(boolean shown, LivingEntity entity) {
+        if (shown) return true;
+        Nametag.Override override = ApolloNametags.INSTANCE.override(entity.getUuid());
+        if (override == null || override.getVisibility() != Nametag.Visibility.SHOWN) return false;
+        Minecraft mc = Minecraft.getInstance();
+        return Minecraft.isDisplayGui() && mc.player != null && entity != mc.player && !entity.isInvisibleTo(mc.player);
     }
 
     @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "CONSTANT", args = "floatValue=64.0"))

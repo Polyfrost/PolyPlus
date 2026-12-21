@@ -469,6 +469,12 @@
     //"client.apollo.MixinApolloLegacyLayers",
     //? if > 1.8.9
     "client.apollo.MixinApolloLivingEntityRenderer",
+    //? if >= 1.21.10 && < 26.1
+    //"client.apollo.MixinApolloAvatarNametag",
+    //? if = 1.21.1
+    //"client.apollo.MixinApolloLegacyPlayerNametag",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyPlayerRenderer",
     //? if > 1.8.9
     "client.apollo.MixinApolloPlayerModel",
     //? if > 1.8.9

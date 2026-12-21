@@ -95,7 +95,8 @@ object ApolloOverlayRenderer {
      */
     private fun drawNametags(graphics: Graphics, mc: Minecraft, view: View) {
         val staff = ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
-        if (!staff && !ApolloNametags.active) return
+        // server overrides render in world like vanilla nametags; only the staff mod's tags are HUD text
+        if (!staff) return
         val level = mc.level ?: return
         val self = mc.player
         val firstPerson = mc.options.cameraType.isFirstPerson
@@ -320,7 +321,8 @@ object ApolloOverlayRenderer {
     // forced visibility), and with the staff Nametags mod every player's name, through walls and at any distance.
     private fun drawNametags(mc: Minecraft, view: View, tickDelta: Float) {
         val staff = ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
-        if (!staff && !ApolloNametags.active) return
+        // server overrides render in world like vanilla nametags; only the staff mod's tags are HUD text
+        if (!staff) return
         val world = mc.world ?: return
         val self = mc.player
         val firstPerson = mc.options.perspective == 0
