@@ -62,11 +62,16 @@ object PauseCursor {
         SDLMouse.SDL_WarpMouseInWindow(McWindow.handle(), target.x, target.y)
         syncMouseHandler(target.x.toDouble(), target.y.toDouble())
         //?} elif > 1.8.9 {
-        /*val platform = GLFW.glfwGetPlatform()
-        if (platform == GLFW.GLFW_PLATFORM_X11) GLFW.glfwSetInputMode(McWindow.handle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN)
-        GLFW.glfwSetCursorPos(McWindow.handle(), target.x.toDouble(), target.y.toDouble())
-        if (platform == GLFW.GLFW_PLATFORM_X11) GLFW.glfwSetInputMode(McWindow.handle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL)
-        if (platform != GLFW.GLFW_PLATFORM_WAYLAND) syncMouseHandler(target.x.toDouble(), target.y.toDouble())
+        /*val window = McWindow.handle()
+        val hide = GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11
+        val mode = GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR)
+        if (hide) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN)
+        GLFW.glfwSetCursorPos(window, target.x.toDouble(), target.y.toDouble())
+        if (hide) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, mode)
+        val x = DoubleArray(1)
+        val y = DoubleArray(1)
+        GLFW.glfwGetCursorPos(window, x, y)
+        syncMouseHandler(x[0], y[0])
         *///?} else {
         /*val ratio = McWindow.pixelRatio()
         Mouse.setCursorPosition((target.x * ratio).roundToInt(), (McWindow.viewportHeight() - target.y * ratio - 1).roundToInt())
