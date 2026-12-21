@@ -419,6 +419,10 @@ dependencies {
         modCompileOnly("maven.modrinth:iris:$it") { isTransitive = false }
     }
 
+    optionalProperty("deps.cera")?.let {
+        modCompileOnly("maven.modrinth:cera:$it") { isTransitive = false }
+    }
+
     optionalProperty("deps.distanthorizons")?.let {
         modCompileOnly("maven.modrinth:distanthorizons:$it") { isTransitive = false }
     }

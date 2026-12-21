@@ -902,12 +902,7 @@ object NameTags {
     fun drawName(font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
         val bound = current ?: return original.call(font, text, x, y, color)
         current = null
-        val shaderText = LegacyCeraShaders.beginText()
-        try {
-            return drawBound(bound, font, text, x, y, color, original)
-        } finally {
-            LegacyCeraShaders.endText(shaderText)
-        }
+        return drawBound(bound, font, text, x, y, color, original)
     }
 
     private fun drawBound(bound: NameTagBinding, font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {

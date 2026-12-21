@@ -811,12 +811,7 @@ object NameplateMaterialBackend : NameplatePackTarget {
     *///?} else {
     /*override fun resolve(): Boolean {
         drawBuffers.reset()
-        val managed = LegacyCeraShaders.managed()
-        if (LegacyCeraShaders.unreadable() || (managed && !LegacyCeraShaders.packHooks())) {
-            NameplateShaderPacks.targetFailed(IllegalStateException("Cera's shader pack hooks are missing"))
-            return false
-        }
-        return managed && gl20
+        return LegacyCeraShaders.managed() && gl20
     }
     *///?}
 
