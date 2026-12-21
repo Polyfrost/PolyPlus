@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
@@ -40,6 +41,10 @@ object ServerChannels {
     private val LOGGER = LogManager.getLogger("PolyPlus/ServerChannels")
     private val handlers = Collections.synchronizedMap(LinkedHashMap<String, (ByteArray) -> Unit>())
     private val registerListeners = CopyOnWriteArrayList<(Collection<String>) -> Unit>()
+    private val switches = ConcurrentHashMap<String, () -> Boolean>()
+
+    // The channels turned on for the current connection; a switch only changes this when a connection starts
+    private val active: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Kept until the player disconnects, because proxies don't announce their own channels again after a server switch
     private val serverChannels: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -53,10 +58,12 @@ object ServerChannels {
     *///?}
 
     /**
-     * Channels are announced to servers in the order they are registered here
+     * Channels are announced to servers in the order they are registered here. While [enabled] is false when a
+     * connection starts, the channel is neither announced nor used for that connection.
      */
-    fun register(channel: String, handler: (ByteArray) -> Unit) {
+    fun register(channel: String, enabled: () -> Boolean = { true }, handler: (ByteArray) -> Unit) {
         require(handlers.putIfAbsent(channel, handler) == null) { "Channel $channel is already registered" }
+        switches[channel] = enabled
         //? if > 1.8.9 {
         val type = CustomPacketPayload.Type<RawPayload>(Identifier.parse(channel))
         val codec: StreamCodec<FriendlyByteBuf, RawPayload> = StreamCodec.of(
@@ -70,9 +77,34 @@ object ServerChannels {
         /*PayloadTypeRegistry.playC2S().register(type, codec)
         PayloadTypeRegistry.playS2C().register(type, codec)
         *///?}
-        ClientPlayNetworking.registerGlobalReceiver(type) { payload, _ -> receive(channel, payload.data) }
         types[channel] = type
         hookEvents()
+        //?}
+        if (enabled()) activate(channel)
+    }
+
+    fun isActive(channel: String): Boolean = channel in active
+
+    /** Applies each channel's switch; called before the client announces its channels to a new connection. */
+    internal fun onConnectionStart() {
+        for (channel in handlers.keys.toList()) {
+            if (switches[channel]?.invoke() != false) activate(channel) else deactivate(channel)
+        }
+    }
+
+    // Fabric announces every global receiver by itself, so a channel that is off must not have one
+    private fun activate(channel: String) {
+        if (!active.add(channel)) return
+        //? if > 1.8.9 {
+        val type = types[channel] ?: return
+        ClientPlayNetworking.registerGlobalReceiver(type) { payload, _ -> receive(channel, payload.data) }
+        //?}
+    }
+
+    private fun deactivate(channel: String) {
+        if (!active.remove(channel)) return
+        //? if > 1.8.9 {
+        types[channel]?.let { ClientPlayNetworking.unregisterGlobalReceiver(it.id()) }
         //?}
     }
 
@@ -81,6 +113,7 @@ object ServerChannels {
     }
 
     fun canSend(channel: String): Boolean {
+        if (channel !in active) return false
         //? if > 1.8.9 {
         if (Minecraft.getInstance().connection?.connection !== serverConnection.get()) return false
         //?}
@@ -88,6 +121,7 @@ object ServerChannels {
     }
 
     fun send(channel: String, data: ByteArray): Boolean = runCatching {
+        if (channel !in active && channel in handlers) return false
         //? if > 1.8.9 {
         val type = types[channel] ?: return false
         if (Minecraft.getInstance().connection == null) return false
@@ -100,6 +134,7 @@ object ServerChannels {
     }.onFailure { LOGGER.warn("Could not send a plugin message on {}", channel, it) }.getOrDefault(false)
 
     private fun receive(channel: String, data: ByteArray) {
+        if (channel !in active) return
         val handler = handlers[channel] ?: return
         runCatching { handler(data) }.onFailure { LOGGER.error("Handler for {} failed", channel, it) }
     }
@@ -114,9 +149,10 @@ object ServerChannels {
     private fun hookEvents() {
         if (hooked) return
         hooked = true
+        ClientLoginConnectionEvents.INIT.register { _, _ -> onConnectionStart() }
         // Fabric announces channels in no fixed order, right after this event
         ClientPlayConnectionEvents.JOIN.register { _, sender, _ ->
-            sender.sendPacket(RegistrationPayload(RegistrationPayload.REGISTER, handlers.keys.map(Identifier::parse)))
+            sender.sendPacket(RegistrationPayload(RegistrationPayload.REGISTER, handlers.keys.filter(active::contains).map(Identifier::parse)))
         }
         //? if >= 26.1 {
         ServerboundPlayChannelEvents.REGISTER.register { handler, _, client, channels ->
@@ -163,10 +199,12 @@ object ServerChannels {
         respawned = true
     }
 
-    internal fun onLegacyJoin() {
+    internal fun onLegacyJoin(newConnection: Boolean) {
         respawned = false
-        if (handlers.isEmpty()) return
-        send("REGISTER", handlers.keys.joinToString("\u0000").toByteArray(Charsets.UTF_8))
+        if (newConnection) onConnectionStart()
+        val announced = handlers.keys.filter(active::contains)
+        if (announced.isEmpty()) return
+        send("REGISTER", announced.joinToString("\u0000").toByteArray(Charsets.UTF_8))
     }
 
     internal fun onLegacyDisconnect() {

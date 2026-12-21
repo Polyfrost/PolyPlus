@@ -61,6 +61,7 @@ internal object ApolloModules {
         hologram()
         staffMod()
         transfer()
+        modSetting()
         entity()
         chat()
         coloredFire()
@@ -170,9 +171,8 @@ internal object ApolloModules {
         )
         val update = Schema("team.v1.UpdateTeamMembersMessage", message(1, "members", member, repeated = true))
         on("team.v1.UpdateTeamMembersMessage", update) { m ->
-            require(m.msgs(1).size <= Team.MAX_MEMBERS) { "Too many team members" }
             Team.Update(
-                m.msgs(1).map {
+                ApolloCommon.capped(m.msgs(1), Team.MAX_MEMBERS, "team members").map {
                     Team.Member(requireUuid(it, 1), ApolloCommon.text(it, 5, 2).ifEmpty { null }, ApolloCommon.location(it.msg(3)), color(it, 4))
                 },
             )
@@ -203,6 +203,13 @@ internal object ApolloModules {
         on("staffmod.v1.DisableStaffModsMessage", Schema("staffmod.v1.DisableStaffModsMessage", enumField(1, "staff_mods", names, repeated = true))) {
             StaffMod.Disable(mods(it))
         }
+    }
+
+    private fun modSetting() {
+        val installed = Schema("modsetting.v1.InstalledModsRequest", bytes(1, "request_id"))
+        on("modsetting.v1.InstalledModsRequest", installed) { ModSetting.InstalledModsRequest(Transfer.RequestId(it.bytes(1))) }
+        val status = Schema("modsetting.v1.ModStatusRequest", bytes(1, "request_id"))
+        on("modsetting.v1.ModStatusRequest", status) { ModSetting.ModStatusRequest(Transfer.RequestId(it.bytes(1))) }
     }
 
     private fun transfer() {
@@ -251,7 +258,7 @@ internal object ApolloModules {
                 c.float(2),
             )
         }
-        fun tooltip(m: Msg?) = m?.strings(1)?.also { require(it.size <= ApolloCommon.MAX_LINES) { "Too many tooltip lines" } }
+        fun tooltip(m: Msg?) = m?.strings(1)?.let { ApolloCommon.capped(it, ApolloCommon.MAX_LINES, "tooltip lines") }
         fun button(m: Msg): Chat.Button {
             val action = when {
                 m.has(9) -> Chat.Action.RunCommand(m.string(9))
@@ -267,8 +274,7 @@ internal object ApolloModules {
         }
         val chatButton = Schema("chat.v1.ChatButton", message(1, "button", button))
         on("chat.v1.DisplayChatButtonsMessage", Schema("chat.v1.DisplayChatButtonsMessage", message(1, "chat_buttons", chatButton, repeated = true))) { m ->
-            require(m.msgs(1).size <= Chat.MAX_BUTTONS) { "Too many chat buttons" }
-            Chat.DisplayButtons(m.msgs(1).mapNotNull { it.msg(1) }.map(::button))
+            Chat.DisplayButtons(ApolloCommon.capped(m.msgs(1), Chat.MAX_BUTTONS, "chat buttons").mapNotNull { it.msg(1) }.map(::button))
         }
         val update = Schema("button.v1.ButtonUpdate", message(1, "content", content), message(2, "tooltip", tooltip))
         on("chat.v1.UpdateChatButtonMessage", Schema("chat.v1.UpdateChatButtonMessage", string(1, "id", MAX_KEY_BYTES), message(2, "update", update))) { m ->
@@ -413,9 +419,7 @@ internal object ApolloModules {
         on("pingmarker.v1.SetPingMarkerTypeMessage", type) { PingMarker.SetTypes(listOf(type(it)), replace = false) }
         val types = Schema("pingmarker.v1.SetPingMarkerTypesMessage", message(1, "types", type, repeated = true))
         on("pingmarker.v1.SetPingMarkerTypesMessage", types) { m ->
-            val list = m.msgs(1)
-            require(list.size <= MAX_PING_TYPES) { "Too many ping types" }
-            PingMarker.SetTypes(list.map(::type), replace = true)
+            PingMarker.SetTypes(ApolloCommon.capped(m.msgs(1), MAX_PING_TYPES, "ping marker types").map(::type), replace = true)
         }
         on("pingmarker.v1.RemovePingMarkerTypeMessage", ID) { PingMarker.RemoveType(id(it)) }
         empty("pingmarker.v1.ResetPingMarkerTypesMessage", PingMarker.ResetTypes)

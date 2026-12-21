@@ -1,7 +1,9 @@
 package org.polyfrost.polyplus.server.apollo
 
+import kotlinx.serialization.json.JsonPrimitive
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.OptionRegistry
 import org.polyfrost.polyplus.server.ServerChannels
 import org.polyfrost.polyplus.server.OverrideSource
@@ -17,23 +19,33 @@ object ApolloBridge {
     /** Malformed messages are logged up to this many times per session, so a flood can't fill the log. */
     private const val MAX_MALFORMED_LOGS = 8
     private var malformedLogs = 0
+    /** The mod settings reported to the server this session, sent again when it asks for the mod status. */
+    private val reported = ConcurrentHashMap<String, JsonPrimitive>()
 
     fun initialize() {
         // Servers may send JSON rules as soon as they see the main channel, so it has to be announced last
-        ServerChannels.register(ApolloProtocol.JSON_CHANNEL) { handle(it, true, ApolloProtocol::decodeJson) }
-        ServerChannels.register(ApolloProtocol.CHANNEL) { handle(it, false, ApolloProtocol::decode) }
+        val enabled = { PolyPlusConfig.apolloEnabled }
+        ServerChannels.register(ApolloProtocol.JSON_CHANNEL, enabled) { handle(it, true, ApolloProtocol::decodeJson) }
+        ServerChannels.register(ApolloProtocol.CHANNEL, enabled) { handle(it, false, ApolloProtocol::decode) }
         ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
-        ServerIntegration.addSessionStartListener {
+        ServerIntegration.addSessionStartListener { if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake() }
+        // only a full session end resets these; a proxy server switch keeps the Apollo session and its handshake
+        ApolloFeatures.onReset {
             handshakeSent = false
             malformedLogs = 0
-            if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
+            reported.clear()
+        }
+        ApolloFeatures.on<ModSetting.InstalledModsRequest> {
+            reply(handlingJson, ApolloReplies.modSettingResponse(it.requestId, false, emptyMap(), handlingJson))
+        }
+        ApolloFeatures.on<ModSetting.ModStatusRequest> {
+            reply(handlingJson, ApolloReplies.modSettingResponse(it.requestId, true, HashMap(reported), handlingJson))
         }
     }
 
     private fun sendHandshake() {
         if (handshakeSent) return
-        handshakeSent = true
-        ServerChannels.send(ApolloProtocol.CHANNEL, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION))
+        handshakeSent = ServerChannels.send(ApolloProtocol.CHANNEL, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION))
     }
 
     /** True while a message from `apollo:json` is being handled; replies go back on the same channel. */
@@ -78,6 +90,8 @@ object ApolloBridge {
         val values = ApolloReplies.modSettingValues(commands) { key ->
             OptionRegistry.bindings(key).firstOrNull()?.let { runCatching { it.serverValue() }.getOrNull() }
         }
-        if (values.isNotEmpty()) reply(json, ApolloReplies.modSettings(values, json))
+        if (values.isEmpty()) return
+        reported += values
+        reply(json, ApolloReplies.modSettings(values, json))
     }
 }

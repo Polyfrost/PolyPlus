@@ -98,6 +98,12 @@ object Transfer {
     data class TransferRequest(val requestId: RequestId, val server: String) : ApolloMessage
 }
 
+/** Round-trip requests from Apollo's mod_setting module; the response echoes [Transfer.RequestId]. */
+object ModSetting {
+    data class InstalledModsRequest(val requestId: Transfer.RequestId) : ApolloMessage
+    data class ModStatusRequest(val requestId: Transfer.RequestId) : ApolloMessage
+}
+
 object Entity {
     data class RainbowSheep(val entities: List<ApolloEntityRef>, val enabled: Boolean) : ApolloMessage
     data class Flip(val entities: List<ApolloEntityRef>, val enabled: Boolean) : ApolloMessage

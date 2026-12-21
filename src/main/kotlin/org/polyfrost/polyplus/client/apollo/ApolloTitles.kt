@@ -12,10 +12,17 @@ import net.minecraft.network.chat.Component
 
 /**
  * Apollo titles go through the vanilla title display, so they look like any server title and VanillaHUD's title
- * element still applies. Apollo's scale and interpolation have no vanilla equivalent and are ignored.
+ * element still applies. Apollo's scale multiplies vanilla's title size and moves toward the interpolation scale by the
+ * interpolation rate every tick; MixinApolloTitleScale applies it while the line on screen is the one Apollo sent.
  */
 object ApolloTitles {
     private const val MAX_TICKS = 20 * 60 * 60
+    private const val MAX_SCALE = 100f
+
+    private class Scaled(val line: Any, val scale: Float, val target: Float, val rate: Float, val shownAt: Long)
+
+    @Volatile private var title: Scaled? = null
+    @Volatile private var subtitle: Scaled? = null
 
     @Volatile
     @JvmStatic
@@ -43,6 +50,29 @@ object ApolloTitles {
         return times(message, if (visible) shown.`polyplus$titleTime`() else 0)
     }
 
+    /** Apollo's scale after [ticks]; an unset scale (0) is vanilla size, a rate of 0 keeps the start scale. */
+    fun scaleAt(scale: Float, target: Float, rate: Float, ticks: Float): Float {
+        val start = if (scale > 0f) scale.coerceAtMost(MAX_SCALE) else 1f
+        if (rate <= 0f) return start
+        val end = target.coerceIn(0f, MAX_SCALE)
+        val step = rate * ticks
+        return if (end > start) minOf(start + step, end) else maxOf(start - step, end)
+    }
+
+    /** The factor for vanilla's title or subtitle scale, 1 unless the line on screen is the one Apollo sent. */
+    @JvmStatic
+    fun scale(shown: ApolloTitleAccessor, subtitle: Boolean): Float {
+        val scaled = (if (subtitle) this.subtitle else title) ?: return 1f
+        val line: Any? = if (subtitle) shown.`polyplus$subtitle`() else shown.`polyplus$title`()
+        if (line !== scaled.line) return 1f
+        return scaleAt(scaled.scale, scaled.target, scaled.rate, (System.nanoTime() - scaled.shownAt) / 50_000_000f)
+    }
+
+    private fun remember(message: Title.Display, line: Any) {
+        val scaled = Scaled(line, message.scale, message.interpolationScale, message.interpolationRate, System.nanoTime())
+        if (message.subtitle) subtitle = scaled else title = scaled
+    }
+
     fun ticks(ms: Long): Int = (ms / 50).coerceIn(0, MAX_TICKS.toLong()).toInt()
 
     fun show(message: Title.Display) {
@@ -58,6 +88,7 @@ object ApolloTitles {
         } else {
             target.setTitle(text)
         }
+        remember(message, text)
         //?} else {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
@@ -71,10 +102,13 @@ object ApolloTitles {
         } else {
             gui.setTitles(text, null, -1, -1, -1)
         }
+        remember(message, text)
         *///?}
     }
 
     fun clear() {
+        title = null
+        subtitle = null
         //? if > 1.8.9 {
         val target = target() ?: return
         //? if >= 1.21.11 {

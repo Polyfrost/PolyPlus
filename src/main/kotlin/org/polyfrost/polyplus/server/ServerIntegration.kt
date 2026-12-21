@@ -38,10 +38,12 @@ import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.bindings.CodeBindings
 import org.polyfrost.polyplus.server.bindings.SwitchBindings
+import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
 //?} else {
 /*import net.minecraft.client.resource.language.I18n
@@ -68,6 +70,12 @@ object ServerIntegration {
 
     private val sessionStartListeners = CopyOnWriteArrayList<Runnable>()
     private val notifications = ArrayDeque<Notification>()
+
+    /** True from the first login of a connection until it closes; a later login on it is a proxy server switch. */
+    @Volatile
+    private var connected = false
+    //? if > 1.8.9
+    private var connection = WeakReference<Any>(null)
 
     fun initialize() {
         CodeBindings.initialize()
@@ -110,7 +118,7 @@ object ServerIntegration {
         *///?}
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
-            if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
+            if (client.isSameThread) onDisconnect() else client.execute { onDisconnect() }
         }
         //?}
         var ticks = 0
@@ -169,11 +177,24 @@ object ServerIntegration {
         sessionStartListeners += listener
     }
 
+    /**
+     * A new login. On a new connection everything from the last server is cleared. On the same connection it is a
+     * proxy switching backends: OneClient state belongs to the backend and is cleared, while Apollo state is kept
+     * because a proxy-hosted Apollo sends it once per connection and doesn't expect a second handshake.
+     */
     @JvmStatic
     fun onJoinGame() {
-        onSessionEnd()
+        //? if > 1.8.9 {
+        val current = Minecraft.getInstance().connection?.connection
+        val switched = connected && current != null && current === connection.get()
+        connection = WeakReference(current)
+        //?} else {
+        /*val switched = connected
+        *///?}
+        connected = true
+        if (switched) onServerSwitch() else onSessionEnd()
         //? if = 1.8.9
-        /*ServerChannels.onLegacyJoin()*/
+        /*ServerChannels.onLegacyJoin(!switched)*/
         // picks up HUDs added since the last scan before the server's first rules arrive
         runCatching(SwitchBindings::scan).onFailure { LOGGER.error("Could not look for new HUDs", it) }
         OneClientApi.onSessionStart()
@@ -184,9 +205,15 @@ object ServerIntegration {
 
     @JvmStatic
     fun onDisconnect() {
+        connected = false
         //? if = 1.8.9
         /*ServerChannels.onLegacyDisconnect()*/
         onSessionEnd()
+    }
+
+    private fun onServerSwitch() {
+        runCatching { overrides.resetAll(OverrideSource.ONECLIENT) }.onFailure { LOGGER.error("Could not reset server overrides", it) }
+        OneClientApi.onSessionEnd()
     }
 
     fun onSessionEnd() {
