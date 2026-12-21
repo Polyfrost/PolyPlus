@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -26,25 +25,18 @@ public class MixinEntityRenderer {
     @ModifyReturnValue(method = "getNameTag", at = @At("RETURN"))
     private Component polyplus$badgeNameTag(Component original, Entity entity) {
         if (MarkerGhost.isGhost(entity)) return null;
-        if (original != null && entity instanceof AbstractClientPlayer player) {
-            return PolyPlusBadge.decorate(original, player.getUUID());
-        }
-        return original;
+        return original != null ? PolyPlusBadge.decorateNameTag(original, entity) : null;
     }
     //?} else {
     /*@ModifyVariable(method = "renderNameTag", at = @At("HEAD"), argsOnly = true)
     private Component polyplus$badgeNameTag(Component displayName, @Local(argsOnly = true, ordinal = 0) Entity entity) {
-        if (displayName != null && entity instanceof AbstractClientPlayer player) {
-            return PolyPlusBadge.decorate(displayName, player.getUUID());
-        }
-        return displayName;
+        return displayName != null ? PolyPlusBadge.decorateNameTag(displayName, entity) : null;
     }
     *///?}
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.entity.living.LivingEntity;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
@@ -64,7 +56,7 @@ public class MixinEntityRenderer {
 
     @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/text/Text;getFormattedString()Ljava/lang/String;"))
     private String polyplus$badgeNameTag(String name, @Local(argsOnly = true) LivingEntity entity) {
-        return entity instanceof ClientPlayerEntity player ? PolyPlusBadge.decorate(name, player.getUuid()) : name;
+        return PolyPlusBadge.decorateNameTag(name, entity);
     }
 }
 *///?}

@@ -31,14 +31,20 @@ import net.minecraft.client.gui.GuiPipeline
 *///?}
 
 //? if > 1.8.9 {
+import net.minecraft.ChatFormatting
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.player.Player
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.entity.Entity
+import net.minecraft.entity.living.player.PlayerEntity as Player
+import net.minecraft.text.Formatting
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
 
@@ -80,10 +86,11 @@ object PolyPlusBadge {
     val badgeGap: Component = Component.literal(GLYPH).setStyle(GAP_STYLE)
 
     @JvmStatic
-    fun decorate(name: Component, uuid: UUID): Component {
-        if (!shouldBadge(uuid)) return name
+    fun decorateNameTag(name: Component, entity: Entity): Component {
+        val owner = nameTagOwner(entity) { name.string } ?: return name
+        if (entity !is Player) return Component.empty().append(badgeGlyph).append(name)
 
-        return when (NameplateBadges.placement(uuid)) {
+        return when (NameplateBadges.placement(owner)) {
             NameplateBadges.NONE -> Component.empty().append(badgeGlyph).append(name)
             NameplateBadges.PLACED -> name
             else -> Component.empty().append(badgeGap).append(name)
@@ -178,6 +185,52 @@ object PolyPlusBadge {
         }
         return null
     }
+
+    private const val CARRIER_REACH_SQ = 1.0
+    private const val CARRIER_MAX_RISE = 3.5
+
+    private fun nameTagOwner(entity: Entity, text: () -> String): UUID? {
+        if (!PolyPlusConfig.showPolyPlusIndicator) return null
+        val player = entity as? Player ?: carrier(entity, text) ?: return null
+        return player.uuid.takeIf(::badged)
+    }
+
+    private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
+
+    private fun carrier(entity: Entity, text: () -> String): Player? {
+        (entity.vehicle as? Player)?.let { return it.takeIf { player -> badged(player.uuid) && namesPlayer(text(), playerName(player)) } }
+        return worldPlayers().firstOrNull { player ->
+            val dx = player.x - entity.x
+            val dz = player.z - entity.z
+            dx * dx + dz * dz <= CARRIER_REACH_SQ && entity.y - player.y in 0.0..CARRIER_MAX_RISE &&
+                badged(player.uuid) && namesPlayer(text(), playerName(player))
+        }
+    }
+
+    @JvmStatic
+    fun namesPlayer(text: String, name: String): Boolean =
+        NAME_TOKEN.findAll(stripFormatting(text)).any { it.value.equals(name, ignoreCase = true) }
+
+    private fun playerName(player: Player): String =
+        //? if > 1.8.9 {
+        player.name.string
+        //?} else {
+        /*player.gameProfile.name
+        *///?}
+
+    private fun stripFormatting(text: String): String =
+        //? if > 1.8.9 {
+        ChatFormatting.stripFormatting(text) ?: text
+        //?} else {
+        /*Formatting.strip(text) ?: text
+        *///?}
+
+    private fun worldPlayers(): List<Player> =
+        //? if > 1.8.9 {
+        Minecraft.getInstance().level?.players().orEmpty()
+        //?} else {
+        /*Minecraft.getInstance().world?.players.orEmpty()
+        *///?}
 
     private val BADGE_TEXTURE: Identifier = Identifier.fromNamespaceAndPath("polyplus", "textures/badge.png")
 
@@ -303,10 +356,10 @@ object PolyPlusBadge {
     }
 
     @JvmStatic
-    fun decorate(name: String, uuid: UUID): String = when {
-        !shouldBadge(uuid) -> name
-        NameplateBadges.placement(uuid) == NameplateBadges.PLACED -> name
-        else -> "$LEGACY_CHAR$LEGACY_GAP$name"
+    fun decorateNameTag(name: String, entity: Entity): String {
+        val owner = nameTagOwner(entity) { name } ?: return name
+        if (entity is Player && NameplateBadges.placement(owner) == NameplateBadges.PLACED) return name
+        return "$LEGACY_CHAR$LEGACY_GAP$name"
     }
     *///?}
     //?}
