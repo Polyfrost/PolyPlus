@@ -12,11 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Apollo cooldowns, timers and the height limit are HUDs you can move in the HUD editor
 
 ### Changed
+- StreamHider no longer hides the server, your location or chat by default, including on existing installs
 - Apollo holograms, team markers, waypoints and staff X-ray ores are drawn in the world, and stay visible at low render distances
 - Apollo titles use the server's scale and fade times
 - Apollo transfers work like vanilla transfers and skip the prompt when the target server's DNS allows the server you are on
 
 ### Fixed
+- Pet and player previews keep the pet and the player's feet above the fade at the bottom
 - Apollo features keep working after a proxy moves you to another server
 - Apollo coloured fire and entity effects are cleared when players unload or you change worlds
 - Apollo mod setting requests are answered, so servers can read the features you have on
