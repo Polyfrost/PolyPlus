@@ -6,6 +6,9 @@ import org.polyfrost.polyplus.server.apollo.StaffMod
 import java.util.UUID
 
 //? if > 1.8.9 {
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 //?} else {
@@ -69,6 +72,34 @@ object ApolloNametags {
         return living is Player && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)
         *///?}
     }
+    //? if > 1.8.9 {
+
+    /**
+     * Whether [entity]'s in-world nametag shows, given vanilla's answer. Apollo overrides render through vanilla's
+     * nametag path like on Lunar: HIDDEN hides it, SHOWN forces it past the scoreboard team rule only. Players' tags
+     * are left to the HUD while the staff Nametags mod is on.
+     */
+    @JvmStatic
+    fun showsName(entity: Entity, vanilla: Boolean, distanceSq: Double): Boolean {
+        if (entity !is LivingEntity) return vanilla
+        if (entity is Player && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS)) return false
+        val override = override(entity.uuid) ?: return vanilla
+        if (isHidden(entity.uuid)) return false
+        if (vanilla || override.visibility != Nametag.Visibility.SHOWN) return vanilla
+        val mc = Minecraft.getInstance()
+        val self = mc.player ?: return false
+        if (entity == mc.cameraEntity || entity.isInvisibleTo(self) || ApolloOverlayRenderer.hudHidden(mc)) return false
+        if (entity.isDiscrete && distanceSq >= SNEAKING_DISTANCE_SQ) return false
+        return distanceSq < ApolloServerRules.nametagDistanceSquared(VANILLA_DISTANCE_SQ)
+    }
+
+    /** The server's nametag lines for this player, top line first; empty when it sent none. */
+    @JvmStatic
+    fun lines(uuid: UUID?): List<Component> = override(uuid)?.linesJson?.map(ApolloOverlayRenderer::parse).orEmpty()
+
+    private const val SNEAKING_DISTANCE_SQ = 32.0 * 32.0
+    private const val VANILLA_DISTANCE_SQ = 64.0 * 64.0
+    //?}
 }
 
 /**
