@@ -13,27 +13,33 @@ import org.polyfrost.polyplus.server.apollo.ApolloReplies
 import org.polyfrost.polyplus.server.apollo.Transfer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import net.minecraft.network.protocol.common.ClientboundTransferPacket
 //?} else {
 /*import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
 import net.minecraft.client.options.ServerListEntry as ServerData
 import org.lwjgl.input.Keyboard
+import org.polyfrost.polyplus.client.lobby.currentServer
 *///?}
 
 /**
- * Apollo transfer module. A ping request pings the listed servers and answers with the results; a transfer
- * request asks the player first, answers, and connects to the new server if they agree.
+ * Apollo transfer module. A ping request pings the listed servers and answers with the results. A transfer request
+ * is accepted at once when the target's DNS consent record lists the current server ([ApolloTransferConsent]),
+ * otherwise the player is asked first. On 1.20.5+ the client then transfers like vanilla's transfer packet (transfer
+ * intent and cookies); 1.8.9 has no transfers, so it opens a plain connection.
  */
 object ApolloTransfer {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
     private const val PING_TIMEOUT_MS = 5000
     private const val MAX_PENDING_PINGS = 4
+    private const val CONSENT_TIMEOUT_MS = 3000L
     private val pendingPings = AtomicInteger()
 
     /** Goes up when a session ends, so a late ping result never reaches the next server. */
@@ -60,7 +66,17 @@ object ApolloTransfer {
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
             val json = ApolloBridge.handlingJson
-            ClientPlatform.runOnMain { confirm(request, json) }
+            val askedIn = session
+            val source = currentServer()
+            CompletableFuture.supplyAsync({ source != null && ApolloTransferConsent.allows(request.server, source) }, pool)
+                .completeOnTimeout(false, CONSENT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                .exceptionally { false }
+                .thenAccept { consented ->
+                    ClientPlatform.runOnMain {
+                        if (askedIn != session) return@runOnMain
+                        if (consented) answer(request, json, true, ClientPlatform.currentScreen()) else confirm(request, json)
+                    }
+                }
         }
     }
 
@@ -96,17 +112,23 @@ object ApolloTransfer {
     private fun connect(server: String) {
         val mc = Minecraft.getInstance()
         //? if > 1.8.9 {
-        // the same steps vanilla takes for a server transfer packet
-        mc.connection?.connection?.let {
-            it.disconnect(Component.translatable("disconnect.transfer"))
-            it.setReadOnly()
-            it.handleDisconnection()
+        val address = ServerAddress.parseString(server)
+        val connection = mc.connection
+        if (connection != null) {
+            //? if >= 26.4 {
+            connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
+            //?} else {
+            /*connection.handleTransfer(ClientboundTransferPacket(address.host, address.port))
+            *///?}
+            return
         }
-        ConnectScreen.startConnecting(TitleScreen(), mc, ServerAddress.parseString(server), ServerData(server, server, ServerData.Type.OTHER), false, null)
+        ConnectScreen.startConnecting(TitleScreen(), mc, address, ServerData(server, server, ServerData.Type.OTHER), false, null)
         //?} else {
         /*mc.world?.disconnect()
         mc.setWorld(null)
         ClientPlatform.setScreen(ConnectScreen(TitleScreen(), mc, ServerData(server, server, false)))
         *///?}
     }
+
+    private fun currentServer(): String? = Minecraft.getInstance().currentServer?.ip
 }
