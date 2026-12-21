@@ -19,12 +19,10 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
 
 //? if > 1.8.9 {
-import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.network.protocol.common.ClientboundTransferPacket
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloTransferAccessor
 //?} else {
 /*import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
@@ -51,21 +49,24 @@ object ApolloTransfer {
     private var session = 0
     private val pool = Executors.newCachedThreadPool { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
+    private class Pending(val requestId: Transfer.RequestId, val json: Boolean)
+
     // One transfer request at a time, from the request until the player answers; others are rejected. A prompt that
-    // something else replaced (a server opening an inventory) no longer holds it.
-    private val busy = AtomicReference<Any?>()
+    // something else replaced (a server opening an inventory) no longer holds it, and is rejected when a new one comes.
+    private val busy = AtomicReference<Pending?>()
     @Volatile
     private var prompt: Screen? = null
     // one blocking DNS lookup at a time across sessions; it can outlive its timeout, and requests meanwhile get the prompt
     private val dnsRunning = AtomicBoolean()
 
     //? if > 1.8.9 {
-    // Vanilla's transfer keeps the ServerData of the first server, so the host transferred to is remembered for the
-    // next login, if vanilla marks that login as a transfer.
+    /**
+     * The host the client last started connecting to: the server list entry, a quick play target or a transfer
+     * target. Vanilla keeps the first server's ServerData across transfers, so the consent check can't use it.
+     */
+    @JvmStatic
     @Volatile
-    private var pendingTransfer: String? = null
-    @Volatile
-    private var transferredTo: String? = null
+    var connectingTo: String? = null
     //?}
 
     fun initialize() {
@@ -74,13 +75,6 @@ object ApolloTransfer {
             busy.set(null)
             prompt = null
         }
-        //? if > 1.8.9 {
-        ClientLoginConnectionEvents.INIT.register { handler, _ ->
-            val pending = pendingTransfer
-            pendingTransfer = null
-            transferredTo = pending?.takeIf { (handler as ApolloTransferAccessor).`polyplus$wasTransferredTo`() }
-        }
-        //?}
         ApolloFeatures.on<Transfer.PingRequest> { request ->
             if (pendingPings.incrementAndGet() > MAX_PENDING_PINGS) {
                 pendingPings.decrementAndGet()
@@ -104,8 +98,8 @@ object ApolloTransfer {
                 ApolloBridge.reply(json, ApolloReplies.transferResponse(request.requestId, false, json))
                 return@on
             }
-            val token = Any()
-            busy.set(token)
+            val token = Pending(request.requestId, json)
+            busy.getAndSet(token)?.let { ApolloBridge.reply(it.json, ApolloReplies.transferResponse(it.requestId, false, it.json)) }
             prompt = null
             val askedIn = session
             val source = currentServer()
@@ -135,7 +129,7 @@ object ApolloTransfer {
         }
     }
 
-    private fun confirm(request: Transfer.TransferRequest, json: Boolean, token: Any) {
+    private fun confirm(request: Transfer.TransferRequest, json: Boolean, token: Pending) {
         val previous = ClientPlatform.currentScreen()
         val title = Component.translatable("polyplus.apollo.transfer.title")
         val message = Component.translatable("polyplus.apollo.transfer.message", request.server)
@@ -154,10 +148,10 @@ object ApolloTransfer {
         ClientPlatform.setScreen(screen)
     }
 
-    private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?, token: Any) {
+    private fun answer(request: Transfer.TransferRequest, json: Boolean, accepted: Boolean, previous: Screen?, token: Pending) {
         prompt = null
         if (!busy.compareAndSet(token, null)) {
-            // a stale prompt (its session ended): just close it
+            // a stale prompt (its session ended or a newer request took over): just close it
             ClientPlatform.setScreen(previous)
             return
         }
@@ -178,7 +172,6 @@ object ApolloTransfer {
         val address = ServerAddress.parseString(server)
         val connection = mc.connection
         if (connection != null) {
-            pendingTransfer = server
             //? if >= 26.4 {
             connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, emptyMap()))
             //?} else {
@@ -195,7 +188,7 @@ object ApolloTransfer {
     }
 
     //? if > 1.8.9 {
-    private fun currentServer(): String? = transferredTo ?: Minecraft.getInstance().currentServer?.ip
+    private fun currentServer(): String? = connectingTo ?: Minecraft.getInstance().currentServer?.ip
     //?} else {
     /*private fun currentServer(): String? = Minecraft.getInstance().currentServer?.ip
     *///?}

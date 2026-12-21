@@ -49,8 +49,8 @@ private const val ICON = 16f
 private const val BAR = 2f
 private const val GAP = 4f
 private const val SVG_PIXELS = 64
-private const val HOTBAR_HALF_WIDTH = 91f
-private const val ATTACK_INDICATOR_WIDTH = 24f
+// vanilla's hotbar, health or food row and armour row, with room for a second heart row
+private const val ABOVE_STATUS_BARS = 62f
 private const val EFFECT_ICONS_BOTTOM = 56f
 private const val EDGE = 4f
 private val TRACK = PolyColor(0x80000000.toInt())
@@ -228,9 +228,12 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     override fun deletable(): Boolean = false
 
-    /** Just right of the hotbar, past the off-hand slot and attack indicator, clear of the health, armour and food rows. */
+    /**
+     * Centred above the hotbar, over the health, armour and food rows. In the middle third OneConfig anchors it by its
+     * centre, so it stays on screen whatever width it has when the position is first set.
+     */
     override fun defaultPosition(): Pair<Float, Float> =
-        (HudManager.guiScreenWidth / 2f + HOTBAR_HALF_WIDTH + ATTACK_INDICATOR_WIDTH) to (HudManager.guiScreenHeight - 40f)
+        (HudManager.guiScreenWidth - scaledWidth) / 2f to (HudManager.guiScreenHeight - ABOVE_STATUS_BARS - scaledHeight)
 
     override fun minimumSize(): Pair<Float, Float> = (padLeft + padRight + 2f) to (padTop + padBottom + 2f)
 

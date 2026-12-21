@@ -146,7 +146,7 @@ object ApolloMarkerRenderer {
                 is Marker.Target.Item -> target.icon
                 is Marker.Target.Block -> target.icon
                 else -> null
-            }
+            }?.takeIf { ApolloHudRenderer.item(it) != null }
             val targetHead = (target as? Marker.Target.Player)?.uuid
             val targetName = target?.takeIf { icon == null && targetHead == null }?.let(ApolloMarkers::targetName)
             val row = (listOfNotNull(targetName) + lines).joinToString("  ")
@@ -312,7 +312,7 @@ object ApolloMarkerRenderer {
                 is Marker.Target.Item -> target.icon
                 is Marker.Target.Block -> target.icon
                 else -> null
-            }
+            }?.takeIf { ApolloHudRenderer.item(it) != null }
             val targetHead = (target as? Marker.Target.Player)?.uuid
             val targetName = target?.takeIf { icon == null && targetHead == null }?.let(ApolloMarkers::targetName)
             val row = (listOfNotNull(targetName) + lines).joinToString("  ")

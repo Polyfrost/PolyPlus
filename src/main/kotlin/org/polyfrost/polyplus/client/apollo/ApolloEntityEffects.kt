@@ -54,7 +54,7 @@ object ApolloEntityEffects {
         ApolloFeatures.on<ColoredFire.Override> {
             put(fire, it.player, it.argb)
             // a player who unloads before the next tick check still counts as having been loaded
-            if (isPlayerLoaded(it.player)) fireLoaded += it.player
+            if (fire.containsKey(it.player) && isPlayerLoaded(it.player)) fireLoaded += it.player
         }
         ApolloFeatures.on<ColoredFire.Reset> { removeFire(it.player) }
         ApolloFeatures.on<ColoredFire.ResetAll> { fire.clear(); fireLoaded.clear(); touch() }
