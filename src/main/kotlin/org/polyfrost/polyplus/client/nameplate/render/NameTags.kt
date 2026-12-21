@@ -1027,7 +1027,9 @@ object NameTags {
             val runTo = list.materialWord(k, MATERIAL_RUN_AT)
             emitRuns(x, y, alpha, run, runTo)
             run = runTo
-            NameplateMaterialBackend.draw(list, k, x, y, depth(list.materialWord(k, MATERIAL_BAND_LAYER)), alpha, sneaking)
+            LegacyNameTagBatching.drawDirect {
+                NameplateMaterialBackend.draw(list, k, x, y, depth(list.materialWord(k, MATERIAL_BAND_LAYER)), alpha, sneaking)
+            }
         }
         emitRuns(x, y, alpha, run, list.runCount)
     }
