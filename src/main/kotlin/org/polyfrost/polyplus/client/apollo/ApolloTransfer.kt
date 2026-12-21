@@ -16,13 +16,14 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-import java.util.concurrent.atomic.AtomicInteger
 
+//? if >= 1.21.8 {
+import net.minecraft.client.multiplayer.ClientLevel
+//?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
-import net.minecraft.network.protocol.common.ClientboundTransferPacket
 //?} else {
 /*import net.minecraft.client.gui.screen.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
@@ -34,15 +35,13 @@ import org.polyfrost.polyplus.client.lobby.currentServer
 /**
  * Apollo transfer module. A ping request pings the listed servers and answers with the results. A transfer request
  * is accepted at once when the target's DNS consent record lists the current server ([ApolloTransferConsent]),
- * otherwise the player is asked first. On 1.20.5+ the client then transfers like vanilla's transfer packet (transfer
- * intent and cookies); 1.8.9 has no transfers, so it opens a plain connection.
+ * otherwise the player is asked first. Like Lunar Client, the client then leaves the server and opens a plain connection
+ * to the target.
  */
 object ApolloTransfer {
     private val LOGGER = LogManager.getLogger("PolyPlus/Apollo")
-    private const val PING_TIMEOUT_MS = 5000
-    private const val MAX_PENDING_PINGS = 4
+    private const val PING_TIMEOUT_MS = 3000
     private const val CONSENT_TIMEOUT_MS = 3000L
-    private val pendingPings = AtomicInteger()
 
     /** Goes up when a session ends, so a late ping result never reaches the next server. */
     @Volatile
@@ -76,18 +75,19 @@ object ApolloTransfer {
             prompt = null
         }
         ApolloFeatures.on<Transfer.PingRequest> { request ->
-            if (pendingPings.incrementAndGet() > MAX_PENDING_PINGS) {
-                pendingPings.decrementAndGet()
-                return@on
-            }
-            val json = ApolloBridge.handlingJson
             val askedIn = session
-            val pings = request.servers.map { server ->
+            val pings = ServerPinger.plan(request.servers).map { (server, ping) ->
+                val timedOut = ApolloReplies.PingResult(server, null)
+                if (!ping) return@map CompletableFuture.completedFuture(timedOut)
                 CompletableFuture.supplyAsync({ ApolloReplies.PingResult(server, ServerPinger.ping(server, PING_TIMEOUT_MS)) }, pool)
+                    .completeOnTimeout(timedOut, PING_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             }
-            CompletableFuture.allOf(*pings.toTypedArray()).whenComplete { _, _ -> pendingPings.decrementAndGet() }.thenRun {
+            CompletableFuture.allOf(*pings.toTypedArray()).thenRun {
                 val results = pings.map { it.join() }
-                ClientPlatform.runOnMain { if (askedIn == session) ApolloBridge.reply(json, ApolloReplies.pingResponse(request.requestId, results, json)) }
+                ClientPlatform.runOnMain {
+                    val json = ApolloBridge.handlingJson
+                    if (askedIn == session) ApolloBridge.reply(json, ApolloReplies.pingResponse(request.requestId, results, json))
+                }
             }
         }
         ApolloFeatures.on<Transfer.TransferRequest> { request ->
@@ -180,18 +180,16 @@ object ApolloTransfer {
 
     private fun connect(server: String) {
         val mc = Minecraft.getInstance()
+        // Lunar Client quits the server, then opens a plain connection, on every version
+        //? if >= 1.21.8 {
+        mc.level?.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE)
+        mc.disconnectWithProgressScreen()
+        //?} else if > 1.8.9 {
+        /*mc.level?.disconnect()
+        mc.disconnect()
+        *///?}
         //? if > 1.8.9 {
-        val address = ServerAddress.parseString(server)
-        val connection = mc.connection
-        if (connection != null) {
-            //? if >= 26.4 {
-            connection.handleTransfer(ClientboundTransferPacket(address.host, address.port, address.properties.asMap()))
-            //?} else {
-            /*connection.handleTransfer(ClientboundTransferPacket(address.host, address.port))
-            *///?}
-            return
-        }
-        ConnectScreen.startConnecting(TitleScreen(), mc, address, ServerData(server, server, ServerData.Type.OTHER), false, null)
+        ConnectScreen.startConnecting(TitleScreen(), mc, ServerAddress.parseString(server), ServerData(server, server, ServerData.Type.OTHER), false, null)
         //?} else {
         /*mc.world?.disconnect()
         mc.setWorld(null)

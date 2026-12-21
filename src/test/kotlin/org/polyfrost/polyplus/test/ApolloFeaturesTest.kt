@@ -100,9 +100,9 @@ class ApolloFeaturesTest {
     fun `mod setting responses complete the request in one page`() {
         val id = ByteString.copyFrom(requestId.bytes)
         val installed = InstalledModsResponse.newBuilder().setRequestId(id).setPage(0).setTotalPages(1).build()
-        assertEquals(installed, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), false)).unpack(InstalledModsResponse::class.java))
+        assertEquals(installed, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), false).single()).unpack(InstalledModsResponse::class.java))
         val installedJson = Any.newBuilder()
-        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), true).toString(Charsets.UTF_8), installedJson)
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), true).single().toString(Charsets.UTF_8), installedJson)
         assertEquals(installed, installedJson.build().unpack(InstalledModsResponse::class.java))
 
         // page 0 replaces everything Apollo stored for the player, so it lists what was reported before
@@ -111,9 +111,9 @@ class ApolloFeaturesTest {
             .addModOptions(ModOptionStatus.newBuilder().setKey("waypoints.enabled").setValue(Value.newBuilder().setBoolValue(false)))
             .addModOptions(ModOptionStatus.newBuilder().setKey("zoom.zoom-factor").setValue(Value.newBuilder().setNumberValue(2.5)))
             .build()
-        assertEquals(status, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, true, reported, false)).unpack(ModStatusResponse::class.java))
+        assertEquals(status, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, true, reported, false).single()).unpack(ModStatusResponse::class.java))
         val statusJson = Any.newBuilder()
-        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, true, reported, true).toString(Charsets.UTF_8), statusJson)
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, true, reported, true).single().toString(Charsets.UTF_8), statusJson)
         assertEquals(status, statusJson.build().unpack(ModStatusResponse::class.java))
     }
 
@@ -140,6 +140,32 @@ class ApolloFeaturesTest {
         for (stored in listOf(rgba, JsonObject(mapOf("rgba" to rgba, "chroma" to JsonPrimitive(true))))) {
             assertEquals(mapOf("damage-tint.vignette-color" to JsonPrimitive("80ff2010")), ApolloReplies.modSettingValues(color) { stored })
         }
+    }
+
+    @Test
+    fun `mod status responses page by 100 like Lunar Client`() {
+        val values = (0 until 250).associate { "option-$it" to JsonPrimitive(it) }
+        for (json in listOf(false, true)) {
+            val pages = ApolloReplies.modSettingResponse(requestId, true, values, json).map { bytes ->
+                if (!json) return@map Any.parseFrom(bytes).unpack(ModStatusResponse::class.java)
+                val any = Any.newBuilder()
+                JsonFormat.parser().usingTypeRegistry(registry).merge(bytes.toString(Charsets.UTF_8), any)
+                any.build().unpack(ModStatusResponse::class.java)
+            }
+            assertEquals(listOf(0, 1, 2), pages.map { it.page })
+            assertEquals(listOf(3, 3, 3), pages.map { it.totalPages })
+            assertEquals(listOf(100, 100, 50), pages.map { it.modOptionsCount })
+            assertEquals("option-249", pages.last().modOptionsList.last().key)
+        }
+    }
+
+    @Test
+    fun `ping requests dedupe and ping at most 10 like Lunar Client`() {
+        val servers = (1..12).map { "s$it.example.com" } + "s1.example.com"
+        val plan = ServerPinger.plan(servers)
+        assertEquals(servers.distinct(), plan.map { it.first })
+        assertEquals(List(10) { true } + listOf(false, false), plan.map { it.second })
+        assertEquals(emptyList<Pair<String, Boolean>>(), ServerPinger.plan(emptyList()))
     }
 
     @Test
