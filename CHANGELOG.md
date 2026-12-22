@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 - The media card leaves extras like "(Official Video)" out of song titles
 - Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
+- PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4) and at least the Fabric API version it was built against
 
 ### Fixed
 - Friend limit errors show a readable message instead of raw JSON
@@ -29,14 +30,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.12] - 2026-12-22
 
 ### Added
+
 - Settings to turn off sponsored servers (Multiplayer) and crash reports (Privacy)
 - Apollo borders show on 1.21 and 26.x, like on Lunar Client
 
 ### Changed
+
 - Apollo transfers connect right away with no prompt, like on Lunar Client
 - The Apollo crystal optimizer only works on 1.21 and 26.x, like on Lunar Client
 
 ### Fixed
+
 - Nameplate effects work properly with Cera on 1.8.9
 - The Apollo height limit plane is no longer darker from below
 - Apollo transfers to an invalid address are turned down instead of disconnecting you
@@ -45,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.11] - 2026-12-22
 
 ### Changed
+
 - Apollo features now behave like they do on Lunar Client
 - Apollo markers are drawn on the screen with Lunar Client's size, hover, sound and chat message
 - Apollo holograms stack from the bottom line up, and team markers are arrows with a distance line for players out of sight
@@ -55,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A hidden arm or helmet also hides the held item or the block worn on the head
 
 ### Fixed
+
 - The attack cooldown resets after a missed hit on servers that turn off the miss penalty, so the hit animation looks right on Minemen and PvP Club
 - Apollo transfers work on servers that don't accept transfer packets
 - Apollo subtitles show when they are sent on their own
@@ -65,16 +71,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.10] - 2026-12-21
 
 ### Added
+
 - Settings to turn each Apollo feature on or off, like waypoints, holograms, team markers and server titles
 - Apollo cooldowns, timers and the height limit are HUDs you can move in the HUD editor
 
 ### Changed
+
 - StreamHider no longer hides the server, your location or chat by default, including on existing installs
 - Apollo holograms, team markers, waypoints and staff X-ray ores are drawn in the world, and stay visible at low render distances
 - Apollo titles use the server's scale and fade times
 - Apollo transfers work like vanilla transfers and skip the prompt when the target server's DNS allows the server you are on
 
 ### Fixed
+
 - Pet and player previews keep the pet and the player's feet above the fade at the bottom
 - Apollo features keep working after a proxy moves you to another server
 - Apollo coloured fire and entity effects are cleared when players unload or you change worlds
@@ -85,18 +94,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.9] - 2026-12-21
 
 ### Fixed
+
 - Nametags from Apollo servers show in the world like normal nametags instead of as a second, large tag drawn over the screen
 - Hotwire no longer opens by itself over the main menu after a crash
 
 ## [2.7.8] - 2026-12-21
 
 ### Added
+
 - Support for Lunar Client's Apollo server API, so servers that use it can show waypoints, cooldowns, titles, glow, borders, nametags, holograms, notifications and more
 - Support for version 2 of the PolyPlus server API
 - Other mods can add their own buttons to the main menu
 - Cosmetics unlocked by linking Discord show a "Link Discord to unlock" action in the Store instead of checkout
 
 ### Fixed
+
 - The pause screen's media card shows "Spotify" for the Spotify desktop app on Windows instead of leaving the name out
 - The pause screen's media card shows the artist and album correctly for the Apple Music app on Windows
 - The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
@@ -106,11 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.7.7] - 2026-12-20
 
 ### Changed
+
 - Player heads are drawn in 3D
-
-### Changed
-
-- PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4) and at least the Fabric API version it was built against
 
 ### Fixed
 
