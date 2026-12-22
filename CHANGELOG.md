@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The media card no longer shows a made-up time when the player gives no position or length
 - The lobby wave reveal now works properly with Argentum
+- EvergreenHUD's media buttons no longer block clicks on the main menu and lobby while the media card is hidden behind them
 
 ## [2.7.12] - 2026-12-22
 
