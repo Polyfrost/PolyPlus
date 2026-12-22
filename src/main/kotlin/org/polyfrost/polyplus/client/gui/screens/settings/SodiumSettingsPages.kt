@@ -59,7 +59,7 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     var firstPageId: String? = null
         private set
 
-    private var edited = false
+    private var openPages = 0
 
     fun register() {
         if (Mods.loaded("sodium")) SettingsPages.register(this)
@@ -81,20 +81,22 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun opened(categoryId: String) {
-        edited = true
+        openPages++
         SodiumBridge.guard(Unit) { it.begin() }
     }
 
     fun opensDialogOnClose(): Boolean {
-        if (!edited) return false
-        edited = false
+        if (openPages == 0) return false
         val before = ClientPlatform.currentScreen()
         SodiumBridge.guard(Unit) { it.apply() }
         return ClientPlatform.currentScreen() !== before
     }
 
     override fun closed(categoryId: String) {
-        val apply = Runnable { SodiumBridge.guard(Unit) { it.apply() } }
+        val apply = Runnable {
+            openPages--
+            SodiumBridge.guard(Unit) { it.apply() }
+        }
         if (!Minecraft.getInstance().isRunning) return apply.run()
         SettingsPlatform.later(apply)
     }
