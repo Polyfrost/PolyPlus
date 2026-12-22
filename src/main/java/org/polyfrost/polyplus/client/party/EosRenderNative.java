@@ -7,6 +7,8 @@ import gg.sona.eos.internal.foreign.MemorySegment;
 import gg.sona.eos.internal.foreign.ValueLayout;
 import java.util.List;
 
+// EOS calls go through gg.sona.eos.internal.Native, which is internal to its Kotlin module, so only Java can reach it
+@SuppressWarnings("PreferKotlin")
 final class EosRenderNative {
     static final long BUFFER_OFFSET = 24L;
     static final long FRAMES_OFFSET = 8L;

@@ -176,7 +176,7 @@ if (missingCompat.isNotEmpty()) {
 }
 
 sourceSets.main {
-    java.exclude(if (isOrnithe) "**/client/party/LwjglRenderTap.java" else "**/client/party/FfmRenderTap.java")
+    kotlin.exclude(if (isOrnithe) "**/client/party/LwjglRenderTap.kt" else "**/client/party/FfmRenderTap.kt")
 }
 
 val sentryRelocatedPackage = "org.polyfrost.polyplus.libs.sentry"
