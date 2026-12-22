@@ -14,6 +14,7 @@ object ApolloFeatures {
     private val handlers = ConcurrentHashMap<KClass<*>, CopyOnWriteArrayList<(ApolloMessage) -> Unit>>()
     private val resets = CopyOnWriteArrayList<Runnable>()
     private val unhandledLogged = ConcurrentHashMap.newKeySet<KClass<*>>()
+    private val capsLogged = ConcurrentHashMap.newKeySet<String>()
 
     @Suppress("UNCHECKED_CAST")
     fun <T : ApolloMessage> on(type: KClass<T>, handler: (T) -> Unit) {
@@ -35,7 +36,13 @@ object ApolloFeatures {
         for (handler in handlers) runCatching { handler(message) }.onFailure { LOGGER.error("Apollo {} failed", message::class.simpleName, it) }
     }
 
+    /** Logs once per session that a limit on [what] was reached and the rest is dropped or cut. */
+    fun capHit(what: String, cap: Int) {
+        if (capsLogged.add(what)) LOGGER.warn("Apollo sent more {} than the limit of {}; the rest are dropped", what, cap)
+    }
+
     fun reset() {
+        capsLogged.clear()
         for (reset in resets) runCatching { reset.run() }.onFailure { LOGGER.error("Apollo reset failed", it) }
     }
 }

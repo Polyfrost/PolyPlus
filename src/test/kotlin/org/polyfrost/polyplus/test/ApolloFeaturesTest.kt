@@ -5,6 +5,9 @@ import com.google.protobuf.ByteString
 import com.google.protobuf.util.JsonFormat
 import com.google.protobuf.Value
 import com.lunarclient.apollo.configurable.v1.ConfigurableSettings
+import com.lunarclient.apollo.modsetting.v1.InstalledModsResponse
+import com.lunarclient.apollo.modsetting.v1.ModOptionStatus
+import com.lunarclient.apollo.modsetting.v1.ModStatusResponse
 import com.lunarclient.apollo.transfer.v1.PingData
 import com.lunarclient.apollo.transfer.v1.PingResponse
 import com.lunarclient.apollo.transfer.v1.TransferResponse
@@ -36,7 +39,8 @@ import org.polyfrost.polyplus.server.ServerCommand
 class ApolloFeaturesTest {
     private val requestId = Transfer.RequestId("0f8e5c4a-1111-2222-3333-444455556666".toByteArray())
     private val registry = JsonFormat.TypeRegistry.newBuilder()
-        .add(PingResponse.getDescriptor()).add(TransferResponse.getDescriptor()).add(ConfigurableSettings.getDescriptor()).build()
+        .add(PingResponse.getDescriptor()).add(TransferResponse.getDescriptor()).add(ConfigurableSettings.getDescriptor())
+        .add(InstalledModsResponse.getDescriptor()).add(ModStatusResponse.getDescriptor()).build()
 
     @AfterEach
     fun clear() = ApolloEntityEffects.clear()
@@ -93,6 +97,27 @@ class ApolloFeaturesTest {
     }
 
     @Test
+    fun `mod setting responses complete the request in one page`() {
+        val id = ByteString.copyFrom(requestId.bytes)
+        val installed = InstalledModsResponse.newBuilder().setRequestId(id).setPage(0).setTotalPages(1).build()
+        assertEquals(installed, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), false).single()).unpack(InstalledModsResponse::class.java))
+        val installedJson = Any.newBuilder()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, false, emptyMap(), true).single().toString(Charsets.UTF_8), installedJson)
+        assertEquals(installed, installedJson.build().unpack(InstalledModsResponse::class.java))
+
+        // page 0 replaces everything Apollo stored for the player, so it lists what was reported before
+        val reported = linkedMapOf("waypoints.enabled" to JsonPrimitive(false), "zoom.zoom-factor" to JsonPrimitive(2.5))
+        val status = ModStatusResponse.newBuilder().setRequestId(id).setTotalPages(1)
+            .addModOptions(ModOptionStatus.newBuilder().setKey("waypoints.enabled").setValue(Value.newBuilder().setBoolValue(false)))
+            .addModOptions(ModOptionStatus.newBuilder().setKey("zoom.zoom-factor").setValue(Value.newBuilder().setNumberValue(2.5)))
+            .build()
+        assertEquals(status, Any.parseFrom(ApolloReplies.modSettingResponse(requestId, true, reported, false).single()).unpack(ModStatusResponse::class.java))
+        val statusJson = Any.newBuilder()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloReplies.modSettingResponse(requestId, true, reported, true).single().toString(Charsets.UTF_8), statusJson)
+        assertEquals(status, statusJson.build().unpack(ModStatusResponse::class.java))
+    }
+
+    @Test
     fun `mod settings reply holds only options the client applies`() {
         val commands = listOf(
             ServerCommand.SetOptions(linkedMapOf("waypoints.enabled" to OptionValue.Bool(false), "unbound.option" to OptionValue.Bool(true))),
@@ -115,6 +140,32 @@ class ApolloFeaturesTest {
         for (stored in listOf(rgba, JsonObject(mapOf("rgba" to rgba, "chroma" to JsonPrimitive(true))))) {
             assertEquals(mapOf("damage-tint.vignette-color" to JsonPrimitive("80ff2010")), ApolloReplies.modSettingValues(color) { stored })
         }
+    }
+
+    @Test
+    fun `mod status responses page by 100 like Lunar Client`() {
+        val values = (0 until 250).associate { "option-$it" to JsonPrimitive(it) }
+        for (json in listOf(false, true)) {
+            val pages = ApolloReplies.modSettingResponse(requestId, true, values, json).map { bytes ->
+                if (!json) return@map Any.parseFrom(bytes).unpack(ModStatusResponse::class.java)
+                val any = Any.newBuilder()
+                JsonFormat.parser().usingTypeRegistry(registry).merge(bytes.toString(Charsets.UTF_8), any)
+                any.build().unpack(ModStatusResponse::class.java)
+            }
+            assertEquals(listOf(0, 1, 2), pages.map { it.page })
+            assertEquals(listOf(3, 3, 3), pages.map { it.totalPages })
+            assertEquals(listOf(100, 100, 50), pages.map { it.modOptionsCount })
+            assertEquals("option-249", pages.last().modOptionsList.last().key)
+        }
+    }
+
+    @Test
+    fun `ping requests dedupe and ping at most 10 like Lunar Client`() {
+        val servers = (1..12).map { "s$it.example.com" } + "s1.example.com"
+        val plan = ServerPinger.plan(servers)
+        assertEquals(servers.distinct(), plan.map { it.first })
+        assertEquals(List(10) { true } + listOf(false, false), plan.map { it.second })
+        assertEquals(emptyList<Pair<String, Boolean>>(), ServerPinger.plan(emptyList()))
     }
 
     @Test
@@ -181,6 +232,33 @@ class ApolloFeaturesTest {
 
         ApolloFeatures.handle(Entity.Flip(listOf(ApolloEntityRef(42, serverUuid)), false))
         assertFalse(ApolloEntityEffects.isFlipped(42, UUID.randomUUID()))
+        ApolloFeatures.reset()
+    }
+
+    @Test
+    fun `coloured fire drops on unload and id matches drop on level change`() {
+        ApolloEntityEffects.initialize()
+        ApolloFeatures.reset()
+        val player = UUID.randomUUID()
+        val loaded = mutableSetOf(player)
+        ApolloFeatures.handle(ColoredFire.Override(player, 0xFF0000FF.toInt()))
+        ApolloFeatures.handle(Entity.Flip(listOf(ApolloEntityRef(42, null), ApolloEntityRef(0, player)), true))
+
+        ApolloEntityEffects.pruneFire { it in loaded }
+        assertEquals(0xFF0000FF.toInt(), ApolloEntityEffects.fireColor(player))
+        loaded.clear()
+        ApolloEntityEffects.pruneFire { it in loaded }
+        assertNull(ApolloEntityEffects.fireColor(player))
+
+        ApolloFeatures.handle(ColoredFire.Override(player, 0xFF0000FF.toInt()))
+        ApolloEntityEffects.pruneFire { true }
+        ApolloEntityEffects.persistFireOnUnload = true
+        ApolloEntityEffects.pruneFire { false }
+        assertEquals(0xFF0000FF.toInt(), ApolloEntityEffects.fireColor(player))
+
+        ApolloEntityEffects.levelChanged()
+        assertFalse(ApolloEntityEffects.isFlipped(42, null))
+        assertTrue(ApolloEntityEffects.isFlipped(1, player))
         ApolloFeatures.reset()
     }
 }

@@ -12,13 +12,14 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.client.Minecraft;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
-/** Apollo entity module's flip, and on 1.21.1 the nametags PolyPlus draws itself. */
+/** Apollo entity module's flip, and on 1.21.1 the Apollo nametag visibility. */
 @Mixin(LivingEntityRenderer.class)
 public class MixinApolloLivingEntityRenderer {
     //? if >= 1.21.4 {
@@ -32,7 +33,8 @@ public class MixinApolloLivingEntityRenderer {
     //?} else {
     /*@Inject(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"), cancellable = true)
     private void polyplus$apolloNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (ApolloNametags.drawsNametag(entity)) cir.setReturnValue(false);
+        double distanceSq = Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity);
+        cir.setReturnValue(ApolloNametags.showsName(entity, cir.getReturnValueZ(), distanceSq));
     }
 
     @ModifyExpressionValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At(value = "CONSTANT", args = "floatValue=64.0"))

@@ -20,7 +20,7 @@ object OneClientApi {
         get() = serverApiVersion != null
 
     fun initialize() {
-        ServerChannels.register(OneClientProtocol.CHANNEL, ::handle)
+        ServerChannels.register(OneClientProtocol.CHANNEL, handler = ::handle)
         ServerChannels.onServerRegister { channels -> if (OneClientProtocol.CHANNEL in channels) sendHello() }
     }
 

@@ -469,12 +469,19 @@
     //"client.apollo.MixinApolloLegacyLayers",
     //? if > 1.8.9
     "client.apollo.MixinApolloLivingEntityRenderer",
+    //? if >= 1.21.10 && < 26.1
+    //"client.apollo.MixinApolloAvatarNametag",
+    //? if = 1.21.1
+    //"client.apollo.MixinApolloLegacyPlayerNametag",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyPlayerRenderer",
     //? if > 1.8.9
     "client.apollo.MixinApolloPlayerModel",
     //? if > 1.8.9
     "client.apollo.MixinApolloFire",
     "client.apollo.MixinApolloHud",
     "client.apollo.ApolloTitleAccessor",
+    "client.apollo.MixinApolloTitleScale",
     "client.apollo.MixinApolloInteraction",
     //? if < 26.1
     //"client.apollo.ApolloGameRendererInvoker",
@@ -502,8 +509,6 @@
     //? if = 1.8.9
     //"client.apollo.MixinApolloLegacyChatLength",
     //? if = 1.8.9
-    //"client.apollo.MixinApolloLegacyCrystalOptimizer",
-    //? if = 1.8.9
     //"client.apollo.MixinApolloLegacyPlayer",
     //? if = 1.8.9
     //"client.apollo.MixinApolloLegacyRules",
@@ -527,12 +532,18 @@
     "client.apollo.MixinApolloIrisReload",
     //? if > 1.8.9
     "client.apollo.MixinApolloCrystalOptimizer",
+    //? if > 1.8.9 && < 1.21.2
+    //"client.apollo.MixinApolloPortalTraps",
+    "client.apollo.MixinApolloCustomHead",
+    "client.apollo.MixinApolloHeldItem",
     //? if > 1.8.9
     "client.apollo.MixinApolloNametagDistance",
     //? if >= 26.4
     "client.network.MixinConnectScreenConnector",
     //? if >= 26.4
     "client.network.MixinServerStatusPinger",
+    //? if = 1.8.9
+    //"client.apollo.MixinApolloLegacyWorld",
   ],
   "mixins": [
     "MixinCrashReport",
@@ -591,6 +602,8 @@
     "compat.evergreenhud.MixinEvergreenMediaHud",
     //? if > 1.8.9
     "compat.flashback.MixinFlashbackScreens",
+    //? if > 1.8.9
+    "compat.hotwire.MixinHotwireCrashNotice",
     //? if iris {
     /*"compat.iris.MixinIrisCommonUniforms",
     "compat.iris.MixinIrisDHCompat",

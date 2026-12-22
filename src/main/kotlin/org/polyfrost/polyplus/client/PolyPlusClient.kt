@@ -194,7 +194,7 @@ object PolyPlusClient {
         step("cosmetics config preload") { PolyPlusCosmeticsConfig.preload() }
         step("pylon raw input") { PylonRawInput.initialize() }
         step("controller actions") { PolyPlusControllers.initialize() }
-        step("privacy enforcement") { PrivacyEnforcement.syncConfig() }
+        step("privacy enforcement") { PrivacyEnforcement.initialize() }
         step("legal documents") {
             if (PrivacyConsent.state() == PrivacyConsent.State.ACCEPTED && !PrivacyConsent.managedByLauncher) {
                 SCOPE.launch(Dispatchers.IO) { LegalDocuments.load() }

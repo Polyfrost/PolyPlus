@@ -23,17 +23,17 @@ import net.minecraft.client.renderer.MultiBufferSource
  * block up, in the beam's colour, animated with the game time like a beacon's.
  */
 object ApolloBeamRenderer {
-    /** Vanilla beacons draw their beam this high. */
-    private const val HEIGHT = 2048
-    private const val MAX_DISTANCE = 512.0
+    /** Matches Lunar Client. */
+    private const val HEIGHT = 1024
     private const val SOLID_RADIUS = 0.2f
     private const val GLOW_RADIUS = 0.25f
 
     fun initialize() {
+        // 1.21.11: vanilla flushes entity submissions once, before AFTER_ENTITIES; later ones would wait for the hand pass
         //? if >= 26.1 {
         LevelRenderEvents.COLLECT_SUBMITS.register { context -> submit(context.poseStack(), context.submitNodeCollector()) }
         //?} elif >= 1.21.10 {
-        /*WorldRenderEvents.AFTER_ENTITIES.register { context -> submit(context.matrices(), context.commandQueue()) }
+        /*WorldRenderEvents.BEFORE_ENTITIES.register { context -> submit(context.matrices(), context.commandQueue()) }
         *///?} else {
         /*WorldRenderEvents.AFTER_ENTITIES.register { context ->
             val pose = context.matrixStack() ?: return@register
@@ -43,7 +43,7 @@ object ApolloBeamRenderer {
         *///?}
     }
 
-    internal class Frame(val camera: Vec3, val gameTime: Long, val partialTick: Float)
+    internal class Frame(val camera: Vec3, val gameTime: Long, val partialTick: Float, val range: Double)
 
     internal fun frame(): Frame? {
         val mc = Minecraft.getInstance()
@@ -63,7 +63,7 @@ object ApolloBeamRenderer {
         //?} else {
         /*val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
         *///?}
-        return Frame(position, level.gameTime, partialTick)
+        return Frame(position, level.gameTime, partialTick, mc.options.renderDistance().get() * 16.0)
     }
 
     /** The beams close enough to draw, each with its offset from the camera. */
@@ -71,7 +71,7 @@ object ApolloBeamRenderer {
         for (beam in ApolloBeams.shown()) {
             val dx = beam.x - frame.camera.x
             val dz = beam.z - frame.camera.z
-            if (abs(dx) > MAX_DISTANCE || abs(dz) > MAX_DISTANCE) continue
+            if (abs(dx) > frame.range || abs(dz) > frame.range) continue
             draw(beam, dx, beam.y - frame.camera.y, dz)
         }
     }
@@ -118,8 +118,8 @@ import kotlin.math.sin
 // texture scrolling up), from the block to the top of the world. Called after the world border, like Apollo borders.
 object ApolloBeamRenderer {
     private val BEAM = Identifier("textures/entity/beacon_beam.png")
-    private const val TOP = 256
-    private const val MAX_DISTANCE = 512.0
+    /** Matches Lunar Client. */
+    private const val TOP = 255
 
     fun initialize() {
     }
@@ -131,6 +131,7 @@ object ApolloBeamRenderer {
         val mc = Minecraft.getInstance()
         val world = mc.world ?: return
         val dispatcher = mc.entityRenderDispatcher
+        val range = mc.options.viewDistance * 16.0
         val time = world.time + tickDelta.toDouble()
         val scroll = -time * 0.2 - floor(-time * 0.1)
         mc.textureManager.bind(BEAM)
@@ -145,7 +146,7 @@ object ApolloBeamRenderer {
         for (beam in beams) {
             val x = beam.x - dispatcher.cameraX
             val z = beam.z - dispatcher.cameraZ
-            if (abs(x) > MAX_DISTANCE || abs(z) > MAX_DISTANCE) continue
+            if (abs(x) > range || abs(z) > range) continue
             val bottom = beam.y - dispatcher.cameraY
             val top = TOP - dispatcher.cameraY
             if (top <= bottom) continue

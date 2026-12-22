@@ -1,48 +1,34 @@
 package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.Minecraft;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Box;
+import net.minecraft.world.World;
 import org.polyfrost.polyplus.client.apollo.ApolloBorders;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 1.8.9: Apollo borders the server marked no-entry or no-exit stop the player's own movement at the wall.
+import java.util.List;
+
+// 1.8.9: Apollo borders block the player's own movement with collision walls, like Lunar Client.
 @Mixin(Entity.class)
 public abstract class MixinApolloLegacyBorderMovement {
-    @Unique
-    private static boolean polyplus$clamped;
-
-    @Inject(method = "move", at = @At("HEAD"), cancellable = true)
-    private void polyplus$apolloBorderMovement(double dx, double dy, double dz, CallbackInfo ci) {
+    @WrapOperation(method = "move", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/World;getCollisions(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Box;)Ljava/util/List;"))
+    private List<Box> polyplus$apolloBorderWalls(World world, Entity entity, Box query, Operation<List<Box>> original) {
+        List<Box> collisions = original.call(world, entity, query);
         Entity self = (Entity) (Object) this;
-        if (polyplus$clamped || self != Minecraft.getInstance().player) return;
-        double[] clamped = ApolloBorders.INSTANCE.clampMove(self.x, self.z, dx, dz, System.currentTimeMillis());
-        if (clamped == null) return;
-        ci.cancel();
-        polyplus$clamped = true;
-        try {
-            self.move(clamped[0], dy, clamped[1]);
-        } finally {
-            polyplus$clamped = false;
+        if (self != Minecraft.getInstance().player) return collisions;
+        Box box = self.getShape().grown(Math.abs(self.velocityX), Math.abs(self.velocityY), Math.abs(self.velocityZ));
+        double[] area = {box.minX, box.minZ, box.maxX, box.maxZ};
+        for (double[] wall : ApolloBorders.INSTANCE.walls(self.x, self.z, self.velocityX, self.velocityZ, area, System.currentTimeMillis())) {
+            Box wallBox = new Box(wall[0], Integer.MIN_VALUE, wall[1], wall[2], Integer.MAX_VALUE, wall[3]);
+            if (wallBox.intersects(query)) collisions.add(wallBox);
         }
-    }
-
-    // Blocks can turn a move that went around a border into one that ends inside it
-    @Inject(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;setPositionFromShape()V", ordinal = 1))
-    private void polyplus$apolloBorderCollision(double dx, double dy, double dz, CallbackInfo ci) {
-        Entity self = (Entity) (Object) this;
-        if (self != Minecraft.getInstance().player) return;
-        Box shape = self.getShape();
-        double x = (shape.minX + shape.maxX) / 2;
-        double z = (shape.minZ + shape.maxZ) / 2;
-        if (ApolloBorders.INSTANCE.forbidden(self.x, self.z, x, z, System.currentTimeMillis())) {
-            self.setShape(shape.moved(self.x - x, 0, self.z - z));
-        }
+        return collisions;
     }
 }
 *///?}

@@ -437,7 +437,8 @@ internal fun OnboardingFlow(
             PolyPlusScreensConfig.save()
             PolyPlusPauseConfig.save()
         }
-        OnboardingFeatures.markGuidesShown(guides.map { it.card })
+        // Finishing settles guides for every card offered in this run, so none reopens setup later.
+        OnboardingFeatures.markGuidesShown(guides.map { it.card } + offeredCards)
         PolyPlusConfig.onboardingCompleted = true
         PolyPlusConfig.save()
         if (needsSettings) {

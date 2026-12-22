@@ -14,8 +14,9 @@ object Cooldown {
 }
 
 object Title {
+    /** [subtitle] is null when the server left the type unspecified; Lunar Client shows nothing then. */
     data class Display(
-        val subtitle: Boolean,
+        val subtitle: Boolean?,
         val textJson: String,
         val scale: Float,
         val fadeInMs: Long,
@@ -85,8 +86,6 @@ object StaffMod {
 }
 
 object Transfer {
-    const val MAX_PING_SERVERS = 10
-
     /** The server's request id, echoed back unchanged in the response. */
     class RequestId(val bytes: ByteArray) {
         override fun equals(other: Any?) = other is RequestId && bytes.contentEquals(other.bytes)
@@ -96,6 +95,12 @@ object Transfer {
 
     data class PingRequest(val requestId: RequestId, val servers: List<String>) : ApolloMessage
     data class TransferRequest(val requestId: RequestId, val server: String) : ApolloMessage
+}
+
+/** Round-trip requests from Apollo's mod_setting module; the response echoes [Transfer.RequestId]. */
+object ModSetting {
+    data class InstalledModsRequest(val requestId: Transfer.RequestId) : ApolloMessage
+    data class ModStatusRequest(val requestId: Transfer.RequestId) : ApolloMessage
 }
 
 object Entity {

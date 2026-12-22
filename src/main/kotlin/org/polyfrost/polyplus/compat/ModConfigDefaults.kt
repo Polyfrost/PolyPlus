@@ -50,6 +50,14 @@ object ModConfigDefaults {
         Default("citresewn", "citresewn.json", "broken_paths", true),
         Default("simpleblockoverlay", "simpleblockoverlay.json", "disableOverlay", true, newInstallsOnly = true),
         Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true),
+        Default("streamhider", "streamhider.json", "hideAddresses", false),
+        Default("streamhider", "streamhider.json", "maskAddressFields", false),
+        Default("streamhider", "streamhider.json", "hideIps", false),
+        Default("streamhider", "streamhider.json", "hideLobbyIds", false),
+        Default("streamhider", "streamhider.json", "hideDebugLocation", false),
+        Default("streamhider", "streamhider.json", "hideCoordinates", false),
+        Default("streamhider", "streamhider.json", "hidePaths", false),
+        Default("streamhider", "streamhider.json", "hidePasswords", false),
     )
 
     fun applyEarly() = applyMatching { it.modId in EARLY_MODS }
