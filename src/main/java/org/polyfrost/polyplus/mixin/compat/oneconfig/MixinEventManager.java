@@ -1,7 +1,5 @@
 package org.polyfrost.polyplus.mixin.compat.oneconfig;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.Event;
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent;
@@ -15,15 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = EventManager.class, remap = false)
 public class MixinEventManager {
-    @WrapMethod(method = "post", remap = false)
-    private void polyplus$hideSceneLevels(Event event, Operation<Void> original) {
-        if (!(event instanceof WorldEvent.Load)) { original.call(event); return; }
+    @Inject(method = "post", at = @At("HEAD"), cancellable = true, remap = false)
+    private void polyplus$hideSceneLevels(Event event, CallbackInfo ci) {
+        if (!(event instanceof WorldEvent.Load)) return;
         //? if > 1.8.9 {
         boolean building = LobbyApi.isBuilding() || PlayerPreviewRenderer.isBuildingLevel();
         //?} else {
         /*boolean building = LobbyApi.isBuilding();
         *///?}
-        if (building) return;
-        original.call(event);
+        if (building) ci.cancel();
     }
 }

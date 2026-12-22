@@ -1,7 +1,5 @@
 package org.polyfrost.polyplus.mixin.compat.oneconfig;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundService;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 import org.polyfrost.polyplus.client.lobby.AmbienceQuiet;
@@ -30,10 +28,9 @@ public abstract class MixinUiSounds implements UiAmbienceAccess {
     private void startAmbienceIfEnabled() {
     }
 
-    @WrapMethod(method = "startAmbienceIfEnabled", remap = false, require = 0, expect = 0)
-    private void polyplus$yieldToLobby(Operation<Void> original) {
-        if (LobbyAmbience.holdsMusic() || AmbienceQuiet.getQuiet()) return;
-        original.call();
+    @Inject(method = "startAmbienceIfEnabled", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    private void polyplus$yieldToLobby(CallbackInfo ci) {
+        if (LobbyAmbience.holdsMusic() || AmbienceQuiet.getQuiet()) ci.cancel();
     }
 
     // the mixin is merged into UiSounds, so this is its own class monitor, as in its other methods

@@ -1,8 +1,6 @@
 //~ identifier
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -39,10 +37,10 @@ public abstract class MixinShaderLoaderLobby {
         return Identifier.fromNamespaceAndPath(polyplus$NAMESPACE, polyplus$LOBBY + name.getPath().substring(polyplus$REQUEST.length()));
     }
 
-    @WrapMethod(method = "getShaderSource", remap = false, require = 0, expect = 0)
-    private static String polyplus$lobbyShaderSource(Identifier name, Operation<String> original) {
+    @Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    private static void polyplus$lobbyShaderSource(Identifier name, CallbackInfoReturnable<String> cir) {
         if (!polyplus$NAMESPACE.equals(name.getNamespace()) || !name.getPath().startsWith(polyplus$LOBBY)) {
-            return original.call(name);
+            return;
         }
         String file = name.getPath().substring(polyplus$LOBBY.length());
         String source = ShaderLoader.getShaderSource(Identifier.fromNamespaceAndPath("sodium", "blocks/" + file));
@@ -55,7 +53,7 @@ public abstract class MixinShaderLoaderLobby {
         } else {
             patched = LobbySodiumWave.patchFragment(source, source.contains(LobbySodiumWave.Flavour.GL_DIFFUSE.getFragmentAnchor()) ? LobbySodiumWave.Flavour.GL_DIFFUSE : LobbySodiumWave.Flavour.GL);
         }
-        return patched != null ? patched : source;
+        cir.setReturnValue(patched != null ? patched : source);
     }
     *///?}
 }

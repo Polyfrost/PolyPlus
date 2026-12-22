@@ -1,7 +1,5 @@
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -73,19 +71,18 @@ public abstract class MixinShaderChunkRendererLobby {
         return polyplus$createShader != null;
     }
 
-    @WrapMethod(method = "compileProgram(Lnet/caffeinemc/mods/sodium/client/render/chunk/shader/ChunkShaderOptions;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlProgram;", remap = false, require = 0, expect = 0)
-    private GlProgram<ChunkShaderInterface> polyplus$lobbyProgram(ChunkShaderOptions options, Operation<GlProgram<ChunkShaderInterface>> original) {
+    @Inject(method = "compileProgram(Lnet/caffeinemc/mods/sodium/client/render/chunk/shader/ChunkShaderOptions;)Lnet/caffeinemc/mods/sodium/client/gl/shader/GlProgram;", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    private void polyplus$lobbyProgram(ChunkShaderOptions options, CallbackInfoReturnable<GlProgram<ChunkShaderInterface>> cir) {
         if (!LobbySodiumWave.active()) {
-            return original.call(options);
+            return;
         }
         GlProgram<ChunkShaderInterface> program = this.polyplus$lobbyPrograms.get(options);
         if (program == null) {
             program = this.polyplus$buildLobbyProgram(options);
         }
         if (program != null) {
-            return program;
+            cir.setReturnValue(program);
         }
-        return original.call(options);
     }
 
     @Unique

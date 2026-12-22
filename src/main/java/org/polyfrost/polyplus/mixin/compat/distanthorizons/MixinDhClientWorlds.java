@@ -1,14 +1,12 @@
 package org.polyfrost.polyplus.mixin.compat.distanthorizons;
 
-import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if dh {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.seibel.distanthorizons.core.level.DhClientLevel;
-import com.seibel.distanthorizons.core.level.DhClientServerLevel;
+/*import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
 import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
 *///?}
@@ -20,27 +18,20 @@ import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
 }, remap = false)
 public abstract class MixinDhClientWorlds {
     //? if dh {
-    /*@WrapMethod(
+    /*@Inject(
             method = {
                     "getOrLoadLevel(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;)Lcom/seibel/distanthorizons/core/level/DhClientLevel;",
-                    "getLevel(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;)Lcom/seibel/distanthorizons/core/level/DhClientLevel;"
+                    "getLevel(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;)Lcom/seibel/distanthorizons/core/level/DhClientLevel;",
+                    "getOrLoadLevel(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;)Lcom/seibel/distanthorizons/core/level/DhClientServerLevel;"
             },
+            at = @At("HEAD"),
+            cancellable = true,
             remap = false,
             require = 0,
             expect = 0
     )
-    private @Nullable DhClientLevel polyplus$noLobbyClientLevel(ILevelWrapper level, Operation<DhClientLevel> original) {
-        return DhLobbyGuard.isLobby(level) ? null : original.call(level);
-    }
-
-    @WrapMethod(
-            method = "getOrLoadLevel(Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;)Lcom/seibel/distanthorizons/core/level/DhClientServerLevel;",
-            remap = false,
-            require = 0,
-            expect = 0
-    )
-    private @Nullable DhClientServerLevel polyplus$noLobbyClientServerLevel(ILevelWrapper level, Operation<DhClientServerLevel> original) {
-        return DhLobbyGuard.isLobby(level) ? null : original.call(level);
+    private void polyplus$noLobbyLevel(ILevelWrapper level, CallbackInfoReturnable<Object> cir) {
+        if (DhLobbyGuard.isLobby(level)) cir.setReturnValue(null);
     }
     *///?}
 }

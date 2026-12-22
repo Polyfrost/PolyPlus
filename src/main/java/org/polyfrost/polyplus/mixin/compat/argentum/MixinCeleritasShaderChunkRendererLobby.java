@@ -2,8 +2,6 @@ package org.polyfrost.polyplus.mixin.compat.argentum;
 
 //? if = 1.8.9 {
 /*import java.lang.invoke.MethodHandle;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.HashMap;
@@ -45,16 +43,15 @@ public class MixinCeleritasShaderChunkRendererLobby {
     @Unique
     private final IdentityHashMap<GlProgram<?>, Integer> polyplus$waveUniforms = new IdentityHashMap<>();
 
-    @WrapMethod(method = "compileProgram(Lorg/embeddedt/embeddium/impl/render/chunk/shader/ChunkShaderOptions;)Lorg/embeddedt/embeddium/impl/gl/shader/GlProgram;", remap = false, require = 0, expect = 0)
-    private GlProgram<?> polyplus$lobbyProgram(ChunkShaderOptions options, Operation<GlProgram<?>> original) {
-        if (!LobbySodiumWave.active()) return original.call(options);
+    @Inject(method = "compileProgram(Lorg/embeddedt/embeddium/impl/render/chunk/shader/ChunkShaderOptions;)Lorg/embeddedt/embeddium/impl/gl/shader/GlProgram;", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    private void polyplus$lobbyProgram(ChunkShaderOptions options, CallbackInfoReturnable<GlProgram<?>> cir) {
+        if (!LobbySodiumWave.active()) return;
         GlProgram<?> program = polyplus$lobbyPrograms.get(options);
         if (program == null && !polyplus$lobbyPrograms.containsKey(options)) {
             program = polyplus$build(options);
             polyplus$lobbyPrograms.put(options, program);
         }
-        if (program != null) return program;
-        return original.call(options);
+        if (program != null) cir.setReturnValue(program);
     }
 
     @Inject(method = "begin(Lorg/embeddedt/embeddium/impl/render/chunk/terrain/TerrainRenderPass;)V", at = @At("TAIL"), remap = false, require = 0, expect = 0)

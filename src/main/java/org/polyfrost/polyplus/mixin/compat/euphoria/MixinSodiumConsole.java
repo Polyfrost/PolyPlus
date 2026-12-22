@@ -1,10 +1,11 @@
 package org.polyfrost.polyplus.mixin.compat.euphoria;
 
 import org.polyfrost.lint.annotations.AllowInjector;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // SodiumConsole moved from `integration` to `integration.sodium` in EuphoriaPatcher 1.10.0; keep both.
 @Pseudo
@@ -13,13 +14,16 @@ import org.spongepowered.asm.mixin.Pseudo;
         "com.euphoriapatches.euphoria_patcher.integration.SodiumConsole"
 }, remap = false)
 public class MixinSodiumConsole {
-    @AllowInjector.OriginalCall(reason = "Hiding the popup messages is the whole point")
-    @WrapMethod(
+    @AllowInjector.CancellableInject(reason = "Hiding the popup messages is the whole point")
+    @Inject(
             method = "logMessage(IILjava/lang/String;)V",
+            at = @At("HEAD"),
+            cancellable = true,
             remap = false,
             require = 0,
             expect = 0
     )
-    private static void polyplus$hidePopupMessages(int level, int messageFadeTimer, String message, Operation<Void> original) {
+    private static void polyplus$hidePopupMessages(CallbackInfo ci) {
+        ci.cancel();
     }
 }
