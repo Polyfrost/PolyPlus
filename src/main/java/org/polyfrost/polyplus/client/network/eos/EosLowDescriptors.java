@@ -22,6 +22,7 @@ public final class EosLowDescriptors {
     private static final List<InputStream> HOLD = new ArrayList<>();
 
     private static long library;
+    private static boolean tried;
 
     private EosLowDescriptors() {
     }
@@ -34,7 +35,8 @@ public final class EosLowDescriptors {
         }
     }
 
-    public static synchronized void release() {
+    public static synchronized boolean release() {
+        boolean holding = !HOLD.isEmpty();
         for (InputStream stream : HOLD) {
             try {
                 stream.close();
@@ -42,24 +44,31 @@ public final class EosLowDescriptors {
             }
         }
         HOLD.clear();
+        if (library != 0L) call(library, "polyplus_eos_fds_release");
+        return holding;
     }
 
-    public static synchronized void install() {
-        if (library != 0L) return;
+    public static synchronized void installIfNeeded() {
+        if (tried) return;
         Long open = EosFailureDiagnosis.INSTANCE.openFileDescriptors();
-        if (HOLD.isEmpty() && (open == null || open + RESERVED < EosFailureDiagnosis.FD_SETSIZE)) return;
+        if (open == null || !nearLimit(open, HOLD.size())) return;
+        tried = true;
         try {
             long loaded = load();
             if (call(loaded, "polyplus_eos_fds_install") != 0) throw new IllegalStateException("the EOS library's imports were not found");
-            library = loaded;
+            call(loaded, "polyplus_eos_fds_reserve", 0);
             release();
+            library = loaded;
             int held = call(library, "polyplus_eos_fds_reserve", RESERVED);
             LOGGER.info("Holding {} of {} low file descriptors for EOS, {} files are open", held, RESERVED, open);
         } catch (Throwable error) {
             LOGGER.warn("Could not give EOS low file descriptors; multiplayer needs fewer than {} files open", EosFailureDiagnosis.FD_SETSIZE, error);
-        } finally {
             release();
         }
+    }
+
+    public static boolean nearLimit(long open, int holding) {
+        return open - holding + RESERVED >= EosFailureDiagnosis.FD_SETSIZE;
     }
 
     public static synchronized int held() {

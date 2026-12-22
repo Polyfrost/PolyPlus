@@ -119,6 +119,7 @@ class EosSdkBridge {
 
         private const val MAX_PACKETS_PER_TICK = 4096
         private const val CONGESTION_CHECK_EVERY_TICKS = 64
+        private const val OPEN_FILES_CHECK_EVERY_TICKS = 1024
         private const val BACKLOG_LOG_BYTES = 1024L * 1024
         private const val BACKLOG_LOG_INTERVAL_MS = 5_000L
 
@@ -226,7 +227,7 @@ class EosSdkBridge {
             return
         }
         sdkInitialized = true
-        if (EosRtcSupport.isMac) EosLowDescriptors.install()
+        if (EosRtcSupport.isMac) EosLowDescriptors.installIfNeeded()
 
         logTarget = this
         synchronized(sdkLock) {
@@ -360,6 +361,7 @@ class EosSdkBridge {
                     logBacklog()
                 }.onFailure { logger.warn("EOS congestion check failed", it) }
             }
+            if (EosRtcSupport.isMac && tick % OPEN_FILES_CHECK_EVERY_TICKS == 0L) EosLowDescriptors.installIfNeeded()
 
             val hadWork = runCatching { drainInboundPackets() }
                 .onFailure { logger.error("Draining inbound EOS packets failed", it) }
@@ -486,6 +488,7 @@ class EosSdkBridge {
                     else -> {
                         sdkRetired = true
                         runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
+                        EosLowDescriptors.release()
                     }
                 }
             }
@@ -600,8 +603,9 @@ class EosSdkBridge {
     }
 
     suspend fun queryNatType(): Result<NatType> = runSuspendCatching {
-        val result = awaitOnTick("EOS::P2P::QueryNATType") { requireNotNull(platform).p2p.queryNATType() }.natType.toString()
-        runCatching { NatType.valueOf(result) }.getOrDefault(NatType.Unknown)
+        val result = awaitOnTick("EOS::P2P::QueryNATType") { requireNotNull(platform).p2p.queryNATType() }
+        check(result.result == EosResult.Success) { "EOS::P2P::QueryNATType failed: ${result.result}" }
+        runCatching { NatType.valueOf(result.natType.toString()) }.getOrDefault(NatType.Unknown)
     }
 
     fun outboundQueueBytes(): Long {

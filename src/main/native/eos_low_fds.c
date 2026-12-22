@@ -3,22 +3,16 @@
  *
  * EOS waits on its WebRTC sockets with select(), which fails for any descriptor at or over FD_SETSIZE. The network
  * thread then exits, and every later call that waits on it hangs. A modded game can have more files open than that, so
- * EosLowDescriptors.java holds low descriptors from launch. When EOS starts, the EOS library's own imports of socket,
- * pipe, accept and close are pointed at the wrappers below and the held numbers move into the reserve here. Nothing else
- * in the process is affected, and only descriptors from the reserve are replaced.
- *
- * The reserve is 192: EOS used 4 of them idle and 17 during a NAT check, so it covers about 10 peers at the cost of a
- * NAT check each, which is more than a full party of 8. A game with 530 mods still had about 470 low numbers free at
- * launch. Once the reserve is empty EOS gets whatever number the system hands out, as without this file.
- *
- * Linux isn't covered. WebRTC waits with epoll there, so peer connections and voice have no such limit, but the EOS
- * library's libcurl still refuses descriptors at or over 1024. EosFailureDiagnosis reports that when a login fails.
+ * EosLowDescriptors.java holds low descriptors from launch in a large pack. When the game nears the limit, the EOS
+ * library's own imports of socket, pipe, accept and close are pointed at the wrappers below and the held numbers move
+ * into the reserve here. Nothing else in the process is affected, and only descriptors from the reserve are replaced.
  *
  * This is C rather than a JVM callback because EOS closes descriptors on threads that are exiting.
  *
  * Build: clang -dynamiclib -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
  *          -o src/main/resources/natives/libpolyplus-eos-fds.dylib src/main/native/eos_low_fds.c
  */
+#include <dlfcn.h>
 #include <errno.h>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
@@ -120,6 +114,20 @@ EXPORT int polyplus_eos_fds_reserve(int count) {
     return result;
 }
 
+EXPORT int polyplus_eos_fds_release(void) {
+    pthread_mutex_lock(&lock);
+    for (int fd = 0; fd < FD_SETSIZE; fd++) {
+        if (state[fd] != HELD) continue;
+        close(fd);
+        state[fd] = NOT_OURS;
+    }
+    held = 0;
+    if (placeholder >= 0) close(placeholder);
+    placeholder = -1;
+    pthread_mutex_unlock(&lock);
+    return 0;
+}
+
 EXPORT int polyplus_eos_fds_held(void) {
     pthread_mutex_lock(&lock);
     int result = held;
@@ -140,9 +148,10 @@ static const struct {
 #define IMPORT_COUNT ((int) (sizeof(IMPORTS) / sizeof(IMPORTS[0])))
 #define MAX_SECTIONS 16
 
-static int find_slots(const struct mach_header_64 *header, intptr_t slide, void **slots[IMPORT_COUNT]) {
+static int find_slots(const struct mach_header_64 *header, void **slots[IMPORT_COUNT]) {
     const struct section_64 *sections[MAX_SECTIONS];
     int section_count = 0;
+    intptr_t slide = 0;
     const struct segment_command_64 *linkedit = NULL;
     const struct symtab_command *symtab = NULL;
     const struct dysymtab_command *dysymtab = NULL;
@@ -153,6 +162,7 @@ static int find_slots(const struct mach_header_64 *header, intptr_t slide, void 
         if (command->cmd == LC_DYSYMTAB) dysymtab = (const void *) command;
         if (command->cmd == LC_SEGMENT_64) {
             const struct segment_command_64 *segment = (const void *) command;
+            if (strcmp(segment->segname, SEG_TEXT) == 0) slide = (intptr_t) header - (intptr_t) segment->vmaddr;
             if (strcmp(segment->segname, SEG_LINKEDIT) == 0) linkedit = segment;
             int writable = (segment->initprot & VM_PROT_WRITE) && !(segment->flags & SG_READ_ONLY);
             const struct section_64 *section = (const void *) (segment + 1);
@@ -190,14 +200,15 @@ static int find_slots(const struct mach_header_64 *header, intptr_t slide, void 
 
 EXPORT int polyplus_eos_fds_install(void) {
     if (installed) return 0;
-    for (uint32_t i = 0; i < _dyld_image_count(); i++) {
-        const char *path = _dyld_get_image_name(i);
-        if (!path || !strstr(path, "libEOSSDK-Mac-Shipping")) continue;
+    for (uint32_t i = _dyld_image_count(); i-- > 0;) {
         const struct mach_header_64 *header = (const void *) _dyld_get_image_header(i);
-        if (!header || header->magic != MH_MAGIC_64) return -1;
+        Dl_info image;
+        if (!header || !dladdr(header, &image) || image.dli_fbase != (const void *) header) continue;
+        if (!image.dli_fname || !strstr(image.dli_fname, "libEOSSDK-Mac-Shipping")) continue;
+        if (header->magic != MH_MAGIC_64) return -1;
 
         void **slots[IMPORT_COUNT] = {0};
-        if (find_slots(header, _dyld_get_image_vmaddr_slide(i), slots) != IMPORT_COUNT) return -1;
+        if (find_slots(header, slots) != IMPORT_COUNT) return -1;
         for (int n = 0; n < IMPORT_COUNT; n++) __atomic_store_n(slots[n], IMPORTS[n].wrapper, __ATOMIC_RELEASE);
         installed = 1;
         return 0;

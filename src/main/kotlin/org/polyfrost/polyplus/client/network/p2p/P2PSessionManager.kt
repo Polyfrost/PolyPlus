@@ -220,9 +220,12 @@ object P2PSessionManager {
                 }
             } else {
                 _status.value = EosStatus.Failed(CONSENT_REQUIRED)
-                if (PrivacyConsent.state() == PrivacyConsent.State.DECLINED) EosLowDescriptors.release()
                 val running = bridge ?: run {
-                    if (starting) LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
+                    if (starting) {
+                        LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
+                    } else if (PrivacyConsent.state() == PrivacyConsent.State.DECLINED && EosLowDescriptors.release()) {
+                        shutDownForConsent = true
+                    }
                     return
                 }
                 LOGGER.info("Consent withdrawn; shutting EOS down.")
