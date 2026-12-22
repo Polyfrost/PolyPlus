@@ -260,6 +260,14 @@ internal object SettingsPlatform {
     fun replaces(screen: Screen): Boolean =
         screen.javaClass == OptionsScreen::class.java || (!sodium && screen.javaClass == VideoSettingsScreen::class.java)
 
+    fun later(task: Runnable) {
+        //? if >= 1.21.4 {
+        mc.schedule(task)
+        //?} else {
+        /*mc.tell(task)
+        *///?}
+    }
+
     fun isSodiumScreen(screen: Screen): Boolean = sodium && screen.javaClass.name in SODIUM_SCREENS
 
     fun parentOf(screen: Screen): Screen? = when (screen) {
@@ -269,7 +277,7 @@ internal object SettingsPlatform {
         /*is OptionsScreen -> (screen as Any as SettingsOptionsScreenAccessor).`polyplus$optionsLastScreen`()
         *///?}
         is SettingsOptionsSubScreenAccessor -> screen.`polyplus$lastScreen`()
-        else -> ClientPlatform.currentScreen()
+        else -> null
     }
 
     private fun videoScreen(parent: Screen): Screen {

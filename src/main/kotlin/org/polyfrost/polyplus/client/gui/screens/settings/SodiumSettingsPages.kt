@@ -82,14 +82,9 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun closed(categoryId: String) {
-        val mc = Minecraft.getInstance()
         val apply = Runnable { SodiumBridge.guard(Unit) { it.apply() } }
-        if (!mc.isRunning) return apply.run()
-        //? if >= 1.21.4 {
-        mc.schedule(apply)
-        //?} else {
-        /*mc.tell(apply)
-        *///?}
+        if (!Minecraft.getInstance().isRunning) return apply.run()
+        SettingsPlatform.later(apply)
     }
 
     private fun tabLabel(ref: SodiumPageRef): String {

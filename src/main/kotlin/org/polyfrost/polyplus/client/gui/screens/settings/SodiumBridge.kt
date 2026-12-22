@@ -153,7 +153,12 @@ internal class SodiumBridge private constructor() : SodiumBackend {
         val before = ClientPlatform.currentScreen()
         call(applyAllOptions, config)
         val opened = ClientPlatform.currentScreen()
-        if (opened != null && opened !== before) ScreenEvents.remove(opened).register { SettingsPlatform.save() }
+        if (opened == null || opened === before) return
+        SettingsRoutes.dialogOpened(opened, before)
+        ScreenEvents.remove(opened).register {
+            SettingsPlatform.save()
+            SettingsPlatform.later { SettingsRoutes.dialogClosed(opened) }
+        }
     }
 
     override fun undo() {

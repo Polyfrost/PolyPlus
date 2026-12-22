@@ -25,7 +25,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyShell
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyRoot
 import org.polyfrost.polyplus.client.gui.lobbyshell.StartupAccessibility
-import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.lobby.LobbyAntics
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
@@ -45,9 +44,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     override fun canInterruptWithAnotherScreen(): Boolean = true
 
     // The lobby is the root screen; vanilla closes the current screen before opening F3+F6 over it.
-    override fun onClose() {
-        ScreenRouter.uncover(this)
-    }
+    override fun onClose() {}
     //?}
 
     override val blurBackground: Boolean get() = false

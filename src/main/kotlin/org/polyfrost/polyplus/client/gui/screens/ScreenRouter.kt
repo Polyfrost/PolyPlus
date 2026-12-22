@@ -15,7 +15,6 @@ import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionRoutes
 import org.polyfrost.polyplus.client.gui.screens.packs.PackRoutes
 import org.polyfrost.polyplus.client.gui.screens.realms.RealmsRoutes
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsRoutes
-import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialogShell
 import org.polyfrost.polyplus.client.gui.screens.world.WorldRoutes
 import org.polyfrost.polyplus.client.gui.screens.worldoptions.WorldOptionsRoutes
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -62,13 +61,6 @@ object ScreenRouter {
         if (!inGame() && MainMenuReplacement.choice() == MainMenuChoice.LOBBY) ScreenShell.Lobby else fallbackShell()
 
     fun fallbackShell(): ScreenShell = if (inGame()) ScreenShell.InGame else ScreenShell.Menu
-
-    internal fun uncover(screen: Screen): Boolean {
-        val dialog = ClientPlatform.currentScreen() as? ConfirmDialogShell ?: return false
-        if (dialog.covered !== screen) return false
-        ClientPlatform.setScreen(screen)
-        return true
-    }
 
     private fun inGame(): Boolean = ClientPlatform.inWorld() && !LobbyScene.terrainActive()
 

@@ -16,6 +16,7 @@ import java.util.WeakHashMap
 
 object SettingsRoutes {
     private var passing: Screen? = null
+    private val dialogs = DialogReturn<Screen>()
     private val kept: MutableSet<Screen> = Collections.newSetFromMap(WeakHashMap())
 
     internal fun pass(screen: Screen) {
@@ -23,16 +24,23 @@ object SettingsRoutes {
         ClientPlatform.setScreen(screen)
     }
 
+    internal fun dialogOpened(dialog: Screen, host: Screen?) = dialogs.opened(dialog, host)
+
+    internal fun dialogClosed(dialog: Screen) = dialogs.closed(dialog)
+
     fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (screen === passing) {
             passing = null
-            if (SettingsPlatform.replaces(screen) || SettingsPlatform.isSodiumScreen(screen)) kept += screen
+            if (SettingsPlatform.replaces(screen)) kept += screen
             return null
         }
         if (screen in kept) return null
-        val fromOurs = origin != null && SettingsPlatform.isSodiumScreen(screen)
-        if (!fromOurs && !SettingsPlatform.replaces(screen)) return null
-        if (ClientPlatform.currentScreen() is SettingsScreen) return Routed.Consumed
+        if (SettingsPlatform.isSodiumScreen(screen)) {
+            val host = dialogs.take() ?: return null
+            ClientPlatform.setScreen(host)
+            return Routed.Consumed
+        }
+        if (!SettingsPlatform.replaces(screen)) return null
         val shell = origin ?: ScreenRouter.fallbackShell()
         if (origin == ScreenShell.InGame) {
             (ClientPlatform.currentScreen() as? OneClientPauseScreen)?.let { pause ->
