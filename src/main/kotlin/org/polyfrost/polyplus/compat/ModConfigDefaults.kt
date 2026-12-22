@@ -128,22 +128,30 @@ object ModConfigDefaults {
         val pending = DEFAULTS.filter { it.perProfile && it.profilesId !in applied && isLoaded(it.modId) }
         if (pending.isEmpty()) return
 
+        val announced = applied.toMutableSet()
         val changed =
             if (pending.any { playerTurnedBackOn(configDir.resolve(it.file), it) }) emptyList()
-            else runCatching { mergeIntoProfiles(profilesDir, pending) }
-                .getOrElse { return logger.warn("Could not list the OneConfig profiles", it) }
+            else runCatching {
+                mergeIntoProfiles(profilesDir, pending) {
+                    // Saved before the profile is, so the player is told even if the game dies in between.
+                    announced += NOTICE_PREFIX + it
+                    saveApplied(marker, announced)
+                }
+            }.getOrElse { return logger.warn("Could not list the OneConfig profiles", it) }
         // Recorded even if a profile failed: running again would undo what the player has since changed in the others.
         writeApplied(marker, applied + pending.map(Default::profilesId) + changed.map { NOTICE_PREFIX + it })
     }
 
-    internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>): List<String> {
+    internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>, beforeChange: (String) -> Unit = {}): List<String> {
         if (!profilesDir.isDirectory()) return emptyList()
         return profilesDir.listDirectoryEntries().filter { it.isDirectory() && !it.name.startsWith(".") }.filter { profile ->
             defaults.groupBy(Default::file).map { (file, group) ->
                 val path = profile.resolve(file)
                 runCatching {
                     val saved = path.exists()
-                    (!saved || isUntouched(path)) && merge(path, group) && saved
+                    if (saved && !isUntouched(path)) return@runCatching false
+                    if (saved) beforeChange(profile.name)
+                    merge(path, group) && saved
                 }.onFailure { logger.warn("Could not apply the default {} settings to profile {}", file, profile.fileName, it) }
                     .getOrDefault(false)
             }.any { it }
@@ -240,10 +248,13 @@ object ModConfigDefaults {
             .getOrDefault(emptySet())
 
     private fun writeApplied(path: Path, applied: Collection<String>) {
-        runCatching {
-            path.createParentDirectories()
-            writeAtomically(path, applied.joinToString("\n", postfix = "\n"))
-        }.onFailure { logger.warn("Could not write {}, the defaults may be reapplied", APPLIED_FILE, it) }
+        runCatching { saveApplied(path, applied) }
+            .onFailure { logger.warn("Could not write {}, the defaults may be reapplied", APPLIED_FILE, it) }
+    }
+
+    private fun saveApplied(path: Path, applied: Collection<String>) {
+        path.createParentDirectories()
+        writeAtomically(path, applied.joinToString("\n", postfix = "\n"))
     }
 
 }

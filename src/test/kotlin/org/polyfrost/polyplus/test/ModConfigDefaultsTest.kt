@@ -252,6 +252,18 @@ class ModConfigDefaultsTest {
     }
 
     @Test
+    fun `a profile is only changed once its notice is saved`(@TempDir gameDir: Path) {
+        val profiles = gameDir.resolve("profiles")
+        val saved = profiles.resolve("pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+        val config = gameDir.resolve("config")
+        config.resolve("polyplus-mod-defaults.txt").createDirectories().resolve("blocker").writeText("")
+
+        ModConfigDefaults.applyToProfiles(config, profiles) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
+    }
+
+    @Test
     fun `profiles that do not exist yet are not created`(@TempDir gameDir: Path) {
         ModConfigDefaults.mergeIntoProfiles(gameDir.resolve("profiles"), ModConfigDefaults.DEFAULTS)
         assertFalse(gameDir.resolve("profiles").exists())
