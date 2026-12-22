@@ -82,6 +82,7 @@ class ConfigSplitMigrationTest {
     fun `options missing from the legacy config keep their default`() {
         assertFalse(PolyPlusMainMenuConfig.hideMainMenuRealms)
         assertFalse(PolyPlusMainMenuConfig.hideMainMenuModButtons)
+        assertTrue(PolyPlusLobbyConfig.muteLobbyMusicWhenUnfocused)
     }
 
     /** One value the split config cannot read must not cost the options copied after it. */
@@ -89,12 +90,6 @@ class ConfigSplitMigrationTest {
     fun `an unreadable value does not abort the rest of the migration`() {
         assertEquals(LobbyTime.CAPTURED, PolyPlusLobbyConfig.lobbyTime)
         assertFalse(PolyPlusMainMenuConfig.panoramaInAllMenus)
-    }
-
-    @Test
-    fun `mute when unfocused is turned on once for players who had it off`() {
-        assertTrue(PolyPlusLobbyConfig.muteLobbyMusicUnfocused)
-        assertTrue(PolyPlusLobbyConfig.muteUnfocusedDefaultApplied)
     }
 
     @Test

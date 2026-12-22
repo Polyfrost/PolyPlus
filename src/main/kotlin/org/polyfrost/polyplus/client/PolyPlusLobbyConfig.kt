@@ -104,7 +104,7 @@ object PolyPlusLobbyConfig : Config(
         title = "Mute When Unfocused",
         description = "Fade out the lobby music while the game window isn't focused.",
     )
-    var muteLobbyMusicUnfocused = true
+    var muteLobbyMusicWhenUnfocused = true
 
     @JvmStatic
     @Switch(
@@ -147,9 +147,6 @@ object PolyPlusLobbyConfig : Config(
     @JvmStatic @Include
     var performanceWidgetDefaultApplied = false
 
-    @JvmStatic @Include
-    var muteUnfocusedDefaultApplied = false
-
     @JvmStatic
     @Dropdown(
         title = "Clock Format",
@@ -189,11 +186,10 @@ object PolyPlusLobbyConfig : Config(
         migrateFromSplitConfigs()
         migrateWidgets()
         hidePerformanceWidgetByDefault()
-        muteUnfocusedByDefault()
         LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt()
         addCallback("sceneCaptureLimit") { LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt() }
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
-        hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
+        hideIf("muteLobbyMusicWhenUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
         hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
         inheritMusicVolume()
@@ -225,13 +221,6 @@ object PolyPlusLobbyConfig : Config(
         if (performanceWidgetDefaultApplied) return
         if (lobbyWidgetOrder.isEmpty()) lobbyWidgets = WidgetMigration.withoutPerformance(lobbyWidgets)
         performanceWidgetDefaultApplied = true
-        save()
-    }
-
-    private fun muteUnfocusedByDefault() {
-        if (muteUnfocusedDefaultApplied) return
-        muteLobbyMusicUnfocused = true
-        muteUnfocusedDefaultApplied = true
         save()
     }
 }
