@@ -107,7 +107,7 @@ object PolyPlusBadge {
     // some servers (e.g. Hypixel SkyBlock) use placeholder profiles with fake
     // UUIDs in the visible part of the tab list, so we match against the name
     // as a fallback
-    private val NAME_TOKEN = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
+    private val NAME_TOKEN = Regex("[A-Za-z0-9_]{3,16}")
 
     // lobby switches keep the connection, so this is capped rather than relying on the disconnect clear
     // entries still rendered are refreshed every frame, so only profiles that left the tab list are evicted
@@ -192,7 +192,10 @@ object PolyPlusBadge {
     }
 
     private const val CARRIER_REACH_SQ = 1.0
+    private const val LABEL_LIFT = 0.5
     private val LABEL_ABOVE_HEAD = -0.5..2.5
+    private val WHOLE_NAME = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
+    private val BRACKETED = Regex("""\[[^\]]*]""")
     private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
@@ -218,7 +221,7 @@ object PolyPlusBadge {
         return worldPlayers().firstOrNull { player ->
             val dx = player.x - stand.x
             val dz = player.z - stand.z
-            dx * dx + dz * dz <= CARRIER_REACH_SQ && top(stand) - top(player) in LABEL_ABOVE_HEAD &&
+            dx * dx + dz * dz <= CARRIER_REACH_SQ && top(stand) + LABEL_LIFT - top(player) in LABEL_ABOVE_HEAD &&
                 actsAsNametag(player, text, riding = false)
         }
     }
@@ -237,8 +240,10 @@ object PolyPlusBadge {
     fun namesPlayer(text: String, name: String, riding: Boolean = false): Boolean {
         val plain = stripFormatting(text)
         if (!riding && RANK_BEFORE.containsMatchIn(plain)) return false
-        return NAME_TOKEN.findAll(plain).any {
-            val after = plain.substring(it.range.last + 1)
+        // a rank such as [Member] can also be somebody's username
+        val label = plain.replace(BRACKETED, " ").takeIf(WHOLE_NAME::containsMatchIn) ?: plain
+        return WHOLE_NAME.findAll(label).any {
+            val after = label.substring(it.range.last + 1)
             it.value.equals(name, ignoreCase = true) && !after.startsWith('\'') && !after.startsWith('\u2019') &&
                 (riding || !SCORE_AFTER.containsMatchIn(after))
         }
@@ -251,7 +256,7 @@ object PolyPlusBadge {
         /*Minecraft.getInstance().player?.ticks ?: 0
         *///?}
 
-    private fun showsOwnName(player: Player): Boolean {
+    fun showsOwnName(player: Player): Boolean {
         val dispatcher = Minecraft.getInstance().entityRenderDispatcher
         val renderer = dispatcher.getRenderer<Player>(player) as EntityRendererInvoker
         //? if >= 1.21.4 {

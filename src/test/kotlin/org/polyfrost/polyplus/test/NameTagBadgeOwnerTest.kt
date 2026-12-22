@@ -20,6 +20,13 @@ class NameTagBadgeOwnerTest {
     }
 
     @Test
+    fun `a rank in brackets is not the player`() {
+        assertFalse(PolyPlusBadge.namesPlayer("[Member] wyd9", "Member"))
+        assertFalse(PolyPlusBadge.namesPlayer("wyd9 [Member]", "Member"))
+        assertTrue(PolyPlusBadge.namesPlayer("[wyd9]", "wyd9"))
+    }
+
+    @Test
     fun `something owned by the player is not their nametag`() {
         assertFalse(PolyPlusBadge.namesPlayer("\u00a7fwyd9's Wolf", "wyd9"))
         assertFalse(PolyPlusBadge.namesPlayer("wyd9\u2019s Island", "wyd9"))

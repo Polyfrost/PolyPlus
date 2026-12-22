@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.nameplate.render
 
 //? if > 1.8.9 {
+import com.google.common.collect.MapMaker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.network.chat.Component
@@ -15,6 +16,7 @@ import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalRecord
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
+import org.polyfrost.polyplus.client.nameplate.NameplateBadges
 import org.polyfrost.polyplus.client.nameplate.NameplateEquip
 import org.polyfrost.polyplus.client.nameplate.NameplateWearers
 import org.polyfrost.polyplus.client.nameplate.engine.LongObjectMap
@@ -85,6 +87,10 @@ object DisplayTags {
 
     private val bindings = LongObjectMap<DisplayTagBinding>(64)
 
+    private class BadgedLines(val profileName: String, val info: Display.TextDisplay.CachedInfo?)
+
+    private val badgedLines = MapMaker().weakKeys().makeMap<Display.TextDisplay.CachedInfo, BadgedLines>()
+
     private val queue = ArrayList<Entity>()
     private val plain = StringBuilder()
     private var plainDefaults = BooleanArray(64)
@@ -119,11 +125,9 @@ object DisplayTags {
     fun bind(display: Display.TextDisplay, state: TextDisplayEntityRenderState, partialTick: Float) {
         val access = state as? DisplayTagState ?: return
         val text = state.textRenderState
-        val binding = if (text == null) {
-            null
-        } else {
-            DisplayTags.bind(display, state.cachedInfo, text.textOpacity().get(partialTick), partialTick)
-        }
+        val opacity = text?.textOpacity()?.get(partialTick) ?: 0
+        val binding = if (text == null) null else DisplayTags.bind(display, state.cachedInfo, opacity, partialTick)
+        if (text != null) state.cachedInfo = withBadge(display, state.cachedInfo, opacity)
         binding?.distanceSq = state.distanceToCameraSq
         access.`polyplus$setDisplayTag`(binding)
     }
@@ -224,10 +228,12 @@ object DisplayTags {
         state: Display.TextDisplay.TextRenderState,
         partialTick: Float,
     ): Display.TextDisplay.CachedInfo {
-        val bound = DisplayTags.bind(display, info, state.textOpacity().get(partialTick), partialTick)
+        val opacity = state.textOpacity().get(partialTick)
+        val bound = DisplayTags.bind(display, info, opacity, partialTick)
         bound?.distanceSq = Minecraft.getInstance().entityRenderDispatcher.distanceToSqr(display)
-        start(bound, info, state.flags())
-        return info
+        val badged = withBadge(display, info, opacity) ?: info
+        start(bound, badged, state.flags())
+        return badged
     }
 
     @JvmStatic
@@ -394,6 +400,28 @@ object DisplayTags {
         }
         if (bindings.size >= MAX_BINDINGS) bindings.clear()
         return DisplayTagBinding(wearer, profileName, equip, nameLine, own, signals, lines).also { bindings[key] = it }
+    }
+
+    /** The lines with the badge in front of the name, for a wearer whose nameplate does not already draw it. */
+    private fun withBadge(display: Display.TextDisplay, info: Display.TextDisplay.CachedInfo?, opacity: Int): Display.TextDisplay.CachedInfo? {
+        if (info == null || !display.isPassenger || !visible(opacity)) return info
+        val player = rider(display) ?: return info
+        if (!PolyPlusBadge.shouldBadge(player.uuid) || NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
+        val profileName = player.scoreboardName
+        val badged = badgedLines[info]?.takeIf { it.profileName == profileName }
+            ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName))).also { badgedLines[info] = it }
+        if (badged.info == null || !shallowest(player, display, profileName) || PolyPlusBadge.showsOwnName(player)) return info
+        return badged.info
+    }
+
+    private fun badgeLine(info: Display.TextDisplay.CachedInfo, nameLine: Int): Display.TextDisplay.CachedInfo? {
+        if (nameLine < 0) return null
+        val lines = info.lines().toMutableList()
+        val name = lines[nameLine]
+        val width = name.width() + Minecraft.getInstance().font.width(PolyPlusBadge.badgeGlyph)
+        val contents = FormattedCharSequence.composite(PolyPlusBadge.badgeGlyph.visualOrderText, name.contents())
+        lines[nameLine] = Display.TextDisplay.CachedLine(contents, width)
+        return Display.TextDisplay.CachedInfo(lines, maxOf(info.width(), width))
     }
 
     fun visible(opacity: Int): Boolean {
