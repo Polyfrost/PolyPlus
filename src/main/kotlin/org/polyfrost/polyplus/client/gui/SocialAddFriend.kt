@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +32,6 @@ import org.polyfrost.polyplus.client.network.http.PlayersApi
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
 import org.polyfrost.polyplus.client.social.FriendsRepository
-import org.polyfrost.polyplus.client.social.SocialErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,17 +61,11 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
                 sending = false
                 return@launch
             }
-            withContext(Dispatchers.IO) { SocialApi.sendRequest(id) }
-                .onSuccess {
-                    FriendsRepository.refreshAll()
-                    SocialNotices.emit("Friend request sent to $name")
-                    sending = false
-                    onDismiss()
-                }
-                .onFailure {
-                    SocialErrors.emit("Couldn't send friend request", it)
-                    sending = false
-                }
+            FriendsRepository.sendRequest(id) {
+                SocialNotices.emit("Friend request sent to $name")
+                scope.launch { onDismiss() }
+            }.join()
+            sending = false
         }
     }
 
@@ -113,26 +107,23 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
 private fun ReferralSection(onDismiss: () -> Unit) {
     var info by remember { mutableStateOf<ReferralInfo?>(null) }
     var code by remember { mutableStateOf("") }
-    var redeeming by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val redeeming by FriendsRepository.redeemingReferral.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        info = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
+    LaunchedEffect(redeeming) {
+        if (redeeming) return@LaunchedEffect
+        withContext(Dispatchers.IO) { SocialApi.referral() }
+            .onSuccess { info = it; failed = false }
+            .onFailure { failed = true }
     }
+    if (failed) Text("Couldn't load referral code", color = SocialDangerText, style = PolyTheme.current.typography.small)
     val referral = info ?: return
 
     fun redeem() {
         val entered = code.trim()
         if (entered.isEmpty() || redeeming) return
-        redeeming = true
-        scope.launch {
-            withContext(Dispatchers.IO) { SocialApi.redeemReferral(entered) }
-                .onSuccess {
-                    FriendsRepository.refreshAll()
-                    SocialNotices.emit("Referral code used")
-                    onDismiss()
-                }
-                .onFailure { SocialErrors.emit("Couldn't use that referral code", it) }
-            redeeming = false
+        FriendsRepository.redeemReferral(entered) { ok ->
+            if (ok) scope.launch { onDismiss() }
         }
     }
 
