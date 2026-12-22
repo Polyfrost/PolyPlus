@@ -46,13 +46,15 @@ public final class EosLowDescriptors {
 
     public static synchronized void install() {
         if (library != 0L) return;
+        Long open = EosFailureDiagnosis.INSTANCE.openFileDescriptors();
+        if (HOLD.isEmpty() && (open == null || open + RESERVED < EosFailureDiagnosis.FD_SETSIZE)) return;
         try {
             long loaded = load();
             if (call(loaded, "polyplus_eos_fds_install") != 0) throw new IllegalStateException("the EOS library's imports were not found");
             library = loaded;
             release();
             int held = call(library, "polyplus_eos_fds_reserve", RESERVED);
-            LOGGER.info("Holding {} of {} low file descriptors for EOS, {} files are open", held, RESERVED, EosFailureDiagnosis.INSTANCE.openFileDescriptors());
+            LOGGER.info("Holding {} of {} low file descriptors for EOS, {} files are open", held, RESERVED, open);
         } catch (Throwable error) {
             LOGGER.warn("Could not give EOS low file descriptors; multiplayer needs fewer than {} files open", EosFailureDiagnosis.FD_SETSIZE, error);
         } finally {
