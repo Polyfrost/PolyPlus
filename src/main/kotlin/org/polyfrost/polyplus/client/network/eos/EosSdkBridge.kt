@@ -119,7 +119,6 @@ class EosSdkBridge {
 
         private const val MAX_PACKETS_PER_TICK = 4096
         private const val CONGESTION_CHECK_EVERY_TICKS = 64
-        private const val OPEN_FILES_CHECK_EVERY_TICKS = 1024
         private const val BACKLOG_LOG_BYTES = 1024L * 1024
         private const val BACKLOG_LOG_INTERVAL_MS = 5_000L
 
@@ -228,6 +227,11 @@ class EosSdkBridge {
         }
         sdkInitialized = true
         if (EosRtcSupport.isMac) EosLowDescriptors.installIfNeeded()
+        if (EosLowDescriptors.exhausted()) {
+            logger.error("Not starting EOS; too few file descriptors below {} are free", EosFailureDiagnosis.FD_SETSIZE)
+            running = false
+            return
+        }
 
         logTarget = this
         synchronized(sdkLock) {
@@ -359,9 +363,9 @@ class EosSdkBridge {
                 runCatching {
                     checkCongestion()
                     logBacklog()
+                    if (EosRtcSupport.isMac) EosLowDescriptors.installIfNeeded()
                 }.onFailure { logger.warn("EOS congestion check failed", it) }
             }
-            if (EosRtcSupport.isMac && tick % OPEN_FILES_CHECK_EVERY_TICKS == 0L) EosLowDescriptors.installIfNeeded()
 
             val hadWork = runCatching { drainInboundPackets() }
                 .onFailure { logger.error("Draining inbound EOS packets failed", it) }
@@ -487,8 +491,9 @@ class EosSdkBridge {
                         logger.warn("Not shutting the EOS SDK down; another EOS platform from this process is still open")
                     else -> {
                         sdkRetired = true
-                        runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
-                        EosLowDescriptors.release()
+                        runCatching { Eos.shutdown() }
+                            .onSuccess { if (it == EosResult.Success) EosLowDescriptors.releaseReserve() }
+                            .onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
                     }
                 }
             }

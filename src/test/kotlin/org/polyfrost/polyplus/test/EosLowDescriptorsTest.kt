@@ -10,10 +10,8 @@ import org.polyfrost.polyplus.client.network.eos.EosLowDescriptors
 class EosLowDescriptorsTest {
     @Test
     fun `only a game close to the limit gives EOS low descriptors`() {
-        assertFalse(EosLowDescriptors.nearLimit(700, 0))
-        assertFalse(EosLowDescriptors.nearLimit(1000, 192))
-        assertTrue(EosLowDescriptors.nearLimit(832, 0))
-        assertTrue(EosLowDescriptors.nearLimit(1217, 192))
+        assertFalse(EosLowDescriptors.nearLimit(831))
+        assertTrue(EosLowDescriptors.nearLimit(832))
     }
 
     @Test

@@ -38,6 +38,6 @@ class EarlyConfigAdapter : LanguageAdapter {
 
     private companion object {
         const val ID = "polyplus-early"
-        const val MANY_FILES_AT_LAUNCH = 450
+        const val MANY_FILES_AT_LAUNCH = 500
     }
 }

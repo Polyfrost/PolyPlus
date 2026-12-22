@@ -199,7 +199,9 @@ object P2PSessionManager {
                         when {
                             started == null -> {
                                 if (PrivacyConsent.allowsOnlineServices()) {
-                                    _status.value = EosStatus.Failed("Unable to start Poly+ multiplayer services.")
+                                    _status.value = EosStatus.Failed(
+                                        if (EosLowDescriptors.exhausted()) RESTART_REQUIRED else "Unable to start Poly+ multiplayer services.",
+                                    )
                                 }
                                 false
                             }
@@ -221,11 +223,7 @@ object P2PSessionManager {
             } else {
                 _status.value = EosStatus.Failed(CONSENT_REQUIRED)
                 val running = bridge ?: run {
-                    if (starting) {
-                        LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
-                    } else if (PrivacyConsent.state() == PrivacyConsent.State.DECLINED && EosLowDescriptors.release()) {
-                        shutDownForConsent = true
-                    }
+                    if (starting) LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
                     return
                 }
                 LOGGER.info("Consent withdrawn; shutting EOS down.")
