@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Double-click a server next to Recent in the lobby's play card to join it
+
 ### Changed
+- A selected server that isn't one of your recent ones now shows last in that row instead of first
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 
 ### Fixed

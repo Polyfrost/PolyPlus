@@ -578,7 +578,8 @@ private fun Footer(lobby: LobbyShell, source: PlaySource, quick: Boolean) {
             }
             rows.forEach { entry ->
                 LaunchedEffect(entry.data) { servers.ping(entry.data) }
-                RecentTile(entry.data.shownName, lobby.isSelected(entry.data), { lobby.select(entry.data) }, { serverMenuItems(lobby, entry) }) { ServerIcon(entry.data, servers.revision, TileSize) }
+                val onClick = rememberCardClick({ lobby.join(entry.data) }) { lobby.select(entry.data) }
+                RecentTile(entry.data.shownName, lobby.isSelected(entry.data), onClick, { serverMenuItems(lobby, entry) }) { ServerIcon(entry.data, servers.revision, TileSize) }
             }
             replays.forEach { entry ->
                 RecentTile(entry.name, lobby.isSelected(entry), { lobby.select(entry) }, { replayMenuItems(entry, lobby::watch) }) { ReplayThumb(entry, TileSize, TileSize) }

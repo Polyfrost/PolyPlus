@@ -403,7 +403,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
     fun quickRows(pinned: ServerData?): List<ServerEntry> {
         val rows = (recent + saved).distinctBy { it.data.ip.lowercase() }.take(QUICK_ROWS)
         if (pinned == null || rows.any { it.data.ip.equals(pinned.ip, ignoreCase = true) }) return rows
-        return (listOf(ServerEntry(pinned, ServerKind.UNSAVED)) + rows).take(QUICK_ROWS)
+        return rows.take(QUICK_ROWS - 1) + ServerEntry(pinned, ServerKind.UNSAVED)
     }
 
     fun resolve(old: ServerData): ServerData {
