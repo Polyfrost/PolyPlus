@@ -243,7 +243,7 @@ class ModConfigDefaultsTest {
         val announced = mutableListOf<List<String>>()
         ModConfigDefaults.announceChangedProfiles(config) { error("the game crashed first") }
         ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
-        repeat(2) { ModConfigDefaults.announceChangedProfiles(config) { announced += it } }
+        repeat(2) { ModConfigDefaults.announceChangedProfiles(config) { profiles -> announced += profiles } }
         assertEquals(listOf(listOf("pvp")), announced)
 
         saved.writeText("""{"hidePasswords":true}""")
