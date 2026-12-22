@@ -62,9 +62,11 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             int targetIndex = row.promoted() ? 0 : previousSize;
             if (moveDirection > 0 && targetIndex < previousSize) targetIndex++;
             if (moveDirection < 0 && targetIndex > 0) targetIndex--;
+            var added = servers.get(previousSize);
             for (int index = previousSize; index > targetIndex; index--) {
-                servers.swap(index, index - 1);
+                servers.replace(index, servers.get(index - 1));
             }
+            servers.replace(targetIndex, added);
             servers.save();
         }
 
@@ -403,7 +405,9 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
             list.add(new ServerListEntry(row.data().name, row.data().ip, false));
             index = list.size() - 1;
             if (row.promoted()) {
-                for (int i = index; i > 0; i--) list.swap(i, i - 1);
+                ServerListEntry added = list.get(index);
+                for (int i = index; i > 0; i--) list.set(i, list.get(i - 1));
+                list.set(0, added);
                 index = 0;
             }
             list.save();

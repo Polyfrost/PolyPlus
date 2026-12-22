@@ -1,0 +1,47 @@
+package org.polyfrost.polyplus.client.featured
+
+//? if > 1.8.9 {
+import net.minecraft.nbt.CompoundTag
+//?} else {
+/*import net.minecraft.nbt.NbtCompound as CompoundTag
+*///?}
+import org.apache.logging.log4j.LogManager
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+
+object ServerListWriter {
+    private val logger = LogManager.getLogger("PolyPlus/ServerListWriter")
+    private val executor = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus server list writer").apply { isDaemon = true } }
+    private val lock = Any()
+    private val queued = AtomicReference<CompoundTag?>()
+
+    init {
+        Runtime.getRuntime().addShutdownHook(Thread(::flush, "PolyPlus server list flush"))
+    }
+
+    @JvmStatic
+    fun submit(tag: CompoundTag, write: ThrowingRunnable) = synchronized(lock) {
+        queued.set(tag)
+        executor.execute {
+            if (queued.get() !== tag) return@execute
+            try {
+                write.run()
+                queued.compareAndSet(tag, null)
+            } catch (e: Exception) {
+                logger.error("Couldn't save server list", e)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun pending(): CompoundTag? = queued.get()
+
+    private fun flush() {
+        runCatching { synchronized(lock) { executor.submit {} }.get() }.onFailure { logger.warn("Waiting for the server list write failed", it) }
+    }
+
+    fun interface ThrowingRunnable {
+        @Throws(Exception::class)
+        fun run()
+    }
+}
