@@ -26,6 +26,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.PROFILE_URL
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.accessToken
@@ -170,12 +171,13 @@ object MojangSkinService {
             val reported = runSuspendCatching { response.body<ServicesProfile>() }.getOrNull()?.let(::activeSkin)
             val skin = reported ?: readBack(token, previous)
             if (skin != null) {
+                val image = PolyBitmap.decode(file)
                 synchronized(overrideLock) {
                     override = SkinOverride(owner, skin, staleHashes(owner) + listOfNotNull(previous))
                     overrideChecks++
+                    if (image != null) McPlayerFaces.updateSkin(owner, skin.url, image)
                 }
                 changedSkinVersion++
-                PolyPlusClient.SCOPE.launch { if (textureLoaded(skin)) updateHead(owner, skin) }
             }
             skin
         }.onFailure { LOGGER.warn("Minecraft skin change failed", it) }
@@ -243,20 +245,13 @@ object MojangSkinService {
             if (current != null && active.textureHash == current.skin.textureHash && active.model == current.skin.model) return@launch
             if (current == null && LocalAccountSkin.launchSkin()?.let { active.textureHash == it.textureHash && active.model == it.model } == true) return@launch
             if (!textureLoaded(active)) return@launch
+            val image = active.textureHash?.let { SkinLibrary.textureImage(it) }
             synchronized(overrideLock) {
                 if (check != overrideChecks || owner != ClientPlatform.localPlayerUuid()) return@launch
                 override = SkinOverride(owner, active, staleHashes(owner), uploadedAt = 0L)
+                if (image != null) McPlayerFaces.updateSkin(owner, active.url, image)
             }
             changedSkinVersion++
-            updateHead(owner, active)
-        }
-    }
-
-    private suspend fun updateHead(owner: UUID, skin: MojangSkin) {
-        val hash = skin.textureHash ?: return
-        val image = SkinLibrary.textureImage(hash) ?: return
-        ClientPlatform.runOnMainSync {
-            if (override?.skin === skin) McPlayerFaces.updateSkin(owner, skin.url, image)
         }
     }
 

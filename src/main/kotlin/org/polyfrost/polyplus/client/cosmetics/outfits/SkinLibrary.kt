@@ -276,7 +276,7 @@ object SkinLibrary {
     }
 
     internal suspend fun textureImage(hash: String): PolyBitmap? = withContext(Dispatchers.IO) {
-        runCatching { textureFile(hash.lowercase()).readBytes() }.getOrNull()?.let(PolyBitmap::decode)
+        runCatching { textureFile(hash).readBytes() }.getOrNull()?.let(PolyBitmap::decode)
     }
 
     fun failureMessage(error: Throwable): String = OutfitApi.failureMessage(
