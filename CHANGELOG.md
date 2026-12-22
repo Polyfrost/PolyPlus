@@ -5,13 +5,20 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.7.12] - 2026-12-22
 
 ### Added
 - Settings to turn off sponsored servers (Multiplayer) and crash reports (Privacy)
+- Apollo borders show on 1.21 and 26.x, like on Lunar Client
+
+### Changed
+- Apollo transfers connect right away with no prompt, like on Lunar Client
+- The Apollo crystal optimizer only works on 1.21 and 26.x, like on Lunar Client
 
 ### Fixed
 - Nameplate effects work properly with Cera on 1.8.9
+- The Apollo height limit plane is no longer darker from below
+- Apollo transfers to an invalid address are turned down instead of disconnecting you
 - Creating a OneConfig profile no longer accepts the Terms of Service again after you declined them
 
 ## [2.7.11] - 2026-12-22
