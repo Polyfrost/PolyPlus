@@ -25,7 +25,7 @@ object PolyPlusPartyConfig : Config(
     @JvmStatic
     @Switch(
         title = "Share My Server With Party",
-        description = "Show your party which server you're on, so they can join you.",
+        description = "Show your party which server you're on, so they can join you. When off, Poly+ hides your server from party members on other servers, and a Play together you start still shares it.",
     )
     var partyShareServer = true
 
