@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Less CPU work per visible player for capes, skins and pets
-- Less CPU work each tick on servers with a big tab list
+- Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
+- Less CPU work per visible player for capes and skins
 
 ## [2.7.12] - 2026-12-22
 
