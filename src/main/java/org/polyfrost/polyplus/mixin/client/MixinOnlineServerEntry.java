@@ -12,13 +12,13 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.featured.FeaturedServerEntryAccess;
-import org.polyfrost.polyplus.client.featured.FeaturedServerListAccess;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServerVanillaRenderer;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -63,7 +63,7 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Final
     private ServerData serverData;
     @Unique
-    private FeaturedServerRowRegistry.Row polyplus$row;
+    private FeaturedServerRowRegistry.@Nullable Row polyplus$row;
 
     //? if >= 26.4 {
     // the ping result callback, which marks the server as incompatible when its protocol differs
@@ -74,7 +74,7 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     //?}
 
     @Override
-    public FeaturedServerRowRegistry.Row polyplus$featuredRow() {
+    public FeaturedServerRowRegistry.@Nullable Row polyplus$featuredRow() {
         return polyplus$row;
     }
 
@@ -344,7 +344,8 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         var servers = screen.getServers();
         var neighbor = servers.get(group.get(to));
         servers.swap(group.get(from), group.get(to));
-        ((FeaturedServerListAccess) screen.serverSelectionList).polyplus$moveSavedRow((ServerSelectionList.OnlineServerEntry) (Object) this, neighbor);
+        var list = screen.serverSelectionList;
+        if (list != null) list.polyplus$moveSavedRow((ServerSelectionList.OnlineServerEntry) (Object) this, neighbor);
     }
     //?}
 
@@ -401,26 +402,28 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     private static void polyplus$toggleHeader(FeaturedServerRowRegistry.Row row) {
         if (row.folder() != null) ServerFolders.toggle(row.folder());
         else ServerFolders.toggleSponsored();
-        ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+        row.list().polyplus$rebuildFeaturedServers();
     }
 
     @Unique
     private boolean polyplus$handleSpecialClick(FeaturedServerRowRegistry.Row row, double mouseX, double mouseY) {
         if (row.header()) {
-            int move = row.folder() != null ? FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX) : 0;
-            if (move == 0) {
+            var folder = row.folder();
+            int move = folder != null ? FeaturedServerVanillaRenderer.folderArrowHit(row, mouseX) : 0;
+            if (folder == null || move == 0) {
                 polyplus$toggleHeader(row);
                 return true;
             }
-            ServerFolders.moveFolder(row.folder(), move, FeaturedServerRowRegistry.folders(row.list()));
-            ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+            ServerFolders.moveFolder(folder, move, FeaturedServerRowRegistry.folders(row.list()));
+            row.list().polyplus$rebuildFeaturedServers();
             return true;
         }
-        if (row.dismissHit(mouseX, mouseY)) {
-            var key = row.server().getDismissalKey();
+        var server = row.server();
+        if (server != null && row.dismissHit(mouseX, mouseY)) {
+            var key = server.getDismissalKey();
             if (row.promoted()) FeaturedServers.dismissMultiplayer(key);
             else FeaturedServers.restoreMultiplayer(key);
-            ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
+            row.list().polyplus$rebuildFeaturedServers();
             return true;
         }
         int iconX = row.x();
@@ -433,7 +436,7 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         int relativeY = (int) Math.floor(mouseY) - iconY;
         if (relativeX < 0 || relativeX >= 32 || relativeY < 0 || relativeY >= 32) return false;
 
-        var access = (FeaturedServerListAccess) row.list();
+        var access = row.list();
         if (relativeX >= 16) {
             access.polyplus$saveFeaturedServer(row, 0);
             //? if < 1.21.10 {
@@ -467,7 +470,6 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
 }
 //?} else {
 /*import net.minecraft.client.gui.widget.ServerListEntryWidget;
-import org.polyfrost.polyplus.client.featured.FeaturedServerListAccess;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServerVanillaRenderer;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
@@ -500,18 +502,19 @@ public abstract class MixinOnlineServerEntry {
     @WrapMethod(method = "mouseClicked")
     private boolean polyplus$mouseClicked(int index, int mouseX, int mouseY, int button, int entryMouseX, int entryMouseY, Operation<Boolean> original) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row == null) return original.call(index, mouseX, mouseY, button, entryMouseX, entryMouseY);
-        var access = (FeaturedServerListAccess) row.list();
+        var list = row == null ? null : row.list();
+        var screen = row == null ? null : row.screen();
+        if (row == null || list == null || screen == null) return original.call(index, mouseX, mouseY, button, entryMouseX, entryMouseY);
         if (row.dismissHit(mouseX, mouseY)) {
             var key = row.server().getDismissalKey();
             if (row.promoted()) FeaturedServers.dismissMultiplayer(key, false);
             else FeaturedServers.restoreMultiplayer(key);
-            access.polyplus$rebuildFeaturedServers();
+            list.polyplus$rebuildFeaturedServers();
             return true;
         }
         if (entryMouseX > 16 && entryMouseX < 32) {
-            access.polyplus$saveFeaturedServer(row);
-            row.screen().connect();
+            list.polyplus$saveFeaturedServer(row);
+            screen.connect();
             return true;
         }
         return original.call(index, mouseX, mouseY, button, entryMouseX, entryMouseY);

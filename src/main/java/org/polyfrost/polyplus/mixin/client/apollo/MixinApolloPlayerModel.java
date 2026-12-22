@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.model.geom.ModelPart;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.server.apollo.Limb;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -53,7 +54,7 @@ public class MixinApolloPlayerModel {
     *///?}
 
     @Unique
-    private void polyplus$apply(UUID uuid) {
+    private void polyplus$apply(@Nullable UUID uuid) {
         //~ if < 1.21.4 'PlayerModel model = (PlayerModel)' -> 'PlayerModel<?> model = (PlayerModel<?>)'
         PlayerModel model = (PlayerModel) (Object) this;
         if (polyplus$apolloHidHead) {
@@ -71,7 +72,7 @@ public class MixinApolloPlayerModel {
     }
 
     @Unique
-    private void polyplus$part(UUID uuid, Limb.Body part, ModelPart base, ModelPart overlay) {
+    private void polyplus$part(@Nullable UUID uuid, Limb.Body part, ModelPart base, ModelPart overlay) {
         if (!ApolloEntityEffects.isBodyPartHidden(uuid, part)) return;
         base.visible = false;
         overlay.visible = false;

@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.sugar.Local;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,7 +34,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 *///?}
 public class MixinApolloFire {
     @Unique
-    private static Integer polyplus$fireColor;
+    private static @Nullable Integer polyplus$fireColor;
 
     //? if >= 26.2 {
     @Inject(method = "prepare", at = @At("HEAD"))

@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.mixin.compat.sodium;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -42,9 +43,9 @@ public abstract class MixinShaderChunkRendererLobby {
     @Unique
     private static boolean polyplus$resolved;
     @Unique
-    private static MethodHandle polyplus$createShader;
+    private static @Nullable MethodHandle polyplus$createShader;
     @Unique
-    private static MethodHandle polyplus$activeProgram;
+    private static @Nullable MethodHandle polyplus$activeProgram;
 
     @Unique
     private final Map<ChunkShaderOptions, GlProgram<ChunkShaderInterface>> polyplus$lobbyPrograms = new HashMap<>();
@@ -90,14 +91,15 @@ public abstract class MixinShaderChunkRendererLobby {
     @Unique
     // Sodium's createShader returns a program for the chunk shader interface
     @SuppressWarnings("unchecked")
-    private GlProgram<ChunkShaderInterface> polyplus$buildLobbyProgram(ChunkShaderOptions options) {
-        if (!polyplus$resolve()) {
+    private @Nullable GlProgram<ChunkShaderInterface> polyplus$buildLobbyProgram(ChunkShaderOptions options) {
+        MethodHandle createShader = polyplus$resolve() ? polyplus$createShader : null;
+        if (createShader == null) {
             return null;
         }
         GlProgram<ChunkShaderInterface> program;
         GlUniformFloat2v wave;
         try {
-            Object built = polyplus$createShader.invoke((Object) this, polyplus$LOBBY_PATH, options);
+            Object built = createShader.invoke((Object) this, polyplus$LOBBY_PATH, options);
             program = (GlProgram<ChunkShaderInterface>) built;
             wave = program.bindUniformOptional(polyplus$WAVE_UNIFORM, GlUniformFloat2v::new);
         } catch (Throwable error) {

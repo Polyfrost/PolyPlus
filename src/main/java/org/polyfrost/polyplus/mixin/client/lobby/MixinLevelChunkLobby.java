@@ -10,6 +10,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.polyfrost.polyplus.client.lobby.LobbyRegistries;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +24,7 @@ public abstract class MixinLevelChunkLobby {
     Level level;
 
     @WrapMethod(method = "createBlockEntity")
-    private BlockEntity polyplus$noLobbyBlockEntitiesUnbound(BlockPos pos, Operation<BlockEntity> original) {
+    private @Nullable BlockEntity polyplus$noLobbyBlockEntitiesUnbound(BlockPos pos, Operation<BlockEntity> original) {
         if (!LobbyRegistries.componentsBound() && LobbyScene.INSTANCE.isSceneLevel(this.level)) return null;
         return original.call(pos);
     }

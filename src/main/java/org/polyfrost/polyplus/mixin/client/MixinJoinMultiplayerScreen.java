@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -53,7 +54,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     @Unique
     private int polyplus$foldersRevision = Integer.MIN_VALUE;
     @Unique
-    private Button polyplus$sortButton;
+    private @Nullable Button polyplus$sortButton;
 
     protected MixinJoinMultiplayerScreen(Component title) {
         super(title);
@@ -143,13 +144,15 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
 
     @Unique
     private void polyplus$labelSortButton() {
+        var sortButton = polyplus$sortButton;
+        if (sortButton == null) return;
         var mode = switch (ServerFolders.sort()) {
             case CUSTOM -> Component.translatable("polyplus.serverSort.custom");
             case A_Z -> Component.literal("A-Z");
             case Z_A -> Component.literal("Z-A");
         };
-        polyplus$sortButton.setMessage(Component.literal("\u21C5 ").append(mode));
-        polyplus$sortButton.setTooltip(Tooltip.create(Component.translatable("polyplus.serverSort", mode)));
+        sortButton.setMessage(Component.literal("\u21C5 ").append(mode));
+        sortButton.setTooltip(Tooltip.create(Component.translatable("polyplus.serverSort", mode)));
     }
 
     @Inject(method = "onSelectedChange", at = @At("RETURN"))
@@ -190,6 +193,7 @@ import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -230,7 +234,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     private int polyplus$foldersRevision = Integer.MIN_VALUE;
 
     @Unique
-    private Button polyplus$sortButton;
+    private @Nullable Button polyplus$sortButton;
 
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$initializeFeaturedServers(CallbackInfo ci) {
@@ -275,12 +279,14 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
 
     @Unique
     private void polyplus$labelSortButton() {
+        var sortButton = polyplus$sortButton;
+        if (sortButton == null) return;
         String mode = switch (ServerFolders.sort()) {
             case CUSTOM -> I18n.get("polyplus.serverSort.custom");
             case A_Z -> "A-Z";
             case Z_A -> "Z-A";
         };
-        polyplus$sortButton.message = I18n.get("polyplus.serverSort", mode);
+        sortButton.message = I18n.get("polyplus.serverSort", mode);
     }
 
     @Unique
@@ -440,7 +446,7 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
     }
 
     @Unique
-    private EntryListWidget.Entry polyplus$selected() {
+    private EntryListWidget.@Nullable Entry polyplus$selected() {
         if (serverList == null) return null;
         int index = serverList.getCurrentServerIndex();
         return index < 0 ? null : serverList.getEntry(index);

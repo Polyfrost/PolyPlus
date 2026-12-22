@@ -10,6 +10,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.polyfrost.polyplus.client.gui.pausescreen.ClientTranslationsAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +32,7 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
     private Map<String, String> polyplus$clientTranslations = Map.of();
 
     @Override
-    public String polyplus$clientTranslation(String key) {
+    public @Nullable String polyplus$clientTranslation(String key) {
         return polyplus$clientTranslations.get(key);
     }
 

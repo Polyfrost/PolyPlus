@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinSoundEngine {
     @WrapOperation(method = "play", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object polyplus$bindLobbyChannel(Map<Object, Object> map, Object key, Object value, Operation<Object> original) {
-        if (key instanceof SoundInstance sound && value instanceof ChannelAccess.ChannelHandle handle) {
+        if (key instanceof SoundInstance sound && value instanceof ChannelAccess.ChannelHandle handle && handle.channel != null) {
             LobbySoundGate.bind(sound, handle.channel);
         }
         return original.call(map, key, value);

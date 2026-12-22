@@ -8,6 +8,7 @@ import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 //? if >= 1.21.4
 import org.polyfrost.polyplus.client.emotes.duo.MarkerGhost;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -24,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class MixinEntityRenderer {
     //? if >= 1.21.4 {
     @ModifyReturnValue(method = "getNameTag", at = @At("RETURN"))
-    private Component polyplus$badgeNameTag(Component original, Entity entity) {
+    private @Nullable Component polyplus$badgeNameTag(@Nullable Component original, Entity entity) {
         if (MarkerGhost.isGhost(entity)) return null;
         if (original != null && entity instanceof AbstractClientPlayer player) {
             return PolyPlusBadge.decorate(original, player.getUUID());

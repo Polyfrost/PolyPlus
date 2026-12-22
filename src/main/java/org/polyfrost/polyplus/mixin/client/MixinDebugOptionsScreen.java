@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugOptionsScreen.class)
 public abstract class MixinDebugOptionsScreen extends Screen {
     @Unique
-    private Screen polyplus$lobby;
+    private @Nullable Screen polyplus$lobby;
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void polyplus$rememberLobby(CallbackInfo ci) {

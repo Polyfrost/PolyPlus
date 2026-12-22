@@ -10,6 +10,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.launcher.SessionRefreshPrompt;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,7 +32,7 @@ public abstract class MixinDisconnectedScreen extends Screen {
     private boolean polyplus$promptResolved;
 
     @Unique
-    private SessionRefreshPrompt polyplus$prompt;
+    private @Nullable SessionRefreshPrompt polyplus$prompt;
 
     @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;allowsMultiplayer()Z"))
     private void polyplus$addRefreshSessionButton(CallbackInfo ci) {
@@ -65,6 +66,7 @@ import net.minecraft.client.gui.components.Button;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.launcher.SessionRefreshPrompt;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -89,7 +91,7 @@ public abstract class MixinDisconnectedScreen extends Screen {
     private boolean polyplus$promptResolved;
 
     @Unique
-    private SessionRefreshPrompt polyplus$prompt;
+    private @Nullable SessionRefreshPrompt polyplus$prompt;
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addRefreshSessionButton(CallbackInfo ci) {

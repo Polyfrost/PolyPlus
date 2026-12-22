@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.state.WindowRenderState;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 //? if >= 26.3 {
@@ -24,7 +25,7 @@ public class MixinGuiRendererEmptyScissor {
     }
 
     @Unique
-    private static boolean polyplus$emptyScissor(ScreenRectangle area) {
+    private static boolean polyplus$emptyScissor(@Nullable ScreenRectangle area) {
         if (area == null) return false;
         WindowRenderState window = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState;
         int scale = window.guiScale;

@@ -10,6 +10,7 @@ import net.minecraft.client.render.model.entity.PlayerModel;
 import net.minecraft.resources.ResourceLocation;
 import org.polyfrost.polyplus.client.cosmetics.render.CapeLayers;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,7 +24,7 @@ public abstract class MixinLegacyCapeLayer {
     private PlayerRenderer parent;
 
     @Unique
-    private ResourceLocation polyplus$texture;
+    private @Nullable ResourceLocation polyplus$texture;
 
     @ModifyArg(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFFFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/PlayerRenderer;bindTexture(Lnet/minecraft/resources/ResourceLocation;)V"))
     private ResourceLocation polyplus$captureTexture(ResourceLocation texture) {

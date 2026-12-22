@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.mixin.compat.sodium;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -91,7 +92,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
 
     //? if >= 26.3 {
     @Unique
-    private RenderPipeline polyplus$program(TerrainRenderPass pass, OitStage stage) {
+    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass, OitStage stage) {
         try {
             RenderPipeline program;
             if (stage == null) {
@@ -119,7 +120,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
     //?} else {
     /^@Unique
-    private RenderPipeline polyplus$program(TerrainRenderPass pass) {
+    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass) {
         try {
             RenderPipeline program = polyplus$programs.get(pass);
             if (program == null) {

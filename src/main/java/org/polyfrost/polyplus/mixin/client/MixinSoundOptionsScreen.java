@@ -26,7 +26,7 @@ public abstract class MixinSoundOptionsScreen extends OptionsSubScreen {
 
     @Inject(method = "addOptions", at = @At("TAIL"))
     private void polyplus$addSoundTweaksButton(CallbackInfo ci) {
-        if (!SoundTweaksCompat.available()) return;
+        if (this.list == null || !SoundTweaksCompat.available()) return;
         Button button = Button.builder(Component.translatable(SoundTweaksCompat.BUTTON_KEY), pressed -> SoundTweaksCompat.openFrom(this))
                 .tooltip(Tooltip.create(Component.translatable(SoundTweaksCompat.TOOLTIP_KEY)))
                 .width(polyplus$ROW_WIDTH)

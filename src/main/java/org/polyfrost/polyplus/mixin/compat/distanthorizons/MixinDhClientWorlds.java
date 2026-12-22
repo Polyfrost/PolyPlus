@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.distanthorizons;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -28,7 +29,7 @@ public abstract class MixinDhClientWorlds {
             require = 0,
             expect = 0
     )
-    private DhClientLevel polyplus$noLobbyClientLevel(ILevelWrapper level, Operation<DhClientLevel> original) {
+    private @Nullable DhClientLevel polyplus$noLobbyClientLevel(ILevelWrapper level, Operation<DhClientLevel> original) {
         return DhLobbyGuard.isLobby(level) ? null : original.call(level);
     }
 
@@ -38,7 +39,7 @@ public abstract class MixinDhClientWorlds {
             require = 0,
             expect = 0
     )
-    private DhClientServerLevel polyplus$noLobbyClientServerLevel(ILevelWrapper level, Operation<DhClientServerLevel> original) {
+    private @Nullable DhClientServerLevel polyplus$noLobbyClientServerLevel(ILevelWrapper level, Operation<DhClientServerLevel> original) {
         return DhLobbyGuard.isLobby(level) ? null : original.call(level);
     }
     *///?}

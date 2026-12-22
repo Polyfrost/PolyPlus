@@ -74,6 +74,7 @@ public class MixinChatComponent {
 import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.compat.E4mcCompat;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -93,7 +94,7 @@ public class MixinChatComponent {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"),
         index = 0
     )
-    private Component polyplus$emojiLines(Component text) {
+    private @Nullable Component polyplus$emojiLines(@Nullable Component text) {
         return EmojiRegistry.transformLegacy(text);
     }
 }

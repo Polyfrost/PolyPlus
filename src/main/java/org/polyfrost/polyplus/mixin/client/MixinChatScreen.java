@@ -16,6 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -71,7 +72,7 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     @Unique
     private int polyplus$tokenStart = -1;
     @Unique
-    private String polyplus$token = null;
+    private @Nullable String polyplus$token;
     @Unique
     private int polyplus$dismissedStart = -1;
 
@@ -326,6 +327,7 @@ import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.polyfrost.polyplus.client.emoji.PickerGraphics;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -353,7 +355,7 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     @Unique private List<String> polyplus$suggestions = Collections.emptyList();
     @Unique private int polyplus$selected = 0;
     @Unique private int polyplus$tokenStart = -1;
-    @Unique private String polyplus$token = null;
+    @Unique private @Nullable String polyplus$token;
     @Unique private int polyplus$dismissedStart = -1;
 
     @Override

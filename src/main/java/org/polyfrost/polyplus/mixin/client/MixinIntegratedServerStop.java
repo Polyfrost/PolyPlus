@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.client.server.IntegratedServer;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -23,7 +24,7 @@ public class MixinIntegratedServerStop {
             remap = false
         )
     )
-    private Object polyplus$waitWhileServerRuns(Future<?> future, Operation<Object> original) {
+    private @Nullable Object polyplus$waitWhileServerRuns(Future<?> future, Operation<Object> original) {
         MinecraftServer server = (MinecraftServer) (Object) this;
         while (true) {
             try {

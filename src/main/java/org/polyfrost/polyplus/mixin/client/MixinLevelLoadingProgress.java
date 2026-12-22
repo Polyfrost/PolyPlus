@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.server.level.progress.StoringChunkProgressListener;
 import org.polyfrost.polyplus.client.gui.screens.connection.TerrainCard;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -24,7 +25,7 @@ public abstract class MixinLevelLoadingProgress {
     @Shadow private long lastNarration;
 
     @Unique
-    private TerrainCard.Claim polyplus$card;
+    private TerrainCard.@Nullable Claim polyplus$card;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimCard(StoringChunkProgressListener listener, CallbackInfo ci) {

@@ -21,6 +21,7 @@ import org.joml.Matrix4fc;
 //? if < 1.21.11
 /^import net.minecraft.client.Camera;^/
 *///?}
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinGameRenderer {
     //? if >= 26.1 {
     @ModifyExpressionValue(method = "extract", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;level:Lnet/minecraft/client/multiplayer/ClientLevel;"))
-    private ClientLevel polyplus$embeddedLobbyOwnsLevel(ClientLevel original) {
+    private @Nullable ClientLevel polyplus$embeddedLobbyOwnsLevel(ClientLevel original) {
         return LobbyScene.ownsFrame() ? null : original;
     }
 

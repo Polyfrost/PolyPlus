@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticSoundCache;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticSoundLibrary;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,7 +44,7 @@ public class MixinSoundBufferLibrary implements CosmeticSoundCache {
     }
 
     @Override
-    public BooleanSupplier polyplus$detach(ResourceLocation path) {
+    public @Nullable BooleanSupplier polyplus$detach(ResourceLocation path) {
         CompletableFuture<SoundBuffer> buffer = this.cache.remove(path);
         if (buffer == null) return null;
         return () -> {

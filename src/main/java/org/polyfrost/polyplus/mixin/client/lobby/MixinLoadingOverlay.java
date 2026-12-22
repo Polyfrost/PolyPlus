@@ -11,6 +11,7 @@ import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.lobby.StartupOverlay;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -52,7 +53,7 @@ public class MixinLoadingOverlay {
     private boolean polyplus$branded;
 
     @Unique
-    private StartupOverlay.ReloadState polyplus$reloadState;
+    private StartupOverlay.@Nullable ReloadState polyplus$reloadState;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimInitialLoad(CallbackInfo ci) {

@@ -112,6 +112,7 @@ import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRouter;
 import org.polyfrost.polyplus.client.lobby.LobbyCapture;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -128,10 +129,10 @@ public class MixinMinecraft {
     volatile boolean running;
 
     @Unique
-    private Runnable polyplus$pendingScreenshot;
+    private @Nullable Runnable polyplus$pendingScreenshot;
 
     @WrapOperation(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Screenshot;take(Ljava/io/File;IILcom/mojang/blaze3d/pipeline/RenderTarget;)Lnet/minecraft/network/chat/Component;"))
-    private Component polyplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Component> original) {
+    private @Nullable Component polyplus$deferComposeScreenshot(File dir, int width, int height, RenderTarget target, Operation<Component> original) {
         Minecraft self = (Minecraft) (Object) this;
         if (!(self.screen instanceof ComposeScreen)) return original.call(dir, width, height, target);
         polyplus$pendingScreenshot = () -> {
@@ -142,7 +143,7 @@ public class MixinMinecraft {
     }
 
     @WrapWithCondition(method = "handleGuiKeyBindings", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;)V"))
-    private boolean polyplus$skipDeferredScreenshotMessage(ChatComponent chat, Component message) {
+    private boolean polyplus$skipDeferredScreenshotMessage(ChatComponent chat, @Nullable Component message) {
         return message != null;
     }
 

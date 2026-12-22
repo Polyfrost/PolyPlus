@@ -127,7 +127,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         var self = (ServerSelectionList) (Object) this;
         var selectedRow = FeaturedServerRowRegistry.get(self.getSelected());
         boolean keepHeader = selectedRow != null && selectedRow.header();
-        String keepFolder = keepHeader ? selectedRow.folder() : null;
+        String keepFolder = selectedRow != null ? selectedRow.folder() : null;
         if (selectedRow != null) self.setSelected(null);
         FeaturedServerRowRegistry.release(self);
 
@@ -260,6 +260,7 @@ import org.polyfrost.polyplus.client.featured.FeaturedServerRowRegistry;
 import org.polyfrost.polyplus.client.featured.FeaturedServers;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -293,7 +294,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     private final List<String> polyplus$folders = new ArrayList<>();
 
     @Unique
-    private Object polyplus$keptSelection;
+    private @Nullable Object polyplus$keptSelection;
 
     @Unique
     private boolean polyplus$keeping;
@@ -317,7 +318,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
 
     @AllowInjector.OriginalCall(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
     @WrapMethod(method = "getEntry")
-    private EntryListWidget.Entry polyplus$displayEntry(int index, Operation<EntryListWidget.Entry> original) {
+    private EntryListWidget.@Nullable Entry polyplus$displayEntry(int index, Operation<EntryListWidget.Entry> original) {
         return polyplus$entryAt(index);
     }
 
@@ -327,7 +328,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private EntryListWidget.Entry polyplus$entryAt(int index) {
+    private EntryListWidget.@Nullable Entry polyplus$entryAt(int index) {
         if (index < 0) return null;
         if (index < polyplus$display.size()) return polyplus$display.get(index);
         index -= polyplus$display.size();
@@ -339,7 +340,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private Object polyplus$keyOf(int index) {
+    private @Nullable Object polyplus$keyOf(int index) {
         var entry = polyplus$entryAt(index);
         if (entry == null) return null;
         if (entry instanceof FeaturedServerRowRegistry.FolderHeader header) return "folder:" + header.folder();
@@ -352,7 +353,7 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
     }
 
     @Unique
-    private int polyplus$indexOf(Object key) {
+    private int polyplus$indexOf(@Nullable Object key) {
         if (key == null) return -1;
         int count = polyplus$count();
         for (int index = 0; index < count; index++) {

@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 import org.polyfrost.polyplus.compat.LinkedModOutfits;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,10 +37,10 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
     private PlayerInfo playerInfo;
 
     @Unique
-    private EmoteController polyplus$emoteController;
+    private @Nullable EmoteController polyplus$emoteController;
 
     @Unique
-    private CosmeticEquipment polyplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment polyplus$cosmeticEquipment;
 
     @Unique
     private final PlayerSkinCache polyplus$skinCache = new PlayerSkinCache();
@@ -110,6 +111,7 @@ import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeLook;
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -122,10 +124,10 @@ import java.util.UUID;
 @AllowInjector.DuckInterface(reason = "VanillaCapeLookup is also built from lambdas, so it can't have a default body")
 public abstract class MixinAbstractClientPlayer extends Player implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
     @Unique
-    private EmoteController polyplus$emoteController;
+    private @Nullable EmoteController polyplus$emoteController;
 
     @Unique
-    private CosmeticEquipment polyplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment polyplus$cosmeticEquipment;
 
     @Unique
     private final CapeCache polyplus$capeCache = new CapeCache();
@@ -137,7 +139,7 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
     }
 
     @Shadow
-    protected abstract PlayerInfo getInfo();
+    protected abstract @Nullable PlayerInfo getInfo();
 
     @Override
     public EmoteController polyplus$emoteController() {
@@ -165,13 +167,13 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
     }
 
     @Override
-    public Object polyplus$vanillaCape() {
+    public @Nullable Object polyplus$vanillaCape() {
         PlayerInfo info = getInfo();
         return info == null ? null : info.getCapeTexture();
     }
 
     @WrapMethod(method = "getCapeTextureLocation")
-    private ResourceLocation polyplus$replaceCapeTexture(Operation<ResourceLocation> operation) {
+    private @Nullable ResourceLocation polyplus$replaceCapeTexture(Operation<ResourceLocation> operation) {
         ResourceLocation original = operation.call();
         AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
         String namespace = original == null ? null : original.getNamespace();
@@ -193,7 +195,7 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
     }
 
     @Unique
-    private PreviewSkin polyplus$localSkin() {
+    private @Nullable PreviewSkin polyplus$localSkin() {
         UUID playerId = ((AbstractClientPlayer) (Object) this).getUuid();
         PreviewSkin skin = LocalSkinOverride.forPlayer(playerId);
         if (skin == null) return null;

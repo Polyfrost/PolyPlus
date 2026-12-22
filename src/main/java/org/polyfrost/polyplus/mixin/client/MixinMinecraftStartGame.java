@@ -8,6 +8,7 @@ import net.minecraft.world.WorldSettings;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import net.minecraft.server.MinecraftServer;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -27,10 +28,10 @@ public class MixinMinecraftStartGame {
     private IntegratedServer server;
 
     @Unique
-    private Thread polyplus$stoppingServer;
+    private @Nullable Thread polyplus$stoppingServer;
 
     @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
-    private void polyplus$rememberStoppingServer(ClientLevel world, String message, CallbackInfo ci) {
+    private void polyplus$rememberStoppingServer(@Nullable ClientLevel world, String message, CallbackInfo ci) {
         if (world == null && server != null) polyplus$stoppingServer = server.thread;
     }
 

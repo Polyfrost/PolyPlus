@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -48,7 +49,7 @@ public abstract class MixinManageServerScreen extends Screen {
     @Shadow
     private EditBox nameEdit;
     @Unique
-    private String polyplus$folder;
+    private @Nullable String polyplus$folder;
 
     protected MixinManageServerScreen(Component title) {
         super(title);
@@ -119,6 +120,7 @@ import org.polyfrost.polyplus.client.featured.FeaturedServerModelsKt;
 import org.polyfrost.polyplus.client.featured.FeaturedServerVanillaRenderer;
 import org.polyfrost.polyplus.client.featured.ServerFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -143,9 +145,9 @@ public abstract class MixinManageServerScreen extends Screen {
     @Shadow private EditBox addressField;
     @Shadow private EditBox serverNameField;
 
-    @Unique private EditBox polyplus$folderField;
-    @Unique private Button polyplus$pickButton;
-    @Unique private String polyplus$folder;
+    @Unique private @Nullable EditBox polyplus$folderField;
+    @Unique private @Nullable Button polyplus$pickButton;
+    @Unique private @Nullable String polyplus$folder;
 
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$addFolderBox(CallbackInfo ci) {

@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,7 +49,7 @@ public abstract class MixinLevelLoadingScreen {
     *///?}
 
     @Unique
-    private TerrainCard.Claim polyplus$card;
+    private TerrainCard.@Nullable Claim polyplus$card;
 
     //? if >= 1.21.9 {
     @Shadow
@@ -151,6 +152,7 @@ public abstract class MixinLevelLoadingScreen {
 /*import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.polyfrost.polyplus.client.gui.screens.connection.TerrainCard;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -162,7 +164,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(ReceivingLevelScreen.class)
 public class MixinLevelLoadingScreen {
     @Unique
-    private TerrainCard.Claim polyplus$card;
+    private TerrainCard.@Nullable Claim polyplus$card;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimCard(ClientPacketListener networkHandler, CallbackInfo ci) {

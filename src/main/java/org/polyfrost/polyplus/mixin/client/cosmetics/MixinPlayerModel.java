@@ -42,6 +42,8 @@ public class MixinPlayerModel
 
     //? if < 1.21.4 {
     /*@Unique
+    // the constructor injector below always sets it
+    @SuppressWarnings("NullAway")
     private ModelPart polyplus$root;
 
     @Inject(method = "<init>", at = @At("RETURN"))
@@ -119,6 +121,7 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.polyfrost.polyplus.client.emotes.playback.EmotePoser;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar;
 import org.polyfrost.polyplus.client.lobby.LobbyHerobrine;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -137,10 +140,10 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     @Shadow public ModelPart leftLeg;
 
     @Unique
-    private ModelPart polyplus$root;
+    private @Nullable ModelPart polyplus$root;
 
     @Unique
-    private float[] polyplus$pivots;
+    private float @Nullable [] polyplus$pivots;
 
     @Unique
     private boolean polyplus$posed;
@@ -155,24 +158,28 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Override
     public ModelPart polyplus$root() {
-        if (polyplus$root == null) {
+        ModelPart root = polyplus$root;
+        if (root == null) {
             HumanoidModel model = (HumanoidModel) (Object) this;
-            polyplus$root = new ModelPart(model);
-            model.parts.remove(polyplus$root);
+            root = new ModelPart(model);
+            model.parts.remove(root);
+            polyplus$root = root;
         }
-        return polyplus$root;
+        return root;
     }
 
     @Override
     // model parts are matched by identity
     @SuppressWarnings("ReferenceEquality")
     public void polyplus$resetPart(ModelPart part) {
+        float[] pivots = polyplus$pivots;
+        if (pivots == null) return;
         ModelPart[] parts = polyplus$parts();
         for (int i = 0; i < parts.length; i++) {
             if (parts[i] == part) {
-                part.x = polyplus$pivots[i * 3];
-                part.y = polyplus$pivots[i * 3 + 1];
-                part.z = polyplus$pivots[i * 3 + 2];
+                part.x = pivots[i * 3];
+                part.y = pivots[i * 3 + 1];
+                part.z = pivots[i * 3 + 2];
                 part.rotationX = part.rotationY = part.rotationZ = 0f;
                 ((ModelPartScaleAccess) part).polyplus$setScale(1f, 1f, 1f);
                 return;

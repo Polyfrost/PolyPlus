@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import org.polyfrost.polyplus.client.cosmetics.CachedCape;
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache;
 import org.polyfrost.polyplus.client.cosmetics.render.CapeLayers;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,7 +42,7 @@ public abstract class MixinCapeLayer {
     *///?}
 
     @Unique
-    private RenderType polyplus$glow;
+    private @Nullable RenderType polyplus$glow;
 
     //? if >= 1.21.11 {
     @WrapMethod(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V")

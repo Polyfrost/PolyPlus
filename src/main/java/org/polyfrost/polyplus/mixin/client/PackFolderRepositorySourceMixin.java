@@ -29,6 +29,7 @@ import net.minecraft.world.level.validation.ContentValidationException;
 //import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,7 +43,7 @@ public abstract class PackFolderRepositorySourceMixin {
     private static final PackSelectionConfig POLYPLUS$CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
 
     @Unique
-    private static Boolean polyplus$deferred;
+    private static @Nullable Boolean polyplus$deferred;
 
     @Shadow
     @Final
@@ -99,7 +100,7 @@ public abstract class PackFolderRepositorySourceMixin {
     }
 
     @Unique
-    private Pack.ResourcesSupplier polyplus$detect(Path entry) {
+    private Pack.@Nullable ResourcesSupplier polyplus$detect(Path entry) {
         try {
             BasicFileAttributes attributes = Files.readAttributes(entry, BasicFileAttributes.class);
             if (attributes.isDirectory()) {

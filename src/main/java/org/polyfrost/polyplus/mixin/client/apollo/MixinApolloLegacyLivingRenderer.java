@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,7 +34,7 @@ public class MixinApolloLegacyLivingRenderer {
     protected boolean renderMarker;
 
     @Unique
-    private static LivingEntity polyplus$solidEntity;
+    private static @Nullable LivingEntity polyplus$solidEntity;
 
     @WrapMethod(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z")
     private boolean polyplus$inline$apolloNametag(LivingEntity entity, Operation<Boolean> original) {

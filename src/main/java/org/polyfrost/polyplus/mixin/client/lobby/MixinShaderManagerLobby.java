@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.resources.Identifier;
 import org.polyfrost.polyplus.client.lobby.LobbySky;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 //? if >= 1.21.10 && < 26.3 {
@@ -22,7 +23,7 @@ public class MixinShaderManagerLobby {
 
     //? if >= 1.21.11 && < 26.3 {
     /*@ModifyReturnValue(method = "getShader", at = @At("RETURN"))
-    private String polyplus$flipLobbyForVulkan(String original, Identifier id, ShaderType type) {
+    private @Nullable String polyplus$flipLobbyForVulkan(@Nullable String original, Identifier id, ShaderType type) {
         return LobbyVulkanFlip.patch(id.getNamespace(), id.getPath(), type == ShaderType.FRAGMENT, original);
     }
     *///?}

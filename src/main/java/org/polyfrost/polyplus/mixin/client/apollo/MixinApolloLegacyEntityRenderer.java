@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityRenderer.class)
 public class MixinApolloLegacyEntityRenderer {
     @Unique
-    private static Entity polyplus$burning;
+    private static @Nullable Entity polyplus$burning;
 
     @ModifyVariable(method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int polyplus$apolloNametagDistance(int distance) {

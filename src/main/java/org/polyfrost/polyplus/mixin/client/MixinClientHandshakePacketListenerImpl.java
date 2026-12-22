@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 //? if >= 26.4 {
@@ -39,7 +40,7 @@ public class MixinClientHandshakePacketListenerImpl {
 
     @WrapMethod(method = "authenticateServer")
     @AllowInjector.OriginalCall(reason = "Joining the session again after a token refresh needs the call again")
-    private Component polyplus$refreshExpiredSession(String digest, Operation<Component> original) {
+    private @Nullable Component polyplus$refreshExpiredSession(String digest, Operation<Component> original) {
         SessionRefresh.beforeAuthenticate();
         boolean held = MinecraftLoginGate.begin(this.connection);
         try {
