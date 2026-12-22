@@ -1,17 +1,32 @@
 package org.polyfrost.polyplus.test
 
+import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Properties
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.polyplus.compat.ModConfigDefaults
 import org.polyfrost.polyplus.compat.ModConfigDefaults.Default
+import org.polyfrost.polyplus.compat.NewProfileDefaults
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.createDirectory
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class ModConfigDefaultsTest {
+
+    private val hideOptions = listOf(
+        "hideAddresses", "maskAddressFields", "hideIps", "hideLobbyIds",
+        "hideDebugLocation", "hideCoordinates", "hidePaths", "hidePasswords",
+    )
 
     private companion object {
         val SHOW_TOASTS = Default("fastquit", "fastquit.toml", "showToasts", false)
@@ -126,6 +141,175 @@ class ModConfigDefaultsTest {
                 if (file.endsWith(".json")) ModConfigDefaults.mergeJson("", defaults)
                 else ModConfigDefaults.mergeFlat("", defaults, toml = file.endsWith(".toml"))
             assertTrue(merged.isNotBlank(), file)
+        }
+    }
+
+    @Test
+    fun `per-profile defaults reach every profile and keep its other settings`(@TempDir profiles: Path) {
+        val hide = Default("streamhider", "streamhider.json", "hideCoordinates", false, perProfile = true)
+        val broken = profiles.resolve("broken").createDirectory().resolve(hide.file).also { it.writeText("{") }
+        val saved = profiles.resolve("pvp").createDirectory().resolve(hide.file)
+        saved.writeText("""{"hideCoordinates":true,"nicknames":"","toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]}}""")
+        val missing = profiles.resolve("smp").createDirectory().resolve(hide.file)
+        val staging = profiles.resolve(".import").createDirectory().resolve(hide.file)
+
+        assertEquals(listOf("pvp"), ModConfigDefaults.mergeIntoProfiles(profiles, listOf(hide)))
+
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""nicknames":\s*"""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(missing.readText()))
+        assertEquals("{", broken.readText())
+        assertFalse(staging.exists())
+    }
+
+    @Test
+    fun `profiles are changed once and nothing else in them is touched`(@TempDir gameDir: Path) {
+        val configDir = gameDir.resolve("config").createDirectory()
+        val profiles = gameDir.resolve("profiles").createDirectory()
+        val pvp = profiles.resolve("pvp").createDirectory()
+        val streamHider = pvp.resolve("streamhider.json").also { it.writeText("""{"hideCoordinates":true}""") }
+        pvp.resolve("chatting.json").writeText("""{"hideCoordinates":true}""")
+        profiles.resolve("pvp.zip").writeText("zip")
+        fun files() = gameDir.toFile().walk().filter { it.isFile }.map { it.relativeTo(gameDir.toFile()).invariantSeparatorsPath }.toSet()
+        val before = files()
+
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { false }
+        assertEquals("""{"hideCoordinates":true}""", streamHider.readText())
+        assertEquals(before, files())
+
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { it == "streamhider" }
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(streamHider.readText()))
+        assertEquals("""{"hideCoordinates":true}""", pvp.resolve("chatting.json").readText())
+        assertEquals("zip", profiles.resolve("pvp.zip").readText())
+        assertEquals(before + "config/polyplus-mod-defaults.txt", files())
+
+        streamHider.writeText("""{"hideCoordinates":true}""")
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", streamHider.readText())
+    }
+
+    @Test
+    fun `a profile the player set up keeps its hiding`(@TempDir profiles: Path) {
+        val texts = listOf(
+            """{"hideCoordinates":true,"activation":1}""",
+            """{"hideCoordinates":true,"hideIps":false}""",
+            """{"hideCoordinates":true,"customName":"Me"}""",
+            """{"hideCoordinates":true,"nicknames":"Me"}""",
+            """{"hideCoordinates":true,"toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f9"]}}""",
+        )
+        val files = texts.mapIndexed { i, text ->
+            profiles.resolve("p$i").createDirectory().resolve("streamhider.json").also { it.writeText(text) }
+        }
+
+        val defaults = ModConfigDefaults.DEFAULTS.filter { it.modId == "streamhider" }
+        assertTrue(ModConfigDefaults.mergeIntoProfiles(profiles, defaults).isEmpty())
+        assertEquals(texts, files.map { it.readText() })
+    }
+
+    @Test
+    fun `profiles are left alone when hiding is back on in the Default profile`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        config.resolve("streamhider.json").writeText("""{"hideCoordinates":true}""")
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
+    }
+
+    @Test
+    fun `profiles are left alone when the Default profile cannot be read`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        config.resolve("streamhider.json").writeText("{")
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
+    }
+
+    @Test
+    fun `a stock profile gets all eight options off and is announced until the notice was shown`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        val stock = JsonParser.parseString(ModConfigDefaults.STREAM_HIDER_DEFAULTS).asJsonObject
+        assertTrue(hideOptions.all { stock.get(it).asBoolean })
+        saved.writeText(stock.toString())
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        hideOptions.forEach { stock.addProperty(it, false) }
+        assertEquals(stock, JsonParser.parseString(saved.readText()))
+
+        val announced = mutableListOf<List<String>>()
+        ModConfigDefaults.announceChangedProfiles(config) { error("the game crashed first") }
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        repeat(2) { ModConfigDefaults.announceChangedProfiles(config) { announced += it } }
+        assertEquals(listOf(listOf("pvp")), announced)
+
+        saved.writeText("""{"hidePasswords":true}""")
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hidePasswords":true}""", saved.readText())
+    }
+
+    @Test
+    fun `a profile is only changed once its notice is saved`(@TempDir gameDir: Path) {
+        val profiles = gameDir.resolve("profiles")
+        val saved = profiles.resolve("pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+        val config = gameDir.resolve("config")
+        config.resolve("polyplus-mod-defaults.txt").createDirectories().resolve("blocker").writeText("")
+
+        ModConfigDefaults.applyToProfiles(config, profiles) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
+    }
+
+    @Test
+    fun `profiles that do not exist yet are not created`(@TempDir gameDir: Path) {
+        ModConfigDefaults.mergeIntoProfiles(gameDir.resolve("profiles"), ModConfigDefaults.DEFAULTS)
+        assertFalse(gameDir.resolve("profiles").exists())
+    }
+
+    @Test
+    fun `a new profile starts with our defaults and a clone keeps the player's choice`() {
+        val id = "streamhider.json"
+        val suffix = System.nanoTime()
+        val previous = ConfigManager.activeProfile()
+        val manager = ConfigManager.active()
+        val tree = Tree.tree(id)
+        hideOptions.forEach {
+            tree.put(Properties.simple(it, it, null, true))
+            tree.getProp(it).addMetadata("default", true)
+        }
+        manager.register(tree)
+        fun hidden(): Boolean = ConfigManager.active().get(id).getProp("hideCoordinates").getAs()
+        fun setAll(value: Boolean) = hideOptions.forEach { ConfigManager.active().get(id).getProp(it).setAs(value) }
+
+        val root = ConfigManager.profileDir("").resolve(id)
+        NewProfileDefaults.initialize()
+        try {
+            ConfigManager.openProfile("")
+            ConfigManager.active().save(id)
+            ConfigManager.createProfile("kept-$suffix")
+            assertTrue(hidden())
+            ConfigManager.openProfile("")
+            setAll(false)
+            ConfigManager.active().save(id)
+
+            ConfigManager.createProfile("new-$suffix")
+            assertFalse(hidden())
+            val created = JsonParser.parseString(ConfigManager.profileDir("new-$suffix").resolve(id).readText()).asJsonObject
+            assertTrue(hideOptions.none { created.get(it).asBoolean })
+
+            ConfigManager.active().get(id).getProp("hideCoordinates").setAs(true)
+            ConfigManager.active().save(id)
+            ConfigManager.cloneProfile("new-$suffix", "clone-$suffix")
+            assertTrue(hidden())
+        } finally {
+            ConfigManager.removeProfileChangeListener(NewProfileDefaults)
+            ConfigManager.openProfile(previous)
+            listOf("kept-$suffix", "new-$suffix", "clone-$suffix").filter { it in ConfigManager.profiles() }.forEach(ConfigManager::deleteProfile)
+            ConfigManager.active().unregister(id)
+            root.deleteIfExists()
         }
     }
 
