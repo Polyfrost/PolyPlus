@@ -1,10 +1,13 @@
 package org.polyfrost.polyplus.client
 
+import com.google.common.collect.MapMaker
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
+import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
+import org.polyfrost.polyplus.mixin.client.access.EntityRendererInvoker
 import java.util.Optional
 import java.util.UUID
 
@@ -31,14 +34,22 @@ import net.minecraft.client.gui.GuiPipeline
 *///?}
 
 //? if > 1.8.9 {
+import net.minecraft.ChatFormatting
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.player.Player
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.entity.Entity
+import net.minecraft.entity.living.ArmorStandEntity as ArmorStand
+import net.minecraft.entity.living.player.PlayerEntity as Player
+import net.minecraft.text.Formatting
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
 
@@ -80,10 +91,11 @@ object PolyPlusBadge {
     val badgeGap: Component = Component.literal(GLYPH).setStyle(GAP_STYLE)
 
     @JvmStatic
-    fun decorate(name: Component, uuid: UUID): Component {
-        if (!shouldBadge(uuid)) return name
+    fun decorateNameTag(name: Component, entity: Entity): Component {
+        val owner = nameTagOwner(entity) { name.string } ?: return name
+        if (entity !is Player) return Component.empty().append(badgeGlyph).append(name)
 
-        return when (NameplateBadges.placement(uuid)) {
+        return when (NameplateBadges.placement(owner)) {
             NameplateBadges.NONE -> Component.empty().append(badgeGlyph).append(name)
             NameplateBadges.PLACED -> name
             else -> Component.empty().append(badgeGap).append(name)
@@ -178,6 +190,109 @@ object PolyPlusBadge {
         }
         return null
     }
+
+    private const val CARRIER_REACH_SQ = 1.0
+    private const val LABEL_LIFT = 0.5
+    private val LABEL_ABOVE_HEAD = -0.5..2.5
+    private val WHOLE_NAME = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
+    private val BRACKETED = Regex("""\[[^\]]*]""")
+    private val QUOTES = setOf('\'', '\u2018', '\u2019')
+    private val POSSESSIVE = Regex("""^['\u2019](s\b|\s+\p{L})""", RegexOption.IGNORE_CASE)
+    private val RANK_BEFORE = Regex("""^[^\w(]*(#\d+|\d+[.):])\s""")
+    private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
+
+    private class StandOwner(val tick: Int, val owner: UUID?)
+
+    private val standOwners = MapMaker().weakKeys().makeMap<ArmorStand, StandOwner>()
+
+    private fun nameTagOwner(entity: Entity, text: () -> String): UUID? {
+        if (!PolyPlusConfig.showPolyPlusIndicator) return null
+        if (entity is Player) return entity.uuid.takeIf(::badged)
+        if (entity !is ArmorStand) return null
+        val tick = clientTick()
+        val cached = standOwners[entity]
+        if (cached != null && cached.tick == tick) return cached.owner
+        return carrier(entity, text)?.uuid.also { standOwners[entity] = StandOwner(tick, it) }
+    }
+
+    private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
+
+    private fun carrier(stand: ArmorStand, text: () -> String): Player? {
+        val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
+        if (ridden != null) return ridden.takeIf { actsAsNametag(it, text, riding = true) }
+        return worldPlayers().firstOrNull { player ->
+            val dx = player.x - stand.x
+            val dz = player.z - stand.z
+            player !== Minecraft.getInstance().player && dx * dx + dz * dz <= CARRIER_REACH_SQ &&
+                top(stand) + LABEL_LIFT - top(player) in LABEL_ABOVE_HEAD &&
+                actsAsNametag(player, text, riding = false)
+        }
+    }
+
+    private fun actsAsNametag(player: Player, text: () -> String, riding: Boolean): Boolean =
+        badged(player.uuid) && namesPlayer(text(), playerName(player), riding) && !showsOwnName(player)
+
+    private fun top(entity: Entity): Double =
+        //? if > 1.8.9 {
+        entity.y + entity.bbHeight
+        //?} else {
+        /*entity.y + entity.height
+        *///?}
+
+    @JvmStatic
+    fun namesPlayer(text: String, name: String, riding: Boolean = false): Boolean {
+        val plain = stripFormatting(text)
+        if (!riding && RANK_BEFORE.containsMatchIn(plain)) return false
+        val label = plain.replace(BRACKETED, " ")
+            .takeIf { rest -> WHOLE_NAME.findAll(rest).any { it.value.any(Char::isLetter) } } ?: plain
+        return WHOLE_NAME.findAll(label).any {
+            val end = it.range.last + 1
+            it.value.equals(name, ignoreCase = true) && !possessive(label, it.range.first, end) &&
+                (riding || !SCORE_AFTER.containsMatchIn(label.substring(end)))
+        }
+    }
+
+    fun possessive(text: CharSequence, nameStart: Int, nameEnd: Int): Boolean =
+        text.getOrNull(nameStart - 1) !in QUOTES && POSSESSIVE.containsMatchIn(text.subSequence(nameEnd, text.length))
+
+    private fun clientTick(): Int =
+        //? if > 1.8.9 {
+        Minecraft.getInstance().player?.tickCount ?: 0
+        //?} else {
+        /*Minecraft.getInstance().player?.ticks ?: 0
+        *///?}
+
+    fun showsOwnName(player: Player): Boolean {
+        val dispatcher = Minecraft.getInstance().entityRenderDispatcher
+        val renderer = dispatcher.getRenderer<Player>(player) as EntityRendererInvoker
+        //? if >= 1.21.4 {
+        val distanceSq = dispatcher.distanceToSqr(player)
+        return ApolloNametags.showsName(player, renderer.`polyplus$showsName`(player, distanceSq), distanceSq)
+        //?} else {
+        /*return renderer.`polyplus$showsName`(player)
+        *///?}
+    }
+
+    private fun playerName(player: Player): String =
+        //? if > 1.8.9 {
+        player.name.string
+        //?} else {
+        /*player.gameProfile.name
+        *///?}
+
+    private fun stripFormatting(text: String): String =
+        //? if > 1.8.9 {
+        ChatFormatting.stripFormatting(text) ?: text
+        //?} else {
+        /*Formatting.strip(text) ?: text
+        *///?}
+
+    private fun worldPlayers(): List<Player> =
+        //? if > 1.8.9 {
+        Minecraft.getInstance().level?.players().orEmpty()
+        //?} else {
+        /*Minecraft.getInstance().world?.players.orEmpty()
+        *///?}
 
     private val BADGE_TEXTURE: Identifier = Identifier.fromNamespaceAndPath("polyplus", "textures/badge.png")
 
@@ -303,10 +418,10 @@ object PolyPlusBadge {
     }
 
     @JvmStatic
-    fun decorate(name: String, uuid: UUID): String = when {
-        !shouldBadge(uuid) -> name
-        NameplateBadges.placement(uuid) == NameplateBadges.PLACED -> name
-        else -> "$LEGACY_CHAR$LEGACY_GAP$name"
+    fun decorateNameTag(name: String, entity: Entity): String {
+        val owner = nameTagOwner(entity) { name } ?: return name
+        if (entity is Player && NameplateBadges.placement(owner) == NameplateBadges.PLACED) return name
+        return "$LEGACY_CHAR$LEGACY_GAP$name"
     }
     *///?}
     //?}

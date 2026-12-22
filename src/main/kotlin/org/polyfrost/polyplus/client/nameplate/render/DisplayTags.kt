@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.nameplate.render
 
 //? if > 1.8.9 {
+import com.google.common.collect.MapMaker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.network.chat.Component
@@ -15,6 +16,7 @@ import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalRecord
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
+import org.polyfrost.polyplus.client.nameplate.NameplateBadges
 import org.polyfrost.polyplus.client.nameplate.NameplateEquip
 import org.polyfrost.polyplus.client.nameplate.NameplateWearers
 import org.polyfrost.polyplus.client.nameplate.engine.LongObjectMap
@@ -85,6 +87,10 @@ object DisplayTags {
 
     private val bindings = LongObjectMap<DisplayTagBinding>(64)
 
+    private class BadgedLines(val profileName: String, val info: Display.TextDisplay.CachedInfo?)
+
+    private val badgedLines = MapMaker().weakKeys().makeMap<Display.TextDisplay.CachedInfo, BadgedLines>()
+
     private val queue = ArrayList<Entity>()
     private val plain = StringBuilder()
     private var plainDefaults = BooleanArray(64)
@@ -124,6 +130,7 @@ object DisplayTags {
         } else {
             DisplayTags.bind(display, state.cachedInfo, text.textOpacity().get(partialTick), partialTick)
         }
+        if (text != null) state.cachedInfo = withBadge(display, binding, state.cachedInfo, text.textOpacity().get(state.interpolationProgress))
         binding?.distanceSq = state.distanceToCameraSq
         access.`polyplus$setDisplayTag`(binding)
     }
@@ -224,10 +231,12 @@ object DisplayTags {
         state: Display.TextDisplay.TextRenderState,
         partialTick: Float,
     ): Display.TextDisplay.CachedInfo {
-        val bound = DisplayTags.bind(display, info, state.textOpacity().get(partialTick), partialTick)
+        val opacity = state.textOpacity().get(partialTick)
+        val bound = DisplayTags.bind(display, info, opacity, partialTick)
         bound?.distanceSq = Minecraft.getInstance().entityRenderDispatcher.distanceToSqr(display)
-        start(bound, info, state.flags())
-        return info
+        val badged = withBadge(display, bound, info, opacity) ?: info
+        start(bound, badged, state.flags())
+        return badged
     }
 
     @JvmStatic
@@ -396,6 +405,33 @@ object DisplayTags {
         return DisplayTagBinding(wearer, profileName, equip, nameLine, own, signals, lines).also { bindings[key] = it }
     }
 
+    private fun withBadge(
+        display: Display.TextDisplay,
+        nameplate: DisplayTagBinding?,
+        info: Display.TextDisplay.CachedInfo?,
+        opacity: Int,
+    ): Display.TextDisplay.CachedInfo? {
+        if (info == null || !display.isPassenger || !visible(opacity)) return info
+        val player = rider(display) ?: return info
+        if (!PolyPlusBadge.shouldBadge(player.uuid)) return info
+        if (nameplate != null && NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
+        val profileName = player.scoreboardName
+        val badged = badgedLines[info]?.takeIf { it.profileName == profileName }
+            ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName, forBadge = true))).also { badgedLines[info] = it }
+        if (badged.info == null || !shallowest(player, display, profileName, forBadge = true) || PolyPlusBadge.showsOwnName(player)) return info
+        return badged.info
+    }
+
+    private fun badgeLine(info: Display.TextDisplay.CachedInfo, nameLine: Int): Display.TextDisplay.CachedInfo? {
+        if (nameLine < 0) return null
+        val lines = info.lines().toMutableList()
+        val name = lines[nameLine]
+        val width = name.width() + Minecraft.getInstance().font.width(PolyPlusBadge.badgeGlyph)
+        val contents = FormattedCharSequence.composite(PolyPlusBadge.badgeGlyph.visualOrderText, name.contents())
+        lines[nameLine] = Display.TextDisplay.CachedLine(contents, width)
+        return Display.TextDisplay.CachedInfo(lines, maxOf(info.width(), width))
+    }
+
     fun visible(opacity: Int): Boolean {
         val alpha = opacity and 0xFF
         if (alpha < OPAQUE_BELOW) return true
@@ -550,12 +586,12 @@ object DisplayTags {
         return null
     }
 
-    private fun nameLine(lines: List<Display.TextDisplay.CachedLine>, profileName: String): Int {
+    private fun nameLine(lines: List<Display.TextDisplay.CachedLine>, profileName: String, forBadge: Boolean = false): Int {
         if (profileName.isEmpty()) return -1
         for (line in lines.indices.reversed()) {
             plain.setLength(0)
             lines[line].contents().accept(sink)
-            if (findName(plain, plainDefaults, profileName) >= 0) return line
+            if (findName(plain, plainDefaults, profileName, forBadge) >= 0) return line
         }
         return -1
     }
@@ -564,13 +600,17 @@ object DisplayTags {
     fun glyphChar(codepoint: Int): Char = if (Character.isBmpCodePoint(codepoint)) codepoint.toChar() else REPLACEMENT
 
     @JvmStatic
-    fun findName(glyphs: CharSequence, defaults: BooleanArray, name: String): Int {
+    fun findName(glyphs: CharSequence, defaults: BooleanArray, name: String, forBadge: Boolean = false): Int {
         if (name.isEmpty()) return -1
-        var at = glyphs.indexOf(name)
+        var at = glyphs.indexOf(name, ignoreCase = forBadge)
         while (at >= 0) {
             val end = at + name.length
-            if (allDefault(defaults, at, end) && boundary(glyphs, at - 1) && boundary(glyphs, end)) return at
-            at = glyphs.indexOf(name, at + 1)
+            if (allDefault(defaults, at, end) && boundary(glyphs, at - 1) && boundary(glyphs, end) &&
+                !(forBadge && PolyPlusBadge.possessive(glyphs, at, end))
+            ) {
+                return at
+            }
+            at = glyphs.indexOf(name, at + 1, ignoreCase = forBadge)
         }
         return -1
     }
@@ -586,7 +626,7 @@ object DisplayTags {
 
     private fun wordChar(c: Char): Boolean = c == '_' || c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 
-    private fun shallowest(player: Player, display: Display.TextDisplay, profileName: String): Boolean {
+    private fun shallowest(player: Player, display: Display.TextDisplay, profileName: String, forBadge: Boolean = false): Boolean {
         val riders = player.passengers
         if (riders.size == 1 && riders[0] === display) return true
         queue.clear()
@@ -599,7 +639,7 @@ object DisplayTags {
                 while (head < end) {
                     val rider = queue[head++]
                     if (rider === display) return true
-                    if (rider is Display.TextDisplay && showsName(rider, profileName)) return false
+                    if (rider is Display.TextDisplay && showsName(rider, profileName, forBadge)) return false
                     if (depth < MAX_DEPTH) queue.addAll(rider.passengers)
                 }
                 depth++
@@ -610,10 +650,10 @@ object DisplayTags {
         }
     }
 
-    private fun showsName(other: Display.TextDisplay, profileName: String): Boolean {
+    private fun showsName(other: Display.TextDisplay, profileName: String, forBadge: Boolean): Boolean {
         val state = other.textRenderState() ?: return false
         if (!visible(state.textOpacity().get(SETTLED))) return false
-        return nameLine(other.cacheDisplay(splitter).lines(), profileName) >= 0
+        return nameLine(other.cacheDisplay(splitter).lines(), profileName, forBadge) >= 0
     }
 
     private fun split(input: Component, width: Int): Display.TextDisplay.CachedInfo {
