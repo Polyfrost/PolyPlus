@@ -93,10 +93,6 @@ repositories {
         }
     }
     exclusiveContent {
-        forRepository { maven("https://maven.taumc.org/releases") { name = "TauMCCeleritas" } }
-        filter { includeGroup("org.embeddedt.celeritas") }
-    }
-    exclusiveContent {
         forRepository { maven("https://us-central1-maven.pkg.dev/mw-lunarclient-maven-repo/public") { name = "LunarClient" } }
         filter { includeGroup("com.lunarclient") }
     }
