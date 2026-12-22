@@ -67,18 +67,14 @@ object ModConfigDefaults {
         Default("streamhider", "streamhider.json", "hidePasswords", false, perProfile = true),
     )
 
-    private val STREAM_HIDER_DEFAULTS by lazy {
-        JsonParser.parseString(
-            """
-            {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
-            "toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]},
-            "nicknames":"","detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,
-            "otherPrefix":"Player","hideOtherSkins":false,"hideAddresses":true,"maskAddressFields":true,"hideIps":true,
-            "hideLobbyIds":true,"hideDebugLocation":true,"hideCoordinates":true,"hidePaths":true,
-            "hidePrivateMessages":false,"hidePasswords":true,"hideGroupChat":false,"customRules":""}
-            """,
-        ).asJsonObject
-    }
+    private const val STREAM_HIDER_DEFAULTS = """
+        {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
+        "toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]},
+        "nicknames":"","detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,
+        "otherPrefix":"Player","hideOtherSkins":false,"hideAddresses":true,"maskAddressFields":true,"hideIps":true,
+        "hideLobbyIds":true,"hideDebugLocation":true,"hideCoordinates":true,"hidePaths":true,
+        "hidePrivateMessages":false,"hidePasswords":true,"hideGroupChat":false,"customRules":""}
+    """
 
     var changedProfiles = emptyList<String>()
         private set
@@ -144,7 +140,7 @@ object ModConfigDefaults {
 
     private fun isUntouched(path: Path): Boolean {
         val saved = JsonParser.parseString(path.readText()).asJsonObject
-        return STREAM_HIDER_DEFAULTS.entrySet().all { (key, value) -> saved.get(key)?.equals(value) ?: true }
+        return JsonParser.parseString(STREAM_HIDER_DEFAULTS).asJsonObject.entrySet().all { (key, value) -> saved.get(key)?.equals(value) ?: true }
     }
 
     internal fun playerTurnedBackOn(path: Path, default: Default): Boolean = runCatching {
