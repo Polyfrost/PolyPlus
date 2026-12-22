@@ -24,6 +24,7 @@ object ApolloReplies {
     private const val MOD_SETTING = "mod_setting"
     private const val INSTALLED_MODS_RESPONSE = "modsetting.v1.InstalledModsResponse"
     private const val MOD_STATUS_RESPONSE = "modsetting.v1.ModStatusResponse"
+    private const val MOD_SETTING_PAGE_SIZE = 100
     private val PING_STATUS = listOf("STATUS_UNSPECIFIED", "STATUS_SUCCESS", "STATUS_TIMED_OUT")
     private val TRANSFER_STATUS = listOf("STATUS_UNSPECIFIED", "STATUS_ACCEPTED", "STATUS_REJECTED")
 
@@ -95,20 +96,24 @@ object ApolloReplies {
     }
 
     /**
-     * A one-page answer to a mod_setting round-trip request. Installed mods is always empty: PolyPlus has none of
-     * Lunar's mods. A [status] answer carries [values], the settings PolyPlus reported this session, because Apollo drops
-     * every stored status for the player on page 0 and keeps only what that page lists.
+     * The pages answering a mod_setting round-trip request, 100 options each like Lunar Client, and at least one.
+     * Installed mods is always empty: PolyPlus has none of Lunar's mods. A [status] answer carries [values], the
+     * settings PolyPlus reported this session, because Apollo drops every stored status for the player on page 0 and
+     * keeps only what the pages list.
      */
-    fun modSettingResponse(requestId: Transfer.RequestId, status: Boolean, values: Map<String, JsonPrimitive>, json: Boolean): ByteArray {
+    fun modSettingResponse(requestId: Transfer.RequestId, status: Boolean, values: Map<String, JsonPrimitive>, json: Boolean): List<ByteArray> {
         val type = if (status) MOD_STATUS_RESPONSE else INSTALLED_MODS_RESPONSE
-        if (json) {
-            val fields = mutableListOf<Pair<String, JsonElement>>("request_id" to base64(requestId), "page" to JsonPrimitive(0), "total_pages" to JsonPrimitive(1))
-            if (status) fields += "mod_options" to JsonArray(values.map { (key, value) -> JsonObject(mapOf("key" to JsonPrimitive(key), "value" to value)) })
-            return json(type, *fields.toTypedArray())
+        val pages = values.entries.chunked(MOD_SETTING_PAGE_SIZE).ifEmpty { listOf(emptyList()) }
+        return pages.mapIndexed { page, entries ->
+            if (json) {
+                val fields = mutableListOf<Pair<String, JsonElement>>("request_id" to base64(requestId), "page" to JsonPrimitive(page), "total_pages" to JsonPrimitive(pages.size))
+                if (status) fields += "mod_options" to JsonArray(entries.map { (key, value) -> JsonObject(mapOf("key" to JsonPrimitive(key), "value" to value)) })
+                return@mapIndexed json(type, *fields.toTypedArray())
+            }
+            val message = ProtoWriter().bytes(1, requestId.bytes).int32(2, page).int32(3, pages.size)
+            if (status) for ((key, value) in entries) message.bytes(4, ProtoWriter().string(1, key).bytes(2, protoValue(value) ?: continue).bytes())
+            any(type, message.bytes())
         }
-        val message = ProtoWriter().bytes(1, requestId.bytes).int32(3, 1)
-        if (status) for ((key, value) in values) message.bytes(4, ProtoWriter().string(1, key).bytes(2, protoValue(value) ?: continue).bytes())
-        return any(type, message.bytes())
     }
 
     /** A `google.protobuf.Value`: string, bool or number. */

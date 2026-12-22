@@ -2,78 +2,57 @@ package org.polyfrost.polyplus.client.apollo
 
 //? if > 1.8.9 {
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.blaze3d.vertex.VertexConsumer
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
-import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.phys.Vec3
-import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.polyfrost.polyplus.client.PolyPlusConfig
-import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Team
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.sqrt
 
 //? if >= 26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.renderer.SubmitNodeCollector
-import net.minecraft.client.renderer.item.ItemStackRenderState
-import net.minecraft.client.renderer.rendertype.RenderTypes
 //?} elif >= 1.21.11 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
 import net.minecraft.client.renderer.SubmitNodeCollector
-import net.minecraft.client.renderer.item.ItemStackRenderState
-import net.minecraft.client.renderer.rendertype.RenderTypes
 *///?} else {
 /*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
 import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
 *///?}
 
 /**
- * Draws the Apollo pieces that live in the world (holograms, team markers, markers and X-ray ores) as billboards
- * through vanilla's text-in-world path, like nametags and text displays: holograms keep their world size and are
- * depth-tested unless the server says through walls; markers, team markers and ores show through walls, and markers and
- * team markers keep a readable size far away.
+ * Draws the Apollo pieces that live in the world (holograms, team markers and X-ray ores) as billboards through
+ * vanilla's text-in-world path, like nametags and text displays, sized and placed like Lunar's: holograms keep their
+ * world size and are depth-tested unless the server says through walls; team markers and ores show through walls.
  */
 object ApolloWorldRenderer {
-    /** Vanilla's nametag scale: world units per text pixel. */
-    const val TEXT_SCALE = 0.025f
-    const val LINE_HEIGHT = 10
     private const val FULL_BRIGHT = 0xF000F0
-    private const val HOLOGRAM_DISTANCE = 128.0
     private const val HOLOGRAM_BACKGROUND = 0x40000000
-    /** Beyond this many blocks, markers and team markers stop shrinking with distance. */
-    private const val FIXED_SIZE_DISTANCE = 8.0
 
     // with pullIn, billboards past this are pulled in and shrunk alike: they look the same but stay inside the far
     // plane at low render distances. Only for ones drawn through walls, since pulling in skips the depth test's walls.
     @PublishedApi
     internal const val DRAW_DISTANCE = 32.0
-    private const val TEAM_MARKER_SCALE = 1.5f
     private const val ORE_SCALE = 0.06f
+    private const val TEAM_MARKER_HEIGHT = 3.0
+    private const val TEAM_MARKER_ALPHA = 0xBF000000.toInt()
+    private const val UNLOADED_TEXT = 0x78FFFFFF
+    private const val LOOKING_AT = 0.99
 
     private class ParsedHologram(val message: Hologram.Display, val lines: List<FormattedCharSequence>, val widths: IntArray)
 
     private val holograms = ConcurrentHashMap<String, ParsedHologram>()
 
     /** The camera this frame, for billboards and for what the crosshair is on. */
-    internal class Frame(val camera: Vec3, val rotation: Quaternionf, private val forward: Vector3f, private val up: Vector3f, private val right: Vector3f, val partialTick: Float) {
-        val eyeX get() = camera.x
-        val eyeY get() = camera.y
-        val eyeZ get() = camera.z
-
-        /** How far ahead of the camera an offset from the eye is, and how far right and up of the crosshair. */
+    internal class Frame(val camera: Vec3, val rotation: Quaternionf, private val forward: Vector3f, val partialTick: Float) {
+        /** How far ahead of the camera an offset from the eye is. */
         fun depth(dx: Double, dy: Double, dz: Double) = dx * forward.x + dy * forward.y + dz * forward.z
-        fun rightOf(dx: Double, dy: Double, dz: Double) = dx * right.x + dy * right.y + dz * right.z
-        fun upOf(dx: Double, dy: Double, dz: Double) = dx * up.x + dy * up.y + dz * up.z
     }
 
     @PublishedApi
@@ -125,46 +104,33 @@ object ApolloWorldRenderer {
         /*val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
         *///?}
         val rotation = Quaternionf(camera.rotation())
-        return Frame(
-            position, rotation,
-            rotation.transform(Vector3f(0f, 0f, -1f)), rotation.transform(Vector3f(0f, 1f, 0f)), rotation.transform(Vector3f(1f, 0f, 0f)),
-            partialTick,
-        )
+        return Frame(position, rotation, rotation.transform(Vector3f(0f, 0f, -1f)), partialTick)
     }
 
     private fun render() {
         val mc = Minecraft.getInstance()
-        ApolloMarkerRenderer.clearHover()
         if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
         val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
         val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
-        val showMarkers = PolyPlusConfig.apolloMarkers && ApolloMarkers.count() > 0
-        if (!showHolograms && team.isEmpty() && !showMarkers && ores.isEmpty()) return
+        if (!showHolograms && team.isEmpty() && ores.isEmpty()) return
         val frame = frame()
         if (showHolograms) renderHolograms(mc, frame)
         if (team.isNotEmpty()) renderTeam(mc, frame, team)
         if (ores.isNotEmpty()) renderOres(mc, frame, ores)
-        if (showMarkers) ApolloMarkerRenderer.renderWorld(frame)
     }
 
     private fun renderHolograms(mc: Minecraft, frame: Frame) {
         val shown = ApolloOverlay.holograms()
         if (holograms.size > shown.size) holograms.keys.retainAll(shown.mapTo(HashSet()) { it.id })
         for (message in shown) {
-            if (!ApolloWorld.matches(message.location.world)) continue
-            val dx = message.location.x - frame.camera.x
-            val dy = message.location.y - frame.camera.y
-            val dz = message.location.z - frame.camera.z
-            if (dx * dx + dy * dy + dz * dz > HOLOGRAM_DISTANCE * HOLOGRAM_DISTANCE) continue
             val parsed = parsed(mc, message)
             val background = if (message.background) HOLOGRAM_BACKGROUND else 0
-            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE, message.throughWalls) {
-                // centred on the location, one armour-stand name apart like vanilla hologram stacks
-                var top = -parsed.lines.size * LINE_HEIGHT / 2f
-                for (i in parsed.lines.indices) {
-                    text(parsed.lines[i], -parsed.widths[i] / 2f, top, -1, message.shadow, message.throughWalls, background)
-                    top += LINE_HEIGHT
+            val location = message.location
+            for (i in parsed.lines.indices) {
+                val y = location.y + ApolloOverlay.hologramLineY(i, parsed.lines.size)
+                billboard(frame, location.x, y, location.z, ApolloOverlay.HOLOGRAM_SCALE, message.throughWalls) {
+                    text(parsed.lines[i], -parsed.widths[i] / 2f, 0f, -1, message.shadow, message.throughWalls, background)
                 }
             }
         }
@@ -180,27 +146,65 @@ object ApolloWorldRenderer {
 
     private fun renderTeam(mc: Minecraft, frame: Frame, team: List<Team.Member>) {
         val self = mc.player?.uuid
-        val arrow = Component.literal("\u25BC").visualOrderText
-        val half = mc.font.width(arrow) / 2f
+        val now = System.currentTimeMillis()
         for (member in team) {
             if (member.player == self) continue
-            val position = memberPosition(mc, member, frame.partialTick) ?: continue
-            val dx = position.x - frame.camera.x
-            val dy = position.y - frame.camera.y
-            val dz = position.z - frame.camera.z
-            val scale = fixedSizeScale(dx, dy, dz) * TEAM_MARKER_SCALE
-            // the arrow's tip on the spot above the head
-            billboard(frame, position.x, position.y, position.z, scale, true) {
-                text(arrow, -half, -mc.font.lineHeight + 1f, (member.markerArgb ?: -1) or 0xFF000000.toInt(), true, true, 0)
+            val entity = mc.level?.getPlayerByUUID(member.player)
+            val feet = entity?.getPosition(frame.partialTick)
+                ?: ApolloOverlay.memberLocation(member.player, now)?.takeIf { ApolloWorld.matches(it.world) }?.let { Vec3(it.x, it.y, it.z) }
+                ?: continue
+            val dx = feet.x - frame.camera.x
+            val dy = feet.y - frame.camera.y
+            val dz = feet.z - frame.camera.z
+            val distance = sqrt(dx * dx + dy * dy + dz * dz)
+            val color = (member.markerArgb ?: -1) and 0xFFFFFF or TEAM_MARKER_ALPHA
+            billboard(frame, feet.x, feet.y + TEAM_MARKER_HEIGHT, feet.z, ApolloOverlay.teamScale(distance), true) {
+                arrow(color)
+                if (entity == null) {
+                    val label = "(${distance.toInt()}m)"
+                    text(label, -width(label) / 2f, 10f, UNLOADED_TEXT, true, true, 0)
+                    val above = dy + TEAM_MARKER_HEIGHT
+                    val looked = frame.depth(dx, above, dz) > LOOKING_AT * sqrt(dx * dx + above * above + dz * dz)
+                    val name = member.nameJson?.takeIf { looked }?.let(ApolloOverlayRenderer::parse)
+                    if (name != null) text(name.visualOrderText, -mc.font.width(name) / 2f, 20f, UNLOADED_TEXT, true, true, 0)
+                }
             }
         }
     }
 
-    private fun memberPosition(mc: Minecraft, member: Team.Member, partialTick: Float): Vec3? {
-        val entity = mc.level?.getPlayerByUUID(member.player)
-        if (entity != null) return entity.getPosition(partialTick).add(0.0, entity.bbHeight + 0.6, 0.0)
-        val location = member.location?.takeIf { ApolloWorld.matches(it.world) } ?: return null
-        return Vec3(location.x, location.y + 2.4, location.z)
+    /** Lunar's team marker: a chevron of two bars, in its own pixels. */
+    private fun arrow(argb: Int) {
+        pose.pushPose()
+        pose.scale(0.5f, 0.5f, 1f)
+        rotate(45f)
+        pose.translate(12f, 0f, 0f)
+        rotate(-90f)
+        rect(-6f, -12f, 6f, -8f, argb)
+        rotate(-90f)
+        pose.translate(15f, 6f, 0f)
+        rect(-3f, -12f, 5f, -8f, argb)
+        pose.popPose()
+    }
+
+    private fun rotate(degrees: Float) {
+        val rotation = Quaternionf().rotateZ(Math.toRadians(degrees.toDouble()).toFloat())
+        //? if >= 26.3 {
+        pose.rotate(rotation)
+        //?} else {
+        /*pose.mulPose(rotation)
+        *///?}
+    }
+
+    // vanilla gives text a background from (x - 1, y - 1) to (x + width + 1, y + 9), even with no text; stretched over
+    // the rectangle, it draws a see-through coloured quad on every version without a render type of its own
+    private fun rect(x0: Float, y0: Float, x1: Float, y1: Float, argb: Int) {
+        val sx = (x1 - x0) / 2f
+        val sy = (y1 - y0) / 10f
+        pose.pushPose()
+        pose.translate(x0 + sx, y0 + sy, 0f)
+        pose.scale(sx, sy, 1f)
+        text(FormattedCharSequence.EMPTY, 0f, 0f, 0, false, true, argb)
+        pose.popPose()
     }
 
     private fun renderOres(mc: Minecraft, frame: Frame, ores: List<ApolloStaffModEffects.Ore>) {
@@ -211,12 +215,6 @@ object ApolloWorldRenderer {
                 text(square, -half, -4f, ore.argb, false, true, 0)
             }
         }
-    }
-
-    /** World units per text pixel that keep something the same size on screen beyond [FIXED_SIZE_DISTANCE]. */
-    internal fun fixedSizeScale(dx: Double, dy: Double, dz: Double): Float {
-        val distance = Math.sqrt(dx * dx + dy * dy + dz * dz)
-        return TEXT_SCALE * maxOf(1.0, distance / FIXED_SIZE_DISTANCE).toFloat()
     }
 
     /** Runs [draw] in a camera-facing plane at the spot, in text pixels ([scale] world units each, y down), like nametags. */
@@ -238,14 +236,6 @@ object ApolloWorldRenderer {
         pose.popPose()
     }
 
-    internal inline fun nested(x: Float, y: Float, scale: Float, draw: () -> Unit) {
-        pose.pushPose()
-        pose.translate(x, y, 0f)
-        pose.scale(scale, scale, scale)
-        draw()
-        pose.popPose()
-    }
-
     internal fun width(text: String) = Minecraft.getInstance().font.width(text)
 
     internal fun text(text: String, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) =
@@ -259,93 +249,36 @@ object ApolloWorldRenderer {
         /*Minecraft.getInstance().font.drawInBatch(text, x, y, color, shadow, pose.last().pose(), buffers, mode, background, FULL_BRIGHT)
         *///?}
     }
-
-    /** An item's GUI model, [size] text pixels across, centred on [x], [y]. Depth-tested, like items in the world. */
-    internal fun item(icon: ApolloIcon.Item, x: Float, y: Float, size: Float): Boolean {
-        val stack = ApolloHudRenderer.item(icon) ?: return false
-        val mc = Minecraft.getInstance()
-        pose.pushPose()
-        pose.translate(x, y, 0f)
-        pose.scale(size, -size, size)
-        //? if >= 1.21.11 {
-        val state = ItemStackRenderState()
-        mc.itemModelResolver.updateForTopItem(state, stack, ItemDisplayContext.GUI, mc.level, null, 0)
-        state.submit(pose, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0)
-        //?} else {
-        /*mc.itemRenderer.renderStatic(stack, ItemDisplayContext.GUI, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, 0)
-        *///?}
-        pose.popPose()
-        return true
-    }
-
-    /** A player's face with its hat layer, [size] text pixels across from [x], [y], through walls. */
-    internal fun head(uuid: UUID, x: Float, y: Float, size: Float) {
-        val mc = Minecraft.getInstance()
-        val skin = mc.connection?.getPlayerInfo(uuid)?.skin ?: DefaultPlayerSkin.get(uuid)
-        //? if >= 1.21.11 {
-        val texture = skin.body().texturePath()
-        collector.submitCustomGeometry(pose, RenderTypes.textSeeThrough(texture)) { last, buffer ->
-            face(last.pose(), buffer, x, y, size, 8f)
-            face(last.pose(), buffer, x, y, size, 40f)
-        }
-        //?} else {
-        /*val buffer = buffers.getBuffer(RenderType.textSeeThrough(skin.texture()))
-        face(pose.last().pose(), buffer, x, y, size, 8f)
-        face(pose.last().pose(), buffer, x, y, size, 40f)
-        *///?}
-    }
-
-    // vertex order as vanilla's glyphs, so it faces the camera the same way text does
-    private fun face(matrix: Matrix4f, buffer: VertexConsumer, x: Float, y: Float, size: Float, u: Float) {
-        val u0 = u / 64f
-        val u1 = (u + 8f) / 64f
-        val v0 = 8f / 64f
-        val v1 = 16f / 64f
-        val scratch = Vector3f()
-        vertex(buffer, matrix.transformPosition(x, y, 0f, scratch), u0, v0)
-        vertex(buffer, matrix.transformPosition(x, y + size, 0f, scratch), u0, v1)
-        vertex(buffer, matrix.transformPosition(x + size, y + size, 0f, scratch), u1, v1)
-        vertex(buffer, matrix.transformPosition(x + size, y, 0f, scratch), u1, v0)
-    }
-
-    private fun vertex(buffer: VertexConsumer, position: Vector3f, u: Float, v: Float) {
-        buffer.addVertex(position.x, position.y, position.z).setColor(-1).setUv(u, v).setLight(FULL_BRIGHT)
-    }
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.render.Camera
-import net.minecraft.client.resource.model.ModelTransformations
 import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.client.resource.skin.DefaultSkinUtils
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.PolyPlusConfig
-import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Team
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// 1.8.9: the Apollo pieces that live in the world (holograms, team markers, markers and X-ray ores) as billboards
-// drawn like vanilla's nametags, like the newer versions. Called after the world border, like Apollo borders.
+// 1.8.9: the Apollo pieces that live in the world (holograms, team markers and X-ray ores) as billboards drawn like
+// vanilla's nametags, like the newer versions. Called after the world border, like Apollo borders.
 object ApolloWorldRenderer {
-    const val TEXT_SCALE = 0.025f
     const val LINE_HEIGHT = 10
-    private const val HOLOGRAM_DISTANCE = 128.0
     private const val HOLOGRAM_BACKGROUND = 0x40000000
-    private const val FIXED_SIZE_DISTANCE = 8.0
 
     // with pullIn, billboards past this are pulled in and shrunk alike: they look the same but stay inside the far
     // plane at low render distances. Only for ones drawn through walls, since pulling in skips the depth test's walls.
     @PublishedApi
     internal const val DRAW_DISTANCE = 32.0
-    private const val TEAM_MARKER_SCALE = 1.5f
     private const val ORE_SCALE = 0.06f
+    private const val TEAM_MARKER_HEIGHT = 3.0
+    private const val TEAM_MARKER_ALPHA = 0xBF000000.toInt()
+    private const val UNLOADED_TEXT = 0x78FFFFFF
+    private const val LOOKING_AT = 0.99
 
     private class ParsedHologram(val message: Hologram.Display, val lines: List<String>, val widths: IntArray)
 
@@ -360,11 +293,6 @@ object ApolloWorldRenderer {
         private val fx: Double
         private val fy: Double
         private val fz: Double
-        private val rx: Double
-        private val rz: Double
-        private val ux: Double
-        private val uy: Double
-        private val uz: Double
 
         init {
             val yr = Math.toRadians(yaw.toDouble())
@@ -372,17 +300,9 @@ object ApolloWorldRenderer {
             fx = -sin(yr) * cos(pr)
             fy = -sin(pr)
             fz = cos(yr) * cos(pr)
-            rx = -cos(yr)
-            rz = -sin(yr)
-            // up = right x forward (right has no y part)
-            ux = -rz * fy
-            uy = rz * fx - rx * fz
-            uz = rx * fy
         }
 
         fun depth(dx: Double, dy: Double, dz: Double) = dx * fx + dy * fy + dz * fz
-        fun rightOf(dx: Double, dy: Double, dz: Double) = dx * rx + dz * rz
-        fun upOf(dx: Double, dy: Double, dz: Double) = dx * ux + dy * uy + dz * uz
     }
 
     fun initialize() {
@@ -391,13 +311,11 @@ object ApolloWorldRenderer {
     @JvmStatic
     fun render(tickDelta: Float) {
         val mc = Minecraft.getInstance()
-        ApolloMarkerRenderer.clearHover()
         if (mc.world == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
         val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
         val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
-        val showMarkers = PolyPlusConfig.apolloMarkers && ApolloMarkers.count() > 0
-        if (!showHolograms && team.isEmpty() && !showMarkers && ores.isEmpty()) return
+        if (!showHolograms && team.isEmpty() && ores.isEmpty()) return
         val dispatcher = mc.entityRenderDispatcher
         val offset = Camera.offset()
         val front = mc.options.perspective == 2
@@ -417,7 +335,6 @@ object ApolloWorldRenderer {
         if (showHolograms) renderHolograms(mc, frame)
         if (team.isNotEmpty()) renderTeam(mc, frame, team)
         if (ores.isNotEmpty()) renderOres(mc, frame, ores)
-        if (showMarkers) ApolloMarkerRenderer.renderWorld(frame)
         GlStateManager.enableDepthTest()
         GlStateManager.depthMask(true)
         GlStateManager.disableBlend()
@@ -429,19 +346,13 @@ object ApolloWorldRenderer {
         val shown = ApolloOverlay.holograms()
         if (holograms.size > shown.size) holograms.keys.retainAll(shown.mapTo(HashSet()) { it.id })
         for (message in shown) {
-            if (!ApolloWorld.matches(message.location.world)) continue
-            val dx = message.location.x - frame.eyeX
-            val dy = message.location.y - frame.eyeY
-            val dz = message.location.z - frame.eyeZ
-            if (dx * dx + dy * dy + dz * dz > HOLOGRAM_DISTANCE * HOLOGRAM_DISTANCE) continue
             val parsed = parsed(mc, message)
             val background = if (message.background) HOLOGRAM_BACKGROUND else 0
-            billboard(frame, message.location.x, message.location.y, message.location.z, TEXT_SCALE, message.throughWalls) {
-                // centred on the location, one armour-stand name apart like vanilla hologram stacks
-                var top = -parsed.lines.size * LINE_HEIGHT / 2f
-                for (i in parsed.lines.indices) {
-                    text(parsed.lines[i], -parsed.widths[i] / 2f, top, -1, message.shadow, message.throughWalls, background)
-                    top += LINE_HEIGHT
+            val location = message.location
+            for (i in parsed.lines.indices) {
+                val y = location.y + ApolloOverlay.hologramLineY(i, parsed.lines.size)
+                billboard(frame, location.x, y, location.z, ApolloOverlay.HOLOGRAM_SCALE, message.throughWalls) {
+                    text(parsed.lines[i], -parsed.widths[i] / 2f, 0f, -1, message.shadow, message.throughWalls, background)
                 }
             }
         }
@@ -457,27 +368,52 @@ object ApolloWorldRenderer {
 
     private fun renderTeam(mc: Minecraft, frame: Frame, team: List<Team.Member>) {
         val self = mc.player?.uuid
-        val arrow = "\u25BC"
-        val half = width(arrow) / 2f
+        val now = System.currentTimeMillis()
         for (member in team) {
             if (member.player == self) continue
-            val position = memberPosition(mc, member, frame.partialTick) ?: continue
-            val scale = fixedSizeScale(position[0] - frame.eyeX, position[1] - frame.eyeY, position[2] - frame.eyeZ) * TEAM_MARKER_SCALE
-            // the arrow's tip on the spot above the head
-            billboard(frame, position[0], position[1], position[2], scale, true) {
-                text(arrow, -half, -mc.textRenderer.fontHeight + 1f, (member.markerArgb ?: -1) or 0xFF000000.toInt(), true, true, 0)
+            val entity = mc.world?.getPlayer(member.player)
+            val feet = if (entity != null) {
+                doubleArrayOf(lerp(entity.lastX, entity.x, frame.partialTick), lerp(entity.lastY, entity.y, frame.partialTick), lerp(entity.lastZ, entity.z, frame.partialTick))
+            } else {
+                val location = ApolloOverlay.memberLocation(member.player, now)?.takeIf { ApolloWorld.matches(it.world) } ?: continue
+                doubleArrayOf(location.x, location.y, location.z)
+            }
+            val dx = feet[0] - frame.eyeX
+            val dy = feet[1] - frame.eyeY
+            val dz = feet[2] - frame.eyeZ
+            val distance = sqrt(dx * dx + dy * dy + dz * dz)
+            val color = (member.markerArgb ?: -1) and 0xFFFFFF or TEAM_MARKER_ALPHA
+            billboard(frame, feet[0], feet[1] + TEAM_MARKER_HEIGHT, feet[2], ApolloOverlay.teamScale(distance), true) {
+                arrow(color)
+                if (entity == null) {
+                    val label = "(${distance.toInt()}m)"
+                    text(label, -width(label) / 2f, 10f, UNLOADED_TEXT, true, true, 0)
+                    val above = dy + TEAM_MARKER_HEIGHT
+                    val looked = frame.depth(dx, above, dz) > LOOKING_AT * sqrt(dx * dx + above * above + dz * dz)
+                    val name = member.nameJson?.takeIf { looked }?.let(ApolloOverlayRenderer::parse)
+                    if (name != null) text(name, -width(name) / 2f, 20f, UNLOADED_TEXT, true, true, 0)
+                }
             }
         }
     }
 
-    private fun memberPosition(mc: Minecraft, member: Team.Member, tickDelta: Float): DoubleArray? {
-        val entity = mc.world?.getPlayer(member.player)
-        if (entity != null) {
-            return doubleArrayOf(lerp(entity.lastX, entity.x, tickDelta), lerp(entity.lastY, entity.y, tickDelta) + entity.height + 0.6,
-                lerp(entity.lastZ, entity.z, tickDelta))
-        }
-        val location = member.location?.takeIf { ApolloWorld.matches(it.world) } ?: return null
-        return doubleArrayOf(location.x, location.y + 2.4, location.z)
+    private fun arrow(argb: Int) {
+        GlStateManager.disableDepthTest()
+        GlStateManager.depthMask(false)
+        GlStateManager.pushMatrix()
+        GlStateManager.scalef(0.5f, 0.5f, 1f)
+        GlStateManager.rotatef(45f, 0f, 0f, 1f)
+        GlStateManager.translatef(12f, 0f, 0f)
+        GlStateManager.rotatef(90f, 0f, 0f, -1f)
+        GuiElement.fill(-6, -12, 6, -8, argb)
+        GlStateManager.rotatef(90f, 0f, 0f, -1f)
+        GlStateManager.translatef(15f, 6f, 0f)
+        GuiElement.fill(-3, -12, 5, -8, argb)
+        GlStateManager.popMatrix()
+        GlStateManager.enableBlend()
+        GlStateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO)
+        GlStateManager.enableDepthTest()
+        GlStateManager.depthMask(true)
     }
 
     private fun lerp(from: Double, to: Double, delta: Float) = from + (to - from) * delta
@@ -492,11 +428,6 @@ object ApolloWorldRenderer {
         }
     }
 
-    internal fun fixedSizeScale(dx: Double, dy: Double, dz: Double): Float {
-        val distance = sqrt(dx * dx + dy * dy + dz * dz)
-        return TEXT_SCALE * maxOf(1.0, distance / FIXED_SIZE_DISTANCE).toFloat()
-    }
-
     // Runs draw in a camera-facing plane at the spot, in text pixels (scale world units each, y down), like nametags.
     internal inline fun billboard(frame: Frame, x: Double, y: Double, z: Double, scale: Float, pullIn: Boolean, draw: () -> Unit) {
         val dx = x - frame.eyeX
@@ -509,14 +440,6 @@ object ApolloWorldRenderer {
         GlStateManager.rotatef(-frame.yaw, 0f, 1f, 0f)
         GlStateManager.rotatef(frame.pitch, 1f, 0f, 0f)
         GlStateManager.scalef(-size, -size, size)
-        draw()
-        GlStateManager.popMatrix()
-    }
-
-    internal inline fun nested(x: Float, y: Float, scale: Float, draw: () -> Unit) {
-        GlStateManager.pushMatrix()
-        GlStateManager.translatef(x, y, 0f)
-        GlStateManager.scalef(scale, scale, scale)
         draw()
         GlStateManager.popMatrix()
     }
@@ -541,40 +464,6 @@ object ApolloWorldRenderer {
             GlStateManager.enableDepthTest()
             GlStateManager.depthMask(true)
         }
-    }
-
-    // An item's GUI model, size text pixels across, centred on x, y. Depth-tested, like items in the world.
-    internal fun item(icon: ApolloIcon.Item, x: Float, y: Float, size: Float): Boolean {
-        val stack = ApolloHudRenderer.item(icon) ?: return false
-        GlStateManager.pushMatrix()
-        GlStateManager.translatef(x, y, 0f)
-        // the billboard's z points away from the camera; the model's front faces +z
-        GlStateManager.scalef(size, -size, -size)
-        GlStateManager.color4f(1f, 1f, 1f, 1f)
-        Lighting.turnOn()
-        Minecraft.getInstance().itemRenderer.renderItemInHand(stack, ModelTransformations.Type.GUI)
-        Lighting.turnOff()
-        GlStateManager.disableLighting()
-        GlStateManager.enableBlend()
-        GlStateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO)
-        GlStateManager.popMatrix()
-        return true
-    }
-
-    // A player's face with its hat layer, size text pixels across from x, y, through walls.
-    internal fun head(uuid: UUID, x: Float, y: Float, size: Float) {
-        val mc = Minecraft.getInstance()
-        val skin = mc.networkHandler?.getOnlinePlayer(uuid)?.skinTexture ?: DefaultSkinUtils.getDefaultSkin(uuid)
-        mc.textureManager.bind(skin)
-        GlStateManager.color4f(1f, 1f, 1f, 1f)
-        GlStateManager.disableDepthTest()
-        GlStateManager.pushMatrix()
-        GlStateManager.translatef(x, y, 0f)
-        GlStateManager.scalef(size / 8f, size / 8f, 1f)
-        GuiElement.drawTexture(0, 0, 8f, 8f, 8, 8, 8, 8, 64f, 64f)
-        GuiElement.drawTexture(0, 0, 40f, 8f, 8, 8, 8, 8, 64f, 64f)
-        GlStateManager.popMatrix()
-        GlStateManager.enableDepthTest()
     }
 }
 *///?}

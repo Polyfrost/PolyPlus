@@ -73,10 +73,13 @@ object PolyPlusCrashLogUploader {
         ignored.any { it > 0 && at - it in 0..SIDE_EFFECT_WINDOW_MS }
 
     fun uploadPending() {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         if (!ran.compareAndSet(false, true)) return
         runCatching { scanAndUpload() }
     }
+
+    internal fun isUploadable(crashedAt: Long, now: Long, reportsOnSince: Long): Boolean =
+        now - crashedAt <= MAX_AGE_MS && crashedAt >= reportsOnSince
 
     private fun scanAndUpload() {
         PolyPlusSentry.initialize()
@@ -105,7 +108,7 @@ object PolyPlusCrashLogUploader {
                 if (key in uploaded) continue
                 uploaded += key
 
-                if (now - file.lastModified() > MAX_AGE_MS) continue
+                if (!isUploadable(file.lastModified(), now, PrivacyConsent.crashReportsSince)) continue
                 if (sent >= MAX_UPLOADS_PER_RUN) continue
 
                 val isJvmFatal = file.name.startsWith("hs_err_pid")

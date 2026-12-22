@@ -14,7 +14,10 @@ import com.lunarclient.apollo.notification.v1.DisplayNotificationMessage
 import com.lunarclient.apollo.notification.v1.ResetNotificationsMessage
 import com.lunarclient.apollo.player.v1.PlayerHandshakeMessage
 import com.lunarclient.apollo.richpresence.v1.ResetServerRichPresenceMessage
+import com.google.protobuf.util.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -146,6 +149,22 @@ class ApolloProtocolTest {
         assertEquals("oneclient", handshake.lunarClientVersion.gitBranch)
         assertEquals("1.2.3+1.21.1", handshake.lunarClientVersion.semver)
         assertEquals("", handshake.lunarClientVersion.gitCommit)
+    }
+
+    @Test
+    fun `handshake also goes out as JSON on apollo json`() {
+        val any = Any.newBuilder()
+        val registry = JsonFormat.TypeRegistry.newBuilder().add(PlayerHandshakeMessage.getDescriptor()).build()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1", json = true).toString(Charsets.UTF_8), any)
+        assertEquals(Any.parseFrom(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1")), any.build())
+    }
+
+    @Test
+    fun `any Apollo channel in a REGISTER triggers the handshake like Lunar Client`() {
+        for (channel in listOf("lunar:apollo", "apollo:json", "lunarclient:pm")) {
+            assertTrue(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", channel)), channel)
+        }
+        assertFalse(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", "bungeecord:main")))
     }
 
     @Test

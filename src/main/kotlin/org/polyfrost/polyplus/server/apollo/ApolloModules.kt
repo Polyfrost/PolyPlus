@@ -105,7 +105,7 @@ internal object ApolloModules {
         )
         on("title.v1.DisplayTitleMessage", display) { m ->
             Title.Display(
-                subtitle = m.int(1) == 2,
+                subtitle = when (m.int(1)) { 1 -> false; 2 -> true; else -> null },
                 textJson = ApolloCommon.text(m, 7, 2),
                 scale = m.float(3),
                 fadeInMs = m.durationMs(4),
@@ -215,7 +215,6 @@ internal object ApolloModules {
     private fun transfer() {
         val ping = Schema("transfer.v1.PingRequest", bytes(1, "request_id"), string(2, "server_ips", MAX_KEY_BYTES, repeated = true))
         on("transfer.v1.PingRequest", ping) { m ->
-            require(m.strings(2).size in 1..Transfer.MAX_PING_SERVERS) { "Ping request needs 1-${Transfer.MAX_PING_SERVERS} servers" }
             Transfer.PingRequest(Transfer.RequestId(m.bytes(1)), m.strings(2))
         }
         val transfer = Schema("transfer.v1.TransferRequest", bytes(1, "request_id"), string(2, "server_ip", MAX_KEY_BYTES))

@@ -45,7 +45,19 @@ object ApolloProtocol {
 
     private class Settings(val module: String?, val enable: Boolean, val properties: Map<String, JsonElement>)
 
-    fun encodeHandshake(clientVersion: String, minecraftVersion: String): ByteArray {
+    /** Lunar Client handshakes again on every REGISTER from the server that lists one of these. */
+    private val HANDSHAKE_CHANNELS = setOf(CHANNEL, JSON_CHANNEL, "lunarclient:pm")
+
+    fun triggersHandshake(channels: Collection<String>): Boolean = channels.any { it in HANDSHAKE_CHANNELS }
+
+    fun encodeHandshake(clientVersion: String, minecraftVersion: String, json: Boolean = false): ByteArray {
+        if (json) {
+            return JsonObject(mapOf(
+                "@type" to JsonPrimitive(TYPE_PREFIX + HANDSHAKE),
+                "minecraftVersion" to JsonObject(mapOf("enum" to JsonPrimitive(apolloVersion(minecraftVersion)))),
+                "lunarClientVersion" to JsonObject(mapOf("gitBranch" to JsonPrimitive(GIT_BRANCH), "semver" to JsonPrimitive(clientVersion))),
+            )).toString().toByteArray(Charsets.UTF_8)
+        }
         val mcVersion = ProtoWriter().string(1, apolloVersion(minecraftVersion)).bytes()
         val clientVersionMessage = ProtoWriter().string(1, GIT_BRANCH).string(3, clientVersion).bytes()
         val handshake = ProtoWriter().bytes(1, mcVersion).bytes(2, clientVersionMessage).bytes()
