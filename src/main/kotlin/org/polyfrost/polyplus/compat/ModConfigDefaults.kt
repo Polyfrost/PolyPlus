@@ -55,7 +55,7 @@ object ModConfigDefaults {
         Default("citresewn", "citresewn.json", "broken_paths", true),
         Default("detailabreconst", "detailarmorbar.json", "toggleDurabilityNotifications", false),
         Default("simpleblockoverlay", "simpleblockoverlay.json", "disableOverlay", true, newInstallsOnly = true),
-        Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true),
+        Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true, perProfile = true),
         Default("streamhider", "streamhider.json", "hideAddresses", false, perProfile = true),
         Default("streamhider", "streamhider.json", "maskAddressFields", false, perProfile = true),
         Default("streamhider", "streamhider.json", "hideIps", false, perProfile = true),
@@ -65,6 +65,19 @@ object ModConfigDefaults {
         Default("streamhider", "streamhider.json", "hidePaths", false, perProfile = true),
         Default("streamhider", "streamhider.json", "hidePasswords", false, perProfile = true),
     )
+
+    private val STREAM_HIDER_DEFAULTS = JsonParser.parseString(
+        """
+        {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
+        "detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,"otherPrefix":"Player",
+        "hideOtherSkins":false,"hideAddresses":true,"maskAddressFields":true,"hideIps":true,"hideLobbyIds":true,
+        "hideDebugLocation":true,"hideCoordinates":true,"hidePaths":true,"hidePrivateMessages":false,
+        "hidePasswords":true,"hideGroupChat":false,"customRules":""}
+        """,
+    ).asJsonObject
+
+    var changedProfiles = emptyList<String>()
+        private set
 
     fun applyEarly() = applyMatching { it.modId in EARLY_MODS }
 
@@ -100,24 +113,39 @@ object ModConfigDefaults {
     internal fun applyToProfiles(configDir: Path, profilesDir: Path, isLoaded: (String) -> Boolean) {
         val marker = configDir.resolve(APPLIED_FILE)
         val applied = readApplied(marker)
-        val pending = DEFAULTS.filter { it.perProfile && it.profilesId !in applied && isLoaded(it.modId) }
+        val pending = DEFAULTS.filter { it.perProfile && !it.newInstallsOnly && it.profilesId !in applied && isLoaded(it.modId) }
         if (pending.isEmpty()) return
 
-        runCatching { mergeIntoProfiles(profilesDir, pending) }
-            .onFailure { return logger.warn("Could not list the OneConfig profiles", it) }
+        if (pending.none { playerTurnedBackOn(configDir.resolve(it.file), it) }) {
+            changedProfiles = runCatching { mergeIntoProfiles(profilesDir, pending) }
+                .getOrElse { return logger.warn("Could not list the OneConfig profiles", it) }
+        }
         // Recorded even if a profile failed: running again would undo what the player has since changed in the others.
         writeApplied(marker, applied + pending.map(Default::profilesId))
     }
 
-    internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>) {
-        if (!profilesDir.isDirectory()) return
-        profilesDir.listDirectoryEntries().filter { it.isDirectory() }.forEach { profile ->
-            defaults.groupBy(Default::file).forEach { (file, group) ->
-                runCatching { merge(profile.resolve(file), group) }
-                    .onFailure { logger.warn("Could not apply the default {} settings to profile {}", file, profile.fileName, it) }
-            }
-        }
+    internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>): List<String> {
+        if (!profilesDir.isDirectory()) return emptyList()
+        return profilesDir.listDirectoryEntries().filter { it.isDirectory() }.filter { profile ->
+            defaults.groupBy(Default::file).map { (file, group) ->
+                val path = profile.resolve(file)
+                runCatching {
+                    val saved = path.exists()
+                    (!saved || isUntouched(path)) && merge(path, group) && saved
+                }.onFailure { logger.warn("Could not apply the default {} settings to profile {}", file, profile.fileName, it) }
+                    .getOrDefault(false)
+            }.any { it }
+        }.map { it.fileName.toString() }
     }
+
+    private fun isUntouched(path: Path): Boolean {
+        val saved = JsonParser.parseString(path.readText()).asJsonObject
+        return STREAM_HIDER_DEFAULTS.entrySet().all { (key, value) -> saved.get(key)?.equals(value) ?: true }
+    }
+
+    private fun playerTurnedBackOn(path: Path, default: Default): Boolean = runCatching {
+        path.exists() && JsonParser.parseString(path.readText()).asJsonObject.get(default.key)?.equals(primitive(default.value)) == false
+    }.getOrDefault(false)
 
     internal fun unapplied(default: Default, applied: Set<String>): Boolean =
         default.alwaysReapply || default.id !in applied

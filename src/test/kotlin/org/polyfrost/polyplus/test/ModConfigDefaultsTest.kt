@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.compat.ModConfigDefaults
 import org.polyfrost.polyplus.compat.ModConfigDefaults.Default
 import org.polyfrost.polyplus.compat.NewProfileDefaults
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.createDirectory
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
@@ -142,13 +143,13 @@ class ModConfigDefaultsTest {
         val hide = Default("streamhider", "streamhider.json", "hideCoordinates", false, perProfile = true)
         val broken = profiles.resolve("broken").createDirectory().resolve(hide.file).also { it.writeText("{") }
         val saved = profiles.resolve("pvp").createDirectory().resolve(hide.file)
-        saved.writeText("""{"hideCoordinates":true,"customName":"Me"}""")
+        saved.writeText("""{"hideCoordinates":true,"nicknames":"Me"}""")
         val missing = profiles.resolve("smp").createDirectory().resolve(hide.file)
 
-        ModConfigDefaults.mergeIntoProfiles(profiles, listOf(hide))
+        assertEquals(listOf("pvp"), ModConfigDefaults.mergeIntoProfiles(profiles, listOf(hide)))
 
         assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(saved.readText()))
-        assertTrue(Regex(""""customName":\s*"Me"""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""nicknames":\s*"Me"""").containsMatchIn(saved.readText()))
         assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(missing.readText()))
         assertEquals("{", broken.readText())
     }
@@ -177,6 +178,33 @@ class ModConfigDefaultsTest {
         streamHider.writeText("""{"hideCoordinates":true}""")
         ModConfigDefaults.applyToProfiles(configDir, profiles) { it == "streamhider" }
         assertEquals("""{"hideCoordinates":true}""", streamHider.readText())
+    }
+
+    @Test
+    fun `a profile the player set up keeps its hiding`(@TempDir profiles: Path) {
+        val texts = listOf(
+            """{"hideCoordinates":true,"activation":1}""",
+            """{"hideCoordinates":true,"hideIps":false}""",
+            """{"hideCoordinates":true,"customName":"Me"}""",
+        )
+        val files = texts.mapIndexed { i, text ->
+            profiles.resolve("p$i").createDirectory().resolve("streamhider.json").also { it.writeText(text) }
+        }
+
+        val defaults = ModConfigDefaults.DEFAULTS.filter { it.modId == "streamhider" }
+        assertTrue(ModConfigDefaults.mergeIntoProfiles(profiles, defaults).isEmpty())
+        assertEquals(texts, files.map { it.readText() })
+    }
+
+    @Test
+    fun `profiles are left alone when hiding is back on in the Default profile`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        config.resolve("streamhider.json").writeText("""{"hideCoordinates":true}""")
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
     }
 
     @Test

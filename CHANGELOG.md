@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 
 ### Fixed
-- StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. This is turned off once in the profiles you already have, and you can turn it back on
+- StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
+- New OneConfig profiles start with Vignette Tweaks off, like the Default profile
 
 ## [2.7.12] - 2026-12-22
 
