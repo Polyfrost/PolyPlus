@@ -114,6 +114,7 @@ object ApolloEnrichment {
             val block = ProtoWriter().string(1, hit.world).sint32(2, hit.blockX).sint32(3, hit.blockY).sint32(4, hit.blockZ).bytes()
             ProtoWriter().bytes(1, ProtoWriter().bytes(1, location(hit.world, hit.x, hit.y, hit.z)).bytes(2, block).int32(3, hit.direction + 1).bytes()).bytes()
         }
+
         Hit.Miss -> ProtoWriter().bytes(3, ByteArray(0)).bytes()
     }
 
@@ -150,6 +151,7 @@ object ApolloEnrichment {
                 ),
             ),
         )
+
         Hit.Miss -> JsonObject(mapOf("miss" to JsonObject(emptyMap())))
     }
 
