@@ -106,7 +106,6 @@ object PetRenderHook {
     }
 
     private val armPet = ArmPet()
-    private var ownersMarkedAt = Double.NEGATIVE_INFINITY
     private val unrooted = Matrix4f()
 
     fun reset() {
@@ -134,10 +133,7 @@ object PetRenderHook {
         val now = PetClock.seconds(partialTick)
         val local = Minecraft.getInstance().player?.uuid ?: ClientPlatform.localPlayerUuid()
         val clock = CosmeticClock.seconds()
-        if (PetVisibility.sightDue(ownersMarkedAt, clock)) {
-            ownersMarkedAt = clock
-            markOwnersSeen(level, local, clock)
-        }
+        markOwnersSeen(level, local, clock)
         if (pets.isEmpty()) {
             PetInteractions.update(present, local, level, now, clock)
             return

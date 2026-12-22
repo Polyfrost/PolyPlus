@@ -45,7 +45,6 @@ object AfkProfiler {
     private const val AFK_MILLIS = 3L * 60L * 1000L
     private const val PROFILE_SECONDS = 60
     private const val SAVE_LIMIT_MILLIS = (PROFILE_SECONDS + 60) * 1000L
-    private const val FILE_CHECK_MILLIS = 1000L
     private const val MAX_BYTES = 8L * 1024L * 1024L
     private const val REPORTED_IDLE_MILLIS = 60_000L
     private const val POSITION_TOLERANCE = 1e-3
@@ -59,7 +58,6 @@ object AfkProfiler {
     private var done = false
     private var restorePause: Boolean? = null
     private var restoreDynamicFps = false
-    private var fileCheckedAt = 0L
 
     private val diagnostics = ConcurrentHashMap<String, Int>()
 
@@ -129,8 +127,7 @@ object AfkProfiler {
             return
         }
         keepAwake()
-        if (now - startedAt < PROFILE_SECONDS * 1000L || now - fileCheckedAt < FILE_CHECK_MILLIS) return
-        fileCheckedAt = now
+        if (now - startedAt < PROFILE_SECONDS * 1000L) return
         val file = SparkCompat.quietProfileFile(startedAt)
         if (file == null) {
             if (now - startedAt > SAVE_LIMIT_MILLIS) {
