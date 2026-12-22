@@ -40,7 +40,7 @@ import java.util.Base64
 import java.util.UUID
 
 data class MojangSkin(val url: String, val model: SkinModel) {
-    val textureHash: String? get() = MojangSkinService.textureHash(url)
+    val textureHash: String? = MojangSkinService.textureHash(url)
 }
 
 class MojangSkinException(message: String) : Exception(message)
