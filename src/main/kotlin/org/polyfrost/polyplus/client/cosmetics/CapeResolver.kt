@@ -41,6 +41,8 @@ object CapeResolver {
     private const val REFRESH_TICKS = 2
     private var ticks = 0
 
+    // Called from worker threads and the client tick
+    @Synchronized
     @JvmStatic
     fun invalidate() {
         generation++
