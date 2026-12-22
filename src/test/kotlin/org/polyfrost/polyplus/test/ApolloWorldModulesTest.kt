@@ -334,6 +334,8 @@ class ApolloWorldModulesTest {
         assertEquals("limit reached", ApolloHeightLimits.status(0))
         assertEquals("1 block left", ApolloHeightLimits.status(1))
         assertEquals("7 blocks left", ApolloHeightLimits.status(7))
+        assertEquals("7", ApolloHeightLimits.status(7, numberOnly = true))
+        assertEquals("0", ApolloHeightLimits.status(0, numberOnly = true))
         assertEquals(0xFFFF5555.toInt(), ApolloHeightLimits.argb(2))
         assertEquals(0xFFFFD23F.toInt(), ApolloHeightLimits.argb(5))
         assertEquals(0xFF55FF55.toInt(), ApolloHeightLimits.argb(9))

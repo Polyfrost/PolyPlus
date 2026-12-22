@@ -40,9 +40,10 @@ object ApolloHeightLimits {
     fun blocksLeft(limit: Int, feetY: Double): Int = (limit - floor(feetY).toInt()).coerceAtLeast(0)
 
     /** The counter's text after the limit's name: what's left, or that the limit is reached. */
-    fun status(blocks: Int): String = when (blocks) {
-        0 -> "limit reached"
-        1 -> "1 block left"
+    fun status(blocks: Int, numberOnly: Boolean = false): String = when {
+        numberOnly -> "$blocks"
+        blocks == 0 -> "limit reached"
+        blocks == 1 -> "1 block left"
         else -> "$blocks blocks left"
     }
 
