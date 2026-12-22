@@ -48,6 +48,7 @@ object ModConfigDefaults {
         Default("dynamic_fps", "dynamic_fps.json", "states.invisible.run_garbage_collector", true),
         Default("dynamic_fps", "dynamic_fps.json", "states.invisible.volume_multipliers.master", 1.0),
         Default("citresewn", "citresewn.json", "broken_paths", true),
+        Default("detailabreconst", "detailarmorbar.json", "toggleDurabilityNotifications", false),
         Default("simpleblockoverlay", "simpleblockoverlay.json", "disableOverlay", true, newInstallsOnly = true),
         Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true),
         Default("streamhider", "streamhider.json", "hideAddresses", false),
