@@ -148,11 +148,11 @@ internal class SodiumBridge private constructor() : SodiumBackend {
     override fun apply() {
         val config = config() ?: return
         if (!dirty()) return
-        if (pendingRestart(config)) restartPending = true
+        val restart = pendingRestart(config)
         val before = ClientPlatform.currentScreen()
         call(applyAllOptions, config)
         val opened = ClientPlatform.currentScreen()
-        if (opened != null && opened !== before) SettingsRoutes.dialogOpened(opened, before)
+        if (opened != null && opened !== before) SettingsRoutes.dialogOpened(opened, before) else if (restart) restartPending = true
     }
 
     override fun undo() {

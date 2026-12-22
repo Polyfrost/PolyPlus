@@ -167,7 +167,7 @@ private fun fovGroup(): SodiumGroup = SodiumGroup(null, listOfNotNull(SettingsOp
 private fun SodiumHeader(ref: SodiumPageRef, title: String, dirty: Boolean, changed: () -> Unit) {
     val subtitle = if (dirty) "You have changes that are not applied yet." else "Changes apply when you press Apply or leave ${SettingsCategory.Video.label}."
     SettingsPageHeader(title, subtitle, owner = ref.owner) {
-        if (SodiumBridge.restartPending) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
+        if (SodiumBridge.restartPending || SettingsPlatform.restartRequired()) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
         if (dirty) {
             TextButton("Undo", {
                 SodiumBridge.guard(Unit) { it.undo() }
