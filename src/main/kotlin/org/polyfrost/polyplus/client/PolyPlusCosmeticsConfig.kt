@@ -183,6 +183,15 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Dropdown(
+        title = "Pets",
+        description = "Choose whose pets you can see.",
+        options = ["Everyone", "Friends Only", "Self", "No One"],
+        subcategory = "Visibility",
+    )
+    var petsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
+
+    @JvmStatic
+    @Dropdown(
         title = "Auras",
         description = "Choose whose auras you can see.",
         options = ["Everyone", "Friends Only", "Self", "No One"],
@@ -264,7 +273,8 @@ object PolyPlusCosmeticsConfig : Config(
         BodySlot.Nameplate -> nameplatesVisibility
         BodySlot.EffectA -> effectsVisibility
         BodySlot.EffectB -> eventEffectsVisibility
-        BodySlot.Glasses, BodySlot.Pet, BodySlot.Unknown -> CosmeticVisibility.EVERYONE
+        BodySlot.Pet -> petsVisibility
+        BodySlot.Glasses, BodySlot.Unknown -> CosmeticVisibility.EVERYONE
     }
 
     private fun isSelf(owner: UUID): Boolean =

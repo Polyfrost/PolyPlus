@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.resources.Identifier
 import org.joml.Matrix4f
 import org.polyfrost.plusrenderer.Renderer
+import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.colors.CosmeticColors
 //? if > 1.8.9
 import org.polyfrost.polyplus.client.cosmetics.render.AdditiveEffectTypes
@@ -19,6 +20,7 @@ import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.lobby.LobbyProps
+import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.CosmeticClock
@@ -152,6 +154,7 @@ object PetRenderHook {
             pet.row = -1
             pet.scene = null
             pet.present = false
+            if (!PolyPlusCosmeticsConfig.isVisible(BodySlot.Pet, pet.owner)) continue
             if (pet.asset == null || pet.assetVersion != assetVersion) {
                 pet.asset = PetAssets.get(pet.cosmeticId)
                 pet.assetVersion = assetVersion
