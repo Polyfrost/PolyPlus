@@ -402,7 +402,6 @@ object DisplayTags {
         return DisplayTagBinding(wearer, profileName, equip, nameLine, own, signals, lines).also { bindings[key] = it }
     }
 
-    /** The lines with the badge in front of the name, for a wearer whose nameplate does not already draw it. */
     private fun withBadge(display: Display.TextDisplay, info: Display.TextDisplay.CachedInfo?, opacity: Int): Display.TextDisplay.CachedInfo? {
         if (info == null || !display.isPassenger || !visible(opacity)) return info
         val player = rider(display) ?: return info

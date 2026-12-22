@@ -196,6 +196,7 @@ object PolyPlusBadge {
     private val LABEL_ABOVE_HEAD = -0.5..2.5
     private val WHOLE_NAME = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
     private val BRACKETED = Regex("""\[[^\]]*]""")
+    private val POSSESSIVE = Regex("""^['\u2019](s\b|\s+\p{L})""", RegexOption.IGNORE_CASE)
     private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
@@ -240,7 +241,6 @@ object PolyPlusBadge {
     fun namesPlayer(text: String, name: String, riding: Boolean = false): Boolean {
         val plain = stripFormatting(text)
         if (!riding && RANK_BEFORE.containsMatchIn(plain)) return false
-        // a rank such as [Member] can also be somebody's username
         val label = plain.replace(BRACKETED, " ")
             .takeIf { rest -> WHOLE_NAME.findAll(rest).any { it.value.any(Char::isLetter) } } ?: plain
         return WHOLE_NAME.findAll(label).any {
@@ -251,7 +251,7 @@ object PolyPlusBadge {
     }
 
     fun possessive(text: CharSequence, nameEnd: Int): Boolean =
-        text.startsWith("'s", nameEnd, ignoreCase = true) || text.startsWith("\u2019s", nameEnd, ignoreCase = true)
+        POSSESSIVE.containsMatchIn(text.subSequence(nameEnd, text.length))
 
     private fun clientTick(): Int =
         //? if > 1.8.9 {
