@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -34,18 +32,17 @@ public class MixinChatComponent {
     }
     *///?}
 
-    @WrapMethod(
+    @Inject(
             //? if >= 26.1 {
-            method = "addClientSystemMessage"
+            method = "addClientSystemMessage",
             //?} else {
-            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V"
+            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
-    private void polyplus$hideBobbyUpgradeMessage(Component message, Operation<Void> original) {
-        if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) {
-            return;
-        }
-        original.call(message);
+    private void polyplus$hideBobbyUpgradeMessage(Component message, CallbackInfo ci) {
+        if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) ci.cancel();
     }
 
     @Inject(

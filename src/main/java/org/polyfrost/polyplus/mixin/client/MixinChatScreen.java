@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -20,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -248,20 +247,22 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
     }
     *///?}
 
-    @WrapMethod(
+    @Inject(
             //? if >= 1.21.10 {
-            method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z"
+            method = "keyPressed(Lnet/minecraft/client/input/KeyEvent;)Z",
             //?} else {
-            /*method = "keyPressed(III)Z"
+            /*method = "keyPressed(III)Z",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
     //? if >= 1.21.10 {
-    private boolean polyplus$keyPressed(KeyEvent event, Operation<Boolean> original) {
-        return polyplus$handleKey(event.key(), event.hasShiftDown()) || original.call(event);
+    private void polyplus$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (polyplus$handleKey(event.key(), event.hasShiftDown())) cir.setReturnValue(true);
     }
     //?} else {
-    /*private boolean polyplus$keyPressed(int key, int scan, int mods, Operation<Boolean> original) {
-        return polyplus$handleKey(key, Screen.hasShiftDown()) || original.call(key, scan, mods);
+    /*private void polyplus$keyPressed(int key, int scan, int mods, CallbackInfoReturnable<Boolean> cir) {
+        if (polyplus$handleKey(key, Screen.hasShiftDown())) cir.setReturnValue(true);
     }
     *///?}
 
@@ -288,29 +289,28 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         input.setCursorPosition(cursor + insert.length());
     }
 
-    @WrapMethod(
+    @Inject(
             //? if >= 1.21.10 {
-            method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"
+            method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z",
             //?} else {
-            /*method = "mouseClicked(DDI)Z"
+            /*method = "mouseClicked(DDI)Z",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
     //? if >= 1.21.10 {
-    private boolean polyplus$mouseClicked(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
-        if (polyplus$emojiClicked(event.x(), event.y(), event.button(), event.hasShiftDown())) return true;
-        return original.call(event, doubleClick);
+    private void polyplus$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (polyplus$emojiClicked(event.x(), event.y(), event.button(), event.hasShiftDown())) cir.setReturnValue(true);
     }
     //?} else {
-    /*private boolean polyplus$mouseClicked(double mouseX, double mouseY, int button, Operation<Boolean> original) {
-        if (polyplus$emojiClicked(mouseX, mouseY, button, Screen.hasShiftDown())) return true;
-        return original.call(mouseX, mouseY, button);
+    /*private void polyplus$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (polyplus$emojiClicked(mouseX, mouseY, button, Screen.hasShiftDown())) cir.setReturnValue(true);
     }
     *///?}
 
-    @WrapMethod(method = "mouseScrolled(DDDD)Z")
-    private boolean polyplus$mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY, Operation<Boolean> original) {
-        if (polyplus$emojiScrolled(mouseX, mouseY, deltaY)) return true;
-        return original.call(mouseX, mouseY, deltaX, deltaY);
+    @Inject(method = "mouseScrolled(DDDD)Z", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY, CallbackInfoReturnable<Boolean> cir) {
+        if (polyplus$emojiScrolled(mouseX, mouseY, deltaY)) cir.setReturnValue(true);
     }
 }
 //?} else {
@@ -338,8 +338,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ChatScreen.class)
 public abstract class MixinChatScreen extends Screen implements EmojiOverlayAccess {
@@ -471,32 +469,29 @@ public abstract class MixinChatScreen extends Screen implements EmojiOverlayAcce
         }
     }
 
-    @WrapMethod(method = "keyPressed")
-    private void polyplus$keyPressed(char chr, int key, Operation<Void> original) {
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keyPressed(char chr, int key, CallbackInfo ci) {
         if (polyplus$handleKey(KeyCodes.fromLegacy(key).getValue(), Screen.hasShiftDown())
                 || (chr >= ' ' && polyplus$picker.charTyped(chr))) {
-            return;
+            ci.cancel();
         }
-        original.call(chr, key);
     }
 
-    @WrapMethod(method = "mouseClicked")
-    private void polyplus$mouseClicked(int mouseX, int mouseY, int button, Operation<Void> original) {
-        if (input == null || !EmojiRegistry.enabled()) { original.call(mouseX, mouseY, button); return; }
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseClicked(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (input == null || !EmojiRegistry.enabled()) return;
         polyplus$layout();
-        if (polyplus$picker.mouseClicked(mouseX, mouseY, KeyCodes.mouseFromLegacy(button), Screen.hasShiftDown(), this::polyplus$insertEmoji)) return;
-        original.call(mouseX, mouseY, button);
+        if (polyplus$picker.mouseClicked(mouseX, mouseY, KeyCodes.mouseFromLegacy(button), Screen.hasShiftDown(), this::polyplus$insertEmoji)) ci.cancel();
     }
 
-    @WrapMethod(method = "handleMouse")
-    private void polyplus$mouseScrolled(Operation<Void> original) {
+    @Inject(method = "handleMouse", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseScrolled(CallbackInfo ci) {
         int wheel = Mouse.getEventDWheel();
-        if (wheel == 0 || input == null || !EmojiRegistry.enabled()) { original.call(); return; }
+        if (wheel == 0 || input == null || !EmojiRegistry.enabled()) return;
         int mouseX = Mouse.getEventX() * this.width / this.minecraft.width;
         int mouseY = this.height - Mouse.getEventY() * this.height / this.minecraft.height - 1;
         polyplus$layout();
-        if (polyplus$picker.mouseScrolled(mouseX, mouseY, wheel)) return;
-        original.call();
+        if (polyplus$picker.mouseScrolled(mouseX, mouseY, wheel)) ci.cancel();
     }
 
     @Unique

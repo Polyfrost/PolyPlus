@@ -2,8 +2,6 @@ package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.Font;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.emoji.EmojiFont;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,27 +25,28 @@ public abstract class MixinEmojiTextRenderer {
         polyplus$shadowLayer = shadow;
     }
 
-    @WrapMethod(method = "drawGlyph")
-    private float polyplus$drawEmoji(char chr, boolean italic, Operation<Float> original) {
+    @Inject(method = "drawGlyph", at = @At("HEAD"), cancellable = true)
+    private void polyplus$drawEmoji(char chr, boolean italic, CallbackInfoReturnable<Float> cir) {
         if (chr == PolyPlusBadge.LEGACY_CHAR) {
             if (!polyplus$shadowLayer) PolyPlusBadge.drawInline(x, y, a);
-            return (float) PolyPlusBadge.LEGACY_CHAR_ADVANCE;
+            cir.setReturnValue((float) PolyPlusBadge.LEGACY_CHAR_ADVANCE);
+            return;
         }
         if (chr == PolyPlusBadge.LEGACY_GAP) {
-            return (float) PolyPlusBadge.LEGACY_GAP_ADVANCE;
+            cir.setReturnValue((float) PolyPlusBadge.LEGACY_GAP_ADVANCE);
+            return;
         }
         int index = EmojiFont.legacyIndex(chr);
-        if (index < 0) return original.call(chr, italic);
+        if (index < 0) return;
         if (!polyplus$shadowLayer) EmojiFont.drawLegacy(index, x, y, a);
-        return EmojiFont.LEGACY_ADVANCE;
+        cir.setReturnValue(EmojiFont.LEGACY_ADVANCE);
     }
 
-    @WrapMethod(method = "width(C)I")
-    private int polyplus$emojiWidth(char chr, Operation<Integer> original) {
-        if (chr == PolyPlusBadge.LEGACY_CHAR) return PolyPlusBadge.LEGACY_CHAR_ADVANCE;
-        else if (chr == PolyPlusBadge.LEGACY_GAP) return PolyPlusBadge.LEGACY_GAP_ADVANCE;
-        else if (EmojiFont.legacyIndex(chr) >= 0) return (int) EmojiFont.LEGACY_ADVANCE;
-        return original.call(chr);
+    @Inject(method = "width(C)I", at = @At("HEAD"), cancellable = true)
+    private void polyplus$emojiWidth(char chr, CallbackInfoReturnable<Integer> cir) {
+        if (chr == PolyPlusBadge.LEGACY_CHAR) cir.setReturnValue(PolyPlusBadge.LEGACY_CHAR_ADVANCE);
+        else if (chr == PolyPlusBadge.LEGACY_GAP) cir.setReturnValue(PolyPlusBadge.LEGACY_GAP_ADVANCE);
+        else if (EmojiFont.legacyIndex(chr) >= 0) cir.setReturnValue((int) EmojiFont.LEGACY_ADVANCE);
     }
 }
 *///?}
