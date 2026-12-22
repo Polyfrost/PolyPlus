@@ -4,6 +4,7 @@ import com.google.common.collect.MapMaker
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
+import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
 import org.polyfrost.polyplus.mixin.client.access.EntityRendererInvoker
@@ -106,7 +107,7 @@ object PolyPlusBadge {
     // some servers (e.g. Hypixel SkyBlock) use placeholder profiles with fake
     // UUIDs in the visible part of the tab list, so we match against the name
     // as a fallback
-    private val NAME_TOKEN = Regex("[A-Za-z0-9_]{3,16}")
+    private val NAME_TOKEN = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
 
     // lobby switches keep the connection, so this is capped rather than relying on the disconnect clear
     // entries still rendered are refreshed every frame, so only profiles that left the tab list are evicted
@@ -191,11 +192,11 @@ object PolyPlusBadge {
     }
 
     private const val CARRIER_REACH_SQ = 1.0
-    private const val CARRIER_MAX_RISE = 3.5
+    private val LABEL_ABOVE_HEAD = -0.5..2.5
     private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
-    private class StandOwner(val age: Int, val owner: UUID?)
+    private class StandOwner(val tick: Int, val owner: UUID?)
 
     private val standOwners = MapMaker().weakKeys().makeMap<ArmorStand, StandOwner>()
 
@@ -203,24 +204,34 @@ object PolyPlusBadge {
         if (!PolyPlusConfig.showPolyPlusIndicator) return null
         if (entity is Player) return entity.uuid.takeIf(::badged)
         if (entity !is ArmorStand) return null
-        val age = standAge(entity)
+        val tick = clientTick()
         val cached = standOwners[entity]
-        if (cached != null && cached.age == age) return cached.owner
-        return carrier(entity, text)?.uuid.also { standOwners[entity] = StandOwner(age, it) }
+        if (cached != null && cached.tick == tick) return cached.owner
+        return carrier(entity, text)?.uuid.also { standOwners[entity] = StandOwner(tick, it) }
     }
 
     private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
 
     private fun carrier(stand: ArmorStand, text: () -> String): Player? {
         val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
-        if (ridden != null) return ridden.takeIf { badged(it.uuid) && namesPlayer(text(), playerName(it), riding = true) }
+        if (ridden != null) return ridden.takeIf { actsAsNametag(it, text, riding = true) }
         return worldPlayers().firstOrNull { player ->
             val dx = player.x - stand.x
             val dz = player.z - stand.z
-            dx * dx + dz * dz <= CARRIER_REACH_SQ && stand.y - player.y in 0.0..CARRIER_MAX_RISE &&
-                badged(player.uuid) && !showsOwnName(player) && namesPlayer(text(), playerName(player))
+            dx * dx + dz * dz <= CARRIER_REACH_SQ && top(stand) - top(player) in LABEL_ABOVE_HEAD &&
+                actsAsNametag(player, text, riding = false)
         }
     }
+
+    private fun actsAsNametag(player: Player, text: () -> String, riding: Boolean): Boolean =
+        badged(player.uuid) && namesPlayer(text(), playerName(player), riding) && !showsOwnName(player)
+
+    private fun top(entity: Entity): Double =
+        //? if > 1.8.9 {
+        entity.y + entity.bbHeight
+        //?} else {
+        /*entity.y + entity.height
+        *///?}
 
     @JvmStatic
     fun namesPlayer(text: String, name: String, riding: Boolean = false): Boolean {
@@ -233,18 +244,19 @@ object PolyPlusBadge {
         }
     }
 
-    private fun standAge(stand: ArmorStand): Int =
+    private fun clientTick(): Int =
         //? if > 1.8.9 {
-        stand.tickCount
+        Minecraft.getInstance().player?.tickCount ?: 0
         //?} else {
-        /*stand.ticks
+        /*Minecraft.getInstance().player?.ticks ?: 0
         *///?}
 
     private fun showsOwnName(player: Player): Boolean {
         val dispatcher = Minecraft.getInstance().entityRenderDispatcher
         val renderer = dispatcher.getRenderer<Player>(player) as EntityRendererInvoker
         //? if >= 1.21.4 {
-        return renderer.`polyplus$showsName`(player, dispatcher.distanceToSqr(player))
+        val distanceSq = dispatcher.distanceToSqr(player)
+        return ApolloNametags.showsName(player, renderer.`polyplus$showsName`(player, distanceSq), distanceSq)
         //?} else {
         /*return renderer.`polyplus$showsName`(player)
         *///?}

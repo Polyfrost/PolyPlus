@@ -15,6 +15,7 @@ class NameTagBadgeOwnerTest {
     @Test
     fun `a name inside a longer name is not a match`() {
         assertFalse(PolyPlusBadge.namesPlayer("\u00a77[Member] \u00a7fKarimle100papi3r", "Karim"))
+        assertFalse(PolyPlusBadge.namesPlayer("Karimle100papi3rs", "Karimle100papi3r"))
         assertFalse(PolyPlusBadge.namesPlayer("\u00a76Top Kills", "wyd9"))
     }
 
