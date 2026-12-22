@@ -24,8 +24,8 @@ import net.minecraft.client.GuiMessage
 *///?}
 
 /**
- * Apollo live chat messages: chat lines the server can rewrite or take back by id. Each one is a component PolyPlus
- * keeps; updating swaps its contents in place, so the line keeps its spot in the chat.
+ * Apollo live chat messages: chat lines the server can rewrite or take back by id. Updating one removes the old line
+ * and adds the new one at the bottom of the chat, as Lunar Client does.
  */
 object ApolloLiveChat {
     // as many lines as the chat keeps; the oldest is let go first
@@ -41,16 +41,7 @@ object ApolloLiveChat {
 
     private fun display(id: Int, json: String) {
         val content = ApolloOverlayRenderer.parse(json)
-        val existing = messages[id]
-        val index = if (existing == null) -1 else allMessages().indexOfFirst { it.content() === existing }
-        if (existing != null && index >= 0) {
-            existing.siblings.clear()
-            existing.siblings.add(content)
-            allMessages()[index] = renewed(allMessages()[index])
-            rebuild()
-            return
-        }
-        messages.remove(id)
+        remove(id)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = Component.empty().append(content)
         messages[id] = line
@@ -65,20 +56,6 @@ object ApolloLiveChat {
     private fun remove(id: Int) {
         val line = messages.remove(id) ?: return
         if (allMessages().removeIf { it.content() === line }) rebuild()
-    }
-
-    /** The same chat line as if it was just sent, so a line that keeps updating doesn't fade out. */
-    private fun renewed(message: GuiMessage): GuiMessage {
-        //? if >= 26.2 {
-        val now = Minecraft.getInstance().gui.hud.guiTicks
-        //?} else {
-        /*val now = Minecraft.getInstance().gui.guiTicks
-        *///?}
-        //? if >= 26.1 {
-        return GuiMessage(now, message.content(), message.signature(), message.source(), message.tag())
-        //?} else {
-        /*return GuiMessage(now, message.content(), message.signature(), message.tag())
-        *///?}
     }
 
     /** Wraps the chat's lines again without moving a player who is reading older messages. */
@@ -265,8 +242,8 @@ import org.polyfrost.polyplus.server.apollo.Chat
 import java.util.Collections
 import kotlin.math.hypot
 
-// 1.8.9: Apollo live chat messages, chat lines the server can rewrite or take back by id, like the newer versions. Each
-// one is a text PolyPlus keeps; updating swaps its contents in place and rebuilds the chat, so the line keeps its spot.
+// 1.8.9: Apollo live chat messages, chat lines the server can rewrite or take back by id, like the newer versions.
+// Updating one removes the old line and adds the new one at the bottom of the chat, as Lunar Client does.
 object ApolloLiveChat {
     // as many lines as the chat keeps; the oldest is let go first
     private const val MAX_MESSAGES = 100
@@ -281,17 +258,7 @@ object ApolloLiveChat {
 
     private fun display(id: Int, json: String) {
         val content = parse(json)
-        val existing = messages[id]
-        val index = if (existing == null) -1 else allMessages().indexOfFirst { it.text === existing }
-        if (existing != null && index >= 0) {
-            existing.siblings.clear()
-            existing.append(content)
-            // as if it was just sent, so a line that keeps updating doesn't fade out
-            allMessages()[index] = ChatMessage(Minecraft.getInstance().gui.ticks, existing, allMessages()[index].id)
-            rebuild()
-            return
-        }
-        messages.remove(id)
+        remove(id)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = LiteralText("")
         line.append(content)

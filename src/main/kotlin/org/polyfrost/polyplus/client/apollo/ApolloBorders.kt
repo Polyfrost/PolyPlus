@@ -3,20 +3,22 @@ package org.polyfrost.polyplus.client.apollo
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Border
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * Apollo borders: coloured walls around a rectangle that the player may be kept from entering or leaving. Lunar shows
- * them on 1.7 to 1.12, so only the 1.8.9 build draws them; the newer builds keep the state for tests.
+ * Apollo borders: coloured walls around a rectangle that the player may be kept from entering or leaving, drawn by
+ * [ApolloBorderRenderer].
  */
 object ApolloBorders {
     private const val MAX_BORDERS = 64
-    private const val EDGE = 1.0E-3
 
     /** A border as shown: its current target, and where a resize started from. */
     class Shown(val display: Border.Display, private val from: DoubleArray?, private val startMs: Long) {
         /** minX, minZ, maxX, maxZ at [now], moving from the previous size when the server let it shrink or grow. */
         fun bounds(now: Long): DoubleArray {
-            val target = doubleArrayOf(display.minX, display.minZ, display.maxX, display.maxZ)
+            val target = target(display)
             val start = from ?: return target
             val durationMs = display.durationTicks * 50L
             if (durationMs <= 0) return target
@@ -47,51 +49,43 @@ object ApolloBorders {
     fun shown(): List<Shown> = borders.values.filter { ApolloWorld.matches(it.display.world) }
 
     /**
-     * The horizontal move (dx, dz) from (x, z) with every border's no-entry and no-exit rule applied: a move that would
-     * cross such a border stops just short of it, or doesn't happen when that spot is across another border. Returns
-     * null when nothing changes.
+     * The walls (x1, z1, x2, z2, from the bottom to the top of the world) that block a move with velocity (vx, vz)
+     * from (x, z), limited to those touching [box] (minX, minZ, maxX, maxZ). Like Lunar Client: a border walls off
+     * any move that crosses it, and also holds the player in (no-exit) or out (no-entry).
      */
-    fun clampMove(x: Double, z: Double, dx: Double, dz: Double, now: Long): DoubleArray? {
-        if (dx == 0.0 && dz == 0.0) return null
-        var nx = x + dx
-        var nz = z + dz
-        var changed = false
+    fun walls(x: Double, z: Double, vx: Double, vz: Double, box: DoubleArray, now: Long): List<DoubleArray> {
+        if (vx == 0.0 && vz == 0.0) return emptyList()
+        val result = ArrayList<DoubleArray>()
         for (shown in shown()) {
-            val d = shown.display
-            if (!d.cancelEntry && !d.cancelExit) continue
             val (minX, minZ, maxX, maxZ) = shown.bounds(now)
-            val wasInside = x > minX && x < maxX && z > minZ && z < maxZ
-            val inside = nx > minX && nx < maxX && nz > minZ && nz < maxZ
-            if (wasInside && !inside && d.cancelExit) {
-                nx = within(nx, minX, maxX)
-                nz = within(nz, minZ, maxZ)
-                changed = true
-            } else if (!wasInside && inside && d.cancelEntry) {
-                // stay on the side the player came from
-                when {
-                    x <= minX -> nx = minX - EDGE
-                    x >= maxX -> nx = maxX + EDGE
-                    z <= minZ -> nz = minZ - EDGE
-                    else -> nz = maxZ + EDGE
-                }
-                changed = true
+            val wasInside = contains(minX, minZ, maxX, maxZ, x, z)
+            val inside = contains(minX, minZ, maxX, maxZ, x + vx, z + vz)
+            if (!shown.display.cancelEntry && !wasInside && !inside) continue
+            if (!shown.display.cancelExit && wasInside && inside) continue
+            for (wall in arrayOf(
+                doubleArrayOf(minX, minZ, maxX, minZ),
+                doubleArrayOf(minX, minZ, minX, maxZ),
+                doubleArrayOf(maxX, minZ, maxX, maxZ),
+                doubleArrayOf(minX, maxZ, maxX, maxZ),
+            )) {
+                if (wall[2] > box[0] && wall[0] < box[2] && wall[3] > box[1] && wall[1] < box[3]) result += wall
             }
         }
-        if (!changed) return null
-        // stopping at one border can land the player across another one
-        return if (forbidden(x, z, nx, nz, now)) doubleArrayOf(0.0, 0.0) else doubleArrayOf(nx - x, nz - z)
+        return result
     }
 
-    /** Whether going from (x, z) to (nx, nz) breaks any border's no-entry or no-exit rule. */
-    fun forbidden(x: Double, z: Double, nx: Double, nz: Double, now: Long): Boolean = shown().any { it.forbids(x, z, nx, nz, now) }
-
-    private fun Shown.forbids(x: Double, z: Double, nx: Double, nz: Double, now: Long): Boolean {
-        val (minX, minZ, maxX, maxZ) = bounds(now)
-        val wasInside = x > minX && x < maxX && z > minZ && z < maxZ
-        val inside = nx > minX && nx < maxX && nz > minZ && nz < maxZ
-        return if (wasInside) !inside && display.cancelExit else inside && display.cancelEntry
+    // block-based, like the vanilla world border Lunar Client builds borders on
+    private fun contains(minX: Double, minZ: Double, maxX: Double, maxZ: Double, x: Double, z: Double): Boolean {
+        val bx = floor(x)
+        val bz = floor(z)
+        return bx + 1 > minX && bx < maxX && bz + 1 > minZ && bz < maxZ
     }
 
-    private fun within(value: Double, min: Double, max: Double): Double =
-        if (max - min <= 2 * EDGE) (min + max) / 2 else value.coerceIn(min + EDGE, max - EDGE)
+    /** The bounds Lunar Client uses: corners put in order, and the max block itself inside the border. */
+    private fun target(display: Border.Display) = doubleArrayOf(
+        min(display.minX, display.maxX + 1),
+        min(display.minZ, display.maxZ + 1),
+        max(display.minX, display.maxX + 1),
+        max(display.minZ, display.maxZ + 1),
+    )
 }
