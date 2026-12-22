@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.ArrayList;
 import java.util.Objects;
-import java.util.TreeSet;
+import java.util.TreeMap;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.gui.screens.ManageServerScreen;
@@ -50,21 +50,25 @@ public abstract class MixinManageServerScreen extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
         var widgets = new ArrayList<AbstractWidget>();
-        var rows = new TreeSet<Integer>();
+        var rows = new TreeMap<Integer, Integer>();
         for (var child : children()) {
-            if (child instanceof AbstractWidget widget && widget.getY() >= ipEdit.getBottom()) {
+            if (child instanceof AbstractWidget widget && widget.getY() > ipEdit.getY()) {
                 widgets.add(widget);
-                rows.add(widget.getY());
+                rows.put(widget.getY(), widget.getY());
             }
         }
 
         // short windows can't fit another full row, so rows are packed up from the bottom edge
-        int spacing = Math.min(ROW_HEIGHT, (this.height - ipEdit.getBottom()) / (rows.size() + 1));
-        int top = Math.min(rows.isEmpty() ? this.height / 4 + 72 : rows.first(), this.height - (rows.size() + 1) * spacing);
-        for (var widget : widgets) {
-            int rowsToBottom = rows.tailSet(widget.getY()).size();
-            widget.setY(Math.min(widget.getY() + ROW_HEIGHT, this.height - rowsToBottom * spacing));
+        int bottom = Math.max(this.height, ipEdit.getBottom() + (rows.size() + 1) * PICK_SIZE);
+        int spacing = Math.min(ROW_HEIGHT, (bottom - ipEdit.getBottom()) / (rows.size() + 1));
+        int top = Math.min(Math.max(rows.isEmpty() ? this.height / 4 + 72 : rows.firstKey(), ipEdit.getBottom()), bottom - (rows.size() + 1) * spacing);
+        int y = top;
+        int rowsLeft = rows.size();
+        for (var row : rows.entrySet()) {
+            y = Math.max(y + spacing, Math.min(row.getKey() + ROW_HEIGHT, bottom - rowsLeft-- * spacing));
+            row.setValue(y);
         }
+        for (var widget : widgets) widget.setY(rows.get(widget.getY()));
 
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(serverData.ip), "");
         var box = new EditBox(this.font, this.width / 2 - 100, top, BOX_WIDTH, 20, Component.translatable("polyplus.serverFolder"));
