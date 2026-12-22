@@ -38,14 +38,17 @@ object StartupSounds {
         }
     }
 
-    //? if > 1.8.9 {
     @JvmStatic
     fun reload(mc: Minecraft, original: Operation<CompletableFuture<Void>>): CompletableFuture<Void> {
         if (!StartupOverlay.enabled()) return original.call(mc)
+        //? if > 1.8.9 {
         if (loaded) reloadSounds(mc) else waiting = true
+        //?} else
+        //reloadSounds(mc)
         return CompletableFuture.completedFuture(null)
     }
 
+    //? if > 1.8.9 {
     private fun reloadSounds(mc: Minecraft) {
         val listener = mc.soundManager
         val manager: ResourceManager = mc.resourceManager
@@ -58,12 +61,7 @@ object StartupSounds {
             }
     }
     //?} else {
-    /*@JvmStatic
-    fun reload(mc: Minecraft, original: Operation<Void>) {
-        if (StartupOverlay.enabled()) reloadSounds(mc) else original.call(mc)
-    }
-
-    private fun reloadSounds(mc: Minecraft) {
+    /*private fun reloadSounds(mc: Minecraft) {
         runCatching { mc.soundManager.reload(mc.resourceManager) }
             .onFailure { LOBBY_LOGGER.warn("Could not reload sounds after downloading them", it) }
     }
