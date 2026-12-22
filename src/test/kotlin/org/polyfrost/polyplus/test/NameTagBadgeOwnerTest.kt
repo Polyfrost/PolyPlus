@@ -24,6 +24,7 @@ class NameTagBadgeOwnerTest {
         assertFalse(PolyPlusBadge.namesPlayer("[Member] wyd9", "Member"))
         assertFalse(PolyPlusBadge.namesPlayer("wyd9 [Member]", "Member"))
         assertTrue(PolyPlusBadge.namesPlayer("[wyd9]", "wyd9"))
+        assertTrue(PolyPlusBadge.namesPlayer("[wyd9] 100", "wyd9"))
     }
 
     @Test

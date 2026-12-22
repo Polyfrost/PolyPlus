@@ -241,7 +241,8 @@ object PolyPlusBadge {
         val plain = stripFormatting(text)
         if (!riding && RANK_BEFORE.containsMatchIn(plain)) return false
         // a rank such as [Member] can also be somebody's username
-        val label = plain.replace(BRACKETED, " ").takeIf(WHOLE_NAME::containsMatchIn) ?: plain
+        val label = plain.replace(BRACKETED, " ")
+            .takeIf { rest -> WHOLE_NAME.findAll(rest).any { it.value.any(Char::isLetter) } } ?: plain
         return WHOLE_NAME.findAll(label).any {
             val after = label.substring(it.range.last + 1)
             it.value.equals(name, ignoreCase = true) && !after.startsWith('\'') && !after.startsWith('\u2019') &&
