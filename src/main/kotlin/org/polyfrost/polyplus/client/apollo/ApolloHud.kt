@@ -170,7 +170,7 @@ object ApolloHud {
 
     fun clocks(): Collection<Clock> = clocks.values
 
-    /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. Or in whole [ticks]. */
+    /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. */
     fun cooldownText(ms: Long, ticks: Boolean = false): String {
         if (ticks) return "${(ms + MS_PER_TICK - 1) / MS_PER_TICK}t"
         if (ms < 60_000) return "${Math.round(ms / 1000.0 * 10) / 10.0}s"
@@ -185,7 +185,6 @@ object ApolloHud {
         }
     }
 
-    /** Whether any of [names] is in the comma separated [filter]. Case, namespaces, and `_` or `-` for a space don't matter. */
     fun matchesFilter(filter: String, vararg names: String?): Boolean {
         val entries = filter.split(',').map(::filterKey).filter { it.isNotEmpty() }
         return names.any { it != null && filterKey(it) in entries }
