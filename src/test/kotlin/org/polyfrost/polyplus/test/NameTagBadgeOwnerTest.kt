@@ -17,4 +17,19 @@ class NameTagBadgeOwnerTest {
         assertFalse(PolyPlusBadge.namesPlayer("\u00a77[Member] \u00a7fKarimle100papi3r", "Karim"))
         assertFalse(PolyPlusBadge.namesPlayer("\u00a76Top Kills", "wyd9"))
     }
+
+    @Test
+    fun `something owned by the player is not their nametag`() {
+        assertFalse(PolyPlusBadge.namesPlayer("\u00a7fwyd9's Wolf", "wyd9"))
+        assertFalse(PolyPlusBadge.namesPlayer("wyd9\u2019s Island", "wyd9"))
+    }
+
+    @Test
+    fun `a leaderboard line is not a nametag`() {
+        assertFalse(PolyPlusBadge.namesPlayer("\u00a7e1. \u00a7fwyd9", "wyd9"))
+        assertFalse(PolyPlusBadge.namesPlayer("\u00a76#3 \u00a77[VIP] wyd9", "wyd9"))
+        assertFalse(PolyPlusBadge.namesPlayer("wyd9 \u00a77- \u00a7e120 wins", "wyd9"))
+        assertFalse(PolyPlusBadge.namesPlayer("wyd9: 120", "wyd9"))
+        assertTrue(PolyPlusBadge.namesPlayer("\u00a77[12\u272b] wyd9", "wyd9"))
+    }
 }

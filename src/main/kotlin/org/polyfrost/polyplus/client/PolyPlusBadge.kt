@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client
 
+import com.google.common.collect.MapMaker
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
@@ -37,13 +38,17 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.scores.Team
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.network.PlayerInfo
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.Entity
+import net.minecraft.entity.living.ArmorStandEntity as ArmorStand
 import net.minecraft.entity.living.player.PlayerEntity as Player
+import net.minecraft.scoreboard.team.AbstractTeam
 import net.minecraft.text.Formatting
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
@@ -188,28 +193,73 @@ object PolyPlusBadge {
 
     private const val CARRIER_REACH_SQ = 1.0
     private const val CARRIER_MAX_RISE = 3.5
+    private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
+    private val NOT_NAMETAG_AFTER = Regex("""^(['\u2019]|\s*[-\u2013\u2014:]\s*\d)""")
+
+    private class StandOwner(val age: Int, val owner: UUID?)
+
+    private val standOwners = MapMaker().weakKeys().makeMap<ArmorStand, StandOwner>()
 
     private fun nameTagOwner(entity: Entity, text: () -> String): UUID? {
         if (!PolyPlusConfig.showPolyPlusIndicator) return null
-        val player = entity as? Player ?: carrier(entity, text) ?: return null
-        return player.uuid.takeIf(::badged)
+        if (entity is Player) return entity.uuid.takeIf(::badged)
+        if (entity !is ArmorStand) return null
+        val age = standAge(entity)
+        val cached = standOwners[entity]
+        if (cached != null && cached.age == age) return cached.owner
+        return carrier(entity, text)?.uuid.also { standOwners[entity] = StandOwner(age, it) }
     }
 
     private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
 
-    private fun carrier(entity: Entity, text: () -> String): Player? {
-        (entity.vehicle as? Player)?.let { return it.takeIf { player -> badged(player.uuid) && namesPlayer(text(), playerName(player)) } }
+    private fun carrier(stand: ArmorStand, text: () -> String): Player? {
+        val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
+        if (ridden != null) return ridden.takeIf { badged(it.uuid) && namesPlayer(text(), playerName(it)) }
         return worldPlayers().firstOrNull { player ->
-            val dx = player.x - entity.x
-            val dz = player.z - entity.z
-            dx * dx + dz * dz <= CARRIER_REACH_SQ && entity.y - player.y in 0.0..CARRIER_MAX_RISE &&
-                badged(player.uuid) && namesPlayer(text(), playerName(player))
+            val dx = player.x - stand.x
+            val dz = player.z - stand.z
+            dx * dx + dz * dz <= CARRIER_REACH_SQ && stand.y - player.y in 0.0..CARRIER_MAX_RISE &&
+                badged(player.uuid) && ownNameHidden(player) && namesPlayer(text(), playerName(player))
         }
     }
 
     @JvmStatic
-    fun namesPlayer(text: String, name: String): Boolean =
-        NAME_TOKEN.findAll(stripFormatting(text)).any { it.value.equals(name, ignoreCase = true) }
+    fun namesPlayer(text: String, name: String): Boolean {
+        val plain = stripFormatting(text)
+        if (RANK_BEFORE.containsMatchIn(plain)) return false
+        return NAME_TOKEN.findAll(plain).any {
+            it.value.equals(name, ignoreCase = true) && !NOT_NAMETAG_AFTER.containsMatchIn(plain.substring(it.range.last + 1))
+        }
+    }
+
+    private fun standAge(stand: ArmorStand): Int =
+        //? if > 1.8.9 {
+        stand.tickCount
+        //?} else {
+        /*stand.time
+        *///?}
+
+    private fun ownNameHidden(player: Player): Boolean {
+        //? if > 1.8.9 {
+        val team = player.team ?: return player.isVehicle
+        val viewerTeam = Minecraft.getInstance().player?.team
+        return when (team.nameTagVisibility) {
+            Team.Visibility.NEVER -> true
+            Team.Visibility.HIDE_FOR_OTHER_TEAMS -> viewerTeam != null && !team.isAlliedTo(viewerTeam)
+            Team.Visibility.HIDE_FOR_OWN_TEAM -> viewerTeam != null && team.isAlliedTo(viewerTeam)
+            else -> false
+        }
+        //?} else {
+        /*val team = player.scoreboardTeam ?: return player.rider != null
+        val viewerTeam = Minecraft.getInstance().player?.scoreboardTeam
+        return when (team.nameTagVisibility) {
+            AbstractTeam.Visibility.NEVER -> true
+            AbstractTeam.Visibility.HIDE_FOR_OTHER_TEAMS -> viewerTeam != null && !team.isAlliedTo(viewerTeam)
+            AbstractTeam.Visibility.HIDE_FOR_OWN_TEAM -> viewerTeam != null && team.isAlliedTo(viewerTeam)
+            else -> false
+        }
+        *///?}
+    }
 
     private fun playerName(player: Player): String =
         //? if > 1.8.9 {
