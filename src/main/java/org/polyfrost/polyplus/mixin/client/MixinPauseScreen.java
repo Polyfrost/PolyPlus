@@ -49,8 +49,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 // Renames the pause menu's dedicated LAN button and adds the player panel's buttons (see PauseMenuPanel).
 @Mixin(PauseScreen.class)
@@ -70,10 +68,9 @@ public class MixinPauseScreen {
         PauseMenuPanel.addLegacyButtons((Screen) (Object) this);
     }
 
-    @WrapMethod(method = "buttonClicked")
-    private void polyplus$playerPanelButton(Button button, Operation<Void> original) {
-        if (PauseMenuPanel.onLegacyButton((Screen) (Object) this, button.id)) return;
-        original.call(button);
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$playerPanelButton(Button button, CallbackInfo ci) {
+        if (PauseMenuPanel.onLegacyButton((Screen) (Object) this, button.id)) ci.cancel();
     }
 }
 *///?}

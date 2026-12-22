@@ -10,8 +10,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class MixinInventoryMenuScreen {
@@ -20,16 +18,14 @@ public abstract class MixinInventoryMenuScreen {
         return controlDown || Options.isPressed(PolyPlusEntrypoint.dropModifier);
     }
 
-    @WrapMethod(method = "mouseClicked")
-    private void polyplus$pressWatermark(int mouseX, int mouseY, int button, Operation<Void> original) {
-        if (button == 0 && ClientWatermark.onPress()) return;
-        original.call(mouseX, mouseY, button);
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$pressWatermark(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (button == 0 && ClientWatermark.onPress()) ci.cancel();
     }
 
-    @WrapMethod(method = "mouseReleased")
-    private void polyplus$releaseWatermark(int mouseX, int mouseY, int button, Operation<Void> original) {
-        if (button == 0 && ClientWatermark.onRelease()) return;
-        original.call(mouseX, mouseY, button);
+    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
+    private void polyplus$releaseWatermark(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (button == 0 && ClientWatermark.onRelease()) ci.cancel();
     }
 }
 *///?}

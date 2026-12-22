@@ -14,8 +14,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(KeyBindsScreen.class)
 public abstract class MixinControlsOptionsScreen extends Screen {
@@ -35,12 +33,10 @@ public abstract class MixinControlsOptionsScreen extends Screen {
         this.buttons.add(new Button(polyplus$CONVERT_BUTTON, this.width / 2 + 5, 18 + 24, 150, 20, "Convert Sensitivity..."));
     }
 
-    @WrapMethod(method = "buttonClicked")
-    private void polyplus$openConverter(Button button, Operation<Void> original) {
-        if (button.id != polyplus$CONVERT_BUTTON) {
-            original.call(button);
-            return;
-        }
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$openConverter(Button button, CallbackInfo ci) {
+        if (button.id != polyplus$CONVERT_BUTTON) return;
+        ci.cancel();
 
         if (PylonRawInput.isAvailable()) {
             PylonRawInput.setEnabled(!PylonRawInput.getEnabled());

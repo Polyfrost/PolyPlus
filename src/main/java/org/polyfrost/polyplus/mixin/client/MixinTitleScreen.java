@@ -1,21 +1,21 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(TitleScreen.class)
 public class MixinTitleScreen {
-    @WrapMethod(method = "init")
-    private void polyplus$replaceMainMenu(Operation<Void> original) {
+    @Inject(method = "init", at = @At("HEAD"), cancellable = true)
+    private void polyplus$replaceMainMenu(CallbackInfo ci) {
         if (MainMenuReplacement.replacesTitleScreen() && !MainMenuReplacement.alreadyOpen()) {
             MainMenuReplacement.open();
-            return;
+            ci.cancel();
         }
-        original.call();
     }
 }
 //?} else {
@@ -55,10 +55,9 @@ public class MixinTitleScreen {
         GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
     }
 
-    @WrapMethod(method = "buttonClicked")
-    private void polyplus$openPolyPlusMenu(Button button, Operation<Void> original) {
-        if (VanillaMenuButton.onLegacyButton(button.id)) return;
-        original.call(button);
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$openPolyPlusMenu(Button button, CallbackInfo ci) {
+        if (VanillaMenuButton.onLegacyButton(button.id)) ci.cancel();
     }
 }
 *///?}

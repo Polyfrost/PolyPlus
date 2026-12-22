@@ -54,15 +54,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(LivingEntityRenderer.class)
 public class MixinEntityRenderer {
-    @WrapMethod(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V")
-    private void polyplus$hidePauseAvatarName(LivingEntity entity, double x, double y, double z, Operation<Void> original) {
-        if (PauseAvatar.hidesName(entity) || MarkerGhost.isGhost(entity)) return;
-        original.call(entity, x, y, z);
+    @Inject(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V", at = @At("HEAD"), cancellable = true)
+    private void polyplus$hidePauseAvatarName(LivingEntity entity, double x, double y, double z, CallbackInfo ci) {
+        if (PauseAvatar.hidesName(entity) || MarkerGhost.isGhost(entity)) ci.cancel();
     }
 
     @ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/world/entity/LivingEntity;DDD)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/chat/Component;getFormattedString()Ljava/lang/String;"))

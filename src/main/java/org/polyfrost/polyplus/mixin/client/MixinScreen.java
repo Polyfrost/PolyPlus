@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -28,14 +26,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @Mixin(Screen.class)
 public class MixinScreen {
-    @WrapMethod(
+    @Inject(
             //? if >= 26.1 {
-            method = "extractBackground"
+            method = "extractBackground",
             //?} else {
-            /*method = "renderBackground"
+            /*method = "renderBackground",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
-    private void polyplus$inline$darkJoinLeaveBackground(
+    private void polyplus$darkJoinLeaveBackground(
             //? if >= 26.1 {
             GuiGraphicsExtractor graphics,
             //?} else {
@@ -43,18 +43,14 @@ public class MixinScreen {
             *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-            Operation<Void> original
+            CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
         if (MainMenuReplacement.enabled() && !Mods.INSTANCE.getSmoothLoadingScreen() && Minecraft.getInstance().level == null
                 && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen)) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
-            return;
+            ci.cancel();
         }
-        //? if >= 26.4 {
-        original.call(graphics);
-        //?} else
-        /*original.call(graphics, mouseX, mouseY, tickDelta);*/
     }
 
     @Inject(
@@ -78,14 +74,16 @@ public class MixinScreen {
         MenuPanorama.beginPass();
     }
 
-    @WrapMethod(
+    @Inject(
             //? if >= 26.1 {
-            method = "extractPanorama"
+            method = "extractPanorama",
             //?} else {
-            /*method = "renderPanorama"
+            /*method = "renderPanorama",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
-    private void polyplus$inline$drawComposeBackdrop(
+    private void polyplus$drawComposeBackdrop(
             //? if >= 26.1 {
             GuiGraphicsExtractor graphics,
             //?} else {
@@ -93,17 +91,12 @@ public class MixinScreen {
             *///?}
         //? if < 26.4
         //float tickDelta,
-            Operation<Void> original
+            CallbackInfo ci
     ) {
-        if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) {
-            //? if >= 26.4 {
-            original.call(graphics);
-            //?} else
-            /*original.call(graphics, tickDelta);*/
-            return;
-        }
+        if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) return;
         //? if >= 1.21.11
         graphics.nextStratum();
+        ci.cancel();
     }
 
     @Inject(
@@ -151,12 +144,14 @@ public class MixinScreen {
         PauseMenuPanel.render(graphics, (Screen) (Object) this);
     }
 
-    @WrapMethod(
+    @Inject(
             //? if >= 26.1 {
-            method = "extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"
+            method = "extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V",
             //?} else {
-            /*method = "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V"
+            /*method = "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V",
             *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
     private void polyplus$replaceMenuBackground(
             //? if >= 26.1 {
@@ -164,11 +159,10 @@ public class MixinScreen {
             //?} else {
             /*GuiGraphics graphics,
             *///?}
-            int x, int y, int width, int height, Operation<Void> original
+            int x, int y, int width, int height, CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
-        if (MenuPanorama.active(self) && MenuPanorama.drawBackdrop(graphics, self, false)) return;
-        original.call(graphics, x, y, width, height);
+        if (MenuPanorama.active(self) && MenuPanorama.drawBackdrop(graphics, self, false)) ci.cancel();
     }
 }
 //?} else {
@@ -187,8 +181,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(Screen.class)
 public class MixinScreen {
@@ -212,21 +204,22 @@ public class MixinScreen {
         PauseMenuPanel.render((Screen) (Object) this, mouseX, mouseY);
     }
 
-    @WrapMethod(method = "drawBackgroundTexture")
-    private void polyplus$replaceMenuBackground(int offset, Operation<Void> original) {
+    @Inject(method = "drawBackgroundTexture", at = @At("HEAD"), cancellable = true)
+    private void polyplus$replaceMenuBackground(int offset, CallbackInfo ci) {
         Screen self = (Screen) (Object) this;
         if (MainMenuReplacement.enabled() && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof ReceivingLevelScreen)) {
             GuiElement.fill(0, 0, self.width, self.height, 0xFF0B1013);
+            ci.cancel();
             return;
         }
         if (MenuPanorama.active(self) && MenuPanorama.drawBackdrop(self, false)) {
+            ci.cancel();
             return;
         }
         if (PolyPlusMainMenuConfig.getModernInGameMenus() && !(self instanceof AbstractContainerScreen)) {
             self.fillGradient(0, 0, self.width, self.height, POLYPLUS$DARKEN_TOP, POLYPLUS$DARKEN_BOTTOM);
-            return;
+            ci.cancel();
         }
-        original.call(offset);
     }
 }
 *///?}

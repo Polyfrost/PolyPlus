@@ -2,8 +2,6 @@ package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.resource.pack.ResourcePacks;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Final;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,20 +19,18 @@ public abstract class PackUnopenedPackMixin {
     @Shadow @Final private File file;
     @Shadow @Final ResourcePacks loader;
 
-    @WrapMethod(method = "getName")
-    private String polyplus$nestedName(Operation<String> original) {
+    @Inject(method = "getName", at = @At("HEAD"), cancellable = true)
+    private void polyplus$nestedName(CallbackInfoReturnable<String> cir) {
         String nested = polyplus$nestedPath();
-        if (nested != null) return nested;
-        return original.call();
+        if (nested != null) cir.setReturnValue(nested);
     }
 
-    @WrapMethod(method = "toString")
-    private String polyplus$nestedKey(Operation<String> original) {
+    @Inject(method = "toString", at = @At("HEAD"), cancellable = true)
+    private void polyplus$nestedKey(CallbackInfoReturnable<String> cir) {
         String nested = polyplus$nestedPath();
         if (nested != null) {
-            return String.format("%s:%s:%d", nested, this.file.isDirectory() ? "folder" : "zip", this.file.lastModified());
+            cir.setReturnValue(String.format("%s:%s:%d", nested, this.file.isDirectory() ? "folder" : "zip", this.file.lastModified()));
         }
-        return original.call();
     }
 
     @Unique
