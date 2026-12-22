@@ -3,8 +3,16 @@
  *
  * EOS waits on its WebRTC sockets with select(), which fails for any descriptor at or over FD_SETSIZE. The network
  * thread then exits, and every later call that waits on it hangs. A modded game can have more files open than that, so
- * low descriptors are reserved early and the EOS library's own imports of socket, pipe, accept and close are pointed at
- * the wrappers below. Nothing else in the process is affected, and only descriptors from the reserve are replaced.
+ * EosLowDescriptors.java holds low descriptors from launch. When EOS starts, the EOS library's own imports of socket,
+ * pipe, accept and close are pointed at the wrappers below and the held numbers move into the reserve here. Nothing else
+ * in the process is affected, and only descriptors from the reserve are replaced.
+ *
+ * The reserve is 192: EOS used 4 of them idle and 17 during a NAT check, so it covers about 10 peers at the cost of a
+ * NAT check each, which is more than a full party of 8. A game with 530 mods still had about 470 low numbers free at
+ * launch. Once the reserve is empty EOS gets whatever number the system hands out, as without this file.
+ *
+ * Linux isn't covered. WebRTC waits with epoll there, so peer connections and voice have no such limit, but the EOS
+ * library's libcurl still refuses descriptors at or over 1024. EosFailureDiagnosis reports that when a login fails.
  *
  * This is C rather than a JVM callback because EOS closes descriptors on threads that are exiting.
  *
