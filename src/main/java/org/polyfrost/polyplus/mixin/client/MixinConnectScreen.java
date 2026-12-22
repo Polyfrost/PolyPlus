@@ -8,7 +8,6 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.TransferState;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
-import org.polyfrost.polyplus.client.apollo.ApolloTransfer;
 import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectingScreen;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
@@ -39,7 +38,6 @@ public class MixinConnectScreen {
             return;
         }
         ConnectionTarget.note(serverData, address);
-        ApolloTransfer.setConnectingTo(address.getHost());
     }
 
     //? if >= 1.21.11 {

@@ -18,7 +18,7 @@ public class MixinApolloCrystalOptimizer {
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void polyplus$apolloCrystalOptimizer(Player player, Entity target, CallbackInfo ci) {
         if (!ApolloServerRules.getCrystalOptimizer() || player.isSpectator() || !(target instanceof EndCrystal crystal)) return;
-        if (ApolloCrystals.damages(player)) ApolloCrystals.hit(crystal);
+        if (ApolloCrystals.damages(player)) crystal.discard();
         else ci.cancel();
     }
 }

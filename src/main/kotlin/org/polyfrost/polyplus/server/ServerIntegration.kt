@@ -8,10 +8,10 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.apollo.ApolloBorderRenderer
 import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
 import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
-import org.polyfrost.polyplus.client.apollo.ApolloCrystals
 import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
@@ -98,10 +98,10 @@ object ServerIntegration {
         ApolloCompetitiveCommands.initialize()
         ApolloShaders.initialize()
         ApolloBorders.initialize()
+        ApolloBorderRenderer.initialize()
         ApolloLiveChat.initialize()
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
-        ApolloCrystals.initialize()
         // matches Lunar Client: a toast only when asked, the title text as a title for 10/40/10 ticks
         ApolloHud.onTimerEnd = { timer ->
             if (timer.notifyAtEnd) notify(ServerCommand.Notify("Timer finished", "Timer '${timer.name}' has finished!", 0, null))
