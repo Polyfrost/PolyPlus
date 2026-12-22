@@ -57,6 +57,7 @@ object ApolloWorldRenderer {
 
     @PublishedApi
     internal lateinit var pose: PoseStack
+
     //? if >= 1.21.11 {
     private lateinit var collector: SubmitNodeCollector
     //?} else {
@@ -253,8 +254,8 @@ object ApolloWorldRenderer {
 //?} else {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.Camera
-import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.client.Camera
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.Hologram
@@ -311,7 +312,7 @@ object ApolloWorldRenderer {
     @JvmStatic
     fun render(tickDelta: Float) {
         val mc = Minecraft.getInstance()
-        if (mc.world == null || ApolloOverlayRenderer.hudHidden(mc)) return
+        if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
         val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
         val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
@@ -361,7 +362,7 @@ object ApolloWorldRenderer {
     private fun parsed(mc: Minecraft, message: Hologram.Display): ParsedHologram {
         holograms[message.id]?.takeIf { it.message === message }?.let { return it }
         val lines = message.linesJson.map(ApolloOverlayRenderer::parse)
-        val parsed = ParsedHologram(message, lines, IntArray(lines.size) { mc.textRenderer.getWidth(lines[it]) })
+        val parsed = ParsedHologram(message, lines, IntArray(lines.size) { mc.font.width(lines[it]) })
         holograms[message.id] = parsed
         return parsed
     }
@@ -371,7 +372,7 @@ object ApolloWorldRenderer {
         val now = System.currentTimeMillis()
         for (member in team) {
             if (member.player == self) continue
-            val entity = mc.world?.getPlayer(member.player)
+            val entity = mc.level?.getPlayer(member.player)
             val feet = if (entity != null) {
                 doubleArrayOf(lerp(entity.lastX, entity.x, frame.partialTick), lerp(entity.lastY, entity.y, frame.partialTick), lerp(entity.lastZ, entity.z, frame.partialTick))
             } else {
@@ -444,7 +445,7 @@ object ApolloWorldRenderer {
         GlStateManager.popMatrix()
     }
 
-    internal fun width(text: String) = Minecraft.getInstance().textRenderer.getWidth(text)
+    internal fun width(text: String) = Minecraft.getInstance().font.width(text)
 
     internal fun text(text: String, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) {
         if (seeThrough) {
@@ -459,7 +460,7 @@ object ApolloWorldRenderer {
             GlStateManager.enableBlend()
             GlStateManager.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO)
         }
-        Minecraft.getInstance().textRenderer.draw(text, x, y, color, shadow)
+        Minecraft.getInstance().font.draw(text, x, y, color, shadow)
         if (seeThrough) {
             GlStateManager.enableDepthTest()
             GlStateManager.depthMask(true)

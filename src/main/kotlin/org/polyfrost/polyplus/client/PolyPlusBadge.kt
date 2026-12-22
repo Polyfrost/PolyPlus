@@ -131,7 +131,7 @@ object PolyPlusBadge {
     fun usesServerGlyphs(text: FormattedText): Boolean =
         text.visit<Boolean>({ style, content ->
             if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
-            //~ if >= 26.4 '}, Style' -> '}, false, Style'
+        //~ if >= 26.4 '}, Style' -> '}, false, Style'
         }, false, Style.EMPTY).orElse(false)
 
     private fun isDefaultFont(style: Style): Boolean =

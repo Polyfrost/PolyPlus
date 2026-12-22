@@ -31,7 +31,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
         val entries = runCatching { Json.parseToJsonElement(Files.readString(journalPath)) as JsonObject }
             .onFailure {
                 LOGGER.error("Server override journal {} is unreadable; keeping it aside", journalPath, it)
-                runCatching { Files.move(journalPath, journalPath.resolveSibling("${journalPath.fileName}.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
+                val _ = runCatching { Files.move(journalPath, journalPath.resolveSibling("${journalPath.fileName}.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
             }
             .getOrNull() ?: return
         pending.putAll(entries)
@@ -207,13 +207,13 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     }
 
     private fun unlock(target: String) {
-        valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> runCatching { binding.setLocked(false) } }
+        valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> val _ = runCatching { binding.setLocked(false) } }
     }
 
     // Only the binding whose value is in place holds the lock
     private fun lock(target: String) {
         val (binding, _) = valuesByTarget[target]?.values?.lastOrNull() ?: return
-        runCatching { binding.setLocked(true) }
+        val _ = runCatching { binding.setLocked(true) }
         heldByTarget[target] = read(binding)
     }
 

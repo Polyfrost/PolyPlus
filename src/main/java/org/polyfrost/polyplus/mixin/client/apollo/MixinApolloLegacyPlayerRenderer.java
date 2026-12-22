@@ -4,10 +4,11 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.render.entity.PlayerRenderer;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
 import org.polyfrost.polyplus.client.apollo.ApolloOverlayRenderer;
 import org.polyfrost.polyplus.server.apollo.Nametag;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -16,11 +17,12 @@ import java.util.List;
 // 1.8.9: Apollo nametag override lines in place of the player's name, stacked upward through vanilla's nametag like on Lunar.
 @Mixin(PlayerRenderer.class)
 public class MixinApolloLegacyPlayerRenderer {
+    @AllowInjector.OriginalCall(reason = "Each line of the override is drawn as its own nametag")
     @WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;DDDLjava/lang/String;FD)V",
+        method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;DDDLjava/lang/String;FD)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/entity/Entity;DDDLjava/lang/String;FD)V"
+            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/world/entity/Entity;DDDLjava/lang/String;FD)V"
         )
     )
     private void polyplus$renderApolloLines(

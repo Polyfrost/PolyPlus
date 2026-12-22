@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -17,6 +18,7 @@ import java.util.List;
 // Apollo nametag override lines in place of the player's name, stacked upward through vanilla's nametag like on Lunar.
 @Mixin(PlayerRenderer.class)
 public class MixinApolloLegacyPlayerNametag {
+    @AllowInjector.OriginalCall(reason = "Each line of the override is drawn as its own nametag")
     @WrapOperation(
         method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
         at = @At(

@@ -1,6 +1,8 @@
 classTweaker v1 official
 
 #? if > 1.8.9 {
+accessible field net/minecraft/client/gui/components/CommandSuggestions commandUsage Ljava/util/List;
+accessible method net/minecraft/world/item/Item getPlayerPOVHitResult (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;
 accessible class net/minecraft/client/sounds/SoundManager$Preparations
 inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/gui/pausescreen/ClientTranslationsAccess
 inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/privacy/UnblockedTranslationsAccess
@@ -12,12 +14,16 @@ inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/
 #?}
 
 #? if >= 1.21.11 {
+inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState org/polyfrost/polyplus/client/apollo/ApolloRenderStateAccess
 inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/cosmetics/access/AvatarEmoteRenderAccess
 inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/cosmetics/signals/PlayerSignalsRenderAccess
 inject-interface net/minecraft/client/renderer/entity/state/AvatarRenderState org/polyfrost/polyplus/client/nameplate/render/NameTagState
 inject-interface net/minecraft/client/renderer/entity/state/TextDisplayEntityRenderState org/polyfrost/polyplus/client/nameplate/render/DisplayTagState
 #?}
 
+inject-interface net/minecraft/client/gui/screens/ChatScreen org/polyfrost/polyplus/client/emoji/EmojiOverlayAccess
+accessible field net/minecraft/client/gui/components/ChatComponent allMessages Ljava/util/List;
+accessible field net/minecraft/client/gui/components/ChatComponent chatScrollbarPos I
 accessible field net/minecraft/client/gui/screens/DisconnectedScreen parent Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
 accessible field net/minecraft/client/renderer/entity/LivingEntityRenderer layers Ljava/util/List;
@@ -28,6 +34,10 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #?}
 
 #? if = 1.8.9 {
+#accessible field net/minecraft/client/gui/Gui title Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui subtitle Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui titleTime I
+#accessible method net/minecraft/world/item/Item getUseTarget (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Z)Lnet/minecraft/world/phys/HitResult;
 #inject-interface net/minecraft/client/render/model/entity/HumanoidModel org/polyfrost/polyplus/client/cosmetics/access/PlayerModelRootAccess
 #inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerEmotesAccess
 #inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/polyplus/client/cosmetics/access/PlayerCosmeticsAccess
@@ -204,6 +214,9 @@ accessible method net/minecraft/client/sounds/SoundManager prepare (Lnet/minecra
 #?}
 
 #? if > 1.8.9 && < 26.2 {
+#accessible field net/minecraft/client/gui/Gui title Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui subtitle Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui titleTime I
 #accessible field net/minecraft/world/level/storage/PrimaryLevelData settings Lnet/minecraft/world/level/LevelSettings;
 #?}
 
@@ -213,6 +226,7 @@ accessible method net/minecraft/client/sounds/SoundManager prepare (Lnet/minecra
 #?}
 
 #? if = 1.21.1 {
+#accessible method net/minecraft/client/renderer/GameRenderer getFov (Lnet/minecraft/client/Camera;FZ)D
 #inject-interface net/minecraft/client/model/PlayerModel org/polyfrost/polyplus/client/cosmetics/access/PlayerModelRootAccess
 #accessible field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
 #mutable field net/minecraft/client/Minecraft mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
@@ -276,6 +290,9 @@ accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateE
 #?}
 
 #? if >= 26.2 {
+accessible field net/minecraft/client/gui/Hud title Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud subtitle Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud titleTime I
 accessible method com/mojang/blaze3d/platform/Lighting updateBuffer (Lcom/mojang/blaze3d/platform/Lighting$Entry;Lorg/joml/Vector3fc;Lorg/joml/Vector3fc;)V
 accessible field net/minecraft/client/Minecraft playerSocialManager Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
 mutable field net/minecraft/client/Minecraft playerSocialManager Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
@@ -329,4 +346,8 @@ accessible field com/mojang/blaze3d/pipeline/PipelineCache cache Ljava/util/Map;
 #? if = 1.21.1 {
 #accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer scale (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;F)V
 #accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer setupRotations (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
+#?}
+
+#? if = 1.21.11 {
+#accessible method net/minecraft/client/renderer/GameRenderer getFov (Lnet/minecraft/client/Camera;FZ)F
 #?}

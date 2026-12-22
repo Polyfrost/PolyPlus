@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.feature.FlameFeatureRenderer;
 
 //? if >= 1.21.4 {
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
 //?} else {
 /*import net.minecraft.world.entity.Entity;
 *///?}
@@ -39,14 +38,14 @@ public class MixinApolloFire {
     //? if >= 26.2 {
     @Inject(method = "prepare", at = @At("HEAD"))
     private void polyplus$beginFire(CallbackInfo ci, @Local(argsOnly = true) FlameFeatureRenderer.Submit submit) {
-        polyplus$fireColor = ApolloEntityEffects.fireColor(((ApolloRenderStateAccess) submit.entityRenderState()).polyplus$apolloUuid());
+        polyplus$fireColor = ApolloEntityEffects.fireColor(submit.entityRenderState().polyplus$apolloUuid());
     }
 
     @Inject(method = "prepare", at = @At("RETURN"))
     //?} elif >= 1.21.4 {
     /*@Inject(method = "renderFlame", at = @At("HEAD"))
     private void polyplus$beginFire(CallbackInfo ci, @Local(argsOnly = true) EntityRenderState state) {
-        polyplus$fireColor = ApolloEntityEffects.fireColor(((ApolloRenderStateAccess) state).polyplus$apolloUuid());
+        polyplus$fireColor = ApolloEntityEffects.fireColor(state.polyplus$apolloUuid());
     }
 
     @Inject(method = "renderFlame", at = @At("RETURN"))
@@ -63,8 +62,8 @@ public class MixinApolloFire {
     }
 
     @ModifyArg(
-        method = "fireVertex",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;setColor(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;")
+            method = "fireVertex",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexConsumer;setColor(I)Lcom/mojang/blaze3d/vertex/VertexConsumer;")
     )
     private static int polyplus$fireVertexColor(int color) {
         Integer apollo = polyplus$fireColor;

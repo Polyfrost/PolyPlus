@@ -1,9 +1,9 @@
 package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.entity.Entity;
+/*import net.minecraft.client.renderer.entity.EntityRenderer;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,7 +21,7 @@ public class MixinApolloLegacyEntityRenderer {
     @Unique
     private static Entity polyplus$burning;
 
-    @ModifyVariable(method = "renderNameTag(Lnet/minecraft/entity/Entity;Ljava/lang/String;DDDI)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    @ModifyVariable(method = "renderNameTag(Lnet/minecraft/world/entity/Entity;Ljava/lang/String;DDDI)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int polyplus$apolloNametagDistance(int distance) {
         return (int) ApolloServerRules.nametagDistance(distance);
     }
@@ -31,7 +31,7 @@ public class MixinApolloLegacyEntityRenderer {
         polyplus$burning = entity;
     }
 
-    @WrapOperation(method = "renderOnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;color4f(FFFF)V"))
+    @WrapOperation(method = "renderOnFire", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;color4f(FFFF)V"))
     private void polyplus$fireColor(float red, float green, float blue, float alpha, Operation<Void> original) {
         Integer apollo = polyplus$burning == null ? null : ApolloEntityEffects.fireColor(polyplus$burning.getUuid());
         if (apollo == null) {

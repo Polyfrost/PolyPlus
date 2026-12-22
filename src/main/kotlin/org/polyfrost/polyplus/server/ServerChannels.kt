@@ -127,7 +127,7 @@ object ServerChannels {
         if (Minecraft.getInstance().connection == null) return false
         ClientPlayNetworking.send(RawPayload(type, data))
         //?} else {
-        /*val connection = Minecraft.getInstance().networkHandler ?: return false
+        /*val connection = Minecraft.getInstance().connection ?: return false
         connection.sendPacket(CustomPayloadC2SPacket(channel, PacketByteBuf(Unpooled.wrappedBuffer(data))))
         *///?}
         true

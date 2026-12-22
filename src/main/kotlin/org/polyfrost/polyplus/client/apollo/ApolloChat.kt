@@ -9,7 +9,6 @@ import net.minecraft.network.chat.MutableComponent
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
 import java.util.Collections
@@ -61,13 +60,12 @@ object ApolloLiveChat {
     /** Wraps the chat's lines again without moving a player who is reading older messages. */
     private fun rebuild() {
         val chat = chat()
-        val scroll = (chat as ChatComponentAccessor).`polyplus$scroll`()
+        val scroll = chat.chatScrollbarPos
         chat.rescaleChat()
         chat.scrollChat(scroll)
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun allMessages() = (chat() as ChatComponentAccessor).`polyplus$allMessages`() as MutableList<GuiMessage>
+    private fun allMessages(): MutableList<GuiMessage> = chat().allMessages
 
     private fun chat(): ChatComponent =
         //? if >= 26.2 {
@@ -201,8 +199,11 @@ object ApolloChatButtons {
                 val connection = Minecraft.getInstance().connection ?: return true
                 if (command.startsWith("/")) connection.sendCommand(command.substring(1)) else connection.sendChat(command)
             }
+
             is Chat.Action.OpenUrl -> openUrl(action.url)
+
             is Chat.Action.Client -> LOGGER.debug("Apollo chat button client action {} is not supported", action.action)
+
             null -> {}
         }
         return true
@@ -222,20 +223,19 @@ object ApolloChatButtons {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.ChatMessage
+import net.minecraft.client.GuiMessage
 import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.gui.chat.ChatGui
-import net.minecraft.client.gui.screen.ConfirmScreen
+import net.minecraft.client.gui.components.ChatComponent
+import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
-import net.minecraft.client.gui.screen.game.ChatScreen
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.render.Window
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.resources.language.I18n
 import net.minecraft.text.LiteralText
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component as Text
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloChatGuiAccessor
 import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Chat
@@ -268,24 +268,24 @@ object ApolloLiveChat {
 
     private fun remove(id: Int) {
         val line = messages.remove(id) ?: return
-        if (allMessages().removeIf { it.text === line }) rebuild()
+        if (allMessages().removeIf { it.content() === line }) rebuild()
     }
 
     // Wraps the chat's lines again without moving a player who is reading older messages.
     private fun rebuild() {
         val chat = chat()
-        val scroll = (chat as ApolloChatGuiAccessor).`polyplus$scroll`()
-        chat.reset()
-        chat.scroll(scroll)
+        val scroll = chat.chatScrollbarPos
+        chat.rescaleChat()
+        chat.scrollChat(scroll)
     }
 
     private fun parse(json: String): Text =
         (if (TextComponents.nestsDeeperThan(json, TextComponents.MAX_COMPONENT_DEPTH)) null else runCatching { Text.Serializer.fromJson(json) }.getOrNull())
             ?: LiteralText(ApolloOverlayRenderer.parse(json))
 
-    private fun allMessages(): MutableList<ChatMessage> = (chat() as ApolloChatGuiAccessor).`polyplus$messages`()
+    private fun allMessages(): MutableList<GuiMessage> = chat().allMessages
 
-    private fun chat(): ChatGui = Minecraft.getInstance().gui.chat
+    private fun chat(): ChatComponent = Minecraft.getInstance().gui.chat
 
     // The current text of a live message, for tests and the rig.
     fun text(id: Int): String? = messages[id]?.string
@@ -374,7 +374,7 @@ object ApolloChatButtons {
         }
         val tooltip = hovered?.tooltipJson?.takeIf { it.isNotEmpty() } ?: return
         val lines = tooltip.map(ApolloOverlayRenderer::parse)
-        val width = lines.maxOf { mc.textRenderer.getWidth(it) }
+        val width = lines.maxOf { mc.font.width(it) }
         val x = (mouseX + 8).coerceAtMost(Window(mc).scaledWidth.toInt() - width - 4)
         val y = (mouseY - 12 - lines.size * 10).coerceAtLeast(2)
         GuiElement.fill(x - 3, y - 3, x + width + 3, y + lines.size * 10 + 1, 0xF0100010.toInt())
@@ -385,7 +385,7 @@ object ApolloChatButtons {
     private fun drawContent(mc: Minecraft, button: Chat.Button, left: Int, top: Int, right: Int, bottom: Int) {
         val content = button.content ?: return
         val parts = content.parts
-        val widths = parts.map { if (it is Chat.Part.Text) mc.textRenderer.getWidth(ApolloOverlayRenderer.parse(it.json)) else 16 }
+        val widths = parts.map { if (it is Chat.Part.Text) mc.font.width(ApolloOverlayRenderer.parse(it.json)) else 16 }
         val width = widths.sum() + 2 * (parts.size - 1)
         if (width <= 0) return
         val height = if (parts.any { it is Chat.Part.Icon }) 16 else 8
@@ -420,7 +420,7 @@ object ApolloChatButtons {
     private fun openUrl(url: String) {
         if (!url.startsWith("https://") && !url.startsWith("http://")) return
         val previous = ClientPlatform.currentScreen()
-        val title = I18n.translate("polyplus.apollo.link.title")
+        val title = I18n.get("polyplus.apollo.link.title")
         val listener = ConfirmationListener { accepted, _ ->
             if (accepted) ClientPlatform.openUri(url)
             ClientPlatform.setScreen(previous)
