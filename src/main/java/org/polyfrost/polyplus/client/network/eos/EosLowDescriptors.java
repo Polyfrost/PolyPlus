@@ -36,13 +36,14 @@ public final class EosLowDescriptors {
     }
 
     public static synchronized void release() {
-        for (InputStream stream : HOLD) {
-            try {
-                stream.close();
-            } catch (IOException ignored) {
-            }
+        while (!HOLD.isEmpty()) releaseOne();
+    }
+
+    private static void releaseOne() {
+        try {
+            HOLD.remove(HOLD.size() - 1).close();
+        } catch (IOException ignored) {
         }
-        HOLD.clear();
     }
 
     public static synchronized void releaseReserve() {
@@ -56,9 +57,13 @@ public final class EosLowDescriptors {
             long loaded = load();
             if (call(loaded, "polyplus_eos_fds_install") != 0) throw new IllegalStateException("the EOS library's imports were not found");
             call(loaded, "polyplus_eos_fds_reserve", 0);
-            release();
             library = loaded;
-            int held = call(library, "polyplus_eos_fds_reserve", RESERVED);
+            int held = 0;
+            // one at a time, so a thread opening files meanwhile can't take the whole reserve
+            while (!HOLD.isEmpty()) {
+                releaseOne();
+                held = call(library, "polyplus_eos_fds_reserve", held + 1);
+            }
             LOGGER.info("Holding {} of {} low file descriptors for EOS", held, RESERVED);
         } catch (Throwable error) {
             LOGGER.warn("Could not give EOS low file descriptors; multiplayer needs fewer than {} files open", EosFailureDiagnosis.FD_SETSIZE, error);

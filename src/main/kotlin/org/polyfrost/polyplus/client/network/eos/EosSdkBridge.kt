@@ -140,6 +140,7 @@ class EosSdkBridge {
             if (platform != null) {
                 tickLoop()
             } else {
+                EosLowDescriptors.release()
                 synchronized(pendingCalls) { stopped = true }
                 rejectPendingCalls()
                 teardown()
