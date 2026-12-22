@@ -223,7 +223,8 @@ object PolyPlusBadge {
         return worldPlayers().firstOrNull { player ->
             val dx = player.x - stand.x
             val dz = player.z - stand.z
-            dx * dx + dz * dz <= CARRIER_REACH_SQ && top(stand) + LABEL_LIFT - top(player) in LABEL_ABOVE_HEAD &&
+            player !== Minecraft.getInstance().player && dx * dx + dz * dz <= CARRIER_REACH_SQ &&
+                top(stand) + LABEL_LIFT - top(player) in LABEL_ABOVE_HEAD &&
                 actsAsNametag(player, text, riding = false)
         }
     }
