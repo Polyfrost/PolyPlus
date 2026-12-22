@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
+- The folder box no longer covers Server Resource Packs on the Edit Server screen with Essential installed, and Cancel stays on screen in short windows
 
 ## [2.7.12] - 2026-12-22
 

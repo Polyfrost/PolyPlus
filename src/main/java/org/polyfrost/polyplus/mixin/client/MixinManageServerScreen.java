@@ -17,7 +17,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import java.util.ArrayList;
 import java.util.Objects;
+import java.util.TreeSet;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.gui.screens.ManageServerScreen;
@@ -25,10 +27,11 @@ import net.minecraft.client.gui.screens.ManageServerScreen;
 /*import net.minecraft.client.gui.screens.EditServerScreen;
 *///?}
 
+// runs after Essential, which moves the resource pack button and adds its own row at the default priority
 //? if >= 1.21.10 {
-@Mixin(ManageServerScreen.class)
+@Mixin(value = ManageServerScreen.class, priority = 1100)
 //?} else {
-/*@Mixin(EditServerScreen.class)
+/*@Mixin(value = EditServerScreen.class, priority = 1100)
 *///?}
 public abstract class MixinManageServerScreen extends Screen {
     @Unique private static final int ROW_HEIGHT = 24;
@@ -38,7 +41,6 @@ public abstract class MixinManageServerScreen extends Screen {
 
     @Shadow @Final private ServerData serverData;
     @Shadow private EditBox ipEdit;
-    @Shadow private EditBox nameEdit;
     @Unique private String polyplus$folder;
 
     protected MixinManageServerScreen(Component title) {
@@ -47,11 +49,21 @@ public abstract class MixinManageServerScreen extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
-        int top = this.height / 4 + 72;
+        var widgets = new ArrayList<AbstractWidget>();
+        var rows = new TreeSet<Integer>();
         for (var child : children()) {
-            if (child instanceof AbstractWidget widget && widget != nameEdit && widget != ipEdit && widget.getY() >= top) {
-                widget.setY(widget.getY() + ROW_HEIGHT);
+            if (child instanceof AbstractWidget widget && widget.getY() >= ipEdit.getBottom()) {
+                widgets.add(widget);
+                rows.add(widget.getY());
             }
+        }
+
+        // short windows can't fit another full row, so rows are packed up from the bottom edge
+        int spacing = Math.min(ROW_HEIGHT, (this.height - ipEdit.getBottom()) / (rows.size() + 1));
+        int top = Math.min(rows.isEmpty() ? this.height / 4 + 72 : rows.first(), this.height - (rows.size() + 1) * spacing);
+        for (var widget : widgets) {
+            int rowsToBottom = rows.tailSet(widget.getY()).size();
+            widget.setY(Math.min(widget.getY() + ROW_HEIGHT, this.height - rowsToBottom * spacing));
         }
 
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(serverData.ip), "");
@@ -137,8 +149,10 @@ public abstract class MixinManageServerScreen extends Screen {
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
         int top = this.height / 4 + 72;
+        int cancelBottom = this.height / 4 + 158;
+        int shift = Math.max(PICK_SIZE, Math.min(ROW_HEIGHT, this.height - cancelBottom));
         for (var button : buttons) {
-            if (button.y >= top) button.y += ROW_HEIGHT;
+            if (button.y >= top) button.y += shift;
         }
 
         if (polyplus$folderField != null) polyplus$folder = polyplus$folderField.getText();
