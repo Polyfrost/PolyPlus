@@ -87,6 +87,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.packet.s2c.login.HelloS2CPacket;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -115,6 +116,7 @@ public class MixinClientHandshakePacketListenerImpl {
         }
     }
 
+    @AllowInjector.OriginalCall(reason = "Joining the session again after a token refresh needs the call again")
     @WrapOperation(
         method = "handleHello",
         at = @At(
