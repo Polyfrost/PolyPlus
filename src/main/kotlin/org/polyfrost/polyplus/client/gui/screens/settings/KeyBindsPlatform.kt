@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -47,7 +48,9 @@ internal class KeyBindRow(
     val key: String,
     val keyId: String,
     val category: String,
+    val categoryId: String,
     val owner: String,
+    val vanilla: Boolean,
     val order: Int,
     val isDefault: Boolean,
     val unbound: Boolean,
@@ -75,6 +78,27 @@ internal object KeyBindCapture {
     internal var overChip = false
 }
 
+/** Null when the bind has no default; a chord can differ from its default only in modifiers, which the vanilla key can't see. */
+private fun OneConfigKeybind.matchesDefault(): Boolean? {
+    val default = defaultKeybind ?: return null
+    return mods == default.mods &&
+        ids(keyCodes, 1) == ids(default.keyCodes, 1) &&
+        ids(mouseBtns, 0) == ids(default.mouseBtns, 0)
+}
+
+private fun ids(codes: IntArray?, min: Int): List<Int> = codes?.filter { it >= min }?.sorted().orEmpty()
+
+/** The binds [options] keeps in fields of its own, so without the ones mods add to [all]. */
+private inline fun <reified T : Any> declaredKeys(options: Any, all: Array<T>): Set<T> =
+    options.javaClass.declaredFields.flatMap { field ->
+        when (val value = runCatching { field.isAccessible = true; field.get(options) }.getOrNull()) {
+            all -> emptyList()
+            is T -> listOf(value)
+            is Array<*> -> value.filterIsInstance<T>()
+            else -> emptyList()
+        }
+    }.toSet()
+
 //? if > 1.8.9 {
 internal object KeyBindsPlatform {
     private val mc: Minecraft get() = Minecraft.getInstance()
@@ -86,6 +110,7 @@ internal object KeyBindsPlatform {
     private val capture = BooleanSupplier { KeyBindCapture.target != null }
     private val owners = HashMap<String, String>()
     private var byId: Map<String, KeyMapping> = emptyMap()
+    private val vanillaKeys: Set<KeyMapping> by lazy { declaredKeys(mc.options, mc.options.keyMappings) }
     private val chordKeys = LinkedHashSet<Int>()
     private val chordMouse = LinkedHashSet<Int>()
     private val heldKeys = HashSet<Int>()
@@ -109,11 +134,9 @@ internal object KeyBindsPlatform {
 
     fun text(key: String): String = Component.translatable(key).string
 
-    fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault }
-
     fun reset(id: String) {
         val key = find(id) ?: return
-        key.setKey(key.defaultKey)
+        resetKey(key)
         commit()
     }
 
@@ -125,7 +148,7 @@ internal object KeyBindsPlatform {
     }
 
     fun resetAll() {
-        mc.options.keyMappings.forEach { it.setKey(it.defaultKey) }
+        mc.options.keyMappings.forEach(::resetKey)
         commit()
     }
 
@@ -154,6 +177,13 @@ internal object KeyBindsPlatform {
     private fun bridge(): MinecraftKeybindBridgeImpl? = runCatching { MinecraftKeybindBridgeImpl.instance() }.getOrNull()
 
     private fun mirrored(key: KeyMapping): Boolean = runCatching { bridge()?.bindFor(key) != null }.getOrDefault(false)
+
+    private fun resetKey(key: KeyMapping) {
+        if (runCatching { bridge()?.menuReset(key) }.getOrNull() != true) key.setKey(key.defaultKey)
+    }
+
+    private fun isDefault(key: KeyMapping): Boolean =
+        runCatching { bridge()?.bindFor(key)?.matchesDefault() }.getOrNull() ?: key.isDefault
 
     private fun chordTarget(): KeyMapping? = KeyBindCapture.target?.let(::find)?.takeIf(::mirrored)
 
@@ -293,7 +323,7 @@ internal object KeyBindsPlatform {
             emptyList()
         } else {
             //? if >= 1.21.10 {
-            all.filter { other -> other !== key && key.same(other) && (!other.isDefault || !key.isDefault) }
+            all.filter { other -> other !== key && key.same(other) && (!isDefault(other) || !isDefault(key)) && !onlyOneNeedsF3(other, key) }
             //?} else {
             /*all.filter { other -> other !== key && key.same(other) }
             *///?}
@@ -307,13 +337,16 @@ internal object KeyBindsPlatform {
             key.saveString(),
             //? if >= 1.21.10 {
             key.category.label().string,
+            key.category.id().path,
             owner(key.category.id().namespace),
             //?} else {
             /*Component.translatable(key.category).string,
+            key.category.substringAfterLast('.'),
             categoryOwner(key),
             *///?}
+            key in vanillaKeys,
             order,
-            key.isDefault,
+            isDefault(key),
             key.isUnbound,
             conflicts,
             text,
@@ -321,6 +354,17 @@ internal object KeyBindsPlatform {
             chordIds(key),
         )
     }
+
+    //? if >= 1.21.10 {
+    /** Debug binds only act while F3 is held, so they can share a key with normal binds. Not with F3 itself or other debug binds, or with OneConfig binds, which read raw input. */
+    private fun onlyOneNeedsF3(a: KeyMapping, b: KeyMapping): Boolean =
+        needsDebugKey(a) != needsDebugKey(b) &&
+            (a.category != KeyMapping.Category.DEBUG || b.category != KeyMapping.Category.DEBUG) &&
+            !mirrored(a) && !mirrored(b)
+
+    private fun needsDebugKey(key: KeyMapping): Boolean =
+        key.category == KeyMapping.Category.DEBUG && key in vanillaKeys && key !== mc.options.keyDebugOverlay && key !== mc.options.keyDebugModifier
+    //?}
 
     private fun owner(namespace: String): String = owners.getOrPut(namespace) {
         if (namespace == "minecraft") return@getOrPut "Minecraft"
@@ -450,6 +494,7 @@ internal object KeyBindsPlatform {
     )
     private val fallbackText = mapOf("controls.keybinds.title" to "Key Binds")
     private var byId: Map<String, KeyBinding> = emptyMap()
+    private val vanillaKeys: Set<KeyBinding> by lazy { declaredKeys(mc.options, mc.options.keyBindings) }
     private val chordKeys = LinkedHashSet<Int>()
     private val chordMouse = LinkedHashSet<Int>()
     private val heldKeys = HashSet<Int>()
@@ -479,11 +524,9 @@ internal object KeyBindsPlatform {
         return if (text != key) text else fallbackText[key] ?: key
     }
 
-    fun anyChanged(): Boolean = bindings().any { !isDefault(it) }
-
     fun reset(id: String) {
         val key = find(id) ?: return
-        mc.options.setKeyCode(key, key.defaultKeyCode)
+        resetKey(key)
         commit()
     }
 
@@ -495,7 +538,7 @@ internal object KeyBindsPlatform {
     }
 
     fun resetAll() {
-        bindings().forEach { it.setKeyCode(it.defaultKeyCode) }
+        bindings().forEach(::resetKey)
         commit()
     }
 
@@ -583,7 +626,12 @@ internal object KeyBindsPlatform {
 
     private fun find(id: String): KeyBinding? = byId[id]
 
-    private fun isDefault(key: KeyBinding): Boolean = key.keyCode == key.defaultKeyCode
+    private fun resetKey(key: KeyBinding) {
+        if (runCatching { bridge()?.menuReset(key) }.getOrNull() != true) key.setKeyCode(key.defaultKeyCode)
+    }
+
+    private fun isDefault(key: KeyBinding): Boolean =
+        runCatching { bridge()?.bindFor(key)?.matchesDefault() }.getOrNull() ?: (key.keyCode == key.defaultKeyCode)
 
     private fun chordIds(key: KeyBinding): List<String> = runCatching {
         bridge()?.bindFor(key)?.let { bind ->
@@ -695,7 +743,9 @@ internal object KeyBindsPlatform {
             if (unbound) "" else comboText(key, keyText(code)),
             keyId(code),
             I18n.translate(key.category),
+            key.category.substringAfterLast('.'),
             owner(key),
+            key in vanillaKeys,
             order,
             isDefault(key),
             unbound,

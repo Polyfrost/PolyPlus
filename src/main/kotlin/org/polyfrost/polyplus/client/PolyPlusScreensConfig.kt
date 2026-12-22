@@ -19,6 +19,18 @@ object PolyPlusScreensConfig : Config(
     var customSettings = false
 
     @JvmStatic
+    //? if > 1.8.9 {
+    @Switch(
+        title = "Key binds",
+        description = "Uses OneClient's key binds screen, grouped by mod, instead of the vanilla list.",
+        subcategory = "Screens",
+    )
+    //?} else {
+    /*@Include
+    *///?}
+    var customKeyBinds = true
+
+    @JvmStatic
     @Switch(
         title = "Create and edit world",
         description = "Uses OneClient's screens for making and editing worlds.",
