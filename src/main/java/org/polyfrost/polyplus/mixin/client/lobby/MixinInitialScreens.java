@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.Overlay;
 import org.polyfrost.polyplus.client.gui.lobbyshell.StartupAccessibility;
@@ -29,10 +27,9 @@ public class MixinInitialScreens {
         return pending && !StartupAccessibility.replacesVanilla();
     }
 
-    @WrapMethod(method = "setOverlay")
-    private void polyplus$keepStartupOverlay(Overlay overlay, Operation<Void> original) {
-        if (overlay == null && StartupOverlay.holdsOverlay()) return;
-        original.call(overlay);
+    @Inject(method = "setOverlay", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keepStartupOverlay(Overlay overlay, CallbackInfo ci) {
+        if (overlay == null && StartupOverlay.holdsOverlay()) ci.cancel();
     }
 }
 //?}

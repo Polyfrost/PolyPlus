@@ -1,27 +1,15 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 26.3 {
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
-import net.minecraft.client.renderer.state.level.PlayerRenderState;
-//?} elif >= 1.21.11 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-*///?} elif > 1.8.9 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+//?} elif > 1.8.9 {
+/*import net.minecraft.client.renderer.ItemInHandRenderer;
 *///?} else {
 /*import net.minecraft.client.render.ItemInHandRenderer;
 *///?}
@@ -32,35 +20,14 @@ import net.minecraft.client.renderer.MultiBufferSource;
 /*@Mixin(ItemInHandRenderer.class)
 *///?}
 public class MixinLobbyHand {
-    @Unique
-    private static boolean polyplus$hidden() {
-        return LobbyScene.terrainActive() || LobbyScene.ownsFrame();
-    }
-
-    //? if >= 26.3 {
-    @WrapMethod(method = "submitHandsWithItems")
-    private void polyplus$inline$hideLobbyHand(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector, PlayerRenderState player, FirstPersonHandsAndItemsRenderState state, Operation<Void> original) {
-        if (!polyplus$hidden()) original.call(partialTicks, poseStack, collector, player, state);
-    }
-    //?} elif >= 26.2 {
-    /*@WrapMethod(method = "submitHandsWithItems")
-    private void polyplus$inline$hideLobbyHand(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light, Operation<Void> original) {
-        if (!polyplus$hidden()) original.call(partialTicks, poseStack, collector, player, light);
-    }
-    *///?} elif >= 1.21.11 {
-    /*@WrapMethod(method = "renderHandsWithItems")
-    private void polyplus$inline$hideLobbyHand(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector, LocalPlayer player, int light, Operation<Void> original) {
-        if (!polyplus$hidden()) original.call(partialTicks, poseStack, collector, player, light);
-    }
-    *///?} elif > 1.8.9 {
-    /*@WrapMethod(method = "renderHandsWithItems")
-    private void polyplus$inline$hideLobbyHand(float partialTicks, PoseStack poseStack, MultiBufferSource.BufferSource buffers, LocalPlayer player, int light, Operation<Void> original) {
-        if (!polyplus$hidden()) original.call(partialTicks, poseStack, buffers, player, light);
-    }
+    //? if >= 26.2 {
+    @Inject(method = "submitHandsWithItems", at = @At("HEAD"), cancellable = true)
+    //?} elif > 1.8.9 {
+    /*@Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)
     *///?} else {
-    /*@WrapMethod(method = "renderInFirstPerson")
-    private void polyplus$inline$hideLobbyHand(float partialTicks, Operation<Void> original) {
-        if (!polyplus$hidden()) original.call(partialTicks);
-    }
+    /*@Inject(method = "renderInFirstPerson", at = @At("HEAD"), cancellable = true)
     *///?}
+    private void polyplus$hideLobbyHand(CallbackInfo ci) {
+        if (LobbyScene.terrainActive() || LobbyScene.ownsFrame()) ci.cancel();
+    }
 }

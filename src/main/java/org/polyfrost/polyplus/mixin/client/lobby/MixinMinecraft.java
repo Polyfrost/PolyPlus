@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -90,9 +88,9 @@ public class MixinMinecraft {
     }
     *///?}
 
-    @WrapMethod(method = "pauseGame")
-    private void polyplus$noLobbyPause(boolean pauseOnly, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(pauseOnly);
+    @Inject(method = "pauseGame", at = @At("HEAD"), cancellable = true)
+    private void polyplus$noLobbyPause(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
 }
 //?} else {
@@ -121,7 +119,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 
 @Mixin(Minecraft.class)
 public class MixinMinecraft {
@@ -186,10 +183,9 @@ public class MixinMinecraft {
         if (world == null) LobbyCapture.drain();
     }
 
-    @WrapMethod(method = "pauseGame")
-    private void polyplus$noLobbyPause(Operation<Void> original) {
-        if (LobbyScene.terrainActive()) return;
-        original.call();
+    @Inject(method = "pauseGame", at = @At("HEAD"), cancellable = true)
+    private void polyplus$noLobbyPause(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
 
     @Inject(method = "runGame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;draw(II)V"))

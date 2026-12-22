@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -11,23 +9,26 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class MixinScreen {
     //? if >= 26.4 {
-    @WrapMethod(method = "extractPanorama")
-    private void polyplus$inline$keepLobbyBackdrop(GuiGraphicsExtractor graphics, Operation<Void> original) {
-        if (!LobbyScene.showing()) original.call(graphics);
+    @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keepLobbyBackdrop(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (LobbyScene.showing()) ci.cancel();
     }
     //?} elif >= 26.1 {
-    /*@WrapMethod(method = "extractPanorama")
-    private void polyplus$inline$keepLobbyBackdrop(GuiGraphicsExtractor graphics, float partialTick, Operation<Void> original) {
-        if (!LobbyScene.showing()) original.call(graphics, partialTick);
+    /*@Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keepLobbyBackdrop(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
+        if (LobbyScene.showing()) ci.cancel();
     }
     *///?} else {
-    /*@WrapMethod(method = "renderPanorama")
-    private void polyplus$inline$keepLobbyBackdrop(GuiGraphics graphics, float partialTick, Operation<Void> original) {
-        if (!LobbyScene.showing()) original.call(graphics, partialTick);
+    /*@Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keepLobbyBackdrop(GuiGraphics graphics, float partialTick, CallbackInfo ci) {
+        if (LobbyScene.showing()) ci.cancel();
     }
     *///?}
 }

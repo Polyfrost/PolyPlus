@@ -1,23 +1,23 @@
 package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if = 1.8.9 {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.client.Minecraft;
+/*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Gui.class)
 public class MixinGameGui {
-    @WrapMethod(method = "render")
-    private void polyplus$inline$hideLobbyHud(float tickDelta, Operation<Void> original) {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void polyplus$hideLobbyHud(CallbackInfo ci) {
         if (LobbyScene.terrainActive() || PauseStage.hidesHud()) {
             Minecraft.getInstance().gameRenderer.setupGuiState();
-            return;
+            ci.cancel();
         }
-        original.call(tickDelta);
     }
 }
 *///?}

@@ -3,11 +3,11 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//? if >= 26.1 {
 import net.minecraft.client.Camera;
-//? if < 26.1
-//import net.minecraft.client.renderer.GameRenderer;
+//?} else {
+/*import net.minecraft.client.renderer.GameRenderer;
+*///?}
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,19 +37,17 @@ public class MixinCamera {
     *///?}
 
     //? if >= 26.1 {
-    @WrapMethod(method = "calculateFov")
-    private float polyplus$inline$holdLobbyFov(float partialTicks, Operation<Float> original) {
-        return LobbyScene.terrainActive() ? PauseStage.fov(LobbyScene.cameraFov(0f)) : original.call(partialTicks);
+    @Inject(method = "calculateFov", at = @At("HEAD"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "getFov", at = @At("HEAD"), cancellable = true)
+    *///?}
+    //? if >= 1.21.4 {
+    private void polyplus$holdLobbyFov(CallbackInfoReturnable<Float> cir) {
+        if (LobbyScene.terrainActive()) cir.setReturnValue(PauseStage.fov(LobbyScene.cameraFov(0f)));
     }
-    //?} elif >= 1.21.4 {
-    /*@WrapMethod(method = "getFov")
-    private float polyplus$inline$holdLobbyFov(Camera camera, float partialTicks, boolean useFovSetting, Operation<Float> original) {
-        return LobbyScene.terrainActive() ? PauseStage.fov(LobbyScene.cameraFov(0f)) : original.call(camera, partialTicks, useFovSetting);
-    }
-    *///?} else {
-    /*@WrapMethod(method = "getFov")
-    private double polyplus$inline$holdLobbyFov(Camera camera, float partialTicks, boolean useFovSetting, Operation<Double> original) {
-        return LobbyScene.terrainActive() ? (double) PauseStage.fov(LobbyScene.cameraFov(0f)) : original.call(camera, partialTicks, useFovSetting);
+    //?} else {
+    /*private void polyplus$holdLobbyFov(CallbackInfoReturnable<Double> cir) {
+        if (LobbyScene.terrainActive()) cir.setReturnValue((double) PauseStage.fov(LobbyScene.cameraFov(0f)));
     }
     *///?}
 

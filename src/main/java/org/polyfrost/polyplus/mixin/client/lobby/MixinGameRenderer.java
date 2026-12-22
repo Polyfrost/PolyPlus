@@ -9,17 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 //? if < 26.3 {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import org.polyfrost.polyplus.client.lobby.LobbySky;
-//? if >= 26.1 {
-/^import net.minecraft.client.renderer.state.level.CameraRenderState;
-import org.joml.Matrix4fc;
-^///?} else {
-/^import org.joml.Matrix4f;
-^///?}
-//? if < 1.21.11
-/^import net.minecraft.client.Camera;^/
+/*import org.polyfrost.polyplus.client.lobby.LobbySky;
 *///?}
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -108,20 +98,10 @@ public class MixinGameRenderer {
         ^///?}
     }
 
-    @WrapMethod(method = "renderItemInHand")
-    //? if >= 26.1 {
-    /^private void polyplus$inline$hideLobbyHand(CameraRenderState camera, float partialTick, Matrix4fc projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+    private void polyplus$hideLobbyHand(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
-    ^///?} elif >= 1.21.11 {
-    /^private void polyplus$inline$hideLobbyHand(float partialTick, boolean renderHand, Matrix4f projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(partialTick, renderHand, projection);
-    }
-    ^///?} else {
-    /^private void polyplus$inline$hideLobbyHand(Camera camera, float partialTick, Matrix4f projection, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(camera, partialTick, projection);
-    }
-    ^///?}
 
     //? if < 1.21.4 {
     /^@Inject(method = "reloadShaders", at = @At("HEAD"))
@@ -148,8 +128,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(GameRenderer.class)
 public class MixinGameRenderer {
@@ -222,27 +200,25 @@ public class MixinGameRenderer {
         return PauseStage.fov(LobbyScene.cameraFov(original));
     }
 
-    @WrapMethod(method = "renderItemInHand")
-    private void polyplus$inline$hideLobbyHand(float tickDelta, int pass, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(tickDelta, pass);
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+    private void polyplus$hideLobbyHand(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
 
-    @WrapMethod(method = "renderAxisIndicators")
-    private void polyplus$inline$hideLobbyAxes(float tickDelta, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(tickDelta);
+    @Inject(method = "renderAxisIndicators", at = @At("HEAD"), cancellable = true)
+    private void polyplus$hideLobbyAxes(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
 
-    @WrapMethod(method = "applyViewBobbing")
-    private void polyplus$inline$stillLobbyCamera(float tickDelta, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) original.call(tickDelta);
+    @Inject(method = "applyViewBobbing", at = @At("HEAD"), cancellable = true)
+    private void polyplus$stillLobbyCamera(CallbackInfo ci) {
+        if (LobbyScene.terrainActive()) ci.cancel();
     }
 
-    @WrapMethod(method = "updateLightMap")
-    private void polyplus$lobbyLightmap(float tickDelta, Operation<Void> original) {
-        if (!LobbyScene.terrainActive()) {
-            original.call(tickDelta);
-            return;
-        }
+    @Inject(method = "updateLightMap", at = @At("HEAD"), cancellable = true)
+    private void polyplus$lobbyLightmap(float tickDelta, CallbackInfo ci) {
+        if (!LobbyScene.terrainActive()) return;
+        ci.cancel();
         if (!lightMapDirty) return;
         lightMapDirty = false;
         LobbySky.INSTANCE.legacyLightmap(Minecraft.getInstance().level, lightMapPixels, lightMapFlicker, tickDelta);
