@@ -37,6 +37,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
+import org.polyfrost.polyplus.server.apollo.Beam
 import org.polyfrost.polyplus.server.apollo.Title
 import org.polyfrost.polyplus.server.bindings.CodeBindings
 import org.polyfrost.polyplus.server.bindings.SwitchBindings
@@ -151,15 +152,28 @@ object ServerIntegration {
                 ServerCommand.ResetNotifications -> clearNotifications()
                 is ServerCommand.UpdateWorld -> {
                     ApolloWorld.current = command.world
+                    beamLog("world is now '${command.world}'")
                     waypoints.setWorld(command.world)
                 }
-                is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
+                is ServerCommand.DisplayWaypoint -> {
+                    beamLog("waypoint in world '${ApolloWorld.current}': ${command.waypoint}")
+                    if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
+                }
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
                 ServerCommand.ResetWaypoints -> waypoints.clear()
-                is ServerCommand.Apollo -> ApolloFeatures.handle(command.message)
+                is ServerCommand.Apollo -> {
+                    if (command.message is Beam.Display) beamLog("beam in world '${ApolloWorld.current}': ${command.message}")
+                    ApolloFeatures.handle(command.message)
+                }
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }
+    }
+
+    private var beamLogs = 0
+
+    private fun beamLog(line: String) {
+        if (beamLogs++ < 200) LOGGER.info("[beam-debug] {}", line)
     }
 
     private fun debugNotify(lines: List<String>) {
