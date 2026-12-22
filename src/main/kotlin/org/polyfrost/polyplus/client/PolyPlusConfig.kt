@@ -20,6 +20,7 @@ import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
 import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
+import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.ClientWatermark
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -125,6 +126,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         description = "Show how long the game took to load once it finishes starting.",
     )
     var startupTimeNotification = false
+
+    @JvmStatic
+    @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to PolyPlus drops or comes back.",
+    )
+    @Volatile
+    var connectionNotifications = true
 
     @JvmStatic
     @Switch(
@@ -312,6 +321,79 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic @Include
     var onboardingBlockHighlightSettled = false
+
+    @JvmStatic
+    @Switch(
+        title = "Notify on Server Setting Changes",
+        description = "Show a notification whenever a server changes or resets one of your mod settings. Useful for debugging server integrations.",
+        category = "Multiplayer",
+    )
+    var notifyServerSettingChanges = false
+
+    @JvmStatic
+    @Switch(
+        title = "Sponsored Servers",
+        description = "Show sponsored servers on the main menu and in the server list.",
+        category = "Multiplayer",
+    )
+    @Volatile
+    var sponsoredServers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Lunar Client Server Features",
+        description = "Let servers that support Lunar Client (Apollo) show their holograms, waypoints, cooldowns, team markers and other extras.",
+        category = "Multiplayer",
+    )
+    var apolloEnabled = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Holograms",
+        description = "Show floating text that servers place in the world through Lunar Client support.",
+        category = "Multiplayer",
+    )
+    var apolloHolograms = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Cooldowns",
+        description = "Show item cooldowns that servers send, such as shield or ender pearl cooldowns.",
+        category = "Multiplayer",
+    )
+    var apolloCooldowns = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Timers",
+        description = "Show stopwatches and timers that servers send.",
+        category = "Multiplayer",
+    )
+    var apolloTimers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Team Markers",
+        description = "Show a marker above teammates when a server shares your team.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Markers",
+        description = "Show map markers and pings that servers place.",
+        category = "Multiplayer",
+    )
+    var apolloMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Build Height Limit",
+        description = "Show the build height limit when a server sends it.",
+        category = "Multiplayer",
+    )
+    var apolloHeightLimit = true
 
     @JvmStatic
     @Switch(
@@ -613,6 +695,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var acceptedLegalTerms = true
 
+    @JvmStatic
+    @Switch(
+        title = "Send Crash Reports",
+        description = "Send crashes and errors, with your installed mods and basic system info, to Polyfrost through Sentry so they can be fixed.",
+        category = "Privacy",
+    )
+    var crashReports = true
+
     @Keybind(
         title = "Socials Menu",
         subcategory = "Keybinds",
@@ -754,6 +844,10 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
         }
+
+        addCallback("crashReports") { PrivacyEnforcement.onCrashReportsChanged(crashReports) }
+
+        addCallback("sponsoredServers") { FeaturedServers.applyConsent() }
 
         addCallback<Boolean>("oneConfigSection") { shown ->
             PolyPlusOneConfigIntegration.showSection(shown)

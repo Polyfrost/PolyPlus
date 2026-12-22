@@ -147,9 +147,9 @@ class OneClientPauseScreen(
     }
 
     //? if >= 26.1 {
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
         keepUp()
-        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
+        super.extractBackground(ctx)
     }
     //?} elif > 1.8.9 {
     /*override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {

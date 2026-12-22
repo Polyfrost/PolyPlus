@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
-/*import net.minecraft.client.gui.screen.Screen
+/*import net.minecraft.client.gui.screens.Screen
 *///?}
 import net.fabricmc.loader.api.FabricLoader
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager

@@ -49,6 +49,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
+import org.polyfrost.polyplus.client.gui.wardrobe.LinkDiscordToUnlock
 import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
 import org.polyfrost.polyplus.client.gui.wardrobe.RedeemCodePanel
 import org.polyfrost.polyplus.client.gui.wardrobe.StoreColours
@@ -284,6 +285,8 @@ private fun ItemDetail(state: MarketplaceState, info: CosmeticStoreInfo, tryInfo
                 size = ControlSize.Large,
             )
             TextButton(text = "Open in Wardrobe", icon = "profiles", onClick = onWardrobe, modifier = Modifier, style = ControlStyle.Secondary, size = ControlSize.Large)
+        } else if (info.unlockedByDiscord) {
+            LinkDiscordToUnlock(ControlSize.Large)
         } else {
             TextButton(
                 text = if (inCart) "In cart" else "Add to cart",
