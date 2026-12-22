@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Server Cooldowns HUD options to hide the icon, the timer bar or specific items, and to show the time in ticks
+- Height Limit HUD option to hide the label
+
 ### Changed
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 

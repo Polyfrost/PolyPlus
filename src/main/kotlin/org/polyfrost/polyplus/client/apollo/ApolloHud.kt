@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.server.apollo.Cooldown
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 import org.polyfrost.polyplus.server.apollo.Title
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -17,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object ApolloHud {
     private const val MAX_ITEMS = 64
+    private const val MS_PER_TICK = 50
     private const val LEGACY_STOPWATCH = "STOPWATCH_APOLLO"
     // Lunar Client drops a cooldown whose resource location does not parse as an identifier
     private val LOCATION = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]*")
@@ -168,8 +170,9 @@ object ApolloHud {
 
     fun clocks(): Collection<Clock> = clocks.values
 
-    /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. */
-    fun cooldownText(ms: Long): String {
+    /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. Or in whole [ticks]. */
+    fun cooldownText(ms: Long, ticks: Boolean = false): String {
+        if (ticks) return "${(ms + MS_PER_TICK - 1) / MS_PER_TICK}t"
         if (ms < 60_000) return "${Math.round(ms / 1000.0 * 10) / 10.0}s"
         val s = ms / 1000
         val days = s / 86_400
@@ -181,6 +184,15 @@ object ApolloHud {
             else -> "${minutes}m${s % 60}s"
         }
     }
+
+    /** Whether any of [names] is in the comma separated [filter]. Case, namespaces, and `_` or `-` for a space don't matter. */
+    fun matchesFilter(filter: String, vararg names: String?): Boolean {
+        val entries = filter.split(',').map(::filterKey).filter { it.isNotEmpty() }
+        return names.any { it != null && filterKey(it) in entries }
+    }
+
+    private fun filterKey(name: String): String =
+        name.substringAfter(':').replace('_', ' ').replace('-', ' ').trim().lowercase(Locale.ROOT)
 
     /** Clock text as Lunar Client shows it: h:mm:ss, or the server's DurationFormatUtils pattern. */
     fun format(ms: Long, pattern: String?): String {

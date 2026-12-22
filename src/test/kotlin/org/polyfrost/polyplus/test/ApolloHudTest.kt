@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -141,5 +143,24 @@ class ApolloHudTest {
         assertEquals(0xFFFF5555.toInt(), runs[1].color?.argb)
         assertEquals(null, runs[2].color)
         assertEquals(listOf("no codes"), ApolloHudElements.legacyRuns("no codes").map { it.text })
+    }
+
+    @Test
+    fun `cooldown time in ticks is a whole number`() {
+        assertEquals("9.0s", ApolloHud.cooldownText(9_000))
+        assertEquals("180t", ApolloHud.cooldownText(9_000, ticks = true))
+        assertEquals("1t", ApolloHud.cooldownText(1, ticks = true))
+        assertEquals("0t", ApolloHud.cooldownText(0, ticks = true))
+        assertEquals("2400t", ApolloHud.cooldownText(120_000, ticks = true))
+    }
+
+    @Test
+    fun `hidden cooldowns match item names, ids and cooldown names`() {
+        val names = arrayOf("combat-pearl", "ENDER_PEARL", "Enderperle")
+        for (filter in listOf("Ender Pearl", "minecraft:ender_pearl", "shield, COMBAT PEARL ,", "enderperle")) {
+            assertTrue(ApolloHud.matchesFilter(filter, *names), filter)
+        }
+        for (filter in listOf("", " , ", "pearl", "shield")) assertFalse(ApolloHud.matchesFilter(filter, *names), filter)
+        assertFalse(ApolloHud.matchesFilter("golden apple", "gapple", "minecraft:enchanted_golden_apple", null))
     }
 }

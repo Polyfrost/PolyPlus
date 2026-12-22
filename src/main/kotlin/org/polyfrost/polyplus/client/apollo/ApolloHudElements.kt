@@ -20,6 +20,8 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
@@ -54,6 +56,7 @@ private const val ABOVE_STATUS_BARS = 62f
 private const val EFFECT_ICONS_BOTTOM = 56f
 private const val EDGE = 4f
 private val TRACK = PolyColor(0x80000000.toInt())
+private const val SAMPLE_MS = 9_000L
 private val SAMPLE_PEARL = ApolloIcon.Item("minecraft:ender_pearl", 368, 0)
 
 /** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale and hide. */
@@ -180,7 +183,7 @@ private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
 
 /** Moves a HUD to where the server asked, unless the player has placed it themselves. */
 // the resource bitmap is looked up in update, so a late load changes the row and redraws the icon
-private data class CooldownRow(val name: String, val icon: ApolloIcon?, val bitmap: PolyBitmap?, val left: Float, val seconds: String, val style: Cooldown.Style?)
+private data class CooldownRow(val name: String, val icon: ApolloIcon?, val bitmap: PolyBitmap?, val left: Float?, val time: String, val style: Cooldown.Style?)
 
 class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cooldowns", category = Category.COMBAT) {
     override val description: String
@@ -188,6 +191,22 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "cooldown", "pearl")
+
+    @Switch(title = "Show Icon")
+    var showIcon = true
+
+    @Switch(title = "Show Timer Bar")
+    var showBar = true
+
+    @Switch(title = "Time in Ticks", description = "Show the time left in ticks instead of seconds. 20 ticks are one second.")
+    var ticks = false
+
+    @Text(
+        title = "Hidden Cooldowns",
+        description = "Items whose cooldown is not shown, comma separated. Use the item's name or ID, or the server's name for the cooldown.",
+        placeholder = "ender pearl, golden apple",
+    )
+    var hiddenCooldowns = ""
 
     // read from the Hud constructor, before this class's fields are set
     private var ready = false
@@ -212,17 +231,32 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     override fun update(): Boolean {
         val now = ApolloHud.clock()
-        val live = ApolloHud.cooldowns().sortedBy { it.name }.mapNotNull { cooldown ->
+        val live = ApolloHud.cooldowns().filterNot(::filteredOut).sortedBy { it.name }.map { cooldown ->
             val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
             val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
-            val seconds = ApolloHud.cooldownText(left)
-            val bitmap = (cooldown.icon as? ApolloIcon.Resource)?.let { ApolloHudElements.resource(it.location) }
-            CooldownRow(cooldown.name, cooldown.icon, bitmap, fraction, seconds, cooldown.style)
+            val icon = cooldown.icon.takeIf { showIcon }
+            val bitmap = (icon as? ApolloIcon.Resource)?.let { ApolloHudElements.resource(it.location) }
+            CooldownRow(cooldown.name, icon, bitmap, fraction.takeIf { showBar }, ApolloHud.cooldownText(left, ticks), cooldown.style)
         }
-        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) listOf(CooldownRow("sample", SAMPLE_PEARL, null, 0.6f, "9.0s", null)) else live
+        val next = if (live.isEmpty() && (!isReal || HudManager.isEditing)) {
+            listOf(CooldownRow("sample", SAMPLE_PEARL.takeIf { showIcon }, null, 0.6f.takeIf { showBar }, ApolloHud.cooldownText(SAMPLE_MS, ticks), null))
+        } else live
         if (next == rows.value) return false
         rows.value = next
         return true
+    }
+
+    private fun filteredOut(cooldown: ApolloHud.ShownCooldown): Boolean {
+        if (hiddenCooldowns.isBlank()) return false
+        val item = cooldown.icon as? ApolloIcon.Item
+        val itemName = item?.let(ApolloHudRenderer::item)?.let {
+            //? if > 1.8.9 {
+            it.hoverName.string
+            //?} else {
+            /*it.hoverName
+            *///?}
+        }
+        return ApolloHud.matchesFilter(hiddenCooldowns, cooldown.name, item?.name, itemName)
     }
 
     override fun shouldShow(): Boolean = PolyPlusConfig.apolloCooldowns && rows.value.isNotEmpty()
@@ -260,16 +294,20 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     private fun Entry(row: CooldownRow, scale: Float) {
         val centered = PolyModifier.align(PolyAlign.Center)
         NodeColumn(2f * scale) {
-            NodeBox(modifier = centered.size(SLOT * scale, SLOT * scale)) {
-                ApolloIconNode(row.icon, row.bitmap, ICON * scale, centered)
+            if (row.icon != null) {
+                NodeBox(modifier = centered.size(SLOT * scale, SLOT * scale)) {
+                    ApolloIconNode(row.icon, row.bitmap, ICON * scale, centered)
+                }
             }
-            NodeCanvas(centered.size(SLOT * scale, BAR * scale)) { x, y, w, h ->
-                val edge = row.style?.circleEdge
-                rect(x, y, w, h, if (edge != null) PolyColor(edge or OPAQUE) else TRACK)
-                rect(x, y, w * row.left, h, PolyColor(ApolloHud.barColor(row.style, row.left)))
+            if (row.left != null) {
+                NodeCanvas(centered.size(SLOT * scale, BAR * scale)) { x, y, w, h ->
+                    val edge = row.style?.circleEdge
+                    rect(x, y, w, h, if (edge != null) PolyColor(edge or OPAQUE) else TRACK)
+                    rect(x, y, w * row.left, h, PolyColor(ApolloHud.barColor(row.style, row.left)))
+                }
             }
             NodeMcText(
-                row.seconds,
+                row.time,
                 color = row.style?.text?.let { PolyColor(it or OPAQUE) } ?: PolyColor(textColor, textChroma, textChromaSpeed),
                 shadow = showShadow,
                 scale = scale,
@@ -360,6 +398,9 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "height", "build limit")
 
+    @Switch(title = "Show Label", description = "Show the limit's name before the blocks left.")
+    var showLabel = true
+
     // read from the Hud constructor, before this class's fields are set
     private var ready = false
     private var hasContent = false
@@ -385,11 +426,18 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
         val limit = Minecraft.getInstance().player?.let { ApolloHeightLimits.shown(it.y) }
         hasContent = limit != null || !isReal || HudManager.isEditing
         if (limit == null) {
-            return if (hasContent) listOf(TextRun("Height limit"), TextRun(": " + ApolloHeightLimits.status(5), PolyColor(ApolloHeightLimits.argb(5)))) else emptyList()
+            return if (hasContent) labelled("", 5) else emptyList()
         }
         val (override, blocks) = limit
-        val name = override.displayNameJson.ifBlank { null }?.let(ApolloHudElements::runs) ?: listOf(TextRun("Height limit"))
-        return name + TextRun(": " + ApolloHeightLimits.status(blocks), PolyColor(ApolloHeightLimits.argb(blocks)))
+        return labelled(override.displayNameJson, blocks)
+    }
+
+    private fun labelled(nameJson: String, blocks: Int): List<TextRun> {
+        val status = ApolloHeightLimits.status(blocks)
+        val color = PolyColor(ApolloHeightLimits.argb(blocks))
+        if (!showLabel) return listOf(TextRun(status, color))
+        val name = nameJson.ifBlank { null }?.let(ApolloHudElements::runs) ?: listOf(TextRun("Height limit"))
+        return name + TextRun(": $status", color)
     }
 
     override fun shouldShow(): Boolean = PolyPlusConfig.apolloHeightLimit && hasContent
