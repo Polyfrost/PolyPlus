@@ -11,8 +11,11 @@ object NewProfileDefaults : ConfigManager.ProfileChangeListener {
 
     // OneConfig saves every config right after this
     override fun onProfileCreated(profile: String) {
+        val defaults = ModConfigDefaults.DEFAULTS.filter { it.perProfile }
+        val root = ConfigManager.profileDir("")
+        if (defaults.any { ModConfigDefaults.playerTurnedBackOn(root.resolve(it.file), it) }) return
         val trees = ConfigManager.active().trees().associateBy { it.id }
-        ModConfigDefaults.DEFAULTS.filter { it.perProfile }.forEach { default ->
+        defaults.forEach { default ->
             trees[default.file]?.getProp(*default.key.split('.').toTypedArray())?.setAs(default.value)
         }
     }

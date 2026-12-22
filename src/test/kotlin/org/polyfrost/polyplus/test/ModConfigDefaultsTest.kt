@@ -228,8 +228,17 @@ class ModConfigDefaultsTest {
         manager.register(tree)
         fun hidden(): Boolean = ConfigManager.active().get(id).getProp("hideCoordinates").getAs()
 
+        val root = ConfigManager.profileDir("").resolve(id)
         NewProfileDefaults.initialize()
         try {
+            ConfigManager.openProfile("")
+            ConfigManager.active().save(id)
+            ConfigManager.createProfile("kept-$suffix")
+            assertTrue(hidden())
+            ConfigManager.openProfile("")
+            ConfigManager.active().get(id).getProp("hideCoordinates").setAs(false)
+            ConfigManager.active().save(id)
+
             ConfigManager.createProfile("new-$suffix")
             assertFalse(hidden())
             assertTrue(
@@ -244,9 +253,9 @@ class ModConfigDefaultsTest {
         } finally {
             ConfigManager.removeProfileChangeListener(NewProfileDefaults)
             ConfigManager.openProfile(previous)
-            listOf("new-$suffix", "clone-$suffix").filter { it in ConfigManager.profiles() }.forEach(ConfigManager::deleteProfile)
+            listOf("kept-$suffix", "new-$suffix", "clone-$suffix").filter { it in ConfigManager.profiles() }.forEach(ConfigManager::deleteProfile)
             ConfigManager.active().unregister(id)
-            ConfigManager.profileDir(previous).resolve(id).deleteIfExists()
+            root.deleteIfExists()
         }
     }
 

@@ -147,7 +147,7 @@ object ModConfigDefaults {
         return STREAM_HIDER_DEFAULTS.entrySet().all { (key, value) -> saved.get(key)?.equals(value) ?: true }
     }
 
-    private fun playerTurnedBackOn(path: Path, default: Default): Boolean = runCatching {
+    internal fun playerTurnedBackOn(path: Path, default: Default): Boolean = runCatching {
         path.exists() && JsonParser.parseString(path.readText()).asJsonObject.get(default.key)?.equals(primitive(default.value)) == false
     }.getOrDefault(false)
 
