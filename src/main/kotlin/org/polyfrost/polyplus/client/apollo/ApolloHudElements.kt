@@ -56,7 +56,7 @@ private const val EDGE = 4f
 private val TRACK = PolyColor(0x80000000.toInt())
 private val SAMPLE_PEARL = ApolloIcon.Item("minecraft:ender_pearl", 368, 0)
 
-/** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale and hide. */
+/** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale, hide and delete. */
 object ApolloHudElements {
     fun register() {
         val icon = "assets/polyplus/brand/oneclient.svg"
@@ -206,6 +206,11 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
         update()
     }
 
+    override fun remove() {
+        super.remove()
+        ready = false
+    }
+
     override val drawsUnderChat: Boolean get() = true
 
     override fun updateFrequency(): Long = UPDATE_NANOS
@@ -230,8 +235,6 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     override fun showByDefault(): Boolean = true
 
     override fun multipleInstancesAllowed(): Boolean = false
-
-    override fun deletable(): Boolean = false
 
     /**
      * Centred above the hotbar, over the health, armour and food rows. In the middle third OneConfig anchors it by its
@@ -324,6 +327,11 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
         ready = isReal
     }
 
+    override fun remove() {
+        super.remove()
+        ready = false
+    }
+
     override val drawsUnderChat: Boolean get() = true
 
     override fun updateFrequency(): Long = UPDATE_NANOS
@@ -346,8 +354,6 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
     override fun showByDefault(): Boolean = true
 
     override fun multipleInstancesAllowed(): Boolean = false
-
-    override fun deletable(): Boolean = false
 
     /** Top right, under the status effect icons. */
     override fun defaultPosition(): Pair<Float, Float> = (HudManager.guiScreenWidth - 64f - EDGE) to EFFECT_ICONS_BOTTOM
@@ -375,6 +381,11 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
         ready = isReal
     }
 
+    override fun remove() {
+        super.remove()
+        ready = false
+    }
+
     override val drawsUnderChat: Boolean get() = true
 
     override fun updateFrequency(): Long = UPDATE_NANOS
@@ -397,8 +408,6 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     override fun showByDefault(): Boolean = true
 
     override fun multipleInstancesAllowed(): Boolean = false
-
-    override fun deletable(): Boolean = false
 
     /** Top left: vanilla draws nothing there outside the debug screen. */
     override fun defaultPosition(): Pair<Float, Float> = EDGE to EDGE
