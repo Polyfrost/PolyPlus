@@ -16,6 +16,7 @@ object ApolloFeatures {
     private val unhandledLogged = ConcurrentHashMap.newKeySet<KClass<*>>()
     private val capsLogged = ConcurrentHashMap.newKeySet<String>()
 
+    // handlers are stored under the class of the message they take
     @Suppress("UNCHECKED_CAST")
     fun <T : ApolloMessage> on(type: KClass<T>, handler: (T) -> Unit) {
         handlers.computeIfAbsent(type) { CopyOnWriteArrayList() } += handler as (ApolloMessage) -> Unit

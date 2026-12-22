@@ -108,7 +108,7 @@ object ApolloChatButtons {
     fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
 
     /** Top-left corner of the button box: just above the chat input, at the chat's left edge. */
-    private fun boxX() = 2
+    private const val BOX_X = 2
 
     private fun boxY() = Minecraft.getInstance().window.guiScaledHeight - 14 - BOX_HEIGHT - 2
 
@@ -120,11 +120,11 @@ object ApolloChatButtons {
         val y = (button.position?.y ?: 0f).toInt().coerceIn(0, BOX_HEIGHT - height)
         if (button.shape == Chat.Shape.CIRCLE) {
             val diameter = minOf(width, height)
-            val circleLeft = boxX() + x + (width - diameter) / 2
+            val circleLeft = BOX_X + x + (width - diameter) / 2
             val circleTop = boxY() + y + (height - diameter) / 2
             return intArrayOf(circleLeft, circleTop, circleLeft + diameter, circleTop + diameter)
         }
-        val left = boxX() + x
+        val left = BOX_X + x
         val top = boxY() + y
         return intArrayOf(left, top, left + width, top + height)
     }
@@ -319,7 +319,7 @@ object ApolloChatButtons {
     fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
 
     // Top-left corner of the button box: just above the chat input, at the chat's left edge.
-    private fun boxX() = 2
+    private const val BOX_X = 2
 
     private fun boxY() = Window(Minecraft.getInstance()).scaledHeight.toInt() - 14 - BOX_HEIGHT - 2
 
@@ -335,11 +335,11 @@ object ApolloChatButtons {
         val y = (button.position?.y ?: 0f).toInt().coerceIn(0, BOX_HEIGHT - height)
         if (button.shape == Chat.Shape.CIRCLE) {
             val diameter = minOf(width, height)
-            val circleLeft = boxX() + x + (width - diameter) / 2
+            val circleLeft = BOX_X + x + (width - diameter) / 2
             val circleTop = boxY() + y + (height - diameter) / 2
             return intArrayOf(circleLeft, circleTop, circleLeft + diameter, circleTop + diameter)
         }
-        val left = boxX() + x
+        val left = BOX_X + x
         val top = boxY() + y
         return intArrayOf(left, top, left + width, top + height)
     }

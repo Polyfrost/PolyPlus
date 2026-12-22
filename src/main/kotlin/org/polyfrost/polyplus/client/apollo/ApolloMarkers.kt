@@ -49,7 +49,7 @@ object ApolloMarkers {
         ApolloFeatures.on<Marker.Display> { display(it, System.currentTimeMillis()) }
         ApolloFeatures.on<Marker.Remove> { markers.remove(it.id) }
         // the marker module's reset leaves Apollo pings, which share this list, to the ping module
-        ApolloFeatures.on<Marker.Reset> { removeWhere { !it.startsWith(ApolloPings.PREFIX) } }
+        ApolloFeatures.on<Marker.Reset> { removeWhere { id -> !id.startsWith(ApolloPings.PREFIX) } }
         ApolloFeatures.onReset { markers.clear() }
     }
 
