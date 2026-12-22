@@ -7,8 +7,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -17,9 +18,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 // portal no longer closes an open chat, so a player trapped in one can still chat).
 @Mixin(LocalPlayer.class)
 public class MixinApolloLegacyPlayer {
-    @WrapMethod(method = "sendChat")
-    private void polyplus$apolloCompetitive(String message, Operation<Void> original) {
-        if (!(message.startsWith("/") && ApolloCompetitiveCommands.intercept(message.substring(1)))) original.call(message);
+    @Inject(method = "sendChat", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloCompetitive(String message, CallbackInfo ci) {
+        if (message.startsWith("/") && ApolloCompetitiveCommands.intercept(message.substring(1))) ci.cancel();
     }
 
     @WrapOperation(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V"))

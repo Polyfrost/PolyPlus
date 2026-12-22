@@ -7,20 +7,19 @@ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.player.Player;
 import org.polyfrost.polyplus.client.apollo.ApolloCrystals;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Apollo `crystal-optimizer` server rule, see {@link ApolloCrystals}. */
 @Mixin(MultiPlayerGameMode.class)
 public class MixinApolloCrystalOptimizer {
-    @WrapMethod(method = "attack")
-    private void polyplus$apolloCrystalOptimizer(Player player, Entity target, Operation<Void> original) {
-        if (ApolloServerRules.getCrystalOptimizer() && !player.isSpectator() && target instanceof EndCrystal crystal) {
-            if (!ApolloCrystals.damages(player)) return;
-            crystal.discard();
-        }
-        original.call(player, target);
+    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloCrystalOptimizer(Player player, Entity target, CallbackInfo ci) {
+        if (!ApolloServerRules.getCrystalOptimizer() || player.isSpectator() || !(target instanceof EndCrystal crystal)) return;
+        if (ApolloCrystals.damages(player)) crystal.discard();
+        else ci.cancel();
     }
 }
 //?}

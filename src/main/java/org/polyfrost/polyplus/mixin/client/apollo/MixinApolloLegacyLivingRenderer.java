@@ -13,7 +13,6 @@ import org.polyfrost.polyplus.server.apollo.StaffMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,10 +35,10 @@ public class MixinApolloLegacyLivingRenderer {
     @Unique
     private static @Nullable LivingEntity polyplus$solidEntity;
 
-    @WrapMethod(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z")
-    private boolean polyplus$inline$apolloNametag(LivingEntity entity, Operation<Boolean> original) {
+    @Inject(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloNametag(LivingEntity entity, CallbackInfoReturnable<Boolean> cir) {
         boolean staffDraws = entity instanceof Player && ApolloStaffMods.isEnabled(StaffMod.Mod.NAMETAGS);
-        return !staffDraws && !ApolloNametags.isHidden(entity.getUuid()) && original.call(entity);
+        if (staffDraws || ApolloNametags.isHidden(entity.getUuid())) cir.setReturnValue(false);
     }
 
     // a SHOWN override forces the tag past the scoreboard team rule, like on Lunar; entities are matched by identity

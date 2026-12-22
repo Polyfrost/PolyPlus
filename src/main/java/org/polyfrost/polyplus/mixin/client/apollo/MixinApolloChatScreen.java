@@ -4,11 +4,10 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -55,22 +54,20 @@ public class MixinApolloChatScreen {
     *///?}
 
     //? if >= 1.21.10 {
-    @WrapMethod(method = "mouseClicked")
-    private boolean polyplus$apolloChatButtonClick(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
-        return (event.button() == 0 && polyplus$stripFree() && ApolloChatButtons.click(event.x(), event.y())) || original.call(event, doubleClick);
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloChatButtonClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        if (event.button() == 0 && polyplus$stripFree() && ApolloChatButtons.click(event.x(), event.y())) cir.setReturnValue(true);
     }
     //?} else {
-    /*@WrapMethod(method = "mouseClicked")
-    private boolean polyplus$apolloChatButtonClick(double mouseX, double mouseY, int button, Operation<Boolean> original) {
-        return (button == 0 && polyplus$stripFree() && ApolloChatButtons.click(mouseX, mouseY)) || original.call(mouseX, mouseY, button);
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloChatButtonClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (button == 0 && polyplus$stripFree() && ApolloChatButtons.click(mouseX, mouseY)) cir.setReturnValue(true);
     }
     *///?}
 }
 //?} else {
 /*import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -84,9 +81,9 @@ public class MixinApolloChatScreen {
         if (!((ChatScreen) (Object) this).polyplus$emojiOverlayOpen()) ApolloChatButtons.render(mouseX, mouseY);
     }
 
-    @WrapMethod(method = "mouseClicked")
-    private void polyplus$apolloChatButtonClick(int mouseX, int mouseY, int button, Operation<Void> original) {
-        if (!(button == 0 && !((ChatScreen) (Object) this).polyplus$emojiOverlayOpen() && ApolloChatButtons.click(mouseX, mouseY))) original.call(mouseX, mouseY, button);
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$apolloChatButtonClick(int mouseX, int mouseY, int button, CallbackInfo ci) {
+        if (button == 0 && !((ChatScreen) (Object) this).polyplus$emojiOverlayOpen() && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
     }
 }
 *///?}
