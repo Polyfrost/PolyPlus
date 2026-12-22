@@ -1,9 +1,9 @@
 package org.polyfrost.polyplus.test
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.gui.screens.settings.DialogReturn
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class DialogReturnTest {
     private val returns = DialogReturn<String>()

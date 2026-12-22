@@ -1,12 +1,12 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if > 1.8.9 {
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field
@@ -149,16 +149,19 @@ internal class SodiumBridge private constructor() : SodiumBackend {
     override fun apply() {
         val config = config() ?: return
         if (!dirty()) return
-        if (pendingRestart(config)) restartPending = true
+        val restart = pendingRestart(config)
+        if (restart) restartPending = true
+        val stand = if (restart && ClientPlatform.currentScreen() == null && ClientPlatform.inWorld()) SettingsScreen(ScreenRouter.fallbackShell(), null) else null
+        stand?.let(ClientPlatform::setScreen)
         val before = ClientPlatform.currentScreen()
-        call(applyAllOptions, config)
+        try {
+            call(applyAllOptions, config)
+        } finally {
+            if (stand != null && ClientPlatform.currentScreen() === stand) ClientPlatform.setScreen(null)
+        }
         val opened = ClientPlatform.currentScreen()
         if (opened == null || opened === before) return
-        SettingsRoutes.dialogOpened(opened, before)
-        ScreenEvents.remove(opened).register {
-            SettingsPlatform.save()
-            SettingsPlatform.later { SettingsRoutes.dialogClosed(opened) }
-        }
+        SettingsRoutes.dialogOpened(opened, before, stand)
     }
 
     override fun undo() {

@@ -9,8 +9,10 @@ internal class DialogReturn<S : Any> {
         this.host = host
     }
 
+    fun tracks(screen: S): Boolean = dialog === screen
+
     fun closed(dialog: S) {
-        if (this.dialog === dialog) clear()
+        if (tracks(dialog)) clear()
     }
 
     fun take(): S? = host.also { clear() }
