@@ -10,35 +10,12 @@ import org.polyfrost.polyplus.client.PolyPlusPauseConfig;
 import org.polyfrost.polyplus.privacy.PrivacyConsent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-*///?} elif = 1.8.9 {
-/*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.resources.language.I18n;
-import org.polyfrost.polyplus.client.PolyPlusPauseConfig;
-import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
-import org.polyfrost.polyplus.privacy.PrivacyConsent;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-*///?}
 
-/**
- * Renames the pause menu's dedicated LAN button, and on 1.8.9 adds the player panel's buttons (see PauseMenuPanel).
- * On 26.3 this is inside the World Options screen (see MixinWorldOptionsScreen).
- */
-//? if < 26.3 && > 1.8.9 {
-/*@Mixin(PauseScreen.class)
-*///?} elif = 1.8.9 {
-/*@Mixin(PauseScreen.class)
-*///?}
+// Renames the pause menu's dedicated LAN button.
+// On 26.3 this is inside the World Options screen (see MixinWorldOptionsScreen).
+@Mixin(PauseScreen.class)
 public class MixinPauseScreen {
-    //? if < 26.3 && > 1.8.9 {
-    /*@ModifyExpressionValue(
+    @ModifyExpressionValue(
         method = "createPauseMenu",
         at = @At(
             value = "FIELD",
@@ -58,8 +35,27 @@ public class MixinPauseScreen {
             ? Component.translatable("polyplus.hostWorld")
             : original;
     }
-    *///?} elif = 1.8.9 {
-    /*@Inject(method = "init", at = @At("TAIL"))
+}
+*///?} elif = 1.8.9 {
+/*import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.resources.language.I18n;
+import org.polyfrost.polyplus.client.PolyPlusPauseConfig;
+import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
+import org.polyfrost.polyplus.privacy.PrivacyConsent;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+// Renames the pause menu's dedicated LAN button and adds the player panel's buttons (see PauseMenuPanel).
+@Mixin(PauseScreen.class)
+public class MixinPauseScreen {
+    @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$hostWorldLabel(CallbackInfo ci) {
         // on a server this button is vanilla's disabled LAN entry; the host flow only ever opens the local world
         if (Minecraft.getInstance().getSingleplayerServer() == null) return;
@@ -79,5 +75,5 @@ public class MixinPauseScreen {
         if (PauseMenuPanel.onLegacyButton((Screen) (Object) this, button.id)) return;
         original.call(button);
     }
-    *///?}
 }
+*///?}

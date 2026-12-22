@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
+//? if > 1.8.9 {
 import org.spongepowered.asm.mixin.Mixin;
 
 //? if >= 26.1 {
@@ -14,13 +15,13 @@ import org.polyfrost.polyplus.client.gui.panorama.CustomPanorama;
 import org.spongepowered.asm.mixin.injection.At;
 //?}
 
-//? if < 26.1 && > 1.8.9 {
+//? if < 26.1 {
 /*import net.minecraft.client.renderer.PanoramaRenderer;
 *///?}
 
 //? if >= 26.1 {
 @Mixin(Panorama.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(PanoramaRenderer.class)
 *///?}
 public class MixinPanorama {
@@ -46,3 +47,4 @@ public class MixinPanorama {
     }
     //?}
 }
+//?}
