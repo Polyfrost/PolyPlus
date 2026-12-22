@@ -66,8 +66,9 @@ public final class EosLowDescriptors {
         tried = true;
         try {
             long loaded = load();
-            if (call(loaded, "polyplus_eos_fds_install") != 0) throw new IllegalStateException("the EOS library's imports were not found");
             int held = call(loaded, "polyplus_eos_fds_adopt", device, inode);
+            if (held == 0) throw new IllegalStateException("none of the held descriptors are below " + EosFailureDiagnosis.FD_SETSIZE);
+            if (call(loaded, "polyplus_eos_fds_install") != 0) throw new IllegalStateException("the EOS library's imports were not found");
             library = loaded;
             ADOPTED.addAll(HOLD);
             HOLD.clear();
