@@ -4,9 +4,11 @@
  * EOS waits on its WebRTC sockets with select(), which fails for any descriptor at or over FD_SETSIZE. The network
  * thread then exits, and every later call that waits on it hangs. A modded game can have more files open than that, so
  * EosLowDescriptors.java holds low descriptors from launch in a large pack. When EOS starts, the EOS library's own
- * imports of socket, pipe, accept and close are pointed at the wrappers below and the held numbers move into the
- * reserve here. Nothing else in the process is affected, and only descriptors from the reserve are replaced. With the
- * reserve empty a call fails with EMFILE, which costs one connection instead of the network thread.
+ * imports of socket, pipe, accept and close are pointed at the wrappers below and the held numbers become the reserve
+ * here without being closed, so no other thread can take them. Java keeps the adopted streams referenced for good, as
+ * collecting one would close a number EOS uses. Nothing else in the process is affected, and only descriptors from the
+ * reserve are replaced. With the reserve empty a call fails with EMFILE, which costs one connection instead of the
+ * network thread.
  *
  * This is C rather than a JVM callback because EOS closes descriptors on threads that are exiting.
  *
@@ -22,6 +24,7 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #define EXPORT __attribute__((visibility("default")))
@@ -106,16 +109,13 @@ static int eos_close(int fd) {
     return close(fd);
 }
 
-EXPORT int polyplus_eos_fds_reserve(int count) {
+EXPORT int polyplus_eos_fds_adopt(long long device, long long inode) {
     pthread_mutex_lock(&lock);
     if (placeholder < 0) placeholder = socket(AF_UNIX, SOCK_DGRAM, 0);
-    while (placeholder >= 0 && held < count) {
-        int fd = dup(placeholder);
-        if (fd < 0) break;
-        if (fd >= FD_SETSIZE) {
-            close(fd);
-            break;
-        }
+    for (int fd = 0; placeholder >= 0 && fd < FD_SETSIZE; fd++) {
+        struct stat file;
+        if (state[fd] != NOT_OURS || fstat(fd, &file) != 0) continue;
+        if (file.st_dev != (dev_t) device || file.st_ino != (ino_t) inode) continue;
         state[fd] = HELD;
         held++;
     }
