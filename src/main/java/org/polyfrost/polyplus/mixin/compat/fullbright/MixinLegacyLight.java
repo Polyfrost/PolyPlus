@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "org.polyfrost.fullbright.legacy.LegacyLight", remap = false)
 public class MixinLegacyLight {
-    @ModifyReturnValue(method = {"shouldBrighten", "shouldBrightenOnClient"}, at = @At("RETURN"), remap = false, require = 0, expect = 0)
+    @ModifyReturnValue(method = "isEnabled", at = @At("RETURN"), remap = false, require = 0, expect = 0)
     private static boolean polyplus$keepLobbyLighting(boolean original) {
         return original && !polyplus$outsideWorld();
     }
