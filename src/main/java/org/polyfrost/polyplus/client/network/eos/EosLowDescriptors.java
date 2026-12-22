@@ -59,7 +59,6 @@ public final class EosLowDescriptors {
             call(loaded, "polyplus_eos_fds_reserve", 0);
             library = loaded;
             int held = 0;
-            // one at a time, so a thread opening files meanwhile can't take the whole reserve
             while (!HOLD.isEmpty()) {
                 releaseOne();
                 held = call(library, "polyplus_eos_fds_reserve", held + 1);
