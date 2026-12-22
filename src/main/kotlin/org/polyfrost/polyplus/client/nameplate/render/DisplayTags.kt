@@ -130,7 +130,7 @@ object DisplayTags {
         } else {
             DisplayTags.bind(display, state.cachedInfo, text.textOpacity().get(partialTick), partialTick)
         }
-        if (text != null) state.cachedInfo = withBadge(display, state.cachedInfo, text.textOpacity().get(state.interpolationProgress))
+        if (text != null) state.cachedInfo = withBadge(display, binding, state.cachedInfo, text.textOpacity().get(state.interpolationProgress))
         binding?.distanceSq = state.distanceToCameraSq
         access.`polyplus$setDisplayTag`(binding)
     }
@@ -234,7 +234,7 @@ object DisplayTags {
         val opacity = state.textOpacity().get(partialTick)
         val bound = DisplayTags.bind(display, info, opacity, partialTick)
         bound?.distanceSq = Minecraft.getInstance().entityRenderDispatcher.distanceToSqr(display)
-        val badged = withBadge(display, info, opacity) ?: info
+        val badged = withBadge(display, bound, info, opacity) ?: info
         start(bound, badged, state.flags())
         return badged
     }
@@ -405,10 +405,16 @@ object DisplayTags {
         return DisplayTagBinding(wearer, profileName, equip, nameLine, own, signals, lines).also { bindings[key] = it }
     }
 
-    private fun withBadge(display: Display.TextDisplay, info: Display.TextDisplay.CachedInfo?, opacity: Int): Display.TextDisplay.CachedInfo? {
+    private fun withBadge(
+        display: Display.TextDisplay,
+        nameplate: DisplayTagBinding?,
+        info: Display.TextDisplay.CachedInfo?,
+        opacity: Int,
+    ): Display.TextDisplay.CachedInfo? {
         if (info == null || !display.isPassenger || !visible(opacity)) return info
         val player = rider(display) ?: return info
-        if (!PolyPlusBadge.shouldBadge(player.uuid) || NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
+        if (!PolyPlusBadge.shouldBadge(player.uuid)) return info
+        if (nameplate != null && NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
         val profileName = player.scoreboardName
         val badged = badgedLines[info]?.takeIf { it.profileName == profileName }
             ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName, forBadge = true))).also { badgedLines[info] = it }
