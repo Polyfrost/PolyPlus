@@ -67,7 +67,7 @@ object ModConfigDefaults {
         Default("streamhider", "streamhider.json", "hidePasswords", false, perProfile = true),
     )
 
-    private const val STREAM_HIDER_DEFAULTS = """
+    internal const val STREAM_HIDER_DEFAULTS = """
         {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
         "toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]},
         "nicknames":"","detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,
@@ -76,8 +76,7 @@ object ModConfigDefaults {
         "hidePrivateMessages":false,"hidePasswords":true,"hideGroupChat":false,"customRules":""}
     """
 
-    var changedProfiles = emptyList<String>()
-        private set
+    private const val NOTICE_PREFIX = "notice pending: "
 
     fun applyEarly() = applyMatching { it.modId in EARLY_MODS }
 
@@ -85,6 +84,19 @@ object ModConfigDefaults {
         applyMatching { it.modId !in EARLY_MODS }
         val loader = FabricLoader.getInstance()
         applyToProfiles(loader.configDir, loader.gameDir.resolve("profiles"), loader::isModLoaded)
+    }
+
+    /** Runs [notify] with the profiles the player has not been told about yet, and forgets them if it succeeds. */
+    fun announceChangedProfiles(notify: (List<String>) -> Unit) =
+        announceChangedProfiles(FabricLoader.getInstance().configDir, notify)
+
+    internal fun announceChangedProfiles(configDir: Path, notify: (List<String>) -> Unit) {
+        val marker = configDir.resolve(APPLIED_FILE)
+        val (notices, applied) = readApplied(marker).partition { it.startsWith(NOTICE_PREFIX) }
+        if (notices.isEmpty()) return
+        runCatching { notify(notices.map { it.removePrefix(NOTICE_PREFIX) }) }
+            .onSuccess { writeApplied(marker, applied) }
+            .onFailure { logger.warn("Could not announce the changed profiles", it) }
     }
 
     internal fun everyEarlyDefaultIsFlat() = DEFAULTS.none { it.modId in EARLY_MODS && it.file.endsWith(".json") }
@@ -116,12 +128,12 @@ object ModConfigDefaults {
         val pending = DEFAULTS.filter { it.perProfile && it.profilesId !in applied && isLoaded(it.modId) }
         if (pending.isEmpty()) return
 
-        if (pending.none { playerTurnedBackOn(configDir.resolve(it.file), it) }) {
-            changedProfiles = runCatching { mergeIntoProfiles(profilesDir, pending) }
+        val changed =
+            if (pending.any { playerTurnedBackOn(configDir.resolve(it.file), it) }) emptyList()
+            else runCatching { mergeIntoProfiles(profilesDir, pending) }
                 .getOrElse { return logger.warn("Could not list the OneConfig profiles", it) }
-        }
         // Recorded even if a profile failed: running again would undo what the player has since changed in the others.
-        writeApplied(marker, applied + pending.map(Default::profilesId))
+        writeApplied(marker, applied + pending.map(Default::profilesId) + changed.map { NOTICE_PREFIX + it })
     }
 
     internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>): List<String> {
@@ -143,9 +155,10 @@ object ModConfigDefaults {
         return JsonParser.parseString(STREAM_HIDER_DEFAULTS).asJsonObject.entrySet().all { (key, value) -> saved.get(key)?.equals(value) ?: true }
     }
 
+    /** An unreadable file counts as turned back on, so hiding is never switched off by mistake. */
     internal fun playerTurnedBackOn(path: Path, default: Default): Boolean = runCatching {
         path.exists() && JsonParser.parseString(path.readText()).asJsonObject.get(default.key)?.equals(primitive(default.value)) == false
-    }.getOrDefault(false)
+    }.getOrDefault(true)
 
     internal fun unapplied(default: Default, applied: Set<String>): Boolean =
         default.alwaysReapply || default.id !in applied

@@ -31,15 +31,12 @@ object StartupTimeNotice {
         runCatching { Notifications.info(setTitle(), String.format(Locale.ROOT, "Game loaded in %.1fs", seconds)) }
     }
 
-    private fun announceChangedProfiles() {
-        val profiles = ModConfigDefaults.changedProfiles.ifEmpty { return }
-        runCatching {
-            Notifications.builder(
-                "StreamHider",
-                "Server, location and password hiding is now off in these profiles: ${profiles.joinToString()}. " +
-                    "If you stream with one, turn it back on in StreamHider's settings.",
-            ).duration(PROFILE_NOTICE_MS).send()
-        }
+    private fun announceChangedProfiles() = ModConfigDefaults.announceChangedProfiles { profiles ->
+        Notifications.builder(
+            "StreamHider",
+            "Server, location and password hiding is now off in these profiles: ${profiles.joinToString()}. " +
+                "If you stream with one, turn it back on in StreamHider's settings.",
+        ).duration(PROFILE_NOTICE_MS).send()
     }
 
     private fun loaded(): Boolean {

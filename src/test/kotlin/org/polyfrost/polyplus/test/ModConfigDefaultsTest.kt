@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.test
 
+import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -21,6 +22,11 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class ModConfigDefaultsTest {
+
+    private val hideOptions = listOf(
+        "hideAddresses", "maskAddressFields", "hideIps", "hideLobbyIds",
+        "hideDebugLocation", "hideCoordinates", "hidePaths", "hidePasswords",
+    )
 
     private companion object {
         val SHOW_TOASTS = Default("fastquit", "fastquit.toml", "showToasts", false)
@@ -212,6 +218,40 @@ class ModConfigDefaultsTest {
     }
 
     @Test
+    fun `profiles are left alone when the Default profile cannot be read`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        config.resolve("streamhider.json").writeText("{")
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        saved.writeText("""{"hideCoordinates":true}""")
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", saved.readText())
+    }
+
+    @Test
+    fun `a stock profile gets all eight options off and is announced until the notice was shown`(@TempDir gameDir: Path) {
+        val config = gameDir.resolve("config").createDirectory()
+        val saved = gameDir.resolve("profiles/pvp").createDirectories().resolve("streamhider.json")
+        val stock = JsonParser.parseString(ModConfigDefaults.STREAM_HIDER_DEFAULTS).asJsonObject
+        assertTrue(hideOptions.all { stock.get(it).asBoolean })
+        saved.writeText(stock.toString())
+
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        hideOptions.forEach { stock.addProperty(it, false) }
+        assertEquals(stock, JsonParser.parseString(saved.readText()))
+
+        val announced = mutableListOf<List<String>>()
+        ModConfigDefaults.announceChangedProfiles(config) { error("the game crashed first") }
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        repeat(2) { ModConfigDefaults.announceChangedProfiles(config) { announced += it } }
+        assertEquals(listOf(listOf("pvp")), announced)
+
+        saved.writeText("""{"hidePasswords":true}""")
+        ModConfigDefaults.applyToProfiles(config, gameDir.resolve("profiles")) { it == "streamhider" }
+        assertEquals("""{"hidePasswords":true}""", saved.readText())
+    }
+
+    @Test
     fun `profiles that do not exist yet are not created`(@TempDir gameDir: Path) {
         ModConfigDefaults.mergeIntoProfiles(gameDir.resolve("profiles"), ModConfigDefaults.DEFAULTS)
         assertFalse(gameDir.resolve("profiles").exists())
@@ -223,10 +263,14 @@ class ModConfigDefaultsTest {
         val suffix = System.nanoTime()
         val previous = ConfigManager.activeProfile()
         val manager = ConfigManager.active()
-        val tree = Tree.tree(id).put(Properties.simple("hideCoordinates", "Hide coordinates", null, true))
-        tree.getProp("hideCoordinates").addMetadata("default", true)
+        val tree = Tree.tree(id)
+        hideOptions.forEach {
+            tree.put(Properties.simple(it, it, null, true))
+            tree.getProp(it).addMetadata("default", true)
+        }
         manager.register(tree)
         fun hidden(): Boolean = ConfigManager.active().get(id).getProp("hideCoordinates").getAs()
+        fun setAll(value: Boolean) = hideOptions.forEach { ConfigManager.active().get(id).getProp(it).setAs(value) }
 
         val root = ConfigManager.profileDir("").resolve(id)
         NewProfileDefaults.initialize()
@@ -236,15 +280,13 @@ class ModConfigDefaultsTest {
             ConfigManager.createProfile("kept-$suffix")
             assertTrue(hidden())
             ConfigManager.openProfile("")
-            ConfigManager.active().get(id).getProp("hideCoordinates").setAs(false)
+            setAll(false)
             ConfigManager.active().save(id)
 
             ConfigManager.createProfile("new-$suffix")
             assertFalse(hidden())
-            assertTrue(
-                Regex(""""hideCoordinates":\s*false""")
-                    .containsMatchIn(ConfigManager.profileDir("new-$suffix").resolve(id).readText()),
-            )
+            val created = JsonParser.parseString(ConfigManager.profileDir("new-$suffix").resolve(id).readText()).asJsonObject
+            assertTrue(hideOptions.none { created.get(it).asBoolean })
 
             ConfigManager.active().get(id).getProp("hideCoordinates").setAs(true)
             ConfigManager.active().save(id)
