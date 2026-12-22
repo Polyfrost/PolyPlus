@@ -143,15 +143,17 @@ class ModConfigDefaultsTest {
         val hide = Default("streamhider", "streamhider.json", "hideCoordinates", false, perProfile = true)
         val broken = profiles.resolve("broken").createDirectory().resolve(hide.file).also { it.writeText("{") }
         val saved = profiles.resolve("pvp").createDirectory().resolve(hide.file)
-        saved.writeText("""{"hideCoordinates":true,"nicknames":"Me"}""")
+        saved.writeText("""{"hideCoordinates":true,"nicknames":"","toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]}}""")
         val missing = profiles.resolve("smp").createDirectory().resolve(hide.file)
+        val staging = profiles.resolve(".import").createDirectory().resolve(hide.file)
 
         assertEquals(listOf("pvp"), ModConfigDefaults.mergeIntoProfiles(profiles, listOf(hide)))
 
         assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(saved.readText()))
-        assertTrue(Regex(""""nicknames":\s*"Me"""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""nicknames":\s*"""").containsMatchIn(saved.readText()))
         assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(missing.readText()))
         assertEquals("{", broken.readText())
+        assertFalse(staging.exists())
     }
 
     @Test
@@ -186,6 +188,8 @@ class ModConfigDefaultsTest {
             """{"hideCoordinates":true,"activation":1}""",
             """{"hideCoordinates":true,"hideIps":false}""",
             """{"hideCoordinates":true,"customName":"Me"}""",
+            """{"hideCoordinates":true,"nicknames":"Me"}""",
+            """{"hideCoordinates":true,"toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f9"]}}""",
         )
         val files = texts.mapIndexed { i, text ->
             profiles.resolve("p$i").createDirectory().resolve("streamhider.json").also { it.writeText(text) }

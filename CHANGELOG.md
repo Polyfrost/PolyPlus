@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
-- New OneConfig profiles start with Vignette Tweaks off, like the Default profile
 
 ## [2.7.12] - 2026-12-22
 

@@ -14,6 +14,7 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -55,7 +56,7 @@ object ModConfigDefaults {
         Default("citresewn", "citresewn.json", "broken_paths", true),
         Default("detailabreconst", "detailarmorbar.json", "toggleDurabilityNotifications", false),
         Default("simpleblockoverlay", "simpleblockoverlay.json", "disableOverlay", true, newInstallsOnly = true),
-        Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true, perProfile = true),
+        Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true),
         Default("streamhider", "streamhider.json", "hideAddresses", false, perProfile = true),
         Default("streamhider", "streamhider.json", "maskAddressFields", false, perProfile = true),
         Default("streamhider", "streamhider.json", "hideIps", false, perProfile = true),
@@ -66,15 +67,18 @@ object ModConfigDefaults {
         Default("streamhider", "streamhider.json", "hidePasswords", false, perProfile = true),
     )
 
-    private val STREAM_HIDER_DEFAULTS = JsonParser.parseString(
-        """
-        {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
-        "detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,"otherPrefix":"Player",
-        "hideOtherSkins":false,"hideAddresses":true,"maskAddressFields":true,"hideIps":true,"hideLobbyIds":true,
-        "hideDebugLocation":true,"hideCoordinates":true,"hidePaths":true,"hidePrivateMessages":false,
-        "hidePasswords":true,"hideGroupChat":false,"customRules":""}
-        """,
-    ).asJsonObject
+    private val STREAM_HIDER_DEFAULTS by lazy {
+        JsonParser.parseString(
+            """
+            {"enabled":true,"activation":0,"notifyToggles":true,"hiddenText":"[hidden]","nameMode":0,"customName":"You",
+            "toggleKey":{"class":"org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen","keyCodes":["key.keyboard.f10"]},
+            "nicknames":"","detectNicknames":true,"ownSkin":0,"alts":"","altName":"Alt","hideOthers":false,
+            "otherPrefix":"Player","hideOtherSkins":false,"hideAddresses":true,"maskAddressFields":true,"hideIps":true,
+            "hideLobbyIds":true,"hideDebugLocation":true,"hideCoordinates":true,"hidePaths":true,
+            "hidePrivateMessages":false,"hidePasswords":true,"hideGroupChat":false,"customRules":""}
+            """,
+        ).asJsonObject
+    }
 
     var changedProfiles = emptyList<String>()
         private set
@@ -113,7 +117,7 @@ object ModConfigDefaults {
     internal fun applyToProfiles(configDir: Path, profilesDir: Path, isLoaded: (String) -> Boolean) {
         val marker = configDir.resolve(APPLIED_FILE)
         val applied = readApplied(marker)
-        val pending = DEFAULTS.filter { it.perProfile && !it.newInstallsOnly && it.profilesId !in applied && isLoaded(it.modId) }
+        val pending = DEFAULTS.filter { it.perProfile && it.profilesId !in applied && isLoaded(it.modId) }
         if (pending.isEmpty()) return
 
         if (pending.none { playerTurnedBackOn(configDir.resolve(it.file), it) }) {
@@ -126,7 +130,7 @@ object ModConfigDefaults {
 
     internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>): List<String> {
         if (!profilesDir.isDirectory()) return emptyList()
-        return profilesDir.listDirectoryEntries().filter { it.isDirectory() }.filter { profile ->
+        return profilesDir.listDirectoryEntries().filter { it.isDirectory() && !it.name.startsWith(".") }.filter { profile ->
             defaults.groupBy(Default::file).map { (file, group) ->
                 val path = profile.resolve(file)
                 runCatching {
