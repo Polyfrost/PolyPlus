@@ -90,6 +90,7 @@ import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
+import org.polyfrost.polyplus.compat.NewProfileDefaults
 
 //? if wwaypoints
 //import org.polyfrost.polyplus.compat.WWaypointsCompat
@@ -202,6 +203,7 @@ object PolyPlusClient {
         }
         step("rich text privacy") { RichTextPrivacy.warmUp() }
         step("default settings") { DefaultSettings.initialize() }
+        step("new profile defaults") { NewProfileDefaults.initialize() }
         step("pixel icons") { registerPolyPlusPixelIcons() }
         step("oneconfig ui") { PolyPlusOneConfigIntegration.register() }
         step("sodium settings") { SodiumSettingsPages.register() }
