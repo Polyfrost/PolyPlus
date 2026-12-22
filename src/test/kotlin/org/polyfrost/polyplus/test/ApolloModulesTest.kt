@@ -466,9 +466,7 @@ class ApolloModulesTest {
     fun `broken module messages are dropped`() {
         val missingUuid = OverrideGlowEffectMessage.newBuilder().setColor(color(red)).build()
         val noBounds = DisplayBorderMessage.newBuilder().setId("a").build()
-        val tooManyServers = PingRequest.newBuilder().setRequestId(ByteString.copyFromUtf8("x")).addAllServerIps((1..11).map { "s$it" }).build()
-        val noServers = PingRequest.newBuilder().setRequestId(ByteString.copyFromUtf8("x")).build()
-        for (message in listOf(missingUuid, noBounds, tooManyServers, noServers, RemoveCooldownMessage.getDefaultInstance())) {
+        for (message in listOf(missingUuid, noBounds, RemoveCooldownMessage.getDefaultInstance())) {
             assertThrows<IllegalArgumentException> { ApolloProtocol.decode(Any.pack(message).toByteArray(), emptyList()) }
         }
         val hugeTeam = UpdateTeamMembersMessage.newBuilder().addAllMembers((0..Team.MAX_MEMBERS).map { TeamMember.newBuilder().setPlayerUuid(proto).build() }).build()

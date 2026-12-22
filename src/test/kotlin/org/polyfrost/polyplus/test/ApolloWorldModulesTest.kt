@@ -45,6 +45,7 @@ import com.lunarclient.apollo.packetenrichment.v1.RayTraceResult
 import com.google.protobuf.Timestamp
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,6 +56,8 @@ import org.polyfrost.polyplus.client.apollo.ApolloHeightLimits
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerRestrictions
 import org.polyfrost.polyplus.client.apollo.ApolloMarkers
+import org.polyfrost.polyplus.client.apollo.ApolloOverlay
+import org.polyfrost.polyplus.server.apollo.Team
 import org.polyfrost.polyplus.server.ServerCommand
 import org.polyfrost.polyplus.server.ServerWaypoint
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
@@ -87,8 +90,19 @@ class ApolloWorldModulesTest {
     private fun uuid(uuid: UUID) = Uuid.newBuilder().setHigh64(uuid.mostSignificantBits).setLow64(uuid.leastSignificantBits).build()
     private fun check(expected: ApolloMessage, message: Message) = support.assertCommands(listOf(ServerCommand.Apollo(expected)), message)
 
+    private val viewerId = UUID.fromString("0f8c2d6e-3b1a-4e7f-9a2c-5d4b3e2f1a0c")
+
+    @BeforeEach
+    fun place() {
+        ApolloMarkers.viewer = { ApolloMarkers.Viewer(viewerId, 10.5, 64.0, 6.5) }
+    }
+
     @AfterEach
-    fun clear() = ApolloMarkers.clear()
+    fun clear() {
+        ApolloMarkers.clear()
+        ApolloMarkers.viewer = { null }
+        ApolloOverlay.updateTeam(emptyList(), 0)
+    }
 
     // markers
 
@@ -147,8 +161,9 @@ class ApolloWorldModulesTest {
         assertEquals(listOf("Steve (team)", "Red Bed", "10, 64, -4"), ApolloMarkers.labelLines(fullMarker, hovered = true, distance = 12.4))
         // no style: Apollo's defaults (owner always, distance on hover, description as the icon, no coordinates)
         val plain = fullMarker.copy(style = null)
-        assertEquals(listOf("Steve's Marker"), ApolloMarkers.labelLines(plain, hovered = false, distance = 12.4))
-        assertEquals(listOf("Steve's Marker", "12m"), ApolloMarkers.labelLines(plain, hovered = true, distance = 12.4))
+        assertEquals(emptyList<String>(), ApolloMarkers.labelLines(plain, hovered = false, distance = 12.4))
+        assertEquals(listOf("12m"), ApolloMarkers.labelLines(plain, hovered = true, distance = 12.4))
+        assertEquals(listOf("Steve's Marker"), ApolloMarkers.labelLines(plain.copy(ownerId = null), hovered = false, distance = 12.4))
         assertTrue(ApolloMarkers.descriptionAsIcon(plain))
         // compact markers always use the owner's head and the description icon, and drop the owner suffix
         val compact = fullMarker.copy(style = fullMarker.style!!.copy(compact = true, showDistance = Marker.Show.ALWAYS, descriptionIcon = false))
@@ -183,19 +198,38 @@ class ApolloWorldModulesTest {
         val onHover = head.copy(style = head.style!!.copy(showOwner = Marker.Show.HOVER))
         assertFalse(ApolloMarkers.showsOwner(onHover, hovered = false))
         assertTrue(ApolloMarkers.showsOwner(onHover, hovered = true))
-        assertFalse(ApolloMarkers.ownerAsHead(fullMarker.copy(style = null)))
+        // no style: the Markers mod shows the owner's head
+        assertTrue(ApolloMarkers.ownerAsHead(fullMarker.copy(style = null)))
+        assertTrue(ApolloMarkers.ownerAsHead(fullMarker.copy(style = fullMarker.style!!.copy(ownerHead = null))))
     }
 
     @Test
-    fun `marker pin size follows scale and hover`() {
-        assertEquals(6, ApolloMarkers.pinSize(fullMarker.copy(style = null), false))
-        assertEquals(9, ApolloMarkers.pinSize(fullMarker, false))
-        assertEquals(12, ApolloMarkers.pinSize(fullMarker, true))
-        // scale is clamped to Apollo's 0.5 to 2
-        assertEquals(12, ApolloMarkers.pinSize(fullMarker.copy(style = fullMarker.style!!.copy(scale = 1e9f, animateOnHover = false)), true))
-        assertEquals(3, ApolloMarkers.pinSize(fullMarker.copy(style = fullMarker.style!!.copy(scale = 0.01f)), false))
-        // no style: the Markers mod animates on hover
-        assertEquals(8, ApolloMarkers.pinSize(fullMarker.copy(style = null), true))
+    fun `marker size follows Lunar's scale, hover and distance`() {
+        // no style: scale 1
+        assertEquals(1.05f, ApolloMarkers.size(fullMarker.copy(style = null), 0f, 0.0), 1e-5f)
+        // the server's scale as sent, no clamp, 0 stays 0
+        assertEquals(1.55f, ApolloMarkers.size(fullMarker, 0f, 0.0), 1e-5f)
+        assertEquals(5.05f, ApolloMarkers.size(fullMarker.copy(style = fullMarker.style!!.copy(scale = 5f)), 0f, 0.0), 1e-5f)
+        assertEquals(0.05f, ApolloMarkers.size(fullMarker.copy(style = fullMarker.style!!.copy(scale = 0f)), 0f, 0.0), 1e-5f)
+        // fully hovered: 25% bigger
+        assertEquals(1.55f * 1.25f, ApolloMarkers.size(fullMarker, 1f, 0.0), 1e-5f)
+        // shrinks with distance and is gone about 341 blocks away
+        assertEquals(1.05f - 1f, ApolloMarkers.size(fullMarker.copy(style = null), 0f, 325.0), 1e-5f)
+        assertTrue(ApolloMarkers.size(fullMarker.copy(style = null), 0f, 342.0) < 0f)
+        assertTrue(ApolloMarkers.animates(fullMarker.copy(style = null)))
+        assertFalse(ApolloMarkers.animates(fullMarker.copy(style = fullMarker.style!!.copy(animateOnHover = false))))
+    }
+
+    @Test
+    fun `markers far from the player are dropped on arrival, whatever their world`() {
+        val quiet = fullMarker.copy(notify = false, chatNotify = false)
+        ApolloMarkers.display(quiet.copy(id = "near", location = ApolloLocation("elsewhere", 1000.0, 64.0, 6.0)), now = 0)
+        ApolloMarkers.display(quiet.copy(id = "far", location = ApolloLocation("world", 1040.0, 64.0, 6.0)), now = 0)
+        assertEquals(listOf("near"), ApolloMarkers.shown(now = 0).map { it.marker.id })
+        // no player: nothing is placed
+        ApolloMarkers.viewer = { null }
+        ApolloMarkers.display(quiet.copy(id = "none"), now = 0)
+        assertEquals(listOf("near"), ApolloMarkers.shown(now = 0).map { it.marker.id })
     }
 
     @Test
@@ -216,16 +250,30 @@ class ApolloWorldModulesTest {
     @Test
     fun `marker notices and colours`() {
         var chat: String? = null
+        var popup: Pair<String, String>? = null
+        val sounds = ArrayList<FloatArray>()
         ApolloMarkers.chat = { chat = it }
+        ApolloMarkers.popup = { title, body -> popup = title to body }
+        ApolloMarkers.sound = { x, y, z, pitch -> sounds += floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat(), pitch) }
         try {
-            ApolloMarkers.display(fullMarker.copy(notify = false), now = 0)
-            assertEquals("Danger from Steve: Red Bed at 10, 64, -4", chat)
+            ApolloMarkers.display(fullMarker, now = 0)
+            assertEquals("\u00A77Steve\u00A77 marked \u00A7aRed Bed \u00A7c(danger) \u00A7710.0 blocks away\u00A78 (10.5 64.0 -3.5)", chat)
+            assertEquals("Markers" to "Steve marked Red Bed (danger) 10.0 blocks away (10.5 64.0 -3.5)", popup)
+            // pitch 0.5 for danger, from pi blocks toward the marker
+            assertEquals(listOf(10.5f, 64f, 6.5f - Math.PI.toFloat(), 0.5f), sounds.single().toList())
             // sent again after it expired, while nothing drew the markers
             chat = null
             ApolloMarkers.display(fullMarker.copy(notify = false), now = 1_000_000)
-            assertEquals("Danger from Steve: Red Bed at 10, 64, -4", chat)
+            assertEquals("\u00A77Steve\u00A77 marked \u00A7aRed Bed \u00A7c(danger) \u00A7710.0 blocks away\u00A78 (10.5 64.0 -3.5)", chat)
+            // the player's own normal marker, with nothing marked; pitch 2
+            val own = fullMarker.copy(id = "own", ownerId = viewerId, kind = Marker.Kind.NORMAL, target = null, notify = false)
+            ApolloMarkers.display(own, now = 0)
+            assertEquals("\u00A7aYou\u00A77 marked \u00A7aUnknown \u00A7710.0 blocks away\u00A78 (10.5 64.0 -3.5)", chat)
+            assertEquals(2f, sounds.last()[3])
         } finally {
             ApolloMarkers.chat = {}
+            ApolloMarkers.popup = { _, _ -> }
+            ApolloMarkers.sound = { _, _, _, _ -> }
         }
         assertEquals(0xFFFF2020.toInt(), ApolloMarkers.argb(fullMarker))
         assertEquals(0x80FF2020.toInt(), ApolloMarkers.argb(fullMarker.copy(color = 0x80FF2020.toInt())))
@@ -233,6 +281,37 @@ class ApolloWorldModulesTest {
         assertEquals(0xBEAEE1FC.toInt(), ApolloMarkers.argb(fullMarker.copy(kind = Marker.Kind.NORMAL, color = null)))
         assertEquals("Iron Golem", ApolloMarkers.targetName(Marker.Target.Entity("minecraft:iron_golem")))
         assertNull(ApolloMarkers.targetName(Marker.Target.Entity("minecraft:")))
+    }
+
+    // holograms and team markers
+
+    @Test
+    fun `hologram lines stack up from a block above the spot`() {
+        assertEquals(listOf(1.5, 1.25, 1.0), (0 until 3).map { ApolloOverlay.hologramLineY(it, 3) })
+        assertEquals(1.6f / 60f, ApolloOverlay.HOLOGRAM_SCALE)
+    }
+
+    @Test
+    fun `team markers grow with distance up to 128 blocks`() {
+        assertEquals(1f / 60f, ApolloOverlay.teamScale(0.0), 1e-7f)
+        assertEquals((1f / 60f) * (1f + 32 * 0.15f), ApolloOverlay.teamScale(32.0), 1e-6f)
+        // past 128 blocks it keeps the same size on screen
+        val at128 = ApolloOverlay.teamScale(128.0)
+        assertEquals(at128 * 2f, ApolloOverlay.teamScale(256.0), 1e-5f)
+    }
+
+    @Test
+    fun `team members out of sight glide between updates`() {
+        val id = UUID.randomUUID()
+        fun member(x: Double) = Team.Member(id, null, ApolloLocation("world", x, 64.0, 0.0), null)
+        ApolloOverlay.updateTeam(listOf(member(0.0)), now = 1_000)
+        assertEquals(0.0, ApolloOverlay.memberLocation(id, now = 1_500)!!.x)
+        ApolloOverlay.updateTeam(listOf(member(10.0)), now = 2_000)
+        // halfway through the last update's interval: halfway there
+        assertEquals(5.0, ApolloOverlay.memberLocation(id, now = 2_500)!!.x, 1e-9)
+        assertEquals(10.0, ApolloOverlay.memberLocation(id, now = 9_000)!!.x, 1e-9)
+        ApolloOverlay.updateTeam(emptyList(), now = 3_000)
+        assertNull(ApolloOverlay.memberLocation(id, now = 3_000))
     }
 
     // height limit
@@ -312,12 +391,14 @@ class ApolloWorldModulesTest {
                 listOf(
                     ApolloBeams.Shown(1, 64, 1, 0xFFFF0000.toInt()),
                     ApolloBeams.Shown(2, 64, 2, -1),
+                    // Lunar Client draws module beams whatever world they name
+                    ApolloBeams.Shown(3, 64, 3, 0xFF00FF00.toInt()),
                     ApolloBeams.Shown(5, 70, -5, 0xFF2040FF.toInt()),
                 ),
                 ApolloBeams.merge(module, waypoints, waypointsShown = true),
             )
             // the server switched waypoints off: their beams go too, the module's stay
-            assertEquals(2, ApolloBeams.merge(module, waypoints, waypointsShown = false).size)
+            assertEquals(3, ApolloBeams.merge(module, waypoints, waypointsShown = false).size)
             // a flood is capped
             val many = (0 until 1000).map { Beam.Display("b$it", "world", it, 64, 0, null) }
             assertEquals(256, ApolloBeams.merge(many, emptyList(), true).size)

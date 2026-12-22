@@ -65,6 +65,7 @@ class ApolloPingMarkerTest {
     fun clear() {
         ApolloMarkers.clear()
         ApolloPings.clear()
+        ApolloMarkers.viewer = { null }
     }
 
     @Test
@@ -168,11 +169,12 @@ class ApolloPingMarkerTest {
         assertEquals(Marker.Target.Entity("compass"), ApolloPings.asMarker(ping.copy(type = "compass")).target)
         // a focused ping is drawn bigger
         val focused = ApolloPings.asMarker(ping.copy(focus = true))
-        assertTrue(ApolloMarkers.pinSize(focused, false) > ApolloMarkers.pinSize(marker, false))
+        assertTrue(ApolloMarkers.size(focused, 0f, 0.0) > ApolloMarkers.size(marker, 0f, 0.0))
     }
 
     @Test
     fun `the marker module's reset leaves pings, and the ping reset leaves markers`() {
+        ApolloMarkers.viewer = { ApolloMarkers.Viewer(null, 0.0, 0.0, 0.0) }
         val marker = Marker.Display("m", ApolloLocation("world", 0.0, 0.0, 0.0), null, "", Marker.Kind.NORMAL, null, null, 0, false, false, false, null)
         val ping = PingMarker.Display(pingId, "", ApolloLocation("world", 0.0, 0.0, 0.0), null, null, null, 0, false)
         ApolloFeatures.handle(marker.copy(notify = false))

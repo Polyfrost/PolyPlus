@@ -12,9 +12,9 @@ import net.minecraft.world.item.BucketItem
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
-import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
@@ -27,14 +27,13 @@ import org.polyfrost.polyplus.server.apollo.ModuleOptions
 /**
  * Sends Apollo's packet enrichment messages, each only after the server switched it on: attacks on other players,
  * chat and inventory opening and closing (seen as the open screen changing between ticks), and using an item or a
- * bucket. Replies go back on the channel the server's options came on.
+ * bucket.
  */
 object ApolloPacketEnrichment {
     @Volatile
     private var kinds: Set<Kind> = emptySet()
 
-    @Volatile
-    private var json = false
+    private var attackedPick: HitResult? = null
     private var chatOpen = false
     private var inventoryOpen = false
 
@@ -42,41 +41,46 @@ object ApolloPacketEnrichment {
         ApolloFeatures.on<ModuleOptions> {
             if (it.module != ApolloEnrichment.MODULE) return@on
             kinds = ApolloEnrichment.enabled(kinds, it.enable, it.properties)
-            json = ApolloBridge.handlingJson
         }
         ApolloFeatures.onReset {
             kinds = emptySet()
             chatOpen = false
             inventoryOpen = false
+            attackedPick = null
         }
-        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }
         eventHandler { _: TickEvent.End -> tick() }
     }
 
     /** For the rig: the kinds the server switched on. */
     fun enabledKinds(): Set<Kind> = kinds
 
-    private fun send(message: ByteArray) {
-        ApolloBridge.reply(json, message)
+    private fun send(message: (json: Boolean) -> ByteArray) {
+        val json = ApolloBridge.handlingJson
+        ApolloBridge.reply(json, message(json))
     }
 
-    /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction]: Apollo only describes attacks on players. */
+    /**
+     * From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction]: Apollo only describes attacks on players.
+     * Like Lunar Client, only an attack on the player under the crosshair is sent, once per pick, with the squared
+     * distance from the hit point to the target's feet.
+     */
     @JvmStatic
     fun onAttack(player: Any, entity: Any) {
         if (Kind.ATTACK !in kinds) return
         val attacker = player as? LocalPlayer ?: return
         val target = entity as? Player ?: return
-        send(ApolloEnrichment.attack(System.currentTimeMillis(), state(target), state(attacker), attacker.distanceTo(target).toDouble(), json))
+        val pick = Minecraft.getInstance().hitResult as? EntityHitResult ?: return
+        if (pick.entity !== target || pick === attackedPick) return
+        attackedPick = pick
+        send { ApolloEnrichment.attack(System.currentTimeMillis(), state(target), state(attacker), pick.distanceTo(target), it) }
     }
 
-    private fun onUse() {
+    /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction], where Lunar Client sends it. */
+    @JvmStatic
+    fun onUseItem(player: Any, hand: InteractionHand) {
         if (Kind.USE_ITEM !in kinds) return
-        val mc = Minecraft.getInstance()
-        val player = mc.player ?: return
-        val mainHand = !player.mainHandItem.isEmpty
-        val stack = if (mainHand) player.mainHandItem else player.offhandItem
-        if (stack.isEmpty) return
-        send(ApolloEnrichment.useItem(System.currentTimeMillis(), state(player), mainHand, json))
+        val user = player as? LocalPlayer ?: return
+        send { ApolloEnrichment.useItem(System.currentTimeMillis(), state(user), hand == InteractionHand.MAIN_HAND, it) }
     }
 
     /** From [org.polyfrost.polyplus.mixin.client.apollo.MixinApolloInteraction], once no block or entity took the click. */
@@ -88,7 +92,7 @@ object ApolloPacketEnrichment {
         if (item !is BucketItem || user.isSpectator) return
         val fluid = if (item === Items.BUCKET) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
         val target = ApolloItemInvoker.`polyplus$getPlayerPOVHitResult`(user.level(), user, fluid)
-        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), json))
+        send { ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), it) }
     }
 
     private fun tick() {
@@ -109,7 +113,7 @@ object ApolloPacketEnrichment {
     private fun screenChanged(kind: Kind) {
         if (kind !in kinds) return
         val player = Minecraft.getInstance().player ?: return
-        send(ApolloEnrichment.screen(kind, System.currentTimeMillis(), state(player), json))
+        send { ApolloEnrichment.screen(kind, System.currentTimeMillis(), state(player), it) }
     }
 
     private fun state(player: Player): ApolloEnrichment.PlayerState {
@@ -152,7 +156,6 @@ import net.minecraft.item.BucketItem
 import net.minecraft.item.Items
 import net.minecraft.world.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
-import org.polyfrost.oneconfig.api.event.v1.events.PlayerInteractEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
@@ -167,8 +170,7 @@ object ApolloPacketEnrichment {
     @Volatile
     private var kinds: Set<Kind> = emptySet()
 
-    @Volatile
-    private var json = false
+    private var attackedPick: HitResult? = null
     private var chatOpen = false
     private var inventoryOpen = false
 
@@ -176,22 +178,22 @@ object ApolloPacketEnrichment {
         ApolloFeatures.on<ModuleOptions> {
             if (it.module != ApolloEnrichment.MODULE) return@on
             kinds = ApolloEnrichment.enabled(kinds, it.enable, it.properties)
-            json = ApolloBridge.handlingJson
         }
         ApolloFeatures.onReset {
             kinds = emptySet()
             chatOpen = false
             inventoryOpen = false
+            attackedPick = null
         }
-        eventHandler { event: PlayerInteractEvent -> if (event.action == PlayerInteractEvent.Action.RIGHT) onUse() }
         eventHandler { _: TickEvent.End -> tick() }
     }
 
     // For the rig: the kinds the server switched on.
     fun enabledKinds(): Set<Kind> = kinds
 
-    private fun send(message: ByteArray) {
-        ApolloBridge.reply(json, message)
+    private fun send(message: (json: Boolean) -> ByteArray) {
+        val json = ApolloBridge.handlingJson
+        ApolloBridge.reply(json, message(json))
     }
 
     // From MixinApolloInteraction: Apollo only describes attacks on players.
@@ -200,26 +202,23 @@ object ApolloPacketEnrichment {
         if (Kind.ATTACK !in kinds) return
         val attacker = player as? LocalClientPlayerEntity ?: return
         val target = entity as? PlayerEntity ?: return
-        send(ApolloEnrichment.attack(System.currentTimeMillis(), state(target), state(attacker), attacker.distanceTo(target).toDouble(), json))
-    }
-
-    private fun onUse() {
-        if (Kind.USE_ITEM !in kinds) return
-        val mc = Minecraft.getInstance()
-        val player = mc.player ?: return
-        if (player.getItemInHand() == null) return
-        send(ApolloEnrichment.useItem(System.currentTimeMillis(), state(player), true, json))
+        val pick = Minecraft.getInstance().crosshairTarget ?: return
+        if (pick.type != HitResult.Type.ENTITY || pick.entity !== target || pick === attackedPick) return
+        attackedPick = pick
+        val distance = attacker.getEyePosition(1f).distanceTo(pick.facePos ?: return)
+        send { ApolloEnrichment.attack(System.currentTimeMillis(), state(target), state(attacker), distance, it) }
     }
 
     // From MixinApolloInteraction, once no block or entity took the click.
     @JvmStatic
     fun onItemUsed(player: Any) {
-        if (Kind.USE_ITEM_BUCKET !in kinds) return
         val user = player as? LocalClientPlayerEntity ?: return
+        if (Kind.USE_ITEM in kinds) send { ApolloEnrichment.useItem(System.currentTimeMillis(), state(user), true, it) }
+        if (Kind.USE_ITEM_BUCKET !in kinds) return
         val item = user.getItemInHand()?.item
         if (item !is BucketItem || user.isSpectator) return
         val target = (item as ApolloItemInvoker).`polyplus$getUseTarget`(user.world, user, item === Items.BUCKET)
-        send(ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), json))
+        send { ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), it) }
     }
 
     private fun tick() {
@@ -241,7 +240,7 @@ object ApolloPacketEnrichment {
     private fun screenChanged(kind: Kind) {
         if (kind !in kinds) return
         val player = Minecraft.getInstance().player ?: return
-        send(ApolloEnrichment.screen(kind, System.currentTimeMillis(), state(player), json))
+        send { ApolloEnrichment.screen(kind, System.currentTimeMillis(), state(player), it) }
     }
 
     private fun state(player: PlayerEntity): ApolloEnrichment.PlayerState {

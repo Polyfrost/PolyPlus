@@ -27,27 +27,30 @@ object ApolloBridge {
         val enabled = { PolyPlusConfig.apolloEnabled }
         ServerChannels.register(ApolloProtocol.JSON_CHANNEL, enabled) { handle(it, true, ApolloProtocol::decodeJson) }
         ServerChannels.register(ApolloProtocol.CHANNEL, enabled) { handle(it, false, ApolloProtocol::decode) }
-        ServerChannels.onServerRegister { channels -> if (ApolloProtocol.CHANNEL in channels) sendHandshake() }
-        ServerIntegration.addSessionStartListener { if (ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake() }
+        ServerChannels.onServerRegister { channels -> if (ApolloProtocol.triggersHandshake(channels)) sendHandshake() }
+        ServerIntegration.addSessionStartListener { if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake() }
         ApolloFeatures.onReset {
             handshakeSent = false
             malformedLogs = 0
             reported.clear()
         }
         ApolloFeatures.on<ModSetting.InstalledModsRequest> {
-            reply(handlingJson, ApolloReplies.modSettingResponse(it.requestId, false, emptyMap(), handlingJson))
+            ApolloReplies.modSettingResponse(it.requestId, false, emptyMap(), handlingJson).forEach { page -> reply(handlingJson, page) }
         }
         ApolloFeatures.on<ModSetting.ModStatusRequest> {
-            reply(handlingJson, ApolloReplies.modSettingResponse(it.requestId, true, HashMap(reported), handlingJson))
+            ApolloReplies.modSettingResponse(it.requestId, true, HashMap(reported), handlingJson).forEach { page -> reply(handlingJson, page) }
         }
     }
 
     private fun sendHandshake() {
-        if (handshakeSent) return
-        handshakeSent = ServerChannels.send(ApolloProtocol.CHANNEL, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION))
+        val json = handlingJson
+        handshakeSent = reply(json, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION, json)) || handshakeSent
     }
 
-    /** True while a message from `apollo:json` is being handled; replies go back on the same channel. */
+    /**
+     * Whether the last Apollo message came on `apollo:json`. Like Lunar Client, everything the client sends goes on
+     * that channel, and it is kept across servers.
+     */
     @Volatile
     var handlingJson = false
         private set
@@ -57,6 +60,7 @@ object ApolloBridge {
         ServerChannels.send(if (json) ApolloProtocol.JSON_CHANNEL else ApolloProtocol.CHANNEL, message)
 
     private fun handle(data: ByteArray, json: Boolean, decoder: (ByteArray, Collection<String>) -> ApolloProtocol.Decoded) {
+        handlingJson = json
         val decoded = try {
             decoder(data, OptionRegistry.keys())
         } catch (e: Exception) {
@@ -71,12 +75,7 @@ object ApolloBridge {
             if (loggedTypes.size < MAX_LOGGED_TYPES && loggedTypes.add(decoded.type)) LOGGER.debug("Ignoring Apollo message {}", decoded.type)
             return
         }
-        handlingJson = json
-        try {
-            commands.forEach { ServerIntegration.dispatch(OverrideSource.APOLLO, it) }
-        } finally {
-            handlingJson = false
-        }
+        commands.forEach { ServerIntegration.dispatch(OverrideSource.APOLLO, it) }
         reportModSettings(commands, json)
     }
 

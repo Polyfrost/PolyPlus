@@ -34,12 +34,7 @@ object ApolloHeightLimits {
     }
 
     /** The limit for the world the player is in, if the server set one. */
-    fun current(): HeightLimit.Override? {
-        if (limits.isEmpty()) return null
-        val world = ApolloWorld.current
-        // the server names its worlds; until it says which one the player is in, a single limit is the only candidate
-        return limits[world] ?: if (world.isEmpty() && limits.size == 1) limits.values.first() else null
-    }
+    fun current(): HeightLimit.Override? = limits[ApolloWorld.current]
 
     /** Blocks the player can still place above their feet before the limit (the limit is the first Y where placing is denied). */
     fun blocksLeft(limit: Int, feetY: Double): Int = (limit - floor(feetY).toInt()).coerceAtLeast(0)

@@ -26,6 +26,11 @@ public class MixinApolloInteraction {
     private void polyplus$apolloUseItem(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         ApolloPacketEnrichment.onItemUsed(player, hand);
     }
+
+    @Inject(method = "useItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;ensureHasSentCarriedItem()V", shift = At.Shift.AFTER))
+    private void polyplus$apolloUseItemPacket(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        ApolloPacketEnrichment.onUseItem(player, hand);
+    }
 }
 //?} else {
 /*import net.minecraft.client.ClientPlayerInteractionManager;

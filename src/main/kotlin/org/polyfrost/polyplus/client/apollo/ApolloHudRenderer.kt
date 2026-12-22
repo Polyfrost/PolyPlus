@@ -30,6 +30,7 @@ import net.minecraft.resources.Identifier
  * height limit HUDs live in [ApolloHudElements].
  */
 object ApolloHudRenderer {
+    private const val MAX_CACHED_ITEMS = 256
     private val items = ConcurrentHashMap<ApolloIcon.Item, ItemStack>()
 
     /** Stopwatches and timers with a server position, each where the server put it; the rest are in the timers HUD. */
@@ -43,8 +44,7 @@ object ApolloHudRenderer {
         for (clock in ApolloHud.clocks()) {
             val position = clock.position ?: continue
             if (clock.hideWhenStopped && !clock.running) continue
-            val value = ApolloHud.format(clock.shown(now), clock.format)
-            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val label = ApolloHud.format(clock.shown(now), clock.format)
             val textWidth = mc.font.width(label)
             // negative coordinates count from the right and bottom edges
             val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
@@ -69,7 +69,7 @@ object ApolloHudRenderer {
     }
 
     /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
-    internal fun item(icon: ApolloIcon.Item): ItemStack? = items.getOrPut(icon) {
+    internal fun item(icon: ApolloIcon.Item): ItemStack? = items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
         val name = icon.name.orEmpty()
         val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
         val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
@@ -108,6 +108,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 // 1.8.9: shared drawing helpers for Apollo icons and text, and server-placed clocks, like the newer versions.
 object ApolloHudRenderer {
+    private const val MAX_CACHED_ITEMS = 256
     private val items = ConcurrentHashMap<ApolloIcon.Item, Any>()
 
     @JvmStatic
@@ -121,8 +122,7 @@ object ApolloHudRenderer {
         for (clock in ApolloHud.clocks()) {
             val position = clock.position ?: continue
             if (clock.hideWhenStopped && !clock.running) continue
-            val value = ApolloHud.format(clock.shown(now), clock.format)
-            val label = if (clock.name.isBlank()) value else "${clock.name}: $value"
+            val label = ApolloHud.format(clock.shown(now), clock.format)
             val textWidth = mc.textRenderer.getWidth(label)
             val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
             val y = position.y.toInt().let { if (it < 0) height + it else it }
@@ -148,7 +148,7 @@ object ApolloHudRenderer {
     // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). Newer servers name
     // flattened items 1.8.9 doesn't have ("minecraft:red_bed"); shorter endings of the name ("bed") find the base item.
     // Servers may send a numeric id instead, and the custom model data is the item's damage here.
-    internal fun item(icon: ApolloIcon.Item): ItemStack? = (items.getOrPut(icon) {
+    internal fun item(icon: ApolloIcon.Item): ItemStack? = (items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
         val name = icon.name.orEmpty()
         val id = if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT)
         val namespace = id.substringBefore(':')
