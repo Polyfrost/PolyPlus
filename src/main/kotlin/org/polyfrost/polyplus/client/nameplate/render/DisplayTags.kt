@@ -125,9 +125,12 @@ object DisplayTags {
     fun bind(display: Display.TextDisplay, state: TextDisplayEntityRenderState, partialTick: Float) {
         val access = state as? DisplayTagState ?: return
         val text = state.textRenderState
-        val opacity = text?.textOpacity()?.get(partialTick) ?: 0
-        val binding = if (text == null) null else DisplayTags.bind(display, state.cachedInfo, opacity, partialTick)
-        if (text != null) state.cachedInfo = withBadge(display, state.cachedInfo, opacity)
+        val binding = if (text == null) {
+            null
+        } else {
+            DisplayTags.bind(display, state.cachedInfo, text.textOpacity().get(partialTick), partialTick)
+        }
+        if (text != null) state.cachedInfo = withBadge(display, state.cachedInfo, text.textOpacity().get(state.interpolationProgress))
         binding?.distanceSq = state.distanceToCameraSq
         access.`polyplus$setDisplayTag`(binding)
     }
