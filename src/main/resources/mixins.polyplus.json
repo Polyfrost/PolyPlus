@@ -228,6 +228,7 @@
     "client.access.ClientHandshakePacketListenerAccessor",
     "client.access.ClientPacketListenerAccessor",
     "client.access.ConnectionAccessor",
+    "client.access.EntityRendererInvoker",
     "client.access.GameRendererAccessor",
     //? if = 1.8.9
     //"client.access.GuiElementInvoker",

@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
+import org.polyfrost.polyplus.mixin.client.access.EntityRendererInvoker
 import java.util.Optional
 import java.util.UUID
 
@@ -40,7 +41,6 @@ import net.minecraft.network.chat.Style
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.scores.Team
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.network.PlayerInfo
@@ -48,7 +48,6 @@ import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.Entity
 import net.minecraft.entity.living.ArmorStandEntity as ArmorStand
 import net.minecraft.entity.living.player.PlayerEntity as Player
-import net.minecraft.scoreboard.team.AbstractTeam
 import net.minecraft.text.Formatting
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
@@ -194,7 +193,7 @@ object PolyPlusBadge {
     private const val CARRIER_REACH_SQ = 1.0
     private const val CARRIER_MAX_RISE = 3.5
     private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
-    private val NOT_NAMETAG_AFTER = Regex("""^(['\u2019]|\s*[-\u2013\u2014:]\s*\d)""")
+    private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
     private class StandOwner(val age: Int, val owner: UUID?)
 
@@ -214,21 +213,23 @@ object PolyPlusBadge {
 
     private fun carrier(stand: ArmorStand, text: () -> String): Player? {
         val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
-        if (ridden != null) return ridden.takeIf { badged(it.uuid) && namesPlayer(text(), playerName(it)) }
+        if (ridden != null) return ridden.takeIf { badged(it.uuid) && namesPlayer(text(), playerName(it), riding = true) }
         return worldPlayers().firstOrNull { player ->
             val dx = player.x - stand.x
             val dz = player.z - stand.z
             dx * dx + dz * dz <= CARRIER_REACH_SQ && stand.y - player.y in 0.0..CARRIER_MAX_RISE &&
-                badged(player.uuid) && ownNameHidden(player) && namesPlayer(text(), playerName(player))
+                badged(player.uuid) && !showsOwnName(player) && namesPlayer(text(), playerName(player))
         }
     }
 
     @JvmStatic
-    fun namesPlayer(text: String, name: String): Boolean {
+    fun namesPlayer(text: String, name: String, riding: Boolean = false): Boolean {
         val plain = stripFormatting(text)
-        if (RANK_BEFORE.containsMatchIn(plain)) return false
+        if (!riding && RANK_BEFORE.containsMatchIn(plain)) return false
         return NAME_TOKEN.findAll(plain).any {
-            it.value.equals(name, ignoreCase = true) && !NOT_NAMETAG_AFTER.containsMatchIn(plain.substring(it.range.last + 1))
+            val after = plain.substring(it.range.last + 1)
+            it.value.equals(name, ignoreCase = true) && !after.startsWith('\'') && !after.startsWith('\u2019') &&
+                (riding || !SCORE_AFTER.containsMatchIn(after))
         }
     }
 
@@ -236,28 +237,16 @@ object PolyPlusBadge {
         //? if > 1.8.9 {
         stand.tickCount
         //?} else {
-        /*stand.time
+        /*stand.ticks
         *///?}
 
-    private fun ownNameHidden(player: Player): Boolean {
-        //? if > 1.8.9 {
-        val team = player.team ?: return player.isVehicle
-        val viewerTeam = Minecraft.getInstance().player?.team
-        return when (team.nameTagVisibility) {
-            Team.Visibility.NEVER -> true
-            Team.Visibility.HIDE_FOR_OTHER_TEAMS -> viewerTeam != null && !team.isAlliedTo(viewerTeam)
-            Team.Visibility.HIDE_FOR_OWN_TEAM -> viewerTeam != null && team.isAlliedTo(viewerTeam)
-            else -> false
-        }
+    private fun showsOwnName(player: Player): Boolean {
+        val dispatcher = Minecraft.getInstance().entityRenderDispatcher
+        val renderer = dispatcher.getRenderer<Player>(player) as EntityRendererInvoker
+        //? if >= 1.21.4 {
+        return renderer.`polyplus$showsName`(player, dispatcher.distanceToSqr(player))
         //?} else {
-        /*val team = player.scoreboardTeam ?: return player.rider != null
-        val viewerTeam = Minecraft.getInstance().player?.scoreboardTeam
-        return when (team.nameTagVisibility) {
-            AbstractTeam.Visibility.NEVER -> true
-            AbstractTeam.Visibility.HIDE_FOR_OTHER_TEAMS -> viewerTeam != null && !team.isAlliedTo(viewerTeam)
-            AbstractTeam.Visibility.HIDE_FOR_OWN_TEAM -> viewerTeam != null && team.isAlliedTo(viewerTeam)
-            else -> false
-        }
+        /*return renderer.`polyplus$showsName`(player)
         *///?}
     }
 

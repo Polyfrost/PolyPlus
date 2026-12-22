@@ -32,4 +32,11 @@ class NameTagBadgeOwnerTest {
         assertFalse(PolyPlusBadge.namesPlayer("wyd9: 120", "wyd9"))
         assertTrue(PolyPlusBadge.namesPlayer("\u00a77[12\u272b] wyd9", "wyd9"))
     }
+
+    @Test
+    fun `a stand riding the player may show a number next to the name`() {
+        assertTrue(PolyPlusBadge.namesPlayer("wyd9: 20", "wyd9", riding = true))
+        assertTrue(PolyPlusBadge.namesPlayer("#3 wyd9", "wyd9", riding = true))
+        assertFalse(PolyPlusBadge.namesPlayer("wyd9's Wolf", "wyd9", riding = true))
+    }
 }
