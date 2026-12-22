@@ -33,7 +33,7 @@ object LegacyNameTagDeferral {
     private const val GL_BLEND_DST_ALPHA = 0x80CA
     private const val GL_BLEND_SRC_ALPHA = 0x80CB
 
-    private class Pending {
+    private class Pending : Runnable {
         val matrix: FloatBuffer = BufferUtils.createFloatBuffer(MATRIX_FLOATS)
         var renderer: LivingEntityRenderer<*>? = null
         var entity: LivingEntity? = null
@@ -41,6 +41,8 @@ object LegacyNameTagDeferral {
         var dy = 0.0
         var dz = 0.0
         var distance = 0.0
+
+        override fun run() = replay(this)
     }
 
     private class Sight(val eyeCell: Long, val tagCell: Long, val window: Long, val blocked: Boolean)
@@ -54,6 +56,7 @@ object LegacyNameTagDeferral {
     private var collecting = false
     private var replaying = false
     private var broken = false
+    private var tickDelta = 0f
 
     @JvmStatic
     fun beginEntities() {
@@ -103,7 +106,8 @@ object LegacyNameTagDeferral {
             GlStateManager.depthFunc(GL11.GL_LEQUAL)
             GlStateManager.enableAlphaTest()
             GlStateManager.alphaFunc(GL11.GL_GREATER, ALPHA_REFERENCE)
-            for (entry in drawn) replay(entry, tickDelta)
+            this.tickDelta = tickDelta
+            LegacyNameTagBatching.batch(drawn)
         } catch (e: RuntimeException) {
             broken = true
             NameTagSupport.error("Deferred name tags failed to draw; name tags draw with the entities for the rest of this session", e)
@@ -124,7 +128,7 @@ object LegacyNameTagDeferral {
         NameTagSupport.error("Deferred name tags were never drawn; name tags draw with the entities for the rest of this session", IllegalStateException("translucent pass skipped"))
     }
 
-    private fun replay(entry: Pending, tickDelta: Float) {
+    private fun replay(entry: Pending) {
         val entity = entry.entity ?: return
         @Suppress("UNCHECKED_CAST")
         val renderer = entry.renderer as? LivingEntityRenderer<LivingEntity> ?: return
@@ -134,7 +138,8 @@ object LegacyNameTagDeferral {
         GlStateManager.pushMatrix()
         try {
             entry.matrix.rewind()
-            GL11.glLoadMatrix(entry.matrix)
+            GlStateManager.loadIdentity()
+            GlStateManager.multMatrix(entry.matrix)
             renderer.renderNameTag(entity, entry.dx, entry.dy, entry.dz)
         } finally {
             GlStateManager.popMatrix()

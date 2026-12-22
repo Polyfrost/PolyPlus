@@ -58,14 +58,14 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         *///?}
     }
 
-    fun text(value: String, x: Int, y: Int, color: Int) {
+    fun text(value: String, x: Int, y: Int, color: Int, shadow: Boolean = true) {
         //? if >= 26.1 {
-        graphics?.text(Minecraft.getInstance().font, value, x, y, color)
+        graphics?.text(Minecraft.getInstance().font, value, x, y, color, shadow)
         //?} elif > 1.8.9 {
-        /*graphics?.drawString(Minecraft.getInstance().font, value, x, y, color)
+        /*graphics?.drawString(Minecraft.getInstance().font, value, x, y, color, shadow)
         *///?} else {
         /*GlStateManager.enableBlend()
-        Minecraft.getInstance().textRenderer.drawWithShadow(value, x.toFloat(), y.toFloat(), color)
+        Minecraft.getInstance().textRenderer.draw(value, x.toFloat(), y.toFloat(), color, shadow)
         *///?}
     }
 

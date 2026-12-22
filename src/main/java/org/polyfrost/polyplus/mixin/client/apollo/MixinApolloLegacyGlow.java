@@ -63,6 +63,7 @@ public abstract class MixinApolloLegacyGlow {
         if (!ApolloEntityEffects.hasGlow() || world == null) return;
         for (Entity entity : new ArrayList<>(world.getEntities())) {
             if (entity instanceof PlayerEntity || ApolloEntityEffects.glowColor(entity.getUuid()) == null) continue;
+            if (!entity.shouldRender(entityRenderDispatcher.cameraX, entityRenderDispatcher.cameraY, entityRenderDispatcher.cameraZ)) continue;
             if (!entity.ignoreCameraFrustum && !culler.isVisible(entity.getShape())) continue;
             entityRenderDispatcher.render(entity, tickDelta);
         }

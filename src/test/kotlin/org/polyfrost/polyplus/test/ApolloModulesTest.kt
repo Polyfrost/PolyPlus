@@ -80,9 +80,12 @@ import com.lunarclient.apollo.team.v1.UpdateTeamMembersMessage
 import com.lunarclient.apollo.title.v1.DisplayTitleMessage
 import com.lunarclient.apollo.title.v1.ResetTitlesMessage
 import com.lunarclient.apollo.title.v1.TitleType
+import com.lunarclient.apollo.modsetting.v1.InstalledModsRequest
+import com.lunarclient.apollo.modsetting.v1.ModStatusRequest
 import com.lunarclient.apollo.transfer.v1.PingRequest
 import com.lunarclient.apollo.transfer.v1.TransferRequest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -103,6 +106,7 @@ import org.polyfrost.polyplus.server.apollo.Entity
 import org.polyfrost.polyplus.server.apollo.Glow
 import org.polyfrost.polyplus.server.apollo.Hologram
 import org.polyfrost.polyplus.server.apollo.Limb
+import org.polyfrost.polyplus.server.apollo.ModSetting
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
 import org.polyfrost.polyplus.server.apollo.Nametag
 import org.polyfrost.polyplus.server.apollo.ProtoWriter
@@ -127,6 +131,7 @@ class ApolloModulesTest {
         DisplayHologramMessage.getDefaultInstance(), RemoveHologramMessage.getDefaultInstance(), ResetHologramsMessage.getDefaultInstance(),
         EnableStaffModsMessage.getDefaultInstance(), DisableStaffModsMessage.getDefaultInstance(),
         PingRequest.getDefaultInstance(), TransferRequest.getDefaultInstance(),
+        InstalledModsRequest.getDefaultInstance(), ModStatusRequest.getDefaultInstance(),
         OverrideRainbowSheepMessage.getDefaultInstance(), ResetRainbowSheepMessage.getDefaultInstance(),
         FlipEntityMessage.getDefaultInstance(), ResetFlipedEntityMessage.getDefaultInstance(),
         DisplayLiveChatMessageMessage.getDefaultInstance(), RemoveLiveChatMessageMessage.getDefaultInstance(),
@@ -305,6 +310,14 @@ class ApolloModulesTest {
         check(Transfer.TransferRequest(requestId, "mc.example.net"), TransferRequest.newBuilder().setRequestId(id).setServerIp("mc.example.net").build())
     }
 
+    @Test
+    fun `mod setting requests`() {
+        val id = ByteString.copyFromUtf8("0f8e5c4a-1111-2222-3333-444455556666")
+        val requestId = Transfer.RequestId(id.toByteArray())
+        check(ModSetting.InstalledModsRequest(requestId), InstalledModsRequest.newBuilder().setRequestId(id).build())
+        check(ModSetting.ModStatusRequest(requestId), ModStatusRequest.newBuilder().setRequestId(id).build())
+    }
+
     // entity
 
     @Test
@@ -411,6 +424,25 @@ class ApolloModulesTest {
     }
 
     @Test
+    fun `anti portal traps is on by default once Apollo sends its rules`() {
+        val reset = ApolloServerRules.onChanged
+        ApolloServerRules.onChanged = {}
+        try {
+            ApolloServerRules.reset()
+            assertFalse(ApolloServerRules.antiPortalTraps)
+            ApolloServerRules.apply(ModuleOptions("server_rule", true, emptyMap()))
+            assertTrue(ApolloServerRules.antiPortalTraps)
+            ApolloServerRules.apply(ModuleOptions("server_rule", true, mapOf("anti-portal-traps" to JsonPrimitive(false))))
+            assertFalse(ApolloServerRules.antiPortalTraps)
+            ApolloServerRules.apply(ModuleOptions("server_rule", false, emptyMap()))
+            assertFalse(ApolloServerRules.antiPortalTraps)
+        } finally {
+            ApolloServerRules.reset()
+            ApolloServerRules.onChanged = reset
+        }
+    }
+
+    @Test
     fun `a server rule value can arrive before its override flag`() {
         val reset = ApolloServerRules.onChanged
         ApolloServerRules.onChanged = {}
@@ -434,13 +466,12 @@ class ApolloModulesTest {
     fun `broken module messages are dropped`() {
         val missingUuid = OverrideGlowEffectMessage.newBuilder().setColor(color(red)).build()
         val noBounds = DisplayBorderMessage.newBuilder().setId("a").build()
-        val tooManyServers = PingRequest.newBuilder().setRequestId(ByteString.copyFromUtf8("x")).addAllServerIps((1..11).map { "s$it" }).build()
-        val noServers = PingRequest.newBuilder().setRequestId(ByteString.copyFromUtf8("x")).build()
-        for (message in listOf(missingUuid, noBounds, tooManyServers, noServers, RemoveCooldownMessage.getDefaultInstance())) {
+        for (message in listOf(missingUuid, noBounds, RemoveCooldownMessage.getDefaultInstance())) {
             assertThrows<IllegalArgumentException> { ApolloProtocol.decode(Any.pack(message).toByteArray(), emptyList()) }
         }
         val hugeTeam = UpdateTeamMembersMessage.newBuilder().addAllMembers((0..Team.MAX_MEMBERS).map { TeamMember.newBuilder().setPlayerUuid(proto).build() }).build()
-        assertThrows<IllegalArgumentException> { ApolloProtocol.decode(Any.pack(hugeTeam).toByteArray(), emptyList()) }
+        val cut = ApolloProtocol.decode(Any.pack(hugeTeam).toByteArray(), emptyList()).commands!!.single() as ServerCommand.Apollo
+        assertEquals(Team.MAX_MEMBERS, (cut.message as Team.Update).members.size)
         val json = """{"@type":"type.googleapis.com/lunarclient.apollo.glow.v1.OverrideGlowEffectMessage","player_uuid":{"high64":"x"}}"""
         assertThrows<IllegalArgumentException> { ApolloProtocol.decodeJson(json.toByteArray(), emptyList()) }
 

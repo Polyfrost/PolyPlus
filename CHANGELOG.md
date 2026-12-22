@@ -5,6 +5,67 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
+
+## [2.7.12] - 2026-12-22
+
+### Added
+- Settings to turn off sponsored servers (Multiplayer) and crash reports (Privacy)
+- Apollo borders show on 1.21 and 26.x, like on Lunar Client
+
+### Changed
+- Apollo transfers connect right away with no prompt, like on Lunar Client
+- The Apollo crystal optimizer only works on 1.21 and 26.x, like on Lunar Client
+
+### Fixed
+- Nameplate effects work properly with Cera on 1.8.9
+- The Apollo height limit plane is no longer darker from below
+- Apollo transfers to an invalid address are turned down instead of disconnecting you
+- Creating a OneConfig profile no longer accepts the Terms of Service again after you declined them
+
+## [2.7.11] - 2026-12-22
+
+### Changed
+- Apollo features now behave like they do on Lunar Client
+- Apollo markers are drawn on the screen with Lunar Client's size, hover, sound and chat message
+- Apollo holograms stack from the bottom line up, and team markers are arrows with a distance line for players out of sight
+- Apollo cooldowns show times like 9.5s and 1m59s, and cooldowns with no icon are not shown
+- Apollo timers show only the time, stop when reset, and show a message and title when they end
+- Apollo notifications show their icon and stay up for the time the server sets
+- Apollo borders stop you from walking through them, and beams show in every world within render distance
+- A hidden arm or helmet also hides the held item or the block worn on the head
+
+### Fixed
+- The attack cooldown resets after a missed hit on servers that turn off the miss penalty, so the hit animation looks right on Minemen and PvP Club
+- Apollo transfers work on servers that don't accept transfer packets
+- Apollo subtitles show when they are sent on their own
+- Apollo live chat messages move to the bottom when they update
+- The Apollo anti portal traps rule keeps chat open in a nether portal on 1.21.1
+- Hitting an end crystal with the crystal optimizer on only removes it when the hit does damage
+
+## [2.7.10] - 2026-12-21
+
+### Added
+- Settings to turn each Apollo feature on or off, like waypoints, holograms, team markers and server titles
+- Apollo cooldowns, timers and the height limit are HUDs you can move in the HUD editor
+
+### Changed
+- StreamHider no longer hides the server, your location or chat by default, including on existing installs
+- Apollo holograms, team markers, waypoints and staff X-ray ores are drawn in the world, and stay visible at low render distances
+- Apollo titles use the server's scale and fade times
+- Apollo transfers work like vanilla transfers and skip the prompt when the target server's DNS allows the server you are on
+
+### Fixed
+- Pet and player previews keep the pet and the player's feet above the fade at the bottom
+- Apollo features keep working after a proxy moves you to another server
+- Apollo coloured fire and entity effects are cleared when players unload or you change worlds
+- Apollo mod setting requests are answered, so servers can read the features you have on
+- Apollo clocks placed by the server show at the server's position
+- The Apollo overlay is drawn under chat
+
 ## [2.7.9] - 2026-12-21
 
 ### Fixed
