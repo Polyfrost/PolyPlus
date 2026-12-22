@@ -34,6 +34,7 @@ object ScreenRouter {
     fun route(screen: Screen?): Routed {
         val current = ClientPlatform.currentScreen()
         SettingsRoutes.leaving(current)
+        if (screen == null && current != null && SettingsRoutes.opensDialogOnClose()) return Routed.Consumed
         if (screen == null) WorldRoutes.forget()
         if (screen == null || screen is ShellScreen) return Routed.show(screen)
         WorldRoutes.wrapperOf(screen)?.let { return it }

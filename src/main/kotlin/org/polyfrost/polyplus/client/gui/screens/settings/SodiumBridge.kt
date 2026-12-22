@@ -6,7 +6,6 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.PolyPlusConstants
-import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.slf4j.LoggerFactory
 import java.lang.reflect.Field
@@ -149,19 +148,11 @@ internal class SodiumBridge private constructor() : SodiumBackend {
     override fun apply() {
         val config = config() ?: return
         if (!dirty()) return
-        val restart = pendingRestart(config)
-        if (restart) restartPending = true
-        val stand = if (restart && ClientPlatform.currentScreen() == null && ClientPlatform.inWorld()) SettingsScreen(ScreenRouter.fallbackShell(), null) else null
-        stand?.let(ClientPlatform::setScreen)
+        if (pendingRestart(config)) restartPending = true
         val before = ClientPlatform.currentScreen()
-        try {
-            call(applyAllOptions, config)
-        } finally {
-            if (stand != null && ClientPlatform.currentScreen() === stand) ClientPlatform.setScreen(null)
-        }
+        call(applyAllOptions, config)
         val opened = ClientPlatform.currentScreen()
-        if (opened == null || opened === before) return
-        SettingsRoutes.dialogOpened(opened, before, stand)
+        if (opened != null && opened !== before) SettingsRoutes.dialogOpened(opened, before)
     }
 
     override fun undo() {

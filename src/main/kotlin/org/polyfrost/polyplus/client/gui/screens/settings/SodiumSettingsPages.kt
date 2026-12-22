@@ -39,6 +39,7 @@ import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.lobbyshell.DrillRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 //?}
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -57,6 +58,8 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     @Volatile
     var firstPageId: String? = null
         private set
+
+    private var edited = false
 
     fun register() {
         if (Mods.loaded("sodium")) SettingsPages.register(this)
@@ -78,7 +81,16 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun opened(categoryId: String) {
+        edited = true
         SodiumBridge.guard(Unit) { it.begin() }
+    }
+
+    fun opensDialogOnClose(): Boolean {
+        if (!edited) return false
+        edited = false
+        val before = ClientPlatform.currentScreen()
+        SodiumBridge.guard(Unit) { it.apply() }
+        return ClientPlatform.currentScreen() !== before
     }
 
     override fun closed(categoryId: String) {
