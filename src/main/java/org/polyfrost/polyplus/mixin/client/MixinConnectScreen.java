@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,13 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ConnectScreen.class)
 public class MixinConnectScreen {
-    @WrapMethod(method = "startConnecting")
-    private static void polyplus$blockWhileConnecting(Screen screen, Minecraft minecraft, ServerAddress address, ServerData serverData, boolean quickPlay, TransferState transferState, Operation<Void> original) {
+    @Inject(method = "startConnecting", at = @At("HEAD"), cancellable = true)
+    private static void polyplus$blockWhileConnecting(Screen screen, Minecraft minecraft, ServerAddress address, ServerData serverData, boolean quickPlay, TransferState transferState, CallbackInfo ci) {
         if (ClientPlatform.INSTANCE.currentScreen() instanceof ConnectingScreen) {
+            ci.cancel();
             return;
         }
         ConnectionTarget.note(serverData, address);
-        original.call(screen, minecraft, address, serverData, quickPlay, transferState);
     }
 
     //? if >= 1.21.11 {

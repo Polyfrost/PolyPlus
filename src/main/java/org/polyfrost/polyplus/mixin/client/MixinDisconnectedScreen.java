@@ -73,8 +73,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(DisconnectedScreen.class)
 public abstract class MixinDisconnectedScreen extends Screen {
@@ -119,22 +117,20 @@ public abstract class MixinDisconnectedScreen extends Screen {
         this.buttons.add(new Button(POLYPLUS_REJOIN_BUTTON_ID, this.width / 2 - 100, y, "Rejoin world"));
     }
 
-    @WrapMethod(method = "buttonClicked")
-    private void polyplus$pressRejoinButton(Button button, Operation<Void> original) {
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$pressRejoinButton(Button button, CallbackInfo ci) {
         if (button.id == POLYPLUS_REJOIN_BUTTON_ID) {
             P2PSessionManager.rejoin();
-            return;
+            ci.cancel();
         }
-        original.call(button);
     }
 
-    @WrapMethod(method = "buttonClicked")
-    private void polyplus$pressRefreshSessionButton(Button button, Operation<Void> original) {
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$pressRefreshSessionButton(Button button, CallbackInfo ci) {
         if (button.id == POLYPLUS_REFRESH_BUTTON_ID && this.polyplus$prompt != null) {
             this.polyplus$prompt.onPress();
-            return;
+            ci.cancel();
         }
-        original.call(button);
     }
 }
 *///?}

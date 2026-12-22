@@ -206,7 +206,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.polyfrost.lint.annotations.AllowInjector;
 
 @Mixin(JoinMultiplayerScreen.class)
@@ -262,14 +261,12 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         }
     }
 
-    @WrapMethod(method = "buttonClicked")
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
     // server data and widgets are matched by identity
     @SuppressWarnings("ReferenceEquality")
-    private void polyplus$cycleSort(Button button, Operation<Void> original) {
-        if (button == null || button != polyplus$sortButton) {
-            original.call(button);
-            return;
-        }
+    private void polyplus$cycleSort(Button button, CallbackInfo ci) {
+        if (button == null || button != polyplus$sortButton) return;
+        ci.cancel();
         if (!button.active) return;
         ServerFolders.cycleSort();
         polyplus$labelSortButton();
@@ -359,34 +356,37 @@ public abstract class MixinJoinMultiplayerScreen extends Screen {
         deleteButton.active = false;
     }
 
-    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
-    @WrapMethod(method = "canMoveUp")
-    private boolean polyplus$canMoveUpInFolder(ServerListEntryWidget entry, int index, Operation<Boolean> original) {
-        return polyplus$canMove(entry, -1);
+    @AllowInjector.CancellableInject(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @Inject(method = "canMoveUp", at = @At("HEAD"), cancellable = true)
+    private void polyplus$canMoveUpInFolder(ServerListEntryWidget entry, int index, CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(polyplus$canMove(entry, -1));
     }
 
-    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
-    @WrapMethod(method = "canMoveDown")
-    private boolean polyplus$canMoveDownInFolder(ServerListEntryWidget entry, int index, Operation<Boolean> original) {
-        return polyplus$canMove(entry, 1);
+    @AllowInjector.CancellableInject(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @Inject(method = "canMoveDown", at = @At("HEAD"), cancellable = true)
+    private void polyplus$canMoveDownInFolder(ServerListEntryWidget entry, int index, CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(polyplus$canMove(entry, 1));
     }
 
-    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
-    @WrapMethod(method = "moveUp")
-    private void polyplus$moveUpInFolder(ServerListEntryWidget entry, int index, boolean moveToTop, Operation<Void> original) {
+    @AllowInjector.CancellableInject(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @Inject(method = "moveUp", at = @At("HEAD"), cancellable = true)
+    private void polyplus$moveUpInFolder(ServerListEntryWidget entry, int index, boolean moveToTop, CallbackInfo ci) {
+        ci.cancel();
         polyplus$move(entry, -1, moveToTop);
     }
 
-    @AllowInjector.OriginalCall(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
-    @WrapMethod(method = "moveDown")
-    private void polyplus$moveDownInFolder(ServerListEntryWidget entry, int index, boolean moveToBottom, Operation<Void> original) {
+    @AllowInjector.CancellableInject(reason = "Folders replace vanilla's list order, so vanilla's move rules never apply")
+    @Inject(method = "moveDown", at = @At("HEAD"), cancellable = true)
+    private void polyplus$moveDownInFolder(ServerListEntryWidget entry, int index, boolean moveToBottom, CallbackInfo ci) {
+        ci.cancel();
         polyplus$move(entry, 1, moveToBottom);
     }
 
-    @WrapMethod(method = "keyPressed")
-    private void polyplus$moveWithKeys(char chr, int key, Operation<Void> original) {
-        if ((key != Keyboard.KEY_UP && key != Keyboard.KEY_DOWN) || !Screen.hasShiftDown()) { original.call(chr, key); return; }
-        if (serverList == null || serverList.getCurrentServerIndex() < 0) { original.call(chr, key); return; }
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void polyplus$moveWithKeys(char chr, int key, CallbackInfo ci) {
+        if ((key != Keyboard.KEY_UP && key != Keyboard.KEY_DOWN) || !Screen.hasShiftDown()) return;
+        if (serverList == null || serverList.getCurrentServerIndex() < 0) return;
+        ci.cancel();
         if (!(polyplus$selected() instanceof ServerListEntryWidget entry)) return;
         int direction = key == Keyboard.KEY_UP ? -1 : 1;
         if (!polyplus$canMove(entry, direction)) return;

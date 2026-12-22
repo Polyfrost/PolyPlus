@@ -273,8 +273,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import org.polyfrost.lint.annotations.AllowInjector;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ServerSelectionList.class)
 public abstract class MixinServerSelectionList implements FeaturedServerListAccess {
@@ -310,16 +308,16 @@ public abstract class MixinServerSelectionList implements FeaturedServerListAcce
         polyplus$rebuildFeaturedServers();
     }
 
-    @AllowInjector.OriginalCall(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
-    @WrapMethod(method = "size")
-    private int polyplus$countEntries(Operation<Integer> original) {
-        return polyplus$count();
+    @AllowInjector.CancellableInject(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
+    @Inject(method = "size", at = @At("HEAD"), cancellable = true)
+    private void polyplus$countEntries(CallbackInfoReturnable<Integer> cir) {
+        cir.setReturnValue(polyplus$count());
     }
 
-    @AllowInjector.OriginalCall(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
-    @WrapMethod(method = "getEntry")
-    private EntryListWidget.@Nullable Entry polyplus$displayEntry(int index, Operation<EntryListWidget.Entry> original) {
-        return polyplus$entryAt(index);
+    @AllowInjector.CancellableInject(reason = "Featured rows replace vanilla's entry list, so vanilla's lookup never applies")
+    @Inject(method = "getEntry", at = @At("HEAD"), cancellable = true)
+    private void polyplus$displayEntry(int index, CallbackInfoReturnable<EntryListWidget.Entry> cir) {
+        cir.setReturnValue(polyplus$entryAt(index));
     }
 
     @Unique

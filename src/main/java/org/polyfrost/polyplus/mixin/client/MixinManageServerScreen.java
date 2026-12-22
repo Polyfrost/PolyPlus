@@ -129,8 +129,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.input.Keyboard;
 import java.util.Objects;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(AddServerScreen.class)
 public abstract class MixinManageServerScreen extends Screen {
@@ -172,9 +170,9 @@ public abstract class MixinManageServerScreen extends Screen {
         if (polyplus$folderField != null) polyplus$folderField.tick();
     }
 
-    @WrapMethod(method = "keyPressed")
-    private void polyplus$typeFolder(char chr, int key, Operation<Void> original) {
-        if (polyplus$folderField == null) { original.call(chr, key); return; }
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void polyplus$typeFolder(char chr, int key, CallbackInfo ci) {
+        if (polyplus$folderField == null) return;
         if (key == Keyboard.KEY_TAB) {
             boolean name = serverNameField.isFocused();
             boolean address = addressField.isFocused();
@@ -182,10 +180,10 @@ public abstract class MixinManageServerScreen extends Screen {
             serverNameField.setFocused(folder || (!name && !address));
             addressField.setFocused(name);
             polyplus$folderField.setFocused(address);
+            ci.cancel();
             return;
         }
         polyplus$folderField.keyPressed(chr, key);
-        original.call(chr, key);
     }
 
     @Inject(method = "mouseClicked", at = @At("RETURN"))
@@ -211,16 +209,17 @@ public abstract class MixinManageServerScreen extends Screen {
         if (pick.isHovered()) renderTooltip(I18n.get("polyplus.serverFolder.pick"), mouseX, mouseY);
     }
 
-    @WrapMethod(method = "buttonClicked")
+    @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
     // buttons are matched by identity
     @SuppressWarnings("ReferenceEquality")
-    private void polyplus$handleFolderButtons(Button button, Operation<Void> original) {
-        if (button == null || !button.active || polyplus$folderField == null) { original.call(button); return; }
+    private void polyplus$handleFolderButtons(Button button, CallbackInfo ci) {
+        if (button == null || !button.active || polyplus$folderField == null) return;
         if (button == polyplus$pickButton) {
             polyplus$folderField.setValue(polyplus$nextFolder(polyplus$folderField.getValue()));
+            ci.cancel();
             return;
         }
-        if (button.id != 0) { original.call(button); return; }
+        if (button.id != 0) return;
         var previous = server.ip;
         var address = addressField.getValue();
         if (previous != null && !previous.isBlank()
@@ -228,7 +227,6 @@ public abstract class MixinManageServerScreen extends Screen {
             ServerFolders.forget(previous);
         }
         ServerFolders.setFolder(address, polyplus$folderField.getValue());
-        original.call(button);
     }
 
     @Unique

@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -84,17 +83,12 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     }
 
     //? if < 1.21.10 {
-    /*@WrapMethod(method = "render")
-    private void polyplus$inline$beforeRender(
-        GuiGraphics graphics, int index, int top, int left, int width, int height,
-        int mouseX, int mouseY, boolean hovered, float tickDelta, Operation<Void> original
-    ) {
+    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void polyplus$beforeRender(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row != null) {
-            FeaturedServerVanillaRenderer.before(graphics, row, left, top, width, height, mouseX, mouseY);
-            if (row.header()) return;
-        }
-        original.call(graphics, index, top, left, width, height, mouseX, mouseY, hovered, tickDelta);
+        if (row == null) return;
+        FeaturedServerVanillaRenderer.before(graphics, row, left, top, width, height, mouseX, mouseY);
+        if (row.header()) ci.cancel();
     }
 
     @Inject(method = "render", at = @At("RETURN"))
@@ -125,17 +119,13 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         return polyplus$mapIndex(index);
     }
     *///?} elif < 26.1 {
-    /*@WrapMethod(method = "renderContent")
-    private void polyplus$inline$beforeRender(
-        GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, Operation<Void> original
-    ) {
+    /*@Inject(method = "renderContent", at = @At("HEAD"), cancellable = true)
+    private void polyplus$beforeRender(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci) {
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
-        if (row != null) {
-            FeaturedServerVanillaRenderer.before(graphics, row, self.getX(), self.getY(), self.getWidth(), self.getHeight(), mouseX, mouseY);
-            if (row.header()) return;
-        }
-        original.call(graphics, mouseX, mouseY, hovered, tickDelta);
+        if (row == null) return;
+        FeaturedServerVanillaRenderer.before(graphics, row, self.getX(), self.getY(), self.getWidth(), self.getHeight(), mouseX, mouseY);
+        if (row.header()) ci.cancel();
     }
 
     @Inject(method = "renderContent", at = @At("RETURN"))
@@ -160,27 +150,23 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         return polyplus$controlServerCount(savedServerCount);
     }
     *///?} else {
-    @WrapMethod(method = "extractContent")
-    private void polyplus$inline$beforeRender(
+    @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
+    private void polyplus$beforeRender(
             //? if >= 26.4 {
-            GuiGraphicsExtractor graphics, boolean hovered, Operation<Void> original
+            GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
             //?} else {
-            /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, Operation<Void> original
+            /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
             ) {
             *///?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) {
             FeaturedServerVanillaRenderer.before(graphics, row, self.getX(), self.getY(), self.getWidth(), self.getHeight(), mouseX, mouseY);
-            if (row.header()) return;
+            if (row.header()) ci.cancel();
         }
-        //? if >= 26.4 {
-        original.call(graphics, hovered);
-        //?} else
-        /*original.call(graphics, mouseX, mouseY, hovered, tickDelta);*/
     }
 
     @Inject(method = "extractContent", at = @At("RETURN"))
@@ -214,27 +200,34 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     //?}
 
     //? if < 1.21.10 {
-    /*@WrapMethod(method = "mouseClicked")
-    private boolean polyplus$mouseClicked(double mouseX, double mouseY, int button, Operation<Boolean> original) {
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row == null) return original.call(mouseX, mouseY, button);
-        if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
-        if (polyplus$handleSpecialClick(row, mouseX, mouseY)) return true;
+        if (row == null) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) {
+            cir.setReturnValue(false);
+            return;
+        }
+        if (polyplus$handleSpecialClick(row, mouseX, mouseY)) {
+            cir.setReturnValue(true);
+            return;
+        }
         row.list().setSelected((ServerSelectionList.OnlineServerEntry) (Object) this);
         if (row.registerClick(System.currentTimeMillis())) row.screen().joinSelectedServer();
-        return true;
+        cir.setReturnValue(true);
     }
 
-    @WrapMethod(method = "keyPressed")
-    private boolean polyplus$keyPressed(int keyCode, int scanCode, int modifiers, Operation<Boolean> original) {
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row == null) return original.call(keyCode, scanCode, modifiers);
+        if (row == null) return;
         if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER || (row.header() && keyCode == InputConstants.KEY_SPACE)) {
             if (row.header()) polyplus$toggleHeader(row);
             else row.screen().joinSelectedServer();
-            return true;
+            cir.setReturnValue(true);
+        } else {
+            cir.setReturnValue(false);
         }
-        return false;
     }
 
     @WrapOperation(
@@ -292,31 +285,33 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         return original.call(children, index);
     }
     *///?} else {
-    @WrapMethod(method = "mouseClicked")
-    private boolean polyplus$mouseClicked(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> original) {
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row == null) return original.call(event, doubleClick);
+        if (row == null) return;
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) {
-            return false;
+            cir.setReturnValue(false);
+            return;
         }
         if (polyplus$handleSpecialClick(row, event.x(), event.y())) {
-            return true;
+            cir.setReturnValue(true);
+            return;
         }
         row.list().setSelected((ServerSelectionList.OnlineServerEntry) (Object) this);
         if (doubleClick) row.screen().join(row.data());
-        return true;
+        cir.setReturnValue(true);
     }
 
-    @WrapMethod(method = "keyPressed")
-    private boolean polyplus$keyPressed(KeyEvent event, Operation<Boolean> original) {
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void polyplus$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
-        if (row == null) return original.call(event);
+        if (row == null) return;
         if (event.isSelection()) {
             if (row.header()) polyplus$toggleHeader(row);
             else row.screen().join(row.data());
-            return true;
+            cir.setReturnValue(true);
         } else {
-            return false;
+            cir.setReturnValue(false);
         }
     }
 
@@ -336,16 +331,17 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         return polyplus$mapSize(original.call(servers));
     }
 
-    @WrapMethod(method = "swap")
-    private void polyplus$swapInFolder(int from, int to, Operation<Void> original) {
-        if (FeaturedServerRowRegistry.get(this) != null || ServerFolders.sort() != ServerFolders.Sort.CUSTOM) { original.call(from, to); return; }
+    @Inject(method = "swap", at = @At("HEAD"), cancellable = true)
+    private void polyplus$swapInFolder(int from, int to, CallbackInfo ci) {
+        if (FeaturedServerRowRegistry.get(this) != null || ServerFolders.sort() != ServerFolders.Sort.CUSTOM) return;
         var group = polyplus$folderGroup();
-        if (from < 0 || from >= group.size() || to < 0 || to >= group.size()) { original.call(from, to); return; }
+        if (from < 0 || from >= group.size() || to < 0 || to >= group.size()) return;
         var servers = screen.getServers();
         var neighbor = servers.get(group.get(to));
         servers.swap(group.get(from), group.get(to));
         var list = screen.serverSelectionList;
         if (list != null) list.polyplus$moveSavedRow((ServerSelectionList.OnlineServerEntry) (Object) this, neighbor);
+        ci.cancel();
     }
     //?}
 
@@ -381,21 +377,19 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
         return group;
     }
 
-    @WrapMethod(method = "updateServerList")
-    private void polyplus$neverPersistRemoteServer(Operation<Void> original) {
-        if (FeaturedServerRowRegistry.get(this) != null) return;
-        original.call();
+    @Inject(method = "updateServerList", at = @At("HEAD"), cancellable = true)
+    private void polyplus$neverPersistRemoteServer(CallbackInfo ci) {
+        if (FeaturedServerRowRegistry.get(this) != null) ci.cancel();
     }
 
-    @WrapMethod(method = "getNarration")
-    private Component polyplus$headerNarration(Operation<Component> original) {
+    @Inject(method = "getNarration", at = @At("HEAD"), cancellable = true)
+    private void polyplus$headerNarration(CallbackInfoReturnable<Component> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null && row.header()) {
-            return row.folder() == null
+            cir.setReturnValue(row.folder() == null
                     ? Component.translatable("polyplus.featured.sponsored")
-                    : Component.literal(row.folder());
+                    : Component.literal(row.folder()));
         }
-        return original.call();
     }
 
     @Unique
@@ -478,8 +472,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ServerListEntryWidget.class)
 public abstract class MixinOnlineServerEntry {
@@ -499,25 +491,25 @@ public abstract class MixinOnlineServerEntry {
         if (row != null) FeaturedServerVanillaRenderer.after(row, mouseX, mouseY);
     }
 
-    @WrapMethod(method = "mouseClicked")
-    private boolean polyplus$mouseClicked(int index, int mouseX, int mouseY, int button, int entryMouseX, int entryMouseY, Operation<Boolean> original) {
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void polyplus$mouseClicked(int index, int mouseX, int mouseY, int button, int entryMouseX, int entryMouseY, CallbackInfoReturnable<Boolean> cir) {
         var row = FeaturedServerRowRegistry.get(this);
         var list = row == null ? null : row.list();
         var screen = row == null ? null : row.screen();
-        if (row == null || list == null || screen == null) return original.call(index, mouseX, mouseY, button, entryMouseX, entryMouseY);
+        if (row == null || list == null || screen == null) return;
         if (row.dismissHit(mouseX, mouseY)) {
             var key = row.server().getDismissalKey();
             if (row.promoted()) FeaturedServers.dismissMultiplayer(key, false);
             else FeaturedServers.restoreMultiplayer(key);
             list.polyplus$rebuildFeaturedServers();
-            return true;
+            cir.setReturnValue(true);
+            return;
         }
         if (entryMouseX > 16 && entryMouseX < 32) {
             list.polyplus$saveFeaturedServer(row);
             screen.connect();
-            return true;
+            cir.setReturnValue(true);
         }
-        return original.call(index, mouseX, mouseY, button, entryMouseX, entryMouseY);
     }
 }
 *///?}
