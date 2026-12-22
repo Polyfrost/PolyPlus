@@ -155,9 +155,9 @@ import org.lwjgl.sdl.SDLMouse
 import org.lwjgl.opengl.Display
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 *///?}
-//? if >= 26.2
+//? if >= 26.1
 import org.joml.Matrix4f
-//? if > 1.8.9 && < 26.2
+//? if > 1.8.9 && < 26.1
 /*import org.joml.Quaternionf*/
 //? if > 1.8.9
 import org.joml.Vector3f
@@ -2206,7 +2206,7 @@ object LobbyScene {
     internal class Projector {
         var x = 0.0
         var y = 0.0
-        //? if >= 26.2 {
+        //? if >= 26.1 {
         private val matrix = Matrix4f()
         private val point = Vector3f()
         private var originX = 0.0
@@ -2226,7 +2226,7 @@ object LobbyScene {
         *///?}
 
         fun begin(renderer: GameRenderer, fov: Float) {
-            //? if >= 26.2 {
+            //? if >= 26.1 {
             val camera = LobbyCompat.camera(renderer)
             camera.getViewRotationProjectionMatrix(matrix)
             val origin = camera.position()
@@ -2251,7 +2251,7 @@ object LobbyScene {
         }
 
         fun project(px: Double, py: Double, pz: Double) {
-            //? if >= 26.2 {
+            //? if >= 26.1 {
             matrix.transformProject(point.set((px - originX).toFloat(), (py - originY).toFloat(), (pz - originZ).toFloat()))
             x = point.x.toDouble()
             y = point.y.toDouble()
