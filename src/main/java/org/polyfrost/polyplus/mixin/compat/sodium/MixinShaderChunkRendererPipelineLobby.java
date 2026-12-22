@@ -1,7 +1,5 @@
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -71,22 +69,20 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     private static boolean polyplus$building;
 
     //? if >= 26.3 {
-    @WrapMethod(method = "compileProgram(", remap = false, require = 0)
-    private RenderPipeline polyplus$lobbyProgram(TerrainRenderPass pass, OitStage stage, Operation<RenderPipeline> original) {
-        if (!LobbySodiumWave.active()) return original.call(pass, stage);
+    @Inject(method = "compileProgram(" + polyplus$PASS + polyplus$OIT_STAGE + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void polyplus$lobbyProgram(TerrainRenderPass pass, OitStage stage, CallbackInfoReturnable<RenderPipeline> cir) {
+        if (!LobbySodiumWave.active()) return;
         RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass, stage) : null;
         LobbySodiumUniforms.bound = program != null;
-        if (program != null) return program;
-        return original.call(pass, stage);
+        if (program != null) cir.setReturnValue(program);
     }
     //?} else {
-    /^@WrapMethod(method = "compileProgram(", remap = false, require = 0)
-    private RenderPipeline polyplus$lobbyProgram(TerrainRenderPass pass, Operation<RenderPipeline> original) {
-        if (!LobbySodiumWave.active()) return original.call(pass);
+    /^@Inject(method = "compileProgram(" + polyplus$PASS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void polyplus$lobbyProgram(TerrainRenderPass pass, CallbackInfoReturnable<RenderPipeline> cir) {
+        if (!LobbySodiumWave.active()) return;
         RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass) : null;
         LobbySodiumUniforms.bound = program != null;
-        if (program != null) return program;
-        return original.call(pass);
+        if (program != null) cir.setReturnValue(program);
     }
     ^///?}
 
