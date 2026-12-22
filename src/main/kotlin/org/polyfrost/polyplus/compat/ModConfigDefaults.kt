@@ -12,6 +12,8 @@ import java.nio.file.StandardCopyOption
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -31,8 +33,11 @@ object ModConfigDefaults {
         val value: Any,
         val newInstallsOnly: Boolean = false,
         val alwaysReapply: Boolean = false,
+        /** Set for OneConfig mods, whose config is stored once per profile. */
+        val perProfile: Boolean = false,
     ) {
         val id get() = "$file $key = ${render(value)}"
+        val profilesId get() = "profiles/*/$id"
     }
 
     internal val DEFAULTS = listOf(
@@ -50,19 +55,23 @@ object ModConfigDefaults {
         Default("citresewn", "citresewn.json", "broken_paths", true),
         Default("simpleblockoverlay", "simpleblockoverlay.json", "disableOverlay", true, newInstallsOnly = true),
         Default("vignettetweaks", "vignettetweaks.json", "enabled", false, newInstallsOnly = true),
-        Default("streamhider", "streamhider.json", "hideAddresses", false),
-        Default("streamhider", "streamhider.json", "maskAddressFields", false),
-        Default("streamhider", "streamhider.json", "hideIps", false),
-        Default("streamhider", "streamhider.json", "hideLobbyIds", false),
-        Default("streamhider", "streamhider.json", "hideDebugLocation", false),
-        Default("streamhider", "streamhider.json", "hideCoordinates", false),
-        Default("streamhider", "streamhider.json", "hidePaths", false),
-        Default("streamhider", "streamhider.json", "hidePasswords", false),
+        Default("streamhider", "streamhider.json", "hideAddresses", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "maskAddressFields", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hideIps", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hideLobbyIds", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hideDebugLocation", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hideCoordinates", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hidePaths", false, perProfile = true),
+        Default("streamhider", "streamhider.json", "hidePasswords", false, perProfile = true),
     )
 
     fun applyEarly() = applyMatching { it.modId in EARLY_MODS }
 
-    fun apply() = applyMatching { it.modId !in EARLY_MODS }
+    fun apply() {
+        applyMatching { it.modId !in EARLY_MODS }
+        val loader = FabricLoader.getInstance()
+        applyToProfiles(loader.configDir, loader.gameDir.resolve("profiles"), loader::isModLoaded)
+    }
 
     internal fun everyEarlyDefaultIsFlat() = DEFAULTS.none { it.modId in EARLY_MODS && it.file.endsWith(".json") }
 
@@ -85,6 +94,28 @@ object ModConfigDefaults {
         }
         val fresh = done.filterNot { it in applied }
         if (fresh.isNotEmpty()) writeApplied(loader.configDir.resolve(APPLIED_FILE), applied + fresh)
+    }
+
+    internal fun applyToProfiles(configDir: Path, profilesDir: Path, isLoaded: (String) -> Boolean) {
+        val marker = configDir.resolve(APPLIED_FILE)
+        val applied = readApplied(marker)
+        val pending = DEFAULTS.filter { it.perProfile && it.profilesId !in applied && isLoaded(it.modId) }
+        if (pending.isEmpty()) return
+
+        runCatching { mergeIntoProfiles(profilesDir, pending) }
+            .onFailure { return logger.warn("Could not list the OneConfig profiles", it) }
+        // Recorded even if a profile failed: running again would undo what the player has since changed in the others.
+        writeApplied(marker, applied + pending.map(Default::profilesId))
+    }
+
+    internal fun mergeIntoProfiles(profilesDir: Path, defaults: List<Default>) {
+        if (!profilesDir.isDirectory()) return
+        profilesDir.listDirectoryEntries().filter { it.isDirectory() }.forEach { profile ->
+            defaults.groupBy(Default::file).forEach { (file, group) ->
+                runCatching { merge(profile.resolve(file), group) }
+                    .onFailure { logger.warn("Could not apply the default {} settings to profile {}", file, profile.fileName, it) }
+            }
+        }
     }
 
     internal fun unapplied(default: Default, applied: Set<String>): Boolean =

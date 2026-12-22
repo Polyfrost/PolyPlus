@@ -6,9 +6,17 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Properties
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.polyplus.compat.ModConfigDefaults
 import org.polyfrost.polyplus.compat.ModConfigDefaults.Default
+import org.polyfrost.polyplus.compat.NewProfileDefaults
 import java.nio.file.Path
+import kotlin.io.path.createDirectory
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 class ModConfigDefaultsTest {
@@ -126,6 +134,87 @@ class ModConfigDefaultsTest {
                 if (file.endsWith(".json")) ModConfigDefaults.mergeJson("", defaults)
                 else ModConfigDefaults.mergeFlat("", defaults, toml = file.endsWith(".toml"))
             assertTrue(merged.isNotBlank(), file)
+        }
+    }
+
+    @Test
+    fun `per-profile defaults reach every profile and keep its other settings`(@TempDir profiles: Path) {
+        val hide = Default("streamhider", "streamhider.json", "hideCoordinates", false, perProfile = true)
+        val broken = profiles.resolve("broken").createDirectory().resolve(hide.file).also { it.writeText("{") }
+        val saved = profiles.resolve("pvp").createDirectory().resolve(hide.file)
+        saved.writeText("""{"hideCoordinates":true,"customName":"Me"}""")
+        val missing = profiles.resolve("smp").createDirectory().resolve(hide.file)
+
+        ModConfigDefaults.mergeIntoProfiles(profiles, listOf(hide))
+
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""customName":\s*"Me"""").containsMatchIn(saved.readText()))
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(missing.readText()))
+        assertEquals("{", broken.readText())
+    }
+
+    @Test
+    fun `profiles are changed once and nothing else in them is touched`(@TempDir gameDir: Path) {
+        val configDir = gameDir.resolve("config").createDirectory()
+        val profiles = gameDir.resolve("profiles").createDirectory()
+        val pvp = profiles.resolve("pvp").createDirectory()
+        val streamHider = pvp.resolve("streamhider.json").also { it.writeText("""{"hideCoordinates":true}""") }
+        pvp.resolve("chatting.json").writeText("""{"hideCoordinates":true}""")
+        profiles.resolve("pvp.zip").writeText("zip")
+        fun files() = gameDir.toFile().walk().filter { it.isFile }.map { it.relativeTo(gameDir.toFile()).invariantSeparatorsPath }.toSet()
+        val before = files()
+
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { false }
+        assertEquals("""{"hideCoordinates":true}""", streamHider.readText())
+        assertEquals(before, files())
+
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { it == "streamhider" }
+        assertTrue(Regex(""""hideCoordinates":\s*false""").containsMatchIn(streamHider.readText()))
+        assertEquals("""{"hideCoordinates":true}""", pvp.resolve("chatting.json").readText())
+        assertEquals("zip", profiles.resolve("pvp.zip").readText())
+        assertEquals(before + "config/polyplus-mod-defaults.txt", files())
+
+        streamHider.writeText("""{"hideCoordinates":true}""")
+        ModConfigDefaults.applyToProfiles(configDir, profiles) { it == "streamhider" }
+        assertEquals("""{"hideCoordinates":true}""", streamHider.readText())
+    }
+
+    @Test
+    fun `profiles that do not exist yet are not created`(@TempDir gameDir: Path) {
+        ModConfigDefaults.mergeIntoProfiles(gameDir.resolve("profiles"), ModConfigDefaults.DEFAULTS)
+        assertFalse(gameDir.resolve("profiles").exists())
+    }
+
+    @Test
+    fun `a new profile starts with our defaults and a clone keeps the player's choice`() {
+        val id = "streamhider.json"
+        val suffix = System.nanoTime()
+        val previous = ConfigManager.activeProfile()
+        val manager = ConfigManager.active()
+        val tree = Tree.tree(id).put(Properties.simple("hideCoordinates", "Hide coordinates", null, true))
+        tree.getProp("hideCoordinates").addMetadata("default", true)
+        manager.register(tree)
+        fun hidden(): Boolean = ConfigManager.active().get(id).getProp("hideCoordinates").getAs()
+
+        NewProfileDefaults.initialize()
+        try {
+            ConfigManager.createProfile("new-$suffix")
+            assertFalse(hidden())
+            assertTrue(
+                Regex(""""hideCoordinates":\s*false""")
+                    .containsMatchIn(ConfigManager.profileDir("new-$suffix").resolve(id).readText()),
+            )
+
+            ConfigManager.active().get(id).getProp("hideCoordinates").setAs(true)
+            ConfigManager.active().save(id)
+            ConfigManager.cloneProfile("new-$suffix", "clone-$suffix")
+            assertTrue(hidden())
+        } finally {
+            ConfigManager.removeProfileChangeListener(NewProfileDefaults)
+            ConfigManager.openProfile(previous)
+            listOf("new-$suffix", "clone-$suffix").filter { it in ConfigManager.profiles() }.forEach(ConfigManager::deleteProfile)
+            ConfigManager.active().unregister(id)
+            ConfigManager.profileDir(previous).resolve(id).deleteIfExists()
         }
     }
 

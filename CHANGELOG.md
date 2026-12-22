@@ -5,6 +5,11 @@ All notable changes to PolyPlus are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. This is turned off once in the profiles you already have, and you can turn it back on
+
 ## [2.7.12] - 2026-12-22
 
 ### Added
