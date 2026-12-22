@@ -81,9 +81,6 @@ polyfrost {
 }
 
 repositories {
-    maven("https://redirector.kotlinlang.org/maven/compose-dev") {
-        content { includeGroupAndSubgroups("org.jetbrains") }
-    }
     exclusiveContent {
         forRepository { maven("https://maven.cloverclient.com/releases") { name = "CloverClientEos" } }
         filter { includeGroup("gg.sona") }
