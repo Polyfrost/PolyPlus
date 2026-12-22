@@ -1,9 +1,8 @@
 package org.polyfrost.polyplus.mixin.client.cosmetics;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticSoundLibrary;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -33,14 +32,14 @@ import net.minecraft.resources.Identifier;
 *///?}
 public class MixinCosmeticSounds {
     //? if > 1.8.9 {
-    @WrapMethod(method = "getCompleteBuffer")
+    @Inject(method = "getCompleteBuffer", at = @At("HEAD"), cancellable = true)
     //? if >= 1.21.11 {
-    private CompletableFuture<SoundBuffer> polyplus$cosmeticSound(Identifier path, Operation<CompletableFuture<SoundBuffer>> original) {
+    private void polyplus$cosmeticSound(Identifier path, CallbackInfoReturnable<CompletableFuture<SoundBuffer>> cir) {
     //?} else {
-    /*private CompletableFuture<SoundBuffer> polyplus$cosmeticSound(ResourceLocation path, Operation<CompletableFuture<SoundBuffer>> original) {
+    /*private void polyplus$cosmeticSound(ResourceLocation path, CallbackInfoReturnable<CompletableFuture<SoundBuffer>> cir) {
     *///?}
         CompletableFuture<SoundBuffer> own = CosmeticSoundLibrary.buffer(path);
-        return own != null ? own : original.call(path);
+        if (own != null) cir.setReturnValue(own);
     }
 
     @Inject(method = "clear", at = @At("HEAD"))
@@ -53,10 +52,10 @@ public class MixinCosmeticSounds {
         CosmeticSoundLibrary.loadMono((SoundEngine) (Object) this, sound.getLocation());
     }
 
-    @WrapMethod(method = "getSoundUrl")
-    private static URL polyplus$cosmeticSoundUrl(ResourceLocation path, Operation<URL> original) {
+    @Inject(method = "getSoundUrl", at = @At("HEAD"), cancellable = true)
+    private static void polyplus$cosmeticSoundUrl(ResourceLocation path, CallbackInfoReturnable<URL> cir) {
         URL own = CosmeticSoundLibrary.url(path);
-        return own != null ? own : original.call(path);
+        if (own != null) cir.setReturnValue(own);
     }
     *///?}
 }
