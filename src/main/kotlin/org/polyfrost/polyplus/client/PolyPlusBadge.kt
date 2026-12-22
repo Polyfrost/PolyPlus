@@ -244,11 +244,14 @@ object PolyPlusBadge {
         val label = plain.replace(BRACKETED, " ")
             .takeIf { rest -> WHOLE_NAME.findAll(rest).any { it.value.any(Char::isLetter) } } ?: plain
         return WHOLE_NAME.findAll(label).any {
-            val after = label.substring(it.range.last + 1)
-            it.value.equals(name, ignoreCase = true) && !after.startsWith('\'') && !after.startsWith('\u2019') &&
-                (riding || !SCORE_AFTER.containsMatchIn(after))
+            val end = it.range.last + 1
+            it.value.equals(name, ignoreCase = true) && !possessive(label, end) &&
+                (riding || !SCORE_AFTER.containsMatchIn(label.substring(end)))
         }
     }
+
+    fun possessive(text: CharSequence, nameEnd: Int): Boolean =
+        text.startsWith("'s", nameEnd, ignoreCase = true) || text.startsWith("\u2019s", nameEnd, ignoreCase = true)
 
     private fun clientTick(): Int =
         //? if > 1.8.9 {

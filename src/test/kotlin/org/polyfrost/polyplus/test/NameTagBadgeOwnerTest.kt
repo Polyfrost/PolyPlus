@@ -31,6 +31,7 @@ class NameTagBadgeOwnerTest {
     fun `something owned by the player is not their nametag`() {
         assertFalse(PolyPlusBadge.namesPlayer("\u00a7fwyd9's Wolf", "wyd9"))
         assertFalse(PolyPlusBadge.namesPlayer("wyd9\u2019s Island", "wyd9"))
+        assertTrue(PolyPlusBadge.namesPlayer("'wyd9'", "wyd9"))
     }
 
     @Test

@@ -583,7 +583,8 @@ object DisplayTags {
         for (line in lines.indices.reversed()) {
             plain.setLength(0)
             lines[line].contents().accept(sink)
-            if (findName(plain, plainDefaults, profileName) >= 0) return line
+            val at = findName(plain, plainDefaults, profileName)
+            if (at >= 0 && !PolyPlusBadge.possessive(plain, at + profileName.length)) return line
         }
         return -1
     }
@@ -597,7 +598,7 @@ object DisplayTags {
         var at = glyphs.indexOf(name)
         while (at >= 0) {
             val end = at + name.length
-            if (allDefault(defaults, at, end) && boundary(glyphs, at - 1) && boundary(glyphs, end) && !possessive(glyphs, end)) return at
+            if (allDefault(defaults, at, end) && boundary(glyphs, at - 1) && boundary(glyphs, end)) return at
             at = glyphs.indexOf(name, at + 1)
         }
         return -1
@@ -611,8 +612,6 @@ object DisplayTags {
     private fun boundary(glyphs: CharSequence, at: Int): Boolean =
         at < 0 || at >= glyphs.length || !wordChar(glyphs[at])
 
-    private fun possessive(glyphs: CharSequence, at: Int): Boolean =
-        at < glyphs.length && (glyphs[at] == '\'' || glyphs[at] == '\u2019')
 
     private fun wordChar(c: Char): Boolean = c == '_' || c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 
