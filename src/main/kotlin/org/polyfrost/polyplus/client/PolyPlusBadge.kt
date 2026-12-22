@@ -196,8 +196,9 @@ object PolyPlusBadge {
     private val LABEL_ABOVE_HEAD = -0.5..2.5
     private val WHOLE_NAME = Regex("(?<![A-Za-z0-9_])[A-Za-z0-9_]{3,16}(?![A-Za-z0-9_])")
     private val BRACKETED = Regex("""\[[^\]]*]""")
+    private val QUOTES = setOf('\'', '\u2018', '\u2019')
     private val POSSESSIVE = Regex("""^['\u2019](s\b|\s+\p{L})""", RegexOption.IGNORE_CASE)
-    private val RANK_BEFORE = Regex("""^\W*(#\d+|\d+[.):])\s""")
+    private val RANK_BEFORE = Regex("""^[^\w(]*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
     private class StandOwner(val tick: Int, val owner: UUID?)
@@ -245,13 +246,13 @@ object PolyPlusBadge {
             .takeIf { rest -> WHOLE_NAME.findAll(rest).any { it.value.any(Char::isLetter) } } ?: plain
         return WHOLE_NAME.findAll(label).any {
             val end = it.range.last + 1
-            it.value.equals(name, ignoreCase = true) && !possessive(label, end) &&
+            it.value.equals(name, ignoreCase = true) && !possessive(label, it.range.first, end) &&
                 (riding || !SCORE_AFTER.containsMatchIn(label.substring(end)))
         }
     }
 
-    fun possessive(text: CharSequence, nameEnd: Int): Boolean =
-        POSSESSIVE.containsMatchIn(text.subSequence(nameEnd, text.length))
+    fun possessive(text: CharSequence, nameStart: Int, nameEnd: Int): Boolean =
+        text.getOrNull(nameStart - 1) !in QUOTES && POSSESSIVE.containsMatchIn(text.subSequence(nameEnd, text.length))
 
     private fun clientTick(): Int =
         //? if > 1.8.9 {

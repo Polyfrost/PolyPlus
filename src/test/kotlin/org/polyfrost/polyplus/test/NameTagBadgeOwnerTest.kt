@@ -33,6 +33,7 @@ class NameTagBadgeOwnerTest {
         assertFalse(PolyPlusBadge.namesPlayer("wyd9\u2019s Island", "wyd9"))
         assertFalse(PolyPlusBadge.namesPlayer("James' Wolf", "James"))
         assertTrue(PolyPlusBadge.namesPlayer("'wyd9'", "wyd9"))
+        assertTrue(PolyPlusBadge.namesPlayer("'wyd9' AFK", "wyd9"))
     }
 
     @Test
@@ -41,7 +42,9 @@ class NameTagBadgeOwnerTest {
         assertFalse(PolyPlusBadge.namesPlayer("\u00a76#3 \u00a77[VIP] wyd9", "wyd9"))
         assertFalse(PolyPlusBadge.namesPlayer("wyd9 \u00a77- \u00a7e120 wins", "wyd9"))
         assertFalse(PolyPlusBadge.namesPlayer("wyd9: 120", "wyd9"))
+        assertFalse(PolyPlusBadge.namesPlayer("1) wyd9", "wyd9"))
         assertTrue(PolyPlusBadge.namesPlayer("\u00a77[12\u272b] wyd9", "wyd9"))
+        assertTrue(PolyPlusBadge.namesPlayer("(12) wyd9", "wyd9"))
     }
 
     @Test

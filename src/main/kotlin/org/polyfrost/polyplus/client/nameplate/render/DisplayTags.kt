@@ -408,8 +408,8 @@ object DisplayTags {
         if (!PolyPlusBadge.shouldBadge(player.uuid) || NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
         val profileName = player.scoreboardName
         val badged = badgedLines[info]?.takeIf { it.profileName == profileName }
-            ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName))).also { badgedLines[info] = it }
-        if (badged.info == null || !shallowest(player, display, profileName) || PolyPlusBadge.showsOwnName(player)) return info
+            ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName, skipOwned = true))).also { badgedLines[info] = it }
+        if (badged.info == null || !shallowest(player, display, profileName, skipOwned = true) || PolyPlusBadge.showsOwnName(player)) return info
         return badged.info
     }
 
@@ -577,13 +577,13 @@ object DisplayTags {
         return null
     }
 
-    private fun nameLine(lines: List<Display.TextDisplay.CachedLine>, profileName: String): Int {
+    private fun nameLine(lines: List<Display.TextDisplay.CachedLine>, profileName: String, skipOwned: Boolean = false): Int {
         if (profileName.isEmpty()) return -1
         for (line in lines.indices.reversed()) {
             plain.setLength(0)
             lines[line].contents().accept(sink)
             val at = findName(plain, plainDefaults, profileName)
-            if (at >= 0 && !PolyPlusBadge.possessive(plain, at + profileName.length)) return line
+            if (at >= 0 && !(skipOwned && PolyPlusBadge.possessive(plain, at, at + profileName.length))) return line
         }
         return -1
     }
@@ -614,7 +614,7 @@ object DisplayTags {
 
     private fun wordChar(c: Char): Boolean = c == '_' || c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 
-    private fun shallowest(player: Player, display: Display.TextDisplay, profileName: String): Boolean {
+    private fun shallowest(player: Player, display: Display.TextDisplay, profileName: String, skipOwned: Boolean = false): Boolean {
         val riders = player.passengers
         if (riders.size == 1 && riders[0] === display) return true
         queue.clear()
@@ -627,7 +627,7 @@ object DisplayTags {
                 while (head < end) {
                     val rider = queue[head++]
                     if (rider === display) return true
-                    if (rider is Display.TextDisplay && showsName(rider, profileName)) return false
+                    if (rider is Display.TextDisplay && showsName(rider, profileName, skipOwned)) return false
                     if (depth < MAX_DEPTH) queue.addAll(rider.passengers)
                 }
                 depth++
@@ -638,10 +638,10 @@ object DisplayTags {
         }
     }
 
-    private fun showsName(other: Display.TextDisplay, profileName: String): Boolean {
+    private fun showsName(other: Display.TextDisplay, profileName: String, skipOwned: Boolean): Boolean {
         val state = other.textRenderState() ?: return false
         if (!visible(state.textOpacity().get(SETTLED))) return false
-        return nameLine(other.cacheDisplay(splitter).lines(), profileName) >= 0
+        return nameLine(other.cacheDisplay(splitter).lines(), profileName, skipOwned) >= 0
     }
 
     private fun split(input: Component, width: Int): Display.TextDisplay.CachedInfo {
