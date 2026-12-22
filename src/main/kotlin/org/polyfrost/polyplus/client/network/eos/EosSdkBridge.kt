@@ -140,7 +140,6 @@ class EosSdkBridge {
             if (platform != null) {
                 tickLoop()
             } else {
-                EosLowDescriptors.release()
                 synchronized(pendingCalls) { stopped = true }
                 rejectPendingCalls()
                 teardown()
@@ -226,12 +225,7 @@ class EosSdkBridge {
             return
         }
         sdkInitialized = true
-        if (EosRtcSupport.isMac) EosLowDescriptors.installIfNeeded()
-        if (EosLowDescriptors.exhausted()) {
-            logger.error("Not starting EOS; too few file descriptors below {} are free", EosFailureDiagnosis.FD_SETSIZE)
-            running = false
-            return
-        }
+        EosLowDescriptors.install()
 
         logTarget = this
         synchronized(sdkLock) {
@@ -363,7 +357,6 @@ class EosSdkBridge {
                 runCatching {
                     checkCongestion()
                     logBacklog()
-                    if (EosRtcSupport.isMac) EosLowDescriptors.installIfNeeded()
                 }.onFailure { logger.warn("EOS congestion check failed", it) }
             }
 

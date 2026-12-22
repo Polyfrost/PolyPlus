@@ -18,13 +18,11 @@ public final class EosLowDescriptors {
 
     private static final String LIBRARY = "libpolyplus-eos-fds.dylib";
     private static final int RESERVED = 192;
-    private static final int MINIMUM = 32;
 
     private static final List<InputStream> HOLD = new ArrayList<>();
 
     private static long library;
     private static boolean tried;
-    private static boolean exhausted;
 
     private EosLowDescriptors() {
     }
@@ -51,10 +49,8 @@ public final class EosLowDescriptors {
         if (library != 0L) call(library, "polyplus_eos_fds_release");
     }
 
-    public static synchronized void installIfNeeded() {
-        if (tried) return;
-        Long open = EosFailureDiagnosis.INSTANCE.openFileDescriptors();
-        if (HOLD.isEmpty() && (open == null || !nearLimit(open))) return;
+    public static synchronized void install() {
+        if (tried || HOLD.isEmpty()) return;
         tried = true;
         try {
             long loaded = load();
@@ -63,20 +59,11 @@ public final class EosLowDescriptors {
             release();
             library = loaded;
             int held = call(library, "polyplus_eos_fds_reserve", RESERVED);
-            exhausted = held < MINIMUM;
-            LOGGER.info("Holding {} of {} low file descriptors for EOS, {} files are open", held, RESERVED, open);
+            LOGGER.info("Holding {} of {} low file descriptors for EOS", held, RESERVED);
         } catch (Throwable error) {
             LOGGER.warn("Could not give EOS low file descriptors; multiplayer needs fewer than {} files open", EosFailureDiagnosis.FD_SETSIZE, error);
             release();
         }
-    }
-
-    public static boolean nearLimit(long open) {
-        return open + RESERVED >= EosFailureDiagnosis.FD_SETSIZE;
-    }
-
-    public static synchronized boolean exhausted() {
-        return exhausted;
     }
 
     public static synchronized int held() {

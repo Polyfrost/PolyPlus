@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.test
 
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -8,12 +7,6 @@ import org.polyfrost.polyplus.client.network.eos.EosFailureDiagnosis
 import org.polyfrost.polyplus.client.network.eos.EosLowDescriptors
 
 class EosLowDescriptorsTest {
-    @Test
-    fun `only a game close to the limit gives EOS low descriptors`() {
-        assertFalse(EosLowDescriptors.nearLimit(831))
-        assertTrue(EosLowDescriptors.nearLimit(832))
-    }
-
     @Test
     fun `held descriptors are taken once and all given back`() {
         val before = EosFailureDiagnosis.openFileDescriptors()

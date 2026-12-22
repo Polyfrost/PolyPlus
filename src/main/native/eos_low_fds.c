@@ -3,10 +3,10 @@
  *
  * EOS waits on its WebRTC sockets with select(), which fails for any descriptor at or over FD_SETSIZE. The network
  * thread then exits, and every later call that waits on it hangs. A modded game can have more files open than that, so
- * EosLowDescriptors.java holds low descriptors from launch in a large pack. When EOS starts, or once the game nears
- * the limit, the EOS library's own imports of socket, pipe, accept and close are pointed at the wrappers below and the
- * held numbers move into the reserve here. Nothing else in the process is affected, and only descriptors from the
- * reserve are replaced.
+ * EosLowDescriptors.java holds low descriptors from launch in a large pack. When EOS starts, the EOS library's own
+ * imports of socket, pipe, accept and close are pointed at the wrappers below and the held numbers move into the
+ * reserve here. Nothing else in the process is affected, and only descriptors from the reserve are replaced. With the
+ * reserve empty a call fails with EMFILE, which costs one connection instead of the network thread.
  *
  * This is C rather than a JVM callback because EOS closes descriptors on threads that are exiting.
  *
@@ -37,7 +37,7 @@ static int installed;
 static int lower(int fd) {
     if (fd < FD_SETSIZE) return fd;
     int saved = errno;
-    int result = fd;
+    int result = -1;
     pthread_mutex_lock(&lock);
     for (int low = 0; held > 0 && low < FD_SETSIZE; low++) {
         if (state[low] != HELD) continue;
@@ -49,10 +49,12 @@ static int lower(int fd) {
         break;
     }
     pthread_mutex_unlock(&lock);
-    if (result != fd) close(fd);
-    errno = saved;
+    close(fd);
+    errno = result < 0 ? EMFILE : saved;
     return result;
 }
+
+static int eos_close(int fd);
 
 static int eos_socket(int domain, int type, int protocol) {
     return lower(socket(domain, type, protocol));
@@ -63,12 +65,19 @@ static int eos_accept(int fd, struct sockaddr *address, socklen_t *length) {
 }
 
 static int eos_pipe(int ends[2]) {
-    int result = pipe(ends);
-    if (result == 0) {
-        ends[0] = lower(ends[0]);
-        ends[1] = lower(ends[1]);
+    int raw[2];
+    if (pipe(raw) != 0) return -1;
+    int read_end = lower(raw[0]);
+    int write_end = lower(raw[1]);
+    if (read_end < 0 || write_end < 0) {
+        if (read_end >= 0) eos_close(read_end);
+        if (write_end >= 0) eos_close(write_end);
+        errno = EMFILE;
+        return -1;
     }
-    return result;
+    ends[0] = read_end;
+    ends[1] = write_end;
+    return 0;
 }
 
 static int eos_close(int fd) {

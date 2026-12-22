@@ -199,9 +199,7 @@ object P2PSessionManager {
                         when {
                             started == null -> {
                                 if (PrivacyConsent.allowsOnlineServices()) {
-                                    _status.value = EosStatus.Failed(
-                                        if (EosLowDescriptors.exhausted()) RESTART_REQUIRED else "Unable to start Poly+ multiplayer services.",
-                                    )
+                                    _status.value = EosStatus.Failed("Unable to start Poly+ multiplayer services.")
                                 }
                                 false
                             }
