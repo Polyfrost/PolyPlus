@@ -9,7 +9,7 @@ import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -95,6 +95,7 @@ import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Icon
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.ControlSize
@@ -122,6 +123,8 @@ import org.polyfrost.polyplus.client.gui.FooterBrandText
 import org.polyfrost.polyplus.client.gui.MainMenuRasterAssets
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.MenuScale
+import org.polyfrost.polyplus.client.gui.ModIntegrationBadge
+import org.polyfrost.polyplus.client.gui.ModIntegrationButton
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -143,6 +146,7 @@ import org.polyfrost.polyplus.client.gui.A11yRegion
 import org.polyfrost.polyplus.client.gui.SocialNotices
 import org.polyfrost.polyplus.client.gui.a11yRegion
 import org.polyfrost.polyplus.client.gui.a11yRoot
+import org.polyfrost.polyplus.client.gui.badgeLabel
 import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.motionDistance
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
@@ -335,7 +339,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     LaunchedEffect(claiming) { EventsStage.settleCharge() }
     Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
         LobbyPage.Home -> {
-            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
+            Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null || LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
             SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
         }
@@ -549,16 +553,19 @@ private fun NavbarRow(lobby: LobbyShell, screen: Screen, unread: Boolean) {
 }
 
 private const val NAV_SIDE = 490
+private const val INLINE_MENU_INTEGRATIONS = 1
 private const val INVITE_PENDING = "pending"
 
 @Composable
 private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
+    val integrations = rememberMenuIntegrations()
     Row(Modifier.tourAnchor(lobby.anchors, TourAnchor.Tools).a11yRegion(A11yRegion.Tools), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val mc = Minecraft.getInstance()
         ServiceStatusButton()
         NavIconButton(SOCIAL_ASSETS + "discord.svg", "Join our Discord", { ClientPlatform.openUri(PolyPlusConstants.DISCORD_URL) })
         NotificationsButton()
         ModMenuSlot(screen)
+        MenuIntegrationSlots(integrations.take(INLINE_MENU_INTEGRATIONS), screen)
         NavIconButton("settings", "Mods", { PolyPlusOneConfigIntegration.openMods() })
         NavIconButton("cog", "Minecraft settings", {
             //? if >= 26.3 || < 26.1 {
@@ -567,7 +574,7 @@ private fun ProfileCluster(lobby: LobbyShell, screen: Screen) {
             /*ClientPlatform.setScreen(OptionsScreen(screen, mc.options, false))
             *///?}
         })
-        MoreButton(lobby, screen)
+        MoreButton(lobby, integrations.drop(INLINE_MENU_INTEGRATIONS), screen)
         Spacer(Modifier.width(2.dp))
         ProfileChip(lobby, Modifier.weight(1f, fill = false))
         if (!ClientPlatform.isMac) NavIconButton("maximise", "Toggle fullscreen", ::toggleFullscreen)
@@ -650,6 +657,23 @@ private fun ModMenuSlot(screen: Screen) {
 }
 
 @Composable
+private fun MenuIntegrationSlots(integrations: List<ModIntegrationButton>, screen: Screen) {
+    integrations.forEach { button ->
+        val painter = button.painter ?: return@forEach
+        ModIntegrationBadge(button) {
+            IconButton(
+                button.tooltip,
+                { button.onClick(screen) },
+                style = IconButtonStyle.Hairline,
+                tooltipPlacement = TooltipPlacement.BelowStart,
+                restTint = SocialTextPrimary,
+                frameSize = NavButtonSize,
+            ) { tint -> Icon(painter, null, Modifier.size(18.dp), tint) }
+        }
+    }
+}
+
+@Composable
 private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
     val hover = rememberHoverState()
     Row(
@@ -657,12 +681,12 @@ private fun ProfileChip(lobby: LobbyShell, modifier: Modifier) {
             .rowFrame(false, hover.hovered || lobby.accountsOpen)
             .hoverable(hover.interactionSource)
             .control("Accounts, ${ClientPlatform.localPlayerDisplayName()}", lobby::toggleAccounts)
-            .padding(start = 6.dp),
+            .padding(start = 6.dp, top = 3.dp, end = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(ClientPlatform.localPlayerDisplayName(), Modifier.weight(1f, fill = false), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 32.dp, modifier = Modifier, shape = headShape(32.dp))
     }
 }
 
@@ -762,7 +786,7 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
 @Composable
 private fun QuitPortrait(player: UUID) {
     Box {
-        PlayerHead(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
+        PlayerFace(playerId = player, size = 58.dp, modifier = Modifier, shape = headShape(58.dp))
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
@@ -801,12 +825,12 @@ private fun QuitStat(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun MoreButton(lobby: LobbyShell, screen: Screen) {
-    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, screen, close) } }
+private fun MoreButton(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen) {
+    NavPopupButton(SOCIAL_ASSETS + "dots-vertical.svg", "More") { close -> LobbyUserTheme { MoreMenu(lobby, integrations, screen, close) } }
 }
 
 @Composable
-private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
+private fun MoreMenu(lobby: LobbyShell, integrations: List<ModIntegrationButton>, screen: Screen, onClose: () -> Unit) {
     val theme = themeToggle()
     val entries = buildList<MenuEntry> {
         if (theme != null) add(MenuAction(theme.label, theme.toggle, icon = theme.icon, size = MenuItemSize.Regular))
@@ -821,6 +845,10 @@ private fun MoreMenu(lobby: LobbyShell, screen: Screen, onClose: () -> Unit) {
                 add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, icon = button.icon, size = MenuItemSize.Regular))
             }
         }
+        integrations.forEach { button ->
+            val painter = button.painter ?: return@forEach
+            add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, painter = painter, badge = badgeLabel(button.badge()), size = MenuItemSize.Regular))
+        }
     }
     MenuList(entries, {}, Modifier.width(MORE_MENU_WIDTH.dp), MenuItemSize.Regular)
 }
@@ -832,17 +860,28 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
             if (size.width <= 0 || size.height <= 0) continue
             val at = event.changes.firstOrNull()?.position ?: continue
             when (event.type) {
-                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) LobbyGift.hover(sceneX(at), sceneY(at, notch)) else LobbyGift.leave()
-                PointerEventType.Exit -> LobbyGift.leave()
+                PointerEventType.Move, PointerEventType.Enter -> if (lobby.calm()) {
+                    val gift = LobbyGift.hover(sceneX(at), sceneY(at, notch))
+                    if (gift?.gift == true) LobbyAdvent.leave() else if (LobbyAdvent.hover(sceneX(at), sceneY(at, notch)) != null) LobbyGift.leave()
+                } else {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
+                PointerEventType.Exit -> {
+                    LobbyGift.leave()
+                    LobbyAdvent.leave()
+                }
             }
             if (event.type != PointerEventType.Press || !event.buttons.isPrimaryPressed) continue
-            val gift = if (lobby.calm()) LobbyGift.hit(sceneX(at), sceneY(at, notch)) else null
-            if (gift != null) {
+            if (!lobby.calm()) continue
+            val gift = LobbyGift.hit(sceneX(at), sceneY(at, notch))
+            val door = if (gift?.gift == true) null else LobbyAdvent.hit(sceneX(at), sceneY(at, notch))
+            if (door != null || gift != null) {
                 event.changes.forEach { it.consume() }
-                EventsStage.openGift(gift.key) { lobby.show(LobbyPage.Events) }
+                LobbyAdvent.leave()
+                EventsStage.openGift(door ?: gift?.key) { lobby.show(LobbyPage.Events) }
                 continue
             }
-            if (!lobby.calm()) continue
             if (!LobbyGrab.touches(sceneX(at), sceneY(at, notch))) {
                 if (LobbyLights.click(sceneX(at), sceneY(at, notch))) event.changes.forEach { it.consume() }
                 continue

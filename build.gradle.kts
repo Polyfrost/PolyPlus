@@ -13,6 +13,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.getByName
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import java.net.URI
 
 plugins {
     java
@@ -61,12 +62,19 @@ fun optionalProperty(vararg names: String): String? =
 
 val minecraftPredicate = property("mod.mc_compat") as String
 
+// wWaypoints has no 1.8.9 release on Modrinth yet: a locally built wWaypoints 1.8.9 jar can be given with
+// -Pdeps.wwaypoints.ornithe_file=<path> (or in ~/.gradle/gradle.properties) to compile the wWaypoints hooks on 1.8.9.
+// Once a release exists, a deps.wwaypoints entry under ["1.8.9"] replaces it.
+val wwaypointsOrnitheFile = if (isOrnithe) optionalProperty("deps.wwaypoints.ornithe_file")?.let(::file)?.takeIf { it.isFile } else null
+
 stonecutter constants {
     put("sodium", optionalProperty("deps.sodium") != null)
     put("sodium_config", optionalProperty("deps.sodium") != null && stonecutter.current.parsed >= "1.21.11")
-    put("wwaypoints", optionalProperty("deps.wwaypoints") != null)
+    put("wwaypoints", optionalProperty("deps.wwaypoints") != null || wwaypointsOrnitheFile != null)
     put("iris", optionalProperty("deps.iris") != null)
     put("dh", optionalProperty("deps.distanthorizons") != null)
+    put("zoomify", optionalProperty("deps.zoomify") != null)
+    put("jade", optionalProperty("deps.jade") != null)
 }
 
 val fabricLoaderVersion = property("deps.fabric_loader") as String
@@ -135,6 +143,7 @@ repositories {
     strictMaven("https://maven.bawnorton.com/releases", "Bawnorton", "com.github.bawnorton.mixinsquared")
     strictMaven("https://maven.maxhenkel.de/repository/public", "MaxHenkel", "de.maxhenkel.voicechat", "de.maxhenkel.rnnoise4j")
     strictMaven("https://maven.taumc.org/releases", "TauMC", "org.embeddedt.celeritas")
+    strictMaven("https://us-central1-maven.pkg.dev/mw-lunarclient-maven-repo/public", "LunarClient", "com.lunarclient")
     mavenLocal()
 }
 
@@ -189,7 +198,6 @@ if (isOrnithe) {
             "**/mixin/compat/sodium/**",
             "**/mixin/compat/voicechat/**",
             "**/mixin/compat/waveycapes/**",
-            "**/mixin/compat/wwaypoints/**",
         )
         java.exclude(excluded)
         kotlin.exclude(excluded)
@@ -200,7 +208,7 @@ if (isOrnithe) {
 val missingCompat = buildList {
     if (optionalProperty("deps.iris") == null) add("**/compat/iris/**")
     if (optionalProperty("deps.sodium") == null) add("**/mixin/compat/sodium/**")
-    if (optionalProperty("deps.wwaypoints") == null) add("**/mixin/compat/wwaypoints/**")
+    if (optionalProperty("deps.wwaypoints") == null && wwaypointsOrnitheFile == null) add("**/mixin/compat/wwaypoints/**")
 }
 if (missingCompat.isNotEmpty()) {
     sourceSets.main {
@@ -401,6 +409,7 @@ dependencies {
     optionalProperty("deps.wwaypoints")?.let {
         modCompileOnly("maven.modrinth:wwaypoints:$it") { isTransitive = false }
     }
+    wwaypointsOrnitheFile?.let { modCompileOnly(files(it)) }
 
     optionalProperty("deps.soundfix")?.let {
         modCompileOnly("maven.modrinth:soundfix:$it") { isTransitive = false }
@@ -410,6 +419,14 @@ dependencies {
         modCompileOnly("maven.modrinth:iris:$it") { isTransitive = false }
     }
 
+    optionalProperty("deps.cera")?.let {
+        modCompileOnly("maven.modrinth:cera:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.argentum")?.let {
+        modCompileOnly("maven.modrinth:argentum:$it") { isTransitive = false }
+    }
+
     optionalProperty("deps.distanthorizons")?.let {
         modCompileOnly("maven.modrinth:distanthorizons:$it") { isTransitive = false }
     }
@@ -417,6 +434,20 @@ dependencies {
     optionalProperty("deps.polynametag")?.let {
         val polynametagMcVersion = optionalProperty("deps.polynametag_mc") ?: mcVersion
         modCompileOnly("org.polyfrost:polynametag-$polynametagMcVersion:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.zoomify")?.let {
+        modCompileOnly("maven.modrinth:zoomify:$it") { isTransitive = false }
+        modCompileOnly("maven.modrinth:yacl:${property("deps.yacl")}") { isTransitive = false }
+    }
+
+    optionalProperty("deps.jade")?.let {
+        modCompileOnly("maven.modrinth:jade:$it") { isTransitive = false }
+    }
+
+    optionalProperty("deps.o_itemphysiclite")?.let {
+        modCompileOnly("maven.modrinth:ornitheitemphysiclite:$it") { isTransitive = false }
+        compileOnly("net.ornithemc.osl-gen2:config:${property("deps.osl_config")}") { isTransitive = false }
     }
 
     compileOnly("maven.modrinth:debugify:26.2.0.0") { isTransitive = false }
@@ -455,6 +486,8 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter:$junitVersion")
     testImplementation("net.fabricmc:fabric-loader-junit:$fabricLoaderVersion")
+    testImplementation("com.lunarclient:apollo-protos:0.2.7")
+    testImplementation("com.google.protobuf:protobuf-java-util:3.25.0")
 
     errorprone("com.google.errorprone:error_prone_core:${property("deps.errorprone")}")
 }
@@ -533,11 +566,39 @@ val generateTesterFlag = tasks.register("generateTesterFlag") {
     }
 }
 
+// The mod order lives in DataStorageV2 so new pack mods need no PolyPlus release; this copy is the offline fallback
+val downloadModOrder = tasks.register("downloadModOrder") {
+    val output = layout.buildDirectory.dir("generated/modOrder")
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    doLast {
+        val file = output.get().file("assets/polyplus/mod-order").asFile
+        runCatching {
+            val connection = URI("https://data-v2.polyfrost.org/oneclient/mod-order.txt").toURL().openConnection()
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.getInputStream().use { it.readBytes().decodeToString() }
+                .also { text ->
+                    val ids = text.lines().map(String::trim).filter(String::isNotEmpty)
+                    check(ids.isNotEmpty() && ids.all(Regex("[A-Za-z0-9_.:/-]+")::matches)) { "DataStorageV2 returned a bad mod order" }
+                }
+        }.onSuccess {
+            file.parentFile.mkdirs()
+            file.writeText(it)
+        }.onFailure {
+            if (!file.isFile) throw GradleException("Could not download the mod order", it)
+            logger.warn("Could not download the mod order, reusing the last one: {}", it.message)
+        }
+    }
+}
+
 tasks.withType<ProcessResources>().configureEach {
     val generateTesterFlag = generateTesterFlag // required for configuration cache
+    val downloadModOrder = downloadModOrder // required for configuration cache
     val isOrnithe = isOrnithe // required for configuration cache
 
     from(generateTesterFlag)
+    from(downloadModOrder)
     val oldEffects = stonecutter.eval(mcVersion, "< 1.21.4")
     val shaders = "assets/polyplus/shaders"
     includeEmptyDirs = false
@@ -583,6 +644,7 @@ tasks.withType<ProcessResources>().configureEach {
             line.replace("\"fabric-api\": \"*\"", "\"osl-keybinds\": \"*\"")
                 .replace("\"java\": \">=21\"", "\"java\": \">=25\"")
                 .replace("\"controlify\": \"*\"", "")
+                .replace("\"polyplus:menu_api\": 1", "")
         }
         expand(
             mapOf(
@@ -645,8 +707,9 @@ fun currentChangelogSection(): String? {
 
 val validateChangelog = tasks.register("validateChangelog") {
     description = "Validates that the changelog is written for the current version."
+    val currentSection = currentChangelogSection()
     doLast {
-        if (currentChangelogSection() == null) {
+        if (currentSection == null) {
             throw GradleException("Changelog for version $modVersion not found.")
         }
     }
@@ -657,6 +720,7 @@ tasks.matching { it.name == "publishMods" || it.name == "publishModrinth" || it.
 }
 
 tasks.matching { it.name.startsWith("publish") }.configureEach {
+    val testerBuild = testerBuild // required for configuration cache
     doFirst {
         if (testerBuild) throw GradleException("Tester builds must never be published.")
     }

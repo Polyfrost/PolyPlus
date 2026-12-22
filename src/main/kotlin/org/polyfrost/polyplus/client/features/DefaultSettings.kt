@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.features
 
 //? if wwaypoints
-import com.wwaypoints.WaypointsClient
+//import com.wwaypoints.WaypointsClient
 import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping
@@ -69,6 +69,7 @@ object DefaultSettings {
     private const val CBH_ID = "custom-block-highlight"
     private const val ITEM_PHYSIC_ID = "itemphysiclite"
     private const val WWAYPOINTS_ID = "wwaypoints"
+    private const val LOOT_BEAMS_ID = "lootbeams"
 
     private const val IQ_PHASE_THREE_CONFIG = "net.iqaddons.mod.config.categories.PhaseThreeConfig"
     private const val RESOURCEFUL_CONFIGURATIONS = "com.teamresourceful.resourcefulconfig.common.config.Configurations"
@@ -81,6 +82,8 @@ object DefaultSettings {
         Regex("""^(\s*)"?$BOBBY_DYNAMIC_MULTI_WORLD"?\s*([=:])\s*.*$""")
 
     private const val ITEM_PHYSIC_CONFIG = "xyz.tryfle.oitemphysic.config.OSLConfig"
+    private const val LOOT_BEAMS_CONFIG = "com.lootbeams.core.ConfigManager"
+    private const val LOOT_BEAMS_ONECONFIG = "com.lootbeams.compat.oneconfig.LootBeamsOneConfig"
     private const val OSL_CONFIG = "net.ornithemc.osl.config.api.config.Config"
     private const val OSL_CONFIG_MANAGER = "net.ornithemc.osl.config.api.ConfigManager"
     private const val OSL_CONFIG_MANAGER_IMPL = "net.ornithemc.osl.config.impl.ConfigManagerImpl"
@@ -153,7 +156,7 @@ object DefaultSettings {
         }
         UNBIND_KEYS.forEach { key -> add(unbindTask(key) { it == key }) }
         //? if wwaypoints {
-        add(
+        /*add(
             Task(
                 id = "unbind:wwaypoints-create-waypoint",
                 label = "keybinds",
@@ -171,7 +174,7 @@ object DefaultSettings {
                 coveredByLegacyFlag = false,
             ),
         )
-        //?}
+        *///?}
         add(
             Task(
                 id = "better-screens",
@@ -240,6 +243,15 @@ object DefaultSettings {
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
                 apply = ::disableItemPhysic,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        add(
+            Task(
+                id = "loot-beams-off",
+                label = "LootBeams",
+                isPresent = { modLoaded(LOOT_BEAMS_ID) && findClass(LOOT_BEAMS_CONFIG) != null },
+                apply = ::disableLootBeams,
                 coveredByLegacyFlag = false,
             ),
         )
@@ -503,10 +515,16 @@ object DefaultSettings {
     }
 
     //? if wwaypoints {
-    // wWaypoints registers a create key per label preset and only binds the default preset's out of the box
+    /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box
     private fun unbindWWaypointsCreateKeys() {
+        //? if > 1.8.9 {
         val createKeys = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }
         unbindMatching { it in createKeys && it.isDefault }
+        //?} else {
+        /*// 1.8.9: wWaypoints hands out its own key stand-ins, each wrapping the game's binding
+        val defaults = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }.filter { it.isDefault }.map { it.unwrap() }
+        unbindMatching { it in defaults }
+        *///?}
     }
 
     private fun disableWWaypointsSneakAndSignModifications() {
@@ -516,10 +534,13 @@ object DefaultSettings {
         config.sneakKeybindOverrides = false
         config.signGuiPopup = true
         WaypointsClient.saveConfig()
+        //? if > 1.8.9 {
         val popupKey = WaypointsClient.getSignGuiPopupToggleKey()
+        //?} else
+        /*val popupKey = WaypointsClient.getSignGuiPopupToggleKey().unwrap()*/
         unbindMatching { it == popupKey }
     }
-    //?}
+    *///?}
 
     private fun applyBetterScreens() {
         setYaclField(BETTER_SCREENS_CONFIG, "preventClosingScreens", true)
@@ -610,14 +631,28 @@ object DefaultSettings {
         val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val toggled = type.getField("toggled").get(null)
         toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false)
+        saveItemPhysic()
+        logger.info("Disabled ItemPhysicLite")
+    }
 
+    fun saveItemPhysic() {
+        val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val managers = findClass(OSL_CONFIG_MANAGER_IMPL)?.getDeclaredField("MANAGERS")
             ?.apply { isAccessible = true }?.get(null) as? Map<*, *> ?: error("$OSL_CONFIG_MANAGER_IMPL is missing")
         val config = managers.values.filterNotNull().firstNotNullOfOrNull { manager ->
             (manager.javaClass.getMethod("getConfigs").invoke(manager) as Collection<*>).firstOrNull(type::isInstance)
         } ?: error("ItemPhysicLite has not registered its config")
         findClass(OSL_CONFIG_MANAGER)!!.getMethod("save", findClass(OSL_CONFIG)).invoke(null, config)
-        logger.info("Disabled ItemPhysicLite")
+    }
+
+    private fun disableLootBeams() {
+        val manager = findClass(LOOT_BEAMS_CONFIG) ?: error("$LOOT_BEAMS_CONFIG is missing")
+        val data = manager.getMethod("getData").invoke(null)
+        data.javaClass.getField("enabled").setBoolean(data, false)
+        manager.getMethod("save").invoke(null)
+        // its OneConfig page keeps a copy of the switch that would write the old value back on its next save
+        findClass(LOOT_BEAMS_ONECONFIG)?.getMethod("syncFromModConfigAndSave")?.invoke(null)
+        logger.info("Disabled LootBeams")
     }
 
     private fun setYaclField(className: String, fieldName: String, value: Boolean) {

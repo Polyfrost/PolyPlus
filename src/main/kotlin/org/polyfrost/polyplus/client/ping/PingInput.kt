@@ -14,9 +14,13 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer
+import org.polyfrost.polyplus.client.apollo.ApolloPings
+import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.gui.WheelOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.server.apollo.ApolloLocation
 import kotlin.experimental.or
 import kotlin.math.roundToInt
 
@@ -24,9 +28,9 @@ import kotlin.math.roundToInt
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.world.phys.HitResult
 //?} else {
-/*import net.minecraft.resource.Identifier
+/*import net.minecraft.resources.Identifier
 import net.minecraft.world.HitResult
-import org.polyfrost.oneconfig.internal.legacy.InputConstants as LegacyInputConstants
+import com.mojang.blaze3d.platform.InputConstants as LegacyInputConstants
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 *///?}
 
@@ -38,6 +42,9 @@ object PingInput {
     private const val DRAG_DELAY_MS = 150L
     private const val DRAG_OPEN_PX = 7.0
     private const val SEND_PITCH = 1.6f
+
+    /** Stands in for the id of a ping sent to an Apollo server, which never tells the sender its id. */
+    private const val APOLLO_PING = ""
     private const val RECEIVE_PITCH = 1.25f
     private const val REPLY_PITCH = 0.9f
     private const val BLOCKED_PITCH = 0.7f
@@ -146,11 +153,14 @@ object PingInput {
         pickPress = false
         swallowPick = false
         if (!canPing() || WheelOverlay.isOpen || TextInputFocus.isTyping) return
+        val sharesPick = !fromController && sharesPickInput(PolyPlusConfig.pingKeybind)
+        // this press removes the Apollo marker under the crosshair
+        if (sharesPick && ApolloMarkerRenderer.hoveredRemovable() != null) return
         pending = true
         pressedAt = System.currentTimeMillis()
         dragX = 0.0
         dragY = 0.0
-        if (fromController || !sharesPickInput(PolyPlusConfig.pingKeybind)) return
+        if (!sharesPick) return
         if (hoveredTarget() == null && crosshairInReach() && !usingItem()) pickPress = true else swallowPick = true
     }
 
@@ -287,6 +297,12 @@ object PingInput {
     }
 
     private fun escalate(previous: LastTap): Boolean {
+        if (previous.id == APOLLO_PING) {
+            if (previous.hit.kind != PingKind.GO && previous.hit.kind != PingKind.LOOK) return false
+            if (previous.hit.target != null && previous.hit.target.type != PingTargetType.BLOCK) return false
+            send(PingKind.DANGER, previous.hit)
+            return true
+        }
         val ping = PartyPings.pings.value.firstOrNull { it.own && it.id == previous.id } ?: return false
         if (ping.kind != PingKind.GO && ping.kind != PingKind.LOOK) return false
         if (ping.target != null && ping.target.type != PingTargetType.BLOCK) return false
@@ -306,6 +322,16 @@ object PingInput {
     }
 
     private fun send(kind: PingKind, hit: PingHit): String? {
+        // an Apollo server that takes pings gets them instead of the party, and shows them to the player's team itself
+        if (ApolloPings.available()) {
+            if (sendToApollo(kind, hit)) {
+                hint = null
+                playSound(SEND_PITCH)
+                return APOLLO_PING
+            }
+            blocked("Could not ping there")
+            return null
+        }
         val dimension = PartyPings.currentDimension() ?: return null
         val label = hit.label?.takeIf { hit.target != null }
         if (!PartyPings.send(kind, dimension, hit.x, hit.y, hit.z, hit.target, label)) {
@@ -317,6 +343,17 @@ object PingInput {
         seen = seen + PartyPings.pings.value.map { it.id }
         playSound(SEND_PITCH)
         return PartyPings.pings.value.filter { it.own }.maxByOrNull { it.sentAt }?.id
+    }
+
+    private fun sendToApollo(kind: PingKind, hit: PingHit): Boolean {
+        val player = Minecraft.getInstance().player ?: return false
+        val world = ApolloWorld.current
+        //? if > 1.8.9 {
+        val eyeY = player.eyeY
+        //?} else {
+        /*val eyeY = player.y + player.eyeHeight
+        *///?}
+        return ApolloPings.request(kind.name.lowercase(), ApolloLocation(world, player.x, eyeY, player.z), ApolloLocation(world, hit.x, hit.y, hit.z))
     }
 
     private fun cooldownText(wait: Long): String {
@@ -366,10 +403,10 @@ object PingInput {
         if (!PolyPlusPartyConfig.pingsSound) return
         //? if > 1.8.9 {
         //~ if >= 26.4 'NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()' -> 'NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL'
-        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS.value() else SoundEvents.NOTE_BLOCK_BELL.value()
+        val sound = if (blocked) SoundEvents.NOTE_BLOCK_BASS else SoundEvents.NOTE_BLOCK_BELL
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         //?} else {
-        /*val sound = Identifier(if (blocked) "note.bass" else "note.pling")
+        /*val sound = Identifier.fromNamespaceAndPath(if (blocked) "note.bass" else "note.pling")
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(sound, pitch, VOLUME))
         *///?}
     }

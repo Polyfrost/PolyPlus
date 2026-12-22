@@ -208,8 +208,9 @@ object PolyPlusSentry {
         gameThread = Thread.currentThread()
     }
 
+    @Synchronized
     fun initialize() {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         if (!started.compareAndSet(false, true)) return
 
         val dev = FabricLoader.getInstance().isDevelopmentEnvironment
@@ -230,6 +231,7 @@ object PolyPlusSentry {
                 event.serverName = null
                 val t = event.throwable
                 when {
+                    !PrivacyConsent.allowsCrashReports() -> null
                     t != null && isNeverReported(t) -> null
                     !acceptUncaughtException(event) -> null
                     !allowByRecentReports(event) -> null
@@ -250,10 +252,11 @@ object PolyPlusSentry {
     }
 
     fun shutdown() {
-        if (!started.compareAndSet(true, false)) return
-        signatureCounts.clear()
-        val ourHub = hub ?: return
-        hub = null
+        val ourHub = synchronized(this) {
+            if (!started.compareAndSet(true, false)) return
+            signatureCounts.clear()
+            hub.also { hub = null }
+        } ?: return
         runCatching { ourHub.close() }
     }
 
@@ -488,7 +491,7 @@ object PolyPlusSentry {
         description: String,
         alsoInSdk: Map<Thread, Array<StackTraceElement>> = emptyMap(),
     ) {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         initialize()
         val hub = activeHub() ?: return
 
@@ -537,7 +540,7 @@ object PolyPlusSentry {
     }.getOrDefault(false)
 
     private fun report(title: String?, throwable: Throwable, crashed: Thread) {
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!PrivacyConsent.allowsCrashReports()) return
         initialize()
         val hub = activeHub() ?: return
 

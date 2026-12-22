@@ -7,7 +7,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.centerVerticallyExact
 import androidx.compose.foundation.layout.fillMaxHeight
 import org.polyfrost.design.ui.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -219,7 +219,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
             IconButton(icon = "settings", contentDescription = "Settings", onClick = screen::openSettings)
             Spacer(Modifier.width(2.dp))
             Text(ClientPlatform.localPlayerDisplayName(), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-            PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+            PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
         }
     }
 }
@@ -242,7 +242,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                         PartyRoster(PauseHost, current, maxWidth)
                     } else {
                         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BAR_HEAD, modifier = Modifier.centerVerticallyExact(), shape = headShape(BAR_HEAD))
+                            PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = BAR_HEAD, modifier = Modifier.centerVerticallyExact(), shape = headShape(BAR_HEAD))
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(ClientPlatform.localPlayerDisplayName(), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                                 Text("You", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)

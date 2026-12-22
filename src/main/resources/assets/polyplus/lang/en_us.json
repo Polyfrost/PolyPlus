@@ -36,5 +36,9 @@
   "polyplus.controller.pushToTalk": "Push to Talk",
   "polyplus.controller.toggleMute": "Toggle Mute",
   "polyplus.controller.toggleDeafen": "Toggle Deafen",
-  "polyplus.controller.joinLeaveVoice": "Join or Leave Voice"
+  "polyplus.controller.joinLeaveVoice": "Join or Leave Voice",
+  "polyplus.apollo.link.title": "Open this link from the server?",
+  "polyplus.apollo.competitive.title": "Leave the game?",
+  "polyplus.apollo.competitive.message": "You are in a competitive game. Running %s may take you out of it. Run it anyway?",
+  "polyplus.apollo.competitive.disconnect": "You are in a competitive game. Disconnect anyway?"
 }

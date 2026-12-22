@@ -50,5 +50,8 @@
     },
     "conflicts": {
         "rrls": "*"
+    },
+    "custom": {
+        "polyplus:menu_api": 1
     }
 }

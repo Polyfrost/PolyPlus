@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.server.network.EventLoopGroupHolder
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyServers
+//? if >= 26.4
+import org.polyfrost.polyplus.client.network.ProtocolSpoof
 import java.net.UnknownHostException
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
@@ -98,7 +100,10 @@ internal fun ServerStatusPinger.pingInto(target: ServerData, onSaved: () -> Unit
             target,
             onSaved,
             {
-                val current = LobbyCompat.protocolVersion()
+                //? if >= 26.4 {
+                val current = ProtocolSpoof.protocolFor(target, LobbyCompat.protocolVersion())
+                //?} else
+                //val current = LobbyCompat.protocolVersion()
                 target.setState(if (target.protocol == current) ServerData.State.SUCCESSFUL else ServerData.State.INCOMPATIBLE)
                 ClientPlatform.runOnMain(onChange)
             },

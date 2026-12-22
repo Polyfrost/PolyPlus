@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -68,9 +69,9 @@ import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen as JoinMultiplayerScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
-import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
+/*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.client.network.MultiplayerServerListPinger as ServerStatusPinger
 import net.minecraft.client.options.ServerListEntry as ServerData
 import net.minecraft.client.options.ServerList
@@ -90,7 +91,6 @@ import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
 import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.design.ui.components.Icon as OneConfigIcon
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -180,13 +180,13 @@ class PolyPlusMainMenuScreen :
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
     }
     *///?} elif >= 26.1 {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         syncGuiScaleState()
         MenuPanorama.drawMenuPanorama(ctx, width, height)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
     }
     //?}
 
@@ -601,16 +601,19 @@ private fun ModIntegrationBar(
     modifier: Modifier,
     screen: Screen,
 ) {
-    val buttons = ModIntegrationButtons.available()
+    val buttons = ModIntegrationButtons.available() + remember { MenuIntegrations.buttons() }
     if (buttons.isEmpty()) return
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         buttons.forEach { button ->
-            MenuIconButton(
-                icon = button.icon,
-                label = button.tooltip,
-                tooltipPlacement = TooltipPlacement.AboveCenter,
-                onClick = { button.onClick(screen) },
-            )
+            ModIntegrationBadge(button) {
+                MenuIconButton(
+                    icon = button.icon,
+                    label = button.tooltip,
+                    tooltipPlacement = TooltipPlacement.AboveCenter,
+                    painter = button.painter,
+                    onClick = { button.onClick(screen) },
+                )
+            }
         }
     }
 }
@@ -824,7 +827,7 @@ private fun AccountPill(onClick: () -> Unit) {
         contentDescription = "Accounts, $name",
         leading = {
             if (localId != null) {
-                PlayerHead(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
+                PlayerFace(playerId = localId, size = 28.dp, shape = headShape, contentDescription = null)
             } else {
                 RasterImage(ASSETS + "avatar.png", Modifier.size(28.dp).clip(headShape), contentScale = ContentScale.Crop)
             }
@@ -847,6 +850,7 @@ private fun MenuIconButton(
     danger: Boolean = false,
     tooltip: String? = label,
     tooltipPlacement: TooltipPlacement = TooltipPlacement.BelowEnd,
+    painter: Painter? = null,
     onClick: () -> Unit = {},
 ) {
     val theme = PolyTheme.current
@@ -866,7 +870,8 @@ private fun MenuIconButton(
         restTint = theme.textColor,
         glass = false,
     ) { tint ->
-        Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
+        if (painter != null) OneConfigIcon(painter, null, Modifier.size(18.dp), tint)
+        else Icon(icon, if (danger) dangerTint else tint, Modifier.size(18.dp))
     }
 }
 
