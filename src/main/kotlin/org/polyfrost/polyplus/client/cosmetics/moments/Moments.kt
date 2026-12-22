@@ -31,6 +31,7 @@ object Moments {
     private const val PENDING_MS = 10_000L
     private const val MAX_PENDING = 64
     private const val EVENT_BUCKET_TICKS = 200L
+    private const val LIST_TICKS = 10
     private val MOMENT_SLOT = BodySlot.EffectB
 
     private val LOGGER = LogManager.getLogger("${PolyPlusConstants.NAME}/Moments")
@@ -85,6 +86,8 @@ object Moments {
     private var levelTick = 0L
     private var localRespawn = false
     private var scanStamp = 0L
+    private var listedSize = -1
+    private var listTicks = 0
 
     fun initialize() {
         MomentEffects.current = CosmeticMoments
@@ -151,6 +154,7 @@ object Moments {
             tracked.clear()
             pending.clear()
             lastLevel = null
+            listedSize = -1
             localRespawn = false
             CosmeticMoments.clear()
             return
@@ -162,7 +166,12 @@ object Moments {
         *///?}
         enterLevel(level, now)
 
-        updateList(listedPlayers(mc), now)
+        val size = listedCount(mc)
+        if (size != listedSize || ++listTicks >= LIST_TICKS) {
+            listedSize = size
+            listTicks = 0
+            updateList(listedPlayers(mc), now)
+        }
 
         val local = mc.player?.uuid
         scanStamp++
@@ -327,6 +336,8 @@ object Moments {
     //? if > 1.8.9 {
     private fun listedPlayers(mc: Minecraft): Collection<UUID> = mc.connection?.onlinePlayerIds ?: emptyList()
 
+    private fun listedCount(mc: Minecraft): Int = mc.connection?.onlinePlayerIds?.size ?: 0
+
     private fun scanPlayers(level: ClientLevel, now: Long, local: UUID?): Int {
         val players = level.players()
         var matched = 0
@@ -347,6 +358,8 @@ object Moments {
     //?} else {
     /*private fun listedPlayers(mc: Minecraft): Collection<UUID> =
         mc.networkHandler?.onlinePlayers?.map { it.profile.id } ?: emptyList()
+
+    private fun listedCount(mc: Minecraft): Int = mc.networkHandler?.onlinePlayers?.size ?: 0
 
     private fun scanPlayers(level: ClientWorld, now: Long, local: UUID?): Int {
         val players = level.players
