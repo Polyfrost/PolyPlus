@@ -16,6 +16,7 @@ import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 import org.slf4j.LoggerFactory
 import kotlin.math.ceil
@@ -114,7 +115,18 @@ internal class RenderScreenCapture {
         if (main.width <= 0 || main.height <= 0 || window.width != main.width || window.height != main.height) return
         val shown = screenFor(mc, window.guiScaledWidth, window.guiScaledHeight) ?: return
         val scratch = shared.scratch(main.width, main.height) ?: return
-        if (!shared.renderScreen(mc, backdropFor(mc, window.guiScaledWidth, window.guiScaledHeight), shown, scratch)) return
+        val backdrop = backdropFor(mc, window.guiScaledWidth, window.guiScaledHeight)
+        // Vanilla only draws its menu panorama with no world loaded, and the onboarding's live scene loads one
+        val level = mc.level
+        if (!kind.inWorld) mc.level = null
+        MainMenuReplacement.drawingVanillaPreview = true
+        val drawn = try {
+            shared.renderScreen(mc, backdrop, shown, scratch)
+        } finally {
+            MainMenuReplacement.drawingVanillaPreview = false
+            mc.level = level
+        }
+        if (!drawn) return
         val width = tileWidthFor(main.width)
         val height = (width.toLong() * main.height / main.width).toInt().coerceAtLeast(1)
         val offscreen = tile ?: OffscreenTarget().also { tile = it }

@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
+import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 *///?}
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -24,7 +25,8 @@ public class MixinScreen {
     //?} else {
     /*@Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
     private void polyplus$keepLobbyBackdrop(GuiGraphics graphics, float partialTick, CallbackInfo ci) {
-        if (LobbyScene.showing()) ci.cancel();
+        // Setup's screen pictures draw their panorama through here too
+        if (LobbyScene.showing() && !MainMenuReplacement.drawingVanillaPreview) ci.cancel();
     }
     *///?}
 }
