@@ -8,15 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Setup can bring your HUD and settings profiles over from Lunar Client or Dawn when the OneClient launcher passes them on
+- Setup lets you pick vanilla or OneClient for each menu and see it full size first
 - The Marketplace and Wardrobe show featured cosmetics
 
 ### Changed
+- Setup has a new look with live previews of each option
 - Redeem code in the Marketplace also accepts a friend's referral code
 - Add friend shows new players where to enter a friend's referral code, above their own code, with how long they have left to use one
 - The Marketplace shows every bundle instead of only the newest one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 
 ### Fixed
+- Setup no longer restarts over the vanilla title screen
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
