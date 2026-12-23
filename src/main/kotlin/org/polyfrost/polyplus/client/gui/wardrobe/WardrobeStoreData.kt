@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
+import org.polyfrost.polyplus.client.cosmetics.FeaturedItems
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeState
 import org.polyfrost.polyplus.client.cosmetics.outfits.LibraryState
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
@@ -23,6 +24,7 @@ import org.polyfrost.polyplus.client.network.http.responses.DiscoveredBonus
 internal class WardrobeStoreData {
     var byType by mutableStateOf<Map<CosmeticType, List<CosmeticStoreInfo>>>(emptyMap())
     var popular by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
+    var featured by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
     var newest by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
     var bundles by mutableStateOf<List<BundleInfo>>(emptyList())
     var loading by mutableStateOf(true)
@@ -30,7 +32,7 @@ internal class WardrobeStoreData {
     var failedTypes by mutableStateOf<Set<CosmeticType>>(emptySet())
     var featuredFailed by mutableStateOf(false)
 
-    val all: List<CosmeticStoreInfo> get() = byType.values.flatten() + popular + newest
+    val all: List<CosmeticStoreInfo> get() = byType.values.flatten() + featured + popular + newest
 
     fun coversByVariant(): Map<Int, Int> {
         val covers = HashMap<Int, Int>()
@@ -46,6 +48,7 @@ internal class WardrobeStoreData {
         featuredLoading = true
         val types = CosmeticType.entries.filter { it != CosmeticType.Unknown }
         coroutineScope {
+            launch { featured = FeaturedItems.load() }
             launch {
                 val popularFetched = async {
                     CosmeticStore.search(perPage = FEATURED_ROW_SIZE, sort = CosmeticStore.Sort.Popularity).getOrNull()
@@ -136,6 +139,11 @@ internal fun buildWardrobeEntries(
             val popular = store.popular.filter { matches(it.name) }
             val newest = store.newest.filter { matches(it.name) }
             val bundles = store.bundles.filter { matches(it.name) }
+            val picks = store.featured.filter { matches(it.name) && !it.fullyOwned(ownedIds) }
+            if (picks.isNotEmpty()) {
+                entries += WardrobeEntry.Divider("Featured", anchor = true)
+                picks.mapTo(entries) { WardrobeEntry.Shop(it, "featured") }
+            }
             if (popular.isNotEmpty()) {
                 entries += WardrobeEntry.Divider("Popular", anchor = true)
                 popular.mapTo(entries) { WardrobeEntry.Shop(it, "popular") }
