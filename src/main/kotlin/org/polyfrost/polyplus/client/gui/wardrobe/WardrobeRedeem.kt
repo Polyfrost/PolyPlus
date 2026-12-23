@@ -46,6 +46,7 @@ import org.polyfrost.polyplus.client.social.toUserMessage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ResponseException
 import java.time.OffsetDateTime
+import java.util.UUID
 
 private const val MIN_CODE_LENGTH = 4
 private const val MAX_CODE_LENGTH = 32
@@ -75,32 +76,19 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
         }
         working = true
         message = null
+        val account = ClientPlatform.localPlayerUuid()
         PolyPlusClient.SCOPE.launch {
-            // Referral first: an unknown gift code counts towards a lockout shared by everyone on the same address.
-            val referral = entered.uppercase().takeIf(REFERRAL_CODE::matches)?.let { SocialApi.redeemReferral(it) }
-            val gift = if (referral?.isSuccess == true) null else GiftCodesApi.redeem(entered)
-            if (gift == null) FriendsRepository.refreshAll()
-            if (gift?.getOrNull()?.any { it.cosmeticIds.isNotEmpty() || it.emoteIds.isNotEmpty() } == true) {
-                PolyPlusClient.refreshCosmetics()
-            }
+            val result = redeemCode(entered, account)
             ClientPlatform.runOnMain {
                 working = false
-                if (gift == null) {
-                    referred = true
-                    code = ""
-                    A11y.announce("Referral code used")
-                    return@runOnMain
-                }
-                gift.fold(
+                result.fold(
                     onSuccess = {
                         granted = it
+                        referred = it == null
                         code = ""
-                        A11y.announce("Code redeemed")
+                        A11y.announce(if (it == null) "Referral code used" else "Code redeemed")
                     },
-                    onFailure = {
-                        val referralError = if (it.status() == 404) referral?.exceptionOrNull() else null
-                        message = referralError?.let(::referralFailure) ?: redeemFailure(it)
-                    },
+                    onFailure = { message = it.message },
                 )
             }
         }
@@ -192,9 +180,34 @@ private fun looksLikeCode(code: String): Boolean =
 
 private fun Throwable.status(): Int? = (this as? ResponseException)?.response?.status?.value
 
-/** Null when no player has the code. */
-private fun referralFailure(error: Throwable): String? = when (error.status()) {
-    404 -> null
+/** What a gift code granted, or null when [code] was a referral code. A failure's message is ready to show. */
+private suspend fun redeemCode(code: String, account: UUID): Result<List<EventGrant>?> {
+    fun failed(message: String) = Result.failure<List<EventGrant>?>(IllegalStateException(message))
+
+    // Referral first: an unknown gift code counts towards a lockout shared by everyone on the same address.
+    val referral = code.uppercase().takeIf(REFERRAL_CODE::matches)?.let { SocialApi.redeemReferral(it) }
+    if (referral?.isSuccess == true) {
+        FriendsRepository.refreshAll()
+        return Result.success(null)
+    }
+    val referralError = referral?.exceptionOrNull()
+    // A conflict means the code does belong to a player.
+    if (referralError?.status() == 409) return failed(referralFailure(referralError))
+    if (ClientPlatform.localPlayerUuid() != account) return failed("You switched accounts. Try the code again.")
+
+    return GiftCodesApi.redeem(code).fold(
+        onSuccess = { grants ->
+            if (grants.any { it.cosmeticIds.isNotEmpty() || it.emoteIds.isNotEmpty() }) PolyPlusClient.refreshCosmetics()
+            Result.success(grants)
+        },
+        onFailure = {
+            val isReferral = it.status() == 404 && referralError != null && referralError.status() != 404
+            failed(if (isReferral) referralFailure(referralError) else redeemFailure(it))
+        },
+    )
+}
+
+private fun referralFailure(error: Throwable): String = when (error.status()) {
     // The server checks this before the code, so it may be a mistyped gift code.
     403 -> "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
     429 -> TOO_MANY_TRIES
