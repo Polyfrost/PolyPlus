@@ -12,6 +12,7 @@
         "sources": "https://github.com/Polyfrost/PolyPlus",
         "issues": "https://github.com/Polyfrost/PolyPlus/issues"
     },
+    "license": "LicenseRef-GPL-3.0-with-Minecraft-Linking-Exception",
     "environment": "client",
     "entrypoints": {
         "preLaunch": [
