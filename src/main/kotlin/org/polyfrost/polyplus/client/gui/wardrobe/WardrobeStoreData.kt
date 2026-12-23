@@ -48,21 +48,25 @@ internal class WardrobeStoreData {
         featuredLoading = true
         val types = CosmeticType.entries.filter { it != CosmeticType.Unknown }
         coroutineScope {
-            launch { featured = FeaturedItems.load() }
             launch {
+                val featuredFetched = async { FeaturedItems.load() }
                 val popularFetched = async {
                     CosmeticStore.search(perPage = FEATURED_ROW_SIZE, sort = CosmeticStore.Sort.Popularity).getOrNull()
-                        ?.also { response -> popular = response.results.filter { it.type != CosmeticType.Unknown } }
                 }
                 val newestFetched = async {
                     CosmeticStore.search(perPage = FEATURED_ROW_SIZE, sort = CosmeticStore.Sort.Newest).getOrNull()
-                        ?.also { response -> newest = response.results.filter { it.type != CosmeticType.Unknown } }
                 }
-                val bundlesFetched = async {
-                    BundleCatalog.search(perPage = FEATURED_ROW_SIZE).getOrNull()
-                        ?.also { response -> bundles = response.bundles.filter { it.purchasable } }
-                }
-                featuredFailed = popularFetched.await() == null && newestFetched.await() == null && bundlesFetched.await() == null
+                val bundlesFetched = async { BundleCatalog.search(perPage = FEATURED_ROW_SIZE).getOrNull() }
+                val picks = featuredFetched.await()
+                val popularResponse = popularFetched.await()
+                val newestResponse = newestFetched.await()
+                val bundlesResponse = bundlesFetched.await()
+                // Set together: the grid keeps its scroll position, so a row added above the others later would start off screen.
+                featured = picks
+                popularResponse?.let { response -> popular = response.results.filter { it.type != CosmeticType.Unknown } }
+                newestResponse?.let { response -> newest = response.results.filter { it.type != CosmeticType.Unknown } }
+                bundlesResponse?.let { response -> bundles = response.bundles.filter { it.purchasable } }
+                featuredFailed = popularResponse == null && newestResponse == null && bundlesResponse == null
                 featuredLoading = false
             }
             for (type in types) {
