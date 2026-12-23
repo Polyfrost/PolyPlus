@@ -20,14 +20,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -168,33 +171,47 @@ private fun Progress(track: PauseMediaTrack?, accent: Color, modifier: Modifier)
         return
     }
     val info = track.info
+    key(info.session, info.title, info.artist, info.seekable) { TrackProgress(info, accent, modifier) }
+}
+
+@Composable
+private fun TrackProgress(info: MediaInfo, accent: Color, modifier: Modifier) {
+    val muted = PolyTheme.current.mutedText
     val now = rememberClock(info.playing)
+    var dragged by remember { mutableStateOf<Float?>(null) }
     var pending by remember { mutableStateOf<PendingSeek?>(null) }
-    val dragged = remember(info.session, info.title, info.artist, info.seekable) { mutableStateOf<Float?>(null) }
     LaunchedEffect(pending) {
         delay(SEEK_HOLD_MILLIS)
         pending = null
     }
+    LaunchedEffect(info) {
+        if (pending?.landed(info) == true) pending = null
+    }
     val latest by rememberUpdatedState(info)
-    val position = remember(dragged) {
+    val position = remember {
         derivedStateOf {
-            dragged.value?.let { (it.toDouble() * latest.lengthMs).toLong() }
+            dragged?.let { (it.toDouble() * latest.lengthMs).toLong() }
                 ?: pending?.positionAt(latest, now.value)
                 ?: latest.positionAt(now.value)
         }
     }
-    val seconds by remember(position) { derivedStateOf { position.value / 1000L } }
+    val seconds by remember { derivedStateOf { position.value / 1000L } }
+    val length = if (info.lengthMs > 0) mediaClock(info.lengthMs) else UNKNOWN_TIME
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        TabularLabel(if (info.positionKnown) mediaClock(seconds * 1000L) else UNKNOWN_TIME, 10.sp, muted, FontWeight.Normal)
-        SeekBar(info, position, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP), { dragged.value = it }) {
-            if (dragged.value != null) {
+        Box(contentAlignment = Alignment.CenterEnd) {
+            // Reserves the final width, so the seek bar doesn't move under the pointer when the time gains a digit.
+            TabularLabel(length, 10.sp, muted, FontWeight.Normal, Modifier.alpha(0f).clearAndSetSemantics {})
+            TabularLabel(if (info.positionKnown) mediaClock(seconds * 1000L) else UNKNOWN_TIME, 10.sp, muted, FontWeight.Normal)
+        }
+        SeekBar(info, position, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP), { dragged = it }) {
+            if (dragged != null) {
                 val target = position.value
                 SystemMedia.seek(info, target)
-                pending = PendingSeek(info, target, System.currentTimeMillis())
+                pending = PendingSeek(target, System.currentTimeMillis())
             }
-            dragged.value = null
+            dragged = null
         }
-        TabularLabel(if (info.lengthMs > 0) mediaClock(info.lengthMs) else UNKNOWN_TIME, 10.sp, muted, FontWeight.Normal)
+        TabularLabel(length, 10.sp, muted, FontWeight.Normal)
     }
 }
 

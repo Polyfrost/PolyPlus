@@ -14,14 +14,13 @@ class MediaPositionTest {
     private fun track(
         position: Long = 10_000L,
         sampledAt: Long = 0L,
-        name: String = "Song",
         isPlaying: Boolean = true,
         speed: Double = 1.0,
         length: Long = 200_000L,
         estimated: Boolean = false,
         seek: Boolean = true,
     ): MediaInfo = mediaInfo("player") {
-        title = name
+        title = "Song"
         artist = "Artist"
         playing = isPlaying
         positionMs = position
@@ -47,25 +46,25 @@ class MediaPositionTest {
     }
 
     @Test
-    fun `holds the target until the player reports it`() {
-        val seek = PendingSeek(track(), 100_000L, 1_000L)
-        assertEquals(100_500L, seek.positionAt(track(), 1_500L))
-        assertEquals(100_500L, seek.positionAt(track(position = 11_200L, sampledAt = 1_200L), 1_500L))
-        assertEquals(100_300L, seek.positionAt(track(position = 100_000L, sampledAt = 1_200L), 1_500L))
+    fun `lands once the player reports a position near the target`() {
+        val seek = PendingSeek(100_000L, 1_000L)
+        assertFalse(seek.landed(track(position = 100_000L, sampledAt = 900L)))
+        assertFalse(seek.landed(track(position = 11_200L, sampledAt = 1_200L)))
+        assertTrue(seek.landed(track(position = 100_000L, sampledAt = 1_200L)))
     }
 
     @Test
-    fun `holds still while paused and follows the playback speed`() {
-        val seek = PendingSeek(track(), 100_000L, 1_000L)
-        assertEquals(100_000L, seek.positionAt(track(isPlaying = false), 2_000L))
+    fun `lands when paused after playing on from the target`() {
+        assertTrue(PendingSeek(100_000L, 1_000L).landed(track(position = 101_200L, sampledAt = 2_300L, isPlaying = false)))
+    }
+
+    @Test
+    fun `plays on from the target at the playback speed`() {
+        val seek = PendingSeek(100_000L, 1_000L)
+        assertEquals(101_000L, seek.positionAt(track(), 2_000L))
         assertEquals(102_000L, seek.positionAt(track(speed = 2.0), 2_000L))
+        assertEquals(100_000L, seek.positionAt(track(isPlaying = false), 2_000L))
         assertEquals(100_000L, seek.positionAt(track(), 900L))
-    }
-
-    @Test
-    fun `stops at the end and lets go when the track changes`() {
-        val seek = PendingSeek(track(), 199_900L, 1_000L)
-        assertEquals(200_000L, seek.positionAt(track(), 2_000L))
-        assertEquals(1_000L, seek.positionAt(track(position = 0L, sampledAt = 1_000L, name = "Next"), 2_000L))
+        assertEquals(200_000L, PendingSeek(199_900L, 1_000L).positionAt(track(), 2_000L))
     }
 }
