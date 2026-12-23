@@ -57,6 +57,10 @@ object AdaptiveBlurDefaults {
 
     private fun tickSample() {
         if (sampled) return
+        if (!isSampleNeeded()) {
+            abortWindow()
+            return
+        }
         val mc = Minecraft.getInstance()
         val screen = currentScreen(mc)
         val onMenu = mc.player == null && screen != null && screen.javaClass.name.startsWith(POLYPLUS_PACKAGE)
@@ -82,6 +86,10 @@ object AdaptiveBlurDefaults {
             onSample(if (frameCount > 0) fpsSum.toFloat() / frameCount else 0f)
         }
     }
+
+    private fun isSampleNeeded(): Boolean =
+        OnboardingFeatures.polyBlurAvailable &&
+            (!PolyPlusConfig.adaptiveBlurApplied || OnboardingFeatures.needsMotionBlurChoice())
 
     private fun abortWindow() {
         if (sampling) {

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
+- The main menu no longer ignores its FPS limit for a few seconds each session once motion blur is already set up, or when PolyBlur isn't installed
 
 ## [2.7.12] - 2026-12-22
 
