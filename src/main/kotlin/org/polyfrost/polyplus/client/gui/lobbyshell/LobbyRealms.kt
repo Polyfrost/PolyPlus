@@ -311,8 +311,8 @@ private fun playRealm(handle: Any, parent: Screen) {
 private fun resetVanillaRealms() {
     runCatching {
         //? if >= 1.21.5
-        RealmsClient.realmsClientInstance
-        RealmsAvailability.future
+        RealmsClient.realmsClientInstance = null
+        RealmsAvailability.future = null
         Minecraft.getInstance().realmsDataFetcher = RealmsDataFetcher(realmsClient())
     }.onFailure { LOBBY_LOGGER.warn("Unable to reset Realms for the new account", it) }
 }
