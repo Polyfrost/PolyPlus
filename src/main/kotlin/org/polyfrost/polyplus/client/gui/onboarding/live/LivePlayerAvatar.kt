@@ -7,7 +7,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.player.RemotePlayer
-import net.minecraft.client.renderer.texture.DynamicTexture
+//? if >= 26.4 {
+import org.polyfrost.polyplus.client.utils.DynamicTexture
+import org.polyfrost.polyplus.client.utils.register
+//?} else {
+/*import net.minecraft.client.renderer.texture.DynamicTexture
+*///?}
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.core.BlockPos
 import net.minecraft.resources.Identifier

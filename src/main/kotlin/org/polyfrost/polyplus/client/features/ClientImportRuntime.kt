@@ -2,12 +2,19 @@ package org.polyfrost.polyplus.client.features
 
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
+//? if <= 1.8.9
+//import org.lwjgl.opengl.Display
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
+import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.privacy.PrivacyEnforcement
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.math.roundToInt
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 import org.apache.logging.log4j.LogManager
@@ -18,15 +25,18 @@ import kotlin.io.path.readText
 object ClientImportRuntime {
     private val LOGGER = LogManager.getLogger("PolyPlus/ClientImport")
 
+    // A read-only marker must not trap the player in setup when the title screen reopens.
+    private val deferredSkips = mutableSetOf<Path>()
+    private var skipWarningPending = false
+
     fun pending(): List<ClientImport.Handoff> = forSetup(redo = false)
 
     fun hasPending(): Boolean = pending().isNotEmpty()
 
-    fun offeredAgain(): List<ClientImport.Handoff> = forSetup(redo = true)
-
     // Recheck when setup opens. A previous title-screen probe may predate a skip or a new handoff.
     fun forSetup(redo: Boolean): List<ClientImport.Handoff> = runCatching {
-        ClientImport.forSetup(FabricLoader.getInstance().gameDir, redo)
+        val requests = ClientImport.forSetup(FabricLoader.getInstance().gameDir, redo)
+        if (redo) requests else requests.filterNot { it.file in deferredSkips }
     }.getOrDefault(emptyList())
 
     @Volatile
@@ -56,27 +66,98 @@ object ClientImportRuntime {
             }
         }.onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }.getOrNull()
         importedOptions = null
-        if (result != null) {
-            // The game read options.txt at startup; take the imported values in before anything saves over them
-            if (ClientImport.optionKeys(handoff, result.profiles).isNotEmpty()) {
-                runCatching { Minecraft.getInstance().options.load() }
-                    .onFailure { LOGGER.warn("Could not reload the imported game options", it) }
-            }
+        if (result != null) PrivacyEnforcement.keepingConsent {
+            val redoneFrom = if (OnboardingFeatures.redoing) openFolder() else null
             takeInWrittenFiles(hudsBefore)
             // Before the profile opens, which saves the mod's look over its file; afterwards the opened profile's
             // stored look would win over it
             importedBlockHighlight(handoff, result.profiles)?.let(::takeInBlockHighlight)
+            // Opening a profile saves the one being left, its list of switched-off mods from memory too
+            val left = handoff.profiles.firstOrNull { it.name in result.profiles && isOpen(it) }
+            left?.let(::takeInModToggles)
+            if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
             runCatching {
                 ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
             }.onFailure { LOGGER.warn("Could not open the imported profile {}", result.active, it) }
+            if (redoneFrom != null && redoneFrom != openFolder()) OnboardingFeatures.resetForSetup(redoneFrom)
+            takeInOptions(handoff, result)
             runCatching { takeInModSettings(handoff, result) }
                 .onFailure { LOGGER.warn("Could not take {}'s mod settings in", handoff.source, it) }
+            val hints = ClientImport.cardHints(handoff, result.active)
+            hints.wavingCapes?.let(OnboardingFeatures::applyWaveyCapes)
+            hints.skinLayers?.let(OnboardingFeatures::applySkinLayers)
+            // Written now: setup can be closed, or its card not offered, before anything else would
+            hints.fullbright?.let { on ->
+                OnboardingFeatures.currentFullbright()?.let { OnboardingFeatures.applyFullbright(it.copy(enabled = on)) }
+            }
+            ClientImport.itemPhysics(handoff, result.profiles)?.let(OnboardingFeatures::applyItemPhysics)
             LOGGER.info(
                 "Brought {} settings profiles in from {}, {} opens first",
                 result.profiles.size, handoff.source, result.active,
             )
         }
         return result
+    }
+
+    /**
+     * The game read options.txt at startup, and OneConfig keeps controls per profile: the one left saves the keys in
+     * use, the one opened puts its own back. So the imported values go in once it is open, and are kept as its own
+     */
+    private fun takeInOptions(handoff: ClientImport.Handoff, result: ClientImport.Result) {
+        runCatching {
+            if (!ClientImport.writeOptions(FabricLoader.getInstance().gameDir, handoff, result.profiles)) return
+            val options = Minecraft.getInstance().options
+            options.load()
+            // 1.8.9 only reads the value; DefaultSettings turned the display's own off
+            //? if <= 1.8.9
+            //Display.setVSyncEnabled(options.vsync)
+            options.save()
+        }.onFailure { LOGGER.warn("Could not reload the imported game options", it) }
+    }
+
+    /** The open profile saves the keys in use when it is left, over its own that just came in, so those go into the game first */
+    private fun keepLeftProfilesControls(handoff: ClientImport.Handoff, left: String) {
+        runCatching {
+            if (ClientImport.writeOptions(FabricLoader.getInstance().gameDir, handoff, listOf(left), keysOnly = true)) {
+                Minecraft.getInstance().options.load()
+            }
+        }.onFailure { LOGGER.warn("Could not give {} its imported controls", left, it) }
+    }
+
+    /** By folder too: on Windows "pvp" and an imported "PvP" are the same profile */
+    private fun isOpen(profile: ClientImport.Profile): Boolean = profile.name == openProfileName() || runCatching {
+        Files.isSameFile(FabricLoader.getInstance().gameDir.resolve(profile.dir), ConfigManager.active().folder)
+    }.getOrDefault(false)
+
+    /** Whether an import chose 1.8.9's item physics, so its default leaves the switch alone in every profile */
+    fun importedItemPhysics(): Boolean = ClientImport.importedItemPhysics(FabricLoader.getInstance().gameDir)
+
+    /** The open profile's folder, from the game folder */
+    private fun openFolder(): String? = runCatching {
+        val gameDir = FabricLoader.getInstance().gameDir.toAbsolutePath().normalize()
+        gameDir.relativize(ConfigManager.active().folder.toAbsolutePath().normalize()).toString()
+    }.getOrNull()
+
+    /** A setup that was closed between its import and its end, which a vanilla title screen would otherwise never reopen */
+    fun leftHalfway(): Boolean = !PolyPlusConfig.onboardingCompleted &&
+        (PolyPlusConfig.onboardingRedo || ClientImport.anyApplied(FabricLoader.getInstance().gameDir))
+
+    /** What the cards start on when the setup that brought the settings in was closed before its end */
+    fun interruptedHints(): ClientImport.CardHints? =
+        if (PolyPlusConfig.onboardingCompleted) null
+        else runCatching { ClientImport.appliedHints(FabricLoader.getInstance().gameDir, openProfileName()) }.getOrNull()
+
+    /** The finished setup also counts for the other profiles that came in, so opening one doesn't ask it all again */
+    fun shareSetup() {
+        runCatching {
+            val gameDir = FabricLoader.getInstance().gameDir
+            val redoneFrom = PolyPlusConfig.onboardingRedoneFrom.ifEmpty { null }?.let(gameDir::resolve)
+            ClientImport.shareSetup(gameDir, ConfigManager.active().folder, redoneFrom)
+        }.onFailure { LOGGER.warn("Could not mark the other imported profiles as set up", it) }
+        if (PolyPlusConfig.onboardingRedoneFrom.isNotEmpty()) {
+            PolyPlusConfig.onboardingRedoneFrom = ""
+            PolyPlusConfig.save()
+        }
     }
 
     /**
@@ -119,21 +200,18 @@ object ClientImportRuntime {
     private fun takeInModSettings(handoff: ClientImport.Handoff, result: ClientImport.Result) {
         val manager = runCatching { ConfigManager.active() }.getOrNull() ?: return
         val profile = handoff.profiles.firstOrNull { it.name == result.active }
+        profile?.let(::takeInModToggles)
         val dirs = setOfNotNull("config", profile?.dir)
         for (op in handoff.sharedOps(result.profiles) + profile?.ops.orEmpty() + profile?.openingOps.orEmpty()) {
-            if (op.text("op") == "editLineSet" && op.text("path") == "${profile?.dir ?: "config"}/disabled-mods") {
-                // OneConfig keeps which mods are off in memory and writes that list back when the profile opens
-                fun ids(key: String) = op.get(key)?.takeIf { it.isJsonArray }?.asJsonArray
-                    ?.mapNotNull { it.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
-                ids("add").forEach { OnboardingFeatures.setModToggle(it, false) }
-                ids("remove").forEach { OnboardingFeatures.setModToggle(it, true) }
-                continue
-            }
             if (op.text("op") != "mergeJson") continue
             val path = op.text("path") ?: continue
             if (path.substringBeforeLast('/', "") !in dirs) continue
             val id = path.substringAfterLast('/').substringBefore('.')
-            val tree = manager.trees().firstOrNull { it.id == id && it.getMetadata<Any>(Backend.UI_ONLY_METADATA) == true } ?: continue
+            // A mod that saves its own file also keeps its settings in memory, and saves them over what was written
+            val tree = manager.trees().firstOrNull {
+                it.id == id && it.getMetadata<Any>(Backend.UI_ONLY_METADATA) == true ||
+                    it.id?.substringBefore('.') == id && it.getMetadata<Any>("custom_save") != null
+            } ?: continue
             val settings = LinkedHashMap<String, Property<*>>().also { collectSettings(tree, "", it) }
             val values = op.get("value")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
             for ((key, value) in values.entrySet()) {
@@ -147,6 +225,23 @@ object ClientImportRuntime {
                 runCatching { setTo(setting, value.asJsonPrimitive) }
                     .onFailure { LOGGER.warn("Could not set {}'s {} from the import", id, key, it) }
             }
+            tree.getMetadata<Any>("custom_save")?.let { save ->
+                runCatching { (save as Runnable).run() }.onFailure { LOGGER.warn("Could not save the imported {}", id, it) }
+            }
+        }
+    }
+
+    private fun openProfileName(): String? =
+        runCatching { ConfigManager.activeProfile().ifEmpty { ClientImport.DEFAULT_PROFILE } }.getOrNull()
+
+    /** OneConfig keeps which mods are off in memory, and writes that list back over what the import wrote */
+    private fun takeInModToggles(profile: ClientImport.Profile) {
+        for (op in profile.ops + profile.openingOps) {
+            if (op.text("op") != "editLineSet" || op.text("path") != "${profile.dir}/disabled-mods") continue
+            fun ids(key: String) = op.get(key)?.takeIf { it.isJsonArray }?.asJsonArray
+                ?.mapNotNull { it.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
+            ids("add").forEach { OnboardingFeatures.setImportedToggle(it, false) }
+            ids("remove").forEach { OnboardingFeatures.setImportedToggle(it, true) }
         }
     }
 
@@ -161,13 +256,15 @@ object ClientImportRuntime {
 
     /** Sets [setting] to [value] in the type it already holds; one of another kind is left as it is */
     private fun setTo(setting: Property<*>, value: JsonPrimitive) {
-        when (setting.get()) {
+        when (val held = setting.get()) {
             is Boolean -> if (value.isBoolean) setting.setAs(value.asBoolean)
             is Int -> if (value.isNumber) setting.setAs(value.asDouble.roundToInt())
             is Long -> if (value.isNumber) setting.setAs(value.asLong)
             is Float -> if (value.isNumber) setting.setAs(value.asFloat)
             is Double -> if (value.isNumber) setting.setAs(value.asDouble)
             is String -> if (value.isString) setting.setAs(value.asString)
+            is Enum<*> -> held.javaClass.let { if (it.isEnum) it else it.superclass }.enumConstants
+                .firstOrNull { (it as Enum<*>).name == value.asString }?.let(setting::setAs)
         }
     }
 
@@ -189,6 +286,17 @@ object ClientImportRuntime {
     private fun keyCode(name: String): Int? = runCatching { MinecraftKeybindCodec().keyCode(name) }.getOrNull()
 
     fun skip(handoff: ClientImport.Handoff) {
-        runCatching { ClientImport.skip(handoff) }
+        runCatching { ClientImport.skip(handoff) }.onFailure {
+            deferredSkips.add(handoff.file)
+            LOGGER.warn("Could not save the decision to skip {}", handoff.source, it)
+            skipWarningPending = true
+        }
+    }
+
+    // A notification during setup covers the navigation buttons in small windows.
+    fun reportDeferredSkips() {
+        if (!skipWarningPending) return
+        skipWarningPending = false
+        runCatching { Notifications.error("Import", "Could not save a skipped import. Use Redo setup in the lobby to try again.") }
     }
 }

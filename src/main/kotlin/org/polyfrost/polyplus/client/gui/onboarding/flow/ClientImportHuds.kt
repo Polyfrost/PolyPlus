@@ -128,6 +128,7 @@ private fun make(hudClass: String, settings: JsonObject?): ImportedHud? = try {
         (template?.let { HUD_CLONE.invoke(it) } as Hud?)?.let { hud ->
             settings?.let { applySettings(hud, it) }
             if (hudClass == ARMOR_HUD) wearSampleArmor(hud.javaClass)
+            if (hudClass == PING_HUD) showSamplePing(hud)
             picture({ hud.update() }) { hud.Content() }
         }
     }
@@ -186,6 +187,14 @@ private fun wearSampleArmor(type: Class<*>) {
 
 private var armorWorn = false
 
+/** The ping HUD reads -1 outside a server; a picture shows what a good connection would */
+private fun showSamplePing(hud: Hud) {
+    runCatching {
+        val format = hud.javaClass.getDeclaredField("formatString").apply { isAccessible = true }
+        format.set(hud, PING_TOKENS.replace(format.get(hud) as String, SAMPLE_PING))
+    }
+}
+
 /**
  * Sets each of the HUD's settings that [settings] names (as its saved file does) through the
  * HUD's own setter, so its look follows: scale, background, corners, colours, its options.
@@ -234,6 +243,9 @@ private val PLACEMENT_KEYS = setOf(
 private val HUD_CLONE: Method = Hud::class.java.getMethod("clone")
 
 private const val ARMOR_HUD = "org.polyfrost.evergreenhud.client.hud.ArmorHud"
+private const val PING_HUD = "org.polyfrost.evergreenhud.client.hud.PingHud"
+private const val SAMPLE_PING = "24"
+private val PING_TOKENS = Regex("#(ping|avg|high)")
 private const val VANILLA_HUD = "polyplus:vanilla_hud"
 /** How worn each sample piece is, helmet first */
 private val ARMOR_WEAR = floatArrayOf(0.35f, 0.15f, 0.6f, 0.8f, 0.25f, 0.5f)

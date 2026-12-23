@@ -31,7 +31,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.KeyCap
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.gui.SocialTextSecondary
 
 @Composable
 internal fun SprintKeys(actor: LivePlayerActor, ours: Boolean) {
@@ -77,7 +76,7 @@ internal fun SprintKeys(actor: LivePlayerActor, ours: Boolean) {
             Spacer(Modifier.height(CAPTION_GAP.dp))
             Text(
                 if (ours) "Stays on until you stop moving" else "Let go and you drop back to walking",
-                color = SocialTextSecondary,
+                color = theme.mutedText,
                 style = theme.typography.body,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

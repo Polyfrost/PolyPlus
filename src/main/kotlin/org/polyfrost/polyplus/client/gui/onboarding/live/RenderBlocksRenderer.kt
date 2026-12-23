@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 //? if > 1.8.9 {
 import com.mojang.blaze3d.systems.RenderSystem
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import org.joml.Matrix4f
@@ -24,11 +24,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.Lightmap
 import net.minecraft.client.renderer.Projection
 import net.minecraft.client.renderer.ProjectionMatrixBuffer
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 //? if >= 26.4 {
-/*import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant
 import com.mojang.blaze3d.vertex.QuadInstance
-*///?}
+//?}
 import net.minecraft.client.renderer.block.BlockAndTintGetter
 import net.minecraft.client.renderer.block.BlockQuadOutput
 import net.minecraft.client.renderer.block.FluidRenderer
@@ -48,9 +48,9 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer
 import com.mojang.renderpearl.api.commands.RenderPass
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 //? if >= 26.4 {
-/*import com.mojang.blaze3d.pipeline.RenderPipeline
-*///?} else
-import com.mojang.renderpearl.api.pipeline.RenderPipeline
+import com.mojang.blaze3d.pipeline.RenderPipeline
+//?} else
+//import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.FilterMode
 //?} elif >= 26.1 {
 /*import com.mojang.blaze3d.buffers.GpuBuffer
@@ -93,10 +93,6 @@ internal class RenderBlocksView(
         .rotateX(Math.toRadians(pitchDeg.toDouble()).toFloat())
         .rotateY(Math.toRadians(yawDeg.toDouble()).toFloat())
         .translate(-center.x(), -center.y(), -center.z())
-
-    fun viewProjection(aspect: Float, out: Matrix4f): Matrix4f = out
-        .setPerspective(Math.toRadians(fovDeg.toDouble()).toFloat(), aspect, RenderBlocksRenderer.NEAR, RenderBlocksRenderer.FAR)
-        .mul(modelView())
 
     fun eye(out: Vector3f): Vector3f = modelView().invert().transformPosition(out.set(0f, 0f, 0f))
 
@@ -200,14 +196,14 @@ internal class RenderBlocksMesh(private val label: String) : AutoCloseable {
         if (!fabric) {
             val renderer = ModelBlockRenderer(ambientOcclusion, true, mc.blockColors)
             //? if >= 26.4
-            //val pose = PoseStack().last()
+            val pose = PoseStack().last()
             val output = BlockQuadOutput { x, y, z, quad, instance ->
                 //? if >= 26.4 {
-                /*pose.pose().translation(x, y, z)
+                pose.pose().translation(x, y, z)
                 builder(quad.materialInfo().layer()).putBakedQuad(pose, quad, instance)
-                *///?} else {
-                builder(quad.materialInfo().layer()).putBlockBakedQuad(x, y, z, quad, instance)
-                //?}
+                //?} else {
+                /*builder(quad.materialInfo().layer()).putBlockBakedQuad(x, y, z, quad, instance)
+                *///?}
             }
             for (pos in drawn) {
                 val state = scene.getBlockState(pos)
@@ -233,7 +229,7 @@ internal class RenderBlocksMesh(private val label: String) : AutoCloseable {
         val renderer = FluidRenderer(Minecraft.getInstance().modelManager.fluidStateModelSet)
         val shifted = ShiftedConsumer()
         //? if >= 26.4 {
-        /*val pose = PoseStack().last()
+        val pose = PoseStack().last()
         val instance = QuadInstance()
         val output = FluidRenderer.Output { layer, x, y, z, quad, color, brightness, light ->
             pose.pose().translation(x + shifted.dx, y + shifted.dy, z + shifted.dz)
@@ -242,9 +238,9 @@ internal class RenderBlocksMesh(private val label: String) : AutoCloseable {
             instance.setLightCoords(light)
             builder(layer).putBakedQuad(pose, quad, instance)
         }
-        *///?} else {
-        val output = FluidRenderer.Output { layer -> shifted.also { it.inner = builder(layer) } }
-        //?}
+        //?} else {
+        /*val output = FluidRenderer.Output { layer -> shifted.also { it.inner = builder(layer) } }
+        *///?}
         for (pos in positions) {
             val state = scene.getBlockState(pos)
             val fluid = state.fluidState
@@ -381,7 +377,7 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
         val atlas = Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS)
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             //~ if >= 26.4 '{ label },' -> '{ label }, RenderPassLayouts.COLOR_DEPTH,'
-            { label },
+            { label }, RenderPassLayouts.COLOR_DEPTH,
             colorView,
             //? if >= 26.2 {
             if (clearColor) Optional.of(Vector4f()) else Optional.empty(),
@@ -397,7 +393,7 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
             pass.setUniform("Projection", projectionSlice)
             //? if >= 26.3 {
             //~ if >= 26.4 'pass.setUniform("Sampler0", atlas.textureView, atlas.sampler)' -> 'pass.setUniform("Sampler0", atlas.textureView(), atlas.sampler())'
-            pass.setUniform("Sampler0", atlas.textureView, atlas.sampler)
+            pass.setUniform("Sampler0", atlas.textureView(), atlas.sampler())
             pass.setUniform("Sampler2", lightmap.textureView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
             //?} else {
             /*pass.bindTexture("Sampler0", atlas.textureView, atlas.sampler)
@@ -406,7 +402,7 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
             for ((layer, pipeline) in LAYER_PIPELINES) {
                 //? if >= 26.3 {
                 //~ if >= 26.4 'pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))' -> 'pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)))'
-                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, RenderPassLayouts.COLOR_DEPTH.subpass(0)))
                 //?} else {
                 /*pass.setPipeline(pipeline)
                 *///?}
@@ -450,11 +446,11 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
         private val WHITE = Vector4f(1f, 1f, 1f, 1f)
         private val LAYER_PIPELINES: List<Pair<ChunkSectionLayer, RenderPipeline>> = listOf(
             //~ if >= 26.4 'ChunkSectionLayer.SOLID to RenderPipelines.SOLID_BLOCK,' -> 'ChunkSectionLayer.SOLID to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.SOLID, null)),'
-            ChunkSectionLayer.SOLID to RenderPipelines.SOLID_BLOCK,
+            ChunkSectionLayer.SOLID to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.SOLID, null)),
             //~ if >= 26.4 'ChunkSectionLayer.CUTOUT to RenderPipelines.CUTOUT_BLOCK,' -> 'ChunkSectionLayer.CUTOUT to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.CUTOUT, null)),'
-            ChunkSectionLayer.CUTOUT to RenderPipelines.CUTOUT_BLOCK,
+            ChunkSectionLayer.CUTOUT to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.CUTOUT, null)),
             //~ if >= 26.4 'ChunkSectionLayer.TRANSLUCENT to RenderPipelines.TRANSLUCENT_BLOCK,' -> 'ChunkSectionLayer.TRANSLUCENT to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.TRANSLUCENT, null)),'
-            ChunkSectionLayer.TRANSLUCENT to RenderPipelines.TRANSLUCENT_BLOCK,
+            ChunkSectionLayer.TRANSLUCENT to RenderPipelines.block(RenderPipelines.BlockParameters(BlockRenderPipelineVariant.TRANSLUCENT, null)),
         )
     }
 }

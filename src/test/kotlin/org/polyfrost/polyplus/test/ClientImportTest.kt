@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.test
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -13,6 +14,7 @@ import org.polyfrost.polyplus.client.features.ClientImport
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -63,6 +65,50 @@ class ClientImportTest {
             """.trimIndent(),
         )
         return file
+    }
+
+    @Test
+    fun failedImportRemovesOnlyNewProfileFolders(@TempDir game: Path) {
+        val profiles = Files.createDirectories(game.resolve("profiles"))
+        game.resolve("broken.json").writeText("{broken")
+        val source = ClientImport.read(handoff(game))!!
+        source.profiles.last().ops.last().apply {
+            addProperty("op", "mergeJson")
+            addProperty("path", "broken.json")
+        }
+        assertThrows(Exception::class.java) { ClientImport.apply(game, source, listOf("Bed Wars")) }
+        assertTrue(profiles.exists())
+        assertFalse(profiles.resolve("Bed Wars").exists())
+        assertFalse(game.resolve("config").exists())
+    }
+
+    @Test
+    fun lateFailureRestoresReplacedAndRemovedFilesAndLeavesNoNewFiles(@TempDir game: Path) {
+        val pending = handoff(game)
+        val original = pending.readText()
+        val source = ClientImport.read(pending)!!
+        val hud = Files.createDirectories(game.resolve("config/huds")).resolve("mine.json")
+        val before = """{"hudClass":"$fps"}"""
+        hud.writeText(before)
+        val options = game.resolve("options.txt")
+        options.writeText("fov:1")
+        val settings = game.resolve("config/polysprint.json")
+        settings.writeText("{broken")
+        assertThrows(Exception::class.java) { ClientImport.apply(game, source, listOf("Default")) }
+        assertEquals(before, hud.readText())
+        assertEquals("fov:1", options.readText())
+        assertEquals(original, pending.readText())
+        assertFalse(game.resolve("config/huds/fps-1.json").exists())
+        assertFalse(game.resolve("config/.cbh_info").exists())
+        settings.writeText("{}")
+        val blocked = Files.createDirectory(pending.resolveSibling("lunar.applied.json"))
+        assertThrows(IllegalArgumentException::class.java) { ClientImport.apply(game, source, listOf("Default")) }
+        assertEquals(original, pending.readText())
+        assertEquals("fov:1", options.readText())
+        Files.delete(blocked)
+        ClientImport.apply(game, source, listOf("Default"))
+        assertFalse(hud.exists())
+        assertFalse(pending.exists())
     }
 
     @Test
@@ -155,9 +201,14 @@ class ClientImportTest {
         handoff(game)
         val handoff = ClientImport.pending(game).single()
         val bedWars = ClientImport.cardHints(handoff, "Bed Wars")
+        assertNull(ClientImport.appliedHints(game, "Bed Wars"))
         assertEquals(true, bedWars.toggleSprint)
         assertEquals(null, bedWars.fullbright)
         assertEquals(null, ClientImport.cardHints(handoff, "Default").toggleSprint)
+        // Closed after the import, setup starts its cards on the same answers again
+        ClientImport.apply(game, handoff, listOf("Default", "Bed Wars"))
+        assertEquals(true, ClientImport.appliedHints(game, "Bed Wars")?.toggleSprint)
+        assertNull(ClientImport.appliedHints(game, "New"), "a profile that was never imported has its own answers")
     }
 
     @Test
@@ -441,13 +492,39 @@ class ClientImportTest {
     }
 
     @Test
-    fun `adding to a full auto text list does not invalidate the previous macros`() {
+    fun `an imported auto text never takes a shortcut in use`() {
+        val mine = """{"id":"mine","text":"/lobby","enabled":true,"binding":{"keys":[71],"mouseButtons":[],"modifiers":2}}"""
+        val config = JsonObject().apply { addProperty("macrosJson", """{"version":1,"macros":[$mine]}""") }
+        val macros = listOf(
+            """{"text": "/spawn", "key": "g", "modifiers": 2}""",
+            """{"text": "/hub", "key": "g", "modifiers": 0}""",
+            """{"text": "/home", "key": "g", "modifiers": 0}""",
+        ).map { JsonParser.parseString(it).asJsonObject }
+        ClientImport.addAutoText(config, macros) { 71 }
+        val list = JsonParser.parseString(config.get("macrosJson").asString).asJsonObject.getAsJsonArray("macros")
+        val bound = list.associate {
+            it.asJsonObject.get("text").asString to it.asJsonObject.getAsJsonObject("binding").getAsJsonArray("keys").size()
+        }
+        assertEquals(mapOf("/lobby" to 1, "/spawn" to 0, "/hub" to 1, "/home" to 0), bound)
+    }
+
+    @Test
+    fun `a full auto text list keeps its macros and does not stop the import`() {
         val config = JsonParser.parseString("{}").asJsonObject
         val macros = (1..101).map { JsonParser.parseString("""{"text":"$it"}""").asJsonObject }
-        ClientImport.addAutoText(config, macros.take(100)) { null }
-        val before = config.deepCopy()
-        assertThrows(IllegalArgumentException::class.java) { ClientImport.addAutoText(config, macros) { null } }
-        assertEquals(before, config)
+        ClientImport.addAutoText(config, macros.take(99)) { null }
+        ClientImport.addAutoText(config, macros) { null }
+        val list = JsonParser.parseString(config.get("macrosJson").asString).asJsonObject.getAsJsonArray("macros")
+        assertEquals((1..100).map(Int::toString), list.map { it.asJsonObject.get("text").asString })
+    }
+
+    @Test
+    fun `a message too long for auto text stays out so the other macros keep working`() {
+        val config = JsonParser.parseString("{}").asJsonObject
+        val macros = listOf("a".repeat(1025), "b".repeat(1024)).map { text -> JsonObject().apply { addProperty("text", text) } }
+        ClientImport.addAutoText(config, macros) { null }
+        val list = JsonParser.parseString(config.get("macrosJson").asString).asJsonObject.getAsJsonArray("macros")
+        assertEquals(listOf("b".repeat(1024)), list.map { it.asJsonObject.get("text").asString })
     }
 
     @Test
@@ -466,6 +543,181 @@ class ClientImportTest {
         assertEquals(1.5f, box.scale)
         assertEquals(4, profile.hudSettings(fps)?.get("x")?.asInt)
         assertNull(profile.hudSettings("missing"))
+    }
+
+    @Test
+    fun `imported options go back in over what opening a profile saved`(@TempDir game: Path) {
+        val read = ClientImport.read(handoff(game))!!
+        val options = game.resolve("options.txt")
+        options.writeText("toggleSprint:false\nkey_key.jump:key.keyboard.j\n")
+        assertTrue(ClientImport.writeOptions(game, read, listOf("Bed Wars")))
+        assertEquals("toggleSprint:true\nkey_key.jump:key.keyboard.j\nfov:0.5\n", options.readText())
+    }
+
+    @Test
+    fun `profiles that do not open keep their own keys`(@TempDir game: Path) {
+        val file = handoff(game)
+        file.writeText(file.readText().replace("\"toggleSprint\"", "\"key_zoomify.key.zoom\"").replace("\"true\"", "\"key.keyboard.v\""))
+        val read = ClientImport.read(file)!!
+        val blank = Files.createDirectories(game.resolve("profiles/Bed Wars")).resolve("minecraft-keybinds.json")
+        blank.writeText("")
+        val controls = Files.createDirectories(game.resolve("config")).resolve("minecraft-keybinds.json")
+        controls.writeText("""{"controls": {"key.jump": "key.keyboard.j", "zoomify.key.zoom": "key.keyboard.c"}}""")
+
+        ClientImport.apply(game, read, listOf("Default", "Bed Wars"))
+
+        assertEquals(
+            JsonParser.parseString("""{"controls": {"key.jump": "key.keyboard.j", "zoomify.key.zoom": "key.keyboard.v"}}"""),
+            JsonParser.parseString(controls.readText()),
+        )
+        // The one that opens takes its own from options.txt
+        assertEquals("", blank.readText())
+        game.resolve("options.txt").writeText("")
+        assertTrue(ClientImport.writeOptions(game, read, listOf("Bed Wars"), keysOnly = true))
+        assertEquals("key_zoomify.key.zoom:key.keyboard.v\n", game.resolve("options.txt").readText())
+        assertTrue(ClientImport.anyApplied(game))
+    }
+
+    @Test
+    fun `the opening profile's own controls are in the backup`(@TempDir game: Path) {
+        val read = ClientImport.read(handoff(game))!!
+        val own = Files.createDirectories(game.resolve("profiles/Bed Wars")).resolve("minecraft-keybinds.json")
+        own.writeText("""{"controls": {"zoomify.key.zoom": "key.keyboard.g"}}""")
+        val shared = Files.createDirectories(game.resolve("config")).resolve("minecraft-keybinds.json")
+        shared.writeText("""{"shared-controls": {"zoomify.key.zoom": "key.keyboard.c"}}""")
+        val snapshots = own.resolveSibling("compat-snapshots.json").apply { writeText("{}") }
+        val gamma = own.resolveSibling("bettergamma.json").apply { writeText("""{"fullbright": false}""") }
+
+        val result = ClientImport.apply(game, read, listOf("Bed Wars"))
+
+        assertEquals("Bed Wars", result.active)
+        val backup = result.backup!!
+        assertEquals(own.readText(), backup.resolve("profiles/Bed Wars/minecraft-keybinds.json").readText())
+        assertEquals(shared.readText(), backup.resolve("config/minecraft-keybinds.json").readText())
+        assertEquals(snapshots.readText(), backup.resolve("profiles/Bed Wars/compat-snapshots.json").readText())
+        assertEquals(gamma.readText(), backup.resolve("profiles/Bed Wars/bettergamma.json").readText())
+    }
+
+    @Test
+    fun `a failed import leaves files it only backed up untouched`(@TempDir game: Path) {
+        val file = handoff(game)
+        file.writeText(file.readText().replace("\"toggleSprint\", \"true\"", "\"key_key.jump\", \"key.keyboard.v\""))
+        val own = Files.createDirectories(game.resolve("profiles/Bed Wars")).resolve("minecraft-keybinds.json")
+        own.writeText("""{"controls": {"key.jump": "key.keyboard.g"}}""")
+        val old = FileTime.fromMillis(1_000_000L)
+        Files.setLastModifiedTime(own, old)
+        Files.createDirectories(game.resolve("config")).resolve("minecraft-keybinds.json").writeText("{broken")
+
+        assertThrows(Exception::class.java) { ClientImport.apply(game, ClientImport.read(file)!!, listOf("Default", "Bed Wars")) }
+
+        assertEquals(old, Files.getLastModifiedTime(own))
+        assertEquals("""{"controls": {"key.jump": "key.keyboard.g"}}""", own.readText())
+    }
+
+    @Test
+    fun `a blank controls file takes the imported keys and a broken one undoes the import`(@TempDir game: Path) {
+        val file = handoff(game)
+        file.writeText(file.readText().replace("\"toggleSprint\", \"true\"", "\"key_key.jump\", \"key.keyboard.v\""))
+        val controls = Files.createDirectories(game.resolve("config")).resolve("minecraft-keybinds.json")
+        controls.writeText("{broken")
+        assertThrows(Exception::class.java) { ClientImport.apply(game, ClientImport.read(file)!!, listOf("Default", "Bed Wars")) }
+        assertEquals("{broken", controls.readText())
+        assertFalse(game.resolve("options.txt").exists())
+        controls.writeText("")
+        ClientImport.apply(game, ClientImport.read(file)!!, listOf("Default", "Bed Wars"))
+        assertEquals(
+            JsonParser.parseString("""{"controls": {"key.jump": "key.keyboard.v"}}"""),
+            JsonParser.parseString(controls.readText()),
+        )
+    }
+
+    @Test
+    fun `the switches mods keep in memory are read from the handoff`(@TempDir game: Path) {
+        val file = handoff(game)
+        val physics = """{"op": "mergeJson", "path": "config/oitemphysic.json", "value": {"options": {"ItemPhysicConfig": {"Toggle mod": true}}}}"""
+        file.writeText(
+            file.readText()
+                .replace("{\"onboardingToggleSprint\": true}}", "{\"onboardingToggleSprint\": true, \"onboardingWaveyCapes\": true}}, $physics"),
+        )
+        val read = ClientImport.read(file)!!
+        assertEquals(true, ClientImport.itemPhysics(read, listOf("Default", "Bed Wars")))
+        assertFalse(ClientImport.importedItemPhysics(game))
+        ClientImport.apply(game, read, listOf("Bed Wars"))
+        assertTrue(ClientImport.importedItemPhysics(game), "also for the profiles that did not come in")
+        assertEquals(true, ClientImport.cardHints(read, "Bed Wars").wavingCapes)
+        assertNull(ClientImport.cardHints(read, "Default").wavingCapes)
+        assertFalse(ClientImport.cardHints(read, "Bed Wars").mainMenu)
+    }
+
+    @Test
+    fun `the preview shows the crosshair a profile draws`(@TempDir game: Path) {
+        val file = handoff(game)
+        val original = file.readText()
+        fun crosshair(enabled: Boolean): ByteArray? {
+            val op = """{"op": "mergeJson", "path": "config/polycrosshair.json", "value": {"enabled": $enabled, "normal_image": "AQI="}}"""
+            file.writeText(original.replaceFirst("\"ops\": [", "\"ops\": [$op, "))
+            return ClientImport.read(file)!!.profiles.first().crosshair
+        }
+        assertEquals(listOf<Byte>(1, 2), crosshair(true)?.toList())
+        assertNull(crosshair(false))
+    }
+
+    @Test
+    fun `a profile keeps the main menu it came with`(@TempDir game: Path) {
+        val file = handoff(game)
+        fun menu(dir: String, value: String) =
+            """{"op": "mergeJson", "path": "$dir/polyplus-mainmenu.json", "value": {"mainMenu": {"class": "M", "value": "$value"}}}"""
+        file.writeText(
+            file.readText().replace(
+                "{\"op\": \"createFile\", \"path\": \"config/.cbh_info\", \"text\": \"\"}",
+                menu("config", "VANILLA") + ", " + menu("profiles/Bed Wars", "LOBBY"),
+            ),
+        )
+        val read = ClientImport.read(file)!!
+        assertTrue(ClientImport.cardHints(read, "Bed Wars").mainMenu)
+        ClientImport.apply(game, read, listOf("Default", "Bed Wars"))
+        val active = game.resolve("profiles/Bed Wars")
+        active.resolve("polyplus.json").writeText("""{"onboardingCompleted": true}""")
+        active.resolve("polyplus-mainmenu.json").writeText("""{"mainMenu": {"class": "M", "value": "LOBBY"}, "other": 1}""")
+
+        ClientImport.shareSetup(game, active, null)
+
+        assertEquals(
+            JsonParser.parseString("""{"mainMenu": {"class": "M", "value": "VANILLA"}, "other": 1}"""),
+            JsonParser.parseString(game.resolve("config/polyplus-mainmenu.json").readText()),
+        )
+    }
+
+    @Test
+    fun `one setup counts for every profile that came in`(@TempDir game: Path) {
+        val read = ClientImport.read(handoff(game))!!
+        ClientImport.apply(game, read, listOf("Default", "Bed Wars"))
+        val active = game.resolve("profiles/Bed Wars")
+        active.resolve("polyplus.json").writeText(
+            """{"onboardingCompleted": true, "onboardingGammaSettled": false, "watermarkAsked": true, "brandedStartup": false, "onboardingAnsweredCards": ["gamma"]}""",
+        )
+        active.resolve("polyplus-screens.json").writeText("""{"onboardingAsked": true}""")
+        val default = game.resolve("config")
+        default.resolve("polyplus.json").writeText("""{"onboardingCompleted": false, "ignoredBadMods": "x"}""")
+        val old = Files.createDirectories(game.resolve("profiles/Old"))
+        old.resolve("polyplus.json").writeText("""{"onboardingCompleted": false, "watermarkAsked": false, "onboardingMotionBlurMode": 2}""")
+
+        ClientImport.shareSetup(game, active, old)
+
+        assertEquals(
+            JsonParser.parseString(
+                """{"onboardingCompleted": true, "ignoredBadMods": "x", "onboardingGammaSettled": true, "watermarkAsked": true, "brandedStartup": false,
+                    "onboardingAnsweredCards": ["gamma"], "onboardingMotionBlurMode": 3}""",
+            ),
+            JsonParser.parseString(default.resolve("polyplus.json").readText()),
+        )
+        assertEquals("""{"onboardingAsked":true}""", JsonParser.parseString(default.resolve("polyplus-screens.json").readText()).toString())
+        // Where the redo began only counts as done again, with its own answers
+        val redone = JsonParser.parseString(old.resolve("polyplus.json").readText()).asJsonObject
+        assertTrue(redone.get("onboardingCompleted").asBoolean)
+        assertFalse(redone.get("watermarkAsked").asBoolean)
+        assertEquals(2, redone.get("onboardingMotionBlurMode").asInt)
+        assertFalse(old.resolve("polyplus-screens.json").exists())
     }
 
     @Test

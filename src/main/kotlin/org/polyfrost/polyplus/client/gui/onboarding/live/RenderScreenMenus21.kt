@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.RealmsMainScreenAccessor
 import org.slf4j.LoggerFactory
+import java.lang.ref.SoftReference
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.util.Optional
@@ -40,10 +41,11 @@ import net.minecraft.util.Util
 private val LOG = LoggerFactory.getLogger("polyplus/render-screen")
 
 internal object RenderScreenVanilla {
-    private var worldContext: CompletableFuture<WorldCreationContext>? = null
+    // Holds a whole set of world registries, only worth keeping while there is room for it
+    private var worldContext: SoftReference<CompletableFuture<WorldCreationContext>>? = null
 
     fun worlds(mc: Minecraft): Screen? {
-        val context = worldContext ?: loadWorldContext(mc).also { worldContext = it }
+        val context = worldContext?.get() ?: loadWorldContext(mc).also { worldContext = SoftReference(it) }
         if (!context.isDone || context.isCompletedExceptionally) return null
         return runCatching {
             val constructor = CreateWorldScreen::class.java.declaredConstructors

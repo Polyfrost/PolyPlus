@@ -3,13 +3,13 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.TitleScreen
-import net.minecraft.client.gui.screen.Screen
+import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
 import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen
 import net.minecraft.client.gui.screen.menu.GameMenuScreen
-import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
-import net.minecraft.client.gui.screen.menu.world.CreateWorldScreen
+import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.render.Window
 import net.minecraft.client.render.texture.TextureAtlas
 import net.minecraft.inventory.slot.InventorySlot

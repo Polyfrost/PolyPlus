@@ -16,8 +16,6 @@ object BlockHighlightPresets {
 
     private const val FIRST_OPEN_MARKER = ".cbh_info"
 
-    val NAMES = listOf("vanilla", "classic", "fancy", "sweat", "trans")
-    val LABELS = listOf("Vanilla", "Classic", "Fancy", "Sweat", "Trans")
     const val DEFAULT = "vanilla"
 
     val available: Boolean by lazy {
@@ -30,7 +28,7 @@ object BlockHighlightPresets {
 
     fun markerPath(): Path = FabricLoader.getInstance().configDir.resolve(FIRST_OPEN_MARKER)
 
-    fun presetJson(name: String): String {
+    private fun presetJson(name: String): String {
         val manager = manager()
         val text = (manager.getResourceAsStream("/assets/customblockhighlight/presets/$name.json")
             ?: manager.getResourceAsStream("/assets/presets/$name.json"))
@@ -40,14 +38,10 @@ object BlockHighlightPresets {
         return gson.toJson(gson.fromJson(text, config()))
     }
 
-    fun currentJson(): String = gson().toJson(config().getField("ACTIVE_INSTANCE").get(null))
+    private fun currentJson(): String = gson().toJson(config().getField("ACTIVE_INSTANCE").get(null))
 
     fun isModDefault(): Boolean =
         JsonParser.parseString(currentJson()) == JsonParser.parseString(gson().toJson(config().getConstructor().newInstance()))
-
-    fun presetJsons(): Map<String, String> = NAMES.mapNotNull { name ->
-        runCatching { name to presetJson(name) }.getOrNull()
-    }.toMap()
 
     fun apply(name: String) = applyJson(presetJson(name))
 

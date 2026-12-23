@@ -37,6 +37,7 @@ object LivePreviewFrames {
 
     @JvmStatic
     fun renderAll(main: RenderTarget) {
+        if (frames.isEmpty() && deferred.isEmpty()) return
         //? if = 1.8.9 {
         /*val saved = LegacyBindings.save()
         try {

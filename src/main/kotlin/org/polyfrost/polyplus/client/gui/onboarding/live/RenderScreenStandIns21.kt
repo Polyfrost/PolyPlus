@@ -28,7 +28,7 @@ import java.util.function.BooleanSupplier
 import kotlin.math.cos
 import kotlin.math.sin
 //? if >= 1.21.8 {
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 //?} elif >= 1.21.4 {
 /^import net.minecraft.client.renderer.RenderType
 ^///?}

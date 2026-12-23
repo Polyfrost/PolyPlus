@@ -4,14 +4,10 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 import com.mojang.blaze3d.pipeline.RenderTarget
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
-import org.joml.Vector3f
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 
 internal abstract class RenderBlocksDiorama(private val label: String) : RenderBlocksContent {
     protected abstract val scene: RenderBlocksScene
-
-    val viewProjection = Matrix4f()
-    val eye = Vector3f()
 
     private var mesh: RenderBlocksMesh? = null
     private var builtKey: Any? = null
@@ -65,8 +61,6 @@ internal abstract class RenderBlocksDiorama(private val label: String) : RenderB
         val draws = listOf(RenderBlocksDraw(main, IDENTITY)) + extraDraws(time)
         val backed = backdrop(target, aspect, time)
         if (!renderer.render(target, aspect, view, lighting(time), draws, clearColor = !backed)) return false
-        view.viewProjection(aspect, viewProjection)
-        view.eye(eye)
         overlay(target, aspect, time)
         return true
     }

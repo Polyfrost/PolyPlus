@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.slf4j.LoggerFactory
+import java.lang.ref.SoftReference
 import java.util.Optional
 import java.util.OptionalLong
 import java.util.concurrent.CompletableFuture
@@ -38,10 +39,11 @@ import java.util.function.BooleanSupplier
 private val LOG = LoggerFactory.getLogger("polyplus/render-screen")
 
 internal object RenderScreenVanilla {
-    private var worldContext: CompletableFuture<WorldCreationContext>? = null
+    // Holds a whole set of world registries, only worth keeping while there is room for it
+    private var worldContext: SoftReference<CompletableFuture<WorldCreationContext>>? = null
 
     fun worlds(mc: Minecraft): Screen? {
-        val context = worldContext ?: loadWorldContext(mc).also { worldContext = it }
+        val context = worldContext?.get() ?: loadWorldContext(mc).also { worldContext = SoftReference(it) }
         if (!context.isDone || context.isCompletedExceptionally) return null
         return runCatching {
             val constructor = CreateWorldScreen::class.java.getDeclaredConstructor(
@@ -146,7 +148,7 @@ internal class RenderScreenRealms private constructor() : RealmsMainScreen(Rende
 /** The real vanilla title screen, drawn over the preview's own panorama instead of the game's */
 internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(false) {
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
+    override fun extractPanorama(graphics: GuiGraphicsExtractor) {
         panorama.extractInto(graphics, width, height)
     }
 
@@ -155,12 +157,12 @@ internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(f
 
 internal class RenderScreenBackdrop(private val panorama: Panorama) : Screen(Component.empty()) {
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
         panorama.extractInto(graphics, width, height)
     }
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
+    override fun extractPanorama(graphics: GuiGraphicsExtractor) {
         panorama.extractInto(graphics, width, height)
     }
 
@@ -175,12 +177,12 @@ internal class RenderScreenLoading : Screen(Component.empty()) {
     }
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) = Unit
+    override fun extractBackground(graphics: GuiGraphicsExtractor) = Unit
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
         //~ if >= 26.4 'overlay.extractRenderState(graphics, mouseX, mouseY, a)' -> 'overlay.extractRenderState(graphics)'
-        overlay.extractRenderState(graphics, mouseX, mouseY, a)
+        overlay.extractRenderState(graphics)
     }
 
     override fun triggerImmediateNarration(onlyChanged: Boolean) = Unit

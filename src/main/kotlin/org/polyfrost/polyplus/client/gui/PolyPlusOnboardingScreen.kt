@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.TitleScreen
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -230,7 +229,7 @@ class PolyPlusOnboardingScreen :
 
     @Composable
     override fun Content() {
-        ProvidePopupSounds(false) { OnboardingFlow(OnboardingHost.Screen) { ClientPlatform.setScreen(TitleScreen()) } }
+        ProvidePopupSounds(false) { OnboardingFlow(OnboardingHost.Screen) { MainMenuReplacement.openAfterSetup() } }
     }
 }
 
@@ -330,7 +329,7 @@ internal fun OnboardingFlow(
     }
     val pickStyle = { style: Int ->
         uiStyle = style
-        if (launcherSync) LauncherAppearance.push(style, lightTheme)
+        if (launcherSync) LauncherAppearance.push(style, lightTheme, keepSystem = true)
     }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     // As saved, even when this window is too small for it: only what is shown is limited

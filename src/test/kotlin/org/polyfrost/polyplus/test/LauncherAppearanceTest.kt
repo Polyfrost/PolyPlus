@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlinx.serialization.json.Json
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.launcher.LauncherAppearance
 
@@ -39,10 +42,34 @@ class LauncherAppearanceTest {
     }
 
     @Test
+    fun `picking a style keeps system mode`() {
+        val style = OnboardingFeatures.UI_STYLE_MINECRAFT
+        assertEquals("system:minecraft-dark", LauncherAppearance.restyled("system:polyglass-dark", style, light = true))
+        assertEquals("system:minecraft-dark", LauncherAppearance.restyled("system", style, light = false))
+        assertEquals("minecraft-light", LauncherAppearance.restyled("polyglass-light", style, light = true))
+    }
+
+    @Test
     fun `old and custom launcher themes`() {
         assertTrue(look("white")!!.light)
         assertEquals(OnboardingFeatures.UI_STYLE_POLYFROSTED, look("amoled")?.style)
         assertNull(look("my-custom-theme"))
     }
 
+    @Test
+    fun themeRequestIsWhatTheLauncherParses() {
+        assertEquals("{\"Window\":{\"Theme\":\"minecraft-light\"}}\n", LauncherAppearance.themeRequest("minecraft-light"))
+    }
+
+    @Test
+    fun themeFallbackPreservesOtherSettingsAndExistingTemporaryFiles(@TempDir dir: File) {
+        val settings = File(dir, "settings.json")
+        val other = File(dir, "settings.json.polyplus-tmp")
+        other.writeText("unrelated")
+        settings.writeText("""{"theme":"dark","nested":{"enabled":true}}""")
+        LauncherAppearance.writeTheme(settings, "light")
+        assertEquals(Json.parseToJsonElement("""{"theme":"light","nested":{"enabled":true}}"""), Json.parseToJsonElement(settings.readText()))
+        assertEquals("unrelated", other.readText())
+        assertEquals(2, dir.listFiles()!!.size)
+    }
 }

@@ -7,7 +7,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
 //? if >= 26.4
-//import net.minecraft.client.renderer.RenderPassLayouts
+import net.minecraft.client.renderer.RenderPassLayouts
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
@@ -142,14 +142,14 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         *///?}
         //? if >= 1.21.8 {
         //? if < 26.4 {
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x()
         val scY = scissor.y()
         val scW = scissor.width()
         val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?}
+        *///?}
         val savedLights = RenderSystem.getShaderLights()
         //?} elif >= 1.21.5 {
         /*val savedLights = RenderSystem.getShaderLights().map { Vector3f(it) }
@@ -177,7 +177,9 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         //? if < 1.21.4
         /*RenderSystem.applyModelViewMatrix()*/
         //? if < 26.3 && >= 1.21.8 {
-        /*RenderSystem.outputColorTextureOverride = colorView
+        /*val previousColor = RenderSystem.outputColorTextureOverride
+        val previousDepth = RenderSystem.outputDepthTextureOverride
+        RenderSystem.outputColorTextureOverride = colorView
         RenderSystem.outputDepthTextureOverride = depthView
         *///?} elif < 1.21.8 {
         /*val main = mc.mainRenderTarget
@@ -191,7 +193,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
                 if (prepared.isEmpty()) return
                 RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     //~ if >= 26.4 '{ label },' -> '{ label }, RenderPassLayouts.COLOR_DEPTH,'
-                    { label },
+                    { label }, RenderPassLayouts.COLOR_DEPTH,
                     colorView,
                     Optional.empty(),
                     depthView,
@@ -217,8 +219,8 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
             *///?}
         } finally {
             //? if < 26.3 && >= 1.21.8 {
-            /*RenderSystem.outputColorTextureOverride = null
-            RenderSystem.outputDepthTextureOverride = null
+            /*RenderSystem.outputColorTextureOverride = previousColor
+            RenderSystem.outputDepthTextureOverride = previousDepth
             *///?} elif < 1.21.8 {
             /*(mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(main)
             //? if < 1.21.5
@@ -231,7 +233,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
             //? if >= 1.21.8 {
             savedLights?.let(RenderSystem::setShaderLights)
             //? if < 26.4
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
+            //if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
             //?} elif >= 1.21.5 {
             /*RenderSystem.setShaderLights(savedLights[0], savedLights[1])
             *///?}

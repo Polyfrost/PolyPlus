@@ -12,42 +12,22 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import org.joml.Vector3f
-import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import kotlin.math.abs
 import kotlin.math.sin
-
-internal enum class LiveWorldShot { HILLSIDE, LOOK_AT, FIRST_PERSON }
 
 internal fun interface LiveWorldHudContent {
     fun submit(collector: LiveHudCollector, time: Float, aspect: Float)
 }
 
-internal class LiveWorldHill(label: String, private val shot: LiveWorldShot) : RenderBlocksDiorama(label) {
-    var betterGrassMode: Int = OnboardingFeatures.BETTER_GRASS_OFF
+internal class LiveWorldHill(label: String) : RenderBlocksDiorama(label) {
     var hud: LiveWorldHudContent? = null
 
     override val scene = RenderBlocksScene(hillBlocks(), RenderBlocksLight { LightCoordsUtil.pack(0, FULL) })
     private var hudPass: LiveWorldHud? = null
 
-    override fun meshKey(time: Float): Any? = betterGrassMode
-
-    fun isEmpty(pos: BlockPos): Boolean = scene.getBlockState(pos).isAir
-
-    override fun buildMesh(mesh: RenderBlocksMesh) {
-        mesh.rebuild(scene, grassMode = betterGrassMode)
-    }
-
-    override fun view(time: Float, aspect: Float): RenderBlocksView = when (shot) {
-        LiveWorldShot.HILLSIDE -> RenderBlocksView.fit(
-            HILLSIDE_CENTER, HILLSIDE_RADIUS, HILLSIDE_YAW + sin(time * SWAY_SPEED) * SWAY_DEG, HILLSIDE_PITCH, ORBIT_FOV, aspect,
-        )
-        LiveWorldShot.LOOK_AT -> RenderBlocksView.fit(
-            LOOK_CENTER, LOOK_RADIUS, LOOK_YAW + sin(time * SWAY_SPEED) * SWAY_DEG, LOOK_PITCH, ORBIT_FOV, aspect,
-        )
-        LiveWorldShot.FIRST_PERSON -> RenderBlocksView(
-            EYE, 0f, EYE_YAW + sin(time * IDLE_SPEED) * IDLE_YAW, EYE_PITCH + sin(time * IDLE_SPEED * 2f) * IDLE_PITCH, EYE_FOV,
-        )
-    }
+    override fun view(time: Float, aspect: Float): RenderBlocksView = RenderBlocksView(
+        EYE, 0f, EYE_YAW + sin(time * IDLE_SPEED) * IDLE_YAW, EYE_PITCH + sin(time * IDLE_SPEED * 2f) * IDLE_PITCH, EYE_FOV,
+    )
 
     override fun backdrop(target: RenderTarget, aspect: Float, time: Float): Boolean {
         hudPass().backdrop(target, aspect)
@@ -68,20 +48,6 @@ internal class LiveWorldHill(label: String, private val shot: LiveWorldShot) : R
     }
 
     companion object {
-        val TARGET: BlockPos = BlockPos(3, 2, 3)
-
-        private val HILLSIDE_CENTER = Vector3f(3f, 2.6f, 3.4f)
-        private const val HILLSIDE_RADIUS = 4.6f
-        private const val HILLSIDE_YAW = -24f
-        private const val HILLSIDE_PITCH = 30f
-        private val LOOK_CENTER = Vector3f(TARGET.x + 0.5f, TARGET.y + 0.6f, TARGET.z + 0.5f)
-        private const val LOOK_RADIUS = 2.1f
-        private const val LOOK_YAW = -32f
-        private const val LOOK_PITCH = 34f
-        private const val ORBIT_FOV = 30f
-        private const val SWAY_SPEED = 0.35f
-        private const val SWAY_DEG = 6f
-
         private val EYE = Vector3f(2.5f, 3.62f, 9.3f)
         private const val EYE_YAW = 0f
         private const val EYE_PITCH = 12f

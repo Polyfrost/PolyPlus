@@ -28,7 +28,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 *///?}
 
 internal object RenderFireRenderer {
-    const val VANILLA_ALPHA = 0xE5
 
     fun submit(collector: LiveHudCollector, heightOffset: Float, alpha: Int) {
         //? if >= 1.21.10 {

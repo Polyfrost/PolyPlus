@@ -175,7 +175,7 @@ internal object LiveSceneTerrain {
         jobs.remove(spot)
         val pending = runCatching { job.future.join() }.getOrNull()
         if (pending == null) {
-            jobs[spot] = Job(key, CompletableFuture.completedFuture(fallback(spot)))
+            jobs[spot] = Job(key, CompletableFuture.supplyAsync({ fallback(spot) }, Util.backgroundExecutor()))
             return null
         }
         pending.mesh.upload(pending.prepared)

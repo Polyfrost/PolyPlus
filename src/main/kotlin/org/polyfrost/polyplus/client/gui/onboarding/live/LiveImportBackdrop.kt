@@ -27,6 +27,11 @@ internal fun LiveImportBackdrop(modifier: Modifier) = LiveSceneCanvas(
     drawEntities = { _, _ -> },
 )
 
+/** Starts on the backdrop's terrain while the player is still picking a client */
+internal fun prepareImportBackdrop() {
+    LiveSceneTerrain.current(LiveSpot.RIDING_PATH)
+}
+
 private const val EYE_HEIGHT = 1.62
 private const val LOOK_DISTANCE = 14.0
 private const val LOOK_DROP = 1.2
@@ -43,4 +48,6 @@ import androidx.compose.ui.graphics.Color
 internal fun LiveImportBackdrop(modifier: Modifier) = Box(
     modifier.background(Brush.verticalGradient(listOf(Color(0xFF0B1030), Color(0xFF1C2A5A), Color(0xFF5D6E9E), Color(0xFF8E9CC4)))),
 )
+
+internal fun prepareImportBackdrop() = Unit
 *///?}

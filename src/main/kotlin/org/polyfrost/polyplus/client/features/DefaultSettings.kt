@@ -267,7 +267,7 @@ object DefaultSettings {
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
                 // An import or setup that already settled it keeps that choice
-                apply = { if (!PolyPlusConfig.itemPhysicDefaultApplied) disableItemPhysic() },
+                apply = { if (!PolyPlusConfig.itemPhysicDefaultApplied && !ClientImportRuntime.importedItemPhysics()) disableItemPhysic() },
                 coveredByLegacyFlag = false,
             ),
         )

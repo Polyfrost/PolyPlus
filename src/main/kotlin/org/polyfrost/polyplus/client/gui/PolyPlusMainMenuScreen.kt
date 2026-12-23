@@ -360,8 +360,11 @@ internal fun MainMenuPreview(screen: Screen) {
     LaunchedEffect(Unit) { quickplay = loadQuickplay(Minecraft.getInstance()) }
     val none = {}
     val realms = PolyPlusMainMenuConfig.realmsSupported() && !PolyPlusMainMenuConfig.hideMainMenuRealms
-    MainMenu(screen, mcGuiScale(), MenuActions(none, {}, none, if (realms) none else null, none, none, none, none, {}), quickplay, 0)
+    MainMenu(screen, mcGuiScale(), MenuActions(none, {}, none, if (realms) none else null, none, none, none, none, {}), quickplay, NO_PINGS)
 }
+
+/** The ping count of a menu that is only a picture, which never contacts a server */
+private const val NO_PINGS = -1
 
 private suspend fun loadQuickplay(mc: Minecraft): List<QuickplayEntry> = coroutineScope {
     val serverLoad = async(Dispatchers.IO) {
@@ -663,7 +666,7 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
     val campaign = server.featured ?: return
     val data = remember(server.id, server.address) { MainMenuFeaturedServer.serverData(server) }
 
-    LaunchedEffect(data) { MainMenuServerPings.start(this, listOf(data)) }
+    LaunchedEffect(data) { if (pingTick != NO_PINGS) MainMenuServerPings.start(this, listOf(data)) }
     @Suppress("UNUSED_EXPRESSION") pingTick
 
     val catalogIcon = rememberRemoteImage(campaign.imageUrl ?: FeaturedServers.iconUrl(server.id))

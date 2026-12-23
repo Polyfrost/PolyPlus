@@ -26,7 +26,7 @@ import net.minecraft.client.render.pipeline.RenderTarget
 import net.minecraft.client.render.platform.GLX
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.platform.Lighting
-import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.render.texture.DynamicTexture
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.core.BlockPos
 import net.minecraft.entity.living.LivingEntity

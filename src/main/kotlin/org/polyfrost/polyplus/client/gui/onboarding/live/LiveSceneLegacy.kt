@@ -1,13 +1,9 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
 //? if = 1.8.9 {
-/*import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import net.minecraft.block.Blocks
+/*import net.minecraft.block.Blocks
 import net.minecraft.block.SnowLayerBlock
-import net.minecraft.block.state.BlockState
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
 import net.minecraft.client.render.block.BlockLayer
 import net.minecraft.client.render.pipeline.RenderTarget
@@ -19,7 +15,7 @@ import net.minecraft.client.render.vertex.BufferUploader
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import net.minecraft.client.world.ClientWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import net.minecraft.util.math.Vec3d
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
@@ -126,8 +122,6 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
     private var terrain: LiveLegacyTerrain.Built? = null
     private var sceneTarget: RenderTarget? = null
     private val fogColor = BufferUtils.createFloatBuffer(FOG_COLOR_SIZE)
-
-    val ready: Boolean get() = current() != null
 
     fun place(): LiveSpotPlace = current()?.place ?: LiveSpotPlace(Vec3d(0.0, 0.0, 0.0), 0f, 0.0)
 
@@ -678,43 +672,6 @@ private object LiveLegacyGrade {
     }
 
     private const val LOG_LENGTH = 4096
-}
-
-@Composable
-internal fun LiveSceneCanvas(
-    spot: LiveSpot,
-    modifier: Modifier,
-    camera: (place: LiveSpotPlace, time: Float) -> LiveCamera,
-    drawEntities: (frame: LiveSceneFrame, time: Float) -> Unit,
-) {
-    val content = remember(spot) { LiveSceneContent(LiveScene(spot)) }
-    val slot = remember(content) { RenderBlocksSlot("polyplus_live_scene", content) }
-    SideEffect {
-        content.camera = camera
-        content.drawEntities = drawEntities
-    }
-    RenderBlocksCanvas(slot, modifier)
-}
-
-private class LiveSceneContent(private val scene: LiveScene) : RenderBlocksContent {
-    var camera: (LiveSpotPlace, Float) -> LiveCamera = { place, _ -> LiveCamera.orbit(place, 0f, ORBIT_DISTANCE, ORBIT_HEIGHT) }
-    var drawEntities: (LiveSceneFrame, Float) -> Unit = { _, _ -> }
-    private val startNanos = System.nanoTime()
-
-    override fun render(renderer: RenderBlocksRenderer, target: RenderTarget, width: Int, height: Int, aspect: Float, nowNanos: Long): Boolean {
-        val time = ((nowNanos - startNanos) / NANOS_PER_SECOND).toFloat()
-        if (!scene.ready) return false
-        val view = camera(scene.place(), time)
-        return scene.render(target, aspect, view) { drawEntities(it, time) }
-    }
-
-    override fun release(): List<AutoCloseable> = listOf(AutoCloseable { scene.close() })
-
-    private companion object {
-        const val ORBIT_DISTANCE = 3.5
-        const val ORBIT_HEIGHT = 1.4
-        const val NANOS_PER_SECOND = 1_000_000_000.0
-    }
 }
 
 internal fun prepareLiveScenes() = LiveLegacyTerrain.prepareAll()

@@ -51,6 +51,16 @@ object PrivacyEnforcement {
         }
     }
 
+    /** Runs [load], which reads settings from files: a switch a profile saved earlier is no new answer */
+    fun keepingConsent(load: () -> Unit) {
+        syncing.set(true)
+        try {
+            load()
+        } finally {
+            syncConfig()
+        }
+    }
+
     fun onConfigChanged(accepted: Boolean) {
         if (syncing.get()) return
         if (accepted == PrivacyConsent.allowsOnlineServices()) return

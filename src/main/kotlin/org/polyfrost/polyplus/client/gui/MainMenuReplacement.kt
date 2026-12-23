@@ -41,7 +41,8 @@ object MainMenuReplacement {
 
     // A launcher import opens setup once without changing the player's preferred title screen.
     @JvmStatic
-    fun shouldOpenOnTitle(): Boolean = !drawingVanillaPreview && (replacesTitleScreen() || ClientImportRuntime.hasPending())
+    fun shouldOpenOnTitle(): Boolean = !drawingVanillaPreview &&
+        (replacesTitleScreen() || ClientImportRuntime.leftHalfway() || ClientImportRuntime.hasPending())
 
     @JvmStatic
     fun isMenu(screen: Screen?): Boolean = screen is PolyPlusLobbyScreen || screen is PolyPlusMainMenuScreen
@@ -58,6 +59,9 @@ object MainMenuReplacement {
 
     @JvmStatic
     fun open() = ClientPlatform.setScreen(create())
+
+    /** The menu picked in setup. Asking for the title screen instead does nothing for the lobby while setup is open */
+    fun openAfterSetup() = ClientPlatform.setScreen(if (enabled()) create() else TitleScreen())
 
     @JvmStatic
     fun switchToLobby() = switchTo(MainMenuChoice.LOBBY)

@@ -8,7 +8,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -37,7 +39,9 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.ProgressBar
+import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.OnboardingKeys
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
@@ -151,9 +155,9 @@ internal fun OnboardingCardFlow(
         val motion = CardMotion(shown, gone, direction)
         when (topic) {
             is CardTopic.Tweak -> {
-                CardTitle(topic.tweak.title, frame.width, motion)
+                CardTitle(topic.tweak.title, frame.width, motion, PICK_HINT)
                 TweakStage(
-                    TweakStageState(topic.tweak, choices.answered(topic.tweak), choices.ours(topic.tweak), picked, pick.value),
+                    TweakStageState(topic.tweak, choices.ours(topic.tweak), picked, pick.value),
                     frame,
                     motion,
                     { if (!busy) choices.pick(topic.tweak, true) },
@@ -179,14 +183,19 @@ internal fun OnboardingCardFlow(
 internal class CardMotion(val shown: () -> Float, val gone: () -> Float, val direction: Int)
 
 @Composable
-private fun CardTitle(title: String, width: Float, motion: CardMotion) {
+private fun CardTitle(title: String, width: Float, motion: CardMotion, hint: String? = null) {
     Box(
         Modifier
             .offset(0.dp, TITLE_Y.dp)
             .width(width.dp)
             .graphicsLayer { alpha = (motion.shown() * (1f - motion.gone())).coerceIn(0f, 1f) },
         contentAlignment = Alignment.Center,
-    ) { PageTitle(title) }
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HINT_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
+            PageTitle(title)
+            if (hint != null) Text(hint, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.body, maxLines = 1, softWrap = false)
+        }
+    }
 }
 
 @Composable
@@ -229,6 +238,8 @@ internal const val CARD_TOP = 110f
 internal const val CARD_INSET = 24f
 
 private const val CARD_PAGE_BASE = 1000
+private const val PICK_HINT = "Click the one you want"
+private const val HINT_GAP = 12f
 private const val SCREENS_TITLE = "Your screens"
 private const val TITLE_Y = 66f
 private const val BAR_Y = 20f

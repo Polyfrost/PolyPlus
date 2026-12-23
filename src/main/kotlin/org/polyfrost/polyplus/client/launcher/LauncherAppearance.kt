@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  * Keeps the in-game look (UI style + light/dark) and the OneClient launcher's theme in step.
  *
  * Launcher -> game: the launcher saves its theme in `settings.json`, which we re-read when it changes.
- * Game -> launcher: we send `THEME <id>` over the launcher's IPC pipe so a running launcher repaints
+ * Game -> launcher: we send the theme over the launcher's IPC pipe so a running launcher repaints
  * straight away, and only write `settings.json` ourselves when nothing is listening.
  *
  * The launcher retains the original `dark`/`light` ids for Polyfrost. PolyGlass and Minecraft have
@@ -72,10 +72,13 @@ object LauncherAppearance {
         return lookOf(id)
     }
 
-    /** Hands an in-game pick to the launcher; repeats of what the launcher already has are dropped */
-    fun push(style: Int, light: Boolean) {
+    /**
+     * Hands an in-game pick to the launcher; repeats of what the launcher already has are dropped.
+     * With [keepSystem], for a pick of the style alone, a launcher following the OS goes on doing so
+     */
+    fun push(style: Int, light: Boolean, keepSystem: Boolean = false) {
         val file = settingsFile ?: return
-        val id = themeId(style, light)
+        val id = if (keepSystem) restyled(lastTheme, style, light) else themeId(style, light)
         if (id == lastTheme) return
         lastTheme = id
         pushedAt = System.currentTimeMillis()
@@ -87,7 +90,7 @@ object LauncherAppearance {
     }
 
     internal fun lookOf(id: String, systemLight: () -> Boolean = ::systemPrefersLight): Look? {
-        val system = id == SYSTEM || id.startsWith(SYSTEM_PREFIX)
+        val system = isSystem(id)
         val family = when {
             id == SYSTEM -> DARK
             system -> id.removePrefix(SYSTEM_PREFIX)
@@ -108,30 +111,51 @@ object LauncherAppearance {
         else -> if (light) LIGHT else DARK
     }
 
+    internal fun restyled(current: String?, style: Int, light: Boolean): String =
+        if (current != null && isSystem(current)) SYSTEM_PREFIX + themeId(style, light = false) else themeId(style, light)
+
+    private fun isSystem(id: String) = id == SYSTEM || id.startsWith(SYSTEM_PREFIX)
+
     private fun readTheme(file: File): String? = runCatching {
         Json.parseToJsonElement(file.readText()).jsonObject[THEME]?.jsonPrimitive?.contentOrNull
     }.getOrNull()
 
-    private fun writeTheme(file: File, id: String) {
-        val settings = Json.parseToJsonElement(file.readText()).jsonObject
+    internal fun writeTheme(file: File, id: String) {
+        val original = file.readText()
+        val settings = Json.parseToJsonElement(original).jsonObject
         val updated = JsonObject(settings + (THEME to JsonPrimitive(id)))
-        val staged = File(file.parentFile, "$SETTINGS.polyplus-tmp")
-        staged.writeText(json.encodeToString(JsonObject.serializer(), updated))
-        Files.move(staged.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        val staged = Files.createTempFile(file.parentFile.toPath(), "$SETTINGS.polyplus-", ".tmp")
+        try {
+            staged.toFile().writeText(json.encodeToString(JsonObject.serializer(), updated))
+            // The launcher may have saved unrelated settings while the IPC request was in flight.
+            check(file.readText() == original) { "Launcher settings changed during theme update" }
+            Files.move(staged, file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(staged)
+        }
     }
 
+    /** The launcher's `Request::Window(IpcCommand::Theme)`, one JSON line */
+    internal fun themeRequest(id: String): String = "{\"Window\":{\"Theme\":\"$id\"}}\n"
+
     private fun sendTheme(dir: File, id: String): Boolean {
-        val line = "THEME $id\n"
+        val line = themeRequest(id)
         val reply = runCatching { if (isWindows) windowsPipe(dir, line) else unixSocket(dir, line) }.getOrNull()
         return reply?.trim() == REPLY_OK
     }
 
-    // the launcher names its pipe after its data folder: OneClient, or OneClient-dev for debug builds
+    // the launcher names its pipe after its data folder (OneClient, or OneClient-dev for debug builds) and the Windows user
     private fun windowsPipe(dir: File, line: String): String? =
-        RandomAccessFile("\\\\.\\pipe\\org.polyfrost.${dir.name}.ipc", "rw").use { pipe ->
+        RandomAccessFile("\\\\.\\pipe\\org.polyfrost.${dir.name}.ipc-${windowsUser()}", "rw").use { pipe ->
             pipe.write(line.toByteArray(Charsets.UTF_8))
             pipe.readLine()
         }
+
+    // Windows only, so it's looked up reflectively to build elsewhere
+    private fun windowsUser(): String {
+        val system = Class.forName("com.sun.security.auth.module.NTSystem")
+        return system.getMethod("getUserSID").invoke(system.getDeclaredConstructor().newInstance()) as String
+    }
 
     // UnixDomainSocketAddress is Java 16+, so it's looked up reflectively to keep older targets building
     private fun unixSocket(dir: File, line: String): String? {
@@ -185,7 +209,7 @@ object LauncherAppearance {
     private const val MINECRAFT_DARK = "minecraft-dark"
     private const val MINECRAFT_LIGHT = "minecraft-light"
     private val LEGACY_IDS = mapOf("amoled" to DARK, "grey" to DARK, "white" to LIGHT)
-    private const val REPLY_OK = "OK"
+    private const val REPLY_OK = "{\"Exit\":0}"
     private const val PUSH_SETTLE_MS = 1500L
     private const val REPLY_LIMIT = 256
     private const val PROCESS_TIMEOUT_MS = 1500L

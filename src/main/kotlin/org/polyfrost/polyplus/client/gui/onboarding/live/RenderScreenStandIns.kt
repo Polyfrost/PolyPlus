@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 import net.minecraft.client.Options
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if >= 26.4
-//import net.minecraft.client.gui.GuiPipeline
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.CommonButtons
 import net.minecraft.client.gui.components.ImageButton
@@ -20,7 +20,7 @@ import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent
 import net.minecraft.client.model.HumanoidModel
 import net.minecraft.client.renderer.Panorama
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.network.chat.CommonComponents
@@ -140,14 +140,14 @@ internal class RenderScreenPause(private val panorama: Panorama) : PauseScreen(t
             .build()
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
         //~ if >= 26.4 'extractPanorama(graphics, a)' -> 'extractPanorama(graphics)'
-        extractPanorama(graphics, a)
+        extractPanorama(graphics)
         Screen.extractMenuBackgroundTexture(graphics, INWORLD_MENU_BACKGROUND, 0, 0, 0f, 0f, width, height)
     }
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
+    override fun extractPanorama(graphics: GuiGraphicsExtractor) {
         if (!RenderScreenKind.PAUSE.overWorld) panorama.extractInto(graphics, width, height) // the preview lays it over a live world
     }
 
@@ -162,7 +162,7 @@ internal class RenderScreenPause(private val panorama: Panorama) : PauseScreen(t
 internal class RenderScreenOptions(options: Options, private val panorama: Panorama) : OptionsScreen(absent(), options) {
 //?}
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
+    override fun extractPanorama(graphics: GuiGraphicsExtractor) {
         panorama.extractInto(graphics, width, height)
     }
 
@@ -199,16 +199,16 @@ internal class RenderScreenInventory private constructor(
     override fun extractBlurredBackground(graphics: GuiGraphicsExtractor) = Unit
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, xm: Int, ym: Int' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractLabels(graphics: GuiGraphicsExtractor, xm: Int, ym: Int) {
+    override fun extractLabels(graphics: GuiGraphicsExtractor) {
         graphics.text(font, title, titleLabelX, titleLabelY, LABEL_COLOR, false)
     }
 
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
         panorama.extractInto(graphics, width, height)
         extractTransparentBackground(graphics)
         //~ if >= 26.4 'RenderPipelines.GUI_TEXTURED' -> 'GuiPipeline.TEXTURED'
-        graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, leftPos, topPos, 0f, 0f, imageWidth, imageHeight, ATLAS_SIZE, ATLAS_SIZE)
+        graphics.blit(GuiPipeline.TEXTURED, INVENTORY_LOCATION, leftPos, topPos, 0f, 0f, imageWidth, imageHeight, ATLAS_SIZE, ATLAS_SIZE)
         extractAvatar(graphics)
     }
 
@@ -284,7 +284,7 @@ internal class RenderScreenInventory private constructor(
 
 private class RenderScreenArmorSlot(private val source: Slot) :
     //~ if >= 26.4 'source.x, source.y)' -> 'source.x, source.y, source.section)'
-    Slot(source.container, source.containerSlot, source.x, source.y) {
+    Slot(source.container, source.containerSlot, source.x, source.y, source.section) {
     init {
         index = source.index
     }

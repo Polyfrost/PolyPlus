@@ -224,11 +224,11 @@ private fun Group(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(title, style = theme.typography.body.copy(fontWeight = FontWeight.SemiBold))
-                        Text(summary, color = theme.textColorSecondary, style = theme.typography.small)
+                        Text(summary, color = theme.mutedText, style = theme.typography.small)
                     }
-                    Text(if (open) "Less" else "Options", color = theme.textColorSecondary, style = theme.typography.label)
+                    Text(if (open) "Less" else "Options", color = theme.mutedText, style = theme.typography.label)
                     Spacer(Modifier.width(4.dp))
-                    Icon("down", null, Modifier.size(CHEVRON.dp).graphicsLayer { rotationZ = turn }, tint = theme.textColorSecondary)
+                    Icon("down", null, Modifier.size(CHEVRON.dp).graphicsLayer { rotationZ = turn }, tint = theme.mutedText)
                 }
                 Switch(on, onTurn, label = title, stateLabel = false)
                 Spacer(Modifier.width(PADDING.dp))
@@ -251,7 +251,7 @@ private fun Group(
 @Composable
 private fun Caption(text: String) {
     val theme = PolyTheme.current
-    Text(text, color = theme.textColorSecondary, style = theme.typography.small)
+    Text(text, color = theme.mutedText, style = theme.typography.small)
 }
 
 /** One sound type that can be switched on or off by itself */
@@ -279,7 +279,7 @@ private fun VolumeRow(title: String, volume: Float, enabled: Boolean, onRelease:
         Text("Volume", Modifier.width(VOLUME_LABEL_WIDTH.dp), color = theme.textColor, style = theme.typography.label)
         if (!enabled) {
             // A switched-off group keeps no accent-coloured slider fill; the saved level is just stated
-            Text("${volume.roundToInt()}% when on", color = theme.textColorSecondary, style = theme.typography.label)
+            Text("${volume.roundToInt()}% when on", color = theme.mutedText, style = theme.typography.label)
             return@Row
         }
         OnboardingSlider(
@@ -302,7 +302,7 @@ private fun Note(text: String) {
     val theme = PolyTheme.current
     Row(Modifier.width(BODY_WIDTH.dp).height(ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Volume", Modifier.width(VOLUME_LABEL_WIDTH.dp), color = theme.textColor, style = theme.typography.label)
-        Text(text, color = theme.textColorSecondary, style = theme.typography.label)
+        Text(text, color = theme.mutedText, style = theme.typography.label)
     }
 }
 

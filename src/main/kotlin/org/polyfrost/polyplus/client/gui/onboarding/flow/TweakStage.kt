@@ -31,7 +31,6 @@ import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweakPreview
 
 internal class TweakStageState(
     val tweak: LiveTweak,
-    val answered: Boolean,
     val currentOurs: Boolean,
     val picked: Boolean?,
     val pick: Float,
@@ -100,26 +99,30 @@ private fun TweakSide(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .control(name, onClick, A11yRole.Button, interactionSource = hover.interactionSource),
+                .control(name, onClick, A11yRole.Button, interactionSource = hover.interactionSource, indication = false),
         ) {
             LiveTweakPreview(tweak, ours, Modifier.fillMaxSize())
         }
+        val tunable = ours && tweak.tunable
+        // A click that just misses a slider must not answer the card
+        val footerClick = Modifier.control(null, onClick, interactionSource = hover.interactionSource, indication = false)
         Column(
             Modifier
                 .fillMaxWidth()
+                .then(if (tunable) Modifier else footerClick)
                 .height(footerHeight(tweak).dp)
                 .padding(FOOTER_PADDING.dp),
             verticalArrangement = Arrangement.spacedBy(FOOTER_GAP.dp),
         ) {
             Text(
                 name,
-                modifier = Modifier.control(null, onClick, indication = false),
+                modifier = if (tunable) footerClick else Modifier,
                 style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 softWrap = false,
             )
-            if (ours && tweak.tunable) TuningControls(tweak, controlsWidth, onTune)
+            if (tunable) TuningControls(tweak, controlsWidth, onTune)
         }
     }
 }

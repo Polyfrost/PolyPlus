@@ -11,6 +11,22 @@ import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.id
 
 class OnboardingFeaturesTest {
+    @Test
+    fun grassDefaultPreservesManualSettingsUnlessTheOldCardHasAPendingAnswer() {
+        assertTrue(OnboardingFeatures.shouldApplyGrassMode(false, false, emptyList(), 0))
+        assertFalse(OnboardingFeatures.shouldApplyGrassMode(false, true, emptyList(), 0))
+        assertFalse(OnboardingFeatures.shouldApplyGrassMode(true, false, listOf("CAPES@6"), 5))
+        assertTrue(OnboardingFeatures.shouldApplyGrassMode(true, false, listOf("GRASS@6"), 0))
+        assertTrue(OnboardingFeatures.shouldApplyGrassMode(true, false, emptyList(), 6))
+    }
+
+    @Test
+    fun skippingFreshSetupDisablesBlurWithoutOverwritingAnImportOrRedo() {
+        assertEquals(OnboardingFeatures.MOTION_BLUR_DISABLED, OnboardingFeatures.skippedBlurMode(false, false))
+        assertEquals(OnboardingFeatures.MOTION_BLUR_KEEP, OnboardingFeatures.skippedBlurMode(false, true))
+        assertEquals(OnboardingFeatures.MOTION_BLUR_KEEP, OnboardingFeatures.skippedBlurMode(true, false))
+    }
+
     private val everyCard = OnboardingFeatures.ModCard.entries.toList()
 
     private fun ids(cards: Collection<OnboardingFeatures.ModCard>) = cards.map { it.id }.toSet()
@@ -28,7 +44,6 @@ class OnboardingFeaturesTest {
                 OnboardingFeatures.ModCard.CAPES,
                 OnboardingFeatures.ModCard.SKIN_LAYERS,
                 OnboardingFeatures.ModCard.GAMMA,
-                OnboardingFeatures.ModCard.BLOCK_HIGHLIGHT,
                 OnboardingFeatures.ModCard.DYNAMIC_LIGHTS,
             ),
             newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 1)),
@@ -68,7 +83,7 @@ class OnboardingFeaturesTest {
 
     @Test
     fun `a card answered at an older revision is offered again`() {
-        val card = OnboardingFeatures.ModCard.BLOCK_HIGHLIGHT
+        val card = OnboardingFeatures.ModCard.DYNAMIC_LIGHTS
         val answered = ids(everyCard - card) + "${card.name}@${card.introducedIn - 1}"
 
         assertEquals(listOf(card), newModCards(everyCard, answered))

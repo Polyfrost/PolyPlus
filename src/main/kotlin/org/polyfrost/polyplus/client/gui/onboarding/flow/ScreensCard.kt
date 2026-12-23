@@ -49,7 +49,6 @@ import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.MainMenuChoice
-import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.cardFrame
@@ -83,8 +82,7 @@ private fun tilesFor(topic: CardTopic.Screens, choices: OnboardingChoices): List
     val onOurs = { picked: Boolean -> choices.pick(part, picked) }
     when (part) {
         ScreenPart.MAIN_MENU -> {
-            val menu = choices.mainMenu()
-            val shown = if (menu == MainMenuChoice.VANILLA) keptMenu(PolyPlusMainMenuConfig.mainMenu, true) else menu
+            val shown = choices.ourMenu()
             ScreenTile(
                 part.label, part, ours, onOurs,
                 look = ScreenLook(menu = shown),

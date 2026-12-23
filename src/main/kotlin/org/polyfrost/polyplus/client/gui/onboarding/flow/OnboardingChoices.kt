@@ -4,15 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.features.ClientImport
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
-import org.polyfrost.polyplus.client.features.BlockHighlightDraft
-import org.polyfrost.polyplus.client.features.BlockHighlightPresets
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.available
@@ -22,7 +19,6 @@ import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweak
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenKind
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.privacy.LauncherEnvironment
-import kotlin.io.path.exists
 import kotlin.math.abs
 
 internal val brandName: String get() = if (LauncherEnvironment.isOneClient) "OneClient" else "PolyPlus"
@@ -100,9 +96,9 @@ internal val LiveTweak.title: String
         LiveTweak.SHIELD -> "Lower shield"
         LiveTweak.FULLBRIGHT -> "Fullbright"
         LiveTweak.DYNAMIC_LIGHTS -> "Dynamic lights"
-        LiveTweak.BLOCK_OUTLINE -> "Block outline"
     }
 
+/** The card's picture and controls */
 internal val ModCard.tweak: LiveTweak
     get() = when (this) {
         ModCard.FIRE_OVERLAY -> LiveTweak.FIRE
@@ -111,7 +107,6 @@ internal val ModCard.tweak: LiveTweak
         ModCard.CAPES -> LiveTweak.CAPES
         ModCard.SKIN_LAYERS -> LiveTweak.SKIN_LAYERS
         ModCard.GAMMA -> LiveTweak.FULLBRIGHT
-        ModCard.BLOCK_HIGHLIGHT -> LiveTweak.BLOCK_OUTLINE
         ModCard.DYNAMIC_LIGHTS -> LiveTweak.DYNAMIC_LIGHTS
     }
 
@@ -126,11 +121,22 @@ internal fun cardTopics(offered: List<ModCard>, sprint: Boolean, screens: List<S
 internal class OnboardingChoices {
     private val tweaks = mutableStateMapOf<LiveTweak, Boolean>()
     private val screens = mutableStateMapOf<ScreenPart, Boolean>()
-    var watermark by mutableStateOf(!PolyPlusConfig.watermarkAsked || PolyPlusConfig.watermarkEnabled)
+    private var pickedWatermark by mutableStateOf<Boolean?>(null)
+    var watermark: Boolean
+        get() = pickedWatermark ?: (!PolyPlusConfig.watermarkAsked || PolyPlusConfig.watermarkEnabled)
+        set(value) {
+            pickedWatermark = value
+        }
     private var menu by mutableStateOf<MainMenuChoice?>(null)
 
     /** The main menu tile has three answers; its vanilla/ours reading is whether it's one of ours */
     fun mainMenu(): MainMenuChoice = menu ?: PolyPlusMainMenuConfig.mainMenu
+
+    private var ourMenu by mutableStateOf<MainMenuChoice?>(null)
+
+    /** Which of our main menus its tile shows and saves when it's ours, kept while vanilla is picked */
+    fun ourMenu(): MainMenuChoice =
+        mainMenu().takeIf { it != MainMenuChoice.VANILLA } ?: ourMenu ?: keptMenu(PolyPlusMainMenuConfig.mainMenu, true)
 
     private var pause by mutableStateOf<PauseScreenStyle?>(null)
 
@@ -143,11 +149,33 @@ internal class OnboardingChoices {
     }
 
     fun pickMainMenu(choice: MainMenuChoice) {
+        ourMenu = ourMenu()
         menu = choice
         screens[ScreenPart.MAIN_MENU] = choice != MainMenuChoice.VANILLA
     }
 
-    fun ours(tweak: LiveTweak): Boolean = tweaks[tweak] ?: true
+    /** What the player already has, after an import or on a redo; a fresh setup starts on OneClient's side */
+    var current by mutableStateOf<Map<LiveTweak, Boolean>>(emptyMap())
+
+    /** The cards an import answers; the others cover what those clients have no setting for */
+    fun startFrom(hints: ClientImport.CardHints, reads: ModReads) {
+        current += reads.current.filterKeys { it in hints.writtenToMods }
+        answerFrom(hints)
+    }
+
+    /** What the import brought wins over a card answered before going back to it; every other answer stays */
+    fun answerFrom(hints: ClientImport.CardHints) {
+        tweaks -= hints.writtenToMods
+        if (hints.mainMenu) {
+            menu = null
+            screens -= ScreenPart.MAIN_MENU
+        }
+        hints.toggleSprint?.let { pick(LiveTweak.SPRINT, it) }
+        // Without the mod for it there is nothing to stand in for dynamic lights
+        hints.fullbright?.takeIf { OnboardingFeatures.currentFullbright() != null }?.let { pick(LiveTweak.FULLBRIGHT, it) }
+    }
+
+    fun ours(tweak: LiveTweak): Boolean = tweaks[tweak] ?: current[tweak] ?: true
 
     fun answered(tweak: LiveTweak): Boolean = tweak in tweaks
 
@@ -161,11 +189,13 @@ internal class OnboardingChoices {
 
     fun ours(part: ScreenPart): Boolean = screens[part] ?: when (part) {
         ScreenPart.MAIN_MENU -> mainMenu() != MainMenuChoice.VANILLA
+        // On unless the accessibility page before setup turned it off
+        ScreenPart.LOADING -> part.read()
         else -> !PolyPlusScreensConfig.onboardingAsked || part.read()
     }
 
     fun pick(part: ScreenPart, ours: Boolean) {
-        if (part == ScreenPart.MAIN_MENU) pickMainMenu(keptMenu(mainMenu(), ours)) else screens[part] = ours
+        if (part == ScreenPart.MAIN_MENU) pickMainMenu(if (ours) ourMenu() else MainMenuChoice.VANILLA) else screens[part] = ours
     }
 
     /** True or false when every tile on the screens card agrees, null when they're mixed */
@@ -199,8 +229,9 @@ internal class OnboardingChoices {
     }
 
     fun writeTweaks(offered: List<ModCard>, reads: ModReads, tuning: LiveTuning): Set<ModCard> = offered.filterTo(mutableSetOf()) { card ->
-        if (skipped(card.tweak)) writeTweak(card, false, reads, tuning)
-        else answered(card.tweak) && writeTweak(card, ours(card.tweak), reads, tuning)
+        val tweak = card.tweak
+        if (skipped(tweak)) writeTweak(card, false, reads, tuning)
+        else answered(tweak) && writeTweak(card, ours(tweak), reads, tuning)
     }
 
     private fun writeTweak(card: ModCard, ours: Boolean, reads: ModReads, tuning: LiveTuning): Boolean = when (card) {
@@ -238,53 +269,32 @@ internal class OnboardingChoices {
             PolyPlusConfig.onboardingGammaSmooth = chosen.smooth
             chosen != current
         }
-        ModCard.BLOCK_HIGHLIGHT -> {
-            val json = if (ours) outlineJson(tuning.outlinePreset, tuning.outlineColor) else BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT)
-            PolyPlusConfig.onboardingBlockHighlightConfig = json
-            val current = reads.blockHighlight
-            current == null || runCatching { !BlockHighlightDraft(current).matches(json) }.getOrDefault(true)
-        }
         ModCard.DYNAMIC_LIGHTS -> {
-            val mode = if (ours) LiveOurs.DYNAMIC_LIGHTS_MODE else OnboardingFeatures.DYNAMIC_LIGHTS_OFF
+            val mode = when {
+                !ours -> OnboardingFeatures.DYNAMIC_LIGHTS_OFF
+                // Keeping what was on keeps its quality too
+                current[LiveTweak.DYNAMIC_LIGHTS] == true -> reads.dynamicLights ?: LiveOurs.DYNAMIC_LIGHTS_MODE
+                else -> LiveOurs.DYNAMIC_LIGHTS_MODE
+            }
             PolyPlusConfig.onboardingDynamicLightsMode = mode
             mode != reads.dynamicLights
         }
     }
 
-    private fun differs(chosen: Double, current: Double?, tolerance: Double = HEIGHT_TOLERANCE): Boolean =
-        current == null || abs(chosen - current) > tolerance
-
-    private companion object {
-        const val HEIGHT_TOLERANCE = 0.001
-        const val OPACITY_TOLERANCE = 0.5
-    }
 }
 
-internal fun outlineJson(preset: String, color: Int): String {
-    val json = BlockHighlightPresets.presetJson(preset)
-    if (color == 0) return json
-    return runCatching {
-        val root = JsonParser.parseString(json).asJsonObject
-        val rgb = OPAQUE or (color and RGB_MASK)
-        val colorAlpha = (color ushr ALPHA_SHIFT) and ALPHA_MASK
-        OUTLINE_COLOR_PATHS.forEach { path ->
-            val target = path.fold<String, JsonObject?>(root) { node, key -> node?.get(key)?.takeIf { it.isJsonObject }?.asJsonObject } ?: return@forEach
-            target.addProperty("col1", rgb)
-            target.addProperty("col2", rgb)
-            val presetAlpha = target.get("alpha")?.takeIf { it.isJsonPrimitive }?.asInt ?: ALPHA_MASK
-            target.addProperty("alpha", presetAlpha * colorAlpha / ALPHA_MASK)
-            val rainbow = target.get("rainbowSettings")?.takeIf { it.isJsonObject }?.asJsonObject ?: JsonObject().also { target.add("rainbowSettings", it) }
-            rainbow.addProperty("enabled", false)
-        }
-        root.toString()
-    }.getOrDefault(json)
-}
+/** Cards whose answer the import wrote straight into the mod */
+private val ClientImport.CardHints.writtenToMods: Set<LiveTweak>
+    get() = setOfNotNull(
+        LiveTweak.CAPES.takeIf { wavingCapes != null },
+        LiveTweak.SKIN_LAYERS.takeIf { skinLayers != null },
+    )
 
-private val OUTLINE_COLOR_PATHS = listOf(listOf("primary", "color"), listOf("secondary", "color"), listOf("tertiary", "color"), listOf("fillCol"))
-private const val OPAQUE = 0xFF000000.toInt()
-private const val RGB_MASK = 0xFFFFFF
-private const val ALPHA_SHIFT = 24
-private const val ALPHA_MASK = 0xFF
+private const val HEIGHT_TOLERANCE = 0.001
+private const val OPACITY_TOLERANCE = 0.5
+
+private fun differs(chosen: Double, current: Double?, tolerance: Double = HEIGHT_TOLERANCE): Boolean =
+    current == null || abs(chosen - current) > tolerance
 
 internal class ModReads(
     val fireHeight: Double?,
@@ -294,7 +304,6 @@ internal class ModReads(
     val capes: Boolean?,
     val layers: Boolean?,
     val fullbright: OnboardingFeatures.Fullbright?,
-    val blockHighlight: String?,
     val dynamicLights: Int?,
 ) {
     val cards: List<ModCard> = buildList {
@@ -306,9 +315,28 @@ internal class ModReads(
         if (capes != null) add(ModCard.CAPES)
         if (layers != null) add(ModCard.SKIN_LAYERS)
         if (fullbright != null) add(ModCard.GAMMA)
-        if (blockHighlight != null) add(ModCard.BLOCK_HIGHLIGHT)
         if (dynamicLights != null) add(ModCard.DYNAMIC_LIGHTS)
     }.filter { it.available }
+
+    val lowFire: Boolean
+        get() = fireHeight != null && differs(OnboardingFeatures.FIRE_OVERLAY_MAX, fireHeight) ||
+            fireOpacity != null && differs(OnboardingFeatures.FIRE_OPACITY_VANILLA.toDouble(), fireOpacity.toDouble(), OPACITY_TOLERANCE)
+    val lowShield: Boolean
+        get() = shield != null && differs(OnboardingFeatures.SHIELD_HEIGHT_MAX.toDouble(), shield.toDouble())
+    val clearMount: Boolean
+        get() = horse != null && differs(OnboardingFeatures.HORSE_OPACITY_MAX.toDouble(), horse.toDouble(), OPACITY_TOLERANCE)
+
+    /** Which side of each card the mods are on now */
+    val current: Map<LiveTweak, Boolean>
+        get() = buildMap {
+            put(LiveTweak.FIRE, lowFire)
+            put(LiveTweak.SHIELD, lowShield)
+            put(LiveTweak.MOUNT, clearMount)
+            capes?.let { put(LiveTweak.CAPES, it) }
+            layers?.let { put(LiveTweak.SKIN_LAYERS, it) }
+            fullbright?.let { put(LiveTweak.FULLBRIGHT, it.enabled) }
+            dynamicLights?.let { put(LiveTweak.DYNAMIC_LIGHTS, it != OnboardingFeatures.DYNAMIC_LIGHTS_OFF) }
+        }
 
     companion object {
         fun read(enabled: Boolean): ModReads {
@@ -324,17 +352,8 @@ internal class ModReads(
                 capes = ifAvailable(OnboardingFeatures.waveyCapesAvailable) { OnboardingFeatures.currentWaveyCapes() },
                 layers = ifAvailable(OnboardingFeatures.skinLayersAvailable) { OnboardingFeatures.currentSkinLayers() },
                 fullbright = ifAvailable(OnboardingFeatures.betterGammaAvailable) { OnboardingFeatures.currentFullbright() },
-                blockHighlight = ifAvailable(ModCard.BLOCK_HIGHLIGHT.available) { currentBlockHighlight() },
                 dynamicLights = ifAvailable(OnboardingFeatures.dynamicLightsAvailable) { OnboardingFeatures.currentDynamicLightsMode() },
             )
         }
-
-        private fun currentBlockHighlight(): String? = runCatching {
-            if (BlockHighlightPresets.markerPath().exists() && !BlockHighlightPresets.isModDefault()) {
-                BlockHighlightPresets.currentJson()
-            } else {
-                BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT)
-            }
-        }.getOrNull()
     }
 }
