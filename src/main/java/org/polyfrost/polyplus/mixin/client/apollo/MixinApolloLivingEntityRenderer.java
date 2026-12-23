@@ -29,7 +29,8 @@ public class MixinApolloLivingEntityRenderer {
         return original || ApolloEntityEffects.isFlipped(entity.getId(), entity.getUUID());
     }
     //?} else {
-    /*@ModifyReturnValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"))
+    /*// after MixinNameplateOwnTag, so the player's own tag stays hidden when the server hides it
+    @ModifyReturnValue(method = "shouldShowName(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("RETURN"), order = 1001)
     private boolean polyplus$apolloNametag(boolean original, LivingEntity entity) {
         double distanceSq = Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(entity);
         return ApolloNametags.showsName(entity, original, distanceSq);

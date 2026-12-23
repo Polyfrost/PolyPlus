@@ -18,8 +18,10 @@ import java.util.List;
 // Apollo nametag override lines in place of the player's name, stacked upward through vanilla's nametag like on Lunar.
 @Mixin(PlayerRenderer.class)
 public class MixinApolloLegacyPlayerNametag {
+    // around MixinNameTagPlayer, so every line gets the nameplate and not only the first
     @AllowInjector.OriginalCall(reason = "Each line of the override is drawn as its own nametag")
     @WrapOperation(
+        order = 1001,
         method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
         at = @At(
             value = "INVOKE",
