@@ -72,7 +72,6 @@ polyfrost {
     }
     publishing {
         displayName = "{version}"
-        versionNumber = "v{version}"
         rawChangelog = true
         maven = true
         mavenArtifactId = "{id}"
