@@ -62,6 +62,7 @@ import kotlin.io.path.isDirectory
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.FilterQuality
+import org.polyfrost.polyplus.client.gui.Header
 import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.lobbyshell.cardFrame
@@ -87,32 +88,16 @@ internal fun ClientImportPage(
     val theme = PolyTheme.current
     val handoff = handoffs.getOrNull(picked)
     if (handoff == null) {
-        Text(
-            "Bring your setup over",
-            modifier = Modifier.offset(0.dp, 34.dp).width(width.dp),
-            style = theme.typography.heading.copy(fontSize = 30.sp, fontWeight = FontWeight.SemiBold),
-            textAlign = TextAlign.Center,
-        )
+        Header("Bring your setup from", "Another client")
         Text(
             "Pick the client you're coming from. Your HUD and settings come with you.",
-            modifier = Modifier.offset(0.dp, 82.dp).width(width.dp),
+            modifier = Modifier.offset(0.dp, 118.dp).width(width.dp),
             color = theme.mutedText,
             style = theme.typography.body.copy(fontSize = 16.sp),
             textAlign = TextAlign.Center,
         )
     } else {
-        Text(
-            "Bring your setup from",
-            modifier = Modifier.offset(0.dp, 35.dp).width(width.dp),
-            style = theme.typography.heading.copy(fontWeight = FontWeight.Normal),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            handoff.source,
-            modifier = Modifier.offset(0.dp, 66.dp).width(width.dp),
-            style = theme.typography.body.copy(fontSize = 32.sp),
-            textAlign = TextAlign.Center,
-        )
+        Header("Bring your setup from", handoff.source)
     }
 
     LaunchedEffect(Unit) { prepareImportBackdrop() }

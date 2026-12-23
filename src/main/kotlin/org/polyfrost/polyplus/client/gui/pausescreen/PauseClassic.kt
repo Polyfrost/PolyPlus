@@ -7,7 +7,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -85,9 +84,10 @@ internal fun BoxScope.ClassicScreen(screen: PauseView, narrow: Boolean, away: Fl
     val state = rememberPauseState()
     val layout = classicLayout(screen.capture.entries)
     Box(Modifier.matchParentSize().graphicsLayer { alpha = reveal }.background(PolyTheme.current.pageBackground.copy(alpha = CLASSIC_DIM)))
-    BoxWithConstraints(Modifier.matchParentSize()) {
+    val roomHeight = pauseRoom().height
+    Box(Modifier.matchParentSize()) {
         val block = CLASSIC_TITLE + CLASSIC_BUTTON * CLASSIC_ROWS + CLASSIC_GAP * (CLASSIC_ROWS - 1) + CLASSIC_EXTRAS_GAP + CLASSIC_EXTRA
-        val top = ((maxHeight - block) / 2).coerceAtLeast(CLASSIC_MARGIN)
+        val top = ((roomHeight - block) / 2).coerceAtLeast(CLASSIC_MARGIN)
         Column(
             Modifier
                 .align(Alignment.TopCenter)
@@ -107,7 +107,7 @@ internal fun BoxScope.ClassicScreen(screen: PauseView, narrow: Boolean, away: Fl
         PauseWidgetColumn(
             screen,
             pauseWidgetWidth(narrow),
-            (maxHeight - CLASSIC_MARGIN * 2 - if (widgetsUp) 0.dp else CLASSIC_CUSTOMIZE_DROP).coerceAtLeast(0.dp),
+            (roomHeight - CLASSIC_MARGIN * 2 - if (widgetsUp) 0.dp else CLASSIC_CUSTOMIZE_DROP).coerceAtLeast(0.dp),
             Modifier
                 .align(if (widgetsUp) Alignment.TopEnd else Alignment.BottomStart)
                 .padding(

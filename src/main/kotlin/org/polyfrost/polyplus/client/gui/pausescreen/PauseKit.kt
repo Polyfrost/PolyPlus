@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -197,6 +198,13 @@ internal fun PauseRoot(screen: PauseView) {
         }
     }
 }
+
+/**
+ * The pause screen's size at its own scale. A layout that measured itself instead kept the size it had at the
+ * scale before a window resize, and slid out of place in the setup's pictures.
+ */
+@Composable
+internal fun pauseRoom(): DpSize = with(LocalDensity.current) { LocalRootSize.current.toDpSize() }
 
 @Composable
 private fun BoxScope.Curtain() {

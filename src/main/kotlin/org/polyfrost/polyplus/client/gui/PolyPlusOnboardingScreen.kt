@@ -1743,7 +1743,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean, client
             if (clientPicked) {
                 "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
             } else {
-                "Bring your setup over. Pick the client you're coming from."
+                "Bring your setup from another client. Pick the client you're coming from."
             }
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
         OnboardingStep.MotionBlur ->

@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -71,7 +72,9 @@ internal fun ZoomedPreview(
         ) {
             // Asked from inside the popup, once its box is placed, so the arrow keys reach it
             LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-            val width = minOf(maxWidth.value * ZOOM_FILL - extraWidth, (maxHeight.value * ZOOM_FILL - extraHeight) / aspect)
+            // Worked out at the current scale: maxWidth keeps the one from before a window resize
+            val scale = LocalDensity.current.density
+            val width = minOf(constraints.maxWidth / scale * ZOOM_FILL - extraWidth, (constraints.maxHeight / scale * ZOOM_FILL - extraHeight) / aspect)
             content(width)
         }
     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -186,8 +185,9 @@ private fun BoxScope.ToolsCard(screen: PauseView, narrow: Boolean, reveal: Float
     val lift = with(LocalDensity.current) { (HUD_GUI_PIXELS * guiScale()).toDp() }
     val width = pauseWidgetWidth(narrow)
     val top = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
-    BoxWithConstraints(Modifier.matchParentSize()) {
-        val room = if (top) maxHeight - CARD_MARGIN - lift - DOCK_RESERVE else maxHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
+    val roomHeight = pauseRoom().height
+    Box(Modifier.matchParentSize()) {
+        val room = if (top) roomHeight - CARD_MARGIN - lift - DOCK_RESERVE else roomHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
         PauseWidgetColumn(
             screen,
             width,

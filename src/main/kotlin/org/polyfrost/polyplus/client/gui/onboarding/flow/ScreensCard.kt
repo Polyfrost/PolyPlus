@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusProperties
@@ -128,7 +127,7 @@ internal fun ScreensCard(
     val tiles = tilesFor(topic, choices)
     val gridWidth = frame.width - CARD_INSET * 2f
     val tileWidth = (gridWidth - TILE_GAP * (COLUMNS - 1)) / COLUMNS
-    val aspect = windowAspect()
+    val aspect = windowAspect().coerceIn(MIN_ASPECT, MAX_ASPECT)
     var zoomed by remember { mutableStateOf<Int?>(null) }
     // Every picture is a whole screen, so they're built one after another instead of all holding up the card's first one
     var built by remember { mutableIntStateOf(0) }
@@ -177,7 +176,7 @@ internal fun ScreensCard(
     zoomed?.let { index ->
         val tile = tiles.getOrNull(index) ?: return@let
         val step = { by: Int -> zoomed = Math.floorMod(index + by, tiles.size) }
-        ZoomedTile(tile, aspect, onStep = step) { zoomed = null }
+        ZoomedTile(tile, onStep = step) { zoomed = null }
     }
 }
 
@@ -267,35 +266,51 @@ private fun Modifier.swallowPointer(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * One tile's picture nearly window-sized, with everything on the picture itself: its pickers across the top,
- * tall arrow strips (and the arrow keys) at its sides to step to the other tiles, its name in the bottom-left corner
+ * One tile's picture nearly window-sized, with every control around it instead of over the buttons it shows: its
+ * name, pickers and the close button above, and the arrows (the arrow keys too) that step to the other tiles beside it
  */
 @Composable
-private fun ZoomedTile(tile: ScreenTile, aspect: Float, onStep: (Int) -> Unit, close: () -> Unit) = ZoomedPreview(
-    aspect,
-    close,
-    onKey = { key ->
-        when (key) {
-            Key.DirectionLeft -> onStep(-1).let { true }
-            Key.DirectionRight -> onStep(1).let { true }
-            else -> false
+private fun ZoomedTile(tile: ScreenTile, onStep: (Int) -> Unit, close: () -> Unit) {
+    val aspect = windowAspect()
+    ZoomedPreview(
+        aspect,
+        close,
+        extraWidth = 2f * (STEP_STRIP_WIDTH + STEP_STRIP_GAP),
+        extraHeight = ZOOM_BAR_HEIGHT + ZOOM_BAR_GAP,
+        onKey = { key ->
+            when (key) {
+                Key.DirectionLeft -> onStep(-1).let { true }
+                Key.DirectionRight -> onStep(1).let { true }
+                else -> false
+            }
+        },
+    ) { width ->
+        val height = width * aspect
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ZOOM_BAR_GAP.dp)) {
+            ZoomBar(tile, width, close)
+            Row(horizontalArrangement = Arrangement.spacedBy(STEP_STRIP_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepStrip("chevron-left", "Previous screen", height) { onStep(-1) }
+                Box(Modifier.size(width.dp, height.dp).keepsOpen()) {
+                    ScreenMiniature(tile.part, tile.ours, tile.look, Modifier.matchParentSize().cardFrame(selected = false, hovered = false))
+                }
+                StepStrip("chevron-right", "Next screen", height) { onStep(1) }
+            }
         }
-    },
-) { width ->
-    val height = width * aspect
-    // A click on the picture that misses a control lands here instead of on the backdrop, so it doesn't close the preview
-    Box(Modifier.size(width.dp, height.dp).clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})) {
-        ScreenMiniature(tile.part, tile.ours, tile.look, Modifier.matchParentSize().cardFrame(selected = false, hovered = false))
-        StepStrip("chevron-left", "Previous screen", height, Modifier.align(Alignment.CenterStart)) { onStep(-1) }
-        StepStrip("chevron-right", "Next screen", height, Modifier.align(Alignment.CenterEnd)) { onStep(1) }
+    }
+}
+
+/** A click that misses a control lands here instead of on the backdrop, so it doesn't close the preview */
+@Composable
+private fun Modifier.keepsOpen(): Modifier = clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
+
+/** The row over the zoomed picture, as wide as it: the pictured screen's name, its pickers in the middle, close */
+@Composable
+private fun ZoomBar(tile: ScreenTile, width: Float, close: () -> Unit) {
+    Box(Modifier.size(width.dp, ZOOM_BAR_HEIGHT.dp).keepsOpen()) {
+        ZoomName(tile, Modifier.align(Alignment.CenterStart))
         Row(
-            Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = ZOOM_BAR_INSET.dp)
-                .clip(RoundedCornerShape(ZOOM_BAR_RADIUS.dp))
-                .background(Color.Black.copy(alpha = NOTCH_DIM))
-                .padding(ZOOM_BAR_PAD.dp),
-            horizontalArrangement = Arrangement.spacedBy(ZOOM_BAR_GAP.dp),
+            Modifier.align(Alignment.Center),
+            horizontalArrangement = Arrangement.spacedBy(ZOOM_PICKER_GAP.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OursPicker(tile, Modifier.width((ZOOM_OPTION_WIDTH * 2f).dp), ControlSize.Regular)
@@ -303,29 +318,22 @@ private fun ZoomedTile(tile: ScreenTile, aspect: Float, onStep: (Int) -> Unit, c
                 VariantPicker(tile, fill = true, Modifier.width((ZOOM_OPTION_WIDTH * tile.variants.size).dp), ControlSize.Regular)
             }
         }
-        NameNotch(tile, Modifier.align(Alignment.BottomStart))
-        PreviewCornerButton(
-            "x-close",
-            "Close",
-            Modifier.align(Alignment.TopEnd).padding(top = ZOOM_CLOSE_INSET.dp, end = ZOOM_CLOSE_INSET.dp),
-            size = ZOOM_CLOSE,
-            onClick = close,
-        )
+        PreviewCornerButton("x-close", "Close", Modifier.align(Alignment.CenterEnd), size = ARROW_SIZE, onClick = close)
     }
 }
 
-/** A tall strip down one side of the zoomed picture: the whole strip steps, not just its round button */
+/** A tall strip beside the zoomed picture: the whole strip steps, not just its round button */
 @Composable
-private fun StepStrip(icon: String, label: String, pictureHeight: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun StepStrip(icon: String, label: String, pictureHeight: Float, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     Box(
-        modifier
+        Modifier
             .width(STEP_STRIP_WIDTH.dp)
             .height((pictureHeight * STEP_STRIP_SHARE).dp)
             .hoverable(hover)
             .clip(RoundedCornerShape(STEP_STRIP_RADIUS.dp))
-            .background(Color.Black.copy(alpha = if (hovered) STEP_STRIP_HOVER else 0f))
+            .background(Color.White.copy(alpha = if (hovered) STEP_STRIP_HOVER else 0f))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -333,32 +341,24 @@ private fun StepStrip(icon: String, label: String, pictureHeight: Float, modifie
     }
 }
 
-/** The pictured screen's name, in a tab cut into the picture's bottom-left corner */
+/** The pictured screen's name and which look it's in */
 @Composable
-private fun NameNotch(tile: ScreenTile, modifier: Modifier) {
+private fun ZoomName(tile: ScreenTile, modifier: Modifier) {
     val which = when {
         !tile.ours -> VANILLA_NAME
         tile.variants.isNotEmpty() -> tile.variants[tile.variant].let { if (it == "v1") "$BRAND_NAME v1" else it }
         else -> BRAND_NAME
     }
-    val shape = RoundedCornerShape(topEnd = NOTCH_RADIUS.dp, bottomStart = NOTCH_CORNER.dp)
-    Row(
-        modifier
-            .clip(shape)
-            .background(Color.Black.copy(alpha = NOTCH_DIM))
-            .padding(horizontal = NOTCH_PAD_X.dp, vertical = NOTCH_PAD_Y.dp),
-        horizontalArrangement = Arrangement.spacedBy(NOTCH_GAP.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ZOOM_NAME_GAP.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tile.label, color = Color.White, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
-        Text(which, color = Color.White.copy(alpha = NOTCH_MUTED), style = PolyTheme.current.typography.body, maxLines = 1, softWrap = false)
+        Text(which, color = Color.White.copy(alpha = ZOOM_NAME_MUTED), style = PolyTheme.current.typography.body, maxLines = 1, softWrap = false)
     }
 }
 
 private fun windowAspect(): Float {
     val window = Minecraft.getInstance().window
     val aspect = if (window.width > 0) window.height.toFloat() / window.width else DEFAULT_ASPECT
-    return aspect.coerceIn(MIN_ASPECT, MAX_ASPECT)
+    return aspect
 }
 
 private const val WATERMARK_LABEL = "Watermark"
@@ -369,24 +369,17 @@ private const val SETTINGS_FRAMES = 3
 private const val LOBBY_NAME = "Lobby"
 private const val VARIANT_ROW = 28f
 private const val ZOOM_OPTION_WIDTH = 100f
-private const val ZOOM_BAR_GAP = 8f
-private const val ZOOM_BAR_INSET = 10f
-private const val ZOOM_BAR_PAD = 4f
-private const val ZOOM_BAR_RADIUS = 10f
-private const val ZOOM_CLOSE = 28f
-private const val ZOOM_CLOSE_INSET = 10f
+private const val ZOOM_BAR_HEIGHT = 40f
+private const val ZOOM_BAR_GAP = 10f
+private const val ZOOM_PICKER_GAP = 8f
+private const val ZOOM_NAME_GAP = 8f
+private const val ZOOM_NAME_MUTED = 0.7f
 private const val ARROW_SIZE = 34f
-private const val STEP_STRIP_WIDTH = 56f
+private const val STEP_STRIP_WIDTH = 44f
+private const val STEP_STRIP_GAP = 8f
 private const val STEP_STRIP_SHARE = 0.4f
 private const val STEP_STRIP_RADIUS = 12f
-private const val STEP_STRIP_HOVER = 0.15f
-private const val NOTCH_RADIUS = 12f
-private const val NOTCH_CORNER = 16f
-private const val NOTCH_PAD_X = 14f
-private const val NOTCH_PAD_Y = 8f
-private const val NOTCH_GAP = 8f
-private const val NOTCH_DIM = 0.72f
-private const val NOTCH_MUTED = 0.7f
+private const val STEP_STRIP_HOVER = 0.12f
 private const val SET_ALL_WIDTH = 180f
 private const val SET_ALL_GAP = 10f
 private const val COLUMNS = 4
@@ -396,5 +389,6 @@ private const val CONTINUE_HEIGHT = 60f
 private const val CONTINUE_WIDTH = 240f
 private const val DEFAULT_ASPECT = 9f / 16f
 private const val MIN_ASPECT = 0.5f
-private const val MAX_ASPECT = 0.6f
+// A 16:10 window's own shape; anything taller would push the tiles into the Continue button
+private const val MAX_ASPECT = 0.625f
 private const val LOCKED_ALPHA = 0.4f

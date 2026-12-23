@@ -110,11 +110,10 @@ internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: F
             Box(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal }.fillMaxWidth().height(200.dp).background(Brush.verticalGradient(listOf(ink.copy(alpha = 0f), ink.copy(alpha = 0.6f)))))
         }
     }
-    BoxWithConstraints(Modifier.matchParentSize().graphicsLayer { alpha = reveal }) {
-        val roomWidth = maxWidth
-        val roomHeight = maxHeight
+    val room = pauseRoom()
+    Box(Modifier.matchParentSize().graphicsLayer { alpha = reveal }) {
         Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - away }) {
-            if (screen.staged) AvatarTag(place.title, screen) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, if (narrow) 368.dp else 472.dp)
+            if (screen.staged) AvatarTag(place.title, screen) else if (screen.playerPreview) FlatAvatar(place.title, room.width, room.height, if (narrow) 368.dp else 472.dp)
         }
         LobbyDarkChrome { StepBackNav(screen) }
         LobbyDarkChrome {
@@ -139,7 +138,7 @@ internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: F
             }
         }
         val toolsWidth = pauseWidgetWidth(narrow)
-        val widgetRoom = maxHeight - LobbyLayout.NavbarHeight - LobbyLayout.Gap - LobbyLayout.BarHeight - TOOLS_GAP - LobbyLayout.Margin
+        val widgetRoom = room.height - LobbyLayout.NavbarHeight - LobbyLayout.Gap - LobbyLayout.BarHeight - TOOLS_GAP - LobbyLayout.Margin
         Column(
             Modifier
                 .align(Alignment.BottomStart)
