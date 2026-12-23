@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
+import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -41,7 +42,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
 @Mixin(ChatScreen.class)
-public abstract class MixinChatScreen extends Screen {
+public abstract class MixinChatScreen extends Screen implements EmojiOverlayAccess {
     @Shadow protected EditBox input;
     @Shadow private CommandSuggestions commandSuggestions;
 
@@ -61,6 +62,11 @@ public abstract class MixinChatScreen extends Screen {
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
     @Unique private int polyplus$dismissedStart = -1;
+
+    @Override
+    public boolean polyplus$emojiOverlayOpen() {
+        return polyplus$picker.isOpen() || !polyplus$suggestions.isEmpty();
+    }
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$installEmojiFormatter(CallbackInfo ci) {
@@ -307,6 +313,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
 import org.polyfrost.polyplus.client.emoji.EmojiChatPicker;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
+import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.polyfrost.polyplus.client.emoji.PickerGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -320,7 +327,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Mixin(ChatScreen.class)
-public abstract class MixinChatScreen extends Screen {
+public abstract class MixinChatScreen extends Screen implements EmojiOverlayAccess {
     @Shadow protected TextFieldWidget chatField;
 
     @Unique private static final Pattern POLYPLUS_TOKEN = Pattern.compile("(?<![A-Za-z0-9_:/.+\\-]):([a-z0-9_+\\-]{2,})$");
@@ -335,6 +342,11 @@ public abstract class MixinChatScreen extends Screen {
     @Unique private int polyplus$tokenStart = -1;
     @Unique private String polyplus$token = null;
     @Unique private int polyplus$dismissedStart = -1;
+
+    @Override
+    public boolean polyplus$emojiOverlayOpen() {
+        return polyplus$picker.isOpen() || !polyplus$suggestions.isEmpty();
+    }
 
     @Unique
     private void polyplus$layout() {

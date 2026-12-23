@@ -385,6 +385,7 @@ object PlayerPreviewRenderer {
     private var target: TextureTarget? = null
     private var poseTiltDeg = 0f
     private var poseLights: PreviewLights? = null
+    private var poseBottomFade = 0f
     //? if >= 26.3 {
     private var passColorView: GpuTextureView? = null
     private var passDepthView: GpuTextureView? = null
@@ -450,10 +451,11 @@ object PlayerPreviewRenderer {
         readback(colorTex, w, h, key)
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
         poseTiltDeg = cameraTiltDeg
         poseLights = lights
+        poseBottomFade = bottomFade
         val colorTex = fbo.colorTexture ?: return false
         val depthTex = fbo.depthTexture ?: return false
         val colorView = fbo.colorTextureView ?: return false
@@ -540,9 +542,9 @@ object PlayerPreviewRenderer {
 
     private fun previewPose(w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bbH: Float, source: PlayerPreviewSource): PoseStack {
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, poseBottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, poseBottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (poseTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(poseTiltDeg.toDouble()).toFloat()))
@@ -1088,7 +1090,7 @@ object PlayerPreviewRenderer {
         return equipment
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
 
         // 1.21.1 has no render states: it must render a real entity, which needs a client
@@ -1122,9 +1124,9 @@ object PlayerPreviewRenderer {
 
         val bbH = 1.8f
         val pet = PetPreview.equipped(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, bottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, bottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (cameraTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(cameraTiltDeg.toDouble()).toFloat()))
@@ -1332,7 +1334,7 @@ object PlayerPreviewRenderer {
         }
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f): Boolean {
         if (!GLX.useFbo()) return false
         val mc = Minecraft.getInstance()
         var drawn = false
@@ -1342,7 +1344,7 @@ object PlayerPreviewRenderer {
             fbo.clear()
             fbo.bindWrite(true)
             withOrtho(w, h) {
-                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor) }
+                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor, bottomFade) }
                     .onSuccess { drawn = true }
                     .onFailure { LOG.error("[preview] player draw failed", it) }
             }
@@ -1385,12 +1387,12 @@ object PlayerPreviewRenderer {
         GL11.glDisable(GL11.GL_STENCIL_TEST)
     }
 
-    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
+    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f) {
         val (skin, slim) = previewSkin(source)?.let { it.texture to it.slim } ?: localSkin(mc)
         val emote = PreviewEmotes.controllerFor(source)
         val model = (if (emote.isActive) emoteModels else models).getOrPut(slim) { PlayerModel(0f, slim) }
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade)
 
         GlStateManager.activeTexture(GLX.GL_TEXTURE1)
         GlStateManager.disableTexture()
@@ -1405,7 +1407,7 @@ object PlayerPreviewRenderer {
         GlStateManager.color4f(1f, 1f, 1f, 1f)
 
         GlStateManager.pushMatrix()
-        GlStateManager.translatef(w / 2f, h * verticalAnchor + scale * PLAYER_BB_HEIGHT / 2f, 50f)
+        GlStateManager.translatef(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade, scale) + scale * PLAYER_BB_HEIGHT / 2f, 50f)
         GlStateManager.scalef(-scale, scale, scale)
         GlStateManager.translatef(PetPreview.pairShift(pet), 0f, 0f)
         GlStateManager.pushMatrix()

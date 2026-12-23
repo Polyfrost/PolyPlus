@@ -517,8 +517,14 @@ object DefaultSettings {
     //? if wwaypoints {
     /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box
     private fun unbindWWaypointsCreateKeys() {
+        //? if > 1.8.9 {
         val createKeys = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }
         unbindMatching { it in createKeys && it.isDefault }
+        //?} else {
+        /*// 1.8.9: wWaypoints hands out its own key stand-ins, each wrapping the game's binding
+        val defaults = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }.filter { it.isDefault }.map { it.unwrap() }
+        unbindMatching { it in defaults }
+        *///?}
     }
 
     private fun disableWWaypointsSneakAndSignModifications() {
@@ -528,7 +534,10 @@ object DefaultSettings {
         config.sneakKeybindOverrides = false
         config.signGuiPopup = true
         WaypointsClient.saveConfig()
+        //? if > 1.8.9 {
         val popupKey = WaypointsClient.getSignGuiPopupToggleKey()
+        //?} else
+        /*val popupKey = WaypointsClient.getSignGuiPopupToggleKey().unwrap()*/
         unbindMatching { it == popupKey }
     }
     *///?}
@@ -622,14 +631,18 @@ object DefaultSettings {
         val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val toggled = type.getField("toggled").get(null)
         toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false)
+        saveItemPhysic()
+        logger.info("Disabled ItemPhysicLite")
+    }
 
+    fun saveItemPhysic() {
+        val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val managers = findClass(OSL_CONFIG_MANAGER_IMPL)?.getDeclaredField("MANAGERS")
             ?.apply { isAccessible = true }?.get(null) as? Map<*, *> ?: error("$OSL_CONFIG_MANAGER_IMPL is missing")
         val config = managers.values.filterNotNull().firstNotNullOfOrNull { manager ->
             (manager.javaClass.getMethod("getConfigs").invoke(manager) as Collection<*>).firstOrNull(type::isInstance)
         } ?: error("ItemPhysicLite has not registered its config")
         findClass(OSL_CONFIG_MANAGER)!!.getMethod("save", findClass(OSL_CONFIG)).invoke(null, config)
-        logger.info("Disabled ItemPhysicLite")
     }
 
     private fun disableLootBeams() {
