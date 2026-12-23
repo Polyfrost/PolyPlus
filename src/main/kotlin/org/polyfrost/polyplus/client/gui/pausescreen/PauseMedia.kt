@@ -13,27 +13,33 @@ internal object PauseMedia {
     private var warm = false
     private var ticks = 0
 
+    @Volatile
+    private var seen = false
+
     fun keepWarmInWorld(widgetId: String) {
         eventHandler { _: TickEvent.End ->
             if (++ticks >= WARM_CHECK_TICKS) {
                 ticks = 0
                 setWarm(wantsWarm(widgetId))
+                if (warm) seenThisSession()
             }
         }
     }
 
     private fun wantsWarm(widgetId: String): Boolean = runCatching {
-        SystemMedia.supported() && when {
-            LobbyScene.showing() -> ShellWidgetRegistry.contains(WidgetSurface.LOBBY, widgetId)
-            PausePlatform.player() != null -> ShellWidgetRegistry.contains(WidgetSurface.PAUSE, widgetId)
-            else -> false
-        }
+        val surface = if (LobbyScene.showing() || PausePlatform.player() == null) WidgetSurface.LOBBY else WidgetSurface.PAUSE
+        SystemMedia.supported() && ShellWidgetRegistry.contains(surface, widgetId)
     }.getOrDefault(false)
 
     private fun setWarm(wanted: Boolean) {
         if (wanted == warm) return
         warm = wanted
         if (wanted) SystemMedia.acquire() else SystemMedia.release()
+    }
+
+    fun seenThisSession(): Boolean {
+        if (!seen && SystemMedia.current() != null) seen = true
+        return seen
     }
 
     fun read(): PauseMediaTrack? {

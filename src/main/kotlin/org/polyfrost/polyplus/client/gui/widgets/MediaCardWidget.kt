@@ -38,6 +38,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.MENU_HINT
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaGlyph
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaMenuHinted
 import org.polyfrost.polyplus.client.gui.pausescreen.PanelWash
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMedia
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.PlayButton
 import org.polyfrost.polyplus.client.gui.pausescreen.SkipButton
@@ -80,6 +81,8 @@ object MediaCardWidget : ShellWidget {
     override val bleed = true
 
     override fun isAvailable(surface: WidgetSurface): Boolean = SystemMedia.supported()
+
+    override fun hasContent(surface: WidgetSurface): Boolean = PauseMedia.seenThisSession()
 
     @Composable
     override fun Content(scope: WidgetScope) = MediaCard(scope.reducedMotion)
