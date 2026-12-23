@@ -134,6 +134,8 @@ import org.polyfrost.design.ui.theme.contrastAgainst
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.features.AdaptiveBlurDefaults
+//? if > 1.8.9
+import org.polyfrost.polyplus.client.lobby.LobbyRegistries
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CLOSING_TEXT
 import org.polyfrost.polyplus.client.gui.onboarding.flow.CLOSING_TITLE
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClosingCard
@@ -243,6 +245,8 @@ internal fun OnboardingFlow(
     onFinished: () -> Unit,
 ) {
     val lobbyHost = host == OnboardingHost.Lobby
+    //? if > 1.8.9
+    LaunchedEffect(Unit) { if (!lobbyHost) LobbyRegistries.readyItems() }
     val accessibilityStep = remember { StartupAccessibility.pending() }
     val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
     val needsSettings = remember { !PolyPlusConfig.onboardingCompleted }
@@ -1805,7 +1809,7 @@ private const val CARD_CONTENT_DELAY = 0.35f
 private const val LOBBY_PANEL_SCALE = UI_SCALE * GUI_DENSITY_TRIM * LobbyLayout.DESIGN_WIDTH / DESIGN_WIDTH
 private const val LOBBY_TERMS_HEIGHT = 300f
 private const val LOBBY_TERMS_TOP = 118f
-private const val TERMS_PANEL_HEIGHT = 170f
+private const val TERMS_PANEL_HEIGHT = 194f
 private const val TERMS_CONTENT_TOP = 30f
 private const val NAV_BOTTOM_INSET = 56f
 private const val SECONDARY_ACTION_WIDTH = 120f

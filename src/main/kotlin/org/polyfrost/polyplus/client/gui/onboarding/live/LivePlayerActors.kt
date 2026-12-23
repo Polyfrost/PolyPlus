@@ -113,7 +113,8 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     private fun cycleTick(): Int = ((LivePlayerScene.ticks - LivePlayerScene.groupStart(tweak)) % cycle).toInt()
 
     fun release() {
-        horse?.let { h -> player?.let { if (it.vehicle === h) it.stopRiding() } }
+        // Not stopRiding: that looks for ground to step off onto, which the level behind a menu doesn't have
+        horse?.let { h -> player?.let { if (it.vehicle === h) it.removeVehicle() } }
         player = null
         horse = null
         level = null

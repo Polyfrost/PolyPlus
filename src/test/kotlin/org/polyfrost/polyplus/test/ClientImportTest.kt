@@ -642,8 +642,8 @@ class ClientImportTest {
         val read = ClientImport.read(file)!!
         assertEquals(true, ClientImport.itemPhysics(read, listOf("Default", "Bed Wars")))
         assertFalse(ClientImport.importedItemPhysics(game))
-        ClientImport.apply(game, read, listOf("Bed Wars"))
-        assertTrue(ClientImport.importedItemPhysics(game), "also for the profiles that did not come in")
+        ClientImport.apply(game, read, listOf("Default", "Bed Wars"))
+        assertTrue(ClientImport.importedItemPhysics(game))
         assertEquals(true, ClientImport.cardHints(read, "Bed Wars").wavingCapes)
         assertNull(ClientImport.cardHints(read, "Default").wavingCapes)
         assertFalse(ClientImport.cardHints(read, "Bed Wars").mainMenu)

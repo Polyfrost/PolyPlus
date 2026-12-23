@@ -25,8 +25,10 @@ import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.repository.ServerPacksSource
 import net.minecraft.server.packs.resources.MultiPackResourceManager
 import net.minecraft.tags.TagLoader
-//? if >= 26.1
+//? if >= 26.1 {
+import java.util.concurrent.CompletableFuture
 import net.minecraft.util.Util
+//?}
 
 class LobbyRegistries private constructor(
     val access: RegistryAccess.Frozen,
@@ -52,6 +54,16 @@ class LobbyRegistries private constructor(
         @JvmStatic
         fun componentsBound(): Boolean = Items.AIR.builtInRegistryHolder().areComponentsBound()
 
+        /** From 26.1 on, items can't be made before a world or the lobby has loaded; setup over the title screen has neither */
+        fun readyItems() {
+            if (componentsBound()) return
+            val mc = Minecraft.getInstance()
+            CompletableFuture.supplyAsync({ load() }, Util.ioPool()).whenCompleteAsync({ registries, error ->
+                if (error != null) LOBBY_LOGGER.warn("Setup can't show items", error)
+                else if (!componentsBound()) registries.bindStaticTags()
+            }, LobbyCompat.mainExecutor(mc))
+        }
+
         private var skipBrokenComponents = false
 
         // one mod item pointing at data the lobby lacks would otherwise leave every item unbound
@@ -73,6 +85,8 @@ class LobbyRegistries private constructor(
         //?} else {
         /*@JvmStatic
         fun componentsBound(): Boolean = true
+
+        fun readyItems() = Unit
         *///?}
 
         @Volatile

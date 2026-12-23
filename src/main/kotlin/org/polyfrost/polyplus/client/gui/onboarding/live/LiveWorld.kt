@@ -4,15 +4,21 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.lobby.LobbyRegistries
 
 @Composable
 internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifier) = when (tweak) {
@@ -24,18 +30,41 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
             modifier,
         )
     }
-    LiveTweak.SHIELD -> LiveWorldShieldPreview(
-        if (ours) LocalLiveTuning.current.shieldHeight else OnboardingFeatures.SHIELD_HEIGHT_MAX,
-        modifier,
-    )
+    LiveTweak.SHIELD -> if (itemsReady()) {
+        LiveWorldShieldPreview(
+            if (ours) LocalLiveTuning.current.shieldHeight else OnboardingFeatures.SHIELD_HEIGHT_MAX,
+            modifier,
+        )
+    } else {
+        Box(modifier)
+    }
     LiveTweak.FULLBRIGHT -> LiveWorldCavePreview(if (ours) LocalLiveTuning.current.brightness / PERCENT else vanillaBrightness(), modifier)
-    LiveTweak.DYNAMIC_LIGHTS -> LiveWorldTunnelPreview(
-        vanillaBrightness(),
-        if (ours) LiveOurs.DYNAMIC_LIGHTS_MODE else OnboardingFeatures.DYNAMIC_LIGHTS_OFF,
-        modifier,
-    )
+    LiveTweak.DYNAMIC_LIGHTS -> if (itemsReady()) {
+        LiveWorldTunnelPreview(
+            vanillaBrightness(),
+            if (ours) LiveOurs.DYNAMIC_LIGHTS_MODE else OnboardingFeatures.DYNAMIC_LIGHTS_OFF,
+            modifier,
+        )
+    } else {
+        Box(modifier)
+    }
     else -> Box(modifier)
 }
+
+/** Whether items can be made yet; see [LobbyRegistries.readyItems] */
+@Composable
+private fun itemsReady(): Boolean {
+    var ready by remember { mutableStateOf(LobbyRegistries.componentsBound()) }
+    if (!ready) {
+        LaunchedEffect(Unit) {
+            while (!LobbyRegistries.componentsBound()) delay(ITEMS_POLL_MS)
+            ready = true
+        }
+    }
+    return ready
+}
+
+private const val ITEMS_POLL_MS = 50L
 
 @Composable
 internal fun <T : RenderBlocksDiorama> LiveWorldCanvas(
