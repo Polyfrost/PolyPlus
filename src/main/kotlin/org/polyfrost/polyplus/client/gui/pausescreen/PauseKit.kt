@@ -250,7 +250,7 @@ private const val STATE_NANOS = 100_000_000L
 @Composable
 internal fun rememberPlace(): PausePlace {
     val frame by rememberFrame()
-    return remember(frame / PLACE_NANOS) { PauseWorld.place() }
+    return remember(frame / PLACE_NANOS, PauseServerCount.result) { PauseWorld.place() }
 }
 
 private const val PLACE_NANOS = 1_000_000_000L

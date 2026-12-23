@@ -60,8 +60,26 @@ internal object PauseWorld {
         val online = connection.getOnlinePlayers().size
         val ping = connection.getOnlinePlayer(ClientPlatform.localPlayerUuid())?.getPing() ?: 0
         *///?}
-        val people = if (online == 1) "1 online" else "$online online"
-        return if (ping > 0) people + SEPARATOR + "$ping ms" else people
+        val address = statusAddress()
+        address?.let(PauseServerCount::request)
+        val status = PauseServerCount.result
+        val people = when {
+            address == null -> online
+            status == null -> null
+            else -> status.online ?: online
+        }
+        return listOfNotNull(people?.let { "%,d online".format(it) }, if (ping > 0) "$ping ms" else null).joinToString(SEPARATOR)
+    }
+
+    private fun statusAddress(): String? {
+        if (singleplayer) return null
+        val mc = Minecraft.getInstance()
+        //? if > 1.8.9 {
+        val server = mc.currentServer?.takeUnless { it.isLan || it.isRealm }
+        //?} else {
+        /*val server = mc.getCurrentServerEntry()?.takeUnless { it.isLocal }
+        *///?}
+        return server?.ip?.trim()?.takeUnless { it.isEmpty() || it == P2PSessionManager.P2P_PLACEHOLDER_IP }
     }
 
     private const val GENERIC_SERVER = "Multiplayer server"
