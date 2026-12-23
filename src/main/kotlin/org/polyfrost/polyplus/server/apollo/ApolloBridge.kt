@@ -42,6 +42,15 @@ object ApolloBridge {
         }
     }
 
+    /** Follows the player's Apollo switch while connected, so turning it on or off doesn't need a rejoin. */
+    fun applySwitch() {
+        val enabled = PolyPlusConfig.apolloEnabled
+        if (enabled == ServerChannels.isActive(ApolloProtocol.CHANNEL)) return
+        ServerChannels.applySwitches()
+        if (!enabled) ServerIntegration.endApollo()
+        else if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
+    }
+
     private fun sendHandshake() {
         val json = handlingJson
         handshakeSent = reply(json, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION, json)) || handshakeSent
