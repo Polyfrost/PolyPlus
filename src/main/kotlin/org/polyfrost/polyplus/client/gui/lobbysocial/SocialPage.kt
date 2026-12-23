@@ -40,6 +40,14 @@ import org.polyfrost.design.ui.components.ToastDefaults
 
 internal enum class SocialAvailability { Ready, Connecting, SignedOut, Declined }
 
+internal enum class SignInProblem(private val titleKey: String, private val textKey: String, val canRetry: Boolean) {
+    Limited("polyplus.signIn.limited.title", "polyplus.signIn.limited", true),
+    Banned("polyplus.signIn.banned.title", "polyplus.signIn.banned", false);
+
+    val title: String get() = I18n.get(titleKey)
+    val text: String get() = I18n.get(textKey)
+}
+
 private const val CONNECT_GRACE_MILLIS = 4000L
 private const val POLL_MILLIS = 500L
 
@@ -48,6 +56,12 @@ private fun liveAvailability(deadline: Long): SocialAvailability = when {
     PolyConnection.isConnected -> SocialAvailability.Ready
     System.currentTimeMillis() < deadline -> SocialAvailability.Connecting
     else -> SocialAvailability.SignedOut
+}
+
+private fun liveSignInProblem(): SignInProblem? = when {
+    PolyAuthorization.isAccountBanned() -> SignInProblem.Banned
+    PolyAuthorization.isMojangLimited() -> SignInProblem.Limited
+    else -> null
 }
 
 @Composable
@@ -64,14 +78,14 @@ internal fun rememberAvailability(): SocialAvailability {
 }
 
 @Composable
-internal fun rememberSignInPaused(): Boolean {
-    val paused by produceState(PolyAuthorization.isMojangLimited()) {
+internal fun rememberSignInProblem(): SignInProblem? {
+    val problem by produceState(liveSignInProblem()) {
         while (true) {
-            value = PolyAuthorization.isMojangLimited()
+            value = liveSignInProblem()
             delay(POLL_MILLIS)
         }
     }
-    return paused
+    return problem
 }
 
 @Composable
@@ -106,33 +120,32 @@ internal fun SocialPage(onBack: () -> Unit) {
 
 @Composable
 internal fun BlockedMessage(availability: SocialAvailability, source: SocialSource, onBack: () -> Unit, modifier: Modifier) {
-    val signInPaused = rememberSignInPaused()
+    val signInProblem = rememberSignInProblem()
     Box(modifier, contentAlignment = Alignment.Center) {
         when (availability) {
             SocialAvailability.Declined -> ConsentStep("Friends, messages and hosted worlds need online services.", Modifier.width(ConsentWidth), onBack) { }
             SocialAvailability.SignedOut -> EmptyState(
-                if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
+                signInProblem?.title ?: "Not signed in",
                 Modifier.width(ConsentWidth).socialSurface(),
-                text = if (signInPaused) {
-                    I18n.get("polyplus.signIn.limited")
-                } else {
-                    "Friends, messages and hosted worlds need a signed-in Minecraft account and a connection to OneClient."
-                },
+                text = signInProblem?.text
+                    ?: "Friends, messages and hosted worlds need a signed-in Minecraft account and a connection to OneClient.",
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(text = "Back", onClick = onBack, modifier = Modifier, size = ControlSize.Large)
-                    TextButton(
-                        text = "Try again",
-                        icon = LobbyIcons.REFRESH,
-                        onClick = {
-                            PolyConnection.reconnect()
-                            source.refresh()
-                        },
-                        modifier = Modifier,
-                        style = ControlStyle.Primary,
-                        enabled = true,
-                        size = ControlSize.Large,
-                    )
+                    if (signInProblem?.canRetry != false) {
+                        TextButton(
+                            text = "Try again",
+                            icon = LobbyIcons.REFRESH,
+                            onClick = {
+                                PolyConnection.reconnect()
+                                source.refresh()
+                            },
+                            modifier = Modifier,
+                            style = ControlStyle.Primary,
+                            enabled = true,
+                            size = ControlSize.Large,
+                        )
+                    }
                 }
             }
             else -> EmptyState("Connecting", Modifier.width(ConsentWidth).socialSurface(), state = LoadState.Loading)

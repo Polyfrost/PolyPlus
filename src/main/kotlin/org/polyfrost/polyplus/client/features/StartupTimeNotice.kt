@@ -39,8 +39,10 @@ object StartupTimeNotice {
         ).duration(PROFILE_NOTICE_MS).send()
     }
 
-    private fun loaded(): Boolean {
-        if (StartupOverlay.active || ClientPlatform.currentScreen() == null) return false
+    private fun loaded(): Boolean = ClientPlatform.currentScreen() != null && gameLoaded()
+
+    internal fun gameLoaded(): Boolean {
+        if (StartupOverlay.active) return false
         val mc = Minecraft.getInstance()
         //? if >= 26.2 {
         return mc.isGameLoadFinished && mc.gui.overlay() == null
