@@ -40,6 +40,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -180,9 +181,7 @@ object PolyAuthorization {
 
     // Must be called with LOCK held
     private fun startAuthorization(profileId: UUID?, renewable: String?): Deferred<Authorized> {
-        @Suppress("CAN_BE_VAL_LATEINIT") // the coroutine refers to its own job once it runs
-        lateinit var job: Deferred<Authorized>
-        job = PolyPlusClient.SCOPE.async(start = CoroutineStart.LAZY) {
+        val job = PolyPlusClient.SCOPE.async(start = CoroutineStart.LAZY) {
             try {
                 (renewable?.let { renew(it) } ?: authorize()).also {
                     signedIn(it)
@@ -193,9 +192,11 @@ object PolyAuthorization {
                     }
                 }
             } finally {
+                // read out here, as NonCancellable replaces the job inside withContext
+                val self = coroutineContext.job
                 withContext(NonCancellable) {
                     LOCK.withLock {
-                        if (currentJob === job) {
+                        if (currentJob === self) {
                             currentJob = null
                             currentJobProfileId = null
                         }

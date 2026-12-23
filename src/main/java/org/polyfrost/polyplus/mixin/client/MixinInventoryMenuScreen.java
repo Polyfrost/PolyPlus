@@ -3,7 +3,6 @@ package org.polyfrost.polyplus.mixin.client;
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.Options;
 import org.polyfrost.polyplus.PolyPlusEntrypoint;
 import org.polyfrost.polyplus.client.gui.ClientWatermark;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinInventoryMenuScreen {
     @ModifyExpressionValue(method = "keyPressed", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;hasControlDown()Z"))
     private boolean polyplus$dropStackModifier(boolean controlDown) {
-        return controlDown || Options.isPressed(PolyPlusEntrypoint.dropModifier);
+        return controlDown || PolyPlusEntrypoint.isDropModifierPressed();
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)

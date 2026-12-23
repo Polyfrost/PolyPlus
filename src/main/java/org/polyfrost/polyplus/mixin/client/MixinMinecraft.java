@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.Options;
 import org.polyfrost.polyplus.PolyPlusEntrypoint;
 *///?}
 
@@ -53,7 +52,7 @@ public class MixinMinecraft {
 
     @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;hasControlDown()Z"))
     private boolean polyplus$dropStackModifier(boolean controlDown) {
-        return controlDown || Options.isPressed(PolyPlusEntrypoint.dropModifier);
+        return controlDown || PolyPlusEntrypoint.isDropModifierPressed();
     }
     *///?}
 

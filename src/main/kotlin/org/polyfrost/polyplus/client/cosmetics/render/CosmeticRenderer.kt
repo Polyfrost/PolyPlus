@@ -59,11 +59,9 @@ object CosmeticRenderer {
     private val root = FloatArray(12)
 
     //? if >= 1.21.10 {
-    private class Draw : PooledGeometry {
+    private class Draw(var texture: Identifier, var scene: CosmeticScene) : PooledGeometry {
     //?} else
-    /*private class Draw {*/
-        lateinit var texture: Identifier
-        lateinit var scene: CosmeticScene
+    /*private class Draw(var texture: Identifier, var scene: CosmeticScene) {*/
         var frame = 0
         var row = 0
         var color = 0
@@ -85,9 +83,12 @@ object CosmeticRenderer {
     private val drawPool = ArrayList<Draw>(8)
     private var drawsUsed = 0
 
-    private fun obtainDraw(): Draw {
-        if (drawsUsed == drawPool.size) drawPool += Draw()
-        return drawPool[drawsUsed++]
+    private fun obtainDraw(texture: Identifier, scene: CosmeticScene): Draw {
+        if (drawsUsed == drawPool.size) drawPool += Draw(texture, scene)
+        val draw = drawPool[drawsUsed++]
+        draw.texture = texture
+        draw.scene = scene
+        return draw
     }
 
     //? if >= 1.21.10 {
@@ -252,11 +253,13 @@ object CosmeticRenderer {
     private val modelView = BufferUtils.createFloatBuffer(16)
 
     private class LegacyEmit : (VertexConsumer) -> Unit {
-        lateinit var draw: Draw
-        lateinit var pose: PoseStack
+        var draw: Draw? = null
+        var pose: PoseStack? = null
         var light = 0
 
         override fun invoke(buffer: VertexConsumer) {
+            val draw = draw ?: return
+            val pose = pose ?: return
             draw.scene.emit(draw.frame, draw.row, pose.last(), buffer, light, 0, draw.color)
         }
     }
@@ -375,9 +378,7 @@ object CosmeticRenderer {
         val row = cosmetic.scene.add(wearer, playerModel, renderContext, backOffset, bits, root, collect)
         if (row < 0 || collect) return null
         val texture = texture(wearer, cosmetic, colors)
-        val draw = obtainDraw()
-        draw.texture = texture
-        draw.scene = cosmetic.scene
+        val draw = obtainDraw(texture, cosmetic.scene)
         draw.frame = CosmeticWearers.frame
         draw.row = row
         draw.color = tint ?: -1

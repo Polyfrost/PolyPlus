@@ -17,13 +17,13 @@ import kotlin.math.sqrt
 
 //? if >= 26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
-import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.SubmitNodeCollector as TextTarget
 //?} elif >= 1.21.11 {
 /*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents
-import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.SubmitNodeCollector as TextTarget
 *///?} else {
 /*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
-import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.MultiBufferSource as TextTarget
 *///?}
 
 /**
@@ -49,45 +49,37 @@ object ApolloWorldRenderer {
 
     private val holograms = ConcurrentHashMap<String, ParsedHologram>()
 
-    /** The camera this frame, for billboards and for what the crosshair is on. */
-    internal class Frame(val camera: Vec3, val rotation: Quaternionf, private val forward: Vector3f, val partialTick: Float) {
+    /** The camera this frame, for billboards and for what the crosshair is on, and what to draw them with. */
+    internal class Frame(
+        val camera: Vec3,
+        val rotation: Quaternionf,
+        private val forward: Vector3f,
+        val partialTick: Float,
+        val pose: PoseStack,
+        val target: TextTarget,
+    ) {
         /** How far ahead of the camera an offset from the eye is. */
         fun depth(dx: Double, dy: Double, dz: Double) = dx * forward.x + dy * forward.y + dz * forward.z
     }
-
-    @PublishedApi
-    internal lateinit var pose: PoseStack
-
-    //? if >= 1.21.11 {
-    private lateinit var collector: SubmitNodeCollector
-    //?} else {
-    /*private lateinit var buffers: MultiBufferSource
-    *///?}
 
     fun initialize() {
         // 1.21.11: vanilla flushes entity submissions once, before AFTER_ENTITIES; later ones would wait for the hand pass
         //? if >= 26.1 {
         LevelRenderEvents.COLLECT_SUBMITS.register { context ->
-            pose = context.poseStack()
-            collector = context.submitNodeCollector()
-            render()
+            render(context.poseStack(), context.submitNodeCollector())
         }
         //?} elif >= 1.21.11 {
         /*WorldRenderEvents.BEFORE_ENTITIES.register { context ->
-            pose = context.matrices()
-            collector = context.commandQueue()
-            render()
+            render(context.matrices(), context.commandQueue())
         }
         *///?} else {
         /*WorldRenderEvents.AFTER_ENTITIES.register { context ->
-            pose = context.matrixStack() ?: return@register
-            buffers = context.consumers() ?: return@register
-            render()
+            render(context.matrixStack() ?: return@register, context.consumers() ?: return@register)
         }
         *///?}
     }
 
-    private fun frame(): Frame {
+    private fun frame(pose: PoseStack, target: TextTarget): Frame {
         val mc = Minecraft.getInstance()
         //? if >= 26.2 {
         val camera = mc.gameRenderer.mainCamera()
@@ -105,17 +97,17 @@ object ApolloWorldRenderer {
         /*val partialTick = mc.timer.getGameTimeDeltaPartialTick(true)
         *///?}
         val rotation = Quaternionf(camera.rotation())
-        return Frame(position, rotation, rotation.transform(Vector3f(0f, 0f, -1f)), partialTick)
+        return Frame(position, rotation, rotation.transform(Vector3f(0f, 0f, -1f)), partialTick, pose, target)
     }
 
-    private fun render() {
+    private fun render(pose: PoseStack, target: TextTarget) {
         val mc = Minecraft.getInstance()
         if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
         val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
         val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
         if (!showHolograms && team.isEmpty() && ores.isEmpty()) return
-        val frame = frame()
+        val frame = frame(pose, target)
         if (showHolograms) renderHolograms(mc, frame)
         if (team.isNotEmpty()) renderTeam(mc, frame, team)
         if (ores.isNotEmpty()) renderOres(mc, frame, ores)
@@ -131,7 +123,7 @@ object ApolloWorldRenderer {
             for (i in parsed.lines.indices) {
                 val y = location.y + ApolloOverlay.hologramLineY(i, parsed.lines.size)
                 billboard(frame, location.x, y, location.z, ApolloOverlay.HOLOGRAM_SCALE, message.throughWalls) {
-                    text(parsed.lines[i], -parsed.widths[i] / 2f, 0f, -1, message.shadow, message.throughWalls, background)
+                    text(frame, parsed.lines[i], -parsed.widths[i] / 2f, 0f, -1, message.shadow, message.throughWalls, background)
                 }
             }
         }
@@ -160,34 +152,35 @@ object ApolloWorldRenderer {
             val distance = sqrt(dx * dx + dy * dy + dz * dz)
             val color = (member.markerArgb ?: -1) and 0xFFFFFF or TEAM_MARKER_ALPHA
             billboard(frame, feet.x, feet.y + TEAM_MARKER_HEIGHT, feet.z, ApolloOverlay.teamScale(distance), true) {
-                arrow(color)
+                arrow(frame, color)
                 if (entity == null) {
                     val label = "(${distance.toInt()}m)"
-                    text(label, -width(label) / 2f, 10f, UNLOADED_TEXT, true, true, 0)
+                    text(frame, label, -width(label) / 2f, 10f, UNLOADED_TEXT, true, true, 0)
                     val above = dy + TEAM_MARKER_HEIGHT
                     val looked = frame.depth(dx, above, dz) > LOOKING_AT * sqrt(dx * dx + above * above + dz * dz)
                     val name = member.nameJson?.takeIf { looked }?.let(ApolloOverlayRenderer::parse)
-                    if (name != null) text(name.visualOrderText, -mc.font.width(name) / 2f, 20f, UNLOADED_TEXT, true, true, 0)
+                    if (name != null) text(frame, name.visualOrderText, -mc.font.width(name) / 2f, 20f, UNLOADED_TEXT, true, true, 0)
                 }
             }
         }
     }
 
     /** Lunar's team marker: a chevron of two bars, in its own pixels. */
-    private fun arrow(argb: Int) {
+    private fun arrow(frame: Frame, argb: Int) {
+        val pose = frame.pose
         pose.pushPose()
         pose.scale(0.5f, 0.5f, 1f)
-        rotate(45f)
+        rotate(pose, 45f)
         pose.translate(12f, 0f, 0f)
-        rotate(-90f)
-        rect(-6f, -12f, 6f, -8f, argb)
-        rotate(-90f)
+        rotate(pose, -90f)
+        rect(frame, -6f, -12f, 6f, -8f, argb)
+        rotate(pose, -90f)
         pose.translate(15f, 6f, 0f)
-        rect(-3f, -12f, 5f, -8f, argb)
+        rect(frame, -3f, -12f, 5f, -8f, argb)
         pose.popPose()
     }
 
-    private fun rotate(degrees: Float) {
+    private fun rotate(pose: PoseStack, degrees: Float) {
         val rotation = Quaternionf().rotateZ(Math.toRadians(degrees.toDouble()).toFloat())
         //? if >= 26.3 {
         pose.rotate(rotation)
@@ -198,13 +191,14 @@ object ApolloWorldRenderer {
 
     // vanilla gives text a background from (x - 1, y - 1) to (x + width + 1, y + 9), even with no text; stretched over
     // the rectangle, it draws a see-through coloured quad on every version without a render type of its own
-    private fun rect(x0: Float, y0: Float, x1: Float, y1: Float, argb: Int) {
+    private fun rect(frame: Frame, x0: Float, y0: Float, x1: Float, y1: Float, argb: Int) {
+        val pose = frame.pose
         val sx = (x1 - x0) / 2f
         val sy = (y1 - y0) / 10f
         pose.pushPose()
         pose.translate(x0 + sx, y0 + sy, 0f)
         pose.scale(sx, sy, 1f)
-        text(FormattedCharSequence.EMPTY, 0f, 0f, 0, false, true, argb)
+        text(frame, FormattedCharSequence.EMPTY, 0f, 0f, 0, false, true, argb)
         pose.popPose()
     }
 
@@ -213,7 +207,7 @@ object ApolloWorldRenderer {
         val half = mc.font.width(square) / 2f
         for (ore in ores) {
             billboard(frame, ore.x, ore.y, ore.z, ORE_SCALE, true) {
-                text(square, -half, -4f, ore.argb, false, true, 0)
+                text(frame, square, -half, -4f, ore.argb, false, true, 0)
             }
         }
     }
@@ -224,6 +218,7 @@ object ApolloWorldRenderer {
         val dy = y - frame.camera.y
         val dz = z - frame.camera.z
         val pull = if (pullIn) minOf(1.0, DRAW_DISTANCE / Math.sqrt(dx * dx + dy * dy + dz * dz)) else 1.0
+        val pose = frame.pose
         pose.pushPose()
         pose.translate(dx * pull, dy * pull, dz * pull)
         //? if >= 26.3 {
@@ -239,15 +234,15 @@ object ApolloWorldRenderer {
 
     internal fun width(text: String) = Minecraft.getInstance().font.width(text)
 
-    internal fun text(text: String, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) =
-        text(Component.literal(text).visualOrderText, x, y, color, shadow, seeThrough, background)
+    internal fun text(frame: Frame, text: String, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) =
+        text(frame, Component.literal(text).visualOrderText, x, y, color, shadow, seeThrough, background)
 
-    internal fun text(text: FormattedCharSequence, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) {
+    internal fun text(frame: Frame, text: FormattedCharSequence, x: Float, y: Float, color: Int, shadow: Boolean, seeThrough: Boolean, background: Int) {
         val mode = if (seeThrough) Font.DisplayMode.SEE_THROUGH else Font.DisplayMode.NORMAL
         //? if >= 1.21.11 {
-        collector.submitText(pose, x, y, text, shadow, mode, FULL_BRIGHT, color, background, 0)
+        frame.target.submitText(frame.pose, x, y, text, shadow, mode, FULL_BRIGHT, color, background, 0)
         //?} else {
-        /*Minecraft.getInstance().font.drawInBatch(text, x, y, color, shadow, pose.last().pose(), buffers, mode, background, FULL_BRIGHT)
+        /*Minecraft.getInstance().font.drawInBatch(text, x, y, color, shadow, frame.pose.last().pose(), frame.target, mode, background, FULL_BRIGHT)
         *///?}
     }
 }
