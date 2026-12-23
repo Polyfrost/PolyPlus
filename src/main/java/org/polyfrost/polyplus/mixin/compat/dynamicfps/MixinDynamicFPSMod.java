@@ -26,6 +26,11 @@ public class MixinDynamicFPSMod {
         if (DynamicFpsCompat.holding()) cir.setReturnValue(true);
     }
 
+    @Inject(method = "isDisabled", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
+    private static void polyplus$disabledWhilePaused(CallbackInfoReturnable<Boolean> cir) {
+        if (DynamicFpsCompat.paused()) cir.setReturnValue(true);
+    }
+
     @Inject(method = "powerState", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
     private static void polyplus$focusedDuringAnimations(CallbackInfoReturnable<Object> cir) {
         //? if = 1.8.9 {

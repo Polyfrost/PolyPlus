@@ -23,6 +23,7 @@ import org.polyfrost.polyplus.client.lobby.yRot
 *///?}
 import org.polyfrost.polyplus.client.network.http.postAuthorized
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.DynamicFpsCompat
 import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.libs.ktor.client.request.parameter
 import org.polyfrost.polyplus.libs.ktor.client.request.setBody
@@ -57,7 +58,6 @@ object AfkProfiler {
     private var startedAt = 0L
     private var done = false
     private var restorePause: Boolean? = null
-    private var restoreDynamicFps = false
 
     private val diagnostics = ConcurrentHashMap<String, Int>()
 
@@ -165,19 +165,14 @@ object AfkProfiler {
             restorePause = options.pauseOnLostFocus
             options.pauseOnLostFocus = false
         }
-        if (dynamicFpsCall("disabledByUser") == false) {
-            restoreDynamicFps = dynamicFpsCall("toggleDisabled") != null
-        }
+        DynamicFpsCompat.pause(true)
         keepAwake()
     }
 
     private fun release() {
         restorePause?.let { Minecraft.getInstance().options.pauseOnLostFocus = it }
         restorePause = null
-        if (restoreDynamicFps) {
-            restoreDynamicFps = false
-            if (dynamicFpsCall("disabledByUser") == true) dynamicFpsCall("toggleDisabled")
-        }
+        DynamicFpsCompat.pause(false)
     }
 
     private fun dynamicFpsClass(name: String): Class<*>? =
@@ -186,9 +181,6 @@ object AfkProfiler {
         }
 
     private val dynamicFpsMod: Class<*>? by lazy { dynamicFpsClass("DynamicFPSMod") }
-
-    private fun dynamicFpsCall(name: String): Any? =
-        dynamicFpsMod?.let { runCatching { it.getMethod(name).invoke(null) ?: Unit }.getOrNull() }
 
     private val dynamicFpsIdle: Class<*>? by lazy { dynamicFpsClass("feature.state.IdleHandler") ?: dynamicFpsClass("util.IdleHandler") }
     private val dynamicFpsActivity: Method? by lazy { runCatching { dynamicFpsIdle?.getMethod("onActivity") }.getOrNull() }
