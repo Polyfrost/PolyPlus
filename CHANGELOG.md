@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Marketplace and Wardrobe show featured cosmetics
+
 ### Changed
+- The Marketplace shows every bundle instead of only the newest one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 
 ### Fixed
