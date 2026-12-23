@@ -70,6 +70,7 @@ import org.polyfrost.polyplus.client.media.SEEK_HOLD_MILLIS
 import org.polyfrost.polyplus.client.media.SystemMedia
 import org.polyfrost.polyplus.client.media.positionKnown
 import org.polyfrost.polyplus.client.media.seekable
+import org.polyfrost.polyplus.client.media.timeAt
 
 private val CARD_RADIUS = 16.dp
 private val CARD_PADDING_X = 12.dp
@@ -190,7 +191,7 @@ private fun TrackProgress(info: MediaInfo, accent: Color, modifier: Modifier) {
     val latest by rememberUpdatedState(info)
     val position = remember {
         derivedStateOf {
-            dragged?.let { (it.toDouble() * latest.lengthMs).toLong() }
+            dragged?.let(latest::timeAt)
                 ?: pending?.positionAt(latest, now.value)
                 ?: latest.positionAt(now.value)
         }
@@ -230,7 +231,7 @@ private fun SeekBar(info: MediaInfo, position: State<Long>, accent: Color, modif
         size = ControlSize.Compact,
         keyStep = SEEK_KEY_STEP / info.lengthMs,
         contentDescription = "Seek",
-        valueDescription = { mediaClock((it.toDouble() * info.lengthMs).toLong()) },
+        valueDescription = { mediaClock(info.timeAt(it)) },
         trackColor = ProgressBarDefaults.trackColor(PolyTheme.current),
         sound = null,
         fillColor = accent,

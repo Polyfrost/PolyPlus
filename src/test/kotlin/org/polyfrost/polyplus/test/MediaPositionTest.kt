@@ -9,6 +9,7 @@ import org.polyfrost.mediasession.mediaInfo
 import org.polyfrost.polyplus.client.media.PendingSeek
 import org.polyfrost.polyplus.client.media.positionKnown
 import org.polyfrost.polyplus.client.media.seekable
+import org.polyfrost.polyplus.client.media.timeAt
 
 class MediaPositionTest {
     private fun track(
@@ -43,6 +44,12 @@ class MediaPositionTest {
         assertTrue(track().seekable)
         assertFalse(track(length = 0L).seekable)
         assertFalse(track(seek = false).seekable)
+    }
+
+    @Test
+    fun `a five second step from the start is five seconds`() {
+        val info = track(length = 205_000L)
+        assertEquals(5_000L, info.timeAt(5_000f / info.lengthMs))
     }
 
     @Test
