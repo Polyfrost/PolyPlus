@@ -14,9 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinCeleritasBlockEntityLobby {
     @WrapWithCondition(
             method = {
-                    // Argentum 1.0-1.2
                     "renderBlockEntityList(Ljava/util/List;Ljava/lang/Float;)V",
-                    // Argentum 1.3+
                     "renderBlockEntityList(Ljava/util/List;ZLjava/lang/Float;)V"
             },
             at = @At(
