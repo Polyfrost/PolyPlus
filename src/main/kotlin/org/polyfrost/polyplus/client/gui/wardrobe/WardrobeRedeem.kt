@@ -31,6 +31,7 @@ import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.themedSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.gui.REFERRAL_CODE
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
 import org.polyfrost.polyplus.client.gui.events.CouponCode
@@ -68,6 +69,7 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
         val problem = when {
             entered.isEmpty() -> "Enter a code first."
             !looksLikeCode(entered) -> "Codes are 4 to 32 letters, numbers or dashes."
+            isOwnCoupon(entered) -> "That's a discount code. Use it at checkout when you buy something."
             else -> null
         }
         if (problem != null) {
@@ -116,7 +118,7 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
             }
             TextButton("Redeem another code", { granted = null }, style = ControlStyle.Secondary, fillWidth = true, sound = null)
         } else {
-            Text("Enter a gift code or a friend's referral code.", color = theme.textColorSecondary, style = theme.typography.small)
+            Text("Enter a gift code or a friend's referral code. Use discount codes at checkout.", color = theme.textColorSecondary, style = theme.typography.small)
             TextField(
                 value = code,
                 onValueChange = {
@@ -178,6 +180,10 @@ private fun RedeemedReward(grant: EventGrant) {
 private fun looksLikeCode(code: String): Boolean =
     code.length in MIN_CODE_LENGTH..MAX_CODE_LENGTH && code.all { (it in 'a'..'z') || (it in 'A'..'Z') || (it in '0'..'9') || it == '-' }
 
+private fun isOwnCoupon(code: String): Boolean = EventsRepository.events.any { event ->
+    event.slots.any { it.granted?.type == RewardType.Coupon && it.granted.code.equals(code, ignoreCase = true) }
+}
+
 private fun Throwable.status(): Int? = (this as? ResponseException)?.response?.status?.value
 
 /** What a gift code granted, or null when [code] was a referral code. A failure's message is ready to show. */
@@ -216,7 +222,7 @@ private fun referralFailure(error: Throwable): String = when (error.status()) {
 
 private fun redeemFailure(error: Throwable): String = when (error.status()) {
     400 -> "This code isn't active yet. Try again later."
-    404 -> "That code doesn't exist. Check it for typos."
+    404 -> "That isn't a gift or referral code. Check it for typos, or use it at checkout if it's a discount code."
     409 -> "You've already redeemed this code."
     410 -> "This code has expired or run out."
     429 -> TOO_MANY_TRIES
