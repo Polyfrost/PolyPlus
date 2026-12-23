@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Redeem code in the wardrobe and store also accepts a friend's referral code
+- Redeem code in the Marketplace also accepts a friend's referral code
 - Add friend shows new players the referral code field first, with how long they have left to use one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 

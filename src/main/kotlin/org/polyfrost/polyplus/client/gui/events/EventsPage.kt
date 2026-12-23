@@ -294,7 +294,7 @@ private fun ReferralCodeHint() {
     }
     val theme = PolyTheme.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Only friends new to OneClient can use your code. They enter it in Social → Add friend, or under Redeem code in the wardrobe.", Modifier.weight(1f), color = theme.mutedText, style = theme.typography.small)
+        Text("Only friends new to OneClient can use your code. They enter it in Social → Add friend, or under Redeem code in the Marketplace.", Modifier.weight(1f), color = theme.mutedText, style = theme.typography.small)
         code?.let { TextButton(it, { copyCode(it) }, size = ControlSize.Compact) }
     }
 }

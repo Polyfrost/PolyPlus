@@ -169,7 +169,7 @@ private fun ReferralSection(referral: ReferralInfo, onDismiss: () -> Unit) {
     Text("Your referral code", color = SocialTextSecondary, style = label)
     CouponCode(referral.code)
     Text(
-        "Give this to a friend who is new to OneClient. They enter it here or under Redeem code in the wardrobe, in the first few days after they join.",
+        "Give this to a friend who is new to OneClient. They enter it here or under Redeem code in the Marketplace, in the first few days after they join.",
         color = SocialTextSecondary,
         style = PolyTheme.current.typography.small,
     )
