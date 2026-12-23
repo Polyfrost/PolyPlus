@@ -8,9 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Redeem code in the wardrobe and store also accepts a friend's referral code
+- Add friend shows new players the referral code field first, with how long they have left to use one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 
 ### Fixed
+- The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 
 ## [2.7.12] - 2026-12-22
@@ -89,7 +92,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
 - The pause screen's media card no longer keeps the last song's cover on Windows
 - The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
-- The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 
 ## [2.7.7] - 2026-12-20
 

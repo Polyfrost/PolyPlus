@@ -31,14 +31,20 @@ import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.themedSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.gui.REFERRAL_CODE
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
+import org.polyfrost.polyplus.client.gui.canRedeem
 import org.polyfrost.polyplus.client.gui.events.CouponCode
 import org.polyfrost.polyplus.client.gui.events.rewardTitle
 import org.polyfrost.polyplus.client.gui.events.shortDate
 import org.polyfrost.polyplus.client.network.http.GiftCodesApi
+import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.EventGrant
 import org.polyfrost.polyplus.client.network.http.responses.EventReward
+import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
 import org.polyfrost.polyplus.client.network.http.responses.RewardType
+import org.polyfrost.polyplus.client.social.FriendsRepository
+import org.polyfrost.polyplus.client.social.toUserMessage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ResponseException
 import java.time.OffsetDateTime
@@ -54,6 +60,7 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
     var working by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var granted by remember { mutableStateOf<List<EventGrant>?>(null) }
+    var referred by remember { mutableStateOf(false) }
 
     fun submit() {
         if (working) return
@@ -74,8 +81,20 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
             if (result.getOrNull()?.any { it.cosmeticIds.isNotEmpty() || it.emoteIds.isNotEmpty() } == true) {
                 PolyPlusClient.refreshCosmetics()
             }
+            val referral = if (result.isNotFound()) redeemReferral(entered.uppercase()) else null
             ClientPlatform.runOnMain {
                 working = false
+                if (referral != null) {
+                    referral.fold(
+                        onSuccess = {
+                            referred = true
+                            code = ""
+                            A11y.announce("Referral code used")
+                        },
+                        onFailure = { message = it.message },
+                    )
+                    return@runOnMain
+                }
                 result.fold(
                     onSuccess = {
                         granted = it
@@ -97,7 +116,11 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
             IconButton("close", "Close", onClose, style = IconButtonStyle.Framed, size = ControlSize.Compact, sound = null)
         }
         val rewards = granted
-        if (rewards != null) {
+        if (referred) {
+            Text("Referral code used", color = SocialSuccessText, style = theme.typography.body.copy(fontWeight = FontWeight.Medium))
+            Text("You and your friend are now friends on OneClient.", color = theme.textColorSecondary, style = theme.typography.small)
+            TextButton("Redeem another code", { referred = false }, style = ControlStyle.Secondary, fillWidth = true, sound = null)
+        } else if (rewards != null) {
             Text("Code redeemed", color = SocialSuccessText, style = theme.typography.body.copy(fontWeight = FontWeight.Medium))
             ScrollContainer(modifier = Modifier.weight(1f, fill = false), scrollbar = false) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -106,7 +129,7 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
             }
             TextButton("Redeem another code", { granted = null }, style = ControlStyle.Secondary, fillWidth = true, sound = null)
         } else {
-            Text("Enter a gift code to add its rewards to your account.", color = theme.textColorSecondary, style = theme.typography.small)
+            Text("Enter a gift code or a friend's referral code.", color = theme.textColorSecondary, style = theme.typography.small)
             TextField(
                 value = code,
                 onValueChange = {
@@ -114,11 +137,11 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
                     message = null
                 },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = "Gift code",
+                placeholder = "Code",
                 enabled = !working,
                 invalid = message != null,
                 size = ControlSize.Compact,
-                label = "Gift code",
+                label = "Gift or referral code",
                 maxLength = MAX_FIELD_LENGTH,
                 onSubmit = { submit() },
             )
@@ -167,6 +190,32 @@ private fun RedeemedReward(grant: EventGrant) {
 
 private fun looksLikeCode(code: String): Boolean =
     code.length in MIN_CODE_LENGTH..MAX_CODE_LENGTH && code.all { (it in 'a'..'z') || (it in 'A'..'Z') || (it in '0'..'9') || it == '-' }
+
+private fun Result<*>.isNotFound(): Boolean =
+    (exceptionOrNull() as? ResponseException)?.response?.status?.value == 404
+
+/** Null when [code] isn't a referral code. A failure's message is ready to show. */
+private suspend fun redeemReferral(code: String): Result<Unit>? {
+    if (!REFERRAL_CODE.matches(code)) return null
+    val info = SocialApi.referral().getOrElse {
+        return Result.failure(IllegalStateException("Couldn't check that code. Try again later."))
+    }
+    if (!info.canRedeem()) return Result.failure(IllegalStateException(referralBlocked(info)))
+    val result = SocialApi.redeemReferral(code)
+    if (result.isNotFound()) return null
+    return result.fold(
+        onSuccess = {
+            FriendsRepository.refreshAll()
+            Result.success(Unit)
+        },
+        onFailure = { Result.failure(IllegalStateException(it.toUserMessage("Couldn't use that referral code. Try again later."))) },
+    )
+}
+
+/** The code may also be a mistyped gift code, so this covers both. */
+private fun referralBlocked(info: ReferralInfo): String =
+    if (info.referredBy != null) "That isn't a gift code. If it's a referral code, you already used one."
+    else "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
 
 private fun redeemFailure(error: Throwable): String = when ((error as? ResponseException)?.response?.status?.value) {
     400 -> "This code isn't active yet. Try again later."
