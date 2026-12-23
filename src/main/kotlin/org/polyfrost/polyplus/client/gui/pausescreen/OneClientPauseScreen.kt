@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
@@ -48,6 +51,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.MouseButtonEvent
 //?}
 
+private const val QUIT_SETTLE_NANOS = 500_000_000L
+
 class OneClientPauseScreen(
     val vanilla: PauseScreen,
     private val style: PauseScreenStyle,
@@ -70,6 +75,10 @@ class OneClientPauseScreen(
     internal var resumeBounds = Rect.Zero
     private var resumeArmed = false
     private var resumed = false
+    private var quitPinned = false
+    private var quitTarget: Offset? = null
+    private var quitCoords: LayoutCoordinates? = null
+    private var quitStillSince = 0L
 
     private fun overResume(): Boolean = resumeBounds.contains(pointerPosition())
 
@@ -87,10 +96,42 @@ class OneClientPauseScreen(
         super.init()
         resumed = false
         capture.sync(width, height)
-        if (!decided) {
+        if (!decided || staged) {
             decided = true
+            if (staged && !stages) PauseStage.onScreen(null)
             staged = stages && PauseStage.enter()
+            quitPinned = PauseCursor.claim(vanilla) && !customizeOpen
+            quitStillSince = System.nanoTime()
         }
+    }
+
+    private fun quitPositioned(coords: LayoutCoordinates) {
+        quitCoords = coords
+        followQuit()
+    }
+
+    private fun followQuit() {
+        if (!quitPinned) return
+        val coords = quitCoords?.takeIf { it.isAttached } ?: return
+        val bounds = coords.boundsInRoot()
+        val now = System.nanoTime()
+        if (bounds.isEmpty) {
+            if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
+            return
+        }
+        val last = quitTarget
+        if (last != null && (pointerPosition() - last).getDistance() > 1.5f) {
+            quitPinned = false
+            return
+        }
+        val target = bounds.center
+        if (target == last) {
+            if (now - quitStillSince > QUIT_SETTLE_NANOS) quitPinned = false
+            return
+        }
+        quitStillSince = now
+        quitTarget = target
+        PauseCursor.moveTo(target)
     }
 
     override val blurBackground: Boolean get() = (stepBack || classic) && !staged && super.blurBackground
@@ -100,14 +141,15 @@ class OneClientPauseScreen(
     internal fun resyncMenu() = capture.sync(width, height)
 
     private fun keepUp() {
+        followQuit()
         if (capture.width != width || capture.height != height) capture.sync(width, height)
         capture.refresh()
     }
 
     //? if >= 26.1 {
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractBackground(ctx: GuiGraphicsExtractor) {
         keepUp()
-        super.extractBackground(ctx, mouseX, mouseY, tickDelta)
+        super.extractBackground(ctx)
     }
     //?} elif > 1.8.9 {
     /*override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) {
@@ -221,7 +263,7 @@ class OneClientPauseScreen(
 
     internal fun closeCustomize() {
         customizeOpen = false
-        if (fromVanilla && PolyPlusPauseConfig.pauseScreenStyle == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
+        if (fromVanilla && PauseRouter.shownStyle() == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
     }
 
     internal fun restyle(next: PauseScreenStyle) {
@@ -259,9 +301,7 @@ class OneClientPauseScreen(
     internal val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
 
     internal val canHost: Boolean
-        get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD)?.label != hostLabel
-
-    private val hostLabel: String get() = PauseWorldAccess.hostLabel
+        get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD) == null
 
     internal val view: PauseView = object : PauseView {
         private val screen = this@OneClientPauseScreen
@@ -301,6 +341,7 @@ class OneClientPauseScreen(
         override val canHost: Boolean get() = screen.canHost
         override val canWorldOptions: Boolean get() = screen.canWorldOptions
 
+        override fun quitPositioned(coords: LayoutCoordinates) = screen.quitPositioned(coords)
         override fun resume() = screen.resume()
         override fun closeIfCurrent() = screen.closeIfCurrent()
         override fun resyncMenu() = screen.resyncMenu()

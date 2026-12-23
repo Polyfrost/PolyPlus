@@ -43,6 +43,8 @@ import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher
 import java.util.OptionalDouble
+//? if >= 26.4
+import net.minecraft.client.renderer.RenderPassLayouts
 //?}
 
 //? if >= 26.2 {
@@ -233,7 +235,9 @@ object PlayerPreviewRenderer {
     }
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private val latestByKey = ConcurrentHashMap<Any, ImageBitmap>()
     // readbacks land frames after capture, so only keys an on-screen preview still retains get cached
@@ -381,6 +385,7 @@ object PlayerPreviewRenderer {
     private var target: TextureTarget? = null
     private var poseTiltDeg = 0f
     private var poseLights: PreviewLights? = null
+    private var poseBottomFade = 0f
     //? if >= 26.3 {
     private var passColorView: GpuTextureView? = null
     private var passDepthView: GpuTextureView? = null
@@ -389,7 +394,8 @@ object PlayerPreviewRenderer {
         val colorView = passColorView ?: return
         mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { frame ->
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                { "polyplus_preview" },
+                //~ if >= 26.4 '},' -> '}, RenderPassLayouts.COLOR_DEPTH,'
+                { "polyplus_preview" }, RenderPassLayouts.COLOR_DEPTH,
                 colorView,
                 Optional.empty(),
                 passDepthView,
@@ -445,10 +451,11 @@ object PlayerPreviewRenderer {
         readback(colorTex, w, h, key)
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, pitchDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
         poseTiltDeg = cameraTiltDeg
         poseLights = lights
+        poseBottomFade = bottomFade
         val colorTex = fbo.colorTexture ?: return false
         val depthTex = fbo.depthTexture ?: return false
         val colorView = fbo.colorTextureView ?: return false
@@ -482,12 +489,12 @@ object PlayerPreviewRenderer {
         /*RenderSystem.outputColorTextureOverride = colorView
         RenderSystem.outputDepthTextureOverride = depthView
         *///?}
-        //? if >= 26.1 {
-        val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
+        //? if >= 26.1 && < 26.4 {
+        /*val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x(); val scY = scissor.y(); val scW = scissor.width(); val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
-        //?} else {
+        *///?} elif < 26.1 {
         /*RenderSystem.disableScissorForRenderTypeDraws()
         *///?}
         //? if >= 26.2 {
@@ -496,7 +503,6 @@ object PlayerPreviewRenderer {
         modelViewStack.identity()
         //?}
         return try {
-            previewCape = previewCapeTexture(mc, source)
             renderingPreview = true
             try {
                 PolyPlusSentry.handlingLocally {
@@ -528,17 +534,17 @@ object PlayerPreviewRenderer {
             RenderSystem.restoreProjectionMatrix()
             savedLights?.let { RenderSystem.setShaderLights(it) }
             savedFog?.let { RenderSystem.setShaderFog(it) }
-            //? if >= 26.1 {
-            if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
-            //?}
+            //? if >= 26.1 && < 26.4 {
+            /*if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
+            *///?}
         }
     }
 
     private fun previewPose(w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bbH: Float, source: PlayerPreviewSource): PoseStack {
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, poseBottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, poseBottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (poseTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(poseTiltDeg.toDouble()).toFloat()))
@@ -622,6 +628,7 @@ object PlayerPreviewRenderer {
         state.showRightPants = true
         previewSkin(source)?.let { state.skin = LocalSkinOverride.withSkin(state.skin, it) }
         state.skin = withPreviewCape(state.skin, source)
+        previewCape = CapeResolver.capeOf(state.skin)?.texturePath()
         state.showCape = CapeResolver.capeOf(state.skin) != null
         applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
@@ -787,7 +794,11 @@ object PlayerPreviewRenderer {
         val size = w.toLong() * h.toLong() * pixelSize
         val offset = 0L
         val buffer = device.createBuffer({ "polyplus_preview_readback" }, GpuBuffer.USAGE_MAP_READ or GpuBuffer.USAGE_COPY_DST, size)
-        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
+        //? if >= 26.4 {
+        device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, 0)
+        RenderSystem.queueFencedTask {
+        //?} else
+        //device.createCommandEncoder().copyTextureToBuffer(colorTex, buffer, offset, Runnable {
             runCatching {
                 //? if >= 26.2 {
                 val mapped = buffer.map(true, false)
@@ -801,7 +812,10 @@ object PlayerPreviewRenderer {
                 }
             }.onFailure { LOG.error("[preview] readback failed", it) }
             buffer.close()
-        }, 0)
+        //? if >= 26.4 {
+        }
+        //?} else
+        //}, 0)
     }
     //?}
 
@@ -818,11 +832,6 @@ object PlayerPreviewRenderer {
 
     private fun withoutCape(skin: PlayerSkin): PlayerSkin =
         if (CapeResolver.capeOf(skin) == null) skin else CapeResolver.rebuilt(skin, null, CapeResolver.elytraOf(skin))
-
-    //? if >= 1.21.10 {
-    private fun previewCapeTexture(mc: Minecraft, source: PlayerPreviewSource): Identifier? =
-        localSkin(mc)?.let { CapeResolver.capeOf(withPreviewCape(it, source))?.texturePath() }
-    //?}
 
     //? if >= 1.21.10 {
     private fun withCape(skin: PlayerSkin, cape: Identifier): PlayerSkin =
@@ -1081,7 +1090,7 @@ object PlayerPreviewRenderer {
         return equipment
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
 
         // 1.21.1 has no render states: it must render a real entity, which needs a client
@@ -1115,9 +1124,9 @@ object PlayerPreviewRenderer {
 
         val bbH = 1.8f
         val pet = PetPreview.equipped(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, bbH, bottomFade)
         val pose = PoseStack()
-        pose.translate(w / 2f, h * verticalAnchor, PREVIEW_DEPTH)
+        pose.translate(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, bbH, bottomFade, scale), PREVIEW_DEPTH)
         pose.scale(scale, scale, -scale)
         pose.translate(0f, bbH / 2f, 0f)
         if (cameraTiltDeg != 0f) pose.rotateBy(Quaternionf().rotateX(Math.toRadians(cameraTiltDeg.toDouble()).toFloat()))
@@ -1325,7 +1334,7 @@ object PlayerPreviewRenderer {
         }
     }
 
-    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float): Boolean {
+    fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f): Boolean {
         if (!GLX.useFbo()) return false
         val mc = Minecraft.getInstance()
         var drawn = false
@@ -1335,7 +1344,7 @@ object PlayerPreviewRenderer {
             fbo.clear()
             fbo.bindWrite(true)
             withOrtho(w, h) {
-                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor) }
+                runCatching { drawPlayer(mc, source, yawDeg, w, h, modelScale, verticalAnchor, bottomFade) }
                     .onSuccess { drawn = true }
                     .onFailure { LOG.error("[preview] player draw failed", it) }
             }
@@ -1378,12 +1387,12 @@ object PlayerPreviewRenderer {
         GL11.glDisable(GL11.GL_STENCIL_TEST)
     }
 
-    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float) {
+    private fun drawPlayer(mc: Minecraft, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, bottomFade: Float = 0f) {
         val (skin, slim) = previewSkin(source)?.let { it.texture to it.slim } ?: localSkin(mc)
         val emote = PreviewEmotes.controllerFor(source)
         val model = (if (emote.isActive) emoteModels else models).getOrPut(slim) { PlayerModel(0f, slim) }
         val pet = previewPet(source)
-        val scale = h * modelScale * PetPreview.pairFit(pet, w / (h * modelScale))
+        val scale = PetPreview.pairScale(pet, w, h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade)
 
         GlStateManager.activeTexture(GLX.GL_TEXTURE1)
         GlStateManager.disableTexture()
@@ -1398,7 +1407,7 @@ object PlayerPreviewRenderer {
         GlStateManager.color4f(1f, 1f, 1f, 1f)
 
         GlStateManager.pushMatrix()
-        GlStateManager.translatef(w / 2f, h * verticalAnchor + scale * PLAYER_BB_HEIGHT / 2f, 50f)
+        GlStateManager.translatef(w / 2f, PetPreview.pairCentre(h, modelScale, verticalAnchor, PLAYER_BB_HEIGHT, bottomFade, scale) + scale * PLAYER_BB_HEIGHT / 2f, 50f)
         GlStateManager.scalef(-scale, scale, scale)
         GlStateManager.translatef(PetPreview.pairShift(pet), 0f, 0f)
         GlStateManager.pushMatrix()
@@ -1439,7 +1448,8 @@ object PlayerPreviewRenderer {
             part.render(MODEL_SCALE)
         }
 
-        capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }?.let { cape ->
+        val cape = capeFor(mc, source)?.takeIf { shown == null || PlayerModelPart.CAPE in shown }
+        if (cape != null) {
             mc.textureManager.bind(cape)
             GlStateManager.pushMatrix()
             GlStateManager.translatef(0f, 0f, 0.125f)
@@ -1470,6 +1480,7 @@ object PlayerPreviewRenderer {
                 equipment,
                 particleColor(source),
                 false,
+                cape != null,
                 emptySet(),
                 CosmeticWearers.previewWearer(),
             )
@@ -1560,7 +1571,9 @@ object PlayerPreviewRenderer {
         if (source == PlayerPreviewSource.LocalLive) mc.options.getPlayerModelParts() else null
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
-        (source as? PlayerPreviewSource.Override)?.skin ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
+        (source as? PlayerPreviewSource.Override)?.skin
+            ?: ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid())
+            ?: LocalSkinOverride.forPlayer(ClientPlatform.localPlayerUuid())
 
     private fun particleColor(source: PlayerPreviewSource): Int? {
         val tint = (source as? PlayerPreviewSource.Override)?.tint

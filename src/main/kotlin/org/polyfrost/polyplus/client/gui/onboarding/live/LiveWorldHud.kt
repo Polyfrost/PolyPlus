@@ -6,6 +6,8 @@ import com.mojang.blaze3d.ProjectionType
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
+//? if >= 26.4
+//import net.minecraft.client.renderer.RenderPassLayouts
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
@@ -139,6 +141,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         /*liveProjection(Matrix4f().setPerspective(Math.toRadians(fovDeg.toDouble()).toFloat(), aspect, NEAR, far))
         *///?}
         //? if >= 1.21.8 {
+        //? if < 26.4 {
         val scissor = RenderSystem.getScissorStateForRenderTypeDraws()
         val hadScissor = scissor.enabled()
         val scX = scissor.x()
@@ -146,6 +149,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         val scW = scissor.width()
         val scH = scissor.height()
         RenderSystem.disableScissorForRenderTypeDraws()
+        //?}
         val savedLights = RenderSystem.getShaderLights()
         //?} elif >= 1.21.5 {
         /*val savedLights = RenderSystem.getShaderLights().map { Vector3f(it) }
@@ -186,6 +190,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
             mc.gameRenderer.featureRenderDispatcher().prepareFrame(storage).use { prepared ->
                 if (prepared.isEmpty()) return
                 RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    //~ if >= 26.4 '{ label },' -> '{ label }, RenderPassLayouts.COLOR_DEPTH,'
                     { label },
                     colorView,
                     Optional.empty(),
@@ -225,6 +230,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
             RenderSystem.restoreProjectionMatrix()
             //? if >= 1.21.8 {
             savedLights?.let(RenderSystem::setShaderLights)
+            //? if < 26.4
             if (hadScissor) RenderSystem.enableScissorForRenderTypeDraws(scX, scY, scW, scH)
             //?} elif >= 1.21.5 {
             /*RenderSystem.setShaderLights(savedLights[0], savedLights[1])

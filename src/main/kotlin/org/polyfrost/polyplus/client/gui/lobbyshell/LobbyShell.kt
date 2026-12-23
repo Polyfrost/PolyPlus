@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalDesignUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 

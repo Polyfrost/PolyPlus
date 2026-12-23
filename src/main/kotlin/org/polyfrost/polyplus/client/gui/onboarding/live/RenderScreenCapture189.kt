@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screen.Screen
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
 import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen
@@ -161,7 +162,7 @@ internal class RenderScreenCapture {
             RenderScreenKind.REALMS -> null
             RenderScreenKind.LOADING -> RenderScreenLoading()
             RenderScreenKind.BACKDROP -> RenderScreenBackdrop()
-            RenderScreenKind.TITLE -> net.minecraft.client.gui.screens.TitleScreen()
+            RenderScreenKind.TITLE -> TitleScreen()
         } ?: return null
         created.init(mc, width, height)
         screen = created

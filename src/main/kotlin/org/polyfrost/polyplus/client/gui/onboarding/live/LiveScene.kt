@@ -199,6 +199,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
                 sky?.close()
                 sky = it
             }
+            //~ if >= 26.4 'skies.render(skyLevel, camera.position, rotation, aspect, camera.fov, fogBuffer)' -> 'skies.render(skyLevel, camera.position, rotation, aspect, camera.fov, fogBuffer, fogData.color)'
             skies.render(skyLevel, camera.position, rotation, aspect, camera.fov, fogBuffer)
         } else {
             pass.backdrop(scene, aspect, atmosphere.sky, atmosphere.fog, camera.pitch, camera.fov)

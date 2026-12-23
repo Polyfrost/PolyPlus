@@ -30,7 +30,7 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
         if (ours) LocalLiveTuning.current.shieldHeight else OnboardingFeatures.SHIELD_HEIGHT_MAX,
         modifier,
     )
-    LiveTweak.FULLBRIGHT -> LiveWorldCavePreview(if (ours) LiveOurs.GAMMA / PERCENT else vanillaBrightness(), modifier)
+    LiveTweak.FULLBRIGHT -> LiveWorldCavePreview(if (ours) LocalLiveTuning.current.brightness / PERCENT else vanillaBrightness(), modifier)
     LiveTweak.DYNAMIC_LIGHTS -> LiveWorldTunnelPreview(
         vanillaBrightness(),
         if (ours) LiveOurs.DYNAMIC_LIGHTS_MODE else OnboardingFeatures.DYNAMIC_LIGHTS_OFF,
@@ -143,8 +143,24 @@ private const val VANILLA_OUTLINE = """{"drawVanillaOutline":true,"enableModRend
 private const val PERCENT = 100f
 private const val DEFAULT_BRIGHTNESS = 0.5f
 //?} else {
-/*import androidx.compose.foundation.layout.Box
+/*import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
+import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.gui.drawCover
+import org.polyfrost.polyplus.client.gui.loadOnboardingImage
 
 @Composable
-internal fun LiveWorldPreview(@Suppress("UNUSED_PARAMETER") tweak: LiveTweak, @Suppress("UNUSED_PARAMETER") ours: Boolean, modifier: Modifier) = Box(modifier)
+internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifier) {
+    if (tweak != LiveTweak.FULLBRIGHT) return Box(modifier)
+    val dark = remember { loadOnboardingImage("assets/polyplus/onboarding/gamma/gamma-dark.png") }
+    val bright = remember { loadOnboardingImage("assets/polyplus/onboarding/gamma/gamma-bright.png") }
+    val fade = if (ours) LocalLiveTuning.current.brightness / OnboardingFeatures.FULLBRIGHT_MAX else 0f
+    Canvas(modifier) {
+        dark?.let { drawCover(it, size.width, size.height) }
+        bright?.let { drawCover(it, size.width, size.height, fade) }
+    }
+}
 *///?}

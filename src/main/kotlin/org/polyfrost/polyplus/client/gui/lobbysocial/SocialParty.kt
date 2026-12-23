@@ -4,7 +4,6 @@ package org.polyfrost.polyplus.client.gui.lobbysocial
 
 import androidx.compose.foundation.layout.height
 import org.polyfrost.polyplus.client.gui.KitDangerColor
-import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextOverflow
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.Text
@@ -14,7 +13,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.gamesocial.SOUNDBOARD_ICON
 import org.polyfrost.polyplus.client.gui.gamesocial.SoundboardSettings
 import org.polyfrost.polyplus.client.gui.gamesocial.VoiceOptions
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +115,7 @@ internal class PartyCell(
     val speaking: Boolean,
     val muted: Boolean,
     val link: VoiceLink? = null,
+    val focusName: String = name,
 )
 
 internal fun locationLabel(state: MemberState?, online: Boolean): String {
@@ -154,7 +154,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
     val selfId = self?.player ?: PartyRepository.localId()
     val local = PartyCell(
         id = selfId,
-        name = ClientPlatform.localPlayerName(),
+        name = ClientPlatform.localPlayerDisplayName(),
         self = true,
         leader = PartyRepository.isSelf(party.leader),
         member = self,
@@ -162,6 +162,7 @@ internal fun partyCells(party: Party): List<PartyCell> {
         detail = voiceLabel(self, selfState) ?: "You",
         speaking = voice.talking,
         muted = voice.inVoice && (voice.muted || voice.deafened || voice.micBlocked),
+        focusName = ClientPlatform.localPlayerName(),
     )
     val others = PartyRepository.others(party).map { member ->
         val state = member.state
@@ -318,7 +319,7 @@ internal fun MemberPopoverContent(host: SocialHost, party: Party, cell: PartyCel
     val leaderItems = memberLeaderItems(party, cell, onClose)
     Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlayerHead(seedOf(cell.id), 38.dp, Modifier.then(if (cell.speaking) Modifier.border(1.dp, SocialSuccessColor, headShape(38.dp)) else Modifier), shape = headShape(38.dp))
+            PlayerFace(seedOf(cell.id), 38.dp, shape = headShape(38.dp), ring = SocialSuccessColor.takeIf { cell.speaking })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(if (cell.leader) "${cell.name} · Leader" else cell.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 Text(locationLabel(cell.state, cell.self || cell.member?.online == true), color = theme.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -420,7 +421,7 @@ internal fun InvitePicker(party: Party?) {
             candidates.forEach { friend ->
                 val invite = outgoing.firstOrNull { PartyRepository.samePlayer(it.recipient, friend.player) }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlayerHead(seedOf(friend.player), 28.dp, Modifier, shape = headShape(28.dp))
+                    PlayerFace(seedOf(friend.player), 28.dp, Modifier, shape = headShape(28.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(names[friend.player] ?: PlayerNamesRepository.nameOr(friend.player), style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         Text(if (friend.online) "Online" else "Offline", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -611,7 +612,7 @@ internal fun PartyCard(
         .padding(12.dp)
     Column(frame, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlayerHead(seedOf(player), 34.dp, Modifier, shape = headShape(34.dp))
+            PlayerFace(seedOf(player), 34.dp, Modifier, shape = headShape(34.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (captionFirst) Text(caption, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 Text(heading, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)

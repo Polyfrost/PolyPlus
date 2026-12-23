@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
 //? if > 1.8.9 {
+import com.mojang.authlib.GameProfile
 import com.mojang.blaze3d.platform.NativeImage
 import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
@@ -17,7 +18,26 @@ import net.minecraft.world.entity.player.PlayerSkin
 //?} else {
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
+import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.slf4j.LoggerFactory
+
+/** Skin Layers 1.12 adds the player profile and wraps the image in a package-private response. */
+internal class SkinLayerTexture(util: Class<*>, skullSettings: Class<*>) {
+    private val lookup = try {
+        util.getMethod("getTexture", Identifier::class.java, GameProfile::class.java, skullSettings)
+    } catch (_: NoSuchMethodException) {
+        util.getMethod("getTexture", Identifier::class.java, skullSettings)
+    }
+    private val unwrap = if (lookup.returnType == NativeImage::class.java) null else {
+        lookup.returnType.getMethod("skin").apply { isAccessible = true }
+    }
+
+    fun read(id: Identifier, profile: GameProfile): NativeImage? {
+        val result = if (lookup.parameterCount == 3) lookup.invoke(null, id, profile, null) else lookup.invoke(null, id, null)
+        if (result == null) return null
+        return (if (unwrap == null) result else unwrap.invoke(result)) as? NativeImage
+    }
+}
 
 internal object LivePlayerMods {
     private val LOG = LoggerFactory.getLogger("polyplus/live-player")
@@ -162,7 +182,7 @@ internal object LivePlayerMods {
     }
 
     private class SkinLayers(
-        val texture: Method,
+        val texture: SkinLayerTexture,
         val helper: Any,
         val create: Method,
         val inject: Method,
@@ -181,7 +201,7 @@ internal object LivePlayerMods {
             val offset = Class.forName(SKIN_LAYERS_OFFSET)
             val injector = Class.forName(SKIN_LAYERS_INJECTOR)
             SkinLayers(
-                util.getMethod("getTexture", Identifier::class.java, Class.forName(SKIN_LAYERS_SKULL_SETTINGS)),
+                SkinLayerTexture(util, Class.forName(SKIN_LAYERS_SKULL_SETTINGS)),
                 helper,
                 helperType.getMethod(
                     "create3DMesh",
@@ -216,7 +236,7 @@ internal object LivePlayerMods {
         val now = System.nanoTime()
         if (now < nextMeshAttempt) return null
         nextMeshAttempt = now + MESH_RETRY_NANOS
-        val image = mod.texture.invoke(null, id, null) as? NativeImage ?: return null
+        val image = mod.texture.read(id, LocalAccountSkin.profile()) ?: return null
         if (image.width != SKIN_SIZE || image.height != SKIN_SIZE) return null
         fun mesh(width: Int, height: Int, depth: Int, u: Int, v: Int, topPivot: Boolean, rotation: Float): Any =
             mod.create.invoke(mod.helper, image, width, height, depth, u, v, topPivot, rotation)
@@ -241,7 +261,7 @@ internal object LivePlayerMods {
         val mod = skinLayers ?: return null
         val id = LivePlayerSkins.texture(skin)
         outerCoverage[id]?.let { return it }
-        val image = runCatching { mod.texture.invoke(null, id, null) as? NativeImage }.getOrNull() ?: return null
+        val image = runCatching { mod.texture.read(id, LocalAccountSkin.profile()) }.getOrNull() ?: return null
         if (image.width != SKIN_SIZE || image.height != SKIN_SIZE) return null
         val hat = opaquePixels(image, HAT_REGION)
         val body = BODY_LAYER_REGIONS.sumOf { opaquePixels(image, it) }

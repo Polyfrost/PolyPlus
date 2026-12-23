@@ -54,6 +54,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticDefinition
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.utils.HashManager
+import org.polyfrost.polyplus.client.utils.toPackedArgb
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -828,7 +829,7 @@ object CosmeticAssetCache {
             }
         }
 
-        val source = sheet?.takeIf { frames > 1 } ?: image
+        val source = sheet?.takeIf { frames > 1 }?.toPackedArgb() ?: image
         val glow = capeGlow(files, png, image.width, image.height, id)
         val translucent = hasPartialAlpha(source)
         installOnMain(stamp, ticket) {
@@ -1090,6 +1091,14 @@ object CosmeticAssetCache {
             .toList()
         val picked = if (definition.type == CosmeticType.Cape) capeTexture(pngs) else pngs.firstOrNull()
         return picked ?: dir.resolve("asset.bin").takeIf { it.isFile }
+    }
+
+    /** The PNG a legacy bundle's scene is drawn with, picked as [AttachedCosmeticParser] picks it. */
+    fun wornTextureFile(id: Int): File? {
+        val definition = CosmeticCatalog.getCosmeticDefinition(id) ?: return null
+        val dir = baseDir.resolve(definition.cacheKey())
+        if (!dir.isDirectory) return null
+        return DiskAssetReader.findTexture(dir.toPath(), definition.variantKey)?.toFile()
     }
 }
 

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 public class MixinTitleScreen {
     @WrapMethod(method = "init")
     private void polyplus$replaceMainMenu(Operation<Void> original) {
-        if (MainMenuReplacement.replacesTitleScreen() && !MainMenuReplacement.alreadyOpen()) {
+        if (MainMenuReplacement.shouldOpenOnTitle() && !MainMenuReplacement.alreadyOpen()) {
             MainMenuReplacement.open();
             return;
         }
@@ -41,7 +41,7 @@ public class MixinTitleScreen {
     private void polyplus$replaceMainMenu(Operation<Void> original) {
         original.call();
         if (Minecraft.getInstance().screen != (Object) this) return;
-        if (MainMenuReplacement.replacesTitleScreen() && !MainMenuReplacement.alreadyOpen()) {
+        if (MainMenuReplacement.shouldOpenOnTitle() && !MainMenuReplacement.alreadyOpen()) {
             MainMenuReplacement.open();
             return;
         }

@@ -61,7 +61,6 @@ import org.polyfrost.polyplus.client.gui.pausescreen.LocalPauseScene
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRoot
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.screens.ScreenHost
-import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellFrame
 import org.polyfrost.polyplus.client.gui.screens.connection.CONNECTION_STEPS
@@ -189,7 +188,9 @@ private fun rootDensity(): Float = runCatching {
 
 @Composable
 private fun OursScreen(part: ScreenPart, look: ScreenLook, tag: LivePauseTag? = null) {
-    val host = remember { PreviewHost(ScreenRouter.contextShell()) }
+    val host = remember(look.menu) {
+        PreviewHost(if (look.menu == MainMenuChoice.LOBBY) ScreenShell.Lobby else ScreenShell.Menu)
+    }
     when (part) {
         ScreenPart.MAIN_MENU -> Unit
         ScreenPart.SETTINGS -> ShellFrame(host, "Settings") { SettingsBody({ null }) }

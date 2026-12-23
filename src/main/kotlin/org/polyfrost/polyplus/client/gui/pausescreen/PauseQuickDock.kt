@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.pausescreen
 
@@ -8,7 +8,7 @@ import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -129,7 +129,7 @@ internal fun BoxScope.QuickDockScreen(screen: PauseView, narrow: Boolean, away: 
             if (current != null || screen.online) {
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (current != null) {
-                        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
+                        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
                         VoiceButtons(current)
                     }
                     if (screen.online) {
@@ -153,7 +153,11 @@ internal fun BoxScope.QuickDockScreen(screen: PauseView, narrow: Boolean, away: 
                 if (screen.moreOpen) MorePopup(screen, rememberRiseAnchor(centered = true), routes = true)
             }
             DockRule()
-            screen.capture.entry(PauseSlot.QUIT)?.let { DockItem(it.glyph, if (it.relabelled) it.label else if (PauseWorldAccess.singleplayer) "Quit" else "Leave", danger = true, enabled = it.enabled, onClick = it.press) }
+            screen.capture.entry(PauseSlot.QUIT)?.let {
+                Box(Modifier.onGloballyPositioned { c -> screen.quitPositioned(c) }) {
+                    DockItem(it.glyph, if (it.relabelled) it.label else if (PauseWorldAccess.singleplayer) "Quit" else "Leave", danger = true, enabled = it.enabled, onClick = it.press)
+                }
+            }
         }
     }
     ToolsCard(screen, narrow, reveal, rise)

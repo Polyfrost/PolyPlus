@@ -72,6 +72,7 @@ import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.features.ClientImport
 import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.features.OnboardingFeatures.answered
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
@@ -175,7 +176,7 @@ class PolyPlusOnboardingScreen :
 
     // consuming Escape here rather than via shouldCloseOnEsc, since OneConfig hands unhandled keys straight to Screen on 1.8.9
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean =
-        StartupAccessibility.handleKey(key, modifiers) || key == InputConstants.KEY_ESCAPE
+        StartupAccessibility.handleKey(key, modifiers) || OnboardingKeyCapture.capture(key) || key == InputConstants.KEY_ESCAPE
 
     //? if = 1.8.9 {
     /*override fun init() {
@@ -207,7 +208,7 @@ class PolyPlusOnboardingScreen :
 
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
     *///?} else {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         if (MenuPanorama.panoramaReady()) {
             Minecraft.getInstance().gameRenderer
                 //? if >= 26.2 {
@@ -220,11 +221,11 @@ class PolyPlusOnboardingScreen :
         }
         ctx.blurBeforeThisStratum()
         MenuBackgroundPass.renderInline(ctx)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         StartupAccessibility.frame()
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
+    override fun extractBackground(ctx: GuiGraphicsExtractor) = Unit
     //?}
 
     @Composable
@@ -256,7 +257,7 @@ internal fun OnboardingFlow(
     val readsMods = needsSettings || needsModSettings
     var modReads by remember { mutableStateOf(ModReads.read(readsMods)) }
     val offeredCards = remember {
-        OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
+        OnboardingFeatures.newModCards(modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
     val watermarkStep = remember { LauncherEnvironment.isOneClient && needsSettings || watermarkPending() }
@@ -264,11 +265,16 @@ internal fun OnboardingFlow(
     val topics = remember {
         cardTopics(offeredCards, sprintStep, if (screensStep) ScreenPart.shown else emptyList(), watermarkStep)
     }
-    val choices = remember { OnboardingChoices() }
-    val tuning = remember { LiveTuning() }
+    val choices = remember {
+        OnboardingChoices().apply {
+            if (redo) current = choicesInUse(modReads) else ClientImportRuntime.interruptedHints()?.let { startFrom(it, modReads) }
+        }
+    }
+    fun freshTuning() = LiveTuning(modReads.fullbright, modReads.takeIf { choices.current.isNotEmpty() })
+    var tuning by remember { mutableStateOf(freshTuning()) }
     // Settings the launcher brought over from another client, waiting to come in
     // one per client found; the player always picks which they're coming from, even when there's only one
-    val handoffs = remember { if (redo) ClientImportRuntime.offeredAgain() else ClientImportRuntime.pending() }
+    val handoffs = remember { ClientImportRuntime.forSetup(redo) }
     val importStates = remember { handoffs.map(::ClientImportState) }
     var pickedClient by remember { mutableIntStateOf(-1) }
     val handoff = handoffs.getOrNull(pickedClient)
@@ -288,12 +294,15 @@ internal fun OnboardingFlow(
     }.ifEmpty { listOf(OnboardingStep.Done) }
     var page by remember { mutableIntStateOf(0) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
-    var motionBlur by remember { mutableIntStateOf(PolyPlusConfig.onboardingMotionBlur.coerceIn(1, MOTION_BLUR_MAX)) }
-    val savedBlurMode = PolyPlusConfig.onboardingMotionBlurMode
-    var blurMode by remember { mutableIntStateOf(if (redo) savedBlurMode else OnboardingFeatures.MOTION_BLUR_UNSET) }
+    // What a redo starts from, which PolyBlur's own menu may have changed since the last setup
+    var blurBefore by remember { mutableStateOf(if (redo) OnboardingFeatures.currentMotionBlur() else null) }
+    var motionBlur by remember {
+        mutableIntStateOf((blurBefore?.second ?: PolyPlusConfig.onboardingMotionBlur).coerceIn(1, MOTION_BLUR_MAX))
+    }
+    var blurMode by remember { mutableIntStateOf(blurBefore?.first ?: OnboardingFeatures.MOTION_BLUR_UNSET) }
     var blurSampleTimedOut by remember { mutableStateOf(false) }
     // A redo already has a mode, so it doesn't wait on the frame-rate check
-    var blurPickedManually by remember { mutableStateOf(redo && savedBlurMode != OnboardingFeatures.MOTION_BLUR_UNSET) }
+    var blurPickedManually by remember { mutableStateOf(blurBefore != null) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
     // with the OneClient launcher present, setup starts from the launcher's look and keeps the two in step
     val launcherSync = remember { needsSettings && LauncherAppearance.available }
@@ -324,23 +333,24 @@ internal fun OnboardingFlow(
         if (launcherSync) LauncherAppearance.push(style, lightTheme)
     }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
+    // As saved, even when this window is too small for it: only what is shown is limited
     var chosenGuiScale by remember {
         mutableIntStateOf(
             //? if > 1.8.9 {
-            if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceIn(0, maxGuiScale),
+            if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0),
             //?} else {
-            /*Minecraft.getInstance().options.guiScale.coerceIn(0, maxGuiScale),
+            /*Minecraft.getInstance().options.guiScale.coerceAtLeast(0),
             *///?}
         )
     }
-    val guiScale = if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, maxGuiScale)
     LaunchedEffect(Unit) {
         while (true) {
             withFrameNanos { }
             val latest = OnboardingFeatures.maxGuiScale()
             if (latest == maxGuiScale) continue
             maxGuiScale = latest
-            OnboardingFeatures.applyGuiScale(if (chosenGuiScale <= 0) 0 else minOf(chosenGuiScale, latest), persist = false)
+            // The game limits it to the window by itself, so the saved one stays
+            OnboardingFeatures.applyGuiScale(chosenGuiScale, persist = false)
         }
     }
     val look = remember(lightTheme, uiStyle) {
@@ -365,7 +375,8 @@ internal fun OnboardingFlow(
         if (readsMods) saveModSettings(offeredCards, choices.writeTweaks(offeredCards, modReads, tuning))
         val blurChosen = needsBlurChoice && blurMode != OnboardingFeatures.MOTION_BLUR_UNSET
         if (blurChosen) {
-            PolyPlusConfig.onboardingMotionBlurMode = blurMode
+            val untouched = blurBefore == blurMode to motionBlur
+            PolyPlusConfig.onboardingMotionBlurMode = if (untouched) OnboardingFeatures.MOTION_BLUR_KEEP else blurMode
             PolyPlusConfig.onboardingMotionBlur = motionBlur
             PolyPlusConfig.onboardingPolyBlurApplied = false
             PolyPlusConfig.adaptiveBlurApplied = true
@@ -376,8 +387,13 @@ internal fun OnboardingFlow(
             PolyPlusConfig.hudFirstAsked = true
         }
         if (screensStep) choices.writeScreens(ScreenPart.shown)
+        if (!needsSettings) {
+            // Not asked this time: a profile the import just opened keeps the look, scale and sprint in use
+            PolyPlusConfig.onboardingFeaturesApplied = true
+            PolyPlusConfig.onboardingSprintApplied = true
+        }
         PolyPlusConfig.onboardingCompleted = true
-        OnboardingFeatures.redoing = false
+        OnboardingFeatures.finishRedo()
         PolyPlusConfig.save()
         if (needsSettings) {
             OnboardingFeatures.applySavedSettings(applySprint = sprintAnswered, applyBlur = blurChosen || !needsBlurChoice)
@@ -385,9 +401,14 @@ internal fun OnboardingFlow(
             if (readsMods) OnboardingFeatures.applySavedModSettings()
             if (blurChosen) OnboardingFeatures.applySavedMotionBlur()
         }
+        ClientImportRuntime.shareSetup()
         onFinished()
-        if (lobbyHost && screensStep) {
-            when (MainMenuReplacement.choice()) {
+        if (!lobbyHost) {
+            ClientImportRuntime.reportDeferredSkips()
+        } else if (screensStep) {
+            val menu = MainMenuReplacement.choice()
+            if (menu != MainMenuChoice.LOBBY) ClientImportRuntime.reportDeferredSkips()
+            when (menu) {
                 MainMenuChoice.VANILLA -> MainMenuReplacement.switchToVanilla()
                 MainMenuChoice.POLYPLUS -> MainMenuReplacement.switchToPolyPlusMenu()
                 MainMenuChoice.LOBBY -> Unit
@@ -395,10 +416,10 @@ internal fun OnboardingFlow(
         }
     }
 
-    // Skipping leaves PolyBlur as it is instead of picking a mode for the player
+    // Fresh installs skip to off. Preserve an existing choice when redoing or importing setup.
     val skipSetup = {
         if (needsBlurChoice && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET) {
-            blurMode = OnboardingFeatures.MOTION_BLUR_KEEP
+            blurMode = OnboardingFeatures.skippedBlurMode(redo, importStates.any { it.done })
         }
         finish()
     }
@@ -452,15 +473,38 @@ internal fun OnboardingFlow(
             importState.failed = false
             importState.focused = brought.active
             modReads = ModReads.read(readsMods)
-            ClientImport.cardHints(handoff, brought.active).let { hints ->
-                hints.toggleSprint?.let { choices.pick(LiveTweak.SPRINT, it) }
-                hints.fullbright?.let { choices.pick(LiveTweak.FULLBRIGHT, it) }
+            val hints = ClientImport.cardHints(handoff, brought.active)
+            if (redo) {
+                // The import may have opened another profile, whose own choices the redo now starts from
+                choices.current = choicesInUse(modReads)
+                blurBefore = OnboardingFeatures.currentMotionBlur()
+                hudFirst = HudFirst.get()
+                if (!launcherSync) PolyTheme.active?.let {
+                    lightTheme = it.isLightTheme
+                    uiStyle = OnboardingFeatures.uiStyleOf(it)
+                }
+                choices.answerFrom(hints)
+            } else {
+                choices.startFrom(hints, modReads)
+            }
+            // Sliders set before going back to the import stay with the cards they answer
+            tuning = freshTuning().also { it.keepFrom(tuning) { tweak ->
+                choices.answered(tweak) && !(tweak == LiveTweak.FULLBRIGHT && hints.fullbright != null)
+            } }
+            val broughtBlur = PolyPlusConfig.onboardingMotionBlurMode
+                .takeIf { it != OnboardingFeatures.MOTION_BLUR_UNSET && it != OnboardingFeatures.MOTION_BLUR_KEEP }
+                ?.let { it to PolyPlusConfig.onboardingMotionBlur }
+                ?: blurBefore
+            broughtBlur?.let { (mode, strength) ->
+                blurMode = mode
+                motionBlur = strength.coerceIn(1, MOTION_BLUR_MAX)
+                blurPickedManually = true
             }
             // One setup comes in; the other clients aren't asked about again
             handoffs.filter { it !== handoff }.forEach(ClientImportRuntime::skip)
             importState.done = true
             // The import can bring a GUI scale along; start the Look & Feel page from it rather than overwrite it
-            if (!Mods.guiSlider) chosenGuiScale = OnboardingFeatures.currentGuiScale().coerceIn(0, maxGuiScale)
+            if (!Mods.guiSlider) chosenGuiScale = OnboardingFeatures.currentGuiScale().coerceAtLeast(0)
         }
     }
     // The player watches their HUD land, then setup moves on by itself
@@ -537,7 +581,6 @@ internal fun OnboardingFlow(
                         LookAndFeelPage(
                             lightTheme, pickLight,
                             uiStyle, pickStyle,
-                            guiScale, maxGuiScale, { chosenGuiScale = it },
                             launcherSync, glassPill,
                         )
                     OnboardingStep.ClientImport ->
@@ -654,7 +697,7 @@ internal fun OnboardingFlow(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().a11yRoot()) {
-        val effectiveGuiScale = if (guiScale <= 0) maxGuiScale else guiScale
+        val effectiveGuiScale = if (chosenGuiScale <= 0) maxGuiScale else minOf(chosenGuiScale, maxGuiScale)
         val containFit = minOf(maxWidth.value / DESIGN_WIDTH, maxHeight.value / DESIGN_HEIGHT)
             .takeIf { it.isFinite() && it > 0f } ?: 1f
         val scale = minOf(effectiveGuiScale / REFERENCE_GUI_SCALE, containFit) * UI_SCALE * GUI_DENSITY_TRIM
@@ -714,20 +757,22 @@ private fun OnboardingPanel(
     }
 }
 
+/** Which side of each card the player is on now, for a redo to start from */
+private fun choicesInUse(reads: ModReads): Map<LiveTweak, Boolean> =
+    reads.current + (LiveTweak.SPRINT to (OnboardingFeatures.currentToggleSprint() ?: PolyPlusConfig.onboardingToggleSprint))
+
 private fun saveModSettings(offeredCards: List<ModCard>, touched: Set<ModCard>) {
-    val startedAtVersion = PolyPlusConfig.onboardingModSettingsVersion
     val available = OnboardingFeatures.availableCards
     fun settled(card: ModCard, current: Boolean) =
-        OnboardingFeatures.settledAfterRun(card, offeredCards, available, touched, current, startedAtVersion)
+        OnboardingFeatures.settledAfterRun(card, offeredCards, available, touched, current, card.answered)
     PolyPlusConfig.onboardingFireOverlaySettled = settled(ModCard.FIRE_OVERLAY, PolyPlusConfig.onboardingFireOverlaySettled)
     PolyPlusConfig.onboardingShieldHeightSettled = settled(ModCard.SHIELD_HEIGHT, PolyPlusConfig.onboardingShieldHeightSettled)
     PolyPlusConfig.onboardingMountOpacitySettled = settled(ModCard.MOUNT, PolyPlusConfig.onboardingMountOpacitySettled)
     PolyPlusConfig.onboardingWaveyCapesSettled = settled(ModCard.CAPES, PolyPlusConfig.onboardingWaveyCapesSettled)
     PolyPlusConfig.onboardingSkinLayersSettled = settled(ModCard.SKIN_LAYERS, PolyPlusConfig.onboardingSkinLayersSettled)
     PolyPlusConfig.onboardingGammaSettled = settled(ModCard.GAMMA, PolyPlusConfig.onboardingGammaSettled)
-    PolyPlusConfig.onboardingBlockHighlightSettled = settled(ModCard.BLOCK_HIGHLIGHT, PolyPlusConfig.onboardingBlockHighlightSettled)
     PolyPlusConfig.onboardingDynamicLightsSettled = settled(ModCard.DYNAMIC_LIGHTS, PolyPlusConfig.onboardingDynamicLightsSettled)
-    PolyPlusConfig.onboardingModSettingsVersion = OnboardingFeatures.completedModSettingsVersion(startedAtVersion, available)
+    OnboardingFeatures.markAnswered(available)
 }
 
 @Composable
@@ -736,9 +781,6 @@ private fun LookAndFeelPage(
     onLightTheme: (Boolean) -> Unit,
     uiStyle: Int,
     onUiStyle: (Int) -> Unit,
-    guiScale: Int,
-    maxGuiScale: Int,
-    onGuiScale: (Int) -> Unit,
     launcherSync: Boolean,
     glassPill: GlassModePill,
 ) {
@@ -780,10 +822,10 @@ private fun LauncherSyncNote() {
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(name = MAIN_MENU_ASSETS + "refresh-cw-01.svg", contentDescription = null, tint = SocialTextSecondary, modifier = Modifier.size(13.dp))
+        Icon(name = MAIN_MENU_ASSETS + "refresh-cw-01.svg", contentDescription = null, tint = PolyTheme.current.mutedText, modifier = Modifier.size(13.dp))
         Text(
             "Synced with your launcher",
-            color = SocialTextSecondary,
+            color = PolyTheme.current.mutedText,
             style = PolyTheme.current.typography.caption,
             maxLines = 1,
             softWrap = false,
@@ -809,7 +851,7 @@ private fun UiScaleSection(y: Float) {
             onRelease = { ClientUiScale.set(percent) },
         ) { p -> percent = toPercent(p) }
         Spacer(Modifier.width(18.dp))
-        ValueBadge("${percent.roundToInt()}%", 64.dp, 26.dp, Alignment.CenterStart)
+        ValueBadge("${percent.roundToInt()}%", 64.dp, 26.dp, Alignment.CenterEnd)
     }
 }
 
@@ -913,7 +955,7 @@ private fun AccessibilityPage(onLeave: () -> Unit) {
         Text(
             prompt,
             modifier = Modifier.offset(ACCESSIBILITY_MARGIN.dp, ACCESSIBILITY_TEXT_Y.dp).width(rowWidth.dp),
-            color = SocialTextSecondary,
+            color = PolyTheme.current.mutedText,
             style = PolyTheme.current.typography.body,
             textAlign = TextAlign.Center,
         )
@@ -1050,7 +1092,7 @@ private fun StyleCard(option: UiStyleOption, theme: PolyThemeData, selected: Boo
         Spacer(Modifier.height(7.dp))
         Text(option.label, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium, fontFamily = theme.fontFamily), maxLines = 1, softWrap = false)
         Spacer(Modifier.height(2.dp))
-        val captionInk = if (polyGlassTheme) SocialTextPrimary.copy(alpha = 0.82f) else SocialTextSecondary
+        val captionInk = if (polyGlassTheme) SocialTextPrimary.copy(alpha = 0.82f) else PolyTheme.current.mutedText
         Text(option.caption, color = captionInk, style = PolyTheme.current.typography.caption, maxLines = 2)
     }
 }
@@ -1164,7 +1206,7 @@ private fun BottomNavigation(
                 .size(HINT_WIDTH.dp, 32.dp),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            Text(hint, color = SocialTextSecondary, style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Light), textAlign = TextAlign.End)
+            Text(hint, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.label, textAlign = TextAlign.End)
         }
     }
     if (nextVisible) {
@@ -1242,8 +1284,8 @@ private fun TermsPage(
             Text(
                 TERMS_NOTE,
                 modifier = Modifier.width((panelWidth - 80f).dp),
-                color = SocialTextSecondary,
-                style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+                color = PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 textAlign = TextAlign.Center,
             )
         }
@@ -1257,6 +1299,27 @@ private fun TermsLink(label: String, onClick: () -> Unit) {
         onClick,
         style = PolyTheme.current.typography.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
     )
+}
+
+internal object OnboardingKeyCapture {
+    @Volatile
+    var pending: ((InputConstants.Key?) -> Unit)? = null
+
+    fun capture(key: Int): Boolean {
+        val capture = pending ?: return false
+        capture(
+            if (key == InputConstants.KEY_ESCAPE || Controllers.isDispatching) {
+                null
+            } else {
+                //? if >= 26.3 || = 1.8.9 {
+                InputConstants.Type.KEYBOARD.getOrCreate(key)
+                //?} else {
+                /*InputConstants.Type.KEYSYM.getOrCreate(key)
+                *///?}
+            },
+        )
+        return true
+    }
 }
 
 internal object OnboardingKeys {
@@ -1299,12 +1362,14 @@ internal object OnboardingKeys {
     }
 
     fun handle(key: Int): Boolean {
+        if (OnboardingKeyCapture.pending != null) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> if (!BackStack.dispatch()) (back ?: return false)()
             InputConstants.KEY_LEFT -> if (LobbyA11y.keyboardFocused()) return false else (left ?: return false)()
             InputConstants.KEY_RIGHT -> if (LobbyA11y.keyboardFocused()) return false else (right ?: return false)()
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
-                if (LobbyA11y.keyboardFocused() || Controllers.isDispatching) return false
+                // A popup such as the enlarged HUD preview is on top of the page's buttons
+                if (LobbyA11y.keyboardFocused() || Controllers.isDispatching || BackStack.hasOpen) return false
                 if (System.currentTimeMillis() - pageAt < PAGE_SETTLE_MS) return true
                 val action = next
                 when {
@@ -1330,8 +1395,8 @@ private fun HudFirstPage(hudFirst: Boolean, onHudFirst: (Boolean) -> Unit) {
         Text(
             HUD_FIRST_TEXT,
             modifier = Modifier.width(460.dp),
-            color = SocialTextSecondary,
-            style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.label,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
@@ -1423,8 +1488,8 @@ private fun OptimizingPage(showPickManually: Boolean, onPickManually: () -> Unit
         Text(
             "Measuring your frame rate to pick the best motion blur settings.",
             modifier = Modifier.width(460.dp),
-            color = SocialTextSecondary,
-            style = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Light),
+            color = PolyTheme.current.mutedText,
+            style = PolyTheme.current.typography.label,
             textAlign = TextAlign.Center,
         )
         if (showPickManually) {
@@ -1463,7 +1528,7 @@ private fun MotionBlurPage(
             "Disabled",
             MAIN_MENU_ASSETS + "x-close.svg",
             "No motion blur at all. You get the most performance with this option.",
-            PolyTheme.current.success,
+            HUD_GREEN,
             300,
             blurMode == OnboardingFeatures.MOTION_BLUR_DISABLED,
             recommended == OnboardingFeatures.MOTION_BLUR_DISABLED,
@@ -1471,8 +1536,8 @@ private fun MotionBlurPage(
         MotionBlurModeCard(
             "Performance",
             ONBOARDING_ASSETS + "zap.svg",
-            "Motion blur with no hand blur option and less samples per frame for the motion blur.",
-            PolyTheme.current.warning,
+            "Lighter motion blur, with fewer samples per frame and no hand blur option.",
+            HUD_GOLD,
             225,
             blurMode == OnboardingFeatures.MOTION_BLUR_PERFORMANCE,
             recommended == OnboardingFeatures.MOTION_BLUR_PERFORMANCE,
@@ -1481,7 +1546,7 @@ private fun MotionBlurPage(
             "Quality",
             "assets/polyplus/ico/stars.svg",
             "Best for 200+ FPS. Heaviest on performance.",
-            PolyTheme.current.error,
+            HUD_RED,
             200,
             blurMode == OnboardingFeatures.MOTION_BLUR_QUALITY,
             recommended == OnboardingFeatures.MOTION_BLUR_QUALITY,
@@ -1516,7 +1581,7 @@ private fun BlurStrengthSlider(motionBlur: Int, disabled: Boolean, onMotionBlur:
             keyStep = 1f / steps,
         ) { fraction -> onMotionBlur(MOTION_BLUR_MIN + (fraction * steps).roundToInt()) }
         Spacer(Modifier.width(18.dp))
-        ValueBadge(if (disabled) "Off" else motionBlur.toString(), 64.dp, 26.dp, Alignment.CenterStart, dimmed = disabled)
+        ValueBadge(if (disabled) "Off" else motionBlur.toString(), 64.dp, 26.dp, Alignment.CenterEnd, dimmed = disabled)
     }
 }
 
@@ -1551,8 +1616,8 @@ private fun MotionBlurModeCard(
             Text(
                 description,
                 modifier = Modifier.width((MODE_CARD_WIDTH - 32f).dp).heightIn(min = MODE_CARD_DESC_HEIGHT.dp),
-                color = SocialTextSecondary,
-                style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Light),
+                color = PolyTheme.current.mutedText,
+                style = PolyTheme.current.typography.small,
                 textAlign = TextAlign.Start,
             )
             Spacer(Modifier.weight(1f))
@@ -1584,6 +1649,11 @@ private fun FpsHud(fps: Int, color: Color, modifier: Modifier = Modifier) {
         BasicText(fps.toString(), style = style.copy(color = color))
     }
 }
+
+// The badge is a piece of the game's own HUD: the game's colours, whatever the theme
+private val HUD_GREEN = Color(0xFF55FF55)
+private val HUD_GOLD = Color(0xFFFFAA00)
+private val HUD_RED = Color(0xFFFF5555)
 
 private val MinecraftFontFamily = FontFamily(Font("assets/oneconfig/fonts/minecraft/Minecraft-Regular.otf"))
 
@@ -1629,7 +1699,7 @@ private fun MotionBlurPreview(strength: Int, modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, alpha: Float = 1f) {
+internal fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, alpha: Float = 1f) {
     val target = width / height
     val source = image.width.toFloat() / image.height.toFloat()
     val sourceWidth: Int
@@ -1649,7 +1719,7 @@ private fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, 
     drawPoly { it.image(image, 0f, 0f, width, height, u0, v0, u1, v1, color, FilterQuality.Low) }
 }
 
-private fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
+internal fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
     val bytes = PolyPlusOnboardingScreen::class.java.getResourceAsStream("/$path")!!.use { it.readBytes() }
     PolyBitmap.decode(bytes)
 }.getOrNull()
@@ -1662,7 +1732,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean, client
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
         OnboardingStep.LookAndFeel ->
-            "Look and Feel. Choose the UI colors, UI style and GUI scale." +
+            "Look and Feel. Choose the UI colors, UI style and UI scale." +
                 if (LauncherAppearance.available) " Colors and style stay in sync with your launcher." else ""
         OnboardingStep.ClientImport ->
             if (clientPicked) {
@@ -1771,7 +1841,7 @@ private const val BLUR_PREVIEW_Y = BLUR_SLIDER_Y + 26f + 16f
 private const val BLUR_PREVIEW_HEIGHT = CONTENT_BOTTOM - BLUR_PREVIEW_Y
 private const val BLUR_SAMPLE_TIMEOUT_MILLIS = 10_000L
 private const val MIN_TEXT_CONTRAST = 4.5f
-private const val HUD_BACKGROUND_ALPHA = 0.5f
+private const val HUD_BACKGROUND_ALPHA = 0.65f
 private const val HUD_TEXT_SIZE = 21f
 private const val HUD_PADDING = HUD_TEXT_SIZE * (4f / 9f)
 private const val HUD_RADIUS = HUD_TEXT_SIZE * (4f / 9f)

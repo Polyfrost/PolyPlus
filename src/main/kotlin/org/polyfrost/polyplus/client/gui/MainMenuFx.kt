@@ -35,6 +35,8 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.lobby.GlassRegistry
 import org.polyfrost.polyplus.client.lobby.LobbyGlass
+//? if >= 26.4
+import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -193,8 +195,10 @@ private fun menuMouse(): Offset {
     //? if > 1.8.9 {
     val screenW = mc.window.screenWidth.coerceAtLeast(1)
     val screenH = mc.window.screenHeight.coerceAtLeast(1)
-    val x = (mc.mouseHandler.xpos() / screenW).toFloat()
-    val y = (mc.mouseHandler.ypos() / screenH).toFloat()
+    //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
+    val x = (LobbyCompat.mouseX(mc) / screenW).toFloat()
+    //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
+    val y = (LobbyCompat.mouseY(mc) / screenH).toFloat()
     //?} else {
     /*val w = mc.window.width.coerceAtLeast(1)
     val h = mc.window.height.coerceAtLeast(1)

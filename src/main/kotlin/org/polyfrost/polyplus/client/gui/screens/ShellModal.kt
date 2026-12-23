@@ -14,6 +14,14 @@ internal object ShellModal {
     const val WIDTH_SHARE = 0.7f
     const val HEIGHT_SHARE = 0.8f
     const val UI_SCALE = 1.3f
+
+    // Leave room for the sidebar and controls. Use more of a small window before shrinking the text.
+    val MinWidth = 820.dp
+    val MinHeight = 500.dp
+    private const val MAX_SHARE = 0.9f
+
+    fun panelDensity(widthPx: Float, heightPx: Float, preferred: Float): Float =
+        minOf(preferred, widthPx * MAX_SHARE / MinWidth.value, heightPx * MAX_SHARE / MinHeight.value)
 }
 
 internal fun Modifier.shellModalSize(): Modifier = this

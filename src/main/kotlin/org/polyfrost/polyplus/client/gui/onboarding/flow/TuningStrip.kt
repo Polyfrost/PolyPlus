@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.Chip
@@ -37,6 +42,7 @@ import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.features.BlockHighlightPresets
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.gui.OnboardingKeyCapture
 import org.polyfrost.polyplus.client.gui.OnboardingSlider
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.rowFrame
@@ -53,7 +59,7 @@ internal val LiveTweak.tuningRows: Int
     get() = when (this) {
         LiveTweak.MOUNT, LiveTweak.SHIELD -> 1
         LiveTweak.FIRE -> if (OnboardingFeatures.fireOverlayOpacityAvailable) 2 else 1
-        LiveTweak.BLOCK_OUTLINE -> 2
+        LiveTweak.FULLBRIGHT, LiveTweak.BLOCK_OUTLINE -> 2
         else -> 0
     }
 
@@ -98,10 +104,54 @@ internal fun TuningControls(tweak: LiveTweak, width: Float, onTune: () -> Unit) 
             LiveTweak.SHIELD -> TuneSlider("Height", width, tuning.shieldHeight, OnboardingFeatures.SHIELD_HEIGHT_MIN, OnboardingFeatures.SHIELD_HEIGHT_MAX, ::height) {
                 tuning.shieldHeight = it
             }
+            LiveTweak.FULLBRIGHT -> {
+                TuneSlider("Brightness", width, tuning.brightness, 0f, OnboardingFeatures.FULLBRIGHT_MAX, ::percent) {
+                    val step = OnboardingFeatures.FULLBRIGHT_STEP
+                    tuning.brightness = (it / step).roundToInt() * step
+                }
+                val half = (width - ROW_GAP) / 2f
+                Row(horizontalArrangement = Arrangement.spacedBy(ROW_GAP.dp)) {
+                    Chip(
+                        "Smooth fade", tuning.smoothFade, { tuning.smoothFade = !tuning.smoothFade },
+                        Modifier.size(half.dp, TUNING_ROW_HEIGHT.dp), size = ControlSize.Compact,
+                    )
+                    ToggleKeyButton(half)
+                }
+            }
             LiveTweak.BLOCK_OUTLINE -> OutlineControls(tuning, width)
             else -> Unit
         }
     }
+}
+
+@Composable
+private fun ToggleKeyButton(width: Float) {
+    var capturing by remember { mutableStateOf(false) }
+    var label by remember { mutableStateOf(OnboardingFeatures.fullbrightKeyLabel() ?: "Unbound") }
+    DisposableEffect(Unit) {
+        onDispose { OnboardingKeyCapture.pending = null }
+    }
+    Chip(
+        if (capturing) "Press a key" else "Key: $label",
+        capturing,
+        {
+            if (!capturing) {
+                capturing = true
+                A11y.say("Press a key to bind, or Escape to cancel", true)
+                OnboardingKeyCapture.pending = { key ->
+                    capturing = false
+                    OnboardingKeyCapture.pending = null
+                    if (key != null && OnboardingFeatures.bindFullbrightKey(key)) {
+                        label = OnboardingFeatures.fullbrightKeyLabel() ?: "Unbound"
+                    }
+                    A11y.say("Toggle key: $label", true)
+                }
+            }
+        },
+        Modifier.size(width.dp, TUNING_ROW_HEIGHT.dp),
+        size = ControlSize.Compact,
+        contentDescription = "Toggle key: " + if (capturing) "press a key, or Escape to cancel" else label,
+    )
 }
 
 @Composable

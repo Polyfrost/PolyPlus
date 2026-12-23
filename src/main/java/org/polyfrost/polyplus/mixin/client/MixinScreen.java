@@ -43,7 +43,9 @@ public class MixinScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        //int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
         if (!MainMenuReplacement.enabled() || MainMenuReplacement.drawingVanillaPreview || Mods.INSTANCE.getSmoothLoadingScreen() || Minecraft.getInstance().level != null) return;
@@ -67,7 +69,9 @@ public class MixinScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        //int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         MenuPanorama.beginPass();
     }
@@ -87,7 +91,9 @@ public class MixinScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        //float tickDelta,
+        CallbackInfo ci
     ) {
         if (!MenuPanorama.drawComposeBackdrop(graphics, (Screen) (Object) this)) return;
         //? if >= 1.21.11
@@ -109,7 +115,9 @@ public class MixinScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        //float tickDelta,
+        CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
         if (!MenuPanorama.panoramaPassNeedsBackdrop(self)) return;
@@ -131,7 +139,9 @@ public class MixinScreen {
         //?} else {
         /*GuiGraphics graphics,
         *///?}
-        int mouseX, int mouseY, float tickDelta, CallbackInfo ci
+        //? if < 26.4
+        //int mouseX, int mouseY, float tickDelta,
+        CallbackInfo ci
     ) {
         PauseMenuPanel.render(graphics, (Screen) (Object) this);
     }
@@ -158,10 +168,20 @@ public class MixinScreen {
 }
 //?} else {
 /*import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen;
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig;
+import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
+import org.polyfrost.polyplus.client.gui.MenuPanorama;
+import org.polyfrost.polyplus.client.gui.PauseMenuPanel;
 import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public class MixinScreen {

@@ -21,11 +21,10 @@ import kotlin.math.roundToInt
 
 private const val REFERENCE_ASPECT = 16f / 9f
 
-/**
- * Whether setup has to open. Every question setup asks once must have its own check here, or a player who already
- * finished setup never sees a question added later.
- */
-internal fun onboardingPending(): Boolean =
+// Import requires a launcher request. It is never an unanswered setup question.
+internal fun onboardingPending(): Boolean = setupQuestionsPending() || ClientImportRuntime.hasPending()
+
+private fun setupQuestionsPending(): Boolean =
     !PolyPlusConfig.onboardingCompleted ||
         StartupAccessibility.pending() ||
         PrivacyConsent.needsPrompt() ||
@@ -33,8 +32,7 @@ internal fun onboardingPending(): Boolean =
         OnboardingFeatures.needsMotionBlurChoice() ||
         hudFirstPending() ||
         watermarkPending() ||
-        !PolyPlusScreensConfig.onboardingAsked ||
-        ClientImportRuntime.hasPending()
+        !PolyPlusScreensConfig.onboardingAsked
 
 @Composable
 internal fun BoxScope.LobbySetup(lobby: LobbyShell) {

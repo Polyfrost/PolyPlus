@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Screen
 import org.lwjgl.opengl.GL11
@@ -166,7 +167,7 @@ internal class RenderScreenCapture {
             RenderScreenKind.REALMS -> RenderScreenVanilla.realms()
             RenderScreenKind.LOADING -> RenderScreenLoading()
             RenderScreenKind.BACKDROP -> RenderScreenBackdrop()
-            RenderScreenKind.TITLE -> net.minecraft.client.gui.screens.TitleScreen(false)
+            RenderScreenKind.TITLE -> TitleScreen(false)
         } ?: return null
         initScreen(mc, created, width, height)
         screen = created

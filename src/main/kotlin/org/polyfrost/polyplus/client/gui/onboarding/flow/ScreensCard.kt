@@ -104,7 +104,7 @@ private fun tilesFor(topic: CardTopic.Screens, choices: OnboardingChoices): List
                 onVariant = { choices.pickPauseStyle(PAUSE_STYLES[it]) },
             )
         }
-        else -> ScreenTile(part.label, part, ours, onOurs)
+        else -> ScreenTile(part.label, part, ours, onOurs, look = ScreenLook(menu = choices.mainMenu()))
     }
 } + if (topic.watermark) {
     listOf(ScreenTile(WATERMARK_LABEL, null, choices.watermark, { choices.watermark = it }))

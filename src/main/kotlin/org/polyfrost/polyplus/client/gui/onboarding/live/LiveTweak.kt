@@ -28,13 +28,14 @@ internal object LiveOurs {
     const val FIRE_OPACITY = 55f
     const val SHIELD_HEIGHT = -0.25f
     const val HORSE_OPACITY = 30f
-    const val GAMMA = 1500f
     const val DYNAMIC_LIGHTS_MODE = 2
     const val BLOCK_OUTLINE_PRESET = "fancy"
     const val BLOCK_OUTLINE_COLOR = 0
 }
 
-internal class LiveTuning {
+internal class LiveTuning(fullbright: OnboardingFeatures.Fullbright? = null) {
+    var brightness by mutableFloatStateOf(fullbright?.brightness ?: OnboardingFeatures.FULLBRIGHT_MAX)
+    var smoothFade by mutableStateOf(fullbright?.smooth ?: true)
     var fireHeight by mutableDoubleStateOf(LiveOurs.FIRE_HEIGHT)
     var fireOpacity by mutableFloatStateOf(LiveOurs.FIRE_OPACITY)
     var shieldHeight by mutableFloatStateOf(LiveOurs.SHIELD_HEIGHT)
@@ -47,7 +48,6 @@ internal val LocalLiveTuning = staticCompositionLocalOf { LiveTuning() }
 
 @Composable
 internal fun LiveTweakPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifier) = when (tweak) {
-    LiveTweak.SPRINT -> SprintPreview(ours, modifier)
-    LiveTweak.CAPES, LiveTweak.SKIN_LAYERS, LiveTweak.MOUNT -> LivePlayerPreview(tweak, ours, modifier)
+    LiveTweak.SPRINT, LiveTweak.CAPES, LiveTweak.SKIN_LAYERS, LiveTweak.MOUNT -> LivePlayerPreview(tweak, ours, modifier)
     else -> LiveWorldPreview(tweak, ours, modifier)
 }

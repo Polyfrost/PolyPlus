@@ -130,7 +130,7 @@ internal class OnboardingChoices {
     private var menu by mutableStateOf<MainMenuChoice?>(null)
 
     /** The main menu tile has three answers; its vanilla/ours reading is whether it's one of ours */
-    fun mainMenu(): MainMenuChoice = menu ?: PolyPlusMainMenuConfig.mainMenu.let { if (PolyPlusScreensConfig.onboardingAsked) it else keptMenu(it, true) }
+    fun mainMenu(): MainMenuChoice = menu ?: PolyPlusMainMenuConfig.mainMenu
 
     private var pause by mutableStateOf<PauseScreenStyle?>(null)
 
@@ -159,7 +159,10 @@ internal class OnboardingChoices {
         tweaks[tweak] = ours
     }
 
-    fun ours(part: ScreenPart): Boolean = screens[part] ?: (!PolyPlusScreensConfig.onboardingAsked || part.read())
+    fun ours(part: ScreenPart): Boolean = screens[part] ?: when (part) {
+        ScreenPart.MAIN_MENU -> mainMenu() != MainMenuChoice.VANILLA
+        else -> !PolyPlusScreensConfig.onboardingAsked || part.read()
+    }
 
     fun pick(part: ScreenPart, ours: Boolean) {
         if (part == ScreenPart.MAIN_MENU) pickMainMenu(keptMenu(mainMenu(), ours)) else screens[part] = ours
@@ -228,11 +231,12 @@ internal class OnboardingChoices {
             ours != reads.layers
         }
         ModCard.GAMMA -> {
-            val gamma = if (ours) LiveOurs.GAMMA else OnboardingFeatures.GAMMA_MIN
-            PolyPlusConfig.onboardingGamma = gamma
-            reads.gammaToggled?.let { PolyPlusConfig.onboardingGammaToggled = it.coerceIn(OnboardingFeatures.GAMMA_MIN, OnboardingFeatures.GAMMA_MAX) }
-            reads.gammaSmooth?.let { PolyPlusConfig.onboardingGammaSmooth = it }
-            differs(gamma.toDouble(), reads.gamma?.toDouble(), OPACITY_TOLERANCE)
+            val current = reads.fullbright
+            val chosen = OnboardingFeatures.Fullbright(ours, tuning.brightness, tuning.smoothFade)
+            PolyPlusConfig.onboardingGammaEnabled = chosen.enabled
+            PolyPlusConfig.onboardingGamma = chosen.brightness
+            PolyPlusConfig.onboardingGammaSmooth = chosen.smooth
+            chosen != current
         }
         ModCard.BLOCK_HIGHLIGHT -> {
             val json = if (ours) outlineJson(tuning.outlinePreset, tuning.outlineColor) else BlockHighlightPresets.presetJson(BlockHighlightPresets.DEFAULT)
@@ -289,9 +293,7 @@ internal class ModReads(
     val horse: Float?,
     val capes: Boolean?,
     val layers: Boolean?,
-    val gamma: Float?,
-    val gammaToggled: Float?,
-    val gammaSmooth: Boolean?,
+    val fullbright: OnboardingFeatures.Fullbright?,
     val blockHighlight: String?,
     val dynamicLights: Int?,
 ) {
@@ -303,7 +305,7 @@ internal class ModReads(
         if (horse != null) add(ModCard.MOUNT)
         if (capes != null) add(ModCard.CAPES)
         if (layers != null) add(ModCard.SKIN_LAYERS)
-        if (gamma != null) add(ModCard.GAMMA)
+        if (fullbright != null) add(ModCard.GAMMA)
         if (blockHighlight != null) add(ModCard.BLOCK_HIGHLIGHT)
         if (dynamicLights != null) add(ModCard.DYNAMIC_LIGHTS)
     }.filter { it.available }
@@ -321,9 +323,7 @@ internal class ModReads(
                 horse = ifAvailable(OnboardingFeatures.mountOpacityAvailable) { OnboardingFeatures.currentHorseOpacity() },
                 capes = ifAvailable(OnboardingFeatures.waveyCapesAvailable) { OnboardingFeatures.currentWaveyCapes() },
                 layers = ifAvailable(OnboardingFeatures.skinLayersAvailable) { OnboardingFeatures.currentSkinLayers() },
-                gamma = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGamma() },
-                gammaToggled = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGammaToggled() },
-                gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) { OnboardingFeatures.currentGammaSmooth() },
+                fullbright = ifAvailable(OnboardingFeatures.betterGammaAvailable) { OnboardingFeatures.currentFullbright() },
                 blockHighlight = ifAvailable(ModCard.BLOCK_HIGHLIGHT.available) { currentBlockHighlight() },
                 dynamicLights = ifAvailable(OnboardingFeatures.dynamicLightsAvailable) { OnboardingFeatures.currentDynamicLightsMode() },
             )

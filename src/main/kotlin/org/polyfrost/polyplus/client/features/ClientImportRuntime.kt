@@ -18,18 +18,15 @@ import kotlin.io.path.readText
 object ClientImportRuntime {
     private val LOGGER = LogManager.getLogger("PolyPlus/ClientImport")
 
-    @Volatile
-    private var cached: List<ClientImport.Handoff>? = null
-
-    fun pending(): List<ClientImport.Handoff> = cached ?: runCatching {
-        ClientImport.pending(FabricLoader.getInstance().gameDir)
-    }.getOrDefault(emptyList()).also { cached = it }
+    fun pending(): List<ClientImport.Handoff> = forSetup(redo = false)
 
     fun hasPending(): Boolean = pending().isNotEmpty()
 
-    /** For "Redo setup": every client's setup again, including ones already brought in or turned down */
-    fun offeredAgain(): List<ClientImport.Handoff> = runCatching {
-        ClientImport.offeredAgain(FabricLoader.getInstance().gameDir)
+    fun offeredAgain(): List<ClientImport.Handoff> = forSetup(redo = true)
+
+    // Recheck when setup opens. A previous title-screen probe may predate a skip or a new handoff.
+    fun forSetup(redo: Boolean): List<ClientImport.Handoff> = runCatching {
+        ClientImport.forSetup(FabricLoader.getInstance().gameDir, redo)
     }.getOrDefault(emptyList())
 
     @Volatile
@@ -51,13 +48,13 @@ object ClientImportRuntime {
      */
     fun bringIn(handoff: ClientImport.Handoff, chosen: Collection<String>): ClientImport.Result? {
         // Anything changed in game but not saved yet goes to disk first, so the import merges over it
-        runCatching { ConfigManager.active().saveAll() }
-            .onFailure { LOGGER.warn("Could not save the open profile before bringing {} in", handoff.source, it) }
-        val hudsBefore = savedHudIds()
-        val result = runCatching { ClientImport.apply(FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode) }
-            .onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }
-            .getOrNull()
-        cached = null
+        var hudsBefore = emptySet<String>()
+        val result = runCatching {
+            ClientImport.applyAfterSave(FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode) {
+                ConfigManager.active().saveAll()
+                hudsBefore = savedHudIds()
+            }
+        }.onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }.getOrNull()
         importedOptions = null
         if (result != null) {
             // The game read options.txt at startup; take the imported values in before anything saves over them
@@ -193,6 +190,5 @@ object ClientImportRuntime {
 
     fun skip(handoff: ClientImport.Handoff) {
         runCatching { ClientImport.skip(handoff) }
-        cached = null
     }
 }

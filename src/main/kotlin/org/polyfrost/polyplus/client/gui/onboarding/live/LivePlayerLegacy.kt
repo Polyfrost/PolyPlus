@@ -15,6 +15,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import net.minecraft.client.Minecraft
+import org.polyfrost.compose.render.RenderContext
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.network.PlayerInfo
@@ -417,15 +418,12 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         private set
     var horse: LivePlayerHorse? = null
         private set
-    var keyDown = false
-        private set
 
     private var level: ClientLevel? = null
-    private var runTicks = 0
     private var cyclePhase = 0
     private var placedAt: Vec3? = null
     private val cycle: Int = when (tweak) {
-        LiveTweak.SPRINT -> SPRINT_CYCLE
+        LiveTweak.SPRINT -> SprintInput.CYCLE
         LiveTweak.CAPES -> CAPES_CYCLE
         LiveTweak.MOUNT -> MOUNT_CYCLE
         else -> 0
@@ -455,22 +453,18 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             cyclePhase = next
             if (wrapped) restart(place)
         }
-        runTicks++
         drive(p)
         if (tweak != LiveTweak.SKIN_LAYERS && progress(place) > runLength(place)) p.forwardSpeed = 0f
         runCatching { tickPhysics(p, place) }.onFailure { LivePlayerAvatars.warn("physics", it) }
         if (p.y < place.feet.y - FALL_LIMIT) restart(place)
         fovO = fov
         fov += (runCatching { p.fovModifier }.getOrDefault(1f) - fov) * FOV_EASE
-        keyDownState = keyDown
         sprintingState = p.isSprinting
     }
 
     private fun samePlace(a: Vec3?, b: Vec3): Boolean = a != null && a.x == b.x && a.y == b.y && a.z == b.z
 
-    private fun cycleTick(): Int = ((LivePlayerScene.ticks - LivePlayerScene.groupStart(tweak) + cycleOffset()) % cycle).toInt()
-
-    private fun cycleOffset(): Long = if (tweak == LiveTweak.SPRINT) SPRINT_OFFSET else 0L
+    private fun cycleTick(): Int = ((LivePlayerScene.ticks - LivePlayerScene.groupStart(tweak)) % cycle).toInt()
 
     fun release() {
         player?.let { if (it.vehicle != null) it.startRiding(null) }
@@ -518,7 +512,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         val p = player ?: return
         val start = if (tweak == LiveTweak.SKIN_LAYERS) place.feet else place.ahead(PATH_MARGIN)
         placedAt = place.feet
-        runTicks = if (cycle > 0) cyclePhase else 0
         horseVelocity = 0.0
         p.isSprinting = false
         p.forwardSpeed = 0f
@@ -561,12 +554,10 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             p.yRot = it.yaw
             p.yHeadRot = it.yaw
         }
-        keyDown = false
         if (tweak != LiveTweak.SPRINT) return
-        val pressed = runTicks >= SPRINT_PRESS
-        val release = if (ours) SPRINT_PRESS + TAP_TICKS else SPRINT_PRESS + HOLD_TICKS
-        keyDown = pressed && runTicks < release
-        p.wantSprint = if (ours) pressed else keyDown
+        val input = SprintInput.at(cyclePhase, ours)
+        keyDownState = input.down
+        p.wantSprint = input.sprinting
         p.isSprinting = p.wantSprint
     }
 
@@ -611,7 +602,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     private companion object {
         const val FADE_IN = 4
         const val FADE_OUT = 6
-        const val SPRINT_CYCLE = 85
         const val CAPES_CYCLE = 100
         const val MOUNT_CYCLE = 180
         const val PATH_MARGIN = 3.0
@@ -619,10 +609,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         const val FORWARD_INPUT = 0.98f
         const val RIDE_INPUT = 0.26f
         const val RIDE_PITCH = 0f
-        const val SPRINT_PRESS = 20
-        const val SPRINT_OFFSET = 45L
-        const val TAP_TICKS = 4
-        const val HOLD_TICKS = 40
         const val FOV_EASE = 0.5f
         const val HORSE_SPEED = 0.225
         const val GROUND_DRAG = 0.546
@@ -666,7 +652,7 @@ internal class LivePlayerStage(private val tweak: LiveTweak, private val ours: B
 
     override fun release(): List<AutoCloseable> = listOfNotNull(scene, mountBackdrop)
 
-    override fun drawOverlay(ctx: org.polyfrost.compose.render.RenderContext, width: Float, height: Float) {
+    override fun drawOverlay(ctx: RenderContext, width: Float, height: Float) {
         mountBackdrop?.draw(ctx, width, height)
     }
 

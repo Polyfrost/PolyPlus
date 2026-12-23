@@ -132,6 +132,14 @@ object PolyPlusPauseConfig : Config(
     )
     var pauseMediaInMenu = false
 
+    @JvmStatic
+    @Switch(
+        title = "Cursor on Disconnect",
+        description = "Puts the cursor on Disconnect (or Save and Quit) when you pause.",
+        subcategory = "Menu",
+    )
+    var cursorOnQuit = false
+
     @JvmStatic @Include
     var pauseRecordingWidget = true
 

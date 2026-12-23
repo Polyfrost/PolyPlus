@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -61,6 +62,13 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingCompleted = false
 
     @JvmStatic @Include
+    var onboardingRedo = false
+
+    /** The folder of the profile a redo began in, when its import then opened this one */
+    @JvmStatic @Include
+    var onboardingRedoneFrom = ""
+
+    @JvmStatic @Include
     var onboardingFeaturesApplied = false
 
     @JvmStatic @Include
@@ -71,6 +79,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic @Include
     var onboardingModSettingsVersion = 0
+
+    @JvmStatic @Include
+    var onboardingAnsweredCards = mutableListOf<String>()
 
     @JvmStatic @Include
     var adaptiveBlurApplied = false
@@ -97,7 +108,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "Share Performance Stats",
-        description = "Send your in-game FPS stats, basic hardware info (CPU, GPU, RAM), video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
+        description = "Send your in-game FPS stats, the server you play on, basic hardware info (CPU, GPU, RAM), screen resolution, video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
     )
     var performanceTelemetry = true
 
@@ -121,6 +132,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         description = "Show how long the game took to load once it finishes starting.",
     )
     var startupTimeNotification = false
+
+    @JvmStatic
+    @Switch(
+        title = "Connection Notifications",
+        description = "Show a notification when the connection to PolyPlus drops or comes back.",
+    )
+    @Volatile
+    var connectionNotifications = true
 
     @JvmStatic
     @Switch(
@@ -286,26 +305,80 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingDynamicLightsSettled = false
 
     @JvmStatic @Include
-    var onboardingGuidesShown = 0
-
-    /** Gamma Utils' brightness as the mod stores it, where 100 is vanilla maximum. */
-    @JvmStatic @Include
-    var onboardingGamma = 100f
+    var onboardingGammaEnabled = false
 
     @JvmStatic @Include
-    var onboardingGammaToggled = 1500f
+    var onboardingGamma = 1500f
 
     @JvmStatic @Include
-    var onboardingGammaSmooth = false
+    var onboardingGammaSmooth = true
 
     @JvmStatic @Include
     var onboardingGammaSettled = false
 
-    @JvmStatic @Include
-    var onboardingBlockHighlightConfig = ""
+    @JvmStatic
+    @Switch(
+        title = "Notify on Server Setting Changes",
+        description = "Show a notification whenever a server changes or resets one of your mod settings. Useful for debugging server integrations.",
+        category = "Multiplayer",
+    )
+    var notifyServerSettingChanges = false
 
-    @JvmStatic @Include
-    var onboardingBlockHighlightSettled = false
+    @JvmStatic
+    @Switch(
+        title = "Lunar Client Server Features",
+        description = "Let servers that support Lunar Client (Apollo) show their holograms, waypoints, cooldowns, team markers and other extras.",
+        category = "Multiplayer",
+    )
+    var apolloEnabled = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Holograms",
+        description = "Show floating text that servers place in the world through Lunar Client support.",
+        category = "Multiplayer",
+    )
+    var apolloHolograms = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Cooldowns",
+        description = "Show item cooldowns that servers send, such as shield or ender pearl cooldowns.",
+        category = "Multiplayer",
+    )
+    var apolloCooldowns = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Timers",
+        description = "Show stopwatches and timers that servers send.",
+        category = "Multiplayer",
+    )
+    var apolloTimers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Team Markers",
+        description = "Show a marker above teammates when a server shares your team.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Server Markers",
+        description = "Show map markers and pings that servers place.",
+        category = "Multiplayer",
+    )
+    var apolloMarkers = true
+
+    @JvmStatic
+    @Switch(
+        title = "Build Height Limit",
+        description = "Show the build height limit when a server sends it.",
+        category = "Multiplayer",
+    )
+    var apolloHeightLimit = true
 
     @JvmStatic
     @Switch(
@@ -576,6 +649,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var voiceSensitivityMigrated = false
 
     @JvmStatic @Include
+    var socialsKeybindMigrated = false
+
+    @JvmStatic @Include
     var voiceSoundMemberVolumes = ""
 
     @JvmStatic @Include
@@ -609,7 +685,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         subcategory = "Keybinds",
         description = "Open the PolyPlus Socials menu",
     )
-    var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_GRAVE), null, KeyModifiers.SHIFT, 0L) { state ->
+    var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_K), null, KeyModifiers.SHIFT, 0L) { state ->
         if (state) {
             SocialOverlay.toggle()
         }
@@ -768,6 +844,27 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
             PolyPlusClient.refresh()
         }
     }
+
+    fun migrateSocialsKeybind() {
+        if (socialsKeybindMigrated) return
+        socialsKeybindMigrated = true
+        if (moveOffOldSocialsDefault(socialsMenuKeybind)) {
+            LOGGER.info("Moved the Socials keybind off Shift + ` to {}", socialsMenuKeybind.displayName())
+            KeybindManager.refreshMinecraftBinding(socialsMenuKeybind)
+        }
+        save()
+    }
+}
+
+internal fun moveOffOldSocialsDefault(bind: OneConfigKeybind): Boolean {
+    val onOldDefault = !bind.hasUnresolvedInputs &&
+        bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
+        bind.mouseBtns?.isNotEmpty() != true &&
+        bind.mods == KeyModifiers.SHIFT &&
+        bind.durationNanos == 0L
+    if (!onOldDefault) return false
+    bind.keyCodes = intArrayOf(InputConstants.KEY_K)
+    return true
 }
 
 /** Folds the pre-split polyplus.json into one of the configs made out of it. */

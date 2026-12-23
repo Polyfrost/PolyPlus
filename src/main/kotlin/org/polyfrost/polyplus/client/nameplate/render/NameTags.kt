@@ -68,7 +68,7 @@ import net.minecraft.client.render.TextRenderer
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.entity.Entity
+import net.minecraft.world.entity.Entity
 import org.lwjgl.opengl.GL11
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.cosmetics.render.FirstPersonEffects
@@ -902,12 +902,7 @@ object NameTags {
     fun drawName(font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
         val bound = current ?: return original.call(font, text, x, y, color)
         current = null
-        val shaderText = LegacyCeraShaders.beginText()
-        try {
-            return drawBound(bound, font, text, x, y, color, original)
-        } finally {
-            LegacyCeraShaders.endText(shaderText)
-        }
+        return drawBound(bound, font, text, x, y, color, original)
     }
 
     private fun drawBound(bound: NameTagBinding, font: TextRenderer, text: String, x: Int, y: Int, color: Int, original: Operation<Int>): Int {
@@ -1032,7 +1027,9 @@ object NameTags {
             val runTo = list.materialWord(k, MATERIAL_RUN_AT)
             emitRuns(x, y, alpha, run, runTo)
             run = runTo
-            NameplateMaterialBackend.draw(list, k, x, y, depth(list.materialWord(k, MATERIAL_BAND_LAYER)), alpha, sneaking)
+            LegacyNameTagBatching.drawDirect {
+                NameplateMaterialBackend.draw(list, k, x, y, depth(list.materialWord(k, MATERIAL_BAND_LAYER)), alpha, sneaking)
+            }
         }
         emitRuns(x, y, alpha, run, list.runCount)
     }

@@ -31,7 +31,6 @@ object RichTextPrivacy {
 
     private val BLOCKED_MODS = listOf(
         "debugify",
-        "wwaypoints",
     )
 
     // includes the mods they bundle, whose translations are blocked along with theirs
@@ -80,9 +79,11 @@ object RichTextPrivacy {
             // without the mod, its key mapping isn't registered and vanilla translates the name instead
             is KeybindContents ->
                 if (contents.name in blocked) out.append(formatMissing(TranslatableContents(contents.name, null, emptyArray())))
-                else contents.visit(consumer(out))
+                //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
+                else contents.visitUnbounded(consumer(out))
 
-            else -> contents.visit(consumer(out))
+            //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
+            else -> contents.visitUnbounded(consumer(out))
         }
         component.siblings.forEach { flatten(it, blocked, out) }
     }
@@ -100,7 +101,8 @@ object RichTextPrivacy {
         val template = unblocked ?: contents.fallback ?: contents.key
         val out = StringBuilder()
         return try {
-            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.string) }
+            //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
+            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.getString(Int.MAX_VALUE)) }
             out.toString()
         } catch (_: TranslatableFormatException) {
             template

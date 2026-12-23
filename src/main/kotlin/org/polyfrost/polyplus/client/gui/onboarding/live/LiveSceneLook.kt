@@ -3,6 +3,8 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 //? if >= 26.1 {
 import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.systems.RenderSystem
+//? if >= 26.4
+//import net.minecraft.client.renderer.RenderPassLayouts
 import net.minecraft.resources.Identifier
 import net.minecraft.world.attribute.EnvironmentAttribute
 import org.joml.Matrix4f
@@ -13,6 +15,10 @@ import org.slf4j.LoggerFactory
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+//? if >= 26.4 {
+/*import com.mojang.blaze3d.pipeline.RenderPipeline
+import java.util.OptionalDouble
+*///?} else
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.renderpearl.api.textures.FilterMode
 //?} else {
@@ -86,6 +92,7 @@ internal object LiveSceneGrade {
         val input = source.colorTextureView ?: return false
         val output = destination.colorTextureView ?: return false
         //? if >= 26.3 {
+        //~ if >= 26.4 '(pipeline)' -> '(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0))'
         val compiled = if (failed) null else runCatching { RenderSystem.getCompiledPipelineNullable(pipeline) }.getOrNull()
         //?} else {
         /*val compiled = if (failed) null else runCatching { pipeline.takeIf { RenderSystem.getDevice().precompilePipeline(it).isValid } }.getOrNull()
@@ -101,6 +108,7 @@ internal object LiveSceneGrade {
         val mood = LobbySky.mood
         //? if >= 26.3 {
         val transforms = RenderSystem.getDynamicUniforms().writeTransform(Matrix4f(), Vector4f(mood.night, mood.exposure, mood.golden, fade))
+        //~ if >= 26.4 '}, output' -> '}, RenderPassLayouts.COLOR_ONLY, output'
         RenderSystem.getDevice().createCommandEncoder().createRenderPass({ "polyplus_live_scene_grade" }, output, Optional.empty()).use { pass ->
             pass.setPipeline(compiled)
             RenderSystem.bindDefaultUniforms(pass)
@@ -135,7 +143,7 @@ internal object LiveSceneGrade {
 //? if >= 26.1 {
 internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
     private val mc = Minecraft.getInstance()
-    //? if >= 26.2 {
+    //? if >= 26.2 && < 26.4 {
     private val sky = SkyRenderer(mc.textureManager, mc.atlasManager, target)
     //?} else {
     /*private val sky = SkyRenderer(mc.textureManager, mc.atlasManager)
@@ -146,6 +154,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
 
     fun owns(other: RenderTarget) = other === target
 
+    //~ if >= 26.4 'fog: GpuBufferSlice)' -> 'fog: GpuBufferSlice, fogColor: Vector4f)'
     fun render(level: ClientLevel, at: Vec3, rotation: Matrix4f, aspect: Float, fov: Float, fog: GpuBufferSlice) {
         val attributes = level.environmentAttributes()
         state.reset()
@@ -158,6 +167,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
         state.sunriseAndSunsetColor = attributes.getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR, at, null)
         state.moonPhase = attributes.getValue(EnvironmentAttributes.MOON_PHASE, at, null)
         state.skyColor = LiveSceneAtmosphere.adjusted(EnvironmentAttributes.SKY_COLOR, attributes.getValue(EnvironmentAttributes.SKY_COLOR, at, null))
+        //? if < 26.4
         state.shouldRenderDarkDisc = false
 
         projection.setupPerspective(NEAR, FAR, fov, aspect, 1f)
@@ -172,7 +182,17 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
         (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(target)
         *///?}
         try {
-            //? if >= 26.3 {
+            //? if >= 26.4 {
+            /*RenderSystem.setShaderFog(fog)
+            sky.prepare(state)
+            RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                { "polyplus_live_sky" }, RenderPassLayouts.COLOR_DEPTH,
+                target.colorTextureView!!, Optional.empty(), target.depthTextureView, OptionalDouble.empty(),
+            ).use { pass ->
+                RenderSystem.bindDefaultUniforms(pass)
+                sky.render(state, pass, fogColor)
+            }
+            *///?} elif >= 26.3 {
             sky.render(fog, state)
             //?} else {
             /*RenderSystem.setShaderFog(fog)

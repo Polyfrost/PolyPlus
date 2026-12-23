@@ -43,17 +43,14 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         private set
     var horse: LivePlayerHorse? = null
         private set
-    var keyDown = false
-        private set
 
     private var level: ClientLevel? = null
     private var physics = false
     private var physicsBroken = false
-    private var runTicks = 0
     private var cyclePhase = 0
     private var placedAt: Vec3? = null
     private val cycle: Int = when (tweak) {
-        LiveTweak.SPRINT -> SPRINT_CYCLE
+        LiveTweak.SPRINT -> SprintInput.CYCLE
         LiveTweak.CAPES -> CAPES_CYCLE
         LiveTweak.MOUNT -> MOUNT_CYCLE
         else -> 0
@@ -91,7 +88,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             cyclePhase = next
             if (wrapped) restart(place)
         }
-        runTicks++
         drive(p)
         if (tweak != LiveTweak.SKIN_LAYERS && progress(place) > runLength(place)) p.zza = 0f
         val moved = runCatching { if (physics) tickPhysics(p) else tickKinematic(p, place) }
@@ -111,13 +107,10 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         //?} else {
         /*fov += (runCatching { p.fieldOfViewModifier }.getOrDefault(1f) - fov) * FOV_EASE
         *///?}
-        keyDownState = keyDown
         sprintingState = p.isSprinting
     }
 
-    private fun cycleTick(): Int = ((LivePlayerScene.ticks - LivePlayerScene.groupStart(tweak) + cycleOffset()) % cycle).toInt()
-
-    private fun cycleOffset(): Long = if (tweak == LiveTweak.SPRINT) SPRINT_OFFSET else 0L
+    private fun cycleTick(): Int = ((LivePlayerScene.ticks - LivePlayerScene.groupStart(tweak)) % cycle).toInt()
 
     fun release() {
         horse?.let { h -> player?.let { if (it.vehicle === h) it.stopRiding() } }
@@ -172,7 +165,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         val p = player ?: return
         val start = if (tweak == LiveTweak.SKIN_LAYERS) place.feet else place.ahead(PATH_MARGIN)
         placedAt = place.feet
-        runTicks = if (cycle > 0) cyclePhase else 0
         velocity = 0.0
         horseVelocity = 0.0
         p.isSprinting = false
@@ -224,12 +216,10 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
             p.yRot = it.yaw
             p.yHeadRot = it.yaw
         }
-        keyDown = false
         if (tweak != LiveTweak.SPRINT) return
-        val pressed = runTicks >= SPRINT_PRESS
-        val release = if (ours) SPRINT_PRESS + TAP_TICKS else SPRINT_PRESS + HOLD_TICKS
-        keyDown = pressed && runTicks < release
-        p.wantSprint = if (ours) pressed else keyDown
+        val input = SprintInput.at(cyclePhase, ours)
+        keyDownState = input.down
+        p.wantSprint = input.sprinting
         p.isSprinting = p.wantSprint
     }
 
@@ -392,9 +382,9 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         val body = Math.toRadians(bodyRot.toDouble())
         val forwardX = sin(body)
         val forwardZ = -cos(body)
-        capeFlap = Mth.clamp(deltaY.toFloat() * CAPE_FLAP_SCALE, CAPE_FLAP_MIN, CAPE_FLAP_MAX)
-        capeLean = Mth.clamp((deltaX * forwardX + deltaZ * forwardZ).toFloat() * CAPE_LEAN_SCALE, 0f, CAPE_LEAN_MAX)
-        capeLean2 = Mth.clamp((deltaX * forwardZ - deltaZ * forwardX).toFloat() * CAPE_LEAN_SCALE, -CAPE_SIDE_MAX, CAPE_SIDE_MAX)
+        capeFlap = (deltaY.toFloat() * CAPE_FLAP_SCALE).coerceIn(CAPE_FLAP_MIN, CAPE_FLAP_MAX)
+        capeLean = ((deltaX * forwardX + deltaZ * forwardZ).toFloat() * CAPE_LEAN_SCALE).coerceIn(0f, CAPE_LEAN_MAX)
+        capeLean2 = ((deltaX * forwardZ - deltaZ * forwardX).toFloat() * CAPE_LEAN_SCALE).coerceIn(-CAPE_SIDE_MAX, CAPE_SIDE_MAX)
         //? if >= 1.21.10 {
         val walked = cloak.getInterpolatedWalkDistance(partial)
         val bob = cloak.getInterpolatedBob(partial)
@@ -422,7 +412,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     private companion object {
         const val FADE_IN = 4
         const val FADE_OUT = 6
-        const val SPRINT_CYCLE = 85
         const val CAPES_CYCLE = 100
         const val MOUNT_CYCLE = 180
         const val PATH_MARGIN = 3.0
@@ -430,10 +419,6 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         const val FORWARD_INPUT = 0.98f
         const val RIDE_INPUT = 0.26f
         const val RIDE_PITCH = 0f
-        const val SPRINT_PRESS = 20
-        const val SPRINT_OFFSET = 45L
-        const val TAP_TICKS = 4
-        const val HOLD_TICKS = 40
         const val FOV_EASE = 0.5f
         const val WALK_SPEED = 0.1
         const val SPRINT_SPEED = 0.13

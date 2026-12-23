@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.gui.pausescreen
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
 //?} else {
@@ -36,6 +37,7 @@ internal interface PauseView {
     /** Where a staged player's name tag goes, as shares of the screen; null follows the real camera */
     val tagSpot: Offset? get() = null
 
+    fun quitPositioned(coords: LayoutCoordinates) = Unit
     fun resume()
     fun closeIfCurrent()
     fun resyncMenu()

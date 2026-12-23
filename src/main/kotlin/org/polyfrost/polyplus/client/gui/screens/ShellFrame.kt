@@ -1,8 +1,9 @@
-@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalDesignUiApi::class, ExperimentalOneConfigUiApi::class)
 
 package org.polyfrost.polyplus.client.gui.screens
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -48,7 +50,7 @@ import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -79,7 +81,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
 import org.polyfrost.polyplus.client.gui.pausescreen.pauseGlass
-import org.polyfrost.polyplus.client.gui.scaledDensity
 import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -128,8 +129,8 @@ fun ShellFrame(
     CompositionLocalProvider(LocalVanillaSwitch provides switch) {
         when (host.shell) {
             ScreenShell.Lobby -> PageViewport { LobbyFrame(title, host::back, chrome, lift, content) }
-            ScreenShell.Menu -> ModalViewport { MenuFrame(title, host::back, chrome, content) }
-            ScreenShell.InGame -> ModalViewport { InGameFrame(title, host::back, chrome, content) }
+            ScreenShell.Menu -> ModalViewport(chrome) { MenuFrame(title, host::back, chrome, content) }
+            ScreenShell.InGame -> ModalViewport(chrome) { InGameFrame(title, host::back, chrome, content) }
         }
     }
 }
@@ -233,7 +234,7 @@ internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
         val outer = LocalDensity.current
         val fit = LocalScreenFit.current
-        val scale = MenuScale.scale(minOf(widthPx / fit / LobbyLayout.DESIGN_WIDTH, heightPx / fit / LobbyLayout.DESIGN_HEIGHT)) * fit
+        val scale = MenuScale.scale(minOf(widthPx / fit / LobbyLayout.DESIGN_WIDTH, heightPx / fit / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current)) * fit
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize(), content = content)
@@ -242,9 +243,13 @@ internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun ModalViewport(content: @Composable BoxScope.() -> Unit) {
+private fun ModalViewport(chrome: Boolean, content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
-        CompositionLocalProvider(LocalDensity provides scaledDensity(ShellModal.UI_SCALE), LocalRootSize provides Size(widthPx, heightPx)) {
+        val outer = LocalDensity.current
+        val preferred = outer.density * ShellModal.UI_SCALE
+        val scale = if (chrome) ShellModal.panelDensity(widthPx, heightPx, preferred) else preferred
+        val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
+        CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize(), content = content)
         }
     }
@@ -303,6 +308,8 @@ private fun BoxScope.ModalContent(title: String, onBack: () -> Unit, shell: Scre
             onBack,
             shell,
             Modifier
+                .widthIn(min = ShellModal.MinWidth)
+                .heightIn(min = ShellModal.MinHeight)
                 .shellModalSize()
                 .graphicsLayer {
                     alpha = reveal
@@ -326,13 +333,13 @@ private fun NavRow(modifier: Modifier) {
     ) {
         Box(Modifier.weight(1f)) { Wordmark() }
         Text(
-            ClientPlatform.localPlayerName(),
+            ClientPlatform.localPlayerDisplayName(),
             style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
     }
 }
 

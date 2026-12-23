@@ -31,6 +31,8 @@ import java.lang.reflect.Method
 import java.util.Optional
 import kotlin.math.abs
 //? if >= 26.1 {
+//? if >= 26.4
+//import com.mojang.blaze3d.vertex.PoseStack
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadTransform
@@ -74,7 +76,12 @@ internal object RenderBlocksFabric {
         return runCatching {
             val renderer = Renderer.get() ?: return false
             val blocks = renderer.altModelBlockRenderer(ambientOcclusion, true, colors)
+            //? if >= 26.4 {
+            /*val pose = PoseStack().last()
+            val emitter = renderer.quadEmitter { quad -> quad.buffer(OverlayTexture.NO_OVERLAY, pose, builder(quad.chunkLayer())) }
+            *///?} else {
             val emitter = renderer.quadEmitter { quad -> quad.buffer(OverlayTexture.NO_OVERLAY, builder(quad.chunkLayer())) }
+            //?}
             val grass = grassMode?.let { GrassStyle(scene, it, grassTop(), origin) }
             grass?.let(emitter::pushTransform)
             for (pos in positions) {
@@ -328,6 +335,8 @@ internal object RenderBlocksFabric {
 }
 //?} elif > 1.8.9 {
 /*import com.mojang.blaze3d.vertex.BufferBuilder
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.BlockAndTintGetter
 import net.minecraft.client.renderer.RenderType
 
 internal object RenderBlocksFabric {

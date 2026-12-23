@@ -123,10 +123,6 @@ internal fun ClientImportPage(
 }
 
 /**
- * One card per client the launcher found, drawn like the launcher's own "Where are you coming from?" cards: the
- * client's logo first, then its name and what it holds. Picking one opens its page
- */
-/**
  * One card per client the launcher found: the client's own logo, its name and how many settings profiles it has,
  * centred between the heading and the buttons. Picking one opens its page, so the page has no Continue button
  */
@@ -311,16 +307,24 @@ private fun hudCaption(source: String, profile: ClientImport.Profile): String {
 }
 
 /** Which profiles come in, which is pictured, and whether they are in yet */
-internal class ClientImportState(handoff: ClientImport.Handoff) {
-    val chosen = mutableStateListOf<String>().apply { addAll(handoff.profiles.map { it.name }) }
-    var focused by mutableStateOf(handoff.opensFirst(handoff.profiles.map { it.name }) ?: handoff.profiles.first().name)
+internal class ClientImportState(private val handoff: ClientImport.Handoff) {
+    val chosen = mutableStateListOf<String>().apply {
+        val saved = handoff.appliedProfiles
+        addAll(handoff.profiles.map { it.name }.filter { saved == null || it in saved })
+    }
+    var focused by mutableStateOf(handoff.opensFirst(chosen) ?: handoff.profiles.first().name)
     var done by mutableStateOf(false)
     var failed by mutableStateOf(false)
 
     fun toggle(name: String) {
         if (done) return
-        if (!chosen.remove(name)) chosen.add(name)
-        focused = name
+        failed = false
+        if (chosen.remove(name)) {
+            focused = handoff.opensFirst(chosen) ?: name
+        } else {
+            chosen.add(name)
+            focused = name
+        }
     }
 }
 

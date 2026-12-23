@@ -47,7 +47,11 @@ data class CosmeticStoreInfo(
     @SerialName("created_at") val createdAt: String = "",
     val tags: CosmeticTags = CosmeticTags(),
     val variants: List<StoreVariant>? = null,
+    /** The account provider whose linking gives this for free, e.g. `discord`. */
+    @SerialName("unlock_link") val unlockLink: String? = null,
 ) {
+    val unlockedByDiscord: Boolean get() = unlockLink == "discord"
+
     val variantList: List<StoreVariant>
         get() = variants?.takeIf { it.isNotEmpty() } ?: listOf(StoreVariant(id, name, previewUrl = previewUrl))
 

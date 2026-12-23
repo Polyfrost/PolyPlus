@@ -217,7 +217,7 @@ internal class PropScene(asset: CosmeticAsset, variableNames: List<String>, priv
         const val INITIAL_ROWS = 4
         const val PIXELS = 16f
         const val WHITE = -1
-        const val STRIP_FRAME_SECONDS = 0.2
+        const val STRIP_FRAME_SECONDS = 0.1
         val MATRIX = Matrix4f()
         val BONE = Matrix4f()
         val POSITION = Vector3f()
@@ -569,6 +569,7 @@ internal object LobbyProps {
             GLX.multiTexCoord2f(GLX.GL_TEXTURE1, 240f, 240f)
             GlStateManager.enablePolygonOffset()
             GlStateManager.polygonOffset(-1f, -10f)
+            GlStateManager.depthMask(false)
             for (text in texts) {
                 buffer.clear()
                 text.matrix.get(buffer)
@@ -577,6 +578,8 @@ internal object LobbyProps {
                 font.draw(text.text, 0f, 0f, text.color, false)
                 GlStateManager.popMatrix()
             }
+            GlStateManager.depthMask(true)
+            GlStateManager.polygonOffset(0f, 0f)
             GlStateManager.disablePolygonOffset()
             GlStateManager.color4f(1f, 1f, 1f, 1f)
             GlStateManager.enableLighting()

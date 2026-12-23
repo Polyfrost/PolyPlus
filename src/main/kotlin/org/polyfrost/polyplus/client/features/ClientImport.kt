@@ -7,6 +7,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.LocalDateTime
@@ -33,6 +34,7 @@ import kotlin.io.path.writeText
  */
 object ClientImport {
     const val FORMAT = 2
+    private const val MAX_AUTO_TEXT_MACROS = 100 // AutoText MacroCodec rejects the entire payload above this limit.
     const val DIR = "oneclient/client-import"
     const val DEFAULT_PROFILE = "Default"
     const val OPTIONS_FILE = "options.txt"
@@ -109,6 +111,10 @@ object ClientImport {
 
     class Result(val profiles: List<String>, val active: String, val backup: Path?)
 
+    /** Only explicit Redo can replay history. First run and new questions need a live launcher request. */
+    internal fun forSetup(gameDir: Path, redo: Boolean): List<Handoff> =
+        if (redo) offeredAgain(gameDir) else pending(gameDir)
+
     /** Handoffs still waiting in [gameDir], oldest first */
     fun pending(gameDir: Path): List<Handoff> {
         val dir = gameDir.resolve(DIR)
@@ -167,12 +173,25 @@ object ClientImport {
      * outside OneConfig come along with the profile that opens first. [keyCode] turns a key's
      * name (`key.keyboard.l`) into the running game's code for it
      */
-    fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>, keyCode: (String) -> Int? = { null }): Result {
+    fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>, keyCode: (String) -> Int? = { null }): Result =
+        applyAfterSave(gameDir, handoff, chosen, keyCode) {}
+
+    internal fun applyAfterSave(
+        gameDir: Path,
+        handoff: Handoff,
+        chosen: Collection<String>,
+        keyCode: (String) -> Int?,
+        save: () -> Unit,
+    ): Result {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
         val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp-${java.util.UUID.randomUUID()}"), keyCode)
         val picked = handoff.profiles.filter { it.name in chosen }
         val active = handoff.opensFirst(chosen)
-        handoff.opsFor(chosen).forEach(files::run)
+        val ops = handoff.opsFor(chosen)
+        requireInside(gameDir, handoff.file)
+        files.validate(ops)
+        save()
+        ops.forEach(files::run)
         val pickedNames = picked.map { it.name }
         mark(handoff, "applied", pickedNames)
         return Result(pickedNames, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
@@ -261,8 +280,20 @@ object ClientImport {
         if (isWaiting(handoff.file)) mark(handoff, "skipped")
     }
 
+    // A relative path can still cross into a different profile through a link or Windows junction.
+    // Resolve the nearest existing ancestor, including a dangling link so it fails closed.
+    private fun requireInside(gameDir: Path, path: Path) {
+        require(path.normalize().startsWith(gameDir.normalize()))
+        var existing = path
+        while (Files.notExists(existing, LinkOption.NOFOLLOW_LINKS)) existing = requireNotNull(existing.parent)
+        require(existing.toRealPath().startsWith(gameDir.toRealPath())) { "Import path leaves the game directory" }
+    }
+
     private fun mark(handoff: Handoff, state: String, appliedProfiles: List<String>? = null) {
         val target = handoff.file.resolveSibling("${handoff.file.name.substringBefore('.')}.$state.json")
+        val game = handoff.file.toAbsolutePath().parent.parent.parent
+        requireInside(game, handoff.file.toAbsolutePath())
+        requireInside(game, target.toAbsolutePath())
         run {
             if (appliedProfiles != null) {
                 // Keep every profile for Redo setup, and remember which options actually came in.
@@ -296,6 +327,11 @@ object ClientImport {
         var backedUp = false
             private set
         private val written = HashSet<Path>()
+
+        internal fun validate(ops: List<JsonObject>) {
+            requireInside(gameDir, backup)
+            for (op in ops) resolve(op.string("path") ?: op.string("dir") ?: continue)
+        }
 
         fun run(op: JsonObject) {
             val path = resolve(op.string("path") ?: op.string("dir") ?: return) ?: return
@@ -352,12 +388,14 @@ object ClientImport {
                 if (part.isEmpty() || part == "." || part == ".." || part.contains('\\') || part.contains(':')) return null
                 path = path.resolve(part)
             }
+            requireInside(gameDir, path)
             return path
         }
 
         private fun keep(path: Path) {
             if (!written.add(path) || !path.isRegularFile()) return
             val target = backup.resolve(gameDir.relativize(path))
+            requireInside(gameDir, target)
             if (target.exists()) return
             Files.createDirectories(target.parent)
             Files.copy(path, target)
@@ -380,6 +418,7 @@ object ClientImport {
         private fun removeHuds(dir: Path, classes: Set<String>, keep: Set<String>) {
             if (!dir.isDirectory()) return
             dir.listDirectoryEntries().filter { it.isRegularFile() && it.name !in keep }.forEach { file ->
+                requireInside(gameDir, file)
                 val hudClass = runCatching { readObject(file)?.string("hudClass") }.getOrNull()
                 if (hudClass != null && hudClass in classes) {
                     keep(file)
@@ -419,16 +458,31 @@ object ClientImport {
      * there, skipping any whose text it already sends, and AutoText turned on
      */
     fun addAutoText(config: JsonObject, macros: List<JsonObject>, keyCode: (String) -> Int?) {
-        val payload = config.string("macrosJson")
-            ?.let { runCatching { JsonParser.parseString(it).asJsonObject }.getOrNull() }
-            ?.takeIf { it.int("version") == 1 }
-        val list = payload?.get("macros")?.takeIf { it.isJsonArray }?.asJsonArray ?: JsonArray()
-        val texts = list.mapNotNullTo(HashSet()) { it.takeIf { e -> e.isJsonObject }?.asJsonObject?.string("text") }
-        macros.forEachIndexed { i, macro ->
-            val text = macro.string("text") ?: return@forEachIndexed
-            if (!texts.add(text)) return@forEachIndexed
+        val raw = config.get("macrosJson")?.let {
+            require(it.isJsonPrimitive && it.asJsonPrimitive.isString) { "Invalid AutoText data" }
+            it.asString
+        }
+        val payload = if (raw.isNullOrBlank()) {
+            JsonObject().apply {
+                addProperty("version", 1)
+                add("macros", JsonArray())
+            }
+        } else {
+            JsonParser.parseString(raw).asJsonObject.also {
+                require(it.string("version") == "1" && it.get("macros")?.isJsonArray == true) { "Unsupported AutoText data" }
+            }
+        }
+        val list = payload.getAsJsonArray("macros")
+        val texts = list.mapNotNullTo(HashSet()) { it.asJsonObject.string("text") }
+        val ids = list.mapNotNullTo(HashSet()) { it.asJsonObject.string("id") }
+        var nextId = 1
+        for (macro in macros) {
+            val text = macro.string("text") ?: continue
+            if (!texts.add(text)) continue
+            require(list.size() < MAX_AUTO_TEXT_MACROS) { "Too many AutoText macros" }
+            while ("imported-$nextId" in ids) nextId++
             list.add(JsonObject().apply {
-                addProperty("id", "imported-${i + 1}")
+                addProperty("id", "imported-${nextId++}")
                 addProperty("text", text)
                 addProperty("enabled", true)
                 addProperty("delivery", "SEND")
@@ -440,10 +494,7 @@ object ClientImport {
             })
         }
         config.addProperty("enabled", true)
-        config.addProperty("macrosJson", JsonObject().apply {
-            addProperty("version", 1)
-            add("macros", list)
-        }.toString())
+        config.addProperty("macrosJson", payload.toString())
     }
 
     /** One entry per line, sorted, with [add] in and [remove] out */

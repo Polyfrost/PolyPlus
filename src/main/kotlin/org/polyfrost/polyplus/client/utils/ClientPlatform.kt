@@ -10,14 +10,23 @@ import com.mojang.serialization.JsonOps
 *///?}
 //? if = 1.8.9
 //import org.polyfrost.polyplus.client.render.PoseStack
+import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.minecraft.mc.McSkinLayers
+import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
+import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
@@ -37,9 +46,11 @@ import net.minecraft.world.entity.player.PlayerModelType
 /*import net.minecraft.client.resources.PlayerSkin
 *///?}
 
-//? if < 1.21.4 && > 1.8.9 {
+//? if >= 26.3 {
+import org.lwjgl.sdl.SDLVideo
+//?} elif > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
-*///?} elif = 1.8.9 {
+*///?} else {
 /*import org.lwjgl.opengl.Display
 *///?}
 
@@ -92,6 +103,16 @@ object ClientPlatform {
         *///?} else {
         /*!Display.isVisible()
         *///?}
+
+    fun focusWindow() {
+        //? if >= 26.3 {
+        SDLVideo.SDL_RaiseWindow(Minecraft.getInstance().window.handle())
+        //?} elif >= 1.21.10 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.handle())
+        *///?} elif > 1.8.9 {
+        /*GLFW.glfwFocusWindow(Minecraft.getInstance().window.window)
+        *///?}
+    }
 
     fun menuFrameLimit(limit: Int): Int =
         if (!inWorld() && windowMinimized()) minOf(limit, MINIMIZED_FRAME_LIMIT) else limit
@@ -196,6 +217,43 @@ object ClientPlatform {
     }
 
     fun localPlayerName(): String = Minecraft.getInstance().user.name
+
+    private val displayRevision = mutableIntStateOf(0)
+
+    init {
+        eventHandler<TickEvent.End> {
+            val revision = Platform.player().revision()
+            if (displayRevision.intValue != revision) displayRevision.intValue = revision
+        }
+    }
+
+    fun localPlayerDisplayName(): String {
+        displayRevision.intValue
+        return Platform.player().displayName()
+    }
+
+    fun displaySkin(playerId: UUID): PreviewSkin? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val location = player.displaySkinTexture(playerId) ?: return null
+        //? if > 1.8.9 {
+        val texture = Identifier.tryParse(location) ?: return null
+        //?} else
+        //val texture = Identifier.fromNamespaceAndPath(location)
+        return PreviewSkin(texture, player.displaySlimSkin(playerId))
+    }
+
+    /** Head layers for the skin shown in place of [playerId]'s own, or null when they show their own */
+    fun displaySkinLayers(playerId: UUID): McSkinLayers? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val texture = player.displaySkinTexture(playerId) ?: return McPlayerFaces.defaultLayers(playerId)
+        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(playerId)
+    }
+
+    fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()
 
     fun localSkinSlim(): Boolean = knownLocalSkinSlim() ?: LocalAccountSkin.slim()
 

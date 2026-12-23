@@ -84,7 +84,10 @@ public class MixinAvatarRenderer {
         *///?}
 
         invoker.polyplus$invokeAddLayer(new EmotePropLayer(parent));
-        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent));
+        //? if >= 1.21.10 {
+        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent, context.getEquipmentAssets()));
+        //?} else
+        /*invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent));*/
         invoker.polyplus$invokeAddLayer(new LobbyHerobrineLayer(parent));
 
         //? if >= 1.21.10 {
@@ -160,7 +163,8 @@ public class MixinAvatarRenderer {
     *///?}
 
     //? if >= 1.21.10 {
-    @Inject(method = "renderHand", at = @At("RETURN"))
+    //~ if >= 26.4 'renderHand' -> 'submitHand'
+    @Inject(method = "submitHand", at = @At("RETURN"))
     private void polyplus$drawHandCosmetics(
         CallbackInfo ci,
         @Local(argsOnly = true) PoseStack poseStack,

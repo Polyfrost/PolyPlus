@@ -106,6 +106,7 @@ private fun PlayerPreviewLive(
         entry.source = source
         entry.modelScale = modelScale
         entry.verticalAnchor = verticalAnchor
+        entry.bottomFade = bottomFadeFraction
         entry.autoSpin = autoSpin
         entry.maxTextureSize = maxTextureSize
         entry.cameraTiltDeg = cameraTiltDeg

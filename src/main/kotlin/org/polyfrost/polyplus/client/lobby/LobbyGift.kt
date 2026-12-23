@@ -13,6 +13,8 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
+//? if >= 26.4
+import net.minecraft.core.Holder
 import net.minecraft.util.Mth
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
@@ -468,7 +470,7 @@ object LobbyGift {
 
     internal fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
 
-    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key) }
+    internal fun hit(x: Double, y: Double): GiftHit? = target(x, y)?.let { GiftHit(it.key, it.gift) }
 
     internal fun hover(x: Double, y: Double): GiftHit? {
         val over = target(x, y)
@@ -476,7 +478,7 @@ object LobbyGift {
             pointed = over
             if (over is Prop && over.seat != null) peek(over)
         }
-        val hit = over?.let { GiftHit(it.key) }
+        val hit = over?.let { GiftHit(it.key, it.gift) }
         if (hit != hovered) hovered = hit
         return hit
     }
@@ -845,9 +847,6 @@ object LobbyGift {
                             scene = rest
                             stray = first
                             path = "board first"
-                        } else {
-                            scene = first.scene
-                            path = "board alone"
                         }
                     }
                 }
@@ -1312,7 +1311,8 @@ object LobbyGift {
         level.addAlwaysVisibleParticle(ParticleTypes.POOF, x, y, z, vx, vy, vz)
 
     internal fun sound(open: Boolean) {
-        val event = if (open) SoundEvents.BOOK_PAGE_TURN else SoundEvents.BOOK_PUT
+        //~ if >= 26.4 'SoundEvents.BOOK_PUT' -> 'Holder.direct(SoundEvents.BOOK_PUT)'
+        val event = if (open) SoundEvents.BOOK_PAGE_TURN else Holder.direct(SoundEvents.BOOK_PUT)
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME))
     }
     //?} else {
@@ -1336,7 +1336,7 @@ object LobbyGift {
     }
 
     internal fun sound(open: Boolean) {
-        val sound = SimpleSoundInstance.forUI(Identifier("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
+        val sound = SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath("dig.cloth"), if (open) OPEN_PITCH else CLOSE_PITCH, VOLUME)
         Minecraft.getInstance().soundManager.play(sound)
     }
     *///?}

@@ -5,6 +5,8 @@ import com.mojang.blaze3d.pipeline.RenderTarget
 import com.mojang.blaze3d.pipeline.TextureTarget
 import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
+//? if >= 26.4
+//import net.minecraft.client.renderer.RenderPassLayouts
 //? if >= 26.3 {
 import com.mojang.renderpearl.api.GpuFormat
 import com.mojang.renderpearl.api.textures.FilterMode
@@ -156,12 +158,14 @@ internal class RenderScreenCapture {
         val encoder = RenderSystem.getDevice().createCommandEncoder()
         //? if >= 26.2 {
         encoder.clearColorAndDepthTextures(color, Vector4f(0f, 0f, 0f, 0f), depth, 1.0)
+        //~ if >= 26.4 '}, colorView' -> '}, RenderPassLayouts.COLOR_DEPTH, colorView'
         encoder.createRenderPass({ TILE_LABEL }, colorView, Optional.empty(), target.depthTextureView, OptionalDouble.empty()).use { pass ->
         //?} else {
         /*encoder.clearColorAndDepthTextures(color, 0, depth, 1.0)
         encoder.createRenderPass({ TILE_LABEL }, colorView, OptionalInt.empty(), target.depthTextureView, OptionalDouble.empty()).use { pass ->
         *///?}
             //? if >= 26.3 {
+            //~ if >= 26.4 'pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.TRACY_BLIT))' -> 'pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.TRACY_BLIT, RenderPassLayouts.COLOR_DEPTH.subpass(0)))'
             pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.TRACY_BLIT))
             RenderSystem.bindDefaultUniforms(pass)
             pass.setUniform(SAMPLER, sourceView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
@@ -219,6 +223,7 @@ internal class RenderScreenCapture {
         try {
             // Vanilla draws its own panorama outside the GUI pass these pictures capture, so the menus built straight from vanilla get the preview's instead
             if (vanilla) panorama.extractInto(graphics, shown.width, shown.height)
+            //~ if >= 26.4 'shown.extractRenderStateWithTooltipAndSubtitles(graphics, OFF_SCREEN, OFF_SCREEN, mc.deltaTracker.gameTimeDeltaTicks)' -> 'shown.extractRenderStateWithTooltipAndSubtitles(graphics)'
             shown.extractRenderStateWithTooltipAndSubtitles(graphics, OFF_SCREEN, OFF_SCREEN, mc.deltaTracker.gameTimeDeltaTicks)
         } finally {
             MainMenuReplacement.drawingVanillaPreview = false

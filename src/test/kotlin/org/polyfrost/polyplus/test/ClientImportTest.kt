@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.client.features.ClientImport
+import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -85,6 +86,44 @@ class ClientImportTest {
     }
 
     @Test
+    fun `linked HUD profile and backup folders cannot change a different game`(@TempDir root: Path) {
+        val game = Files.createDirectory(root.resolve("game"))
+        val other = Files.createDirectory(root.resolve("other"))
+        val hud = other.resolve("mine.json")
+        val original = """{"hudClass":"$fps"}"""
+        hud.writeText(original)
+        val pending = handoff(game)
+        val source = ClientImport.read(pending)!!
+        game.resolve("options.txt").writeText("fov:1")
+        for (relative in listOf("config/huds", "profiles", "oneconfig/backup")) {
+            val link = game.resolve(relative)
+            Files.createDirectories(link.parent)
+            Files.createSymbolicLink(link, other)
+            try {
+                assertThrows(IllegalArgumentException::class.java) { ClientImport.apply(game, source, listOf("Default", "Bed Wars")) }
+                assertTrue(pending.exists())
+                assertEquals("fov:1", game.resolve("options.txt").readText())
+                assertEquals(original, hud.readText())
+                assertEquals(1L, Files.list(other).use { it.count() })
+            } finally {
+                Files.delete(link)
+            }
+        }
+        ClientImport.apply(game, source, listOf("Default"))
+        assertFalse(pending.exists())
+    }
+
+    @Test
+    fun `failed profile saves leave the import pending and options untouched`(@TempDir game: Path) {
+        val source = ClientImport.read(handoff(game))!!
+        assertThrows(IllegalStateException::class.java) {
+            ClientImport.applyAfterSave(game, source, listOf("Default"), { null }) { error("Save failed") }
+        }
+        assertTrue(source.file.exists())
+        assertFalse(game.resolve("options.txt").exists())
+    }
+
+    @Test
     fun `duplicate profile names are rejected before writing`(@TempDir game: Path) {
         val pending = handoff(game)
         pending.writeText(pending.readText().replace("Bed Wars", "default"))
@@ -137,6 +176,25 @@ class ClientImportTest {
         assertEquals(null, ClientImport.settingFor("disableScreen", shake))
         // A number never lands on a longer-named setting
         assertEquals(null, ClientImport.settingFor("renderDistance", listOf("path:renderdistancemultiplier"), prefixOk = false))
+    }
+
+    @Test
+    fun `automatic new questions exclude import history but a fresh launcher handoff still opens once`(@TempDir game: Path) {
+        fun automatic() = ClientImport.forSetup(game, redo = false)
+        fun redo() = ClientImport.forSetup(game, redo = true)
+        assertTrue(automatic().isEmpty())
+        val first = handoff(game)
+        assertEquals(first, automatic().single().file)
+        ClientImport.skip(automatic().single())
+        repeat(2) { assertTrue(automatic().isEmpty()) }
+        assertEquals("lunar.skipped.json", redo().single().file.fileName.toString())
+        handoff(game)
+        ClientImport.apply(game, automatic().single(), listOf("Default"))
+        assertTrue(automatic().isEmpty())
+        assertTrue(redo().isNotEmpty())
+        handoff(game)
+        assertEquals(first, automatic().single().file)
+        assertEquals(first, redo().single().file)
     }
 
     @Test
@@ -219,6 +277,43 @@ class ClientImportTest {
         assertEquals("Default", result.active)
         assertFalse(game.resolve("profiles/Bed Wars").exists())
         assertTrue(game.resolve("options.txt").exists(), "changes outside OneConfig still come with the first profile")
+    }
+
+    @Test
+    fun `deselecting the first profile ignores its legacy defaults and keeps the second profile on restart`(@TempDir game: Path) {
+        handoffFile(game).writeText(
+            """
+            {
+              "format": 1, "active": "Default",
+              "profiles": [
+                {"name": "Default", "dir": "config", "openingOps": [
+                  {"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["guiScale", "4"]]}
+                ]},
+                {"name": "Sky", "dir": "profiles/Sky", "openingOps": [
+                  {"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["toggleSprint", "true"]]},
+                  {"op": "mergeJson", "path": "config/zoomify.json", "value": {"scrollZoom": false}}
+                ]}
+              ],
+              "global": [{"op": "setLines", "path": "options.txt", "sep": ":", "pairs": [["guiScale", "4"]]}],
+              "sharedGlobal": []
+            }
+            """.trimIndent(),
+        )
+        val options = game.resolve("options.txt")
+        options.writeText("guiScale:2\n")
+        val handoff = ClientImport.pending(game).single()
+        val picker = ClientImportState(handoff)
+        assertEquals("Default", picker.focused)
+        picker.toggle("Default")
+        assertEquals("Sky", picker.focused)
+        val result = ClientImport.apply(game, handoff, picker.chosen)
+        assertEquals("Sky", result.active)
+        assertEquals(listOf("guiScale:2", "toggleSprint:true"), options.readText().lines().filter(String::isNotBlank))
+        assertTrue(game.resolve("config/zoomify.json").exists())
+        assertEquals(setOf("toggleSprint"), ClientImport.importedOptionKeys(game))
+        val redo = ClientImportState(ClientImport.offeredAgain(game).single())
+        assertEquals(listOf("Sky"), redo.chosen.toList())
+        assertEquals("Sky", redo.focused)
     }
 
     @Test
@@ -325,6 +420,34 @@ class ClientImportTest {
         assertEquals(46, unnick.getAsJsonObject("binding").getAsJsonArray("keys")[0].asInt)
         assertEquals(5, unnick.getAsJsonObject("binding").get("modifiers").asInt)
         assertEquals(0, list[2].asJsonObject.getAsJsonObject("binding").getAsJsonArray("keys").size())
+    }
+
+    @Test
+    fun `auto text keeps incompatible payloads intact and does not reuse ids on redo`() {
+        val config = JsonParser.parseString("{}").asJsonObject
+        val first = JsonParser.parseString("""{"text":"one"}""").asJsonObject
+        val second = JsonParser.parseString("""{"text":"two"}""").asJsonObject
+        for (raw in listOf("{broken", """{"version":2,"macros":[]}""", """{"version":1,"macros":{}}""")) {
+            config.addProperty("macrosJson", raw)
+            val before = config.deepCopy()
+            assertThrows(Exception::class.java) { ClientImport.addAutoText(config, listOf(first)) { null } }
+            assertEquals(before, config)
+        }
+        config.remove("macrosJson")
+        ClientImport.addAutoText(config, listOf(first)) { null }
+        repeat(2) { ClientImport.addAutoText(config, listOf(second, first)) { null } }
+        val list = JsonParser.parseString(config.get("macrosJson").asString).asJsonObject.getAsJsonArray("macros")
+        assertEquals(listOf("imported-1", "imported-2"), list.map { it.asJsonObject.get("id").asString })
+    }
+
+    @Test
+    fun `adding to a full auto text list does not invalidate the previous macros`() {
+        val config = JsonParser.parseString("{}").asJsonObject
+        val macros = (1..101).map { JsonParser.parseString("""{"text":"$it"}""").asJsonObject }
+        ClientImport.addAutoText(config, macros.take(100)) { null }
+        val before = config.deepCopy()
+        assertThrows(IllegalArgumentException::class.java) { ClientImport.addAutoText(config, macros) { null } }
+        assertEquals(before, config)
     }
 
     @Test

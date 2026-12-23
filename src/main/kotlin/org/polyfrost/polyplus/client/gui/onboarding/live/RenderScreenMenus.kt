@@ -145,6 +145,7 @@ internal class RenderScreenRealms private constructor() : RealmsMainScreen(Rende
 
 /** The real vanilla title screen, drawn over the preview's own panorama instead of the game's */
 internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(false) {
+    //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
         panorama.extractInto(graphics, width, height)
     }
@@ -153,10 +154,12 @@ internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(f
 }
 
 internal class RenderScreenBackdrop(private val panorama: Panorama) : Screen(Component.empty()) {
+    //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
         panorama.extractInto(graphics, width, height)
     }
 
+    //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractPanorama(graphics: GuiGraphicsExtractor, a: Float) {
         panorama.extractInto(graphics, width, height)
     }
@@ -171,9 +174,12 @@ internal class RenderScreenLoading : Screen(Component.empty()) {
         LobbyScene.noteReload(BooleanSupplier { true })
     }
 
+    //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) = Unit
 
+    //~ if >= 26.4 'graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, a: Float) {
+        //~ if >= 26.4 'overlay.extractRenderState(graphics, mouseX, mouseY, a)' -> 'overlay.extractRenderState(graphics)'
         overlay.extractRenderState(graphics, mouseX, mouseY, a)
     }
 
