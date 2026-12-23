@@ -153,9 +153,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var vanillaOfferDismissed = false
 
     @JvmStatic @Include
-    var storeCardHiddenUntilDay = 0
-
-    @JvmStatic @Include
     var watermarkAsked = false
 
     @JvmStatic @Include

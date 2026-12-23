@@ -81,11 +81,6 @@ private object MarketplaceCatalog {
     var featured: List<CosmeticStoreInfo> = emptyList()
 }
 
-/** The store item to select the next time the Marketplace opens. */
-internal object MarketplaceTarget {
-    var itemId: Int? = null
-}
-
 internal class MarketplaceState {
     var phase by mutableStateOf(if (MarketplaceCatalog.items != null) MarketPhase.Ready else MarketPhase.Loading)
         private set
@@ -194,9 +189,6 @@ internal class MarketplaceState {
         featured = MarketplaceCatalog.featured
         syncPlayer()
         phase = MarketPhase.Ready
-        val target = MarketplaceTarget.itemId
-        MarketplaceTarget.itemId = null
-        if (selection == null) items.firstOrNull { it.id == target }?.let(::select)
     }
 
     private suspend fun fetchItems(): List<CosmeticStoreInfo>? {

@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,11 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.minecraft.client.multiplayer.ServerData
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
-import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
-import org.polyfrost.polyplus.client.cosmetics.FeaturedItems
-import org.polyfrost.polyplus.client.featured.FeaturedServer
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.featured.MainMenuFeaturedServer
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
@@ -57,13 +52,8 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
-import org.polyfrost.polyplus.client.gui.marketplace.MarketplaceTarget
 import org.polyfrost.polyplus.client.gui.rememberRemoteImage
-import org.polyfrost.polyplus.client.gui.wardrobe.CoverThumbnail
-import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
-import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
 import org.polyfrost.design.ui.components.Text
-import java.time.LocalDate
 
 private val CardIconSize = 56.dp
 private val CardActionHeight = 40.dp
@@ -72,7 +62,6 @@ private val OfferActionLabel = TextStyle(fontSize = 14.sp, fontWeight = FontWeig
 private val CardGutter = 12.dp
 
 private const val CARD_DETAIL_ALPHA = 0.82f
-private const val STORE_CARD_HIDE_DAYS = 7
 
 @Composable
 internal fun LobbyCornerCard(lobby: LobbyShell, modifier: Modifier) {
@@ -83,60 +72,7 @@ internal fun LobbyCornerCard(lobby: LobbyShell, modifier: Modifier) {
             offered = false
         }
     } else {
-        val snapshot by FeaturedServers.state.collectAsState()
-        val server = MainMenuFeaturedServer.current(snapshot)
-        if (server != null) FeaturedLobbyCard(lobby, server, modifier) else StoreCard(lobby, modifier)
-    }
-}
-
-@Composable
-private fun StoreCard(lobby: LobbyShell, modifier: Modifier) {
-    val consent by rememberOnlineConsent()
-    val today = remember { LocalDate.now().toEpochDay() }
-    var hidden by remember { mutableStateOf(today < PolyPlusConfig.storeCardHiddenUntilDay) }
-    if (!consent || hidden) return
-    val info by produceState<CosmeticStoreInfo?>(null) {
-        PolyPlusClient.refreshCosmeticsIfNeeded()
-        value = FeaturedItems.ofTheDay(FeaturedItems.load(), CosmeticCatalog.ownedIds(), today)
-    }
-    val item = info ?: return
-    Box(modifier.width(LobbyLayout.UnitWidth).panel()) {
-        Column(Modifier.fillMaxWidth().padding(CardGutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("FEATURED", Modifier.weight(1f), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp), maxLines = 1, softWrap = false)
-                IconButton(
-                    icon = SOCIAL_ASSETS + "x-close.svg",
-                    contentDescription = "Hide for a week",
-                    onClick = {
-                        PolyPlusConfig.storeCardHiddenUntilDay = today.toInt() + STORE_CARD_HIDE_DAYS
-                        PolyPlusConfig.save()
-                        hidden = true
-                    },
-                    modifier = Modifier.size(28.dp),
-                    tooltipPlacement = TooltipPlacement.BelowStart,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CoverThumbnail(item.coverAssetId, Modifier.size(CardIconSize), checker = false)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(item.name, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-                    Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(item) }
-                }
-            }
-            TextButton(
-                text = "Try it on",
-                onClick = {
-                    MarketplaceTarget.itemId = item.id
-                    lobby.show(LobbyPage.Marketplace)
-                },
-                modifier = Modifier.fillMaxWidth().height(CardActionHeight),
-                style = ControlStyle.Tinted,
-                shape = PolyTheme.shape(12.dp),
-                size = ControlSize.Large,
-                labelStyle = CardActionLabel,
-                glass = false,
-            )
-        }
+        FeaturedLobbyCard(lobby, modifier)
     }
 }
 
@@ -158,7 +94,9 @@ private fun VanillaOfferCard(modifier: Modifier, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun FeaturedLobbyCard(lobby: LobbyShell, server: FeaturedServer, modifier: Modifier) {
+private fun FeaturedLobbyCard(lobby: LobbyShell, modifier: Modifier) {
+    val snapshot by FeaturedServers.state.collectAsState()
+    val server = MainMenuFeaturedServer.current(snapshot) ?: return
     val campaign = server.featured ?: return
     val servers = lobby.servers
     val data = remember(server.id, server.address) { servers.dataFor(server) }

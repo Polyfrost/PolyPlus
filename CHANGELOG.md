@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- The Marketplace and Wardrobe show featured cosmetics, and the main menu shows one of them when no sponsored server is running. You can hide the main menu card for a week
+- The Marketplace and Wardrobe show featured cosmetics
 
 ### Changed
 - The Marketplace shows every bundle instead of only the newest one
