@@ -204,7 +204,6 @@ object ServerIntegration {
         OneClientApi.onSessionEnd()
     }
 
-    /** Drops everything the server sent through Apollo, for when the player turns it off while connected. */
     fun endApollo() {
         runCatching { overrides.resetAll(OverrideSource.APOLLO) }.onFailure { LOGGER.error("Could not reset Apollo overrides", it) }
         runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }

@@ -92,7 +92,6 @@ object ServerChannels {
         }
     }
 
-    /** Applies each channel's switch to the open connection, telling the server which channels came or went. */
     fun applySwitches() {
         //? if = 1.8.9
         /*val before = active.toSet()*/

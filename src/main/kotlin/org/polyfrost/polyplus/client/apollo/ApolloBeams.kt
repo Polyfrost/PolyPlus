@@ -26,7 +26,6 @@ object ApolloBeams {
     @Volatile
     var waypointsShown: () -> Boolean = { true }
 
-    /** Whether the waypoint with this name shows; its beam goes when the player hides or deletes it. */
     @Volatile
     var waypointShown: (String) -> Boolean = { true }
 

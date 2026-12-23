@@ -28,10 +28,7 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
     val sink: ServerWaypointState.Sink?
         get() = if (api != null) this else null
 
-    /**
-     * Whether wWaypoints shows the server waypoint [name] now, so what PolyPlus draws for it follows the player hiding or
-     * deleting it. True when wWaypoints can't tell: the server asked for the waypoint, and nothing says it's hidden.
-     */
+    /** True when wWaypoints can't tell: the server asked for the waypoint, and nothing says it's hidden. */
     fun isShown(name: String): Boolean {
         val isShown = api?.isShown ?: return true
         return runCatching { isShown.invokeWithArguments(name) as Boolean }.getOrDefault(true)

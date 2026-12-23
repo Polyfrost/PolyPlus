@@ -408,7 +408,6 @@ class ApolloWorldModulesTest {
             ApolloBeams.waypointBeams = false
             assertEquals(0, ApolloBeams.shown().count { it.x == 5 })
             ApolloBeams.waypointBeams = true
-            // the player hid or deleted the waypoint in wWaypoints: its beam goes with it
             ApolloBeams.waypointShown = { it != "beam" }
             assertEquals(0, ApolloBeams.shown().count { it.x == 5 })
         } finally {
