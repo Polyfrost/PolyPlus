@@ -38,6 +38,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.MENU_HINT
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaGlyph
 import org.polyfrost.polyplus.client.gui.pausescreen.MediaMenuHinted
 import org.polyfrost.polyplus.client.gui.pausescreen.PanelWash
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseMedia
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseMediaTrack
 import org.polyfrost.polyplus.client.gui.pausescreen.PlayButton
 import org.polyfrost.polyplus.client.gui.pausescreen.SkipButton
@@ -70,7 +71,6 @@ private val SKIP_ICON = 12.dp
 private val PROGRESS = 4.dp
 private val PROGRESS_GAP = 8.dp
 private const val META_SEPARATOR = " · "
-private const val EMPTY_GRACE_MILLIS = 5000L
 
 object MediaCardWidget : ShellWidget {
     override val id = "polyplus:media"
@@ -80,16 +80,9 @@ object MediaCardWidget : ShellWidget {
     override val surfaces = setOf(WidgetSurface.LOBBY, WidgetSurface.PAUSE)
     override val bleed = true
 
-    @Volatile
-    private var lastSeen = 0L
-
     override fun isAvailable(surface: WidgetSurface): Boolean = SystemMedia.supported()
 
-    override fun hasContent(surface: WidgetSurface): Boolean {
-        val now = System.currentTimeMillis()
-        if (SystemMedia.current() != null) lastSeen = now
-        return lastSeen != 0L && now - lastSeen < EMPTY_GRACE_MILLIS
-    }
+    override fun hasContent(surface: WidgetSurface): Boolean = PauseMedia.seenThisSession()
 
     @Composable
     override fun Content(scope: WidgetScope) = MediaCard(scope.reducedMotion)

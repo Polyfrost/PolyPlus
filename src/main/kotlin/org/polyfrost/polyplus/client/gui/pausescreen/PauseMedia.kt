@@ -13,11 +13,15 @@ internal object PauseMedia {
     private var warm = false
     private var ticks = 0
 
+    @Volatile
+    private var seen = false
+
     fun keepWarmInWorld(widgetId: String) {
         eventHandler { _: TickEvent.End ->
             if (++ticks >= WARM_CHECK_TICKS) {
                 ticks = 0
                 setWarm(wantsWarm(widgetId))
+                if (warm) seenThisSession()
             }
         }
     }
@@ -34,6 +38,11 @@ internal object PauseMedia {
         if (wanted == warm) return
         warm = wanted
         if (wanted) SystemMedia.acquire() else SystemMedia.release()
+    }
+
+    fun seenThisSession(): Boolean {
+        if (!seen && SystemMedia.current() != null) seen = true
+        return seen
     }
 
     fun read(): PauseMediaTrack? {
