@@ -33,7 +33,6 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.gui.REFERRAL_CODE
 import org.polyfrost.polyplus.client.gui.SocialSuccessText
-import org.polyfrost.polyplus.client.gui.canRedeem
 import org.polyfrost.polyplus.client.gui.events.CouponCode
 import org.polyfrost.polyplus.client.gui.events.rewardTitle
 import org.polyfrost.polyplus.client.gui.events.shortDate
@@ -41,7 +40,6 @@ import org.polyfrost.polyplus.client.network.http.GiftCodesApi
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.EventGrant
 import org.polyfrost.polyplus.client.network.http.responses.EventReward
-import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
 import org.polyfrost.polyplus.client.network.http.responses.RewardType
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.toUserMessage
@@ -52,6 +50,7 @@ import java.time.OffsetDateTime
 private const val MIN_CODE_LENGTH = 4
 private const val MAX_CODE_LENGTH = 32
 private const val MAX_FIELD_LENGTH = 64
+private const val TOO_MANY_TRIES = "Too many tries. Wait a few minutes and try again."
 
 @Composable
 internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Boolean = true) {
@@ -77,31 +76,31 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
         working = true
         message = null
         PolyPlusClient.SCOPE.launch {
-            val result = GiftCodesApi.redeem(entered)
-            if (result.getOrNull()?.any { it.cosmeticIds.isNotEmpty() || it.emoteIds.isNotEmpty() } == true) {
+            // Referral first: an unknown gift code counts towards a lockout shared by everyone on the same address.
+            val referral = entered.uppercase().takeIf(REFERRAL_CODE::matches)?.let { SocialApi.redeemReferral(it) }
+            val gift = if (referral?.isSuccess == true) null else GiftCodesApi.redeem(entered)
+            if (gift == null) FriendsRepository.refreshAll()
+            if (gift?.getOrNull()?.any { it.cosmeticIds.isNotEmpty() || it.emoteIds.isNotEmpty() } == true) {
                 PolyPlusClient.refreshCosmetics()
             }
-            val referral = if (result.isNotFound()) redeemReferral(entered.uppercase()) else null
             ClientPlatform.runOnMain {
                 working = false
-                if (referral != null) {
-                    referral.fold(
-                        onSuccess = {
-                            referred = true
-                            code = ""
-                            A11y.announce("Referral code used")
-                        },
-                        onFailure = { message = it.message },
-                    )
+                if (gift == null) {
+                    referred = true
+                    code = ""
+                    A11y.announce("Referral code used")
                     return@runOnMain
                 }
-                result.fold(
+                gift.fold(
                     onSuccess = {
                         granted = it
                         code = ""
                         A11y.announce("Code redeemed")
                     },
-                    onFailure = { message = redeemFailure(it) },
+                    onFailure = {
+                        val referralError = if (it.status() == 404) referral?.exceptionOrNull() else null
+                        message = referralError?.let(::referralFailure) ?: redeemFailure(it)
+                    },
                 )
             }
         }
@@ -191,37 +190,22 @@ private fun RedeemedReward(grant: EventGrant) {
 private fun looksLikeCode(code: String): Boolean =
     code.length in MIN_CODE_LENGTH..MAX_CODE_LENGTH && code.all { (it in 'a'..'z') || (it in 'A'..'Z') || (it in '0'..'9') || it == '-' }
 
-private fun Result<*>.isNotFound(): Boolean =
-    (exceptionOrNull() as? ResponseException)?.response?.status?.value == 404
+private fun Throwable.status(): Int? = (this as? ResponseException)?.response?.status?.value
 
-/** Null when [code] isn't a referral code. A failure's message is ready to show. */
-private suspend fun redeemReferral(code: String): Result<Unit>? {
-    if (!REFERRAL_CODE.matches(code)) return null
-    val info = SocialApi.referral().getOrElse {
-        return Result.failure(IllegalStateException("Couldn't check that code. Try again later."))
-    }
-    if (!info.canRedeem()) return Result.failure(IllegalStateException(referralBlocked(info)))
-    val result = SocialApi.redeemReferral(code)
-    if (result.isNotFound()) return null
-    return result.fold(
-        onSuccess = {
-            FriendsRepository.refreshAll()
-            Result.success(Unit)
-        },
-        onFailure = { Result.failure(IllegalStateException(it.toUserMessage("Couldn't use that referral code. Try again later."))) },
-    )
+/** Null when no player has the code. */
+private fun referralFailure(error: Throwable): String? = when (error.status()) {
+    404 -> null
+    // The server checks this before the code, so it may be a mistyped gift code.
+    403 -> "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
+    429 -> TOO_MANY_TRIES
+    else -> error.toUserMessage("Couldn't use that referral code. Try again later.")
 }
 
-/** The code may also be a mistyped gift code, so this covers both. */
-private fun referralBlocked(info: ReferralInfo): String =
-    if (info.referredBy != null) "That isn't a gift code. If it's a referral code, you already used one."
-    else "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
-
-private fun redeemFailure(error: Throwable): String = when ((error as? ResponseException)?.response?.status?.value) {
+private fun redeemFailure(error: Throwable): String = when (error.status()) {
     400 -> "This code isn't active yet. Try again later."
     404 -> "That code doesn't exist. Check it for typos."
     409 -> "You've already redeemed this code."
     410 -> "This code has expired or run out."
-    429 -> "Too many tries. Wait a few minutes and try again."
+    429 -> TOO_MANY_TRIES
     else -> wardrobeFailure(error, "redeem that code")
 }
