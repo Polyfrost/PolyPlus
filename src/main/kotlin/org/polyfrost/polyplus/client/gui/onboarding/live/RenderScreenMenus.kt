@@ -42,8 +42,14 @@ internal object RenderScreenVanilla {
     // Holds a whole set of world registries, only worth keeping while there is room for it
     private var worldContext: SoftReference<CompletableFuture<WorldCreationContext>>? = null
 
+    /** Starts loading what the create world screen needs, so its picture is ready when it's asked for */
+    fun prepareWorlds(mc: Minecraft): CompletableFuture<WorldCreationContext> =
+        worldContext?.get() ?: CompletableFuture.supplyAsync({ loadWorldContext(mc) }, Util.backgroundExecutor())
+            .thenCompose { it }
+            .also { worldContext = SoftReference(it) }
+
     fun worlds(mc: Minecraft): Screen? {
-        val context = worldContext?.get() ?: loadWorldContext(mc).also { worldContext = SoftReference(it) }
+        val context = prepareWorlds(mc)
         if (!context.isDone || context.isCompletedExceptionally) return null
         return runCatching {
             val constructor = CreateWorldScreen::class.java.getDeclaredConstructor(

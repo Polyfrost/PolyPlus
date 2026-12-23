@@ -18,9 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.Minecraft
@@ -58,7 +56,6 @@ private const val SEE_THROUGH_CAPTURES = true
 //?} else
 /*private const val SEE_THROUGH_CAPTURES = false*/
 
-private const val CORNER_RADIUS = 12
 private const val NOTE_PADDING = 10
 
 @Composable
@@ -75,7 +72,7 @@ internal fun RenderScreenPreview(
     }
     SideEffect { capture.kind = kind }
     val frameNanos by produceState(0L) { while (true) withFrameNanos { value = it } }
-    Box(modifier.clip(RoundedCornerShape(CORNER_RADIUS.dp))) {
+    Box(modifier) {
         Box(
             Modifier.fillMaxSize().drawBehind {
                 if (frameNanos == 0L) return@drawBehind

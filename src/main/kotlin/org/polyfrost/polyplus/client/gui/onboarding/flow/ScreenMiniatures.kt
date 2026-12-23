@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
-import org.polyfrost.design.ui.theme.PolyTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
@@ -47,6 +45,7 @@ import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.design.ui.theme.ProvidePolyTheme
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.gui.ClientWatermark
+import org.polyfrost.polyplus.client.gui.LocalBuildInSteps
 import org.polyfrost.polyplus.client.gui.MainMenuPreview
 import org.polyfrost.polyplus.client.gui.MenuPanorama
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPreview
@@ -88,9 +87,10 @@ internal data class ScreenLook(
     val pause: PauseScreenStyle = PauseScreenStyle.DEFAULT,
 )
 
+/** Fills [modifier], which brings the frame that rounds its corners: every extra clip is worked out again each frame */
 @Composable
 internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, look: ScreenLook, modifier: Modifier) {
-    val description = "${part?.label ?: WATERMARK_LABEL}, ${if (ours) brandName else VANILLA_NAME} preview"
+    val description = "${part?.label ?: WATERMARK_LABEL}, ${if (ours) BRAND_NAME else VANILLA_NAME} preview"
     Box(
         modifier
             .clearAndSetSemantics { contentDescription = description }
@@ -98,8 +98,7 @@ internal fun ScreenMiniature(part: ScreenPart?, ours: Boolean, look: ScreenLook,
                 canFocus = false
                 onEnter = { cancelFocusChange() }
             }
-            .focusGroup()
-            .clip(PolyTheme.shape(MINIATURE_RADIUS.dp)),
+            .focusGroup(),
     ) {
         // Both looks stay composed and the switch only fades between them: rebuilding a picture on every flip
         // left tiles blank for a few frames while their screens were captured again
@@ -173,7 +172,7 @@ private fun VirtualScreen(modifier: Modifier, content: @Composable () -> Unit) {
         val root = remember { rootDensity() }
         val virtual = remember(root, fit) { Density(usableScale(root * fit), 1f) }
         Box(Modifier.align(Alignment.Center).size(with(outer) { (windowWidth * fit).toDp() }, with(outer) { (windowHeight * fit).toDp() })) {
-            CompositionLocalProvider(LocalDensity provides virtual, LocalScreenFit provides fit) {
+            CompositionLocalProvider(LocalDensity provides virtual, LocalScreenFit provides fit, LocalBuildInSteps provides true) {
                 ProvidePolyTheme {
                     Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { content() }
                 }
@@ -330,7 +329,6 @@ private val WORLD_TYPES = listOf(
 )
 
 private const val WATERMARK_LABEL = "Watermark"
-private const val MINIATURE_RADIUS = 12f
 private const val JOINING_TITLE = "Joining server"
 private const val MARK_ART = "mark_256"
 private const val WORD_ART = "word_216"

@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -265,10 +267,14 @@ private fun SoundSwitch(label: String, on: Boolean, enabled: Boolean, onChange: 
             onChange(it)
             saveOneConfig()
         },
-        Modifier.width(BODY_WIDTH.dp).height(ROW_HEIGHT.dp),
+        // Reaches past the text on both sides, so its hover outline has room around it
+        Modifier.requiredWidth((BODY_WIDTH + HOVER_ROOM * 2f).dp).height(ROW_HEIGHT.dp),
         enabled = enabled,
         control = ToggleControl.Switch,
+        // Already inside the group's card, and lined up with its header and volume row
+        framed = false,
         size = ControlSize.Compact,
+        contentPadding = PaddingValues(horizontal = HOVER_ROOM.dp),
     )
 }
 
@@ -331,6 +337,7 @@ private const val ROW_GAP = 10f
 private const val BODY_GAP = 10f
 private const val CHIP_GAP = 8f
 private const val SWITCH_GAP = 6f
+private const val HOVER_ROOM = 8f
 private const val ROW_HEIGHT = 28f
 private const val CHEVRON = 14f
 private const val EXPAND_MS = 220

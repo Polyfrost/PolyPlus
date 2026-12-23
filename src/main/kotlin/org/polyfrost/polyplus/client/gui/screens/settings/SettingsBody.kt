@@ -70,6 +70,7 @@ import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.buildStep
 import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -146,6 +147,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
     }
     val searching = query.isNotBlank()
     if (searching) EscapeCloses { query = "" }
+    val step = buildStep(LAST_STEP)
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(RailWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SearchField(query, { query = it.take(MAX_QUERY) }, Modifier.fillMaxWidth(), placeholder = "Search settings", size = ControlSize.Regular)
@@ -155,7 +157,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Column(Modifier.fillMaxSize().then(if (searching) Modifier.unplaced() else Modifier)) {
                 CompositionLocalProvider(LocalSettingsFocus provides focus) {
-                    CategoryContent(node, tab, pick, leaving)
+                    if (step >= LAST_STEP) CategoryContent(node, tab, pick, leaving)
                 }
             }
             if (searching) {
@@ -585,3 +587,6 @@ private fun RangeRow(row: SettingRow, label: String, kind: SettingKind.Range, ch
         )
     }
 }
+
+// A picture of the settings shows its list first, then the page beside it
+private const val LAST_STEP = 1

@@ -18,10 +18,9 @@ import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTuning
 import org.polyfrost.polyplus.client.gui.onboarding.live.LiveTweak
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenKind
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
-import org.polyfrost.polyplus.privacy.LauncherEnvironment
 import kotlin.math.abs
 
-internal val brandName: String get() = if (LauncherEnvironment.isOneClient) "OneClient" else "PolyPlus"
+internal const val BRAND_NAME = "OneClient"
 
 internal const val VANILLA_NAME = "Vanilla"
 

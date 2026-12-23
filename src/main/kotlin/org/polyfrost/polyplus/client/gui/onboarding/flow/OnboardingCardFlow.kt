@@ -227,9 +227,9 @@ private fun CardTopBar(index: Int, count: Int, fill: Float, width: Float, onBack
 
 private fun cardSpeech(topic: CardTopic?): String = when (topic) {
     is CardTopic.Tweak ->
-        "${topic.tweak.title}. Left arrow for $VANILLA_NAME, right arrow for $brandName."
+        "${topic.tweak.title}. Left arrow for $VANILLA_NAME, right arrow for $BRAND_NAME."
     is CardTopic.Screens ->
-        "$SCREENS_TITLE. Pick $VANILLA_NAME or $brandName for each screen, then continue."
+        "$SCREENS_TITLE. Pick $VANILLA_NAME or $BRAND_NAME for each screen, then continue."
     null -> "$CLOSING_TITLE. $CLOSING_TEXT"
 }
 

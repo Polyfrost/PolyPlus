@@ -153,6 +153,7 @@ import org.polyfrost.polyplus.client.gui.onboarding.flow.GlassModePicker
 import org.polyfrost.polyplus.client.gui.onboarding.flow.GlassModePill
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ModReads
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingCardFlow
+import org.polyfrost.polyplus.client.gui.onboarding.flow.ScreensWarmUp
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingChoices
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingLook
 import org.polyfrost.polyplus.client.gui.onboarding.flow.OnboardingLookTransition
@@ -247,6 +248,7 @@ internal fun OnboardingFlow(
     val lobbyHost = host == OnboardingHost.Lobby
     //? if > 1.8.9
     LaunchedEffect(Unit) { if (!lobbyHost) LobbyRegistries.readyItems() }
+    LaunchedEffect(Unit) { ScreensWarmUp.start() }
     val accessibilityStep = remember { StartupAccessibility.pending() }
     val needsTerms = remember { withTerms && PrivacyConsent.needsPrompt() }
     val needsSettings = remember { !PolyPlusConfig.onboardingCompleted }

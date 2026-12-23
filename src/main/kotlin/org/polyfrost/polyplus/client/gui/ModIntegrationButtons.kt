@@ -12,6 +12,8 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
+import javax.imageio.stream.MemoryCacheImageOutputStream
 //?}
 
 internal class ModIntegrationButton(
@@ -96,7 +98,8 @@ internal object ModIntegrationButtons {
 
     //? if fabric || ornithe {
     private fun glyphOf(png: ByteArray): ByteArray? {
-        val frame = ImageIO.read(ByteArrayInputStream(png)) ?: return null
+        // Read from memory: given a plain stream, ImageIO copies it to a temp file first, which can take half a second
+        val frame = ImageIO.read(MemoryCacheImageInputStream(ByteArrayInputStream(png))) ?: return null
         val width = minOf(GLYPH_FRAME, frame.width)
         val height = minOf(GLYPH_FRAME, frame.height)
         val lit = ArrayList<Pair<Int, Int>>()
@@ -115,7 +118,7 @@ internal object ModIntegrationButtons {
         val offsetX = (side - glyphWidth) / 2
         val offsetY = (side - glyphHeight) / 2
         lit.forEach { (x, y) -> glyph.setRGB(x - left + offsetX, y - top + offsetY, OPAQUE_WHITE) }
-        return ByteArrayOutputStream().also { ImageIO.write(glyph, "png", it) }.toByteArray()
+        return ByteArrayOutputStream().also { MemoryCacheImageOutputStream(it).use { out -> ImageIO.write(glyph, "png", out) } }.toByteArray()
     }
 
     private fun isGlyphPixel(argb: Int): Boolean {

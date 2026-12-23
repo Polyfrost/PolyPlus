@@ -93,7 +93,7 @@ private fun TweakSide(
     onClick: () -> Unit,
 ) {
     val hover = rememberHoverState()
-    val name = if (ours) brandName else VANILLA_NAME
+    val name = if (ours) BRAND_NAME else VANILLA_NAME
     Column(modifier.cardFrame(selected = selected, hovered = hover.hovered)) {
         Box(
             Modifier

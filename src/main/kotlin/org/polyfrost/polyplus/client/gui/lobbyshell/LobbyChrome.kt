@@ -134,6 +134,7 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.CopyrightText
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
+import org.polyfrost.polyplus.client.gui.buildStep
 import org.polyfrost.polyplus.client.gui.events.EventRevealHost
 import org.polyfrost.polyplus.client.gui.events.EventTagPill
 import org.polyfrost.polyplus.client.gui.events.EventsPage
@@ -396,7 +397,8 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         LobbyPage.News -> NewsPage { lobby.show(LobbyPage.Home) }
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
     } }
-    LobbyDarkChrome { Navbar(lobby, screen) }
+    val step = buildStep(LAST_STEP)
+    if (step >= NAVBAR_STEP) LobbyDarkChrome { Navbar(lobby, screen) }
     val home = lobby.page == LobbyPage.Home
     val social = !LobbyPage.Social.hidden
     val stackChat by Motion.animateFloatAsState(if (home && social) 1f else 0f, spring())
@@ -404,7 +406,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     val barChatWidth by Motion.animateDpAsState(if (barChatShown) LobbyLayout.ChatWidth else 0.dp, spring(visibilityThreshold = Dp.VisibilityThreshold))
     var dockTiles by remember { mutableIntStateOf(0) }
     var stackRest by remember { mutableIntStateOf(0) }
-    BoxWithConstraints(
+    if (step >= BAR_STEP) BoxWithConstraints(
         Modifier
             .align(Alignment.BottomStart)
             .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, bottom = LobbyLayout.Margin)
@@ -418,7 +420,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             if (home) {
                 val widgetRoom = stackHeight - LobbyLayout.Top - LobbyLayout.Gap - STACK_ROW_GAP - with(density) { stackRest.toDp() }
                 val widgetScope = remember(lobby, screen, stackWidth) { LobbyWidgetScope(lobby, screen, stackWidth) }
-                if (widgetRoom > 0.dp) {
+                if (widgetRoom > 0.dp && step >= WIDGETS_STEP) {
                     WidgetColumn(WidgetSurface.LOBBY, stackWidth, widgetRoom, { panel(it) }, widgetScope, Modifier.padding(bottom = STACK_ROW_GAP), LobbyLayout.PanelRadius)
                 }
             }
@@ -450,7 +452,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         }
     }
     val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
-    if (playAway < 1f) {
+    if (playAway < 1f && step >= LAST_STEP) {
         PlayUnit(
             lobby,
             Modifier
@@ -1145,3 +1147,9 @@ private class LobbyWidgetScope(private val lobby: LobbyShell, private val screen
 
     override fun openCustomize() = lobby.openCustomize(CustomizePage.Widgets)
 }
+
+// The order a picture of the lobby fills in, a frame each
+private const val NAVBAR_STEP = 1
+private const val BAR_STEP = 2
+private const val WIDGETS_STEP = 3
+private const val LAST_STEP = 4
