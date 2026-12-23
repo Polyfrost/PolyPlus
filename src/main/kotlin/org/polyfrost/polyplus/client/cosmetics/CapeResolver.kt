@@ -41,6 +41,8 @@ object CapeResolver {
     private const val REFRESH_TICKS = 2
     private var ticks = 0
 
+    // Called from worker threads and the client tick
+    @Synchronized
     @JvmStatic
     fun invalidate() {
         generation++
@@ -238,6 +240,10 @@ class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private var vanilla: PlayerSkin? = null
     private var built: Built? = null
     private var last: Entry? = null
+    private var wearer: UUID? = null
+    private var base: PlayerSkin? = null
+    private var generation = -1
+    private var worn: PlayerSkin? = null
 
     fun apply(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         val caped = cape(playerId, profile, original)
@@ -249,6 +255,18 @@ class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     }
 
     fun cape(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
+        val current = CapeResolver.generation
+        val hit = worn
+        if (hit != null && base === original && generation == current && wearer == playerId) return hit
+        return resolve(playerId, profile, original).also {
+            wearer = playerId
+            base = original
+            generation = current
+            worn = it
+        }
+    }
+
+    private fun resolve(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         this.profile = profile
         this.original = original
         val look = capes.resolve(playerId, profile.name, CapeResolver.namespaceOf(original), this)

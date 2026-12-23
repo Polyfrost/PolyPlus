@@ -127,6 +127,7 @@ object AfkProfiler {
             return
         }
         keepAwake()
+        if (now - startedAt < PROFILE_SECONDS * 1000L) return
         val file = SparkCompat.quietProfileFile(startedAt)
         if (file == null) {
             if (now - startedAt > SAVE_LIMIT_MILLIS) {
