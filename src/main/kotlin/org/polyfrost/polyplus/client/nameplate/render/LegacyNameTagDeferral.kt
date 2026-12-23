@@ -8,10 +8,11 @@ import net.minecraft.client.render.entity.LivingEntityRenderer
 import net.minecraft.client.render.platform.GLX
 import net.minecraft.client.render.platform.GlStateManager
 import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import net.minecraft.world.World
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
+import org.polyfrost.polyplus.client.nameplate.NameplatePolyNametag
 import java.nio.FloatBuffer
 import java.util.WeakHashMap
 import kotlin.math.abs
@@ -32,7 +33,7 @@ object LegacyNameTagDeferral {
     private const val GL_BLEND_DST_ALPHA = 0x80CA
     private const val GL_BLEND_SRC_ALPHA = 0x80CB
 
-    private class Pending {
+    private class Pending : Runnable {
         val matrix: FloatBuffer = BufferUtils.createFloatBuffer(MATRIX_FLOATS)
         var renderer: LivingEntityRenderer<*>? = null
         var entity: LivingEntity? = null
@@ -40,6 +41,8 @@ object LegacyNameTagDeferral {
         var dy = 0.0
         var dz = 0.0
         var distance = 0.0
+
+        override fun run() = replay(this)
     }
 
     private class Sight(val eyeCell: Long, val tagCell: Long, val window: Long, val blocked: Boolean)
@@ -47,12 +50,13 @@ object LegacyNameTagDeferral {
     private val pending = ArrayList<Pending>()
     private val farFirst = Comparator<Pending> { a, b -> b.distance.compareTo(a.distance) }
     private val sights = WeakHashMap<LivingEntity, Sight>()
-    private val cell = BlockPos.Mutable()
+    private val cell = BlockPos.MutableBlockPos()
     private val saved = SavedState()
     private var size = 0
     private var collecting = false
     private var replaying = false
     private var broken = false
+    private var tickDelta = 0f
 
     @JvmStatic
     fun beginEntities() {
@@ -74,7 +78,7 @@ object LegacyNameTagDeferral {
         entry.matrix.clear()
         GlStateManager.getFloat(GL11.GL_MODELVIEW_MATRIX, entry.matrix)
         val tagY = dy + entity.height + TAG_LIFT
-        if (translucentBetween(entity, entry.matrix, dx, tagY, dz)) return false
+        if (!NameplatePolyNametag.drawsOverTranslucent() && translucentBetween(entity, entry.matrix, dx, tagY, dz)) return false
         entry.renderer = renderer
         entry.entity = entity
         entry.dx = dx
@@ -102,7 +106,8 @@ object LegacyNameTagDeferral {
             GlStateManager.depthFunc(GL11.GL_LEQUAL)
             GlStateManager.enableAlphaTest()
             GlStateManager.alphaFunc(GL11.GL_GREATER, ALPHA_REFERENCE)
-            for (entry in drawn) replay(entry, tickDelta)
+            this.tickDelta = tickDelta
+            LegacyNameTagBatching.batch(drawn)
         } catch (e: RuntimeException) {
             broken = true
             NameTagSupport.error("Deferred name tags failed to draw; name tags draw with the entities for the rest of this session", e)
@@ -123,7 +128,7 @@ object LegacyNameTagDeferral {
         NameTagSupport.error("Deferred name tags were never drawn; name tags draw with the entities for the rest of this session", IllegalStateException("translucent pass skipped"))
     }
 
-    private fun replay(entry: Pending, tickDelta: Float) {
+    private fun replay(entry: Pending) {
         val entity = entry.entity ?: return
         @Suppress("UNCHECKED_CAST")
         val renderer = entry.renderer as? LivingEntityRenderer<LivingEntity> ?: return
@@ -133,7 +138,8 @@ object LegacyNameTagDeferral {
         GlStateManager.pushMatrix()
         try {
             entry.matrix.rewind()
-            GL11.glLoadMatrix(entry.matrix)
+            GlStateManager.loadIdentity()
+            GlStateManager.multMatrix(entry.matrix)
             renderer.renderNameTag(entity, entry.dx, entry.dy, entry.dz)
         } finally {
             GlStateManager.popMatrix()

@@ -48,7 +48,9 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.EmptyState
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
+import org.polyfrost.polyplus.client.gui.wardrobe.anyOwned
 import org.polyfrost.polyplus.client.gui.wardrobe.CosmeticVariantUi
+import org.polyfrost.polyplus.client.gui.wardrobe.LinkDiscordToUnlock
 import org.polyfrost.polyplus.client.gui.wardrobe.PriceLabel
 import org.polyfrost.polyplus.client.gui.wardrobe.RedeemCodePanel
 import org.polyfrost.polyplus.client.gui.wardrobe.StoreColours
@@ -284,6 +286,8 @@ private fun ItemDetail(state: MarketplaceState, info: CosmeticStoreInfo, tryInfo
                 size = ControlSize.Large,
             )
             TextButton(text = "Open in Wardrobe", icon = "profiles", onClick = onWardrobe, modifier = Modifier, style = ControlStyle.Secondary, size = ControlSize.Large)
+        } else if (info.unlockedByDiscord) {
+            LinkDiscordToUnlock(ControlSize.Large)
         } else {
             TextButton(
                 text = if (inCart) "In cart" else "Add to cart",
@@ -313,7 +317,7 @@ private fun VariantRow(variants: List<CosmeticVariantUi>, selected: CosmeticVari
 
 @Composable
 private fun BundleDetail(state: MarketplaceState, bundle: MarketBundle, tryInfo: TryInfo) {
-    val owned = bundle.pieces.count { it.variantId in state.ownedIds }
+    val owned = bundle.pieces.count { it.info.anyOwned(state.ownedIds) }
     DetailHeading(bundle.info.name, bundle.label) {
         Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(bundle.info.basePrice, bundle.info.finalPrice, bundle.info.discounted) }
     }
@@ -321,7 +325,7 @@ private fun BundleDetail(state: MarketplaceState, bundle: MarketBundle, tryInfo:
     Text(bundle.pieces.joinToString { it.info.name }, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     TryOnLines(tryInfo)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(text = "Buy now", icon = BAG_ICON, onClick = { state.buyBundle(bundle.info) }, modifier = Modifier, style = ControlStyle.Primary, size = ControlSize.Large)
+        TextButton(text = "Buy now", icon = BAG_ICON, onClick = { state.buyBundle(bundle.info) }, modifier = Modifier, style = ControlStyle.Primary, enabled = owned == 0, size = ControlSize.Large)
         if (owned > 0) Text("You own $owned of ${bundle.pieces.size}", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }

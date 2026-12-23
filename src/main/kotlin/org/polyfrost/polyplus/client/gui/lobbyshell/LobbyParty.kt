@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.rememberHoverState
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.background
@@ -109,6 +109,7 @@ import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
 
 private val EntryHead = 30.dp
+private val EntryHeadRoom = EntryHead / 16 + 4.dp
 private val OverflowWidth = 32.dp
 private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
@@ -126,7 +127,7 @@ private const val JOIN_VOICE = "Join voice"
 private enum class RosterTier(val width: Dp, val gap: Dp) {
     Full(124.dp, 8.dp),
     Compact(76.dp, 6.dp),
-    Heads(EntryHead, 6.dp),
+    Heads(EntryHead + EntryHeadRoom * 2, 6.dp),
     ;
 
     fun span(count: Int): Dp = width * count + gap * (count - 1).coerceAtLeast(0)
@@ -212,12 +213,12 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
                     .rowFrame(false, hover.hovered, PolyTheme.shape(8.dp))
                     .contextMenu { memberMenuItems(host, party, cell) }
                     .hoverable(hover.interactionSource)
-                    .then(socialHover(cell.name))
+                    .then(socialHover(cell.focusName))
                     .control(label, toggle, shape = PolyTheme.shape(8.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
             ) {
-                EntryHead(cell, Modifier.centerVerticallyExact())
+                EntryHead(cell, Modifier.centerVerticallyExact().padding(EntryHeadRoom))
                 if (tier != RosterTier.Heads) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(cell.name, color = if (cell.speaking) SocialSuccessText else SocialTextPrimary, style = PolyTheme.current.typography.body.copy(fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -234,7 +235,7 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
 @Composable
 private fun EntryHead(cell: PartyCell, modifier: Modifier) {
     Box(modifier) {
-        PlayerHead(playerId = seedOf(cell.id), size = EntryHead, modifier = Modifier.then(if (cell.speaking) Modifier.border(1.dp, SocialSuccessColor, headShape(EntryHead)) else Modifier), shape = headShape(EntryHead))
+        PlayerFace(playerId = seedOf(cell.id), size = EntryHead, shape = headShape(EntryHead), ring = SocialSuccessColor.takeIf { cell.speaking })
         if (cell.muted) {
             Box(
                 Modifier

@@ -5,7 +5,8 @@ import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
 import org.polyfrost.polyplus.libs.ktor.client.request.get
 import org.polyfrost.polyplus.libs.ktor.client.statement.bodyAsBytes
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import org.apache.logging.log4j.LogManager
@@ -56,14 +57,18 @@ object CustomPanorama {
 
     private val PACK: PanoramaPack? =
         //? if >= 26.4 {
-        /*null
-        *///?} elif >= 26.3 {
         PanoramaPack(
+            cacheKey = "deep-freeze-26.4",
+            url = "https://cdn.modrinth.com/data/5XMzovOo/versions/5zkcXCAV/26.4-shader-panorama.zip",
+            sha1 = "6986573ce39c3bab39a87b60acd4dddc005c2e71",
+        )
+        //?} elif >= 26.3 {
+        /*PanoramaPack(
             cacheKey = "wilderness-bound-1.0.0",
             url = "https://cdn.modrinth.com/data/qelvBItP/versions/fgtTJ04S/Wilderness%20Bound%20Panorama.zip",
             sha1 = "ddc955b5798b02ee431b13a7a97d8d2e58782771",
         )
-        //?} elif >= 26.2 {
+        *///?} elif >= 26.2 {
         /*PanoramaPack(
             cacheKey = "alt-chaos-cubed-1.1.2",
             url = "https://cdn.modrinth.com/data/abtyNK6x/versions/VNOEJAJZ/Alt%20Chaos%20Cubed%20Panorama%201.1%20Shader.zip",
@@ -220,12 +225,14 @@ object CustomPanorama {
             val textureManager = Minecraft.getInstance().textureManager
             runCatching {
                 //? if >= 26.4 {
-                /*val cubeMap = DiskCubeMapTexture(dir)
+                val cubeMap = DiskCubeMapTexture(dir)
                 textureManager.registerProvider(CUBE_MAP_ID, cubeMap)
                 textureManager.getTexture(CUBE_MAP_ID)
+                //?} else {
+                /*val cubeMap = DiskCubeMapTexture(CUBE_MAP_ID, dir)
+                textureManager.registerAndLoad(CUBE_MAP_ID, cubeMap)
+                *///?}
                 cubeMap.failure?.let { throw it }
-                *///?} else
-                textureManager.registerAndLoad(CUBE_MAP_ID, DiskCubeMapTexture(CUBE_MAP_ID, dir))
                 cubeMapReady = true
 
                 val overlay = dir.resolve(OVERLAY_FILE)
@@ -250,6 +257,15 @@ object CustomPanorama {
         }
         LOGGER.info("Custom main menu panorama loaded from {}", dir)
         return true
+    }
+
+    internal fun discardAfterReload(dir: Path, error: Throwable) {
+        if (!cubeMapReady) return
+        cubeMapReady = false
+        overlayReady = false
+        LOGGER.warn("Discarding main menu panorama pack at {} after it failed to reload", dir, error)
+        purge(dir)
+        started.set(false)
     }
 
     private fun purge(dir: Path) {

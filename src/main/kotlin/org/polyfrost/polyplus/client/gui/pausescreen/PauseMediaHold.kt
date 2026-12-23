@@ -59,7 +59,7 @@ internal object PauseMediaHold {
 
     private fun watch() {
         val token = paused ?: return
-        val info = SystemMedia.current()?.takeIf { it.player == token.player } ?: return
+        val info = SystemMedia.session(token.session) ?: return
         val changed = info.title != track?.title || info.artist != track?.artist
         val resumedByUser = info.playing && info.sampledAtMs > token.atMs + SETTLE_MS
         if (changed || resumedByUser) {

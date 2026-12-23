@@ -17,13 +17,19 @@ import net.minecraft.client.gui.Gui;
 /*import net.minecraft.client.Minecraft;
 *///?}
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
+import org.polyfrost.polyplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,6 +54,11 @@ public class MixinClientPacketListener {
     @ModifyVariable(method = "sendCommand(Ljava/lang/String;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private String polyplus$emojiCommand(String command) {
         return EmojiRegistry.commandToShortcodes(command);
+    }
+
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void polyplus$serverSession(ClientboundLoginPacket packet, CallbackInfo ci) {
+        ServerIntegration.onJoinGame();
     }
 
     @Inject(
@@ -124,6 +135,21 @@ public class MixinClientPacketListener {
         PauseStage.serverOpening(() -> original.call(minecraft, screen));
     }
     *///?}
+
+    @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
+    private void polyplus$tabInfoUpdated(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handlePlayerInfoRemove", at = @At("TAIL"))
+    private void polyplus$tabInfoRemoved(ClientboundPlayerInfoRemovePacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleSetPlayerTeamPacket", at = @At("TAIL"))
+    private void polyplus$tabTeamChanged(ClientboundSetPlayerTeamPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -138,15 +164,20 @@ import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.LoginS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
+import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
-import org.polyfrost.polyplus.client.serverapi.OneClientServerApi;
+import org.polyfrost.polyplus.server.ServerChannels;
+import org.polyfrost.polyplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -170,7 +201,7 @@ public class MixinClientPacketListener {
     @Inject(method = "closeWorld", at = @At("HEAD"))
     private void polyplus$onDisconnect(CallbackInfo ci) {
         P2PSessionManager.onClientDisconnected();
-        OneClientServerApi.reset();
+        ServerIntegration.onDisconnect();
         MomentChannel.reset();
     }
 
@@ -182,9 +213,14 @@ public class MixinClientPacketListener {
             shift = At.Shift.AFTER
         )
     )
-    private void polyplus$oneClientServerApi(CustomPayloadS2CPacket packet, CallbackInfo ci) {
-        OneClientServerApi.onLegacyPayload(packet.getChannel(), packet.getData());
+    private void polyplus$serverChannels(CustomPayloadS2CPacket packet, CallbackInfo ci) {
+        ServerChannels.onLegacyPayload(packet.getChannel(), packet.getData());
         MomentChannel.onLegacyPayload(packet.getChannel(), packet.getData());
+    }
+
+    @Inject(method = "handleLogin", at = @At("TAIL"))
+    private void polyplus$serverSession(LoginS2CPacket packet, CallbackInfo ci) {
+        ServerIntegration.onJoinGame();
     }
 
     @Inject(
@@ -200,8 +236,9 @@ public class MixinClientPacketListener {
     }
 
     @Inject(method = "handlePlayerRespawn", at = @At("TAIL"))
-    private void polyplus$respawnBreaksRings(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
+    private void polyplus$respawned(PlayerRespawnS2CPacket packet, CallbackInfo ci) {
         WearerJumps.localRespawned();
+        ServerChannels.onLegacyRespawn();
     }
 
     @Inject(
@@ -252,6 +289,16 @@ public class MixinClientPacketListener {
     )
     private void polyplus$serverBook(Minecraft minecraft, Screen screen, Operation<Void> original) {
         PauseStage.serverOpening(() -> original.call(minecraft, screen));
+    }
+
+    @Inject(method = "handlePlayerInfo", at = @At("TAIL"))
+    private void polyplus$tabInfoUpdated(PlayerInfoS2CPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
+    }
+
+    @Inject(method = "handleTeam", at = @At("TAIL"))
+    private void polyplus$tabTeamChanged(TeamS2CPacket packet, CallbackInfo ci) {
+        PolyPlusBadge.tabLayoutDirty = true;
     }
 }
 *///?}

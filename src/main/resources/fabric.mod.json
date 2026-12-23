@@ -46,9 +46,12 @@
     },
     "breaks": {
         "auto-reauth": "*",
-        "wwaypoints": "<0.8.0"
+        "wwaypoints": "<0.9.0"
     },
     "conflicts": {
         "rrls": "*"
+    },
+    "custom": {
+        "polyplus:menu_api": 1
     }
 }

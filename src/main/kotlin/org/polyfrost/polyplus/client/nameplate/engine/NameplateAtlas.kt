@@ -1,13 +1,11 @@
 package org.polyfrost.polyplus.client.nameplate.engine
 
+//? if > 1.8.9
+import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
-//? if > 1.8.9 {
-import com.mojang.blaze3d.platform.NativeImage
-import net.minecraft.client.renderer.texture.DynamicTexture
-//?} else {
-/*import net.minecraft.client.render.texture.DynamicTexture
-*///?}
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 
 object NameplateAtlas {
     private const val START_SIZE = 256

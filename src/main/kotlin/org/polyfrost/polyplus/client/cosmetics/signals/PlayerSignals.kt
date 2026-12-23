@@ -36,7 +36,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import net.minecraft.client.world.ClientWorld
 import net.minecraft.entity.living.LivingEntity
 import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import net.minecraft.util.math.Box
 import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
 *///?}

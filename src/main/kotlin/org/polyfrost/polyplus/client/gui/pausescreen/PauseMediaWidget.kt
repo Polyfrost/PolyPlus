@@ -68,6 +68,7 @@ import kotlin.math.sin
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.mediasession.MediaInfo
 import androidx.compose.ui.text.style.TextOverflow
 
 private const val READ_MILLIS = 250L
@@ -76,7 +77,6 @@ private const val GLOW_ALPHA = 0.45f
 private const val MARQUEE_DELAY = 700
 private const val HINT_DWELL_MILLIS = 900L
 internal const val MENU_HINT = "Right-click to move or remove"
-private val TITLE_SEPARATORS = listOf(" - ", " – ", " — ")
 private val DARK_INK = Color(0xFF101114)
 private val MARQUEE_SPEED = 22.dp
 private const val PANEL_WASH_HEAD = 0.42f
@@ -87,101 +87,13 @@ private const val VIVID_GREY = 0.08f
 private const val VIVID_SATURATION = 0.45f
 private const val VIVID_LIGHT_MIN = 0.42f
 private const val VIVID_LIGHT_MAX = 0.66f
-private val PLAYER_PREFIXES = listOf("org.mpris.MediaPlayer2.")
-private val PLAYER_NOISE = setOf("com", "org", "net", "io", "app", "apps", "client", "desktop", "player", "android", "media", "instance")
-private val PLAYER_NAMES = mapOf(
-    "spotify" to "Spotify",
-    "spotifymusic" to "Spotify",
-    "msedge" to "Edge",
-    "edge" to "Edge",
-    "chrome" to "Chrome",
-    "chromium" to "",
-    "cef" to "",
-    "firefox" to "Firefox",
-    "308046b0af4a39cb" to "Firefox",
-    "brave" to "Brave",
-    "opera" to "Opera",
-    "vivaldi" to "Vivaldi",
-    "vlc" to "VLC",
-    "zunemusic" to "Media Player",
-    "zunevideo" to "Movies & TV",
-    "music" to "Music",
-    "applemusic" to "Apple Music",
-    "itunes" to "iTunes",
-    "foobar2000" to "foobar2000",
-    "aimp" to "AIMP",
-    "mpv" to "mpv",
-    "tidal" to "TIDAL",
-    "deezer" to "Deezer",
-    "youtubemusic" to "YouTube Music",
-    "discord" to "Discord",
-)
 
 internal data class PauseMediaTrack(
-    val title: String,
-    val artist: String,
-    val player: String,
-    val playing: Boolean,
-    val positionMs: Long,
-    val lengthMs: Long,
-    val sampledAtMs: Long,
-    val canPrevious: Boolean,
-    val canNext: Boolean,
-    val canToggle: Boolean,
+    val info: MediaInfo,
     val art: PolyBitmap?,
     val artAccent: Int?,
     val artAverage: Int?,
-) {
-    fun positionAt(nowMs: Long): Long {
-        val elapsed = if (playing) (nowMs - sampledAtMs).coerceAtLeast(0L) else 0L
-        val position = positionMs + elapsed
-        return if (lengthMs > 0) position.coerceAtMost(lengthMs) else position
-    }
-
-    val displayTitle: String
-        get() {
-            val name = artist.trim()
-            if (name.isNotEmpty()) {
-                for (separator in TITLE_SEPARATORS) {
-                    val prefix = name + separator
-                    if (title.startsWith(prefix, ignoreCase = true)) {
-                        val rest = title.substring(prefix.length).trim()
-                        if (rest.isNotEmpty()) return rest
-                    }
-                }
-            }
-            return title.ifBlank { playerName }
-        }
-
-    val playerName: String
-        get() = prettyPlayer(player)
-}
-
-internal fun prettyPlayer(raw: String): String {
-    var id = raw.trim()
-    if (id.isEmpty()) return ""
-    id = id.substringAfterLast('!').substringAfterLast('/').substringAfterLast('\\')
-    if (id.endsWith(".exe", ignoreCase = true)) id = id.dropLast(4)
-    for (prefix in PLAYER_PREFIXES) {
-        if (id.startsWith(prefix, ignoreCase = true)) id = id.substring(prefix.length)
-    }
-    if (' ' !in id && '.' in id) {
-        val parts = id.split('.').map { it.substringBefore('_') }.filter { it.isNotBlank() }
-        val meaningful = parts.filter { it.lowercase() !in PLAYER_NOISE && !it.lowercase().startsWith("instance") && it.any(Char::isLetter) }
-        id = meaningful.firstOrNull { it.lowercase() in PLAYER_NAMES }
-            ?: meaningful.lastOrNull()
-            ?: parts.firstOrNull()
-            ?: id
-    } else if (' ' !in id) {
-        id = id.substringBefore('_')
-    }
-    PLAYER_NAMES[id.lowercase()]?.let { return it }
-    val words = id.replace('_', ' ').replace('-', ' ').split(' ').filter { it.isNotBlank() }
-    if (words.isEmpty()) return raw.trim()
-    return words.joinToString(" ") { word ->
-        if (word.all { !it.isLetter() || it.isLowerCase() }) word.replaceFirstChar { it.titlecase() } else word
-    }
-}
+)
 
 internal class MediaTone(val accent: Color, val average: Color, val presence: Float)
 
@@ -379,7 +291,7 @@ internal fun Artwork(art: PolyBitmap?, size: Dp, radius: Dp, tone: MediaTone) {
 }
 
 internal fun fraction(track: PauseMediaTrack, now: Long): Float =
-    if (track.lengthMs > 0) (track.positionAt(now).toFloat() / track.lengthMs).coerceIn(0f, 1f) else 0f
+    if (track.info.lengthMs > 0) (track.info.positionAt(now).toFloat() / track.info.lengthMs).coerceIn(0f, 1f) else 0f
 
 @Composable
 internal fun SkipButton(glyph: MediaGlyph, tooltip: String, size: Dp, iconSize: Dp, enabled: Boolean, onClick: () -> Unit) {

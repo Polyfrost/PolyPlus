@@ -241,6 +241,10 @@ sealed interface ClientboundPacket {
     ) : ClientboundPacket
 
     @Serializable
+    @SerialName("ReferralRedeemed")
+    data class ReferralRedeemed(val player: String) : ClientboundPacket
+
+    @Serializable
     @SerialName("FriendRemoved")
     data class FriendRemoved(val player: String) : ClientboundPacket
 

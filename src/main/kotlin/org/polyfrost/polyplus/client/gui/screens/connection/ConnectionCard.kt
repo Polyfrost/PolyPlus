@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens.connection
 
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
@@ -201,7 +202,7 @@ internal fun HeldSceneFrame(hold: SceneHold, cover: Boolean = false, content: @C
         val heightPx = constraints.maxHeight.toFloat()
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
         val outer = LocalDensity.current
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
@@ -468,7 +469,7 @@ private fun CardViewport(shell: ScreenShell, content: @Composable () -> Unit) {
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
         val outer = LocalDensity.current
         val density = if (shell == ScreenShell.Lobby) {
-            val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+            val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
             remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         } else {
             scaledDensity(ShellModal.UI_SCALE)

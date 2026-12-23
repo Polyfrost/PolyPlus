@@ -1,12 +1,12 @@
 package org.polyfrost.polyplus.client.cosmetics.assets
 
 import net.minecraft.client.Minecraft
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
 //? if > 1.8.9 {
-import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.polyplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.render.texture.DynamicTexture
-import net.minecraft.client.render.texture.TextureManager
+/*import net.minecraft.client.render.texture.TextureManager
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 *///?}
@@ -21,10 +21,6 @@ internal object RemoteTextures {
     private val registered = LinkedHashMap<Identifier, DynamicTexture>()
     private val persistent = HashSet<Identifier>()
     private val translucent = HashSet<Identifier>()
-    private val colored = HashSet<Identifier>()
-    private const val HUE_ALPHA_FLOOR = 16
-    private const val HUE_BRIGHTNESS_FLOOR = 16
-    private const val HUE_SATURATION = 0.15f
 
     fun register(textureId: Identifier, pngFile: Path, keepOnReset: Boolean = false): Identifier {
         //? if > 1.8.9 {
@@ -105,19 +101,19 @@ internal object RemoteTextures {
         *///?}
     }
 
-    /** [checkColor] scans for [isColored], which only tintable textures need. */
-    fun stagePng(textureId: Identifier, pngFile: Path, checkColor: Boolean = false): Staged {
+    fun stagePng(textureId: Identifier, pngFile: Path): Staged {
         //? if > 1.8.9 {
         val nativeImage = Files.newInputStream(pngFile).use(NativeImage::read)
-        return try {
-            Staged(textureId, partialAlpha(nativeImage), nativeImage, checkColor && hasColor(nativeImage))
+        val partial = try {
+            partialAlpha(nativeImage)
         } catch (error: Throwable) {
             nativeImage.close()
             throw error
         }
+        return Staged(textureId, partial, nativeImage)
         //?} else {
         /*val image = Files.newInputStream(pngFile).use(ImageIO::read) ?: error("Could not decode texture $pngFile")
-        return Staged(textureId, partialAlpha(image), image, checkColor && hasColor(image))
+        return Staged(textureId, partialAlpha(image), image)
         *///?}
     }
 
@@ -129,13 +125,11 @@ internal object RemoteTextures {
         //?} else {
         /*private var image: BufferedImage?,
         *///?}
-        private val hasColor: Boolean = false,
     ) : AutoCloseable {
         fun publish(): Identifier {
             val pending = checkNotNull(image) { "Texture $id was already published or discarded" }
             release(id)
             if (partial) translucent.add(id)
-            if (hasColor) colored.add(id)
             //? if > 1.8.9 {
             val dynamicTexture = DynamicTexture(
                 //? if >= 1.21.5 {
@@ -163,9 +157,6 @@ internal object RemoteTextures {
 
     fun isTranslucent(textureId: Identifier): Boolean = translucent.isNotEmpty() && textureId in translucent
 
-    /** Whether the texture has hues of its own, rather than greys meant to take a tint. Only known for [stagePng] textures staged with `checkColor`. */
-    fun isColored(textureId: Identifier): Boolean = colored.isNotEmpty() && textureId in colored
-
     private fun partialAlpha(rgba: ByteArray): Boolean {
         var at = 3
         while (at < rgba.size) {
@@ -189,30 +180,8 @@ internal object RemoteTextures {
         }
         return false
     }
-
-    private fun hasColor(image: NativeImage): Boolean {
-        for (y in 0 until image.height) {
-            for (x in 0 until image.width) {
-                //? if >= 1.21.4
-                val pixel = image.getPixel(x, y)
-                //? if < 1.21.4
-                //val pixel = image.getPixelRGBA(x, y)
-                if (isHued(pixel)) return true
-            }
-        }
-        return false
-    }
     //?} else {
-    /*private fun hasColor(image: BufferedImage): Boolean {
-        for (y in 0 until image.height) {
-            for (x in 0 until image.width) {
-                if (isHued(image.getRGB(x, y))) return true
-            }
-        }
-        return false
-    }
-
-    private fun partialAlpha(image: BufferedImage): Boolean {
+    /*private fun partialAlpha(image: BufferedImage): Boolean {
         if (!image.colorModel.hasAlpha()) return false
         for (y in 0 until image.height) {
             for (x in 0 until image.width) {
@@ -222,18 +191,6 @@ internal object RemoteTextures {
         return false
     }
     *///?}
-
-    // channel order doesn't matter here, so ARGB and ABGR pixels both work
-    private fun isHued(pixel: Int): Boolean {
-        if ((pixel ushr 24) < HUE_ALPHA_FLOOR) return false
-        val a = (pixel ushr 16) and 0xFF
-        val b = (pixel ushr 8) and 0xFF
-        val c = pixel and 0xFF
-        val max = maxOf(a, b, c)
-        // saturation relative to brightness, so dark reds count; near-black is too noisy to judge
-        if (max < HUE_BRIGHTNESS_FLOOR) return false
-        return max - minOf(a, b, c) > max * HUE_SATURATION
-    }
 
     private fun argb(rgba: ByteArray, at: Int): Int {
         val r = rgba[at].toInt() and 0xFF
@@ -268,7 +225,6 @@ internal object RemoteTextures {
                 client.textureManager.release(id)
                 registered.remove(id)
                 translucent.remove(id)
-                colored.remove(id)
             }
         }
     }
@@ -276,7 +232,6 @@ internal object RemoteTextures {
     fun release(textureId: Identifier) {
         persistent.remove(textureId)
         translucent.remove(textureId)
-        colored.remove(textureId)
         if (!registered.containsKey(textureId)) {
             return
         }

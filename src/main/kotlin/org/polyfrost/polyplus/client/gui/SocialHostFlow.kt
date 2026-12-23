@@ -38,8 +38,8 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.world.level.GameType
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen
-import net.minecraft.world.WorldSettings.GameMode as GameType
+/*import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+import net.minecraft.world.level.GameType
 import org.polyfrost.polyplus.client.social.setScreen
 *///?}
 import org.polyfrost.compose.backend.asComposeImageBitmap

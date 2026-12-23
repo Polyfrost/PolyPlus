@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens
 
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -48,7 +49,7 @@ import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
@@ -227,7 +228,7 @@ private fun RootSize(content: @Composable BoxScope.(widthPx: Float, heightPx: Fl
 internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
         val outer = LocalDensity.current
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize(), content = content)
@@ -320,13 +321,13 @@ private fun NavRow(modifier: Modifier) {
     ) {
         Box(Modifier.weight(1f)) { Wordmark() }
         Text(
-            ClientPlatform.localPlayerName(),
+            ClientPlatform.localPlayerDisplayName(),
             style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             softWrap = false,
         )
-        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
+        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = NavHead, shape = headShape(NavHead))
     }
 }
 

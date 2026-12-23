@@ -7,7 +7,7 @@ import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.Image
@@ -344,7 +344,7 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PlayerHead(playerId = friend.seed, size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+                    PlayerFace(playerId = friend.seed, size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(friend.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         Text(friend.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -730,12 +730,12 @@ internal fun serverActions(
         )
         ServerKind.UNSAVED -> listOf(save, pin)
         ServerKind.FEATURED -> {
-            val campaign = entry.featured?.featured?.takeIf { FeaturedServers.isMultiplayerDismissible(it.campaignId) }
-            listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it.campaignId) }, icon = LobbyIcons.CLOSE)) })
+            val key = entry.featured?.dismissalKey?.takeIf(FeaturedServers::isMultiplayerDismissible)
+            listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it) }, icon = LobbyIcons.CLOSE)) })
         }
         ServerKind.SPONSORED -> {
-            val campaign = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.featured
-            listOfNotNull(save, pin, campaign?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it.campaignId) })) })
+            val key = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.dismissalKey
+            listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it) })) })
         }
         ServerKind.LAN -> emptyList()
     }

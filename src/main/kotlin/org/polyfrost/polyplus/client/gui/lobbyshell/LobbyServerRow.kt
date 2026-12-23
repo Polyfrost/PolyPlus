@@ -386,12 +386,11 @@ internal fun SectionHeader(servers: LobbyServers, slot: SectionSlot, modifier: M
 @Composable
 internal fun FeaturedDismissButton(entry: ServerEntry) {
     val server = entry.featured ?: return
-    val campaign = server.featured ?: return
     when {
-        entry.kind == ServerKind.FEATURED && FeaturedServers.isMultiplayerDismissible(campaign.campaignId) ->
-            IconButton(icon = SOCIAL_ASSETS + "x-close.svg", contentDescription = "Dismiss", onClick = { FeaturedServers.dismissMultiplayer(campaign.campaignId) }, modifier = Modifier.size(28.dp))
+        entry.kind == ServerKind.FEATURED && FeaturedServers.isMultiplayerDismissible(server.dismissalKey) ->
+            IconButton(icon = SOCIAL_ASSETS + "x-close.svg", contentDescription = "Dismiss", onClick = { FeaturedServers.dismissMultiplayer(server.dismissalKey) }, modifier = Modifier.size(28.dp))
         entry.kind == ServerKind.SPONSORED && FeaturedServers.isMultiplayerRestorable(server) ->
-            TextButton(text = "Restore", onClick = { FeaturedServers.restoreMultiplayer(campaign.campaignId) }, size = ControlSize.Compact, style = ControlStyle.Ghost)
+            TextButton(text = "Restore", onClick = { FeaturedServers.restoreMultiplayer(server.dismissalKey) }, size = ControlSize.Compact, style = ControlStyle.Ghost)
     }
 }
 

@@ -44,6 +44,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 
+//? if >= 26.4
+import org.polyfrost.polyplus.client.network.ProtocolSpoof;
+
 @Mixin(ServerSelectionList.OnlineServerEntry.class)
 public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAccess {
     //? if >= 26.1 {
@@ -55,6 +58,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Shadow @Final private JoinMultiplayerScreen screen;
     @Shadow @Final private ServerData serverData;
     @Unique private FeaturedServerRowRegistry.Row polyplus$row;
+
+    //? if >= 26.4 {
+    // the ping result callback, which marks the server as incompatible when its protocol differs
+    @ModifyExpressionValue(method = "lambda$pingIfNeeded$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
+    private int polyplus$spoofedProtocolIsCompatible(int protocol) {
+        return ProtocolSpoof.protocolFor(this.serverData, protocol);
+    }
+    //?}
 
     @Override
     public FeaturedServerRowRegistry.Row polyplus$featuredRow() {
@@ -142,14 +153,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true)
     private void polyplus$beforeRender(
         //? if >= 26.4 {
-        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        *///?} else {
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
-        //?}
+        *///?}
         var self = (ServerSelectionList.OnlineServerEntry) (Object) this;
         var row = FeaturedServerRowRegistry.get(this);
         if (row == null) return;
@@ -160,14 +171,14 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
     @Inject(method = "extractContent", at = @At("RETURN"))
     private void polyplus$afterRender(
         //? if >= 26.4 {
-        /*GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
+        GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci
     ) {
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
-        *///?} else {
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
+        //?} else {
+        /*GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float tickDelta, CallbackInfo ci
     ) {
-        //?}
+        *///?}
         var row = FeaturedServerRowRegistry.get(this);
         if (row != null) FeaturedServerVanillaRenderer.after(graphics, row, mouseX, mouseY);
     }
@@ -394,11 +405,9 @@ public abstract class MixinOnlineServerEntry implements FeaturedServerEntryAcces
             return true;
         }
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId());
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key);
+            else FeaturedServers.restoreMultiplayer(key);
             ((FeaturedServerListAccess) row.list()).polyplus$rebuildFeaturedServers();
             return true;
         }
@@ -482,11 +491,9 @@ public abstract class MixinOnlineServerEntry {
         if (row == null) return;
         var access = (FeaturedServerListAccess) row.list();
         if (row.dismissHit(mouseX, mouseY)) {
-            var campaign = row.server().getFeatured();
-            if (campaign != null) {
-                if (row.promoted()) FeaturedServers.dismissMultiplayer(campaign.getCampaignId(), false);
-                else FeaturedServers.restoreMultiplayer(campaign.getCampaignId());
-            }
+            var key = row.server().getDismissalKey();
+            if (row.promoted()) FeaturedServers.dismissMultiplayer(key, false);
+            else FeaturedServers.restoreMultiplayer(key);
             access.polyplus$rebuildFeaturedServers();
             cir.setReturnValue(true);
             return;

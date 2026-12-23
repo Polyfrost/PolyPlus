@@ -4,6 +4,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.mediasession.MediaCommand
 import org.polyfrost.mediasession.MediaInfo
 import org.polyfrost.mediasession.MediaService
+import org.polyfrost.mediasession.MediaWatcher
 import org.polyfrost.mediasession.averageColor
 import org.polyfrost.mediasession.vividColor
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -13,6 +14,8 @@ import java.util.concurrent.Executors
 
 object SystemMedia {
     private val logger = LoggerFactory.getLogger("${PolyPlusConstants.ID}/media")
+
+    private val watcher by lazy { MediaWatcher() }
 
     private val decoder: ExecutorService by lazy {
         Executors.newSingleThreadExecutor { task -> Thread(task, "PolyPlus Media Art").apply { isDaemon = true } }
@@ -29,22 +32,24 @@ object SystemMedia {
 
     class Art(val bitmap: PolyBitmap, val accent: Int, val average: Int?)
 
-    class Paused internal constructor(val player: String, val atMs: Long)
+    class Paused internal constructor(val session: String, val atMs: Long)
 
     private class DecodedArt(val source: ByteArray, val art: Art?)
 
     fun supported(): Boolean = safely(false) { MediaService.isSupported() }
 
-    fun acquire() = safely(Unit) { MediaService.acquire() }
+    fun acquire() = safely(Unit) { watcher.acquire() }
 
-    fun release() = safely(Unit) { MediaService.release() }
+    fun release() = safely(Unit) { watcher.release() }
 
-    fun current(): MediaInfo? = safely(null) { MediaService.current }
+    fun current(): MediaInfo? = safely(null) { watcher.current }
+
+    fun session(id: String): MediaInfo? = safely(null) { MediaService.sessions.firstOrNull { it.session == id } }
 
     fun playing(): Boolean = current()?.playing == true
 
     fun art(): Art? {
-        val bytes = safely(null) { MediaService.art } ?: return null
+        val bytes = safely(null) { watcher.art } ?: return null
         decoded?.let { if (it.source === bytes) return it.art }
         if (decoding !== bytes) {
             decoding = bytes
@@ -60,19 +65,19 @@ object SystemMedia {
     fun next() = send(MediaCommand.Next)
 
     fun pause(): Paused? {
-        val info = current()?.takeIf { it.playing && it.canToggle } ?: return null
-        send(MediaCommand.Toggle)
-        return Paused(info.player, System.currentTimeMillis())
+        val info = current()?.takeIf { it.playing && (it.canPause || it.canToggle) } ?: return null
+        safely(Unit) { MediaService.send(info, MediaCommand.Pause) }
+        return Paused(info.session, System.currentTimeMillis())
     }
 
     fun resume(paused: Paused): Boolean {
-        val info = current()?.takeIf { it.player == paused.player && it.canToggle } ?: return false
+        val info = session(paused.session)?.takeIf { it.canPlay || it.canToggle } ?: return false
         if (info.playing && info.sampledAtMs >= paused.atMs) return false
-        send(MediaCommand.Toggle)
+        safely(Unit) { MediaService.send(info, MediaCommand.Play) }
         return true
     }
 
-    private fun send(command: MediaCommand) = safely(Unit) { MediaService.send(command) }
+    private fun send(command: MediaCommand) = safely(Unit) { watcher.send(command) }
 
     private fun decode(bytes: ByteArray) {
         val art = runCatching {
