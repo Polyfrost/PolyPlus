@@ -24,7 +24,7 @@ import kotlin.math.tan
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.DeathScreen
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.MenuAccess
 import net.minecraft.world.entity.LivingEntity
 //?} else {
 /*import net.minecraft.client.gui.screen.game.DeathScreen
@@ -88,6 +88,7 @@ object PauseStage {
     private enum class Phase { IDLE, STAGED, RETURNING }
 
     private var phase = Phase.IDLE
+    private var serverOpening = false
     private var cut = false
     private var seconds = 0f
     private var amount = 0f
@@ -332,14 +333,24 @@ object PauseStage {
     }
 
     @JvmStatic
+    fun serverOpening(open: Runnable) {
+        serverOpening = true
+        try {
+            open.run()
+        } finally {
+            serverOpening = false
+        }
+    }
+
+    @JvmStatic
     fun onScreen(screen: Screen?) {
         if (PausePlatform.player() == null) finish()
-        else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen) release()
+        else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen || serverOpening) release()
     }
 
     private fun isContainer(screen: Screen): Boolean =
         //? if > 1.8.9 {
-        screen is AbstractContainerScreen<*>
+        screen is MenuAccess<*>
         //?} else {
         /*screen is InventoryMenuScreen
         *///?}

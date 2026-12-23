@@ -2,7 +2,20 @@ package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+//? if >= 26.3 {
+import net.minecraft.world.level.block.entity.SignTextSlot;
+//?}
+//? if >= 26.2 {
+import net.minecraft.client.gui.Gui;
+//?} else {
+/*import net.minecraft.client.Minecraft;
+*///?}
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
@@ -15,6 +28,7 @@ import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.server.ServerIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -86,6 +100,42 @@ public class MixinClientPacketListener {
         WearerJumps.entityAppeared(packet.getId());
     }
 
+    //? if >= 26.3 {
+    @WrapOperation(
+        method = "handleOpenSignEditor",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;openTextEdit(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;)V")
+    )
+    private void polyplus$serverSignEditor(LocalPlayer player, SignBlockEntity sign, SignTextSlot slot, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(player, sign, slot));
+    }
+    //?} else {
+    /*@WrapOperation(
+        method = "handleOpenSignEditor",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;openTextEdit(Lnet/minecraft/world/level/block/entity/SignBlockEntity;Z)V")
+    )
+    private void polyplus$serverSignEditor(LocalPlayer player, SignBlockEntity sign, boolean front, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(player, sign, front));
+    }
+    *///?}
+
+    //? if >= 26.2 {
+    @WrapOperation(
+        method = "handleOpenBook",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V")
+    )
+    private void polyplus$serverBook(Gui gui, Screen screen, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(gui, screen));
+    }
+    //?} else {
+    /*@WrapOperation(
+        method = "handleOpenBook",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V")
+    )
+    private void polyplus$serverBook(Minecraft minecraft, Screen screen, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(minecraft, screen));
+    }
+    *///?}
+
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
     private void polyplus$tabInfoUpdated(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
         PolyPlusBadge.tabLayoutDirty = true;
@@ -102,7 +152,13 @@ public class MixinClientPacketListener {
     }
 }
 //?} else {
-/*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.block.entity.SignBlockEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
@@ -118,6 +174,7 @@ import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.polyfrost.polyplus.server.ServerChannels;
 import org.polyfrost.polyplus.server.ServerIntegration;
@@ -216,6 +273,22 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddPlayer", at = @At("TAIL"))
     private void polyplus$appearBreaksRings(AddPlayerS2CPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
+    }
+
+    @WrapOperation(
+        method = "handleOpenSignEditor",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;openSignEditor(Lnet/minecraft/block/entity/SignBlockEntity;)V")
+    )
+    private void polyplus$serverSignEditor(LocalClientPlayerEntity player, SignBlockEntity sign, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(player, sign));
+    }
+
+    @WrapOperation(
+        method = "handleCustomPayload",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;openScreen(Lnet/minecraft/client/gui/screen/Screen;)V")
+    )
+    private void polyplus$serverBook(Minecraft minecraft, Screen screen, Operation<Void> original) {
+        PauseStage.serverOpening(() -> original.call(minecraft, screen));
     }
 
     @Inject(method = "handlePlayerInfo", at = @At("TAIL"))
