@@ -213,7 +213,9 @@ private suspend fun redeemCode(code: String, account: UUID): Result<List<EventGr
 private fun referralFailure(error: Throwable): String = when (error.status()) {
     // The server checks this before the code, so it may be a mistyped gift code.
     403 -> "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
+
     429 -> TOO_MANY_TRIES
+
     else -> error.toUserMessage("Couldn't use that referral code. Try again later.")
 }
 
