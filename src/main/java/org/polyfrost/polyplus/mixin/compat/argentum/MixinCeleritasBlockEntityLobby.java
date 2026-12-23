@@ -13,7 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "dev.rdh.argentum.impl.render.terrain.ArgentumWorldRenderer", remap = false)
 public class MixinCeleritasBlockEntityLobby {
     @WrapWithCondition(
-            method = "renderBlockEntityList(Ljava/util/List;Ljava/lang/Float;)V",
+            method = {
+                    // Argentum 1.0-1.2
+                    "renderBlockEntityList(Ljava/util/List;Ljava/lang/Float;)V",
+                    // Argentum 1.3+
+                    "renderBlockEntityList(Ljava/util/List;ZLjava/lang/Float;)V"
+            },
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/render/block/entity/BlockEntityRenderDispatcher;render(Lnet/minecraft/block/entity/BlockEntity;FI)V",
