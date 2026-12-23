@@ -62,7 +62,7 @@ polyfrost {
     modJson {
         property("polycompose_version", dep("polycompose"))
         onlyOn("fabric") {
-            depends("fabric-api", optionalDep("fabric_api")?.let { ">=$it" } ?: "*")
+            depends("fabric-api", "*")
             entrypoint("voicechat", "org.polyfrost.polyplus.client.network.p2p.P2PVoicechatPlugin")
             field("suggests.controlify", "custom.polyplus:menu_api")
         }

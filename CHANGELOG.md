@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 - The media card leaves extras like "(Official Video)" out of song titles
 - Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
-- PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4) and at least the Fabric API version it was built against
+- PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4)
 
 ### Fixed
 
