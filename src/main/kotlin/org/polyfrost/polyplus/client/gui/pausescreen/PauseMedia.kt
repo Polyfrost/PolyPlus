@@ -27,11 +27,8 @@ internal object PauseMedia {
     }
 
     private fun wantsWarm(widgetId: String): Boolean = runCatching {
-        SystemMedia.supported() && when {
-            LobbyScene.showing() -> ShellWidgetRegistry.contains(WidgetSurface.LOBBY, widgetId)
-            PausePlatform.player() != null -> ShellWidgetRegistry.contains(WidgetSurface.PAUSE, widgetId)
-            else -> false
-        }
+        val surface = if (LobbyScene.showing() || PausePlatform.player() == null) WidgetSurface.LOBBY else WidgetSurface.PAUSE
+        SystemMedia.supported() && ShellWidgetRegistry.contains(surface, widgetId)
     }.getOrDefault(false)
 
     private fun setWarm(wanted: Boolean) {
