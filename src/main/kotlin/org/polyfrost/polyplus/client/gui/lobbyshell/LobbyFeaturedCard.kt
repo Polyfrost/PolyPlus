@@ -117,7 +117,7 @@ private fun StoreCard(lobby: LobbyShell, modifier: Modifier) {
                 )
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CoverThumbnail(item.coverAssetId, Modifier.size(CardIconSize))
+                CoverThumbnail(item.coverAssetId, Modifier.size(CardIconSize), checker = false)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name, style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                     Row(verticalAlignment = Alignment.CenterVertically) { PriceLabel(item) }

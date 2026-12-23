@@ -423,7 +423,7 @@ internal fun WardrobeGrid(
                                 MenuAction("Buy now", { onBuyBundle(bundle) }),
                             ),
                         ) { modifier, _ ->
-                            CoverThumbnail(bundle.assetId, modifier)
+                            CoverThumbnail(bundle.assetId, modifier, checker = false)
                         }
                     }
                     is WardrobeEntry.LibraryHeader -> LibraryIntro(
