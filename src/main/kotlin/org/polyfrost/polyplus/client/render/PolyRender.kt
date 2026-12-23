@@ -134,6 +134,13 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
         private val stateFloats = BufferUtils.createFloatBuffer(16)
 
         fun draw(texture: Identifier, translucent: Boolean, additive: Boolean = false, emit: (VertexConsumer) -> Unit) {
+            if (translucent && !additive && LegacyBlendedDraws.holding) {
+                heldCount = 0
+                emit(consumerFor(Tesselator.getInstance().buffer, true))
+                LegacyBlendedDraws.hold(texture, heldFloats, heldCount * HELD_FLOATS, heldInts, heldCount * HELD_INTS, heldCount)
+                heldCount = 0
+                return
+            }
             Minecraft.getInstance().textureManager.bind(texture)
             val blended = translucent || additive
             val sorted = translucent && !additive
@@ -198,6 +205,12 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
                     if (!blending) GlStateManager.disableBlend()
                 }
             }
+        }
+
+        internal fun drawHeld(texture: Identifier, floats: FloatArray, ints: IntArray, vertices: Int) = draw(texture, true) {
+            floats.copyInto(heldFloats, 0, 0, vertices * HELD_FLOATS)
+            ints.copyInto(heldInts, 0, 0, vertices * HELD_INTS)
+            heldCount = vertices
         }
 
         private fun hold(x: Float, y: Float, z: Float, color: Int, u: Float, v: Float, light: Int, nx: Float, ny: Float, nz: Float) {

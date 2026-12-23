@@ -555,6 +555,8 @@
     //? if = 1.8.9
     //"compat.argentum.MixinArgentumOptionPages",
     //? if = 1.8.9
+    //"compat.argentum.MixinArgentumWorldRenderer",
+    //? if = 1.8.9
     //"compat.argentum.MixinCeleritasBlockEntityLobby",
     //? if = 1.8.9
     //"compat.argentum.MixinCeleritasShaderChunkRendererLobby",

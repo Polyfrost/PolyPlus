@@ -216,6 +216,7 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess
 import org.polyfrost.polyplus.client.cosmetics.sets.BonusEffects
 import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
+import org.polyfrost.polyplus.client.render.LegacyBlendedDraws
 import org.polyfrost.polyplus.client.render.PlayerRenderContext
 import org.polyfrost.polyplus.client.render.PolyPlayerModel as PlayerModel
 import org.polyfrost.polyplus.client.render.PoseStack
@@ -320,21 +321,23 @@ class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLa
             val dz = player.z - dispatcher.cameraZ
             sharedPoseStack.last().pose().identity()
             sharedPoseStack.last().normal().identity()
-            CosmeticRenderer.render(
-                sharedPoseStack,
-                light,
-                renderContext,
-                renderer.getModel(),
-                equipment,
-                CosmeticCatalog.getParticleColor(player.uuid),
-                player.getArmor(CHEST) != null,
-                capeShown(player),
-                hiddenSlotsFor(player, equipment),
-                wearer,
-                player.networkId,
-                dx * dx + dy * dy + dz * dz,
-                false,
-            )
+            LegacyBlendedDraws.layer(renderer, player, tickDelta) {
+                CosmeticRenderer.render(
+                    sharedPoseStack,
+                    light,
+                    renderContext,
+                    renderer.getModel(),
+                    equipment,
+                    CosmeticCatalog.getParticleColor(player.uuid),
+                    player.getArmor(CHEST) != null,
+                    capeShown(player),
+                    hiddenSlotsFor(player, equipment),
+                    wearer,
+                    player.networkId,
+                    dx * dx + dy * dy + dz * dz,
+                    false,
+                )
+            }
         }
     }
 

@@ -20,6 +20,7 @@ public interface LivingEntityRendererInvoker {
 //?} else {
 /*import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.layer.EntityRenderLayer;
+import net.minecraft.entity.living.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -33,5 +34,11 @@ public interface LivingEntityRendererInvoker {
 
     @Accessor("layers")
     List<EntityRenderLayer<?>> polyplus$layers();
+
+    @Invoker("setupOverlayColor")
+    boolean polyplus$setupOverlayColor(LivingEntity entity, float tickDelta, boolean alwaysRender);
+
+    @Invoker("tearDownOverlayColor")
+    void polyplus$tearDownOverlayColor();
 }
 *///?}
