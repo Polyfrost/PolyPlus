@@ -56,7 +56,8 @@ public class MixinNameTagFrame {
         NameTagCanvas.begin(collector);
     }
 
-    @Inject(method = "submitEntities", at = @At("TAIL"))
+    // after MixinPetRender, whose lobby labels share a draw group with the name tags' text
+    @Inject(method = "submitEntities", at = @At("TAIL"), order = 1001)
     private void polyplus$flushNameTags(PoseStack poseStack, LevelRenderState levelState, SubmitNodeCollector collector, CallbackInfo ci) {
         NameTagCanvas.flush();
     }
