@@ -88,6 +88,7 @@ object ServerIntegration {
         ApolloBeams.initialize()
         ApolloBeams.waypoints = { waypoints.inCurrentWorld() }
         ApolloBeams.waypointsShown = WWaypointsServerRestrictions::waypointsEnabled
+        ApolloBeams.waypointShown = WWaypointsServerWaypoints::isShown
         ApolloBeamRenderer.initialize()
         ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
