@@ -14,6 +14,7 @@ deps.mixin_squared = "0.3.7-beta.3"
 
 publish.modrinth = "Iw9mZi4a"
 publish.curseforge = "1740831"
+publish.github = "Polyfrost/PolyPlus"
 
 ["1.8.9"]
 deps.osl_core = "0.11.0+mc14w27a-mc1.14.4"
