@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
+
 ### Fixed
+- StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The onboarding Block Highlight preview and your outline colour, opacity, thickness and see-through choices work with Custom Block Highlight 2.97 and newer
 
 ## [2.7.12] - 2026-12-22
