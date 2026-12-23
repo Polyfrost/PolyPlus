@@ -666,13 +666,13 @@
     //? if > 1.8.9
     "compat.waveycapes.MixinPlayerWrapper",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinServerFeaturePolicy",
+    "compat.wwaypoints.MixinServerFeaturePolicy",
     //? if wwaypoints
-    //"compat.wwaypoints.ServerFeaturePolicyInvoker",
+    "compat.wwaypoints.ServerFeaturePolicyInvoker",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinSharingLiveConnection",
+    "compat.wwaypoints.MixinSharingLiveConnection",
     //? if wwaypoints
-    //"compat.wwaypoints.MixinUiToast",
+    "compat.wwaypoints.MixinUiToast",
     //? if = 1.8.9
     //"client.network.MixinPlayerManager",
     "client.network.ServerCommonPacketListenerAccessor"

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
+- The wWaypoints integration from other versions now works on 26.4. Backend connection messages are hidden for players without waypoint sharing, sneak and sign changes are blocked on Hypixel, and message titles say wWaypoints. Once, including for existing players, it unbinds default create waypoint keys, turns off sneak changes, turns the sign popup on and unbinds its toggle key
 
 ## [2.7.12] - 2026-12-22
 
