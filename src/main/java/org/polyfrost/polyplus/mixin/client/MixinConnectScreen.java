@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.TransferState;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.Connection;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
 import com.llamalad7.mixinextras.injector.WrapWithCondition;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectingScreen;
@@ -16,6 +17,7 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
+import org.polyfrost.polyplus.mixin.client.access.ConnectionAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -76,6 +78,15 @@ public class MixinConnectScreen {
             }
         }
     }
+
+    @WrapWithCondition(
+        method = "tick",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;handleDisconnection()V")
+    )
+    private boolean polyplus$waitForLoginListener(Connection connection) {
+        return connection.getPacketListener() != null
+            || ((ConnectionAccessor) connection).polyplus$getDisconnectListener() != null;
+    }
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.WrapWithCondition;
@@ -84,6 +95,7 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.options.ServerListEntry;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.network.Connection;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -140,6 +152,14 @@ public class MixinConnectScreen {
         if (!P2PSessionManager.P2P_PLACEHOLDER_IP.equals(address)) {
             P2PConnectionContext.clearPendingJoin();
         }
+    }
+
+    @WrapWithCondition(
+        method = "tick",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;handleDisconnection()V")
+    )
+    private boolean polyplus$waitForLoginListener(Connection connection) {
+        return connection.getListener() != null;
     }
 }
 *///?}
