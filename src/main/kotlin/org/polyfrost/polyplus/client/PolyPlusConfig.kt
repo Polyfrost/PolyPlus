@@ -20,6 +20,7 @@ import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
 import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
+import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.ClientWatermark
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -323,6 +324,15 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         category = "Multiplayer",
     )
     var notifyServerSettingChanges = false
+
+    @JvmStatic
+    @Switch(
+        title = "Sponsored Servers",
+        description = "Show sponsored servers on the main menu and in the server list.",
+        category = "Multiplayer",
+    )
+    @Volatile
+    var sponsoredServers = true
 
     @JvmStatic
     @Switch(
@@ -680,6 +690,14 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var acceptedLegalTerms = true
 
+    @JvmStatic
+    @Switch(
+        title = "Send Crash Reports",
+        description = "Send crashes and errors, with your installed mods and basic system info, to Polyfrost through Sentry so they can be fixed.",
+        category = "Privacy",
+    )
+    var crashReports = true
+
     @Keybind(
         title = "Socials Menu",
         subcategory = "Keybinds",
@@ -821,6 +839,10 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         addCallback("acceptedLegalTerms") {
             PrivacyEnforcement.onConfigChanged(acceptedLegalTerms)
         }
+
+        addCallback("crashReports") { PrivacyEnforcement.onCrashReportsChanged(crashReports) }
+
+        addCallback("sponsoredServers") { FeaturedServers.applyConsent() }
 
         addCallback<Boolean>("oneConfigSection") { shown ->
             PolyPlusOneConfigIntegration.showSection(shown)

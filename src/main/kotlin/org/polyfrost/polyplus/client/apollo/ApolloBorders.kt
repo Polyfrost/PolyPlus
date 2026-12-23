@@ -8,8 +8,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Apollo borders: coloured walls around a rectangle that the player may be kept from entering or leaving. Lunar shows
- * them on 1.7 to 1.12, so only the 1.8.9 build draws them; the newer builds keep the state for tests.
+ * Apollo borders: coloured walls around a rectangle that the player may be kept from entering or leaving, drawn by
+ * [ApolloBorderRenderer].
  */
 object ApolloBorders {
     private const val MAX_BORDERS = 64

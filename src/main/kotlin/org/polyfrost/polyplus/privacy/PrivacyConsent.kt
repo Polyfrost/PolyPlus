@@ -4,9 +4,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.fabricmc.loader.api.FabricLoader
+import org.apache.logging.log4j.LogManager
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 object PrivacyConsent {
+    private val LOGGER = LogManager.getLogger("PolyPlus/Privacy")
+
     enum class State { UNSET, ACCEPTED, DECLINED }
 
     // we cannot use PolyPlusClient's Json instance here because this is read during pre-launch
@@ -22,6 +27,8 @@ object PrivacyConsent {
         @SerialName("terms_version") val termsVersion: Int = 0,
         @SerialName("privacy_version") val privacyVersion: Int = 0,
         @SerialName("recorded_at") val recordedAt: Long = 0,
+        @SerialName("crash_reports") val crashReports: Boolean = true,
+        @SerialName("crash_reports_since") val crashReportsSince: Long = 0,
     )
 
     private val lock = Any()
@@ -37,6 +44,17 @@ object PrivacyConsent {
 
     @Volatile
     private var privacyVersion: Int = 0
+
+    @Volatile
+    private var recordedAt: Long = 0
+
+    @Volatile
+    private var crashReports: Boolean = true
+
+    /** Crashes from before this time happened while reports were off and must never be sent. */
+    @Volatile
+    var crashReportsSince: Long = 0
+        private set
 
     @Volatile
     private var latestTermsVersion: Int = 0
@@ -74,12 +92,30 @@ object PrivacyConsent {
         State.UNSET -> managedByLauncher
     }
 
+    // stored here because Sentry starts during pre-launch, before OneConfig is loaded
+    fun crashReportsEnabled(): Boolean {
+        if (!loaded) load()
+        return crashReports
+    }
+
+    fun allowsCrashReports(): Boolean = crashReportsEnabled() && allowsOnlineServices()
+
+    fun setCrashReportsEnabled(enabled: Boolean) {
+        if (!loaded) load()
+        synchronized(lock) {
+            if (enabled && !crashReports) crashReportsSince = System.currentTimeMillis()
+            crashReports = enabled
+            save()
+        }
+    }
+
     fun accept(terms: Int = latestTermsVersion, privacy: Int = latestPrivacyVersion) {
         if (!loaded) load()
         synchronized(lock) {
             state = State.ACCEPTED
             if (terms > 0) termsVersion = terms
             if (privacy > 0) privacyVersion = privacy
+            recordedAt = System.currentTimeMillis()
             save()
         }
     }
@@ -88,6 +124,7 @@ object PrivacyConsent {
         if (!loaded) load()
         synchronized(lock) {
             state = State.DECLINED
+            recordedAt = System.currentTimeMillis()
             save()
         }
     }
@@ -106,6 +143,9 @@ object PrivacyConsent {
             }
             termsVersion = stored.termsVersion
             privacyVersion = stored.privacyVersion
+            recordedAt = stored.recordedAt
+            crashReports = stored.crashReports
+            crashReportsSince = stored.crashReportsSince
         }
     }
 
@@ -113,11 +153,13 @@ object PrivacyConsent {
         runCatching {
             val target = file
             target.parentFile?.mkdirs()
-            target.writeText(
+            val temp = File(target.path + ".tmp")
+            temp.writeText(
                 json.encodeToString(
-                    Stored(state.name.lowercase(), termsVersion, privacyVersion, System.currentTimeMillis()),
+                    Stored(state.name.lowercase(), termsVersion, privacyVersion, recordedAt, crashReports, crashReportsSince),
                 ),
             )
-        }
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }.onFailure { LOGGER.error("Could not save privacy choices; they will be lost on restart", it) }
     }
 }
