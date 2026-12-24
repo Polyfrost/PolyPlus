@@ -68,8 +68,8 @@ internal fun RedeemCodePanel(onClose: () -> Unit, modifier: Modifier, framed: Bo
         val entered = code.trim()
         val problem = when {
             entered.isEmpty() -> "Enter a code first."
-            !looksLikeCode(entered) -> "Codes are 4 to 32 letters, numbers or dashes."
             isOwnCoupon(entered) -> "That's a discount code. Use it at checkout when you buy something."
+            !looksLikeCode(entered) -> "Codes are 4 to 32 letters, numbers or dashes."
             else -> null
         }
         if (problem != null) {
@@ -208,7 +208,7 @@ private suspend fun redeemCode(code: String, account: UUID): Result<List<EventGr
         },
         onFailure = {
             val isReferral = it.status() == 404 && referralError != null && referralError.status() != 404
-            failed(if (isReferral) referralFailure(referralError) else redeemFailure(it))
+            failed(if (isReferral) "${referralFailure(referralError)} Use discount codes at checkout." else redeemFailure(it))
         },
     )
 }
