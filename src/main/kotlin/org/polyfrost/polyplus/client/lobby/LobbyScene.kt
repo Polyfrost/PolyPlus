@@ -131,6 +131,8 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.GenderModCompat
 import org.polyfrost.polyplus.compat.LitematicaCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
+//? if >= 26.1
+import org.polyfrost.polyplus.compat.SkyboxifyCompat
 import org.polyfrost.polyplus.compat.SparkCompat
 import org.polyfrost.polyplus.client.utils.Easing
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
@@ -2434,6 +2436,8 @@ object LobbyScene {
             scene.level.tickBlockEntities()
             //? if > 1.8.9 {
             scene.level.tick { true }
+            //? if >= 26.1
+            SkyboxifyCompat.tick(scene.level)
             //?} else {
             /*scene.level.tick()
             if (!inside) mc.worldRenderer.tick()
