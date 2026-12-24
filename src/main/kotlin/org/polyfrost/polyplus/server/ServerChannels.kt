@@ -43,7 +43,8 @@ object ServerChannels {
     private val registerListeners = CopyOnWriteArrayList<(Collection<String>) -> Unit>()
     private val switches = ConcurrentHashMap<String, () -> Boolean>()
 
-    // The channels turned on for the current connection; turning a switch off only changes this when a connection starts
+    // The channels turned on for the current connection; turning a switch off waits for the next one, so a player
+    // can't drop rules the server already set
     private val active: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Kept until the player disconnects, because proxies don't announce their own channels again after a server switch
