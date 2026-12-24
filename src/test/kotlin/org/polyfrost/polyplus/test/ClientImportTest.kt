@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.client.features.ClientImport
+import org.polyfrost.polyplus.client.gui.onboarding.flow.settingValue
+import org.polyfrost.polyplus.client.gui.onboarding.flow.shownScale
 import org.polyfrost.polyplus.client.gui.onboarding.flow.ClientImportState
 import java.nio.file.Files
 import java.nio.file.Path
@@ -707,6 +709,18 @@ class ClientImportTest {
         assertEquals("earlier", earlier.readText())
         // With other profiles picked, too
         assertEquals(listOf("Default"), ClientImport.apply(game, ClientImport.read(file)!!, listOf("Default")).profiles)
+    }
+
+    @Test
+    fun `the preview shows the rows and size an element will have`() {
+        val rows = settingValue(JsonParser.parseString("""["Movement", "Mouse"]"""), Array<String>::class.java) as Array<*>
+        assertEquals(listOf("Movement", "Mouse"), rows.toList())
+
+        val box = ClientImport.HudBox("fps", "FPS", 0f, 0f, 0.1f, 0.1f, scale = 0.5f)
+        val fixed = JsonParser.parseString("""{"useGuiScale": false, "customScale": 1.0, "fixedGuiScale": 2.0}""").asJsonObject
+        assertEquals(0.5f, shownScale(box, fixed, 4f))
+        assertEquals(1f, shownScale(box, fixed, 2f))
+        assertEquals(0.5f, shownScale(box, JsonParser.parseString("""{"customScale": 1.0}""").asJsonObject, 2f))
     }
 
     @Test

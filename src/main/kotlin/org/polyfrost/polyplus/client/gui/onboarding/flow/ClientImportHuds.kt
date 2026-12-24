@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import com.google.gson.JsonPrimitive
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.host.LocalContentScale
@@ -202,9 +202,9 @@ private fun showSamplePing(hud: Hud) {
  */
 private fun applySettings(hud: Hud, settings: JsonObject) {
     for ((key, value) in settings.entrySet()) {
-        if (key in PLACEMENT_KEYS || value !is JsonPrimitive) continue
+        if (key in PLACEMENT_KEYS) continue
         val setter = setterFor(hud.javaClass, key) ?: continue
-        val arg = convert(value, setter.parameterTypes[0]) ?: continue
+        val arg = settingValue(value, setter.parameterTypes[0]) ?: continue
         runCatching { setter.invoke(hud, arg) }
     }
 }
@@ -222,8 +222,10 @@ private fun setterFor(type: Class<*>, key: String): Method? {
     return null
 }
 
-private fun convert(value: JsonPrimitive, type: Class<*>): Any? = runCatching {
+internal fun settingValue(value: JsonElement, type: Class<*>): Any? = runCatching {
     when (type) {
+        // Like the rows Keystrokes shows
+        Array<String>::class.java -> value.asJsonArray.map { it.asString }.toTypedArray()
         java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> value.asBoolean
         Integer.TYPE, Integer::class.java -> value.asInt
         java.lang.Float.TYPE, java.lang.Float::class.java -> value.asFloat

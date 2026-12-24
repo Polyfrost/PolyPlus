@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import androidx.compose.ui.unit.sp
@@ -56,6 +57,7 @@ import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.features.ClientImport
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import kotlin.io.path.isDirectory
@@ -421,17 +423,27 @@ private class PicturedScreen(val width: Float, guiWidth: Float) {
 private fun gameGuiWidth(): Float =
     Minecraft.getInstance().window.guiScaledWidth.toFloat().takeIf { it > 0f } ?: REF_W
 
+/** An element that ignores the GUI scale is sized against the one in use now, not the one the launcher expected */
+internal fun shownScale(box: ClientImport.HudBox, settings: JsonObject?, guiScale: Float): Float {
+    fun number(key: String) = (settings?.get(key) as? JsonPrimitive)?.takeIf { it.isNumber }?.asFloat
+    val followsGui = (settings?.get("useGuiScale") as? JsonPrimitive)?.asBoolean ?: true
+    val fixed = number("fixedGuiScale")
+    val own = number("customScale")
+    return if (followsGui || fixed == null || own == null || guiScale <= 0f) box.scale else own * fixed / guiScale
+}
+
 /** The element as OneClient will draw it, at the size and spot it had */
 @Composable
 private fun RealHudElement(box: ClientImport.HudBox, settings: JsonObject?, imported: ImportedHud, screen: PicturedScreen, huds: ImportedHudCache) {
-    val w = imported.width * box.scale
-    val h = imported.height * box.scale
+    val scale = shownScale(box, settings, Platform.compatibility().options().guiScale.toFloat())
+    val w = imported.width * scale
+    val h = imported.height * scale
     val (x, y) = screen.place(box, settings, w, h)
     val density = LocalDensity.current.density
     ImportedHudCanvas(
         huds,
         imported,
-        screen.dpPerGui * box.scale * density,
+        screen.dpPerGui * scale * density,
         Modifier
             .offset(x.dp, y.dp)
             .size((w * screen.dpPerGui).coerceAtMost(screen.width).dp, (h * screen.dpPerGui).coerceAtMost(screen.height).dp),
