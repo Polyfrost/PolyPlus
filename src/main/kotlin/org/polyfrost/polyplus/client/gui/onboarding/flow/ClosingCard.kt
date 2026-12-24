@@ -28,7 +28,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 
 @Composable
-internal fun ClosingCard(frame: CardFlowFrame, onPlay: () -> Unit) {
+internal fun ClosingCard(frame: CardFlowFrame, onBack: (() -> Unit)?, onPlay: () -> Unit) {
     val appear = remember { Animatable(if (Motion.reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (frame.lobbyHost) LobbyFraming.react(LobbyFraming.Reaction.WAVE)
@@ -49,6 +49,7 @@ internal fun ClosingCard(frame: CardFlowFrame, onPlay: () -> Unit) {
             PlayButton(Modifier.width(PLAY_WIDTH.dp), "Play", null, zoom = false, onClick = onPlay)
         }
     }
+    CardTopBar(0, 0, 0f, frame.width, onBack, onSkip = null)
 }
 
 internal const val CLOSING_TITLE = "You’re all set"

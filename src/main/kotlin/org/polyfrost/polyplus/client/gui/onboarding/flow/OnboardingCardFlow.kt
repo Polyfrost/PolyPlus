@@ -63,13 +63,14 @@ internal fun OnboardingCardFlow(
     choices: OnboardingChoices,
     frame: CardFlowFrame,
     actions: CardFlowActions,
+    fromEnd: Boolean = false,
 ) {
     val topics = allTopics.filterNot { it is CardTopic.Tweak && choices.skipped(it.tweak) }
     DisposableEffect(Unit) {
         prepareLiveScenes()
         onDispose { releaseLiveScenes() }
     }
-    var index by remember { mutableIntStateOf(0) }
+    var index by remember { mutableIntStateOf(if (fromEnd) topics.lastIndex.coerceAtLeast(0) else 0) }
     var started by remember { mutableIntStateOf(-1) }
     var direction by remember { mutableIntStateOf(1) }
     var picked by remember { mutableStateOf<Boolean?>(null) }
@@ -199,7 +200,7 @@ private fun CardTitle(title: String, width: Float, motion: CardMotion, hint: Str
 }
 
 @Composable
-private fun CardTopBar(index: Int, count: Int, fill: Float, width: Float, onBack: (() -> Unit)?, onSkip: (() -> Unit)?) {
+internal fun CardTopBar(index: Int, count: Int, fill: Float, width: Float, onBack: (() -> Unit)?, onSkip: (() -> Unit)?) {
     if (onBack != null) {
         Box(Modifier.offset(BAR_INSET.dp, BAR_Y.dp).size(BAR_HEIGHT.dp), contentAlignment = Alignment.Center) {
             IconButton(icon = LobbyIcons.BACK, contentDescription = "Back", onClick = onBack, size = ControlSize.Regular, tooltip = null)

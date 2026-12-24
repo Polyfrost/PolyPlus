@@ -4,6 +4,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 //? if <= 1.8.9
 //import org.lwjgl.opengl.Display
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshotStore
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -17,6 +18,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.math.roundToInt
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
+import org.polyfrost.oneconfig.internal.ui.keybind.MinecraftKeybindProfiles
 import org.apache.logging.log4j.LogManager
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -28,9 +30,6 @@ object ClientImportRuntime {
     // A read-only marker must not trap the player in setup when the title screen reopens.
     private val deferredSkips = mutableSetOf<Path>()
     private var skipWarningPending = false
-
-    /** An import whose files are in but whose profile would not open, so trying again only opens it */
-    private var unopened: Pair<ClientImport.Handoff, ClientImport.Result>? = null
 
     fun pending(): List<ClientImport.Handoff> = forSetup(redo = false)
 
@@ -62,36 +61,29 @@ object ClientImportRuntime {
     fun bringIn(handoff: ClientImport.Handoff, chosen: Collection<String>): ClientImport.Result? {
         // Anything changed in game but not saved yet goes to disk first, so the import merges over it
         var hudsBefore = emptySet<String>()
-        val result = unopened?.takeIf { it.first === handoff }?.second ?: runCatching {
-            ClientImport.applyAfterSave(FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode) {
-                ConfigManager.active().saveAll()
-                hudsBefore = savedHudIds()
-            }
-        }.onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }.getOrNull()
+        var opening = false
+        val redoneFrom = if (OnboardingFeatures.redoing) openFolder() else null
+        val result = runCatching {
+            ClientImport.applyAfterSave(
+                FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode,
+                save = {
+                    ConfigManager.active().saveAll()
+                    hudsBefore = savedHudIds()
+                },
+                open = {
+                    opening = true
+                    PrivacyEnforcement.keepingConsent { open(handoff, it, hudsBefore) }
+                },
+            )
+        }.onFailure {
+            LOGGER.error("Could not bring {}'s settings in", handoff.source, it)
+            // The files are back as they were, and the game takes them in again
+            if (opening) PrivacyEnforcement.keepingConsent { takeInWrittenFiles(emptySet()) }
+        }.getOrNull()
         importedOptions = null
-        if (result == null) return null
-        PrivacyEnforcement.keepingConsent {
-            val redoneFrom = if (OnboardingFeatures.redoing) openFolder() else null
-            takeInWrittenFiles(hudsBefore)
-            // Before the profile opens, which saves the mod's look over its file; afterwards the opened profile's
-            // stored look would win over it
-            importedBlockHighlight(handoff, result.profiles)?.let(::takeInBlockHighlight)
-            // Opening a profile saves the one being left, its list of switched-off mods from memory too
-            val left = handoff.profiles.firstOrNull { it.name in result.profiles && isOpen(it) }
-            left?.let(::takeInModToggles)
-            if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
-            runCatching {
-                ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
-            }.onFailure {
-                LOGGER.error("Could not open the imported profile {}", result.active, it)
-                // The rest would go into the profile still open instead
-                if (handoff.profiles.none { profile -> profile.name == result.active && isOpen(profile) }) {
-                    unopened = handoff to result
-                    return@keepingConsent
-                }
-            }
-            unopened = null
+        if (result != null) PrivacyEnforcement.keepingConsent {
             if (redoneFrom != null && redoneFrom != openFolder()) OnboardingFeatures.resetForSetup(redoneFrom)
+            keepOtherProfilesControls(handoff, result)
             takeInOptions(handoff, result)
             runCatching { takeInModSettings(handoff, result) }
                 .onFailure { LOGGER.warn("Could not take {}'s mod settings in", handoff.source, it) }
@@ -108,8 +100,28 @@ object ClientImportRuntime {
                 result.profiles.size, handoff.source, result.active,
             )
         }
-        return result.takeIf { unopened == null }
+        return result
     }
+
+    private fun open(handoff: ClientImport.Handoff, result: ClientImport.Result, hudsBefore: Set<String>) {
+        takeInWrittenFiles(hudsBefore)
+        // Before the profile opens, which saves the mod's look over its file; afterwards the opened profile's
+        // stored look would win over it
+        importedBlockHighlight(handoff, result.profiles)?.let(::takeInBlockHighlight)
+        // Opening a profile saves the one being left, its list of switched-off mods from memory too
+        val left = handoff.profiles.firstOrNull { it.name in result.profiles && isOpen(it) }
+        left?.let(::takeInModToggles)
+        if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
+        try {
+            ConfigManager.openProfile(profileId(result.active))
+        } catch (failure: Exception) {
+            // Something listening can fail after the profile did open
+            if (handoff.profiles.none { it.name == result.active && isOpen(it) }) throw failure
+            LOGGER.warn("Opening the imported profile {} went wrong", result.active, failure)
+        }
+    }
+
+    private fun profileId(name: String): String = if (name == ClientImport.DEFAULT_PROFILE) "" else name
 
     /**
      * The game read options.txt at startup, and OneConfig keeps controls per profile: the one left saves the keys in
@@ -134,6 +146,23 @@ object ClientImportRuntime {
                 Minecraft.getInstance().options.load()
             }
         }.onFailure { LOGGER.warn("Could not give {} its imported controls", left, it) }
+    }
+
+    /**
+     * OneConfig remembers the controls of every profile opened since the game started, and puts those back over
+     * the file when it opens again, so it is told the imported ones too
+     */
+    private fun keepOtherProfilesControls(handoff: ClientImport.Handoff, result: ClientImport.Result) {
+        runCatching {
+            val store = MinecraftKeybindProfiles::class.java.getDeclaredField("store").apply { isAccessible = true }
+                .get(null) as CompatSnapshotStore
+            for (profile in handoff.profiles) {
+                if (profile.name !in result.profiles || profile.name == result.active) continue
+                ClientImport.controls(handoff, profile).forEach { (key, value) ->
+                    store.putValue(profileId(profile.name), "controls", key, value)
+                }
+            }
+        }.onFailure { LOGGER.warn("Could not give the other imported profiles their controls", it) }
     }
 
     /** By folder too: on Windows "pvp" and an imported "PvP" are the same profile */
@@ -298,7 +327,6 @@ object ClientImportRuntime {
     private fun keyCode(name: String): Int? = runCatching { MinecraftKeybindCodec().keyCode(name) }.getOrNull()
 
     fun skip(handoff: ClientImport.Handoff) {
-        if (unopened?.first === handoff) return
         runCatching { ClientImport.skip(handoff) }.onFailure {
             deferredSkips.add(handoff.file)
             LOGGER.warn("Could not save the decision to skip {}", handoff.source, it)

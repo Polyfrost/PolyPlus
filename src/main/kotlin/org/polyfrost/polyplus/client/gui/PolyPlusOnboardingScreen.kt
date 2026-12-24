@@ -298,6 +298,8 @@ internal fun OnboardingFlow(
         }
     }.ifEmpty { listOf(OnboardingStep.Done) }
     var page by remember { mutableIntStateOf(0) }
+    // Going back from the end returns to the last card
+    var cardsDone by remember { mutableStateOf(false) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
     // What a redo starts from, which PolyBlur's own menu may have changed since the last setup
     var blurBefore by remember { mutableStateOf(if (redo) OnboardingFeatures.currentMotionBlur() else null) }
@@ -564,13 +566,18 @@ internal fun OnboardingFlow(
                         topics,
                         choices,
                         CardFlowFrame(PANEL_WIDTH, PANEL_HEIGHT, lobbyHost),
-                        CardFlowActions(onLeave = onBack, onSkip = skipSetup, onFinish = advance),
+                        CardFlowActions(
+                            onLeave = onBack?.let { back -> { cardsDone = false; back() } },
+                            onSkip = skipSetup,
+                            onFinish = { cardsDone = true; advance() },
+                        ),
+                        fromEnd = cardsDone,
                     )
                 }
             }
         } else if (onDone) {
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {
-                ClosingCard(CardFlowFrame(LocalPanelWidth.current, LocalPanelHeight.current, lobbyHost), finish)
+                ClosingCard(CardFlowFrame(LocalPanelWidth.current, LocalPanelHeight.current, lobbyHost), onBack, finish)
             }
         } else {
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {

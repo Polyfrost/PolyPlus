@@ -163,7 +163,7 @@ class ClientImportTest {
     fun `failed profile saves leave the import pending and options untouched`(@TempDir game: Path) {
         val source = ClientImport.read(handoff(game))!!
         assertThrows(IllegalStateException::class.java) {
-            ClientImport.applyAfterSave(game, source, listOf("Default"), { null }) { error("Save failed") }
+            ClientImport.applyAfterSave(game, source, listOf("Default"), { null }, save = { error("Save failed") }, open = {})
         }
         assertTrue(source.file.exists())
         assertFalse(game.resolve("options.txt").exists())
@@ -682,8 +682,47 @@ class ClientImportTest {
         ClientImport.shareSetup(game, active, null)
 
         assertEquals(
-            JsonParser.parseString("""{"mainMenu": {"class": "M", "value": "VANILLA"}, "other": 1}"""),
+            JsonParser.parseString("""{"mainMenu": {"class": "M", "value": "VANILLA"}}"""),
             JsonParser.parseString(game.resolve("config/polyplus-mainmenu.json").readText()),
+        )
+    }
+
+    @Test
+    fun `an import whose profile does not open is undone and can be tried again`(@TempDir game: Path) {
+        val file = handoff(game)
+        val text = file.readText()
+        val earlier = file.resolveSibling("lunar.applied.json").also { it.writeText("earlier") }
+        game.resolve("options.txt").writeText("fov:0.5\n")
+        fun files() = Files.walk(game).use { all ->
+            all.filter { Files.isRegularFile(it) && !it.startsWith(game.resolve("oneconfig/backup")) }.toList().associateWith { it.readText() }
+        }
+        val before = files()
+
+        assertThrows(IllegalStateException::class.java) {
+            ClientImport.applyAfterSave(game, ClientImport.read(file)!!, listOf("Default", "Bed Wars"), { null }, save = {}) { error("Locked") }
+        }
+
+        assertEquals(before, files())
+        assertEquals(text, file.readText())
+        assertEquals("earlier", earlier.readText())
+        // With other profiles picked, too
+        assertEquals(listOf("Default"), ClientImport.apply(game, ClientImport.read(file)!!, listOf("Default")).profiles)
+    }
+
+    @Test
+    fun `sharing the setup leaves what it never asked about`(@TempDir game: Path) {
+        ClientImport.apply(game, ClientImport.read(handoff(game))!!, listOf("Default", "Bed Wars"))
+        val active = game.resolve("profiles/Bed Wars")
+        active.resolve("polyplus.json").writeText("""{"onboardingCompleted": true}""")
+        active.resolve("polyplus-pause.json").writeText("""{"pauseScreenStyle": "COMPACT", "classicWidgetCorner": "TOP_RIGHT", "pauseWidgets": "a"}""")
+        val pause = game.resolve("config/polyplus-pause.json")
+        pause.writeText("""{"pauseScreenStyle": "CLASSIC", "classicWidgetCorner": "BOTTOM_LEFT"}""")
+
+        ClientImport.shareSetup(game, active, null)
+
+        assertEquals(
+            JsonParser.parseString("""{"pauseScreenStyle": "COMPACT", "classicWidgetCorner": "BOTTOM_LEFT"}"""),
+            JsonParser.parseString(pause.readText()),
         )
     }
 

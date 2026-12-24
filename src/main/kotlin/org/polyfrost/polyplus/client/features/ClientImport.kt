@@ -44,7 +44,12 @@ object ClientImport {
     private const val KEY_OPTION = "key_"
     private const val CONTROLS_FILE = "minecraft-keybinds.json"
     private const val SETUP_FILE = "polyplus.json"
-    private val SCREEN_FILES = listOf("polyplus-screens.json", "polyplus-pause.json", "polyplus-mainmenu.json")
+    /** What setup asks about on "Your screens"; the rest of these files is the player's own */
+    private val SCREEN_ANSWERS = mapOf(
+        "polyplus-screens.json" to setOf("customSettings", "customWorlds", "customConnecting", "customRealms", "onboardingAsked"),
+        "polyplus-pause.json" to setOf("pauseScreenStyle"),
+        "polyplus-mainmenu.json" to setOf("mainMenu"),
+    )
     private val SETUP_FLAG = Regex("onboarding\\w*(Completed|Applied|Settled)")
 
     /**
@@ -185,14 +190,16 @@ object ClientImport {
      * name (`key.keyboard.l`) into the running game's code for it
      */
     fun apply(gameDir: Path, handoff: Handoff, chosen: Collection<String>, keyCode: (String) -> Int? = { null }): Result =
-        applyAfterSave(gameDir, handoff, chosen, keyCode) {}
+        applyAfterSave(gameDir, handoff, chosen, keyCode, save = {}, open = {})
 
+    /** [apply], with [open] taking the written files into the game; if it fails, the import is undone as a whole */
     internal fun applyAfterSave(
         gameDir: Path,
         handoff: Handoff,
         chosen: Collection<String>,
         keyCode: (String) -> Int?,
         save: () -> Unit,
+        open: (Result) -> Unit,
     ): Result {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
         val files = FileOps(gameDir, gameDir.resolve("oneconfig/backup/client-import-$stamp-${java.util.UUID.randomUUID()}"), keyCode)
@@ -205,6 +212,7 @@ object ClientImport {
         files.validate(ops)
         save()
         val pickedNames = picked.map { it.name }
+        var unmark = {}
         try {
             // Files the running game rewrites once the profile opens: its own controls, the shared ones,
             // and the settings mods keep themselves
@@ -213,13 +221,19 @@ object ClientImport {
             }
             files.keep("config/$CONTROLS_FILE")
             ops.forEach(files::run)
-            mark(handoff, "applied", pickedNames)
+            unmark = mark(handoff, "applied", pickedNames)
+            return Result(pickedNames, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp }).also(open)
         } catch (failure: Exception) {
             files.rollback(failure)
+            runCatching(unmark).onFailure(failure::addSuppressed)
             throw failure
         }
-        return Result(pickedNames, active ?: DEFAULT_PROFILE, files.backup.takeIf { files.backedUp })
     }
+
+    /** The controls [handoff] gives [profile], by the game's name for each */
+    fun controls(handoff: Handoff, profile: Profile): Map<String, String> =
+        optionOps(handoff, listOf(profile.name)).flatMap { it.pairs() }
+            .filter { it.first.startsWith(KEY_OPTION) }.associate { it.first.removePrefix(KEY_OPTION) to it.second }
 
     /** The `options.txt` keys [handoff] sets, which the game's own defaults then leave alone */
     fun optionKeys(
@@ -248,9 +262,8 @@ object ClientImport {
      * `options.txt` holds only the open one's
      */
     private fun controlsOp(handoff: Handoff, profile: Profile): JsonObject? {
-        val keys = optionOps(handoff, listOf(profile.name)).flatMap { it.pairs() }.filter { it.first.startsWith(KEY_OPTION) }
-        if (keys.isEmpty()) return null
-        val controls = JsonObject().apply { keys.forEach { (key, value) -> addProperty(key.removePrefix(KEY_OPTION), value) } }
+        val keys = controls(handoff, profile).ifEmpty { return null }
+        val controls = JsonObject().apply { keys.forEach(::addProperty) }
         return JsonObject().apply {
             addProperty("op", "mergeJson")
             addProperty("path", "${profile.dir}/$CONTROLS_FILE")
@@ -360,10 +373,11 @@ object ClientImport {
         redone?.let(::other)?.let { finishSetup(gameDir, it, answers, emptySet()) }
         for ((profileDir, ops) in appliedOps(gameDir)) {
             val dir = other(gameDir.resolve(profileDir))?.takeUnless(::setUp) ?: continue
-            for (name in SCREEN_FILES) {
+            for ((name, asked) in SCREEN_ANSWERS) {
                 val screens = from.resolve(name).takeIf { it.isRegularFile() } ?: continue
                 val shared = JsonParser.parseString(screens.readText()).asJsonObject
-                ops.flatMap { it.mergedKeys("$profileDir/$name") }.forEach(shared::remove)
+                val brought = ops.flatMapTo(HashSet()) { it.mergedKeys("$profileDir/$name") }
+                shared.keySet().filter { it !in asked || it in brought }.forEach(shared::remove)
                 patch(gameDir, dir.resolve(name)) { merge(it, shared) }
             }
             // Last, so a profile whose screens failed to copy is still asked
@@ -448,8 +462,10 @@ object ClientImport {
         return target
     }
 
-    private fun mark(handoff: Handoff, state: String, appliedProfiles: List<String>? = null) {
+    /** Returns what puts the handoff back as it was */
+    private fun mark(handoff: Handoff, state: String, appliedProfiles: List<String>? = null): () -> Unit {
         val target = marker(handoff, state)
+        val replaced = target.takeIf { it != handoff.file && it.exists() }?.readText()
         val original = if (appliedProfiles != null) handoff.file.readText() else null
         if (appliedProfiles != null && original != null) {
             // Keep every profile for Redo setup, and remember which options actually came in.
@@ -457,13 +473,19 @@ object ClientImport {
             root.add("appliedProfiles", JsonArray().apply { appliedProfiles.forEach(::add) })
             replaceText(handoff.file, PRETTY.toJson(root))
         }
-        if (target == handoff.file) return
+        val undo: () -> Unit = {
+            if (original != null) replaceText(handoff.file, original)
+            if (replaced != null) replaceText(target, replaced)
+            else if (target != handoff.file) Files.deleteIfExists(target)
+        }
+        if (target == handoff.file) return undo
         try {
             Files.move(handoff.file, target, StandardCopyOption.REPLACE_EXISTING)
         } catch (failure: Exception) {
             if (original != null) runCatching { replaceText(handoff.file, original) }.onFailure(failure::addSuppressed)
             throw failure
         }
+        return undo
     }
 
     private fun replaceText(path: Path, text: String) {
