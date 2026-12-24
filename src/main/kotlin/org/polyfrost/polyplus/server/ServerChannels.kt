@@ -43,7 +43,7 @@ object ServerChannels {
     private val registerListeners = CopyOnWriteArrayList<(Collection<String>) -> Unit>()
     private val switches = ConcurrentHashMap<String, () -> Boolean>()
 
-    // The channels turned on for the current connection
+    // The channels turned on for the current connection; turning a switch off only changes this when a connection starts
     private val active: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Kept until the player disconnects, because proxies don't announce their own channels again after a server switch
@@ -58,8 +58,8 @@ object ServerChannels {
     *///?}
 
     /**
-     * Channels are announced to servers in the order they are registered here. While [enabled] is false the channel is
-     * neither announced nor used; [applySwitches] applies a change to the connection that is already open.
+     * Channels are announced to servers in the order they are registered here. While [enabled] is false when a
+     * connection starts, the channel is neither announced nor used until [applySwitchesOn] finds it turned on.
      */
     fun register(channel: String, enabled: () -> Boolean = { true }, handler: (ByteArray) -> Unit) {
         require(handlers.putIfAbsent(channel, handler) == null) { "Channel $channel is already registered" }
@@ -85,21 +85,18 @@ object ServerChannels {
 
     fun isActive(channel: String): Boolean = channel in active
 
-    /** Applies each channel's switch without announcing it; a new connection announces its channels afterwards. */
+    /** Applies each channel's switch; called before the client announces its channels to a new connection. */
     internal fun onConnectionStart() {
         for (channel in handlers.keys.toList()) {
             if (switches[channel]?.invoke() != false) activate(channel) else deactivate(channel)
         }
     }
 
-    fun applySwitches() {
+    fun applySwitchesOn() {
+        val turnedOn = handlers.keys.filter { it !in active && switches[it]?.invoke() != false }
+        turnedOn.forEach(::activate)
         //? if = 1.8.9
-        /*val before = active.toSet()*/
-        onConnectionStart()
-        //? if = 1.8.9 {
-        /*announceLegacy("REGISTER", handlers.keys.filter { it in active && it !in before })
-        announceLegacy("UNREGISTER", before.filter { it !in active })
-        *///?}
+        /*announceLegacy(turnedOn)*/
     }
 
     // Fabric announces every global receiver by itself, so a channel that is off must not have one
@@ -210,15 +207,15 @@ object ServerChannels {
     }
 
     internal fun onLegacyJoin() {
-        // a proxy hop keeps the channels the proxy already has registered; applySwitches handles a switch changed since login
+        // a proxy hop keeps the channels the proxy already has registered, so the switches apply only on login
         if (!respawned) onConnectionStart()
         respawned = false
-        announceLegacy("REGISTER", handlers.keys.filter(active::contains))
+        announceLegacy(handlers.keys.filter(active::contains))
     }
 
-    private fun announceLegacy(message: String, channels: Collection<String>) {
+    private fun announceLegacy(channels: Collection<String>) {
         if (channels.isEmpty()) return
-        send(message, channels.joinToString("\u0000").toByteArray(Charsets.UTF_8))
+        send("REGISTER", channels.joinToString("\u0000").toByteArray(Charsets.UTF_8))
     }
 
     internal fun onLegacyDisconnect() {

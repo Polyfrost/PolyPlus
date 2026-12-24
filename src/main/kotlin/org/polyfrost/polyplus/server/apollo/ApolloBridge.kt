@@ -42,12 +42,10 @@ object ApolloBridge {
         }
     }
 
-    fun applySwitch() {
-        val enabled = PolyPlusConfig.apolloEnabled
-        if (enabled == ServerChannels.isActive(ApolloProtocol.CHANNEL)) return
-        ServerChannels.applySwitches()
-        if (!enabled) ServerIntegration.endApollo()
-        else if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
+    fun applySwitchOn() {
+        if (!PolyPlusConfig.apolloEnabled || ServerChannels.isActive(ApolloProtocol.CHANNEL)) return
+        ServerChannels.applySwitchesOn()
+        if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
     }
 
     private fun sendHandshake() {

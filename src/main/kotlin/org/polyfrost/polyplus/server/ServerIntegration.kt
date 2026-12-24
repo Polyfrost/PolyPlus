@@ -119,7 +119,7 @@ object ServerIntegration {
         //?}
         var ticks = 0
         eventHandler { _: TickEvent.End ->
-            ApolloBridge.applySwitch()
+            ApolloBridge.applySwitchOn()
             ApolloHud.tick()
             overrides.onGameStarted()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
@@ -201,13 +201,6 @@ object ServerIntegration {
         ApolloWorld.current = ""
         ApolloFeatures.reset()
         OneClientApi.onSessionEnd()
-    }
-
-    fun endApollo() {
-        runCatching { overrides.resetAll(OverrideSource.APOLLO) }.onFailure { LOGGER.error("Could not reset Apollo overrides", it) }
-        runCatching { waypoints.reset() }.onFailure { LOGGER.error("Could not clear server waypoints", it) }
-        ApolloWorld.current = ""
-        ApolloFeatures.reset()
     }
 
     private fun notify(command: ServerCommand.Notify, source: OverrideSource = OverrideSource.APOLLO) {
