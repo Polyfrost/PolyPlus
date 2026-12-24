@@ -447,10 +447,6 @@ fun Throwable.isSignInBlocked(): Boolean = generateSequence(this) { it.cause }.a
     it is PolyAuthorization.SessionRejectedException || it is PolyAuthorization.LoginPausedException
 }
 
-/** Why the sign-in behind this error was held back, ready to show; null when the error is about something else. */
-fun Throwable.signInBlockedText(): String? = when {
-    !isSignInBlocked() -> null
-    PolyAuthorization.isAccountBanned() -> I18n.get("polyplus.signIn.banned")
-    PolyAuthorization.isMojangLimited() -> I18n.get("polyplus.signIn.limited")
-    else -> "Couldn't sign in to PolyPlus. Try again in a moment."
-}
+/** The ban notice when a banned account's sign-in caused this error; null otherwise. */
+fun Throwable.bannedText(): String? =
+    if (isSignInBlocked() && PolyAuthorization.isAccountBanned()) I18n.get("polyplus.signIn.banned") else null
