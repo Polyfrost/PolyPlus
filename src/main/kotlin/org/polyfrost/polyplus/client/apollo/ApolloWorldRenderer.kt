@@ -41,7 +41,6 @@ object ApolloWorldRenderer {
     internal const val DRAW_DISTANCE = 32.0
     private const val ORE_SCALE = 0.06f
     private const val TEAM_MARKER_HEIGHT = 3.0
-    private const val TEAM_MARKER_ALPHA = 0xBF000000.toInt()
     private const val UNLOADED_TEXT = 0x78FFFFFF
     private const val LOOKING_AT = 0.99
 
@@ -144,6 +143,12 @@ object ApolloWorldRenderer {
         return parsed
     }
 
+    private fun teamMarkerArgb(serverArgb: Int?): Int {
+        val rgb = if (PolyPlusConfig.apolloTeamMarkerCustomColor) PolyPlusConfig.apolloTeamMarkerColor.argb else serverArgb ?: -1
+        val alpha = (PolyPlusConfig.apolloTeamMarkerOpacity.coerceIn(10f, 100f) * 2.55f).toInt()
+        return (rgb and 0xFFFFFF) or (alpha shl 24)
+    }
+
     private fun renderTeam(mc: Minecraft, frame: Frame, team: List<Team.Member>) {
         val self = mc.player?.uuid
         val now = System.currentTimeMillis()
@@ -157,8 +162,8 @@ object ApolloWorldRenderer {
             val dy = feet.y - frame.camera.y
             val dz = feet.z - frame.camera.z
             val distance = sqrt(dx * dx + dy * dy + dz * dz)
-            val color = (member.markerArgb ?: -1) and 0xFFFFFF or TEAM_MARKER_ALPHA
-            billboard(frame, feet.x, feet.y + TEAM_MARKER_HEIGHT, feet.z, ApolloOverlay.teamScale(distance), true) {
+            val color = teamMarkerArgb(member.markerArgb)
+            billboard(frame, feet.x, feet.y + TEAM_MARKER_HEIGHT, feet.z, ApolloOverlay.teamScale(distance) * (PolyPlusConfig.apolloTeamMarkerSize / 100f), true) {
                 arrow(color)
                 if (entity == null) {
                     val label = "(${distance.toInt()}m)"
@@ -276,7 +281,6 @@ object ApolloWorldRenderer {
     internal const val DRAW_DISTANCE = 32.0
     private const val ORE_SCALE = 0.06f
     private const val TEAM_MARKER_HEIGHT = 3.0
-    private const val TEAM_MARKER_ALPHA = 0xBF000000.toInt()
     private const val UNLOADED_TEXT = 0x78FFFFFF
     private const val LOOKING_AT = 0.99
 
@@ -366,6 +370,12 @@ object ApolloWorldRenderer {
         return parsed
     }
 
+    private fun teamMarkerArgb(serverArgb: Int?): Int {
+        val rgb = if (PolyPlusConfig.apolloTeamMarkerCustomColor) PolyPlusConfig.apolloTeamMarkerColor.argb else serverArgb ?: -1
+        val alpha = (PolyPlusConfig.apolloTeamMarkerOpacity.coerceIn(10f, 100f) * 2.55f).toInt()
+        return (rgb and 0xFFFFFF) or (alpha shl 24)
+    }
+
     private fun renderTeam(mc: Minecraft, frame: Frame, team: List<Team.Member>) {
         val self = mc.player?.uuid
         val now = System.currentTimeMillis()
@@ -382,8 +392,8 @@ object ApolloWorldRenderer {
             val dy = feet[1] - frame.eyeY
             val dz = feet[2] - frame.eyeZ
             val distance = sqrt(dx * dx + dy * dy + dz * dz)
-            val color = (member.markerArgb ?: -1) and 0xFFFFFF or TEAM_MARKER_ALPHA
-            billboard(frame, feet[0], feet[1] + TEAM_MARKER_HEIGHT, feet[2], ApolloOverlay.teamScale(distance), true) {
+            val color = teamMarkerArgb(member.markerArgb)
+            billboard(frame, feet[0], feet[1] + TEAM_MARKER_HEIGHT, feet[2], ApolloOverlay.teamScale(distance) * (PolyPlusConfig.apolloTeamMarkerSize / 100f), true) {
                 arrow(color)
                 if (entity == null) {
                     val label = "(${distance.toInt()}m)"
