@@ -7,6 +7,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.polyplus.client.network.http.signInBlockedText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -41,6 +42,7 @@ object SocialErrors {
 private val SERVER_TEXT = Regex("Text: \"(.*)\"$", RegexOption.DOT_MATCHES_ALL)
 
 fun Throwable.toUserMessage(fallback: String): String {
+    signInBlockedText()?.let { return it }
     val extracted = message?.let { SERVER_TEXT.find(it)?.groupValues?.get(1)?.trim() }
     if (extracted.isNullOrBlank()) return fallback
     if (!extracted.startsWith("{")) return extracted

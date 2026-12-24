@@ -14,6 +14,7 @@ import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticGroupKey
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
+import org.polyfrost.polyplus.client.network.http.signInBlockedText
 import org.polyfrost.polyplus.client.privacy.OnlineServicesDisabledException
 
 private val LOGGER = LogManager.getLogger()
@@ -103,7 +104,7 @@ internal fun wardrobeFailure(error: Throwable, action: String): String {
         is OnlineServicesDisabledException -> "Accept the Terms of Service and Privacy Policy under Privacy in the PolyPlus settings."
         is CosmeticService.SkinModelUnknown -> "Your skin is still loading. Try again in a moment."
         is ColorSaveException -> error.message ?: "Couldn't $action. Try again later."
-        else -> "Couldn't $action. Try again later."
+        else -> error.signInBlockedText() ?: "Couldn't $action. Try again later."
     }
 }
 

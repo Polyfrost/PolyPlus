@@ -18,6 +18,7 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.network.http.AccountApi
 import org.polyfrost.polyplus.client.network.http.responses.LinkedAccountInfo
+import org.polyfrost.polyplus.client.network.http.signInBlockedText
 import org.polyfrost.polyplus.client.privacy.OnlineServicesDisabledException
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
@@ -177,7 +178,7 @@ object DiscordLink {
             error.signedOut() -> "$fallback. Couldn't sign in to PolyPlus."
             error is ClientRequestException && error.response.status == HttpStatusCode.TooManyRequests -> "$fallback. Try again in a moment."
             error is ServerResponseException -> "$fallback. The PolyPlus servers are having trouble."
-            else -> "$fallback. Check your connection."
+            else -> error.signInBlockedText() ?: "$fallback. Check your connection."
         }
         runCatching { Notifications.error("PolyPlus", message) }
     }

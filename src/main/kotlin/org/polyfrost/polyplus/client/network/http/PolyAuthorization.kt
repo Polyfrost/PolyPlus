@@ -22,6 +22,7 @@ import kotlinx.serialization.Serializable
 import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.loader.api.metadata.ModOrigin
 import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.language.I18n
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -444,4 +445,12 @@ object PolyAuthorization {
 
 fun Throwable.isSignInBlocked(): Boolean = generateSequence(this) { it.cause }.any {
     it is PolyAuthorization.SessionRejectedException || it is PolyAuthorization.LoginPausedException
+}
+
+/** Why the sign-in behind this error was held back, ready to show; null when the error is about something else. */
+fun Throwable.signInBlockedText(): String? = when {
+    !isSignInBlocked() -> null
+    PolyAuthorization.isAccountBanned() -> I18n.get("polyplus.signIn.banned")
+    PolyAuthorization.isMojangLimited() -> I18n.get("polyplus.signIn.limited")
+    else -> "Couldn't sign in to PolyPlus. Try again in a moment."
 }
