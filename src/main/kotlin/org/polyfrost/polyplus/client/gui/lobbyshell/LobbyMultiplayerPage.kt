@@ -7,7 +7,7 @@ import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.Image
@@ -344,7 +344,7 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PlayerHead(playerId = friend.seed, size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
+                    PlayerFace(playerId = friend.seed, size = 38.dp, modifier = Modifier, shape = headShape(38.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(friend.name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         Text(friend.detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)

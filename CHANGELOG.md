@@ -7,14 +7,115 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Marketplace and Wardrobe show featured cosmetics
+- Drag or click the media card's progress bar to jump to that part of the song
+
+### Changed
+- Redeem code in the Marketplace also accepts a friend's referral code
+- Add friend shows new players where to enter a friend's referral code, above their own code, with how long they have left to use one
+- The Marketplace shows every bundle instead of only the newest one
+- Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
+- The media card leaves extras like "(Official Video)" out of song titles
+
+### Fixed
+- Friend limit errors show a readable message instead of raw JSON
+- The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
+- StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
+- The media card no longer shows a made-up time when the player gives no position or length
+
+## [2.7.12] - 2026-12-22
+
+### Added
+- Settings to turn off sponsored servers (Multiplayer) and crash reports (Privacy)
+- Apollo borders show on 1.21 and 26.x, like on Lunar Client
+
+### Changed
+- Apollo transfers connect right away with no prompt, like on Lunar Client
+- The Apollo crystal optimizer only works on 1.21 and 26.x, like on Lunar Client
+
+### Fixed
+- Nameplate effects work properly with Cera on 1.8.9
+- The Apollo height limit plane is no longer darker from below
+- Apollo transfers to an invalid address are turned down instead of disconnecting you
+- Creating a OneConfig profile no longer accepts the Terms of Service again after you declined them
+
+## [2.7.11] - 2026-12-22
+
+### Changed
+- Apollo features now behave like they do on Lunar Client
+- Apollo markers are drawn on the screen with Lunar Client's size, hover, sound and chat message
+- Apollo holograms stack from the bottom line up, and team markers are arrows with a distance line for players out of sight
+- Apollo cooldowns show times like 9.5s and 1m59s, and cooldowns with no icon are not shown
+- Apollo timers show only the time, stop when reset, and show a message and title when they end
+- Apollo notifications show their icon and stay up for the time the server sets
+- Apollo borders stop you from walking through them, and beams show in every world within render distance
+- A hidden arm or helmet also hides the held item or the block worn on the head
+
+### Fixed
+- The attack cooldown resets after a missed hit on servers that turn off the miss penalty, so the hit animation looks right on Minemen and PvP Club
+- Apollo transfers work on servers that don't accept transfer packets
+- Apollo subtitles show when they are sent on their own
+- Apollo live chat messages move to the bottom when they update
+- The Apollo anti portal traps rule keeps chat open in a nether portal on 1.21.1
+- Hitting an end crystal with the crystal optimizer on only removes it when the hit does damage
+
+## [2.7.10] - 2026-12-21
+
+### Added
+- Settings to turn each Apollo feature on or off, like waypoints, holograms, team markers and server titles
+- Apollo cooldowns, timers and the height limit are HUDs you can move in the HUD editor
+
+### Changed
+- StreamHider no longer hides the server, your location or chat by default, including on existing installs
+- Apollo holograms, team markers, waypoints and staff X-ray ores are drawn in the world, and stay visible at low render distances
+- Apollo titles use the server's scale and fade times
+- Apollo transfers work like vanilla transfers and skip the prompt when the target server's DNS allows the server you are on
+
+### Fixed
+- Pet and player previews keep the pet and the player's feet above the fade at the bottom
+- Apollo features keep working after a proxy moves you to another server
+- Apollo coloured fire and entity effects are cleared when players unload or you change worlds
+- Apollo mod setting requests are answered, so servers can read the features you have on
+- Apollo clocks placed by the server show at the server's position
+- The Apollo overlay is drawn under chat
+
+## [2.7.9] - 2026-12-21
+
+### Fixed
+- Nametags from Apollo servers show in the world like normal nametags instead of as a second, large tag drawn over the screen
+- Hotwire no longer opens by itself over the main menu after a crash
+
+## [2.7.8] - 2026-12-21
+
+### Added
+- Support for Lunar Client's Apollo server API, so servers that use it can show waypoints, cooldowns, titles, glow, borders, nametags, holograms, notifications and more
+- Support for version 2 of the PolyPlus server API
+- Other mods can add their own buttons to the main menu
+- Cosmetics unlocked by linking Discord show a "Link Discord to unlock" action in the Store instead of checkout
+
+### Fixed
+- The pause screen's media card shows "Spotify" for the Spotify desktop app on Windows instead of leaving the name out
+- The pause screen's media card shows the artist and album correctly for the Apple Music app on Windows
+- The Pause media setting no longer starts or stops your music by mistake if you pause or resume it yourself while the menu is open
+- The pause screen's media card no longer keeps the last song's cover on Windows
+- The tab list badge shows before the name again on most servers. The small badge on the player head is now only for servers with custom tab icons or fonts
+
+## [2.7.7] - 2026-12-20
+
+### Changed
+- Player heads are drawn in 3D
+
 ### Fixed
 - The tab list badge no longer widens the name column when heads are shown, so server tab layouts no longer shift. If the badge does not fit before the name, a smaller one sits on the player head
+- Turning your player in the wardrobe no longer moves the background when you have a pet equipped
 - The Mouse settings page now has the Raw Input toggle on 26.2 and older, like the vanilla settings (1.8.9 needs Pylon)
 - Clicking a door on the lobby's advent board opens the calendar on that day
 - Unequipping a glove pair in the Marketplace removes both gloves, not just one
 - Message notifications show a chat icon instead of the info icon
 - Debugify users are no longer kicked by some servers' sign checks
 - Expanded scene cards show the full reason a scene can't be used
+- Legs no longer show through boots while walking or sneaking
 
 ## [2.7.6] - 2026-12-19
 

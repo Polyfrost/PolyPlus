@@ -15,6 +15,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.minecraft.mc.McSkinLayers
+import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
@@ -239,6 +242,15 @@ object ClientPlatform {
         //?} else
         //val texture = Identifier.fromNamespaceAndPath(location)
         return PreviewSkin(texture, player.displaySlimSkin(playerId))
+    }
+
+    /** Head layers for the skin shown in place of [playerId]'s own, or null when they show their own */
+    fun displaySkinLayers(playerId: UUID): McSkinLayers? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val texture = player.displaySkinTexture(playerId) ?: return McPlayerFaces.defaultLayers(playerId)
+        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(playerId)
     }
 
     fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()

@@ -15,14 +15,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.design.ui.theme.PolyTheme
 import java.util.UUID
 
 @Composable
 internal fun SocialAvatar(playerId: String, size: Dp, modifier: Modifier = Modifier) {
     val uuid = remember(playerId) { parsePlayerUuid(playerId) }
-    PlayerHead(
+    PlayerFace(
         playerId = uuid,
         size = size,
         modifier = modifier,

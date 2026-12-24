@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,7 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
 import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.preview.PreviewRotation
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
+import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticStoreInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 
@@ -70,7 +73,54 @@ internal fun PriceLabel(basePrice: Float?, finalPrice: Float?, discounted: Boole
 }
 
 @Composable
-internal fun PriceLabel(info: CosmeticStoreInfo) = PriceLabel(info.basePrice, info.finalPrice, info.discounted)
+internal fun PriceLabel(info: CosmeticStoreInfo) {
+    if (info.unlockedByDiscord) {
+        Text("FREE WITH DISCORD", color = SocialSuccessText, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium))
+    } else {
+        PriceLabel(info.basePrice, info.finalPrice, info.discounted)
+    }
+}
+
+/** Where an unowned Discord-unlocked cosmetic stands in the link flow. */
+internal enum class DiscordUnlock { Offline, Checking, Unlocking, Waiting, Ready }
+
+@Composable
+internal fun discordUnlock(): DiscordUnlock {
+    val state by DiscordLink.state.collectAsState()
+    val online = DiscordLink.available()
+    // Every Discord-unlock card calls this, so only the first one loads; explicit refreshes elsewhere stay uncached.
+    LaunchedEffect(online) { if (online && !DiscordLink.state.value.loaded) DiscordLink.refresh() }
+    return when {
+        !online -> DiscordUnlock.Offline
+        !state.loaded -> DiscordUnlock.Checking
+        state.link != null -> DiscordUnlock.Unlocking
+        state.waiting -> DiscordUnlock.Waiting
+        else -> DiscordUnlock.Ready
+    }
+}
+
+internal fun DiscordUnlock.act() = when (this) {
+    DiscordUnlock.Waiting -> DiscordLink.cancelLink()
+    DiscordUnlock.Ready -> DiscordLink.startLink()
+    else -> Unit
+}
+
+/** Shown instead of the buy buttons for a cosmetic that linking Discord unlocks. */
+@Composable
+internal fun LinkDiscordToUnlock(size: ControlSize) {
+    val step = discordUnlock()
+    val hint = when (step) {
+        DiscordUnlock.Offline -> "Turn on online services to link Discord."
+        DiscordUnlock.Checking -> "Checking Discord link..."
+        DiscordUnlock.Unlocking -> "Unlocking..."
+        else -> null
+    }
+    when {
+        hint != null -> Text(hint, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small)
+        step == DiscordUnlock.Waiting -> TextButton("Cancel linking", step::act, size = size, sound = null)
+        else -> TextButton("Link Discord to unlock", step::act, style = ControlStyle.Primary, size = size, sound = null)
+    }
+}
 
 @Composable
 internal fun PriceLabel(entry: CartEntry) = PriceLabel(entry.basePrice, entry.finalPrice, entry.discounted)
@@ -257,6 +307,8 @@ internal fun StoreDetailPanel(
                             color = PolyTheme.current.textColorSecondary,
                             style = PolyTheme.current.typography.small,
                         )
+                    } else if (info.unlockedByDiscord) {
+                        LinkDiscordToUnlock(ControlSize.Regular)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(

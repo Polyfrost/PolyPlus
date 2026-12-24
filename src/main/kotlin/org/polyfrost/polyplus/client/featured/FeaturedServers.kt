@@ -6,12 +6,12 @@ import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.io.File
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +33,6 @@ object FeaturedServers {
 
     private val logger = LogManager.getLogger("PolyPlus/FeaturedServers")
     private val lock = Any()
-    private val refreshing = AtomicBoolean(false)
     private val lastAttemptMillis = AtomicLong(0L)
     private val _state = MutableStateFlow(FeaturedServersSnapshot())
     @Volatile
@@ -43,6 +42,7 @@ object FeaturedServers {
     @Volatile
     private var sponsoredOrderSeed: Long? = null
     private var expiryJob: Job? = null
+    private var refreshJob: Job? = null
 
     @JvmField
     val state: StateFlow<FeaturedServersSnapshot> = _state.asStateFlow()
@@ -56,18 +56,21 @@ object FeaturedServers {
     private val orderFile: File
         get() = File(FabricLoader.getInstance().gameDir.toFile(), "polyplus/featured_server_order.json")
 
+    private fun allowed(): Boolean = PolyPlusConfig.sponsoredServers && PrivacyConsent.allowsOnlineServices()
+
     @JvmStatic
     fun warmUp() {
         ensureLoaded()
-        if (PrivacyConsent.allowsOnlineServices()) refresh()
+        if (allowed()) refresh()
     }
 
     @JvmStatic
     fun applyConsent() {
         ensureLoaded()
-        if (!PrivacyConsent.allowsOnlineServices()) {
+        if (!allowed()) {
             val snapshot = synchronized(lock) {
                 expiryJob?.cancel()
+                refreshJob?.cancel()
                 commitLocked(
                     emptyList(),
                     0L,
@@ -85,15 +88,20 @@ object FeaturedServers {
     @JvmStatic
     fun refresh(force: Boolean = false) {
         ensureLoaded()
-        if (!PrivacyConsent.allowsOnlineServices()) return
+        if (!allowed()) return
         val now = System.currentTimeMillis()
         while (true) {
             val previous = lastAttemptMillis.get()
             if (!FeaturedServerCachePolicy.shouldRefresh(previous, now, force)) return
             if (lastAttemptMillis.compareAndSet(previous, now)) break
         }
-        if (!refreshing.compareAndSet(false, true)) return
+        synchronized(lock) {
+            if (!allowed() || refreshJob?.isActive == true) return
+            refreshJob = launchRefresh()
+        }
+    }
 
+    private fun launchRefresh(): Job =
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             try {
                 val body = fetchCatalogBody()
@@ -102,7 +110,7 @@ object FeaturedServers {
                 decoded.warnings.forEach { logger.warn(it) }
                 val fetchedAt = System.currentTimeMillis()
                 val snapshot = synchronized(lock) {
-                    if (!PrivacyConsent.allowsOnlineServices()) return@launch
+                    if (!allowed()) return@launch
                     commitLocked(
                         decoded.servers,
                         FeaturedServerCachePolicy.expiresAt(fetchedAt),
@@ -116,11 +124,8 @@ object FeaturedServers {
                 throw e
             } catch (error: Exception) {
                 logger.warn("Could not refresh featured servers; retaining valid cache", error)
-            } finally {
-                refreshing.set(false)
             }
         }
-    }
 
     @JvmStatic
     fun dismissMainMenu(campaignId: String) {
@@ -237,7 +242,7 @@ object FeaturedServers {
             first
         }
         publish(initial)
-        if (PrivacyConsent.allowsOnlineServices()) restoreCache()
+        if (allowed()) restoreCache()
     }
 
     private fun restoreCache() {
@@ -253,6 +258,7 @@ object FeaturedServers {
             .getOrNull() ?: return
         decoded.warnings.forEach { logger.warn(it) }
         val snapshot = synchronized(lock) {
+            if (!allowed()) return
             commitLocked(
                 decoded.servers,
                 expiresAt,

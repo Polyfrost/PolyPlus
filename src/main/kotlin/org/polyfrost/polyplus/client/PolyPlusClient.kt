@@ -66,7 +66,6 @@ import org.polyfrost.polyplus.client.privacy.RichTextPrivacy
 import org.polyfrost.polyplus.client.social.DiscordLink
 import org.polyfrost.polyplus.client.social.FriendsRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
-import org.polyfrost.polyplus.client.serverapi.OneClientServerApi
 import org.polyfrost.polyplus.client.social.SessionsRepository
 import org.polyfrost.polyplus.client.party.Parties
 import org.polyfrost.polyplus.client.party.PartyRepository
@@ -75,6 +74,7 @@ import org.polyfrost.polyplus.client.status.StatusPage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
+import org.polyfrost.polyplus.server.ServerIntegration
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -90,6 +90,7 @@ import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
+import org.polyfrost.polyplus.compat.NewProfileDefaults
 
 //? if wwaypoints
 //import org.polyfrost.polyplus.compat.WWaypointsCompat
@@ -185,6 +186,7 @@ object PolyPlusClient {
         step("lobby config preload") { PolyPlusLobbyConfig.preload() }
         step("party config preload") { PolyPlusPartyConfig.preload() }
         step("config preload") { PolyPlusConfig.preload() }
+        step("server integration") { ServerIntegration.initialize() }
         step("socials keybind migration") { PolyPlusConfig.migrateSocialsKeybind() }
         step("window title") { OneClientWindowTitle.refresh() }
         step("main menu config preload") { PolyPlusMainMenuConfig.preload() }
@@ -193,7 +195,7 @@ object PolyPlusClient {
         step("cosmetics config preload") { PolyPlusCosmeticsConfig.preload() }
         step("pylon raw input") { PylonRawInput.initialize() }
         step("controller actions") { PolyPlusControllers.initialize() }
-        step("privacy enforcement") { PrivacyEnforcement.syncConfig() }
+        step("privacy enforcement") { PrivacyEnforcement.initialize() }
         step("legal documents") {
             if (PrivacyConsent.state() == PrivacyConsent.State.ACCEPTED && !PrivacyConsent.managedByLauncher) {
                 SCOPE.launch(Dispatchers.IO) { LegalDocuments.load() }
@@ -201,6 +203,7 @@ object PolyPlusClient {
         }
         step("rich text privacy") { RichTextPrivacy.warmUp() }
         step("default settings") { DefaultSettings.initialize() }
+        step("new profile defaults") { NewProfileDefaults.initialize() }
         step("pixel icons") { registerPolyPlusPixelIcons() }
         step("oneconfig ui") { PolyPlusOneConfigIntegration.register() }
         step("sodium settings") { SodiumSettingsPages.register() }
@@ -225,7 +228,6 @@ object PolyPlusClient {
         step("session refresh") { SessionRefresh.register() }
         step("featured servers") { FeaturedServers.warmUp() }
         step("status page") { StatusPage.start() }
-        step("oneclient server api") { OneClientServerApi.initialize() }
         step("moments") { Moments.initialize() }
         step("gender mod compat") { GenderModCompat.initialize() }
         //? if wwaypoints
