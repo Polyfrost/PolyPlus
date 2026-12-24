@@ -297,6 +297,8 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
             for (layer in RenderType.chunkBufferLayers()) {
                 val shader = shader(mc, layer) ?: continue
                 layer.setupRenderState()
+                // With Fabulous graphics some layers pick a target of the world's own
+                target.bindWrite(false)
                 RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS)
                 RenderSystem.setShaderTexture(2, light)
                 for (draw in draws) {
