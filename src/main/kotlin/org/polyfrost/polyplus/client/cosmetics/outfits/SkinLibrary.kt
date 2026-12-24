@@ -643,6 +643,10 @@ object SkinLibrary {
     private fun decode(bytes: ByteArray): BufferedImage? =
         runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
 
+    internal suspend fun cacheUploaded(hash: String, png: ByteArray) = withContext(Dispatchers.IO) {
+        runCatching { writeCache(hash, png) }.onFailure { LOGGER.debug("Could not cache the uploaded skin {}", hash, it) }
+    }
+
     private fun writeCache(hash: String, bytes: ByteArray) {
         val file = cacheFile(hash) ?: return
         if (file.isFile) return

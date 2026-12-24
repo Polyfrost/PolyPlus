@@ -172,6 +172,7 @@ object MojangSkinService {
             val skin = reported ?: readBack(token, previous)
             if (skin != null) {
                 val image = PolyBitmap.decode(file)
+                reported?.textureHash?.takeIf { it != previous }?.let { SkinLibrary.cacheUploaded(it, file) }
                 synchronized(overrideLock) {
                     override = SkinOverride(owner, skin, staleHashes(owner) + listOfNotNull(previous))
                     overrideChecks++
