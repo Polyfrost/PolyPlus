@@ -29,6 +29,9 @@ object ClientImportRuntime {
     private val deferredSkips = mutableSetOf<Path>()
     private var skipWarningPending = false
 
+    /** An import whose files are in but whose profile would not open, so trying again only opens it */
+    private var unopened: Pair<ClientImport.Handoff, ClientImport.Result>? = null
+
     fun pending(): List<ClientImport.Handoff> = forSetup(redo = false)
 
     fun hasPending(): Boolean = pending().isNotEmpty()
@@ -59,14 +62,15 @@ object ClientImportRuntime {
     fun bringIn(handoff: ClientImport.Handoff, chosen: Collection<String>): ClientImport.Result? {
         // Anything changed in game but not saved yet goes to disk first, so the import merges over it
         var hudsBefore = emptySet<String>()
-        val result = runCatching {
+        val result = unopened?.takeIf { it.first === handoff }?.second ?: runCatching {
             ClientImport.applyAfterSave(FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode) {
                 ConfigManager.active().saveAll()
                 hudsBefore = savedHudIds()
             }
         }.onFailure { LOGGER.error("Could not bring {}'s settings in", handoff.source, it) }.getOrNull()
         importedOptions = null
-        if (result != null) PrivacyEnforcement.keepingConsent {
+        if (result == null) return null
+        PrivacyEnforcement.keepingConsent {
             val redoneFrom = if (OnboardingFeatures.redoing) openFolder() else null
             takeInWrittenFiles(hudsBefore)
             // Before the profile opens, which saves the mod's look over its file; afterwards the opened profile's
@@ -78,7 +82,15 @@ object ClientImportRuntime {
             if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
             runCatching {
                 ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
-            }.onFailure { LOGGER.warn("Could not open the imported profile {}", result.active, it) }
+            }.onFailure {
+                LOGGER.error("Could not open the imported profile {}", result.active, it)
+                // The rest would go into the profile still open instead
+                if (handoff.profiles.none { profile -> profile.name == result.active && isOpen(profile) }) {
+                    unopened = handoff to result
+                    return@keepingConsent
+                }
+            }
+            unopened = null
             if (redoneFrom != null && redoneFrom != openFolder()) OnboardingFeatures.resetForSetup(redoneFrom)
             takeInOptions(handoff, result)
             runCatching { takeInModSettings(handoff, result) }
@@ -96,7 +108,7 @@ object ClientImportRuntime {
                 result.profiles.size, handoff.source, result.active,
             )
         }
-        return result
+        return result.takeIf { unopened == null }
     }
 
     /**
@@ -139,8 +151,8 @@ object ClientImportRuntime {
     }.getOrNull()
 
     /** A setup that was closed between its import and its end, which a vanilla title screen would otherwise never reopen */
-    fun leftHalfway(): Boolean = !PolyPlusConfig.onboardingCompleted &&
-        (PolyPlusConfig.onboardingRedo || ClientImport.anyApplied(FabricLoader.getInstance().gameDir))
+    fun leftHalfway(): Boolean =
+        !PolyPlusConfig.onboardingCompleted && (PolyPlusConfig.onboardingRedo || interruptedHints() != null)
 
     /** What the cards start on when the setup that brought the settings in was closed before its end */
     fun interruptedHints(): ClientImport.CardHints? =
@@ -286,6 +298,7 @@ object ClientImportRuntime {
     private fun keyCode(name: String): Int? = runCatching { MinecraftKeybindCodec().keyCode(name) }.getOrNull()
 
     fun skip(handoff: ClientImport.Handoff) {
+        if (unopened?.first === handoff) return
         runCatching { ClientImport.skip(handoff) }.onFailure {
             deferredSkips.add(handoff.file)
             LOGGER.warn("Could not save the decision to skip {}", handoff.source, it)

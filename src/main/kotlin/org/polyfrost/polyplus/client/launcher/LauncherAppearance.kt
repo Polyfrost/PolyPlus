@@ -181,9 +181,12 @@ object LauncherAppearance {
                 out.contains("0x1")
             }
             isMac -> run("defaults", "read", "-g", "AppleInterfaceStyle")?.contains("Dark") != true
-            else -> false
+            else -> portalPrefersLight(run(*LINUX_THEME_COMMAND))
         }
     }.getOrDefault(false)
+
+    /** The desktop's settings portal, which the launcher asks too, answers `(<<uint32 2>>,)` for light */
+    internal fun portalPrefersLight(reply: String?): Boolean = reply?.contains("uint32 2>") == true
 
     private fun run(vararg command: String): String? {
         val process = ProcessBuilder(*command).redirectErrorStream(true).start()
@@ -213,5 +216,12 @@ object LauncherAppearance {
     private const val PUSH_SETTLE_MS = 1500L
     private const val REPLY_LIMIT = 256
     private const val PROCESS_TIMEOUT_MS = 1500L
+    private val LINUX_THEME_COMMAND = arrayOf(
+        "gdbus", "call", "--session",
+        "--dest", "org.freedesktop.portal.Desktop",
+        "--object-path", "/org/freedesktop/portal/desktop",
+        "--method", "org.freedesktop.portal.Settings.Read",
+        "org.freedesktop.appearance", "color-scheme",
+    )
     private const val WINDOWS_THEME_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
 }

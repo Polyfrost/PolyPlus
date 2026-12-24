@@ -338,10 +338,6 @@ object ClientImport {
     fun writes(handoff: Handoff, chosen: Collection<String>, path: String): Boolean =
         handoff.opsFor(chosen).any { it.string("path") == path }
 
-    /** Whether anything was ever brought in to [gameDir] */
-    fun anyApplied(gameDir: Path): Boolean =
-        runCatching { gameDir.resolve(DIR).listDirectoryEntries("*.applied.json").isNotEmpty() }.getOrDefault(false)
-
     /** The `options.txt` keys every handoff already brought in to [gameDir] set */
     fun importedOptionKeys(gameDir: Path): Set<String> {
         val dir = gameDir.resolve(DIR)

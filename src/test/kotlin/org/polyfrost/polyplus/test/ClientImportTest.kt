@@ -575,7 +575,6 @@ class ClientImportTest {
         game.resolve("options.txt").writeText("")
         assertTrue(ClientImport.writeOptions(game, read, listOf("Bed Wars"), keysOnly = true))
         assertEquals("key_zoomify.key.zoom:key.keyboard.v\n", game.resolve("options.txt").readText())
-        assertTrue(ClientImport.anyApplied(game))
     }
 
     @Test

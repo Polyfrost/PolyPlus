@@ -42,6 +42,12 @@ class LauncherAppearanceTest {
     }
 
     @Test
+    fun `linux follows the desktop's settings portal`() {
+        assertTrue(LauncherAppearance.portalPrefersLight("(<<uint32 2>>,)\n"))
+        listOf("(<<uint32 1>>,)", "(<<uint32 0>>,)", null).forEach { assertFalse(LauncherAppearance.portalPrefersLight(it)) }
+    }
+
+    @Test
     fun `picking a style keeps system mode`() {
         val style = OnboardingFeatures.UI_STYLE_MINECRAFT
         assertEquals("system:minecraft-dark", LauncherAppearance.restyled("system:polyglass-dark", style, light = true))

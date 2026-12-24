@@ -400,7 +400,7 @@ private class PicturedScreen(val width: Float, guiWidth: Float) {
     /** Where an element [w] by [h] GUI pixels sits, in dp, kept on the screen */
     fun place(box: ClientImport.HudBox, settings: JsonObject?, w: Float, h: Float): Pair<Float, Float> {
         // Beside the hotbar, an element holds its edge to the middle of the screen
-        val section = settings?.getAsJsonObject("section")?.get("value")?.asString
+        val section = (settings?.get("section") as? JsonObject)?.get("value")?.takeIf { it.isJsonPrimitive }?.asString
         val x = along(box.x, box.w, box.ax, section?.let(::across) ?: box.ax, REF_W, guiW, w)
         val y = along(box.y, box.h, box.ay, section?.let(::down) ?: box.ay, REF_H, guiH, h)
         return (x * dpPerGui).coerceIn(0f, (width - w * dpPerGui).coerceAtLeast(0f)) to
