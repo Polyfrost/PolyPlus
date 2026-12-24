@@ -95,9 +95,7 @@ object ServerChannels {
     fun applySwitches() {
         //? if = 1.8.9
         /*val before = active.toSet()*/
-        for (channel in handlers.keys.toList()) {
-            if (switches[channel]?.invoke() != false) activate(channel) else deactivate(channel)
-        }
+        onConnectionStart()
         //? if = 1.8.9 {
         /*announceLegacy("REGISTER", handlers.keys.filter { it in active && it !in before })
         announceLegacy("UNREGISTER", before.filter { it !in active })
@@ -212,7 +210,7 @@ object ServerChannels {
     }
 
     internal fun onLegacyJoin() {
-        // a proxy hop keeps the channels the proxy already has registered, so the switches apply only on login
+        // a proxy hop keeps the channels the proxy already has registered; applySwitches handles a switch changed since login
         if (!respawned) onConnectionStart()
         respawned = false
         announceLegacy("REGISTER", handlers.keys.filter(active::contains))

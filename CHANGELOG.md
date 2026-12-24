@@ -24,7 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The media card no longer shows a made-up time when the player gives no position or length
 - Turning Lunar Client Server Features on or off now works right away instead of only after you rejoin the server
-- A server waypoint's beam now goes away when you hide or delete the waypoint in a wWaypoints version that lists server waypoints
 
 ## [2.7.12] - 2026-12-22
 

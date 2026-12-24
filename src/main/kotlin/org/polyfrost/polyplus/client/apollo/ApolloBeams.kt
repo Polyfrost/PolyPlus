@@ -26,9 +26,6 @@ object ApolloBeams {
     @Volatile
     var waypointsShown: () -> Boolean = { true }
 
-    @Volatile
-    var waypointShown: (String) -> Boolean = { true }
-
     /** Whether server waypoints get their beams; a server can switch them off with Lunar's `waypoint-beams` setting. */
     @Volatile
     var waypointBeams = true
@@ -61,7 +58,7 @@ object ApolloBeams {
         }
         if (waypointsShown) {
             for (waypoint in waypoints) {
-                if (!waypoint.showBeam || waypoint.hidden || !waypointShown(waypoint.name)) continue
+                if (!waypoint.showBeam || waypoint.hidden) continue
                 result += Shown(waypoint.x, waypoint.y, waypoint.z, waypoint.argb or 0xFF000000.toInt())
             }
         }

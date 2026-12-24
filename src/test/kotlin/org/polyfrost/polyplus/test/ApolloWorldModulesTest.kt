@@ -407,13 +407,9 @@ class ApolloWorldModulesTest {
             assertEquals(1, ApolloBeams.shown().count { it.x == 5 })
             ApolloBeams.waypointBeams = false
             assertEquals(0, ApolloBeams.shown().count { it.x == 5 })
-            ApolloBeams.waypointBeams = true
-            ApolloBeams.waypointShown = { it != "beam" }
-            assertEquals(0, ApolloBeams.shown().count { it.x == 5 })
         } finally {
             ApolloWorld.current = ""
             ApolloBeams.waypoints = { emptyList() }
-            ApolloBeams.waypointShown = { true }
             ApolloBeams.waypointBeams = true
         }
     }
