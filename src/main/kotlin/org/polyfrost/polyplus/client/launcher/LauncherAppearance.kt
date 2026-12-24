@@ -85,6 +85,7 @@ object LauncherAppearance {
         worker.execute {
             if (id != lastTheme) return@execute
             if (sendTheme(file.parentFile, id)) return@execute
+            if (style == OnboardingFeatures.UI_STYLE_POLYGLASS && !LauncherEnvironment.hasPolyGlass) return@execute
             runCatching { writeTheme(file, id) }.onFailure { LOGGER.warn("Could not save the launcher theme", it) }
         }
     }
