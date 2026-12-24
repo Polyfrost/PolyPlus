@@ -28,7 +28,7 @@ object ApolloBridge {
         ServerChannels.register(ApolloProtocol.JSON_CHANNEL, enabled) { handle(it, true, ApolloProtocol::decodeJson) }
         ServerChannels.register(ApolloProtocol.CHANNEL, enabled) { handle(it, false, ApolloProtocol::decode) }
         ServerChannels.onServerRegister { channels -> if (ApolloProtocol.triggersHandshake(channels)) sendHandshake() }
-        ServerIntegration.addSessionStartListener { if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake() }
+        ServerIntegration.addSessionStartListener(::handshakeIfAnnounced)
         ApolloFeatures.onReset {
             handshakeSent = false
             malformedLogs = 0
@@ -45,7 +45,11 @@ object ApolloBridge {
     fun applySwitchOn() {
         if (!PolyPlusConfig.apolloEnabled || ServerChannels.isActive(ApolloProtocol.CHANNEL)) return
         ServerChannels.applySwitchesOn()
-        if (!handshakeSent && ServerChannels.canSend(ApolloProtocol.CHANNEL)) sendHandshake()
+        handshakeIfAnnounced()
+    }
+
+    private fun handshakeIfAnnounced() {
+        if (!handshakeSent && ApolloProtocol.triggersHandshake(ServerChannels.announcedByServer())) sendHandshake()
     }
 
     private fun sendHandshake() {

@@ -119,12 +119,13 @@ object ServerChannels {
         registerListeners += listener
     }
 
-    fun canSend(channel: String): Boolean {
-        if (channel !in active) return false
+    fun canSend(channel: String): Boolean = channel in active && channel in announcedByServer()
+
+    fun announcedByServer(): Set<String> {
         //? if > 1.8.9 {
-        if (Minecraft.getInstance().connection?.connection !== serverConnection.get()) return false
+        if (Minecraft.getInstance().connection?.connection !== serverConnection.get()) return emptySet()
         //?}
-        return channel in serverChannels
+        return serverChannels
     }
 
     fun send(channel: String, data: ByteArray): Boolean = runCatching {
