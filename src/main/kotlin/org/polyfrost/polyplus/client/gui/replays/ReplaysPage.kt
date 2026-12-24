@@ -59,11 +59,11 @@ private class ReplaysView {
     fun delete(confirmed: ReplayDeletion) {
         deletion = null
         val entry = confirmed.entry
-        ReplayLibrary.delete(entry, confirmed.trash) {
-            if (confirmed.trash && !closed && deletion == null) {
-                deletion = ReplayDeletion(entry, trash = false, retry = true)
-            } else {
-                SocialErrors.emit("Couldn't delete ${entry.name}. It may be in use.")
+        ReplayLibrary.delete(entry, confirmed.trash) { result ->
+            when {
+                result == DeleteResult.CHANGED -> SocialErrors.emit("${entry.name} changed since it was listed, so it wasn't deleted.")
+                confirmed.trash && !closed && deletion == null -> deletion = ReplayDeletion(entry, trash = false, retry = true)
+                else -> SocialErrors.emit("Couldn't delete ${entry.name}. It may be in use.")
             }
         }
     }
@@ -111,14 +111,11 @@ private fun DeleteReplayDialog(deletion: ReplayDeletion, onConfirm: () -> Unit, 
     val name = deletion.entry.name
     ConfirmDialog(
         title = if (deletion.retry) "Couldn't use the ${PackFiles.trashLabel}" else "Delete $name?",
-        text = listOfNotNull(
-            when {
-                deletion.retry -> "Delete $name for good instead? This can't be undone."
-                deletion.trash -> "The replay goes to the ${PackFiles.trashLabel}."
-                else -> "This can't be undone."
-            },
-            deletion.entry.provider.deleteWarning,
-        ).joinToString(" "),
+        text = when {
+            deletion.retry -> "Delete $name for good instead? This can't be undone."
+            deletion.trash -> "The replay goes to the ${PackFiles.trashLabel}."
+            else -> "This can't be undone."
+        },
         confirmLabel = "Delete",
         dismissLabel = "Cancel",
         icon = LobbyIcons.TRASH,

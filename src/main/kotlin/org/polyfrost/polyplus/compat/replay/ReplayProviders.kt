@@ -37,11 +37,7 @@ interface ReplayProvider {
     fun openFolder()
     fun openNativeBrowser()
 
-    fun canDelete(entry: ReplayEntry): Boolean = true
-
-    val deleteWarning: String? get() = null
-
-    fun sidecars(entry: ReplayEntry): List<Path> = emptyList()
+    val deleteBlocked: String? get() = null
 
     val recording: RecordingState?
     val canStart: Boolean

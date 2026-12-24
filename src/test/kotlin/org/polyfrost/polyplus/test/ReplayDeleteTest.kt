@@ -2,15 +2,12 @@ package org.polyfrost.polyplus.test
 
 import java.nio.file.Files
 import java.nio.file.Path
-import org.junit.jupiter.api.AfterEach
+import java.nio.file.attribute.FileTime
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeFalse
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.polyfrost.polyplus.client.gui.replays.deleteFiles
+import org.polyfrost.polyplus.client.gui.replays.DeleteResult
+import org.polyfrost.polyplus.client.gui.replays.deleteFile
 import org.polyfrost.polyplus.compat.replay.FlashbackReplays
 import org.polyfrost.polyplus.compat.replay.KeyframeReplays
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
@@ -18,18 +15,6 @@ import org.polyfrost.polyplus.compat.replay.ReplayModReplays
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 
 class ReplayDeleteTest {
-    private val writing = KeyframeReplays.writing
-
-    @BeforeEach
-    fun keyframeIsIdle() {
-        KeyframeReplays.writing = { false }
-    }
-
-    @AfterEach
-    fun restoreKeyframe() {
-        KeyframeReplays.writing = writing
-    }
-
     private fun fill(root: Path, vararg names: String) = names.forEach {
         val file = root.resolve(it)
         Files.createDirectories(file.parent)
@@ -41,13 +26,13 @@ class ReplayDeleteTest {
     }
 
     private fun entry(provider: ReplayProvider, path: Path, playable: Boolean = true) =
-        ReplayEntry(provider, path, "Replay", null, null, 0L, 1L, { null }, playable, null)
+        ReplayEntry(provider, path, "Replay", null, null, Files.getLastModifiedTime(path).toMillis(), Files.size(path), { null }, playable, null)
 
     @Test
     fun `deleting a Flashback replay leaves everything beside it`(@TempDir root: Path) {
         fill(root, "folder/a.zip", "folder/a.zip.thumbs", "folder/a (1).zip", "folder/a/b.zip", "a.zip")
 
-        assertTrue(entry(FlashbackReplays, root.resolve("folder/a.zip"), playable = false).deleteFiles(trash = false))
+        assertEquals(DeleteResult.DELETED, entry(FlashbackReplays, root.resolve("folder/a.zip"), playable = false).deleteFile(trash = false))
 
         assertEquals(setOf("folder/a.zip.thumbs", "folder/a (1).zip", "folder/a/b.zip", "a.zip"), files(root))
     }
@@ -56,54 +41,55 @@ class ReplayDeleteTest {
     fun `deleting a Replay Mod replay leaves everything beside it`(@TempDir root: Path) {
         fill(root, "a.mcpr", "a.mcpr.tmp/recording.tmcpr", "ab.mcpr")
 
-        assertTrue(entry(ReplayModReplays, root.resolve("a.mcpr")).deleteFiles(trash = false))
+        assertEquals(DeleteResult.DELETED, entry(ReplayModReplays, root.resolve("a.mcpr")).deleteFile(trash = false))
 
         assertEquals(setOf("a.mcpr.tmp/recording.tmcpr", "ab.mcpr"), files(root))
     }
 
     @Test
-    fun `deleting a Keyframe recording takes only its own thumbnails with it`(@TempDir root: Path) {
-        fill(root, "a.pbrm", "a.pbrm.thumbs", "a.clip.pbrm", "a.clip.pbrm.thumbs", "b.pbrm", "b.pbrm.thumbs")
+    fun `a replay with another size than the listed one is kept`(@TempDir root: Path) {
+        fill(root, "a.zip")
+        val path = root.resolve("a.zip")
+        val listed = entry(FlashbackReplays, path)
+        val modified = Files.getLastModifiedTime(path)
+        Files.write(path, byteArrayOf(1, 2))
+        Files.setLastModifiedTime(path, modified)
 
-        assertTrue(entry(KeyframeReplays, root.resolve("a.pbrm")).deleteFiles(trash = false))
+        assertEquals(DeleteResult.CHANGED, listed.deleteFile(trash = false))
+        assertEquals(DeleteResult.CHANGED, listed.deleteFile(trash = true))
 
-        assertEquals(setOf("a.clip.pbrm", "a.clip.pbrm.thumbs", "b.pbrm", "b.pbrm.thumbs"), files(root))
+        assertEquals(setOf("a.zip"), files(root))
     }
 
     @Test
-    fun `no Keyframe recording is deleted while Keyframe is writing one`(@TempDir root: Path) {
-        fill(root, "a.pbrm", "a.pbrm.thumbs")
-        val recording = entry(KeyframeReplays, root.resolve("a.pbrm"))
+    fun `a replay with another date than the listed one is kept`(@TempDir root: Path) {
+        fill(root, "a.mcpr")
+        val path = root.resolve("a.mcpr")
+        val listed = entry(ReplayModReplays, path)
+        Files.setLastModifiedTime(path, FileTime.fromMillis(listed.modified + 5_000L))
 
-        KeyframeReplays.writing = { true }
-        assertFalse(recording.deleteFiles(trash = false))
-        KeyframeReplays.writing = writing
-        assertFalse(recording.deleteFiles(trash = false), "an unreadable recorder counts as writing")
+        assertEquals(DeleteResult.CHANGED, listed.deleteFile(trash = false))
 
-        assertEquals(setOf("a.pbrm", "a.pbrm.thumbs"), files(root))
+        assertEquals(setOf("a.mcpr"), files(root))
     }
 
     @Test
-    fun `a Keyframe clip file is never deleted`(@TempDir root: Path) {
-        fill(root, "a.clip.pbrm", "a.clip.pbrm.thumbs")
+    fun `a replay that is already gone counts as deleted`(@TempDir root: Path) {
+        fill(root, "a.zip", "b.zip")
+        val listed = entry(FlashbackReplays, root.resolve("a.zip"))
+        Files.delete(listed.path)
 
-        assertFalse(entry(KeyframeReplays, root.resolve("a.clip.pbrm")).deleteFiles(trash = false))
+        assertEquals(DeleteResult.DELETED, listed.deleteFile(trash = false))
 
-        assertEquals(setOf("a.clip.pbrm", "a.clip.pbrm.thumbs"), files(root))
+        assertEquals(setOf("b.zip"), files(root))
     }
 
     @Test
-    fun `a replay that can't be deleted keeps its thumbnails`(@TempDir root: Path) {
-        fill(root, "a.pbrm/locked", "a.pbrm.thumbs")
-        val folder = root.resolve("a.pbrm").toFile()
-        folder.setWritable(false)
-        try {
-            assumeFalse(Files.isWritable(folder.toPath()))
-            assertFalse(entry(KeyframeReplays, folder.toPath()).deleteFiles(trash = false))
-        } finally {
-            folder.setWritable(true)
-        }
+    fun `a Keyframe recording is never deleted`(@TempDir root: Path) {
+        fill(root, "a.pbrm", "a.pbrm.thumbs", "a.clip.pbrm")
 
-        assertEquals(setOf("a.pbrm/locked", "a.pbrm.thumbs"), files(root))
+        assertEquals(DeleteResult.FAILED, entry(KeyframeReplays, root.resolve("a.pbrm")).deleteFile(trash = false))
+
+        assertEquals(setOf("a.pbrm", "a.pbrm.thumbs", "a.clip.pbrm"), files(root))
     }
 }

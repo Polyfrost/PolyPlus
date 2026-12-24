@@ -25,7 +25,6 @@ import java.util.stream.Collectors
 object KeyframeReplays : ReplayProvider {
     private const val PACKAGE = "org.polyfrost.keyframe.standalone"
     private const val EXTENSION = ".pbrm"
-    private const val CLIPS_EXTENSION = ".clip.pbrm"
     private const val MILLIS_PER_TICK = 50L
     private const val INCOMPATIBLE = "Recorded on a different game version, can't be played on this one"
 
@@ -221,12 +220,5 @@ object KeyframeReplays : ReplayProvider {
 
     private fun logFailure(error: Throwable) = failures.fail("Keyframe call failed", error)
 
-    // With `recordMainMenu` on, the recorder keeps its file open while the lobby is up. A failed call counts as writing
-    internal var writing: () -> Boolean = { call { it.isWriting.invoke(it.recorder) as Boolean } != false }
-
-    override fun canDelete(entry: ReplayEntry): Boolean = !entry.path.fileName.toString().endsWith(CLIPS_EXTENSION) && !writing()
-
-    override val deleteWarning = "Clips on Keyframe's timeline that use it stop working."
-
-    override fun sidecars(entry: ReplayEntry): List<Path> = listOf(entry.path.resolveSibling("${entry.path.fileName}.thumbs"))
+    override val deleteBlocked = "Delete Keyframe recordings in the Keyframe editor"
 }
