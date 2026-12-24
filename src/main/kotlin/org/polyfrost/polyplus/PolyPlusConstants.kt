@@ -36,5 +36,5 @@ object PolyPlusConstants {
     const val LOADER = "fabric"
     //?}
 
-    const val DISCORD_URL = "https://polyfrost.org/discord"
+    const val DISCORD_URL = "https://discord.gg/polyfrost"
 }
