@@ -53,11 +53,9 @@ object PauseCursor {
         *///?}
     }
 
-    // Vanilla only centers the cursor when it was grabbed. Don't compare it to the button's position first: on X11 the
-    // reported position can lag behind a warp or be rounded, which looks the same as the player moving the mouse.
     @JvmStatic
     fun onScreen(screen: Screen?) {
-        val recenter = placed && screen != null && PauseStage.isContainer(screen)
+        val recenter = placed && screen != null && PauseStage.isContainer(screen) && ClientPlatform.windowFocused()
         if (recenter) moveTo(Offset(McWindow.windowWidth() / 2f, McWindow.windowHeight() / 2f))
         placed = false
     }
