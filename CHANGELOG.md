@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Marketplace shows every bundle instead of only the newest one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 - The media card leaves extras like "(Official Video)" out of song titles
+- Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
 
 ### Fixed
 - Friend limit errors show a readable message instead of raw JSON
