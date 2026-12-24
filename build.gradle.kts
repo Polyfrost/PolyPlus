@@ -644,7 +644,7 @@ tasks.withType<ProcessResources>().configureEach {
             line.replace("\"fabric-api\": \"*\"", "\"osl-keybinds\": \"*\"")
                 .replace("\"java\": \">=21\"", "\"java\": \">=25\"")
                 .replace("\"controlify\": \"*\"", "")
-                .replace("\"polyplus:menu_api\": 1", "")
+                .replace("\"polyplus:menu_api\": 1,", "")
         }
         expand(
             mapOf(

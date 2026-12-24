@@ -56,11 +56,11 @@
         "rrls": "*"
     },
     "custom": {
+        "polyplus:menu_api": 1,
         "modmenu": {
             "links": {
                 "modmenu.discord": "https://discord.gg/polyfrost"
             }
-        },
-        "polyplus:menu_api": 1
+        }
     }
 }
