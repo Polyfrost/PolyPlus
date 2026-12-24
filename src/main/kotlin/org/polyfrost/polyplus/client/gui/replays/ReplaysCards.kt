@@ -7,9 +7,10 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.DangerTag
 import org.polyfrost.design.ui.components.ControlDefaults
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.TextButton
-import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.selectableCard
@@ -62,7 +63,6 @@ private const val PLACEHOLDER_SCALE = 0.42f
 private val BannerHeight = 104.dp
 private val StripThumbWidth = 71.dp
 private val StripThumbHeight = 40.dp
-private val DeleteTooltipWidth = 220.dp
 
 internal const val VIDEO_ICON = SOCIAL_ASSETS + "video-recorder.svg"
 internal const val FOLDER_ICON = SOCIAL_ASSETS + "link-external-01.svg"
@@ -72,7 +72,7 @@ internal fun replayMenuItems(entry: ReplayEntry, onWatch: (ReplayEntry) -> Unit,
     MenuAction("Show in folder", icon = FOLDER_ICON, onClick = { entry.provider.openFolderSafely() }),
     MenuAction("Open ${entry.provider.name}", icon = VIDEO_ICON, onClick = { entry.provider.openBrowserSafely() }).takeIf { ReplayLibrary.providers.size > 1 },
     onDelete?.let { delete ->
-        MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, enabled = ReplayLibrary.canDelete(entry), danger = true, dangerColor = KitDangerColor)
+        MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, enabled = ReplayLibrary.canDelete(entry), danger = true, dangerColor = KitDangerColor, disabledReason = entry.provider.deleteBlocked)
     },
 )
 
@@ -196,13 +196,25 @@ internal fun ReplayDetailsPanel(entry: ReplayEntry?, onWatch: (ReplayEntry) -> U
         if (!entry.playable || !entry.warning.isNullOrBlank()) Text(entry.problem, color = SocialDangerText, style = PolyTheme.current.typography.small, maxLines = 4, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(text = "Watch", icon = VIDEO_ICON, onClick = { onWatch(entry) }, modifier = Modifier.fillMaxWidth(), style = ControlStyle.Primary, size = ControlSize.Large, enabled = entry.playable)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(text = "Watch", icon = VIDEO_ICON, onClick = { onWatch(entry) }, modifier = Modifier.weight(1f), style = ControlStyle.Primary, size = ControlSize.Large, enabled = entry.playable)
+                IconButton(
+                    icon = LobbyIcons.TRASH,
+                    contentDescription = "Delete",
+                    onClick = { onDelete(entry) },
+                    enabled = ReplayLibrary.canDelete(entry),
+                    style = IconButtonStyle.Framed,
+                    size = ControlSize.Large,
+                    danger = true,
+                    tooltip = entry.provider.deleteBlocked ?: "Delete",
+                    tooltipPlacement = TooltipPlacement.AboveEnd,
+                    tint = KitDangerColor,
+                    dangerColor = KitDangerColor,
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(text = "Show in folder", icon = FOLDER_ICON, onClick = { entry.provider.openFolderSafely() }, modifier = Modifier.weight(1f), style = ControlStyle.Secondary, size = ControlSize.Large)
                 TextButton(text = "Open ${entry.provider.name}", icon = VIDEO_ICON, onClick = { entry.provider.openBrowserSafely() }, modifier = Modifier.weight(1f), style = ControlStyle.Secondary, size = ControlSize.Large)
-            }
-            TooltipBox(entry.provider.deleteBlocked, Modifier.fillMaxWidth(), TooltipPlacement.AboveCenter, DeleteTooltipWidth) {
-                TextButton(text = "Delete", icon = LobbyIcons.TRASH, onClick = { onDelete(entry) }, modifier = Modifier.fillMaxWidth(), style = ControlStyle.Danger, size = ControlSize.Large, enabled = ReplayLibrary.canDelete(entry), dangerColor = KitDangerColor)
             }
         }
     }
