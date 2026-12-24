@@ -20,7 +20,6 @@ import java.util.UUID
 
 //? if > 1.8.9 {
 import com.mojang.authlib.GameProfile
-import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 //?}
 //? if < 1.21.10 {
 /*import net.minecraft.resources.Identifier
@@ -231,22 +230,10 @@ object CapeResolver {
 class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private class Built(val look: CapeLook, val original: PlayerSkin, val body: Any, val vanilla: PlayerSkin?, val result: PlayerSkin)
 
-    private class Entry(val caped: PlayerSkin, val skin: PreviewSkin, val result: PlayerSkin)
-
     private var profile: GameProfile? = null
     private var original: PlayerSkin? = null
     private var vanilla: PlayerSkin? = null
     private var built: Built? = null
-    private var last: Entry? = null
-
-    fun apply(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
-        val caped = cape(playerId, profile, original)
-        val skin = LocalSkinOverride.forPlayer(playerId)?.takeIf { MojangSkinService.isStaleLocalSkin(playerId, bodyId(original)) }
-            ?: return caped
-        val hit = last
-        if (hit != null && hit.caped === caped && hit.skin == skin) return hit.result
-        return LocalSkinOverride.withSkin(caped, skin).also { last = Entry(caped, skin, it) }
-    }
 
     fun cape(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         this.profile = profile
@@ -271,12 +258,5 @@ class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private fun sameBase(hit: Built, original: PlayerSkin): Boolean =
         hit.original === original ||
             hit.body == CapeResolver.bodyOf(original) && hit.original.model() == original.model() && hit.original.secure() == original.secure()
-
-    private fun bodyId(skin: PlayerSkin): String =
-        //? if >= 1.21.10 {
-        skin.body().texturePath().toString()
-        //?} else {
-        /*skin.texture().toString()
-        *///?}
 }
 //?}

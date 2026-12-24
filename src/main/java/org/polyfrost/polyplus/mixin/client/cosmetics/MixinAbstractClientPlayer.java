@@ -85,7 +85,7 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
         GameProfile profile = this.playerInfo.getProfile();
         //~ if >= 1.21.10 'getId' -> 'id'
         UUID player = profile.id();
-        return polyplus$skinCache.apply(player, profile, original);
+        return polyplus$skinCache.cape(player, profile, original);
     }
 }
 //?} else {
@@ -102,7 +102,6 @@ import org.polyfrost.polyplus.client.PolyPlusConfig;
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver;
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment;
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride;
-import org.polyfrost.polyplus.client.cosmetics.MojangSkinService;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
@@ -117,8 +116,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.UUID;
 
 @Mixin(value = ClientPlayerEntity.class, priority = 1500)
 public abstract class MixinAbstractClientPlayer extends PlayerEntity implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
@@ -199,11 +196,8 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
 
     @Unique
     private PreviewSkin polyplus$localSkin() {
-        UUID playerId = ((ClientPlayerEntity) (Object) this).getUuid();
-        PreviewSkin skin = LocalSkinOverride.forPlayer(playerId);
-        if (skin == null) return null;
-        PlayerInfo info = getInfo();
-        return info == null || MojangSkinService.isStaleLocalSkin(playerId, info.getSkinTexture().toString()) ? skin : null;
+        // MixinPlayerInfo handles players that are in the player list
+        return getInfo() == null ? LocalSkinOverride.forPlayer(((ClientPlayerEntity) (Object) this).getUuid()) : null;
     }
 
     @Inject(method = "getFovModifier", at = @At("HEAD"), cancellable = true)

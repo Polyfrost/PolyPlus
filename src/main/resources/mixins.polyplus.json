@@ -306,6 +306,7 @@
     //"client.cosmetics.MixinLivingEntityRenderer",
     //? if = 1.8.9
     //"client.cosmetics.MixinModelPartScale",
+    "client.cosmetics.MixinPlayerInfo",
     "client.cosmetics.MixinPlayerModel",
     //? if = 1.21.1 || = 1.8.9
     //"client.cosmetics.PlayerRendererPoseInvoker",
