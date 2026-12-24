@@ -11,15 +11,13 @@ internal object MojangCapeSource : ManagedCapeSource {
     override fun available(): Boolean = true
 
     override fun capeFor(target: CapeTarget): CapeLook {
+        // A cape mod PolyPlus doesn't know put this one on, and your Minecraft cape would only cover it.
+        if (target.below == null && target.belowCape) return CapeLook.None
         if (target.local && MojangCapeService.isLoaded()) {
             val active = MojangCapeService.activeCape() ?: return CapeLook.None
             MojangCapeService.texture(active)?.let { return CapeLook.Texture(it) }
         }
-        return when {
-            target.below == provider -> CapeLook.Below
-            target.below == null && target.belowCape -> CapeLook.None
-            else -> CapeLook.Vanilla
-        }
+        return if (target.below == provider) CapeLook.Below else CapeLook.Vanilla
     }
 
     override fun owned(): List<OwnedCape> {
