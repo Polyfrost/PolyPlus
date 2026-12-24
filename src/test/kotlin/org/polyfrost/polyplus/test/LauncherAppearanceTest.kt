@@ -63,6 +63,12 @@ class LauncherAppearanceTest {
     }
 
     @Test
+    fun `the launcher's pipe is named after its app folder`() {
+        assertEquals("OneClient", LauncherAppearance.appName(File("Polyfrost/OneClient")))
+        assertEquals("OneClient", LauncherAppearance.appName(File("Polyfrost/OneClient/data")))
+    }
+
+    @Test
     fun themeRequestIsWhatTheLauncherParses() {
         assertEquals("{\"Window\":{\"Theme\":\"minecraft-light\"}}\n", LauncherAppearance.themeRequest("minecraft-light"))
     }

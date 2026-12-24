@@ -146,10 +146,13 @@ object LauncherAppearance {
 
     // the launcher names its pipe after its data folder (OneClient, or OneClient-dev for debug builds) and the Windows user
     private fun windowsPipe(dir: File, line: String): String? =
-        RandomAccessFile("\\\\.\\pipe\\org.polyfrost.${dir.name}.ipc-${windowsUser()}", "rw").use { pipe ->
+        RandomAccessFile("\\\\.\\pipe\\org.polyfrost.${appName(dir)}.ipc-${windowsUser()}", "rw").use { pipe ->
             pipe.write(line.toByteArray(Charsets.UTF_8))
             pipe.readLine()
         }
+
+    /** Older Windows installs keep their settings in a `data` folder inside the launcher's own */
+    internal fun appName(dir: File): String = if (dir.name == "data") dir.absoluteFile.parentFile?.name ?: dir.name else dir.name
 
     // Windows only, so it's looked up reflectively to build elsewhere
     private fun windowsUser(): String {
