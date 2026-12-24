@@ -312,7 +312,7 @@ object ClientImport {
         val handoff = dir.listDirectoryEntries("*.applied.json")
             .maxByOrNull { Files.getLastModifiedTime(it).toMillis() }?.let(::read) ?: return null
         val opened = handoff.opensFirst(handoff.appliedProfiles ?: return null)
-        return if (opened != null && opened == open) cardHints(handoff, opened) else null
+        return if (opened != null && opened.equals(open, ignoreCase = true)) cardHints(handoff, opened) else null
     }
 
     /** Whether a handoff brought in to [gameDir] chose 1.8.9's item physics, which every profile there shares */

@@ -70,6 +70,8 @@ object ClientImportRuntime {
                 FabricLoader.getInstance().gameDir, handoff, chosen, ::keyCode,
                 save = {
                     ConfigManager.active().saveAll()
+                    // Opening a profile fails when the one being left can't be saved, so that is tried before anything changes
+                    PrivacyEnforcement.keepingConsent { ConfigManager.openProfile(ConfigManager.activeProfile()) }
                     hudsBefore = savedHudIds()
                     optionsBefore = optionsFile().takeIf { it.exists() }?.readText()
                 },
@@ -120,7 +122,7 @@ object ClientImportRuntime {
         if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
         val before = ConfigManager.active()
         try {
-            ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
+            ConfigManager.openProfile(handoff.profiles.first { it.name == result.active }.let(::profileId))
         } catch (failure: Exception) {
             // Something listening can fail after the profile did open, which always makes a new manager
             if (ConfigManager.active() === before) throw failure
