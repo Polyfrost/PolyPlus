@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import org.polyfrost.compose.backend.asComposeImageBitmap
+//? if >= 26.4
+import org.polyfrost.compose.minecraft.mc.SkinHeads
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
@@ -36,6 +38,8 @@ import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.assets.RemoteTextures
 import org.polyfrost.polyplus.client.network.http.loggableHost
 import org.polyfrost.polyplus.client.network.http.readLimited
+//? if >= 26.4
+import org.polyfrost.polyplus.client.render.NativeImage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import java.awt.image.BufferedImage
@@ -552,6 +556,9 @@ object SkinLibrary {
                         ImageIO.write(modernLayout(previewImage(image)), "png", file)
                     }
                 }
+                //? if >= 26.4 {
+                file.inputStream().use(NativeImage::read).use { SkinHeads.register(texturePath(hash), it) }
+                //?}
                 RemoteTextures.register(texturePath(hash), file.toPath(), keepOnReset = true)
                 textures[hash] = textureLocation(hash)
                 textureFailed.remove(hash)
