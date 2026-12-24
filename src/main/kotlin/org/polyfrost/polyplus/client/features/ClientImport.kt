@@ -44,11 +44,12 @@ object ClientImport {
     private const val KEY_OPTION = "key_"
     private const val CONTROLS_FILE = "minecraft-keybinds.json"
     private const val SETUP_FILE = "polyplus.json"
-    /** What setup asks about on "Your screens"; the rest of these files is the player's own */
+    /** What setup asks outside [SETUP_FILE]; the rest of these files is the player's own */
     private val SCREEN_ANSWERS = mapOf(
         "polyplus-screens.json" to setOf("customSettings", "customWorlds", "customConnecting", "customRealms", "onboardingAsked"),
         "polyplus-pause.json" to setOf("pauseScreenStyle"),
         "polyplus-mainmenu.json" to setOf("mainMenu"),
+        "oneconfig.json" to setOf("hudFirst"),
     )
     private val SETUP_FLAG = Regex("onboarding\\w*(Completed|Applied|Settled)")
 

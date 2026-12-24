@@ -715,6 +715,9 @@ class ClientImportTest {
         val active = game.resolve("profiles/Bed Wars")
         active.resolve("polyplus.json").writeText("""{"onboardingCompleted": true}""")
         active.resolve("polyplus-pause.json").writeText("""{"pauseScreenStyle": "COMPACT", "classicWidgetCorner": "TOP_RIGHT", "pauseWidgets": "a"}""")
+        active.resolve("oneconfig.json").writeText("""{"hudFirst": true, "other": 1}""")
+        val opens = game.resolve("config/oneconfig.json")
+        opens.writeText("""{"hudFirst": false, "other": 2}""")
         val pause = game.resolve("config/polyplus-pause.json")
         pause.writeText("""{"pauseScreenStyle": "CLASSIC", "classicWidgetCorner": "BOTTOM_LEFT"}""")
 
@@ -724,6 +727,7 @@ class ClientImportTest {
             JsonParser.parseString("""{"pauseScreenStyle": "COMPACT", "classicWidgetCorner": "BOTTOM_LEFT"}"""),
             JsonParser.parseString(pause.readText()),
         )
+        assertEquals(JsonParser.parseString("""{"hudFirst": true, "other": 2}"""), JsonParser.parseString(opens.readText()))
     }
 
     @Test
