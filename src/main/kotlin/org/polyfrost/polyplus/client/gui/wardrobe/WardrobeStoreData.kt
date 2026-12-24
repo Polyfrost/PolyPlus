@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
+import org.polyfrost.polyplus.client.cosmetics.FeaturedItems
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeState
 import org.polyfrost.polyplus.client.cosmetics.outfits.LibraryState
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
@@ -23,6 +24,7 @@ import org.polyfrost.polyplus.client.network.http.responses.DiscoveredBonus
 internal class WardrobeStoreData {
     var byType by mutableStateOf<Map<CosmeticType, List<CosmeticStoreInfo>>>(emptyMap())
     var popular by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
+    var featured by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
     var newest by mutableStateOf<List<CosmeticStoreInfo>>(emptyList())
     var bundles by mutableStateOf<List<BundleInfo>>(emptyList())
     var loading by mutableStateOf(true)
@@ -30,7 +32,7 @@ internal class WardrobeStoreData {
     var failedTypes by mutableStateOf<Set<CosmeticType>>(emptySet())
     var featuredFailed by mutableStateOf(false)
 
-    val all: List<CosmeticStoreInfo> get() = byType.values.flatten() + popular + newest
+    val all: List<CosmeticStoreInfo> get() = byType.values.flatten() + featured + popular + newest
 
     fun coversByVariant(): Map<Int, Int> {
         val covers = HashMap<Int, Int>()
@@ -47,19 +49,24 @@ internal class WardrobeStoreData {
         val types = CosmeticType.entries.filter { it != CosmeticType.Unknown }
         coroutineScope {
             launch {
+                val featuredFetched = async { FeaturedItems.load() }
                 val popularFetched = async {
                     CosmeticStore.search(perPage = FEATURED_ROW_SIZE, sort = CosmeticStore.Sort.Popularity).getOrNull()
-                        ?.also { response -> popular = response.results.filter { it.type != CosmeticType.Unknown } }
                 }
                 val newestFetched = async {
                     CosmeticStore.search(perPage = FEATURED_ROW_SIZE, sort = CosmeticStore.Sort.Newest).getOrNull()
-                        ?.also { response -> newest = response.results.filter { it.type != CosmeticType.Unknown } }
                 }
-                val bundlesFetched = async {
-                    BundleCatalog.search(perPage = FEATURED_ROW_SIZE).getOrNull()
-                        ?.also { response -> bundles = response.bundles.filter { it.purchasable } }
-                }
-                featuredFailed = popularFetched.await() == null && newestFetched.await() == null && bundlesFetched.await() == null
+                val bundlesFetched = async { BundleCatalog.search(perPage = FEATURED_ROW_SIZE).getOrNull() }
+                val picks = featuredFetched.await()
+                val popularResponse = popularFetched.await()
+                val newestResponse = newestFetched.await()
+                val bundlesResponse = bundlesFetched.await()
+                // Set together: the grid keeps its scroll position, so a row added above the others later would start off screen.
+                featured = picks
+                popularResponse?.let { response -> popular = response.results.filter { it.type != CosmeticType.Unknown } }
+                newestResponse?.let { response -> newest = response.results.filter { it.type != CosmeticType.Unknown } }
+                bundlesResponse?.let { response -> bundles = response.bundles.filter { it.purchasable } }
+                featuredFailed = popularResponse == null && newestResponse == null && bundlesResponse == null
                 featuredLoading = false
             }
             for (type in types) {
@@ -136,6 +143,11 @@ internal fun buildWardrobeEntries(
             val popular = store.popular.filter { matches(it.name) }
             val newest = store.newest.filter { matches(it.name) }
             val bundles = store.bundles.filter { matches(it.name) }
+            val picks = store.featured.filter { matches(it.name) && !it.fullyOwned(ownedIds) }
+            if (picks.isNotEmpty()) {
+                entries += WardrobeEntry.Divider("Featured", anchor = true)
+                picks.mapTo(entries) { WardrobeEntry.Shop(it, "featured") }
+            }
             if (popular.isNotEmpty()) {
                 entries += WardrobeEntry.Divider("Popular", anchor = true)
                 popular.mapTo(entries) { WardrobeEntry.Shop(it, "popular") }
