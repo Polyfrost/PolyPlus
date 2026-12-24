@@ -33,14 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -74,9 +72,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.AnchoredPopupButton
-import org.polyfrost.design.ui.a11y.Announce
 import org.polyfrost.design.ui.components.Placement
-import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.contextMenu
@@ -114,7 +110,6 @@ import org.polyfrost.polyplus.client.party.PartyVoice
 import org.polyfrost.polyplus.client.party.PartyVoiceSettings
 import org.polyfrost.polyplus.client.gui.lobbysocial.memberMenuItems
 import org.polyfrost.design.ui.components.Text
-import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextOverflow
 
 private val EntryHead = 30.dp
@@ -270,52 +265,46 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
 
 @Composable
 internal fun PartyControls(party: Party?, onVoice: (() -> Unit)? = null, popupClearance: Dp = 0.dp) {
-    val slot = remember { PartyPopupSlot() }
-    val voice by PartyVoice.ui.collectAsState()
-    val scope = rememberCoroutineScope()
-    Box(Modifier.centerVerticallyExact()) {
-        CompositionLocalProvider(LocalPartyPopupSlot provides slot) { PartyActions(party, onVoice) }
-        val open = slot.open
-        if (open != null) {
-            val close = { slot.open = null }
-            DisposableEffect(open) {
-                onDispose {
-                    val trigger = slot.returnFocus
-                    slot.returnFocus = null
-                    if (trigger != null) scope.launch { runCatching { trigger.requestFocus() } }
-                }
-            }
-            EscapeCloses(close)
-            Popup(
-                popupPositionProvider = rememberAnchoredPosition(Placement.End, PartyPopupGap + popupClearance),
-                onDismissRequest = close,
-                properties = PopupProperties(focusable = true),
-            ) {
-                Announce(
-                    when (open) {
-                        PartyPopup.Mic -> if (voice.micBlocked) "Can't talk" else "No sound yet"
-                        PartyPopup.Invite -> "Invite to party"
-                        PartyPopup.Menu -> "Party"
-                    },
-                )
-                when (open) {
-                    PartyPopup.Mic -> MicBlockedPopup(voice.blockedNotice.orEmpty(), voice.micBlocked, close)
-                    PartyPopup.Invite -> InvitePicker(party)
-                    PartyPopup.Menu -> if (party != null) PartyMenu(party, onVoice, close)
-                }
-            }
-        }
-    }
+    var selected by remember { mutableStateOf(PartyPopup.Menu) }
+    AnchoredPopupButton(
+        partyPopupLabel(selected),
+        { open, toggle, triggerModifier ->
+            val popups = PartyBarPopups(selected, open, triggerModifier, { selected = it }, toggle)
+            CompositionLocalProvider(LocalPartyBarPopups provides popups) { PartyActions(party, onVoice) }
+        },
+        Modifier.centerVerticallyExact(),
+        placement = Placement.End,
+        gap = PartyPopupGap + popupClearance,
+    ) { close -> PartyPopupContent(selected, party, onVoice, close) }
 }
 
 private enum class PartyPopup { Mic, Invite, Menu }
 
-private class PartyPopupSlot {
-    var open by mutableStateOf<PartyPopup?>(null)
-    var returnFocus: FocusRequester? = null
+private class PartyBarPopups(
+    val selected: PartyPopup,
+    val open: Boolean,
+    val triggerModifier: Modifier,
+    val select: (PartyPopup) -> Unit,
+    val toggle: () -> Unit,
+)
+
+private val LocalPartyBarPopups = staticCompositionLocalOf<PartyBarPopups?> { null }
+
+@Composable
+private fun partyPopupLabel(popup: PartyPopup): String = when (popup) {
+    PartyPopup.Mic -> if (PartyVoice.ui.collectAsState().value.micBlocked) "Can't talk" else "No sound yet"
+    PartyPopup.Invite -> "Invite to party"
+    PartyPopup.Menu -> "Party"
 }
 
-private val LocalPartyPopupSlot = staticCompositionLocalOf<PartyPopupSlot?> { null }
+@Composable
+private fun PartyPopupContent(popup: PartyPopup, party: Party?, onVoice: (() -> Unit)?, close: () -> Unit) {
+    when (popup) {
+        PartyPopup.Mic -> MicBlockedPopup(close)
+        PartyPopup.Invite -> InvitePicker(party)
+        PartyPopup.Menu -> if (party != null) PartyMenu(party, onVoice, close)
+    }
+}
 
 internal fun partyRosterMinWidth(party: Party?): Dp {
     val heads = RosterTier.Heads
@@ -399,7 +388,7 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
     val voice by PartyVoice.ui.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (party != null && voice.inVoice) {
-            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked)
+            if (voice.micBlocked || voice.micSilent) PartyPopupButton(PartyPopup.Mic, WARNING, party, tint = SocialDangerColor)
             NavIconButton(
                 icon = if (voice.muted) PartyIcons.MIC_OFF else PartyIcons.MIC,
                 contentDescription = if (voice.muted) "Unmute" else "Mute",
@@ -427,21 +416,16 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true) {
 internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartyActionGap)) {
         InviteButton(party)
-        if (party != null) PartyMenuButton(party, onVoice)
+        if (party != null) PartyPopupButton(PartyPopup.Menu, PartyIcons.MORE, party, onVoice)
     }
 }
 
 @Composable
-private fun MicBlockedButton(notice: String, blocked: Boolean) {
-    val warning = if (blocked) "Can't talk" else "No sound yet"
-    PartyPopupButton(PartyPopup.Mic, WARNING, warning, SocialDangerColor) { close -> MicBlockedPopup(notice, blocked, close) }
-}
-
-@Composable
-private fun MicBlockedPopup(notice: String, blocked: Boolean, close: () -> Unit) {
+private fun MicBlockedPopup(close: () -> Unit) {
+    val voice by PartyVoice.ui.collectAsState()
     Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
-        Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
+        Text(if (voice.micBlocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+        Text(voice.blockedNotice.orEmpty(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
         TextButton(text = "Try again", modifier = Modifier.fillMaxWidth(), size = ControlSize.Large, onClick = {
             close()
             PartyVoice.retryMic()
@@ -452,7 +436,7 @@ private fun MicBlockedPopup(notice: String, blocked: Boolean, close: () -> Unit)
 @Composable
 internal fun InviteButton(party: Party?) {
     if (!PartyRepository.canInvite(party)) return
-    PartyPopupButton(PartyPopup.Invite, PartyIcons.INVITE, "Invite to party") { InvitePicker(party) }
+    PartyPopupButton(PartyPopup.Invite, PartyIcons.INVITE, party)
 }
 
 @Composable
@@ -472,32 +456,27 @@ internal fun SceneTagInvite(player: String) {
 }
 
 @Composable
-private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?) {
-    PartyPopupButton(PartyPopup.Menu, PartyIcons.MORE, "Party") { close -> PartyMenu(party, onVoice, close) }
-}
-
-@Composable
-private fun PartyPopupButton(popup: PartyPopup, icon: String, contentDescription: String, tint: Color = Color.Unspecified, content: @Composable (close: () -> Unit) -> Unit) {
-    val slot = LocalPartyPopupSlot.current
-    if (slot != null) {
-        val trigger = remember { FocusRequester() }
-        var focused by remember { mutableStateOf(false) }
-        DisposableEffect(slot, popup) { onDispose { if (slot.open == popup) slot.open = null } }
-        val open = slot.open == popup
-        NavIconButton(icon, contentDescription, {
-            slot.returnFocus = if (!open && focused) trigger else null
-            slot.open = if (open) null else popup
-        }, Modifier.focusRequester(trigger).onFocusChanged { focused = it.hasFocus }, tint = tint, active = open, tooltip = if (open) null else contentDescription)
+private fun PartyPopupButton(popup: PartyPopup, icon: String, party: Party?, onVoice: (() -> Unit)? = null, tint: Color = Color.Unspecified) {
+    val label = partyPopupLabel(popup)
+    val trigger = @Composable { open: Boolean, toggle: () -> Unit, modifier: Modifier ->
+        NavIconButton(icon, label, toggle, modifier, tint = tint, active = open, tooltip = if (open) null else label)
+    }
+    val bar = LocalPartyBarPopups.current
+    if (bar == null) {
+        AnchoredPopupButton(label, trigger, placement = Placement.AboveEnd, gap = PartyPopupGap) { close -> PartyPopupContent(popup, party, onVoice, close) }
         return
     }
-    AnchoredPopupButton(
-        contentDescription,
-        { open, toggle, triggerModifier ->
-            NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
+    val selected = bar.selected == popup
+    val open = selected && bar.open
+    val closeIfOpen by rememberUpdatedState { if (open) bar.toggle() }
+    DisposableEffect(Unit) { onDispose { closeIfOpen() } }
+    trigger(
+        open,
+        {
+            bar.select(popup)
+            bar.toggle()
         },
-        placement = Placement.AboveEnd,
-        gap = PartyPopupGap,
-        content = content,
+        Modifier.onFocusChanged { if (it.hasFocus) bar.select(popup) }.then(if (selected) bar.triggerModifier else Modifier),
     )
 }
 
