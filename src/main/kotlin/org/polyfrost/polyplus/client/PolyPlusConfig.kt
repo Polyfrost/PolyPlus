@@ -18,6 +18,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.apollo.hudOptionChanged
 import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
 import org.polyfrost.polyplus.client.emotes.duo.DuoEmotes
 import org.polyfrost.polyplus.client.featured.FeaturedServers
@@ -848,6 +849,10 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         addCallback("crashReports") { PrivacyEnforcement.onCrashReportsChanged(crashReports) }
 
         addCallback("sponsoredServers") { FeaturedServers.applyConsent() }
+
+        for (option in listOf("apolloCooldowns", "apolloTimers", "apolloHeightLimit")) {
+            addCallback(option) { hudOptionChanged() }
+        }
 
         addCallback<Boolean>("oneConfigSection") { shown ->
             PolyPlusOneConfigIntegration.showSection(shown)

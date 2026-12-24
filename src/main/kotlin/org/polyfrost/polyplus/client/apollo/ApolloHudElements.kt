@@ -177,6 +177,10 @@ private fun isHidden(option: KMutableProperty0<Boolean>): Boolean {
     return !option.get()
 }
 
+internal fun hudOptionChanged() {
+    optionWrites.intValue++
+}
+
 /**
  * Each HUD's show/hide switch reads and writes its PolyPlus option, so the two never disagree. The HUD file's own
  * stored value, applied while it loads (before setup), is ignored: the option wins.
@@ -184,7 +188,7 @@ private fun isHidden(option: KMutableProperty0<Boolean>): Boolean {
 private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
     if (option.get() != hidden) return
     option.set(!hidden)
-    optionWrites.intValue++
+    hudOptionChanged()
     PolyPlusConfig.save()
 }
 
