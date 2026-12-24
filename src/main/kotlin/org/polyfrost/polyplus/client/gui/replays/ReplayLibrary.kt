@@ -103,11 +103,11 @@ internal object ReplayLibrary {
 
     fun delete(entry: ReplayEntry, trash: Boolean, onFailure: (DeleteResult) -> Unit) {
         if (!canDelete(entry)) return
-        deleting += entry.path
+        deleting = deleting.plusElement(entry.path)
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val result = runCatching { entry.deleteFile(trash) }.getOrDefault(DeleteResult.FAILED)
             ClientPlatform.runOnMain {
-                deleting -= entry.path
+                deleting = deleting.minusElement(entry.path)
                 if (result == DeleteResult.DELETED) entries = entries.filter { it.path != entry.path } else onFailure(result)
                 if (result != DeleteResult.FAILED) {
                     revision++
