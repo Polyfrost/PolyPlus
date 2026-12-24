@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.cosmetics.outfits
 
+import org.polyfrost.polyplus.client.network.http.bannedText
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ServerResponseException
 import org.polyfrost.polyplus.libs.ktor.client.request.setBody
@@ -51,7 +52,7 @@ internal object OutfitApi {
             else -> backendText(error) ?: OFFLINE_MESSAGE
         }
         is ServerResponseException -> "The PolyPlus servers are having trouble. Try again later."
-        else -> OFFLINE_MESSAGE
+        else -> error.bannedText() ?: OFFLINE_MESSAGE
     }
 
     private fun backendText(error: ClientRequestException): String? =

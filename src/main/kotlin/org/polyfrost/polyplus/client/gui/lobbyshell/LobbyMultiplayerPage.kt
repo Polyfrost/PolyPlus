@@ -112,7 +112,7 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.lobbysocial.ScrollFade
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialAvailability
 import org.polyfrost.polyplus.client.gui.lobbysocial.rememberAvailability
-import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInPaused
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInProblem
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
@@ -293,7 +293,7 @@ private fun rememberOnlineFriends(availability: SocialAvailability): List<Online
 @Composable
 private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvailability, modifier: Modifier) {
     var consenting by remember { mutableStateOf(false) }
-    val signInPaused = rememberSignInPaused()
+    val signInProblem = rememberSignInProblem()
     if (availability == SocialAvailability.Declined && consenting) {
         ConsentStep("Seeing which friends are online needs online services.", modifier, { consenting = false }) { consenting = false }
         return
@@ -310,20 +310,22 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
             }
             SocialAvailability.SignedOut -> {
                 EmptyState(
-                    if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
+                    signInProblem?.title ?: "Not signed in",
                     body,
-                    if (signInPaused) I18n.get("polyplus.signIn.limited") else "Friends need a signed-in Minecraft account and a connection to OneClient.",
+                    signInProblem?.text ?: "Friends need a signed-in Minecraft account and a connection to OneClient.",
                 ) {
-                    TextButton(
-                        text = "Try again",
-                        icon = LobbyIcons.REFRESH,
-                        onClick = {
-                            PolyConnection.reconnect()
-                            FriendsRepository.refreshAll()
-                        },
-                        style = ControlStyle.Primary,
-                        size = ControlSize.Large,
-                    )
+                    if (signInProblem?.canRetry != false) {
+                        TextButton(
+                            text = "Try again",
+                            icon = LobbyIcons.REFRESH,
+                            onClick = {
+                                PolyConnection.reconnect()
+                                FriendsRepository.refreshAll()
+                            },
+                            style = ControlStyle.Primary,
+                            size = ControlSize.Large,
+                        )
+                    }
                 }
                 return@Column
             }

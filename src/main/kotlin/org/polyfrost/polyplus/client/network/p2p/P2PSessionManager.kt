@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import org.polyfrost.polyplus.client.social.execute
 import org.polyfrost.polyplus.client.social.setScreen
 *///?}
+import net.minecraft.client.resources.language.I18n
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
@@ -475,8 +476,11 @@ object P2PSessionManager {
         }
     }
 
-    private fun signInBlockedReason(): String =
-        if (PolyAuthorization.isSessionRejected()) SESSION_REJECTED else SIGN_IN_LIMITED
+    private fun signInBlockedReason(): String = when {
+        PolyAuthorization.isAccountBanned() -> I18n.get("polyplus.signIn.banned")
+        PolyAuthorization.isSessionRejected() -> SESSION_REJECTED
+        else -> SIGN_IN_LIMITED
+    }
 
     private suspend fun authenticateOnce(bridge: EosSdkBridge, failures: Int): Boolean {
         // a failed refresh shouldn't kill a login that is still valid

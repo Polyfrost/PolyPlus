@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.client.cosmetics.capes.OwnedCape
 import org.polyfrost.polyplus.client.cosmetics.colors.ColorSaveException
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
+import org.polyfrost.polyplus.client.network.http.bannedText
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.network.http.responses.BundleInfo
 import org.polyfrost.polyplus.client.network.http.responses.CosmeticGroupKey
@@ -103,7 +104,7 @@ internal fun wardrobeFailure(error: Throwable, action: String): String {
         is OnlineServicesDisabledException -> "Accept the Terms of Service and Privacy Policy under Privacy in the PolyPlus settings."
         is CosmeticService.SkinModelUnknown -> "Your skin is still loading. Try again in a moment."
         is ColorSaveException -> error.message ?: "Couldn't $action. Try again later."
-        else -> "Couldn't $action. Try again later."
+        else -> error.bannedText() ?: "Couldn't $action. Try again later."
     }
 }
 

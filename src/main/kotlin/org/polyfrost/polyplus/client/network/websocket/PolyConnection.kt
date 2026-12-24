@@ -16,15 +16,18 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.features.StartupTimeNotice
 import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.network.reconnectDelay
 import org.polyfrost.polyplus.client.ping.PartyPings
 import org.polyfrost.polyplus.client.status.StatusPage
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.events.WebSocketMessage
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.io.IOException
 import java.nio.channels.UnresolvedAddressException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CancellationException
@@ -70,6 +73,9 @@ object PolyConnection {
 
     @Volatile
     private var disconnectNotified = false
+
+    @Volatile
+    private var banNotifiedFor: UUID? = null
 
     @Volatile
     private var disconnectedSinceMs = 0L
@@ -182,7 +188,10 @@ object PolyConnection {
                     throw e
                 } catch (_: PolyAuthorization.SessionRejectedException) {
                     if (closing || !isActive) break
-                    while (isActive && PolyAuthorization.isSessionRejected()) delay(5_000L)
+                    while (isActive && PolyAuthorization.isSessionRejected()) {
+                        notifyBanned()
+                        delay(5_000L)
+                    }
                     attempt = 0
                     tokenRefreshed = false
                     continue
@@ -333,6 +342,16 @@ object PolyConnection {
         val key = if (stopped) "polyplus.signIn.stopped" else "polyplus.signIn.paused"
         runCatching {
             Notifications.error("PolyPlus", I18n.get(key))
+        }.onFailure { LOGGER.error("Failed to show sign-in notification", it) }
+    }
+
+    private fun notifyBanned() {
+        if (!PolyAuthorization.isAccountBanned() || !StartupTimeNotice.gameLoaded()) return
+        val player = ClientPlatform.localPlayerUuid()
+        if (banNotifiedFor == player) return
+        banNotifiedFor = player
+        runCatching {
+            Notifications.error("PolyPlus", I18n.get("polyplus.signIn.banned"))
         }.onFailure { LOGGER.error("Failed to show sign-in notification", it) }
     }
 

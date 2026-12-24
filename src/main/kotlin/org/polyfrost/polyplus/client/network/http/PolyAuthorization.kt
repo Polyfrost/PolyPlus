@@ -14,12 +14,15 @@ import org.polyfrost.polyplus.libs.ktor.http.HttpHeaders
 import org.polyfrost.polyplus.libs.ktor.http.HttpStatusCode
 import org.polyfrost.polyplus.libs.ktor.http.contentType
 import com.mojang.authlib.exceptions.InvalidCredentialsException
-//? if > 1.8.9
+//? if > 1.8.9 {
 import com.mojang.authlib.exceptions.MinecraftClientHttpException
+import com.mojang.authlib.exceptions.UserBannedException
+//?}
 import kotlinx.serialization.Serializable
 import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.loader.api.metadata.ModOrigin
 import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.language.I18n
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.BackendUrl
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -72,6 +75,9 @@ object PolyAuthorization {
     @Volatile
     private var rejectedAccessToken: String? = null
 
+    @Volatile
+    private var bannedAccessToken: String? = null
+
     // OneLauncher hands over its token for the account it launched; used once, through /account/refresh
     private var handoff: Pair<UUID, String>? = launcherHandoff()
 
@@ -96,6 +102,8 @@ object PolyAuthorization {
 
     fun isSessionRejected(): Boolean =
         PolyPlusConfig.apiUrl != BackendUrl.LOCAL && rejectedAccessToken.let { it != null && it == localAccessToken() }
+
+    fun isAccountBanned(): Boolean = isSessionRejected() && bannedAccessToken == rejectedAccessToken
 
     fun isSignInPaused(): Boolean = signInPause() != null
 
@@ -383,6 +391,13 @@ object PolyAuthorization {
             LOGGER.warn("Mojang rejected this session (offline account or expired token); PolyPlus sign-in waits for a new one")
             rejectedAccessToken = accessToken
             throw SessionRejectedException()
+        //? if > 1.8.9 {
+        } catch (_: UserBannedException) {
+            LOGGER.warn("Mojang has banned this account from multiplayer; PolyPlus can't sign in")
+            bannedAccessToken = accessToken
+            rejectedAccessToken = accessToken
+            throw SessionRejectedException()
+        //?}
         } catch (e: Exception) {
             if (isRateLimited(e)) throw joinRateLimited(accessToken, e)
             LOGGER.error("Failed to authenticate with Mojang", e)
@@ -431,3 +446,7 @@ object PolyAuthorization {
 fun Throwable.isSignInBlocked(): Boolean = generateSequence(this) { it.cause }.any {
     it is PolyAuthorization.SessionRejectedException || it is PolyAuthorization.LoginPausedException
 }
+
+/** The ban notice when a banned account's sign-in caused this error; null otherwise. */
+fun Throwable.bannedText(): String? =
+    if (isSignInBlocked() && PolyAuthorization.isAccountBanned()) I18n.get("polyplus.signIn.banned") else null
