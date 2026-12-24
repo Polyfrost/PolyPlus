@@ -49,7 +49,12 @@ object ClientImport {
         "polyplus-screens.json" to setOf("customSettings", "customWorlds", "customConnecting", "customRealms", "onboardingAsked"),
         "polyplus-pause.json" to setOf("pauseScreenStyle"),
         "polyplus-mainmenu.json" to setOf("mainMenu"),
-        "oneconfig.json" to setOf("hudFirst"),
+        "polyplus-lobby.json" to setOf("lobbyMusic", "lobbyMusicMuted", "lobbyMusicVolume", "lobbyMusicVolumeInherited"),
+        "themes.json" to setOf("activeTheme", "uiScale"),
+        "oneconfig.json" to setOf(
+            "hudFirst", "enableUISounds", "enableUIMenuSounds", "enableUIClickSounds", "enableUISliderSounds",
+            "enableHudEditorSounds", "uiSoundVolume", "enableUIAmbience", "enableUIMusicDucking", "uiAmbienceVolume",
+        ),
     )
     private val SETUP_FLAG = Regex("onboarding\\w*(Completed|Applied|Settled)")
 

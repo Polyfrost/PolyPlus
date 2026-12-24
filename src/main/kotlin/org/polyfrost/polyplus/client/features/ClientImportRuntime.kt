@@ -218,6 +218,8 @@ object ClientImportRuntime {
     fun shareSetup() {
         runCatching {
             val gameDir = FabricLoader.getInstance().gameDir
+            // The answers are read from the files
+            ConfigManager.active().saveAll()
             val redoneFrom = PolyPlusConfig.onboardingRedoneFrom.ifEmpty { null }?.let(gameDir::resolve)
             ClientImport.shareSetup(gameDir, ConfigManager.active().folder, redoneFrom)
         }.onFailure { LOGGER.warn("Could not mark the other imported profiles as set up", it) }

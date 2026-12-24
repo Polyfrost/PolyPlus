@@ -732,6 +732,9 @@ class ClientImportTest {
         active.resolve("oneconfig.json").writeText("""{"hudFirst": true, "other": 1}""")
         val opens = game.resolve("config/oneconfig.json")
         opens.writeText("""{"hudFirst": false, "other": 2}""")
+        active.resolve("themes.json").writeText("""{"activeTheme": "PolyGlass Dark", "uiScale": 80.0, "pageOpacity": 1.0}""")
+        val look = game.resolve("config/themes.json")
+        look.writeText("""{"activeTheme": "Polyfrosted Dark", "uiScale": 100.0, "pageOpacity": 88.0}""")
         val pause = game.resolve("config/polyplus-pause.json")
         pause.writeText("""{"pauseScreenStyle": "CLASSIC", "classicWidgetCorner": "BOTTOM_LEFT"}""")
 
@@ -742,6 +745,10 @@ class ClientImportTest {
             JsonParser.parseString(pause.readText()),
         )
         assertEquals(JsonParser.parseString("""{"hudFirst": true, "other": 2}"""), JsonParser.parseString(opens.readText()))
+        assertEquals(
+            JsonParser.parseString("""{"activeTheme": "PolyGlass Dark", "uiScale": 80.0, "pageOpacity": 88.0}"""),
+            JsonParser.parseString(look.readText()),
+        )
     }
 
     @Test
