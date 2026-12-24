@@ -5,7 +5,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.netty.bootstrap.AbstractBootstrap;
 import io.netty.channel.Channel;
 import net.minecraft.network.Connection;
+//? if > 1.8.9 {
 import net.minecraft.network.PacketListener;
+//?} else {
+/*import net.minecraft.network.handler.PacketHandler;
+*///?}
 import org.polyfrost.polyplus.client.network.p2p.EosP2PChannel;
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,7 +37,7 @@ public abstract class MixinConnection {
     private volatile PacketListener disconnectListener;
     //?} else {
     /*@Shadow
-    public abstract PacketListener getListener();
+    public abstract PacketHandler getListener();
     *///?}
 
     // vanilla reports a disconnect only once, so it would be lost if the connection closes before a listener is attached
