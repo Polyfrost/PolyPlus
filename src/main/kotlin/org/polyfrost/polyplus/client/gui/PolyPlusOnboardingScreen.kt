@@ -797,7 +797,7 @@ private fun LookAndFeelPage(
     glassPill: GlassModePill,
 ) {
     Header("Let’s configure the", "Look & Feel")
-    if (launcherSync) LauncherSyncNote()
+    if (launcherSync && (uiStyle != OnboardingFeatures.UI_STYLE_POLYGLASS || LauncherEnvironment.hasPolyGlass)) LauncherSyncNote()
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
     val scaleHeight = LABEL_HEIGHT + 32f + SECTION_GAP
