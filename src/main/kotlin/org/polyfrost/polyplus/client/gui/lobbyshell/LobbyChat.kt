@@ -89,7 +89,7 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
                     if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
                 }
             },
-            controls = { PartyControls(party, BarPadding + popupClearance) },
+            controls = { PartyControls(party, popupClearance = BarPadding + popupClearance) },
         )
         PartyInviteCards(lobby)
     }

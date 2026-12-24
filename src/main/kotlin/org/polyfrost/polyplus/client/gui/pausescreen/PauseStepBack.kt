@@ -59,8 +59,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.NavTabRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.navTabBadge
 import org.polyfrost.polyplus.client.gui.lobbyshell.socialDotLabel
-import org.polyfrost.polyplus.client.gui.lobbyshell.PartyActions
-import org.polyfrost.polyplus.client.gui.lobbyshell.partyPopupBeside
+import org.polyfrost.polyplus.client.gui.lobbyshell.PartyControls
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyBarLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.partyRosterMinWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
@@ -253,7 +252,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                     }
                 }
             },
-            controls = { Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, anchor = partyPopupBeside(PartyBarEnd)) } },
+            controls = { PartyControls(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, popupClearance = PartyBarEnd) },
         )
         if (screen.online) PartyInviteCards(PauseHost)
     }
