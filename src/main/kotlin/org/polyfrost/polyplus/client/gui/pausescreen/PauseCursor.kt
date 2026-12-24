@@ -63,11 +63,10 @@ object PauseCursor {
         syncMouseHandler(target.x.toDouble(), target.y.toDouble())
         //?} elif > 1.8.9 {
         /*val window = McWindow.handle()
-        val hide = GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11
-        val mode = GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR)
-        if (hide) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN)
+        val x11 = GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11
+        if (x11) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_HIDDEN)
         GLFW.glfwSetCursorPos(window, target.x.toDouble(), target.y.toDouble())
-        if (hide) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, mode)
+        if (x11) GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL)
         val x = DoubleArray(1)
         val y = DoubleArray(1)
         GLFW.glfwGetCursorPos(window, x, y)
