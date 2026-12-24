@@ -85,7 +85,7 @@ object ServerChannels {
 
     fun isActive(channel: String): Boolean = channel in active
 
-    /** Applies each channel's switch; called before the client announces its channels to a new connection. */
+    /** Applies each channel's switch without announcing it; a new connection announces its channels afterwards. */
     internal fun onConnectionStart() {
         for (channel in handlers.keys.toList()) {
             if (switches[channel]?.invoke() != false) activate(channel) else deactivate(channel)
