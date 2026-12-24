@@ -180,7 +180,6 @@
     <ID>MayBeConstant:CosmeticCatalogResilienceTest.kt:CosmeticCatalogResilienceTest.Companion$val WRONG_SHAPE = """{"cosmetics": "none"}"""</ID>
     <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { "commands.publish.started.lan"</ID>
     <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { /*"commands.publish.started.lan" *///?} else "commands.publish.started"</ID>
-    <ID>MayBeConstant:PauseWidgets.kt:PauseWidgets$@JvmField val API_VERSION: Int = 1</ID>
     <ID>MemberNameEqualsClassName:PolyRender.kt:PoseStack.Pose$fun pose: Matrix4f</ID>
     <ID>MissingReadOnlyComposable:PolyPlusOnboardingScreen.kt:@Composable private fun cardSpeech: String</ID>
     <ID>MissingReadOnlyComposable:SocialLook.kt:@Composable internal fun socialRowFilled: Boolean</ID>

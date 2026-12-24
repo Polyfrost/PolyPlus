@@ -55,6 +55,7 @@ val flkProvidedModules = setOf(
 polyfrost {
     oneconfig()
     mixinConstraints()
+    api()
     lint {
         // system property names, not translation keys
         ignoreLangKeys("polyplus.featuredServers.file", "polyplus.cats", "polyplus.herobrine", "polyplus.joinInvite", "polyplus.launcher")
@@ -410,8 +411,9 @@ loom {
     uncompressNestedJars = true
 }
 
-val modOutputGroup = sourceSets.main.get().output
-    .let { files(it.classesDirs, it.resourcesDir) }
+val modOutputGroup = listOf(sourceSets.main.get(), sourceSets["api"])
+    .map { files(it.output.classesDirs, it.output.resourcesDir) }
+    .flatten()
     .joinToString(File.pathSeparator) { it.absolutePath }
 
 // the Kotlin stdlib joins the mod's group so the early language adapter can load it on obfuscated nodes too
