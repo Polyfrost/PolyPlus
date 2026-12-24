@@ -113,6 +113,7 @@ import org.polyfrost.polyplus.api.lobby.LobbyMode
 import org.polyfrost.polyplus.api.lobby.LobbyPhase
 import org.polyfrost.polyplus.api.lobby.LobbyState
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
@@ -203,6 +204,7 @@ object LobbyScene {
         var mood: LobbyMood,
         val captured: Long,
         val posts: MutableList<Pair<BlockPos, BlockState>>,
+        var extras: LobbyExtras,
     ) {
         var nextAvatarId = FIRST_AVATAR_ID + avatars.size
         var friendTicks = 0
@@ -1189,14 +1191,15 @@ object LobbyScene {
         val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm)
         applyTime(level, mood)
         LobbySky.mood = mood
-        val posts = dress(level, stage, mood)
+        val extras = PolyPlusLobbyConfig.extras()
+        val posts = dress(level, stage, mood, extras)
         val avatars = spawnAvatars(mc, level, listener, stage, driven?.cast ?: LobbyFriends.cast())
         LobbyEntrance.plan(level, avatars.filterNot { it.spectral }, avatars) { restingView(mc, stage, it) }
-        val built = Live(listener, level, gameMode, rig, stage, stage.portraitShot(level), avatars, mood, captured, posts)
+        val built = Live(listener, level, gameMode, rig, stage, stage.portraitShot(level), avatars, mood, captured, posts, extras)
         //? if > 1.8.9
         built.props += runCatching { LobbyEntities.load(level, root, stage) }.getOrElse { emptyList() }
         //? if > 1.8.9
-        LobbyCats.onSceneShown(level, stage, built.props, viewAspect(mc))
+        LobbyCats.onSceneShown(level, stage, built.props, viewAspect(mc), extras.cats)
         runCatching { LobbyHerobrine.onSceneShown(level, stage) }
         built
     }
@@ -1221,16 +1224,30 @@ object LobbyScene {
         val known = scene.mood.lanterns.takeIf { LobbyMood.darkAt(clock) == scene.mood.dark }
         val next = if (scene.stage.interior) scene.mood.copy(clock = clock) else LobbyMood.of(level, LobbyCompat.blockAt(scene.stage.aim), clock, knownLanterns = known)
         val mood = if (next.dark == scene.mood.dark) next.copy(lanterns = scene.mood.lanterns) else next
-        if (next.dark != scene.mood.dark) {
-            for ((pos, state) in scene.posts.asReversed()) level.setBlock(pos, state, DRESS_FLAGS)
-            scene.posts.clear()
-            scene.posts += hang(level, scene.stage, mood.lanterns)
-            clearForeground(level, scene.stage)
-            relight(level)
-        }
+        if (next.dark != scene.mood.dark) rehang(scene, mood.lanterns)
         applyTime(level, mood)
         LobbySky.mood = mood
         scene.mood = mood
+    }
+
+    private fun syncExtras(scene: Live) {
+        val extras = PolyPlusLobbyConfig.extras()
+        val was = scene.extras
+        if (extras == was) return
+        scene.extras = extras
+        if (extras.lanterns != was.lanterns) rehang(scene, scene.mood.lanterns)
+        //? if > 1.8.9
+        if (extras.cats != was.cats) LobbyCats.show(scene.level, extras.cats)
+        if (!extras.sameGifts(was)) LobbyGift.reshow()
+    }
+
+    private fun rehang(scene: Live, count: Int) {
+        val level = scene.level
+        for ((pos, state) in scene.posts.asReversed()) level.setBlock(pos, state, DRESS_FLAGS)
+        scene.posts.clear()
+        scene.posts += hang(level, scene.stage, if (scene.extras.lanterns) count else 0)
+        clearForeground(level, scene.stage)
+        relight(level)
     }
 
     private fun applyTime(level: ClientLevel, mood: LobbyMood) {
@@ -1244,8 +1261,8 @@ object LobbyScene {
         *///?}
     }
 
-    private fun dress(level: ClientLevel, stage: LobbyStage, mood: LobbyMood): MutableList<Pair<BlockPos, BlockState>> {
-        val posts = hang(level, stage, mood.lanterns)
+    private fun dress(level: ClientLevel, stage: LobbyStage, mood: LobbyMood, extras: LobbyExtras): MutableList<Pair<BlockPos, BlockState>> {
+        val posts = hang(level, stage, if (extras.lanterns) mood.lanterns else 0)
         clearForeground(level, stage)
         relight(level)
         return posts
@@ -2438,8 +2455,9 @@ object LobbyScene {
             /*scene.level.tick()
             if (!inside) mc.worldRenderer.tick()
             *///?}
+            syncExtras(scene)
             syncTime(scene)
-            LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, driven == null && !inside)
+            LobbyGift.tick(scene.level, scene.stage, scene.avatars, scene.sightEye, scene.extras, driven == null && !inside)
             LobbyLights.tick(scene.level)
             LobbyCompat.setGameTime(scene.level, if (scene.started) waveTicks().toLong() else 0L)
             ambient(scene)
