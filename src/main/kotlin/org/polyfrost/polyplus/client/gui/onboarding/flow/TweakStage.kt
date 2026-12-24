@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,19 +66,22 @@ internal fun TweakStage(state: TweakStageState, frame: CardFlowFrame, motion: Ca
                 dropped -> sideWidth * (1f - pick)
                 else -> sideWidth
             }.coerceAtLeast(0f)
-            TweakSide(
-                state.tweak,
-                ours,
-                if (picked != null) chosen else state.currentOurs == ours,
-                Modifier
-                    .offset {
-                        val arrive = motion.shown().coerceIn(0f, 1f)
-                        IntOffset((x + (1f - arrive) * motion.direction * SIDE_SHIFT).dp.roundToPx(), 0)
-                    }
-                    .size(width.dp, stageHeight.dp),
-                sideWidth - FOOTER_PADDING * 2f,
-                onTune,
-            ) { onPick(ours) }
+            // Drawn in another order, a side still keeps its running preview
+            key(ours) {
+                TweakSide(
+                    state.tweak,
+                    ours,
+                    if (picked != null) chosen else state.currentOurs == ours,
+                    Modifier
+                        .offset {
+                            val arrive = motion.shown().coerceIn(0f, 1f)
+                            IntOffset((x + (1f - arrive) * motion.direction * SIDE_SHIFT).dp.roundToPx(), 0)
+                        }
+                        .size(width.dp, stageHeight.dp),
+                    sideWidth - FOOTER_PADDING * 2f,
+                    onTune,
+                ) { onPick(ours) }
+            }
         }
     }
 }

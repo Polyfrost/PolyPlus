@@ -22,6 +22,7 @@ import org.polyfrost.oneconfig.internal.ui.keybind.MinecraftKeybindProfiles
 import org.apache.logging.log4j.LogManager
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 /** [ClientImport] in the running game: its folder, and OneConfig picking the new profiles up */
 object ClientImportRuntime {
@@ -62,6 +63,7 @@ object ClientImportRuntime {
         // Anything changed in game but not saved yet goes to disk first, so the import merges over it
         var hudsBefore = emptySet<String>()
         var opening = false
+        var optionsBefore: String? = null
         val redoneFrom = if (OnboardingFeatures.redoing) openFolder() else null
         val result = runCatching {
             ClientImport.applyAfterSave(
@@ -69,6 +71,7 @@ object ClientImportRuntime {
                 save = {
                     ConfigManager.active().saveAll()
                     hudsBefore = savedHudIds()
+                    optionsBefore = optionsFile().takeIf { it.exists() }?.readText()
                 },
                 open = {
                     opening = true
@@ -78,7 +81,10 @@ object ClientImportRuntime {
         }.onFailure {
             LOGGER.error("Could not bring {}'s settings in", handoff.source, it)
             // The files are back as they were, and the game takes them in again
-            if (opening) PrivacyEnforcement.keepingConsent { takeInWrittenFiles(emptySet()) }
+            if (opening) PrivacyEnforcement.keepingConsent {
+                takeInWrittenFiles(emptySet())
+                optionsBefore?.let(::putOptionsBack)
+            }
         }.getOrNull()
         importedOptions = null
         if (result != null) PrivacyEnforcement.keepingConsent {
@@ -112,16 +118,33 @@ object ClientImportRuntime {
         val left = handoff.profiles.firstOrNull { it.name in result.profiles && isOpen(it) }
         left?.let(::takeInModToggles)
         if (left != null && left.name != result.active) keepLeftProfilesControls(handoff, left.name)
+        val before = ConfigManager.active()
         try {
-            ConfigManager.openProfile(profileId(result.active))
+            ConfigManager.openProfile(if (result.active == ClientImport.DEFAULT_PROFILE) "" else result.active)
         } catch (failure: Exception) {
-            // Something listening can fail after the profile did open
-            if (handoff.profiles.none { it.name == result.active && isOpen(it) }) throw failure
+            // Something listening can fail after the profile did open, which always makes a new manager
+            if (ConfigManager.active() === before) throw failure
             LOGGER.warn("Opening the imported profile {} went wrong", result.active, failure)
         }
     }
 
-    private fun profileId(name: String): String = if (name == ClientImport.DEFAULT_PROFILE) "" else name
+    private fun optionsFile(): Path = FabricLoader.getInstance().gameDir.resolve(ClientImport.OPTIONS_FILE)
+
+    /** The game may already use imported controls when an import is undone; saving also tells OneConfig the old ones */
+    private fun putOptionsBack(text: String) {
+        runCatching {
+            optionsFile().writeText(text)
+            Minecraft.getInstance().options.run {
+                load()
+                save()
+            }
+        }.onFailure { LOGGER.warn("Could not put the game options back", it) }
+    }
+
+    /** OneConfig's name for [profile]: on Windows an imported "PvP" goes into the "pvp" already there */
+    private fun profileId(profile: ClientImport.Profile): String =
+        if (profile.name == ClientImport.DEFAULT_PROFILE) ""
+        else FabricLoader.getInstance().gameDir.resolve(profile.dir).toRealPath().fileName.toString()
 
     /**
      * The game read options.txt at startup, and OneConfig keeps controls per profile: the one left saves the keys in
@@ -158,8 +181,9 @@ object ClientImportRuntime {
                 .get(null) as CompatSnapshotStore
             for (profile in handoff.profiles) {
                 if (profile.name !in result.profiles || profile.name == result.active) continue
+                val id = profileId(profile)
                 ClientImport.controls(handoff, profile).forEach { (key, value) ->
-                    store.putValue(profileId(profile.name), "controls", key, value)
+                    store.putValue(id, "controls", key, value)
                 }
             }
         }.onFailure { LOGGER.warn("Could not give the other imported profiles their controls", it) }
