@@ -28,7 +28,9 @@ public class MixinClientLevelLifecycle {
         at = @At(
             value = "INVOKE",
             target = "Lnet/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents$EndLevelTick;onEndTick(Lnet/minecraft/client/multiplayer/ClientLevel;)V"
-        )
+        ),
+        require = 0,
+        expect = 0
     )
     private void polyplus$keepLobbyAlive(ClientTickEvents.EndLevelTick listeners, ClientLevel level, Operation<Void> original) {
         if (!LobbyApi.isLobbyLevel(level)) {
