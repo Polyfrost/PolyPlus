@@ -55,7 +55,7 @@ object ApolloHeightLimits {
 
     /** What the counter shows for the player's feet at [feetY], or null while they're not close to the limit. */
     fun shown(feetY: Double): Pair<HeightLimit.Override, Int>? {
-        if (!PolyPlusConfig.apolloHeightLimit) return null
+        if (!PolyPlusConfig.apolloEnabled || !PolyPlusConfig.apolloHeightLimit) return null
         val limit = current() ?: return null
         val blocks = blocksLeft(limit.limit, feetY)
         return if (blocks > WARN_BLOCKS) null else limit to blocks

@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Nametag
 import org.polyfrost.polyplus.server.apollo.StaffMod
@@ -47,7 +48,11 @@ object ApolloNametags {
         active = false
     }
 
-    fun override(uuid: UUID?): Nametag.Override? = if (active && uuid != null) overrides[uuid] else null
+    /** The server's nametag for this player. While Lunar features are off only hidden nametags stay, since those are a rule. */
+    fun override(uuid: UUID?): Nametag.Override? {
+        if (!active || uuid == null) return null
+        return overrides[uuid]?.takeIf { PolyPlusConfig.apolloEnabled || it.visibility == Nametag.Visibility.HIDDEN }
+    }
 
     /** True when the server hid this player's nametag, unless the staff Nametags mod shows it anyway. */
     @JvmStatic

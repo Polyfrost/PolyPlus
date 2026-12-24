@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.ChatComponentAccessor
@@ -107,7 +108,7 @@ object ApolloChatButtons {
         ApolloFeatures.onReset { synchronized(buttons) { buttons.clear() } }
     }
 
-    fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
+    fun buttons(): List<Chat.Button> = if (PolyPlusConfig.apolloEnabled) synchronized(buttons) { buttons.values.toList() } else emptyList()
 
     /** Top-left corner of the button box: just above the chat input, at the chat's left edge. */
     private fun boxX() = 2
@@ -233,6 +234,7 @@ import net.minecraft.client.resource.language.I18n
 import net.minecraft.text.LiteralText
 import net.minecraft.text.Text
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.apollo.ApolloChatGuiAccessor
@@ -316,7 +318,7 @@ object ApolloChatButtons {
         ApolloFeatures.onReset { synchronized(buttons) { buttons.clear() } }
     }
 
-    fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
+    fun buttons(): List<Chat.Button> = if (PolyPlusConfig.apolloEnabled) synchronized(buttons) { buttons.values.toList() } else emptyList()
 
     // Top-left corner of the button box: just above the chat input, at the chat's left edge.
     private fun boxX() = 2

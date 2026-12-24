@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.apollo
 
 import kotlinx.serialization.json.JsonPrimitive
 import org.apache.commons.lang3.time.DurationFormatUtils
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.ApolloHudPosition
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
@@ -164,9 +165,9 @@ object ApolloHud {
         }
     }
 
-    fun cooldowns(): Collection<ShownCooldown> = cooldowns.values
+    fun cooldowns(): Collection<ShownCooldown> = if (PolyPlusConfig.apolloEnabled) cooldowns.values else emptyList()
 
-    fun clocks(): Collection<Clock> = clocks.values
+    fun clocks(): Collection<Clock> = if (PolyPlusConfig.apolloEnabled) clocks.values else emptyList()
 
     /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. */
     fun cooldownText(ms: Long): String {
