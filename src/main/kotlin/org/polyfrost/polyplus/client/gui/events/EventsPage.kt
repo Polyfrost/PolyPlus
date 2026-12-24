@@ -71,8 +71,10 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.lobbyshell.pageTitleStyle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rightColumn
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInProblem
 import org.polyfrost.polyplus.client.lobby.LobbyAdvent
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
+import org.polyfrost.polyplus.client.network.http.PolyAuthorization
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.EventSlot
 import org.polyfrost.polyplus.client.network.http.responses.PlayerEvent
@@ -190,11 +192,22 @@ private fun EventsHeader(event: PlayerEvent?, events: List<PlayerEvent>, now: In
 
 @Composable
 private fun EventsStatus(modifier: Modifier) {
+    val signInProblem = rememberSignInProblem()
     when {
         !EventsRepository.enabled -> EmptyState("Events are off", modifier, "Turn on online features to join events.")
         EventsRepository.loading && !EventsRepository.loaded -> EmptyState("Loading events", modifier)
-        EventsRepository.failed -> EmptyState("Couldn't load events", modifier, "Check your connection and try again.") {
-            TextButton("Try again", { EventsRepository.refresh(force = true) }, style = ControlStyle.Primary, size = ControlSize.Large)
+        EventsRepository.failed -> EmptyState(signInProblem?.title ?: "Couldn't load events", modifier, signInProblem?.text ?: "Check your connection and try again.") {
+            if (signInProblem?.canRetry != false) {
+                TextButton(
+                    "Try again",
+                    {
+                        PolyAuthorization.resumeSignIn()
+                        EventsRepository.refresh(force = true)
+                    },
+                    style = ControlStyle.Primary,
+                    size = ControlSize.Large,
+                )
+            }
         }
         else -> EmptyState("No events right now", modifier, "New events show up here when they start.")
     }

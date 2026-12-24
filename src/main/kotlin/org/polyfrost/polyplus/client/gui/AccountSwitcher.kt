@@ -90,6 +90,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PanelToggle
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
+import org.polyfrost.polyplus.client.gui.lobbysocial.rememberSignInProblem
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreview
 import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.launcher.OneLauncherAccounts
@@ -423,7 +424,8 @@ private fun DiscordRow() {
     var confirmUnlink by remember { mutableStateOf(false) }
     LaunchedEffect(link) { if (link == null) confirmUnlink = false }
     val name = with(DiscordLink) { link?.label() }
-    val signedOut = state.unavailable == DiscordLink.Unavailable.SignedOut
+    val signInProblem = rememberSignInProblem()?.takeIf { link == null && !it.canRetry }
+    val signedOut = signInProblem != null || state.unavailable == DiscordLink.Unavailable.SignedOut
     val subtitle = when {
         signedOut -> "Couldn't sign in to PolyPlus"
         state.waiting -> "Finish in your browser"
@@ -436,6 +438,7 @@ private fun DiscordRow() {
     ServiceRow("Discord", subtitle, confirmUnlink || signedOut) {
         val theme = PolyTheme.current
         when {
+            signInProblem != null -> Unit
             signedOut -> TextButton(text = "Retry", onClick = DiscordLink::refresh, size = ControlSize.Compact)
             state.waiting -> TextButton(text = "Cancel", onClick = DiscordLink::cancelLink, size = ControlSize.Compact)
             state.unlinking -> Spinner(PolyTheme.accent)
@@ -451,6 +454,7 @@ private fun DiscordRow() {
             else -> Spinner(theme.textColorSecondary)
         }
     }
+    signInProblem?.let { PanelHint(it.text) }
     val url = state.url
     if (state.waiting && url != null) {
         PanelHint("Browser didn't open? Copy the link and paste it into your browser.")
