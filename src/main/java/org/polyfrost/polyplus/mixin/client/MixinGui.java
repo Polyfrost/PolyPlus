@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseCursor;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRouter;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.gui.screens.Routed;
@@ -69,6 +70,7 @@ public class MixinGui {
         if (screen == null) screen = SettingsMemory.returning();
         screen = PauseRouter.replace(screen);
         PauseStage.onScreen(screen);
+        PauseCursor.onScreen(screen);
         screen = MainMenuReplacement.replaceLists(screen);
         Routed routed = ScreenRouter.route(screen);
         if (routed.getConsumed()) return;

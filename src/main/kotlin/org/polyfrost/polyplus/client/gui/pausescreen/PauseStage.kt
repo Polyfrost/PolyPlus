@@ -337,7 +337,7 @@ object PauseStage {
         else if (screen == null || screen is DeathScreen || isContainer(screen) || HudManager.isEditorOpen) release()
     }
 
-    private fun isContainer(screen: Screen): Boolean =
+    internal fun isContainer(screen: Screen): Boolean =
         //? if > 1.8.9 {
         screen is AbstractContainerScreen<*>
         //?} else {

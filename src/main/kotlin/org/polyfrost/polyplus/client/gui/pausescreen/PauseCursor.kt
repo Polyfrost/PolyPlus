@@ -28,6 +28,7 @@ import org.lwjgl.sdl.SDLMouse
 
 object PauseCursor {
     private var seen = WeakReference<Screen>(null)
+    private var placed = false
 
     fun claim(vanilla: Screen): Boolean {
         if (seen.get() === vanilla) return false
@@ -52,12 +53,22 @@ object PauseCursor {
         *///?}
     }
 
+    // Vanilla only centers the cursor when it was grabbed. Don't compare it to the button's position first: on X11 the
+    // reported position can lag behind a warp or be rounded, which looks the same as the player moving the mouse.
+    @JvmStatic
+    fun onScreen(screen: Screen?) {
+        val recenter = placed && screen != null && PauseStage.isContainer(screen)
+        if (recenter) moveTo(Offset(McWindow.windowWidth() / 2f, McWindow.windowHeight() / 2f))
+        placed = false
+    }
+
     private fun moveToGui(x: Double, y: Double) {
         val scale = McWindow.windowWidth().toDouble() / McWindow.guiWidth().coerceAtLeast(1)
         moveTo(Offset((x * scale).toFloat(), (y * scale).toFloat()))
     }
 
     fun moveTo(target: Offset) {
+        placed = true
         //? if >= 26.3 {
         SDLMouse.SDL_WarpMouseInWindow(McWindow.handle(), target.x, target.y)
         syncMouseHandler(target.x.toDouble(), target.y.toDouble())
