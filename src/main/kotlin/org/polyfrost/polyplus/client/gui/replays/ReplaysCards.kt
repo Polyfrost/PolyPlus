@@ -11,6 +11,7 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.components.selectableCard
@@ -198,19 +199,20 @@ internal fun ReplayDetailsPanel(entry: ReplayEntry?, onWatch: (ReplayEntry) -> U
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(text = "Watch", icon = VIDEO_ICON, onClick = { onWatch(entry) }, modifier = Modifier.weight(1f), style = ControlStyle.Primary, size = ControlSize.Large, enabled = entry.playable)
-                IconButton(
-                    icon = LobbyIcons.TRASH,
-                    contentDescription = "Delete",
-                    onClick = { onDelete(entry) },
-                    enabled = ReplayLibrary.canDelete(entry),
-                    style = IconButtonStyle.Framed,
-                    size = ControlSize.Large,
-                    danger = true,
-                    tooltip = entry.provider.deleteBlocked ?: "Delete",
-                    tooltipPlacement = TooltipPlacement.AboveEnd,
-                    tint = KitDangerColor,
-                    dangerColor = KitDangerColor,
-                )
+                TooltipBox(entry.provider.deleteBlocked ?: "Delete", placement = TooltipPlacement.AboveEnd) {
+                    IconButton(
+                        icon = LobbyIcons.TRASH,
+                        contentDescription = "Delete",
+                        onClick = { onDelete(entry) },
+                        enabled = ReplayLibrary.canDelete(entry),
+                        style = IconButtonStyle.Framed,
+                        size = ControlSize.Large,
+                        danger = true,
+                        tooltip = null,
+                        tint = KitDangerColor,
+                        dangerColor = KitDangerColor,
+                    )
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(text = "Show in folder", icon = FOLDER_ICON, onClick = { entry.provider.openFolderSafely() }, modifier = Modifier.weight(1f), style = ControlStyle.Secondary, size = ControlSize.Large)
