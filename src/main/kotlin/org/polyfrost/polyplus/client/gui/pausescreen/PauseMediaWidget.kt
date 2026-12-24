@@ -290,9 +290,6 @@ internal fun Artwork(art: PolyBitmap?, size: Dp, radius: Dp, tone: MediaTone) {
     }
 }
 
-internal fun fraction(track: PauseMediaTrack, now: Long): Float =
-    if (track.info.lengthMs > 0) (track.info.positionAt(now).toFloat() / track.info.lengthMs).coerceIn(0f, 1f) else 0f
-
 @Composable
 internal fun SkipButton(glyph: MediaGlyph, tooltip: String, size: Dp, iconSize: Dp, enabled: Boolean, onClick: () -> Unit) {
     val hoverState = rememberHoverState()
