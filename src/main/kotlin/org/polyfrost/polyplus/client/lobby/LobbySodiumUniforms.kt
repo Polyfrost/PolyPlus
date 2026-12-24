@@ -92,7 +92,8 @@ object LobbySodiumUniforms {
     fun bind(pass: RenderPass) {
         if (!hooked) hooked = true
         if (!bound || !LobbySodiumWave.active()) return
-        buffer?.let { pass.setUniform(BLOCK, it) }
+        pass.setUniform(BLOCK, buffer ?: return)
+        LobbySodiumWave.sent()
     }
 }
 //?}

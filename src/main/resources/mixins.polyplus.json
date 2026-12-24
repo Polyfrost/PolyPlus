@@ -352,6 +352,8 @@
     "client.lobby.MixinEntityRenderer",
     //? if >= 1.21.11
     "client.lobby.MixinEnvironmentAttributeSystem",
+    //? if = 1.8.9
+    //"client.lobby.MixinBlockEntityRenderDispatcher",
     //? if > 1.8.9
     "client.lobby.MixinFogRenderer",
     //? if = 1.8.9
@@ -552,8 +554,6 @@
     "client.network.MixinConnection",
     "client.network.MixinServerConnectionListener",
     "client.network.MixinServerGamePacketListenerImpl",
-    //? if = 1.8.9
-    //"compat.argentum.MixinCeleritasBlockEntityLobby",
     //? if = 1.8.9
     //"compat.argentum.MixinCeleritasShaderChunkRendererLobby",
     //? if = 1.8.9
