@@ -407,10 +407,6 @@ tasks.withType<KotlinCompile>().configureEach {
     usesService(kotlinCompileLimit)
 }
 
-loom {
-    uncompressNestedJars = true
-}
-
 val modOutputGroup = listOf(sourceSets.main.get(), sourceSets["api"])
     .map { files(it.output.classesDirs, it.output.resourcesDir) }
     .flatten()
@@ -492,12 +488,6 @@ tasks.processResources {
         filesMatching("$shaders/effect/core/*") { path = "$shaders/core/$name" }
         filesMatching(listOf("$shaders/effect/program/*", "$shaders/post/*")) { path = "assets/minecraft/shaders/program/polyplus_$name" }
     }
-}
-
-tasks.named<Jar>("sourcesJar") {
-    exclude("**/*.png")
-    exclude("assets/**")
-    exclude("natives/**")
 }
 
 tasks.matching { it.name == "createMinecraftArtifacts" }.configureEach {
