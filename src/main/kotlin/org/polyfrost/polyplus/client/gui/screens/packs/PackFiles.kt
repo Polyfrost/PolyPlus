@@ -178,12 +178,14 @@ internal object PackFiles {
         }
     }
 
+    fun removeNow(path: Path, trash: Boolean): Boolean {
+        if (trash) toTrash(path) else runCatching { deleteHard(path) }
+        return !Files.exists(path, LinkOption.NOFOLLOW_LINKS)
+    }
+
     fun remove(paths: List<Path>, trash: Boolean, done: (List<Path>) -> Unit) {
         CompletableFuture.supplyAsync {
-            paths.filter { path ->
-                if (trash) toTrash(path) else runCatching { deleteHard(path) }
-                Files.exists(path, LinkOption.NOFOLLOW_LINKS)
-            }
+            paths.filterNot { removeNow(it, trash) }
         }.whenComplete { failed, error ->
             onMain { done(failed ?: if (error != null) paths else emptyList()) }
         }

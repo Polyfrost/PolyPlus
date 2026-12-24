@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
@@ -44,6 +45,7 @@ import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.DetailRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.EmptyState
 import org.polyfrost.polyplus.client.gui.lobbyshell.LastPlayedStrip
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelTitle
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.rememberCardClick
@@ -62,10 +64,13 @@ private val StripThumbHeight = 40.dp
 internal const val VIDEO_ICON = SOCIAL_ASSETS + "video-recorder.svg"
 internal const val FOLDER_ICON = SOCIAL_ASSETS + "link-external-01.svg"
 
-internal fun replayMenuItems(entry: ReplayEntry, onWatch: (ReplayEntry) -> Unit): List<MenuAction> = listOfNotNull(
+internal fun replayMenuItems(entry: ReplayEntry, onWatch: (ReplayEntry) -> Unit, onDelete: ((ReplayEntry) -> Unit)? = null): List<MenuAction> = listOfNotNull(
     MenuAction("Watch", icon = VIDEO_ICON, enabled = entry.playable, onClick = { onWatch(entry) }),
     MenuAction("Show in folder", icon = FOLDER_ICON, onClick = { entry.provider.openFolderSafely() }),
     MenuAction("Open ${entry.provider.name}", icon = VIDEO_ICON, onClick = { entry.provider.openBrowserSafely() }).takeIf { ReplayLibrary.providers.size > 1 },
+    onDelete?.takeIf { entry.provider.canDelete(entry) }?.let { delete ->
+        MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, danger = true, dangerColor = KitDangerColor)
+    },
 )
 
 @Composable
@@ -116,7 +121,7 @@ private fun ReplayTags(entry: ReplayEntry, modifier: Modifier = Modifier) {
 private fun ReplayEntry.metaText(): String = listOf(dateText, sizeText).joinToString(REPLAY_SEPARATOR)
 
 @Composable
-internal fun ReplayCard(entry: ReplayEntry, selected: Boolean, onSelect: (ReplayEntry) -> Unit, onWatch: (ReplayEntry) -> Unit, modifier: Modifier) {
+internal fun ReplayCard(entry: ReplayEntry, selected: Boolean, onSelect: (ReplayEntry) -> Unit, onWatch: (ReplayEntry) -> Unit, onDelete: (ReplayEntry) -> Unit, modifier: Modifier) {
     val shape = PolyTheme.shape(16.dp)
     val click = rememberReplayClick(entry, onSelect, onWatch)
     Box(
@@ -124,7 +129,7 @@ internal fun ReplayCard(entry: ReplayEntry, selected: Boolean, onSelect: (Replay
             .clip(shape)
             .background(CardSurface)
             .border(1.dp, SocialBorderColor, shape)
-            .contextMenu { replayMenuItems(entry, onWatch) }
+            .contextMenu { replayMenuItems(entry, onWatch, onDelete) }
             .selectableCard(selected, click, entry.name, shape, recipe = ControlDefaults.Media),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -149,13 +154,13 @@ internal fun ReplayCard(entry: ReplayEntry, selected: Boolean, onSelect: (Replay
 }
 
 @Composable
-internal fun LatestReplayStrip(entry: ReplayEntry, selected: Boolean, onSelect: (ReplayEntry) -> Unit, onWatch: (ReplayEntry) -> Unit) {
+internal fun LatestReplayStrip(entry: ReplayEntry, selected: Boolean, onSelect: (ReplayEntry) -> Unit, onWatch: (ReplayEntry) -> Unit, onDelete: (ReplayEntry) -> Unit) {
     LastPlayedStrip(
         tag = "Latest replay",
         name = entry.name,
         selected = selected,
         onClick = rememberReplayClick(entry, onSelect, onWatch),
-        menu = { replayMenuItems(entry, onWatch) },
+        menu = { replayMenuItems(entry, onWatch, onDelete) },
         actionLabel = "Watch",
         onAction = { onWatch(entry) },
         actionEnabled = entry.playable,
@@ -168,7 +173,7 @@ internal fun LatestReplayStrip(entry: ReplayEntry, selected: Boolean, onSelect: 
 }
 
 @Composable
-internal fun ReplayDetailsPanel(entry: ReplayEntry?, onWatch: (ReplayEntry) -> Unit, modifier: Modifier) {
+internal fun ReplayDetailsPanel(entry: ReplayEntry?, onWatch: (ReplayEntry) -> Unit, onDelete: (ReplayEntry) -> Unit, modifier: Modifier) {
     Column(modifier.panel().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (entry == null) {
             EmptyState("No replay selected", Modifier.fillMaxSize(), "Select a replay to see its details.")
@@ -192,6 +197,9 @@ internal fun ReplayDetailsPanel(entry: ReplayEntry?, onWatch: (ReplayEntry) -> U
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(text = "Show in folder", icon = FOLDER_ICON, onClick = { entry.provider.openFolderSafely() }, modifier = Modifier.weight(1f), style = ControlStyle.Secondary, size = ControlSize.Large)
                 TextButton(text = "Open ${entry.provider.name}", icon = VIDEO_ICON, onClick = { entry.provider.openBrowserSafely() }, modifier = Modifier.weight(1f), style = ControlStyle.Secondary, size = ControlSize.Large)
+            }
+            if (entry.provider.canDelete(entry)) {
+                TextButton(text = "Delete", icon = LobbyIcons.TRASH, onClick = { onDelete(entry) }, modifier = Modifier.fillMaxWidth(), style = ControlStyle.Danger, size = ControlSize.Large, dangerColor = KitDangerColor)
             }
         }
     }

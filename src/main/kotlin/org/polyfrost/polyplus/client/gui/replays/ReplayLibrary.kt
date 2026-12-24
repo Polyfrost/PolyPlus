@@ -14,10 +14,12 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.gui.lobbyshell.relativeDayText
+import org.polyfrost.polyplus.client.gui.screens.packs.PackFiles
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneId
@@ -53,6 +55,7 @@ internal object ReplayLibrary {
     private val pendingIcons = HashSet<String>()
     private val missingIcons = HashSet<String>()
     private var job: Job? = null
+    private var deletions = 0
 
     val providers: List<ReplayProvider> get() = ReplayProviders.available
 
@@ -69,11 +72,17 @@ internal object ReplayLibrary {
         }
         if (job?.isActive == true) return
         loading = true
+        val deletionsAtStart = deletions
         job = PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val results = sources.map { provider -> runCatching { provider.list() } }
             val listed = results.flatMap { it.getOrDefault(emptyList()) }.sortedByDescending { it.modified }
             val keep = listed.mapTo(HashSet(), ::keyOf)
             ClientPlatform.runOnMain {
+                if (deletionsAtStart != deletions) {
+                    job = null
+                    reload()
+                    return@runOnMain
+                }
                 icons.keys.retainAll(keep)
                 iconOrder.keys.retainAll(keep)
                 missingIcons.retainAll(keep)
@@ -81,6 +90,21 @@ internal object ReplayLibrary {
                 failed = results.any { it.isFailure }
                 loading = false
                 loaded = true
+            }
+        }
+    }
+
+    fun delete(entry: ReplayEntry, trash: Boolean, onFailure: () -> Unit) {
+        PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
+            val deleted = entry.deleteFiles(trash)
+            ClientPlatform.runOnMain {
+                if (!deleted) {
+                    onFailure()
+                    return@runOnMain
+                }
+                deletions++
+                entries = entries.filter { it.path != entry.path }
+                reload()
             }
         }
     }
@@ -154,6 +178,12 @@ private fun downscaled(source: PolyBitmap): PolyBitmap {
         }
     }
     return PolyBitmap(width, height, out)
+}
+
+internal fun ReplayEntry.deleteFiles(trash: Boolean): Boolean {
+    if (!provider.canDelete(this) || !PackFiles.removeNow(path, trash)) return false
+    provider.sidecars(this).filter { Files.exists(it) }.forEach { PackFiles.removeNow(it, trash) }
+    return true
 }
 
 internal fun ReplayEntry.watchSafely() {
