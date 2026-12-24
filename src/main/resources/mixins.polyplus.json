@@ -393,6 +393,8 @@
     "compat.spatialgui.MixinSpatialGUIClient",
     //? if > 1.8.9
     "compat.fabric.MixinClientPlayNetworkAddon",
+    //? if >= 26.1
+    "compat.fabric.MixinClientLevelLifecycle",
     //? if >= 26.3
     "compat.polytime.MixinPolyTimeClockInstance",
     //? if >= 26.1 && < 26.3
