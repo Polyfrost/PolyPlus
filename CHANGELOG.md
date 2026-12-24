@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The media card leaves extras like "(Official Video)" out of song titles
 - Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
 - PolyPlus requires Fabric Loader 0.19.5 or newer (0.20.1 on 26.4)
+- Stopped logging warnings about mods that aren't installed
 
 ### Fixed
 
