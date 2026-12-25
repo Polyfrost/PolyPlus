@@ -187,19 +187,19 @@ object ApolloBorderRenderer {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.vertex.BufferBuilder
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.entity.Entity
-import net.minecraft.resource.Identifier
+import net.minecraft.world.entity.Entity
+import net.minecraft.resources.Identifier
 import org.lwjgl.opengl.GL11
 import kotlin.math.abs
 
 // 1.8.9: draws Apollo borders like the vanilla world border (the same animated force-field texture), in the border's
 // colour, fading in as the player gets near.
 object ApolloBorderRenderer {
-    private val FORCEFIELD = Identifier("textures/misc/forcefield.png")
+    private val FORCEFIELD = Identifier.fromNamespaceAndPath("textures/misc/forcefield.png")
 
     fun initialize() {
     }

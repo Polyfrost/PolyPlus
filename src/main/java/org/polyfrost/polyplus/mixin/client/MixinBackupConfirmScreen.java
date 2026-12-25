@@ -13,10 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BackupConfirmScreen.class)
 public class MixinBackupConfirmScreen {
-    @Shadow @Final @Mutable
+    @Shadow
+    @Final
+    @Mutable
     private Runnable onCancel;
 
-    @Shadow @Final @Mutable
+    @Shadow
+    @Final
+    @Mutable
     protected BackupConfirmScreen.Listener onProceed;
 
     @Unique

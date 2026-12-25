@@ -28,9 +28,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.world.entity.LivingEntity
 //?} else {
 /*import net.minecraft.client.gui.screen.game.DeathScreen
-import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.world.entity.LivingEntity
 *///?}
 
 object PauseStage {
@@ -341,7 +341,7 @@ object PauseStage {
         //? if > 1.8.9 {
         screen is AbstractContainerScreen<*>
         //?} else {
-        /*screen is InventoryMenuScreen
+        /*screen is AbstractContainerScreen
         *///?}
 
     @JvmStatic
@@ -372,6 +372,7 @@ object PauseStage {
                 parallaxX.step(pointerNowX * motion, PARALLAX_RATE, dt.toDouble())
                 parallaxY.step(pointerNowY * motion, PARALLAX_RATE, dt.toDouble())
             }
+
             Phase.RETURNING -> {
                 seconds += dt
                 advance(dt)
@@ -381,6 +382,7 @@ object PauseStage {
                     return
                 }
             }
+
             Phase.IDLE -> return
         }
         PauseAvatar.step(player, dt)

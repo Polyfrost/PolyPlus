@@ -193,6 +193,7 @@ internal object CosmeticaCapeSource : ManagedCapeSource {
         return Result.success(Unit)
     }
 
+    // Cosmetica's requestAsync returns a CompletableFuture of the call's result
     @Suppress("UNCHECKED_CAST")
     private fun request(access: Access, call: (Any) -> Any?): CompletableFuture<Any?> {
         val api = access.outfits.invoke(null)

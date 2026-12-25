@@ -130,7 +130,7 @@ object CapeResolver {
     fun localWinner(): CapeProvider? {
         val player = Minecraft.getInstance().player?.takeUnless { LobbyScene.terrainActive() }
         if (player == null) {
-            runCatching { accountSkins.cape(ClientPlatform.localPlayerUuid(), LocalAccountSkin.profile(), LocalAccountSkin.skin()) }
+            val _ = runCatching { accountSkins.cape(ClientPlatform.localPlayerUuid(), LocalAccountSkin.profile(), LocalAccountSkin.skin()) }
             return accountSkins.capes.winner
         }
         player.skin

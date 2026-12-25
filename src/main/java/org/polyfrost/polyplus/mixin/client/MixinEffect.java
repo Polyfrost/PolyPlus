@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.mixin.client;
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.Effect;
 import net.minecraft.client.render.platform.GLX;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

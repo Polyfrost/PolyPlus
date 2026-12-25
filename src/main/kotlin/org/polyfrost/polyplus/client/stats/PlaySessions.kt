@@ -13,11 +13,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.lobby.LobbyScene
-//? if = 1.8.9 {
-/*import org.polyfrost.polyplus.client.lobby.currentServer
-import org.polyfrost.polyplus.client.lobby.level
-import org.polyfrost.polyplus.client.lobby.singleplayerServer
-*///?}
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
 import org.polyfrost.polyplus.client.social.SessionsRepository

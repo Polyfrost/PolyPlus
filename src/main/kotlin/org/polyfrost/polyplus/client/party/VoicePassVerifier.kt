@@ -34,6 +34,7 @@ internal object VoicePassVerifier {
 
     private val keys = ConcurrentHashMap<String, PublicKey>()
     private val fetchLock = Mutex()
+
     @Volatile private var lastFetchMs = 0L
 
     private val decoder = Base64.getUrlDecoder()

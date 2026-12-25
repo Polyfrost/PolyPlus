@@ -237,8 +237,10 @@ object CosmeticColors {
         when (particleSaveBlock(outfitApplied, aura, equippedAura(), seenAuraChange, auraChanges.generation())) {
             ParticleSaveBlock.OutfitApplied ->
                 return Result.failure(ColorSaveException("You applied an outfit before your aura color was saved, so the outfit's aura color was kept."))
+
             ParticleSaveBlock.AuraChanged ->
                 return Result.failure(ColorSaveException("You changed your aura before its color was saved. Pick the color again."))
+
             null -> Unit
         }
         val requestId = CosmeticSync.nextRequestId()

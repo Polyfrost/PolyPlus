@@ -171,7 +171,9 @@ object EmoteWheelOverlay {
                 if (pick != picks) return@runOnMain
                 when {
                     ready(emoteId) -> then(emoteId)
+
                     EmoteLoads.retry(attempted, revision(emoteId), loaded, attempts) -> load(emoteId, pick, attempts - 1, then)
+
                     else -> {
                         logger.warn("Emote {} didn't load, so it wasn't played", emoteId)
                         DuoEmotes.tell(LOAD_FAILED)
@@ -281,22 +283,26 @@ private fun EmoteWheelContent(session: WheelSession, lobby: Boolean) {
             if (definition == null) return@mapIndexed RadialMenuItem(label = "Empty", icon = EMPTY_ICON, enabled = false)
             when (kinds[index]) {
                 EmoteLoads.WheelSlot.Empty -> RadialMenuItem(label = "Empty", icon = EMPTY_ICON, enabled = false)
+
                 EmoteLoads.WheelSlot.Loading -> RadialMenuItem(
                     label = definition.name,
                     icon = emoteIcon,
                     detail = "Loading…",
                     enabled = false,
                 )
+
                 EmoteLoads.WheelSlot.Unloaded -> RadialMenuItem(
                     label = definition.name,
                     icon = emoteIcon,
                     detail = "Didn't load. Release to try again",
                 )
+
                 EmoteLoads.WheelSlot.Duo -> if (lobby) {
                     RadialMenuItem(label = definition.name, icon = duoIcon, detail = LOBBY_DUO_NOTE, enabled = false)
                 } else {
                     RadialMenuItem(label = definition.name, icon = duoIcon, detail = "Release to pick a partner")
                 }
+
                 EmoteLoads.WheelSlot.Solo -> RadialMenuItem(label = definition.name, icon = emoteIcon, detail = "Release to play")
             }
         }

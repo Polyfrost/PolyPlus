@@ -58,10 +58,15 @@ object FriendsRepository {
                     incomingPaging.putFirst(FriendRequest(packet.requestId, packet.sender, Instant.now().toString()))
                     notifyFriendRequest(packet.requestId, packet.sender)
                 }
+
                 is ClientboundPacket.FriendRequestUpdated -> onRequestUpdated(packet)
+
                 is ClientboundPacket.ReferralRedeemed -> onReferralRedeemed(packet.player)
+
                 is ClientboundPacket.FriendRemoved -> friendsPaging.removeIf { PartyRepository.samePlayer(it.player, packet.player) }
+
                 is ClientboundPacket.PlayerPresence -> onPresence(packet)
+
                 else -> {}
             }
             Unit

@@ -74,8 +74,11 @@ internal fun HistoryScreen(ownedIds: Set<Int>, reloadKey: Int, framed: Boolean =
     ) {
         when {
             loading && transactions.isEmpty() -> EmptyState("Loading transactions...", Modifier.fillMaxSize())
+
             loadError != null && transactions.isEmpty() -> EmptyState("Couldn't load your purchase history", Modifier.fillMaxSize(), state = LoadState.Error(loadError!!))
+
             transactions.isEmpty() -> EmptyState("No transactions yet.", Modifier.fillMaxSize())
+
             else -> Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 loadError?.let { Text(it, color = PolyTheme.current.textColorSecondary, style = PolyTheme.current.typography.small) }
                 val list = rememberLazyListState()

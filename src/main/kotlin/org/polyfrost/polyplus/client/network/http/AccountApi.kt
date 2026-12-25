@@ -28,7 +28,6 @@ object AccountApi {
             contentType(ContentType.Application.Json)
             setBody(LinkPuidRequest(productUserId))
         }
-        Unit
     }
 
     suspend fun status(): Result<PlayerStatus> =

@@ -31,12 +31,10 @@ import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.ConnectionDisconnectedScreenAccessor
 
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
-    ShellScreen(shell, (vanilla as ConnectionDisconnectedScreenAccessor).polyplusParent()) {
-    private val access = vanilla as ConnectionDisconnectedScreenAccessor
-    private val details = access.polyplusDetails()
+    ShellScreen(shell, vanilla.parent) {
+    private val details = vanilla.details
     private val prompt = SessionRefresh.createPrompt()
     private val promptButton: Button? = prompt?.let { p -> Button.builder(p.label()) { p.onPress() }.width(200).build() }
     private val hold = SceneHold(this)
@@ -52,7 +50,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         syncPrompt()
     }
 
-    override val title: String get() = vanilla.title.string
+    override val shellTitle: String get() = vanilla.title.string
 
     override val closeOnEscape: Boolean get() = false
 
@@ -112,7 +110,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     private fun leaveLabel(): String =
-        if (Minecraft.getInstance().allowsMultiplayer()) access.polyplusButtonText().string
+        if (Minecraft.getInstance().allowsMultiplayer()) vanilla.buttonText.string
         else Component.translatable("gui.toTitle").string
 
     @Composable
@@ -124,7 +122,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     override fun Body() {
         ConnectionCard(
             shell,
-            title,
+            shellTitle,
             server,
             serverName,
             content = { ConnectionMessage(details.reason().string) },
@@ -160,7 +158,7 @@ import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
-import net.minecraft.client.gui.widget.ButtonWidget
+import net.minecraft.client.gui.components.Button
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
@@ -168,15 +166,13 @@ import org.polyfrost.polyplus.client.lobby.LobbyI18n
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.LegacyDisconnectedScreenAccessor
 
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
-    ShellScreen(shell, (vanilla as LegacyDisconnectedScreenAccessor).polyplusParent()) {
-    private val access = vanilla as LegacyDisconnectedScreenAccessor
-    private val heading = access.polyplusTitle()
-    private val reason = access.polyplusReason().formattedString
+    ShellScreen(shell, vanilla.parent) {
+    private val heading = vanilla.title
+    private val reason = vanilla.reason.formattedString
     private val prompt = SessionRefresh.createPrompt()
-    private val promptButton: ButtonWidget? = prompt?.let { p -> ButtonWidget(0, 0, 0, p.label().string) }
+    private val promptButton: Button? = prompt?.let { p -> Button(0, 0, 0, p.label().string) }
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server?.takeIf { it.ip != P2PSessionManager.P2P_PLACEHOLDER_IP }
     private val serverName = server?.let { ConnectionTarget.title() }
@@ -190,7 +186,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         syncPrompt()
     }
 
-    override val title: String get() = heading
+    override val shellTitle: String get() = heading
 
     override val closeOnEscape: Boolean get() = false
 
@@ -246,7 +242,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     override fun Body() {
         ConnectionCard(
             shell,
-            title,
+            shellTitle,
             server,
             serverName,
             content = { ConnectionMessage(reason) },

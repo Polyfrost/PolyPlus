@@ -102,6 +102,7 @@ class ApolloProtocolTest {
         )
     }
 
+    // older servers still send the deprecated fields
     @Suppress("DEPRECATION")
     @Test
     fun `display notification`() {
@@ -172,7 +173,7 @@ class ApolloProtocolTest {
         for ((sent, argb) in listOf("ff0000" to 0x00FF0000, "0" to 0, "fff0000" to 0x0FFF0000, "ff112233" to 0xFF112233.toInt(), "#112233" to 0xFF112233.toInt())) {
             val message = Any.pack(settings("mod_setting", true, mapOf("damage-tint.vignette-color" to Value.newBuilder().setStringValue(sent).build())))
             val command = ApolloProtocol.decode(message.toByteArray(), knownKeys).commands!!.single() as ServerCommand.SetOptions
-            assertEquals(argb, command.values["damage-tint.vignette-color"]!!.asArgb())
+            assertEquals(argb, command.values["damage-tint.vignette-color"]?.asArgb())
         }
     }
 

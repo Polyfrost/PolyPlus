@@ -133,6 +133,7 @@ object LobbySnapshot {
     //? if > 1.8.9 {
     const val FORMAT = 4
     private val READABLE = intArrayOf(2, FORMAT)
+
     //?} else {
     /*const val FORMAT = 3
     private val READABLE = intArrayOf(FORMAT)
@@ -141,6 +142,7 @@ object LobbySnapshot {
     const val MIN_RADIUS = 4
     const val BELOW_ANCHOR = 16
     const val ABOVE_ANCHOR = 48
+
     //? if > 1.8.9 {
     private const val FALLBACK_BIOME = "minecraft:plains"
     private const val SECTION_CELLS = 4096

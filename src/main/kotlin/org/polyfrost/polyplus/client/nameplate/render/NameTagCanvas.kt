@@ -104,6 +104,7 @@ object NameTagCanvas {
     private val pose = PoseStack()
 
     private var frameCollector: SubmitNodeCollector? = null
+
     //? if >= 26.3 {
     private const val EFFECT_DEPTH = -0.01f
     private const val EFFECT_SLOTS = 512
@@ -131,6 +132,7 @@ object NameTagCanvas {
     @JvmStatic
     fun flush() {
         NameTags.flushTags()
+        //? if >= 26.3
         val collector = frameCollector
         frameCollector = null
         //? if >= 26.3 {

@@ -56,9 +56,11 @@ object PartyRepository {
     private val inviteNotices = ConcurrentHashMap<String, Notification>()
 
     private val partyLock = Any()
+
     @Volatile private var partyVersion = 0L
 
     private val inviteLock = Any()
+
     @Volatile private var inviteVersion = 0L
     private val removedInvites = HashMap<String, Long>()
     private val addedInvites = HashMap<String, Long>()
