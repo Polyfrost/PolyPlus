@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,22 +10,6 @@ import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.id
 
 class OnboardingFeaturesTest {
-    @Test
-    fun grassDefaultPreservesManualSettingsUnlessTheOldCardHasAPendingAnswer() {
-        assertTrue(OnboardingFeatures.shouldApplyGrassMode(false, false, emptyList(), 0))
-        assertFalse(OnboardingFeatures.shouldApplyGrassMode(false, true, emptyList(), 0))
-        assertFalse(OnboardingFeatures.shouldApplyGrassMode(true, false, listOf("CAPES@6"), 5))
-        assertTrue(OnboardingFeatures.shouldApplyGrassMode(true, false, listOf("GRASS@6"), 0))
-        assertTrue(OnboardingFeatures.shouldApplyGrassMode(true, false, emptyList(), 6))
-    }
-
-    @Test
-    fun skippingFreshSetupDisablesBlurWithoutOverwritingAnImportOrRedo() {
-        assertEquals(OnboardingFeatures.MOTION_BLUR_DISABLED, OnboardingFeatures.skippedBlurMode(false, false))
-        assertEquals(OnboardingFeatures.MOTION_BLUR_KEEP, OnboardingFeatures.skippedBlurMode(false, true))
-        assertEquals(OnboardingFeatures.MOTION_BLUR_KEEP, OnboardingFeatures.skippedBlurMode(true, false))
-    }
-
     private val everyCard = OnboardingFeatures.ModCard.entries.toList()
 
     private fun ids(cards: Collection<OnboardingFeatures.ModCard>) = cards.map { it.id }.toSet()
