@@ -411,7 +411,7 @@ internal fun OnboardingFlow(
         onFinished()
         if (!lobbyHost) {
             ClientImportRuntime.reportDeferredSkips()
-        } else if (screensStep) {
+        } else {
             val menu = MainMenuReplacement.choice()
             if (menu != MainMenuChoice.LOBBY) ClientImportRuntime.reportDeferredSkips()
             when (menu) {
@@ -450,9 +450,13 @@ internal fun OnboardingFlow(
         PrivacyEnforcement.apply()
         if (lobbyHost) LobbyFraming.react(if (accepted) LobbyFraming.Reaction.WAVE else LobbyFraming.Reaction.NOD)
     }
+    // Only from the page it was made for: a key press can land before the next page has its own handlers
+    val from = page
     val advance: () -> Unit = {
-        if (lobbyHost && page < pages.size - 1 && pages[page] != OnboardingStep.Terms) LobbyFraming.react(LobbyFraming.Reaction.NOD)
-        if (page == pages.size - 1) finish() else page++
+        if (page == from) {
+            if (lobbyHost && page < pages.size - 1 && pages[page] != OnboardingStep.Terms) LobbyFraming.react(LobbyFraming.Reaction.NOD)
+            if (page == pages.size - 1) finish() else page++
+        }
     }
     val answerTerms = { accepted: Boolean ->
         recordLegalChoice(accepted)
@@ -516,14 +520,11 @@ internal fun OnboardingFlow(
     // The player watches their HUD land, then setup moves on by itself
     // Counted in frames, and the page's button stays live as "Continue", so the page can't be left waiting
     val importLanded = importState?.done == true
-    val stillOnImport by rememberUpdatedState(pages.getOrNull(page) == OnboardingStep.ClientImport)
     LaunchedEffect(importLanded) {
         if (!importLanded) return@LaunchedEffect
-        val landedOn = page
         val start = withFrameNanos { it }
         while (withFrameNanos { it } - start < IMPORT_LANDED_MS * 1_000_000L) Unit
-        // A click on Continue may have just turned the page, before this composition knows
-        if (stillOnImport && page == landedOn) advance()
+        advance()
     }
 
     val current = pages[page.coerceAtMost(pages.lastIndex)]

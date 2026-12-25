@@ -134,6 +134,7 @@ object LauncherAppearance {
         }
     }
 
+    /** The launcher's `Request::Window(IpcCommand::Theme)`, one JSON line */
     internal fun themeRequest(id: String): String = "{\"Window\":{\"Theme\":\"$id\"}}\n"
 
     private fun sendTheme(dir: File, id: String): Boolean {
