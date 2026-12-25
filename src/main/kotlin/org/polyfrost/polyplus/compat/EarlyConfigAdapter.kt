@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.LanguageAdapterException
 import net.fabricmc.loader.api.ModContainer
 import org.apache.logging.log4j.LogManager
 
+// Fabric Loader instantiates it from fabric.mod.json
 @Suppress("unused")
 class EarlyConfigAdapter : LanguageAdapter {
 
@@ -12,7 +13,7 @@ class EarlyConfigAdapter : LanguageAdapter {
         try {
             ModConfigDefaults.applyEarly()
         } catch (e: Throwable) {
-            runCatching {
+            val _ = runCatching {
                 LogManager.getLogger(ID).warn("Could not apply the early mod defaults; they stay as they are", e)
             }
         }

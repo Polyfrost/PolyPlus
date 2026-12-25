@@ -15,6 +15,7 @@ import org.polyfrost.polyplus.server.apollo.StaffMod
  */
 object ApolloStaffModEffects {
     private const val XRAY_RADIUS = 20
+
     // two x-slices of the cube a tick, so a full scan takes about a second without a spike
     private const val XRAY_SLICES_PER_TICK = 2
     private const val MAX_ORES = 512
@@ -97,13 +98,12 @@ object ApolloStaffModEffects {
     }
 }
 //?} else {
-/*import net.minecraft.block.Block
-import net.minecraft.block.Blocks
+/*import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks as VanillaBlocks
 import net.minecraft.client.Minecraft
-import net.minecraft.util.math.BlockPos
+import net.minecraft.core.BlockPos
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloLivingEntityInvoker
 import org.polyfrost.polyplus.server.apollo.StaffMod
 
 // 1.8.9: what the Apollo staff mods do once granted and on, like the newer versions: BHop jumps whenever the player is
@@ -118,14 +118,14 @@ object ApolloStaffModEffects {
 
     private val oreColors: Map<Block, Int> by lazy {
         mapOf(
-            Blocks.COAL_ORE to 0xFF3A3A3A.toInt(),
-            Blocks.IRON_ORE to 0xFFD8AF93.toInt(),
-            Blocks.GOLD_ORE to 0xFFFCEE4B.toInt(),
-            Blocks.REDSTONE_ORE to 0xFFFF0000.toInt(), Blocks.LIT_REDSTONE_ORE to 0xFFFF0000.toInt(),
-            Blocks.LAPIS_ORE to 0xFF1D47C9.toInt(),
-            Blocks.DIAMOND_ORE to 0xFF4AEDD9.toInt(),
-            Blocks.EMERALD_ORE to 0xFF17DD62.toInt(),
-            Blocks.QUARTZ_ORE to 0xFFEAE5DE.toInt(),
+            VanillaBlocks.COAL_ORE to 0xFF3A3A3A.toInt(),
+            VanillaBlocks.IRON_ORE to 0xFFD8AF93.toInt(),
+            VanillaBlocks.GOLD_ORE to 0xFFFCEE4B.toInt(),
+            VanillaBlocks.REDSTONE_ORE to 0xFFFF0000.toInt(), VanillaBlocks.LIT_REDSTONE_ORE to 0xFFFF0000.toInt(),
+            VanillaBlocks.LAPIS_ORE to 0xFF1D47C9.toInt(),
+            VanillaBlocks.DIAMOND_ORE to 0xFF4AEDD9.toInt(),
+            VanillaBlocks.EMERALD_ORE to 0xFF17DD62.toInt(),
+            VanillaBlocks.QUARTZ_ORE to 0xFFEAE5DE.toInt(),
         )
     }
 
@@ -137,7 +137,7 @@ object ApolloStaffModEffects {
     private var centerY = 0
     private var centerZ = 0
     private var scanned: Any? = null
-    private val pos = BlockPos.Mutable()
+    private val pos = BlockPos.MutableBlockPos()
 
     fun initialize() {
         eventHandler { _: TickEvent.End -> tick(Minecraft.getInstance()) }
@@ -155,13 +155,13 @@ object ApolloStaffModEffects {
             !player.isSneaking && !player.isInWater && player.vehicle == null && !player.abilities.flying
         ) {
             player.isSprinting = true
-            (player as ApolloLivingEntityInvoker).`polyplus$jump`()
+            player.jump()
         }
         if (!ApolloStaffMods.isEnabled(StaffMod.Mod.XRAY)) {
             if (ores.isNotEmpty()) ores = emptyList()
             return
         }
-        val world = mc.world ?: return
+        val world = mc.level ?: return
         if (scanned !== world || nextSlice > XRAY_RADIUS) {
             if (scanned !== world) ores = emptyList()
             scanned = world

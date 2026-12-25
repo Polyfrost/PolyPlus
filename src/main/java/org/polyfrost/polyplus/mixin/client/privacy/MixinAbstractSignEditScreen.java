@@ -37,11 +37,11 @@ public class MixinAbstractSignEditScreen {
         SignText text = sign.getText(slot);
     //?} else {
     /*@Inject(
-            method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZZLnet/minecraft/network/chat/Component;)V",
-            at = @At("RETURN")
+    method = "<init>(Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZZLnet/minecraft/network/chat/Component;)V",
+    at = @At("RETURN")
     )
     private void polyplus$dontResolveSignText(SignBlockEntity sign, boolean frontText, boolean filtered, Component title, CallbackInfo ci) {
-        SignText text = sign.getText(frontText);
+    SignText text = sign.getText(frontText);
     *///?}
         for (int i = 0; i < this.messages.length; i++) {
             //? if >= 26.3 {

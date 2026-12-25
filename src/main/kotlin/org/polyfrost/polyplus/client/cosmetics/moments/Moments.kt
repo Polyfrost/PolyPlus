@@ -15,11 +15,7 @@ import org.polyfrost.polyplus.client.network.http.responses.CosmeticType
 import java.util.UUID
 import kotlin.math.abs
 
-//? if > 1.8.9 {
 import net.minecraft.client.multiplayer.ClientLevel
-//?} else {
-/*import net.minecraft.client.world.ClientWorld
-*///?}
 
 object Moments {
     private const val COOLDOWN_MS = 10_000L
@@ -122,11 +118,7 @@ object Moments {
         it.seenAt = now
     }
 
-    //? if > 1.8.9 {
     private fun currentLevel(mc: Minecraft): ClientLevel? = mc.level
-    //?} else {
-    /*private fun currentLevel(mc: Minecraft): ClientWorld? = mc.world
-    *///?}
 
     private fun enterLevel(level: Any, now: Long) {
         if (level === lastLevel) return
@@ -155,11 +147,7 @@ object Moments {
             CosmeticMoments.clear()
             return
         }
-        //? if > 1.8.9 {
         levelTick = level.gameTime
-        //?} else {
-        /*levelTick = level.time
-        *///?}
         enterLevel(level, now)
 
         updateList(listedPlayers(mc), now)
@@ -346,9 +334,9 @@ object Moments {
         level.getPlayerByUUID(uuid)?.let { Seen(it.uuid, it, it.deathTime > 0, it.isInvisible || it.isSpectator, it.x, it.y, it.z, it.yRot) }
     //?} else {
     /*private fun listedPlayers(mc: Minecraft): Collection<UUID> =
-        mc.networkHandler?.onlinePlayers?.map { it.profile.id } ?: emptyList()
+        mc.connection?.onlinePlayers?.map { it.profile.id } ?: emptyList()
 
-    private fun scanPlayers(level: ClientWorld, now: Long, local: UUID?): Int {
+    private fun scanPlayers(level: ClientLevel, now: Long, local: UUID?): Int {
         val players = level.players
         var matched = 0
         for (i in players.indices) {
@@ -358,13 +346,13 @@ object Moments {
                 t.stamp = scanStamp
                 matched++
             }
-            update(t, player.uuid, player, player.deathTicks > 0, player.isInvisible || player.isSpectator, player.x, player.y, player.z, player.yaw, now, player.uuid == local)
+            update(t, player.uuid, player, player.deathTime > 0, player.isInvisible || player.isSpectator, player.x, player.y, player.z, player.yRot, now, player.uuid == local)
         }
         return matched
     }
 
-    private fun livePlayer(level: ClientWorld, uuid: UUID): Seen? =
-        level.players.firstOrNull { it.uuid == uuid }?.let { Seen(it.uuid, it, it.deathTicks > 0, it.isInvisible || it.isSpectator, it.x, it.y, it.z, it.yaw) }
+    private fun livePlayer(level: ClientLevel, uuid: UUID): Seen? =
+        level.players.firstOrNull { it.uuid == uuid }?.let { Seen(it.uuid, it, it.deathTime > 0, it.isInvisible || it.isSpectator, it.x, it.y, it.z, it.yRot) }
     *///?}
 }
 

@@ -10,13 +10,8 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.CosmeticClock
 import java.util.UUID
 
-//? if > 1.8.9 {
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.player.Player
-//?} else {
-/*import net.minecraft.client.Minecraft
-import net.minecraft.entity.living.player.PlayerEntity
-*///?}
 
 object CosmeticWearers {
     const val MINIMAL_DETAIL_BLOCKS = 64.0
@@ -137,11 +132,7 @@ object CosmeticWearers {
 
     internal fun ownerOf(wearer: Wearer): UUID? {
         if (wearer.preview) return null
-        //? if > 1.8.9 {
         val entity = Minecraft.getInstance().level?.getEntity(wearer.entityId) as? Player ?: return null
-        //?} else {
-        /*val entity = Minecraft.getInstance().world?.getEntity(wearer.entityId) as? PlayerEntity ?: return null
-        *///?}
         return entity.uuid.takeIf { wearerId(it) == wearer.id }
     }
 
@@ -295,8 +286,8 @@ object CosmeticWearers {
         val level = Minecraft.getInstance().level ?: return true
         val entity = level.getEntity(wearer.entityId) as? Player ?: return true
         //?} else {
-        /*val world = Minecraft.getInstance().world ?: return true
-        val entity = world.getEntity(wearer.entityId) as? PlayerEntity ?: return true
+        /*val world = Minecraft.getInstance().level ?: return true
+        val entity = world.getEntity(wearer.entityId) as? Player ?: return true
         *///?}
         val owner = wearerId(entity.uuid)
         return if (wearer.hand) !FirstPersonHands.owns(owner, wearer.id) else owner != wearer.id

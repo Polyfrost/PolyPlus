@@ -16,7 +16,7 @@ import org.polyfrost.design.ui.components.ProgressBar
 class StatusMessageScreen(shell: ScreenShell, val vanilla: GenericMessageScreen) : ShellScreen(shell, null) {
     private val world = TerrainCard.preparing(vanilla.title)
 
-    override val title: String get() = vanilla.title.string
+    override val shellTitle: String get() = vanilla.title.string
 
     override val closeOnEscape: Boolean get() = false
 
@@ -28,7 +28,7 @@ class StatusMessageScreen(shell: ScreenShell, val vanilla: GenericMessageScreen)
     override fun Body() {
         val claim = world
         if (claim != null) TerrainBody(claim, "Preparing the world", null)
-        else ConnectionCard(shell, title, content = { ProgressBar(null, Modifier.fillMaxWidth()) })
+        else ConnectionCard(shell, shellTitle, content = { ProgressBar(null, Modifier.fillMaxWidth()) })
     }
 }
 //?}

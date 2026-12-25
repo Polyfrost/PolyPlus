@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.emotes.duo
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import kotlinx.coroutines.launch
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -70,6 +66,7 @@ object DuoEmotes {
     private var leftSession: SharedEmote? = null
     private var stopFailedFor: SharedEmote? = null
     private var stopRetryAt = 0L
+
     @Volatile
     private var syncedPrivacy = SharedEmotePrivacy.Unknown
 
@@ -262,7 +259,7 @@ object DuoEmotes {
             DuoPlacement.anchorFrom(DuoPlayers.x(it), DuoPlayers.y(it), DuoPlayers.z(it), DuoPlayers.headYaw(it), initiator)
         }
         val spot = anchor?.let { DuoPlacement.spot(it, partnerMark) }
-        val ready = spot != null && leader != null && follower != null && DuoPlacement.ready(
+        val ready = spot != null && follower != null && DuoPlacement.ready(
             spot,
             DuoPlayers.x(follower),
             DuoPlayers.y(follower),

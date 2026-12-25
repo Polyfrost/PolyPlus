@@ -5,6 +5,7 @@ import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 import org.polyfrost.polyplus.client.lobby.AmbienceQuiet;
 import org.polyfrost.polyplus.client.lobby.LobbyAmbience;
 import org.polyfrost.polyplus.client.lobby.UiAmbienceAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,7 +20,7 @@ public abstract class MixinUiSounds implements UiAmbienceAccess {
     private static boolean ambienceActive;
 
     @Shadow(remap = false)
-    private UiSoundService getService() {
+    private @Nullable UiSoundService getService() {
         return null;
     }
 
@@ -32,6 +33,8 @@ public abstract class MixinUiSounds implements UiAmbienceAccess {
         if (LobbyAmbience.holdsMusic() || AmbienceQuiet.getQuiet()) ci.cancel();
     }
 
+    // the mixin is merged into UiSounds, so this is its own class monitor, as in its other methods
+    @SuppressWarnings("LockOnNonEnclosingClassLiteral")
     @Override
     public void polyplus$setQuiet(boolean quiet) {
         synchronized (UiSounds.class) {
