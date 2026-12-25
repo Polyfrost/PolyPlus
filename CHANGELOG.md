@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The Marketplace and Wardrobe show featured cosmetics
 - Drag or click the media card's progress bar to jump to that part of the song
+- Delete replays from the lobby Replays page
 
 ### Changed
 - Redeem code in the Marketplace also accepts a friend's referral code

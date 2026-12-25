@@ -219,4 +219,6 @@ object KeyframeReplays : ReplayProvider {
     }
 
     private fun logFailure(error: Throwable) = failures.fail("Keyframe call failed", error)
+
+    override val deleteBlocked = "Delete Keyframe recordings in the Keyframe editor"
 }

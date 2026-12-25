@@ -37,6 +37,8 @@ interface ReplayProvider {
     fun openFolder()
     fun openNativeBrowser()
 
+    val deleteBlocked: String? get() = null
+
     val recording: RecordingState?
     val canStart: Boolean
     val canPause: Boolean

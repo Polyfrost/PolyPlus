@@ -14,11 +14,16 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.gui.lobbyshell.relativeDayText
+import org.polyfrost.polyplus.client.gui.screens.packs.PackFiles
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -38,6 +43,8 @@ internal const val REPLAY_SEPARATOR = " · "
 private val SIZE_UNITS = listOf("B", "KB", "MB", "GB", "TB")
 private val FULL_DATE: DateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
+internal enum class DeleteResult { DELETED, CHANGED, FAILED }
+
 internal object ReplayLibrary {
     var entries by mutableStateOf<List<ReplayEntry>>(emptyList())
         private set
@@ -53,6 +60,8 @@ internal object ReplayLibrary {
     private val pendingIcons = HashSet<String>()
     private val missingIcons = HashSet<String>()
     private var job: Job? = null
+    private var deleting by mutableStateOf(false)
+    private var revision = 0
 
     val providers: List<ReplayProvider> get() = ReplayProviders.available
 
@@ -69,11 +78,17 @@ internal object ReplayLibrary {
         }
         if (job?.isActive == true) return
         loading = true
+        val revisionAtStart = revision
         job = PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val results = sources.map { provider -> runCatching { provider.list() } }
             val listed = results.flatMap { it.getOrDefault(emptyList()) }.sortedByDescending { it.modified }
             val keep = listed.mapTo(HashSet(), ::keyOf)
             ClientPlatform.runOnMain {
+                if (revisionAtStart != revision) {
+                    job = null
+                    reload()
+                    return@runOnMain
+                }
                 icons.keys.retainAll(keep)
                 iconOrder.keys.retainAll(keep)
                 missingIcons.retainAll(keep)
@@ -81,6 +96,24 @@ internal object ReplayLibrary {
                 failed = results.any { it.isFailure }
                 loading = false
                 loaded = true
+            }
+        }
+    }
+
+    fun canDelete(entry: ReplayEntry): Boolean = entry.provider.deleteBlocked == null && !deleting
+
+    fun delete(entry: ReplayEntry, trash: Boolean, onFailure: (DeleteResult) -> Unit) {
+        if (!canDelete(entry)) return
+        deleting = true
+        PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
+            val result = runCatching { entry.deleteFile(trash) }.getOrDefault(DeleteResult.FAILED)
+            ClientPlatform.runOnMain {
+                deleting = false
+                if (result == DeleteResult.DELETED) entries = entries.filter { it.path != entry.path } else onFailure(result)
+                if (result != DeleteResult.FAILED) {
+                    revision++
+                    reload()
+                }
             }
         }
     }
@@ -154,6 +187,18 @@ private fun downscaled(source: PolyBitmap): PolyBitmap {
         }
     }
     return PolyBitmap(width, height, out)
+}
+
+internal fun ReplayEntry.deleteFile(trash: Boolean): DeleteResult {
+    if (provider.deleteBlocked != null) return DeleteResult.FAILED
+    val now = try {
+        Files.readAttributes(path, BasicFileAttributes::class.java)
+    } catch (_: NoSuchFileException) {
+        return DeleteResult.DELETED
+    }
+    if (!now.isRegularFile || !sameFile(now.lastModifiedTime().toMillis(), now.size())) return DeleteResult.CHANGED
+    if (trash) PackFiles.toTrash(path) else runCatching { Files.deleteIfExists(path) }
+    return if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) DeleteResult.DELETED else DeleteResult.FAILED
 }
 
 internal fun ReplayEntry.watchSafely() {
