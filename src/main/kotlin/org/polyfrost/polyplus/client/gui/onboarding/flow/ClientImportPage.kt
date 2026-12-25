@@ -249,8 +249,14 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
     }
 
     val notes = buildList {
-        val later = "A few settings outside OneConfig apply the next time you start the game."
-        add(if (state.done) later else "Each profile you tick becomes a OneConfig profile with the same name. $later")
+        add(
+            if (state.done) {
+                "A few settings outside OneConfig apply the next time you start the game."
+            } else {
+                "Each profile you tick becomes a OneConfig profile with the same name. " +
+                    "The one that opens first also changes a few game-wide settings, some after a restart."
+            },
+        )
         val replaced = state.alreadyHere.filter { it in state.chosen }
         if (!state.done && replaced.isNotEmpty()) {
             val names = replaced.joinToString(" and ") { "\"$it\"" }
