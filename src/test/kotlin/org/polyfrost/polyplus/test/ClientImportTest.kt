@@ -724,6 +724,14 @@ class ClientImportTest {
     }
 
     @Test
+    fun `options copied without a handoff keep the player's values too`(@TempDir game: Path) {
+        assertTrue(ClientImport.importedOptionKeys(game).isEmpty())
+        Files.createDirectories(game.resolve(ClientImport.DIR)).resolve("kept-options.txt").writeText("maxFps\nenableVsync")
+        assertEquals(setOf("enableVsync", "maxFps"), ClientImport.importedOptionKeys(game))
+        assertTrue(ClientImport.pending(game).isEmpty())
+    }
+
+    @Test
     fun `sharing the setup leaves what it never asked about`(@TempDir game: Path) {
         ClientImport.apply(game, ClientImport.read(handoff(game))!!, listOf("Default", "Bed Wars"))
         val active = game.resolve("profiles/Bed Wars")

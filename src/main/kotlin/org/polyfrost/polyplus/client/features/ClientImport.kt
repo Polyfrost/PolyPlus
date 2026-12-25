@@ -41,6 +41,7 @@ object ClientImport {
     const val DIR = "oneclient/client-import"
     const val DEFAULT_PROFILE = "Default"
     const val OPTIONS_FILE = "options.txt"
+    private const val KEPT_OPTIONS_FILE = "kept-options.txt"
     private const val KEY_OPTION = "key_"
     private const val CONTROLS_FILE = "minecraft-keybinds.json"
     private const val SETUP_FILE = "polyplus.json"
@@ -357,13 +358,15 @@ object ClientImport {
     fun writes(handoff: Handoff, chosen: Collection<String>, path: String): Boolean =
         handoff.opsFor(chosen).any { it.string("path") == path }
 
-    /** The `options.txt` keys every handoff already brought in to [gameDir] set */
+    /** The `options.txt` keys every handoff already brought in to [gameDir] set, or that came with a copied file */
     fun importedOptionKeys(gameDir: Path): Set<String> {
         val dir = gameDir.resolve(DIR)
         if (!dir.isDirectory()) return emptySet()
-        return runCatching { dir.listDirectoryEntries("*.applied.json") }.getOrDefault(emptyList())
+        val keys = runCatching { dir.listDirectoryEntries("*.applied.json") }.getOrDefault(emptyList())
             .mapNotNull(::read)
             .flatMapTo(TreeSet()) { optionKeys(it) }
+        runCatching { dir.resolve(KEPT_OPTIONS_FILE).readText().lines().filterTo(keys) { it.isNotBlank() } }
+        return keys
     }
 
     /**
