@@ -28,10 +28,12 @@ internal object EffectMedia {
             val bytes = if (vanilla == null) asset?.sound(index)?.takeIf { it.isNotEmpty() } else null
             when {
                 vanilla != null -> CosmeticSoundRef(vanilla, null)
+
                 bytes != null -> {
                     val key = "${identity}_$index"
                     CosmeticSoundRef(null, CosmeticSoundLibrary.register(key, bytes), key)
                 }
+
                 else -> null
             }
         }
@@ -152,6 +154,7 @@ class HostEffects(private val renderer: Renderer, asset: CosmeticAsset, meta: Js
                 Renderer.EFFECT_SOUND -> sounds.getOrNull(effect)?.let {
                     CosmeticSoundPlayer.play(it, x, y, z, eventFloats[f + 3], eventFloats[f + 4], local)
                 }
+
                 Renderer.EFFECT_VANILLA_PARTICLE -> vanilla.getOrNull(effect)?.let {
                     CosmeticSoundPlayer.particle(it, x, y, z)
                 }

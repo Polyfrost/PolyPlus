@@ -22,6 +22,8 @@ import net.minecraft.client.DeltaTracker;
 
 @Mixin(value = Camera.class, priority = 2000)
 public abstract class MixinLobbyCamera {
+    // only written, to keep the camera attached while the lobby owns it
+    @SuppressWarnings("UnusedVariable")
     @Shadow
     private boolean detached;
 

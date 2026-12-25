@@ -40,7 +40,7 @@ private const val PRESET_COLUMNS = 3
 private const val MAX_CODE = 1230
 
 class FlatWorldShell(shell: ScreenShell, private val draft: FlatWorldDraft) : WorldShellScreen(shell) {
-    override val title: String get() = "Customize superflat"
+    override val shellTitle: String get() = "Customize superflat"
 
     override fun back() = draft.cancel()
 

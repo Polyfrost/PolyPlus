@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client;
 //? if = 1.8.9 {
 /*import net.minecraft.client.resource.pack.ResourcePacks;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,7 +34,7 @@ public abstract class PackUnopenedPackMixin {
     }
 
     @Unique
-    private String polyplus$nestedPath() {
+    private @Nullable String polyplus$nestedPath() {
         File root = this.loader.getDirectory();
         if (root == null || this.file == null) return null;
         Path base = root.toPath().toAbsolutePath().normalize();

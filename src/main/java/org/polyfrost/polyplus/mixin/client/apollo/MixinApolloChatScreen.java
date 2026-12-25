@@ -4,14 +4,13 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,8 +32,8 @@ public class MixinApolloChatScreen {
 
     @Unique
     private boolean polyplus$stripFree() {
-        return !((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen() && !commandSuggestions.isVisible()
-            && ((ApolloCommandSuggestionsAccessor) commandSuggestions).polyplus$commandUsage().isEmpty();
+        return !((ChatScreen) (Object) this).polyplus$emojiOverlayOpen() && !commandSuggestions.isVisible()
+                && commandSuggestions.commandUsage.isEmpty();
     }
 
     //? if >= 26.4 {
@@ -67,9 +66,8 @@ public class MixinApolloChatScreen {
     *///?}
 }
 //?} else {
-/*import net.minecraft.client.gui.screen.game.ChatScreen;
+/*import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
-import org.polyfrost.polyplus.client.emoji.EmojiOverlayAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -80,12 +78,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinApolloChatScreen {
     @Inject(method = "render", at = @At("TAIL"))
     private void polyplus$apolloChatButtons(int mouseX, int mouseY, float tickDelta, CallbackInfo ci) {
-        if (!((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen()) ApolloChatButtons.render(mouseX, mouseY);
+        if (!((ChatScreen) (Object) this).polyplus$emojiOverlayOpen()) ApolloChatButtons.render(mouseX, mouseY);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void polyplus$apolloChatButtonClick(int mouseX, int mouseY, int button, CallbackInfo ci) {
-        if (button == 0 && !((EmojiOverlayAccess) this).polyplus$emojiOverlayOpen() && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
+        if (button == 0 && !((ChatScreen) (Object) this).polyplus$emojiOverlayOpen() && ApolloChatButtons.click(mouseX, mouseY)) ci.cancel();
     }
 }
 *///?}

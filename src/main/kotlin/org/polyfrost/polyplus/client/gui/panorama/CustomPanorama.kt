@@ -57,7 +57,11 @@ object CustomPanorama {
 
     private val PACK: PanoramaPack? =
         //? if >= 26.4 {
-        null
+        PanoramaPack(
+            cacheKey = "deep-freeze-26.4",
+            url = "https://cdn.modrinth.com/data/5XMzovOo/versions/5zkcXCAV/26.4-shader-panorama.zip",
+            sha1 = "6986573ce39c3bab39a87b60acd4dddc005c2e71",
+        )
         //?} elif >= 26.3 {
         /*PanoramaPack(
             cacheKey = "wilderness-bound-1.0.0",
@@ -265,7 +269,7 @@ object CustomPanorama {
     }
 
     private fun purge(dir: Path) {
-        runCatching {
+        val _ = runCatching {
             Files.deleteIfExists(dir.resolve(COMPLETE_MARKER))
             for (face in 0 until FACES) Files.deleteIfExists(dir.resolve(faceName(face)))
             Files.deleteIfExists(dir.resolve(OVERLAY_FILE))

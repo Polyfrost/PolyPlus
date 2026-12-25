@@ -49,7 +49,7 @@ object ApolloHeightLimitRenderer {
             val pose = context.matrixStack() ?: return@register
             val buffers = context.consumers() ?: return@register
             val plane = plane() ?: return@register
-            emit(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), plane)
+            emit(pose.last(), buffers.getBuffer(RenderType.eyes(TEXTURE)), plane)
         }
         *///?}
     }
@@ -68,9 +68,9 @@ object ApolloHeightLimitRenderer {
     private fun submit(pose: PoseStack, collector: SubmitNodeCollector) {
         val plane = plane() ?: return
         //? if >= 1.21.11 {
-        val renderType = RenderTypes.entityTranslucentEmissive(TEXTURE)
+        val renderType = RenderTypes.eyes(TEXTURE)
         //?} else {
-        /*val renderType = RenderType.entityTranslucentEmissive(TEXTURE)
+        /*val renderType = RenderType.eyes(TEXTURE)
         *///?}
         collector.submitCustomGeometry(pose, renderType) { basePose, buffer -> emit(basePose, buffer, plane) }
     }
@@ -88,7 +88,7 @@ object ApolloHeightLimitRenderer {
             for (bz in centerZ - radius..centerZ + radius) {
                 val u = Math.floorMod(bx, 2) * 0.5f
                 val v = Math.floorMod(bz, 2) * 0.5f
-                // both windings, so it shows from below (where the player is) whatever the render type culls
+                // both windings: the render type culls, and the player sees the plane from below
                 vertex(buffer, matrix, scratch, plane, bx, bz, y, u, v)
                 vertex(buffer, matrix, scratch, plane, bx, bz + 1, y, u, v + 0.5f)
                 vertex(buffer, matrix, scratch, plane, bx + 1, bz + 1, y, u + 0.5f, v + 0.5f)
@@ -117,25 +117,25 @@ object ApolloHeightLimitRenderer {
         val alpha = (plane.alpha * ApolloHeightLimits.planeFade(dx, dz) * 255).toInt().coerceIn(0, 255)
         val position = matrix.transformPosition(dx.toFloat(), y, dz.toFloat(), scratch)
         buffer.addVertex(
-            position.x, position.y, position.z, (alpha shl 24) or plane.rgb, u, v,
+            position.x, position.y, position.z, ApolloBorderRenderer.eyesColor(alpha, plane.rgb), u, v,
             OverlayTexture.NO_OVERLAY, FULL_BRIGHT, 0f, 1f, 0f,
         )
     }
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.entity.Entity
-import net.minecraft.resource.Identifier
+import net.minecraft.world.entity.Entity
+import net.minecraft.resources.Identifier
 import org.lwjgl.opengl.GL11
 import kotlin.math.floor
 
 // 1.8.9: draws the ApolloHeightLimits limit as a plane of the world border's force-field texture around the player once
 // they're close to it, in the HUD counter's colour, fading out away from them. Called after the world border.
 object ApolloHeightLimitRenderer {
-    private val TEXTURE = Identifier("textures/misc/forcefield.png")
+    private val TEXTURE = Identifier.fromNamespaceAndPath("textures/misc/forcefield.png")
 
     fun initialize() {
     }

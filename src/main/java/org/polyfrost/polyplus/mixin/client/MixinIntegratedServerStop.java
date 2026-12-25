@@ -4,8 +4,8 @@ package org.polyfrost.polyplus.mixin.client;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.integrated.IntegratedServer;
-import org.polyfrost.polyplus.mixin.client.access.MinecraftServerAccessor;
+import net.minecraft.client.server.IntegratedServer;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -24,13 +24,13 @@ public class MixinIntegratedServerStop {
             remap = false
         )
     )
-    private Object polyplus$waitWhileServerRuns(Future<?> future, Operation<Object> original) {
+    private @Nullable Object polyplus$waitWhileServerRuns(Future<?> future, Operation<Object> original) {
         MinecraftServer server = (MinecraftServer) (Object) this;
         while (true) {
             try {
                 return future.get(50L, TimeUnit.MILLISECONDS);
             } catch (TimeoutException e) {
-                Thread thread = ((MinecraftServerAccessor) server).polyplus$getThread();
+                Thread thread = server.thread;
                 if (!server.isRunning() || server.hasStopped() || thread == null || !thread.isAlive()) return null;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

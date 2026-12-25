@@ -12,11 +12,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.level.block.state.BlockState
-//? if > 1.8.9 {
 import net.minecraft.world.phys.AABB
-//?} else {
-/*import net.minecraft.util.math.Box as AABB
-*///?}
 import net.minecraft.world.phys.Vec3
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.emotes.Emote
@@ -123,6 +119,7 @@ private class RunIn(start: Long, private val level: ClientLevel, private val rou
                     toward(avatar, from, target ?: rest, JUMP_SPEED)
                 }
             }
+
             target != null -> toward(avatar, from, target, JUMP_SPEED).also {
                 if (avatar.onGround() && lift <= 0.0) {
                     aim = null
@@ -130,7 +127,9 @@ private class RunIn(start: Long, private val level: ClientLevel, private val rou
                     speed = LANDING_SPEED
                 }
             }
+
             routeDone && !near(from, rest) -> toward(avatar, from, rest, min(LobbyEntrance.RUN_SPEED, max(hypot(rest.x - from.x, rest.z - from.z) * SETTLE_RATE, SETTLE_CREEP)))
+
             else -> running(avatar, from)
         }
         val progress = hypot(to.x - from.x, to.z - from.z)

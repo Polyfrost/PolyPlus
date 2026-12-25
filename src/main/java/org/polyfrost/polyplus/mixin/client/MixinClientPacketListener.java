@@ -8,11 +8,9 @@ import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
-import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
-import org.polyfrost.polyplus.client.apollo.ApolloCrystals;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
@@ -50,8 +48,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleRespawn",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleRespawn",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$respawnMoment(ClientboundRespawnPacket packet, CallbackInfo ci) {
         Moments.onRespawnPacket();
@@ -63,8 +61,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleMovePlayer",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleMovePlayer",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$positionSyncStarts(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         WearerJumps.localSyncStarted();
@@ -76,8 +74,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleTeleportEntity",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleTeleportEntity",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$teleportBreaksRings(ClientboundTeleportEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityTeleported(packet);
@@ -86,12 +84,6 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddEntity", at = @At("TAIL"))
     private void polyplus$appearBreaksRings(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
-    }
-
-    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
-    private void polyplus$apolloCrystalRemoved(ClientboundRemoveEntitiesPacket packet, CallbackInfo ci) {
-        //~ if >= 26.3 'getEntityIds()' -> 'entityIds()'
-        for (int id : packet.entityIds()) ApolloCrystals.removed(id);
     }
 
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
@@ -110,8 +102,8 @@ public class MixinClientPacketListener {
     }
 }
 //?} else {
-/*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.Packet;
+/*import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
@@ -120,8 +112,6 @@ import net.minecraft.network.packet.s2c.play.LoginS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.RemoveEntitiesS2CPacket;
-import org.polyfrost.polyplus.client.apollo.ApolloCrystals;
 import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
@@ -137,10 +127,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class MixinClientPacketListener {
     @ModifyVariable(method = "sendPacket", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private Packet polyplus$emojiChat(Packet packet) {
+    private Packet<?> polyplus$emojiChat(Packet<?> packet) {
         if (packet instanceof ChatMessageC2SPacket chat) {
             String message = chat.getMessage();
             String converted = message.startsWith("/") ? EmojiRegistry.commandToShortcodes(message) : EmojiRegistry.toShortcodes(message);
@@ -162,7 +152,7 @@ public class MixinClientPacketListener {
         method = "handleCustomPayload",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -180,7 +170,7 @@ public class MixinClientPacketListener {
         method = "handlePlayerRespawn",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -198,7 +188,7 @@ public class MixinClientPacketListener {
         method = "handlePlayerMove",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -215,7 +205,7 @@ public class MixinClientPacketListener {
         method = "handleEntityTeleport",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -226,11 +216,6 @@ public class MixinClientPacketListener {
     @Inject(method = "handleAddPlayer", at = @At("TAIL"))
     private void polyplus$appearBreaksRings(AddPlayerS2CPacket packet, CallbackInfo ci) {
         WearerJumps.entityAppeared(packet.getId());
-    }
-
-    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
-    private void polyplus$apolloCrystalRemoved(RemoveEntitiesS2CPacket packet, CallbackInfo ci) {
-        for (int id : packet.getIds()) ApolloCrystals.removed(id);
     }
 
     @Inject(method = "handlePlayerInfo", at = @At("TAIL"))

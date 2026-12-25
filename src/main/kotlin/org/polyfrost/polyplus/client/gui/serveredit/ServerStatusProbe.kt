@@ -82,7 +82,7 @@ internal class ServerStatusProbe(private val minecraft: Minecraft, original: Ser
 
     private fun draft(address: String): ServerData {
         val draft = ServerData("", address, ServerData.Type.OTHER)
-        if (address == originalAddress) draft.setIconBytes(originalIcon)
+        if (address == originalAddress) originalIcon?.let(draft::setIconBytes)
         return draft
     }
 

@@ -42,7 +42,7 @@ class SocialOverlayScreen(previousScreen: Screen?) : OverlayScreen(previousScree
     //? if > 1.8.9 {
     override fun isPauseScreen(): Boolean = previous?.isPauseScreen == true
     //?} else {
-    /*override fun shouldPauseGame(): Boolean = previous?.shouldPauseGame() == true
+    /*override fun isPauseScreen(): Boolean = previous?.isPauseScreen() == true
     *///?}
 
     override fun handleKeyPressed(key: Int, modifiers: Int): Boolean {
@@ -51,7 +51,9 @@ class SocialOverlayScreen(previousScreen: Screen?) : OverlayScreen(previousScree
                 if (!closing && !window.escape()) requestClose()
                 true
             }
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> window.enter()
+
             else -> false
         }
         return handled || super.handleKeyPressed(key, modifiers)

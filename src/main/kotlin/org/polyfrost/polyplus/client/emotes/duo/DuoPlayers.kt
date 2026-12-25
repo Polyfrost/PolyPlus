@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.emotes.duo
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -24,7 +20,7 @@ internal object DuoPlayers {
         //? if > 1.8.9 {
         return Minecraft.getInstance().level?.players().orEmpty()
         //?} else {
-        /*return Minecraft.getInstance().world?.players.orEmpty().filterIsInstance<AbstractClientPlayer>()
+        /*return Minecraft.getInstance().level?.players.orEmpty().filterIsInstance<AbstractClientPlayer>()
         *///?}
     }
 
@@ -68,18 +64,10 @@ internal object DuoPlayers {
     }
 
     fun lookYaw(player: AbstractClientPlayer): Float =
-        //? if > 1.8.9 {
         player.yRot
-        //?} else {
-        /*player.yaw
-        *///?}
 
     fun pitch(player: AbstractClientPlayer): Float =
-        //? if > 1.8.9 {
         player.xRot
-        //?} else {
-        /*player.pitch
-        *///?}
 
     fun name(player: AbstractClientPlayer): String =
         //? if > 1.8.9 {
