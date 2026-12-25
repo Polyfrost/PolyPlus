@@ -67,8 +67,11 @@ class OneConfigBinding private constructor(
         return when {
             // Every mapped option is a switch for the server, so a mode its map doesn't name counts as on
             enumValues != null -> JsonPrimitive(property.get() != enumValues["false"])
+
             invert -> JsonPrimitive(!snapshot.jsonPrimitive.boolean)
+
             scale != null -> JsonPrimitive(snapshot.jsonPrimitive.double / scale)
+
             else -> snapshot
         }
     }
@@ -183,6 +186,7 @@ class OneConfigBinding private constructor(
             return if (max > min) listOf(min, max) else null
         }
 
+        // the adapter for a type takes that type, which a Class<*> cannot express
         @Suppress("UNCHECKED_CAST")
         private fun adapter(type: Class<*>): Adapter<Any, Any>? = ObjectSerializer.INSTANCE.getAdapter(type) as Adapter<Any, Any>?
 

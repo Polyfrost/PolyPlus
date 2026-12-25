@@ -27,7 +27,7 @@ object AmbienceQuiet {
         val now = PolyPlusLobbyConfig.lobbyMusicMuted || watching && SystemMedia.playing()
         if (now == quiet) return
         quiet = now
-        runCatching { (UiSounds as Any as UiAmbienceAccess).`polyplus$setQuiet`(now) }
+        val _ = runCatching { (UiSounds as Any as UiAmbienceAccess).`polyplus$setQuiet`(now) }
     }
 
     private fun menusOpen(): Boolean = Minecraft.getInstance().level == null || ClientPlatform.currentScreen() != null

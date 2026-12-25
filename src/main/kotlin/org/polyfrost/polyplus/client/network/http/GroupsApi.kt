@@ -32,12 +32,10 @@ object GroupsApi {
 
     suspend fun addMember(groupId: Int, player: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/members/$player")
-        Unit
     }
 
     suspend fun removeMember(groupId: Int, player: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/members/$player")
-        Unit
     }
 
     suspend fun messages(groupId: Int, before: Long? = null, limit: Long? = null): Result<List<GroupMessage>> =
@@ -63,12 +61,10 @@ object GroupsApi {
 
     suspend fun deleteMessage(groupId: Int, messageId: Long): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/messages/$messageId") { applyActAs() }
-        Unit
     }
 
     suspend fun markRead(groupId: Int, messageId: Long): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/groups/$groupId/read/$messageId") { applyActAs() }
-        Unit
     }
 
     suspend fun claim(groupId: Int): Result<GroupSummary> =

@@ -56,7 +56,7 @@ object ApolloPings {
 
     internal fun display(ping: PingMarker.Display, now: Long) {
         ApolloMarkers.place(asMarker(ping), now)
-        if (PolyPlusConfig.apolloEnabled) ping.sound?.let { runCatching { sound(it) } }
+        if (PolyPlusConfig.apolloEnabled) ping.sound?.let { val _ = runCatching { sound(it) } }
     }
 
     /** The kinds the server takes, in the order it sent them. */

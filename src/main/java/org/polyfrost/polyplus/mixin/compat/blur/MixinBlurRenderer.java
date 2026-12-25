@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.blur;
 
-import org.polyfrost.compose.minecraft.screen.ComposeScreen;
+//? if = 1.8.9 {
+/*import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,3 +18,4 @@ public class MixinBlurRenderer {
         if (LobbyScene.showing() || ClientPlatform.INSTANCE.currentScreen() instanceof ComposeScreen) cir.setReturnValue(false);
     }
 }
+*///?}

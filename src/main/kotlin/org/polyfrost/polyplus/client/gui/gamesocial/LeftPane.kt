@@ -195,7 +195,9 @@ internal fun SelfHeader(
 private fun SearchAction(list: SocialListState, snapshot: SocialSnapshot, tab: LeftTab) {
     when (tab) {
         LeftTab.Friends -> Unit
+
         LeftTab.Special -> ReplyFilterButton(list.replies, snapshot.scanningReplies, list::cycleReplies)
+
         else -> ToggleIconButton(
             LobbyIcons.FILTER,
             list.unreadOnly,

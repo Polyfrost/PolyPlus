@@ -494,6 +494,7 @@ object LobbySceneScore {
 
     //? if > 1.8.9 {
     private const val CAVE_LOOK = true
+
     //?} else {
     /*private const val CAVE_LOOK = false
     *///?}
@@ -664,10 +665,12 @@ object LobbySceneScore {
             if (room.crown[index] != 0) area.blocks += room.crown[index]
             when (kind) {
                 LobbySurvey.WATER -> area.water++
+
                 LobbySurvey.LAVA -> {
                     area.lava++
                     if (near) area.lavaNear++
                 }
+
                 LobbySurvey.WALL -> return@roomCells
             }
             area.open++

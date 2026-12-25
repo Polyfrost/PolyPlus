@@ -48,7 +48,7 @@ object ServerChannels {
     private val active: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Kept until the player disconnects, because proxies don't announce their own channels again after a server switch
-    private val serverChannels: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val announced: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     //? if > 1.8.9 {
     private val types = ConcurrentHashMap<String, CustomPacketPayload.Type<RawPayload>>()
@@ -126,7 +126,7 @@ object ServerChannels {
         //? if > 1.8.9 {
         if (Minecraft.getInstance().connection?.connection !== serverConnection.get()) return emptySet()
         //?}
-        return serverChannels
+        return announced
     }
 
     fun send(channel: String, data: ByteArray): Boolean = runCatching {
@@ -136,7 +136,7 @@ object ServerChannels {
         if (Minecraft.getInstance().connection == null) return false
         ClientPlayNetworking.send(RawPayload(type, data))
         //?} else {
-        /*val connection = Minecraft.getInstance().networkHandler ?: return false
+        /*val connection = Minecraft.getInstance().connection ?: return false
         connection.sendPacket(CustomPayloadC2SPacket(channel, PacketByteBuf(Unpooled.wrappedBuffer(data))))
         *///?}
         true
@@ -179,9 +179,9 @@ object ServerChannels {
     private fun onRegistered(connection: Connection, channels: Collection<String>) {
         if (connection !== serverConnection.get()) {
             serverConnection = WeakReference(connection)
-            serverChannels.clear()
+            announced.clear()
         }
-        serverChannels += channels
+        announced += channels
         notifyRegistered(channels)
     }
     //?}
@@ -193,7 +193,7 @@ object ServerChannels {
         data.getBytes(data.readerIndex(), bytes)
         if (channel == "REGISTER") {
             val channels = String(bytes, Charsets.UTF_8).split('\u0000').filter { it.isNotEmpty() }
-            serverChannels += channels
+            announced += channels
             notifyRegistered(channels)
         } else if (channel == "MC|Brand") {
             // Proxies switch a 1.8 client to another server with respawns instead of a login
@@ -221,7 +221,7 @@ object ServerChannels {
     }
 
     internal fun onLegacyDisconnect() {
-        serverChannels.clear()
+        announced.clear()
         respawned = false
     }
     *///?}

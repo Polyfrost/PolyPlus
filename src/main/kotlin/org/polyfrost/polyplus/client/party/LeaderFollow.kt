@@ -187,8 +187,11 @@ object LeaderFollow {
                 current.requested = true
                 current.requestUntil = System.currentTimeMillis() + REQUEST_MS + REQUEST_GRACE_MS
             }
+
             "already_invited_to_session" -> acceptInvite(current) { it.sessionId == current.sessionId }
+
             "blocked" -> SocialErrors.emit("You can't join ${current.name}'s world")
+
             else -> SocialErrors.emit(PartyErrors.message(error, "Couldn't ask to join ${current.name}'s world"))
         }
     }
@@ -209,8 +212,11 @@ object LeaderFollow {
                 val id = packet.inviteId
                 if (id == null) acceptInvite(current) { it.sessionId == current.sessionId } else acceptInvite(current) { it.id == id }
             }
+
             HostedJoinResult.Denied -> SocialErrors.emit("${current.name} didn't let you join their world")
+
             HostedJoinResult.Expired -> SocialErrors.emit("${current.name} didn't answer your request to join")
+
             else -> SocialErrors.emit("Your request to join ${current.name}'s world was cancelled")
         }
     }
@@ -223,7 +229,7 @@ object LeaderFollow {
         val session = key?.removePrefix(SESSION_PREFIX)
         val here = key != null && key == PartyPresence.local.location.key
         val current = hosted
-        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader?.player.orEmpty())) {
+        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader.player)) {
             current.here = here
             if (current.requested && System.currentTimeMillis() > current.requestUntil) {
                 current.requested = false
@@ -234,7 +240,7 @@ object LeaderFollow {
         }
         hostedNotice?.let(PartyNotices::retire)
         hostedNotice = null
-        if (session == null || leader == null) {
+        if (session == null) {
             hosted = null
             return
         }
@@ -303,7 +309,7 @@ object LeaderFollow {
             lastKey = key
             dismiss()
             val address = location?.display
-            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key && leader != null) {
+            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key) {
                 val name = PlayerNamesRepository.nameOr(leader.player)
                 card = Card(leader.player, name, address, key, System.currentTimeMillis())
                 if (PartyPresence.local.location.kind != LocationKind.Menu) {

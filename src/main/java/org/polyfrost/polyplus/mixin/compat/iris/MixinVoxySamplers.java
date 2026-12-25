@@ -12,11 +12,11 @@ import java.util.function.IntSupplier;
 @Mixin(targets = "me.cortex.voxy.client.iris.VoxySamplers", remap = false)
 public abstract class MixinVoxySamplers {
     @ModifyArg(
-        method = "addSamplers",
-        at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/gl/sampler/SamplerHolder;addDynamicSampler(Lnet/irisshaders/iris/gl/texture/TextureType;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;[Ljava/lang/String;)Z", remap = false),
-        index = 1,
-        remap = false,
-        require = 0
+            method = "addSamplers",
+            at = @At(value = "INVOKE", target = "Lnet/irisshaders/iris/gl/sampler/SamplerHolder;addDynamicSampler(Lnet/irisshaders/iris/gl/texture/TextureType;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;[Ljava/lang/String;)Z", remap = false),
+            index = 1,
+            remap = false,
+            require = 0
     )
     private static IntSupplier polyplus$lobbyDepth(IntSupplier texture) {
         return IrisLobbyVoxy.depth(texture);

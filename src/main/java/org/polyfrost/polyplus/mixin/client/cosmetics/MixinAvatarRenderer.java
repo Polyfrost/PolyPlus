@@ -71,29 +71,34 @@ public class MixinAvatarRenderer {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$addEffectLayer(EntityRendererProvider.Context context, boolean slimSteve, CallbackInfo ci) {
         EntityModelFeaturesCompat.register();
-        LivingEntityRendererInvoker invoker = (LivingEntityRendererInvoker) this;
+        //? if >= 1.21.10 {
+        AvatarRenderer<?> invoker = (AvatarRenderer<?>) (Object) this;
+        //?} else
+        /*PlayerRenderer invoker = (PlayerRenderer) (Object) this;*/
 
         //? if >= 1.21.10 {
+        // this is the AvatarRenderer, whose layer parent has exactly these types
         @SuppressWarnings("unchecked")
         RenderLayerParent<AvatarRenderState, PlayerModel> parent =
-            (RenderLayerParent<AvatarRenderState, PlayerModel>) this;
+                (RenderLayerParent<AvatarRenderState, PlayerModel>) this;
         //?} else {
-        /*@SuppressWarnings("unchecked")
+        /*// this is the PlayerRenderer, whose layer parent has exactly these types
+        @SuppressWarnings("unchecked")
         RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent =
             (RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>) this;
         *///?}
 
-        invoker.polyplus$invokeAddLayer(new EmotePropLayer(parent));
+        invoker.addLayer(new EmotePropLayer(parent));
         //? if >= 1.21.10 {
-        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent, context.getEquipmentAssets()));
+        invoker.addLayer(new CosmeticRenderLayer(parent, context.getEquipmentAssets()));
         //?} else
-        /*invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer(parent));*/
-        invoker.polyplus$invokeAddLayer(new LobbyHerobrineLayer(parent));
+        /*invoker.addLayer(new CosmeticRenderLayer(parent));*/
+        invoker.addLayer(new LobbyHerobrineLayer(parent));
 
         //? if >= 1.21.10 {
         if (FabricLoader.getInstance().isModLoaded("waveycapes")) {
-            invoker.polyplus$layers().add(
-                new PreviewCapeLayer(parent, context.getModelSet(), context.getEquipmentAssets()));
+            invoker.layers.add(
+                    new PreviewCapeLayer(parent, context.getModelSet(), context.getEquipmentAssets()));
         }
         //?}
     }
@@ -101,42 +106,36 @@ public class MixinAvatarRenderer {
 
     //? if >= 1.21.4 {
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
-        at = @At("RETURN")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("RETURN")
     )
     private void polyplus$bindEmoteState(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         PauseAvatar.apply(entity, state);
         if (entity instanceof LobbyAvatar || PlayerPreviewRenderer.isPreviewEntity(entity)) {
             NotEnoughAnimationsCompat.detach(state);
         }
-        if (!(state instanceof AvatarEmoteRenderAccess renderAccess)) {
-            return;
-        }
-
         EmoteController controller = entity instanceof PlayerEmotesAccess playerAccess
-            ? playerAccess.polyplus$emoteController()
-            : null;
+                ? playerAccess.polyplus$emoteController()
+                : null;
 
         if (controller != null) {
-            renderAccess.polyplus$bindEmoteController(controller);
+            state.polyplus$bindEmoteController(controller);
         }
     }
 
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
-        at = @At("RETURN")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("RETURN")
     )
     private void polyplus$extractSignals(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
-        if (state instanceof PlayerSignalsRenderAccess signalsAccess) {
-            PlayerSignals.extract(entity, signalsAccess, partialTicks);
-        }
+        PlayerSignals.extract(entity, state, partialTicks);
     }
     //?}
 
     //? if >= 1.21.10 {
     @Inject(
-        method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
-        at = @At("HEAD")
+            method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",
+            at = @At("HEAD")
     )
     private void polyplus$leanHerobrine(AvatarRenderState state, PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
         LobbyHerobrine.lean(state.id, poseStack);
@@ -152,11 +151,7 @@ public class MixinAvatarRenderer {
         LobbyAntics.spin(player.getId(), poseStack);
     }
 
-    @Inject(
-        method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At("HEAD"),
-        cancellable = true
-    )
+    @Inject(method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V", at = @At("HEAD"), cancellable = true)
     private void polyplus$hidePauseAvatarName(AbstractClientPlayer player, Component name, PoseStack poseStack, MultiBufferSource buffers, int light, float partialTick, CallbackInfo ci) {
         if (PauseAvatar.hidesName(player) || MarkerGhost.isGhost(player)) ci.cancel();
     }
@@ -166,11 +161,11 @@ public class MixinAvatarRenderer {
     //~ if >= 26.4 'renderHand' -> 'submitHand'
     @Inject(method = "submitHand", at = @At("RETURN"))
     private void polyplus$drawHandCosmetics(
-        CallbackInfo ci,
-        @Local(argsOnly = true) PoseStack poseStack,
-        @Local(argsOnly = true) SubmitNodeCollector collector,
-        @Local(argsOnly = true) int light,
-        @Local(argsOnly = true) ModelPart arm
+            CallbackInfo ci,
+            @Local(argsOnly = true) PoseStack poseStack,
+            @Local(argsOnly = true) SubmitNodeCollector collector,
+            @Local(argsOnly = true) int light,
+            @Local(argsOnly = true) ModelPart arm
     ) {
         PlayerModel model = ((AvatarRenderer<?>) (Object) this).getModel();
         FirstPersonHands.submit(poseStack, collector, light, arm, arm == model.rightArm);
@@ -192,7 +187,7 @@ public class MixinAvatarRenderer {
 }
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+/*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.PlayerRenderer;
 import org.polyfrost.polyplus.client.lobby.LobbyAntics;
@@ -211,10 +206,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinAvatarRenderer {
     @Inject(method = "<init>(Lnet/minecraft/client/render/entity/EntityRenderDispatcher;Z)V", at = @At("RETURN"))
     private void polyplus$addCosmeticLayer(EntityRenderDispatcher dispatcher, boolean thinArms, CallbackInfo ci) {
-        LivingEntityRendererInvoker invoker = (LivingEntityRendererInvoker) this;
-        invoker.polyplus$invokeAddLayer(new EmotePropLayer((PlayerRenderer) (Object) this));
-        invoker.polyplus$invokeAddLayer(new CosmeticRenderLayer((PlayerRenderer) (Object) this));
-        invoker.polyplus$invokeAddLayer(new LobbyHerobrineLayer((PlayerRenderer) (Object) this));
+        PlayerRenderer self = (PlayerRenderer) (Object) this;
+        self.addLayer(new EmotePropLayer(self));
+        self.addLayer(new CosmeticRenderLayer(self));
+        self.addLayer(new LobbyHerobrineLayer(self));
     }
 
     @Inject(method = {"renderRightArm", "renderLeftArm"}, at = @At("HEAD"))
@@ -228,19 +223,19 @@ public class MixinAvatarRenderer {
     }
 
     @Inject(method = "renderRightArm", at = @At("RETURN"))
-    private void polyplus$drawRightHandCosmetics(ClientPlayerEntity player, CallbackInfo ci) {
+    private void polyplus$drawRightHandCosmetics(AbstractClientPlayer player, CallbackInfo ci) {
         FirstPersonHands.render(player, ((PlayerRenderer) (Object) this).getModel().rightArm, true);
     }
 
     @Inject(method = "renderLeftArm", at = @At("RETURN"))
-    private void polyplus$drawLeftHandCosmetics(ClientPlayerEntity player, CallbackInfo ci) {
+    private void polyplus$drawLeftHandCosmetics(AbstractClientPlayer player, CallbackInfo ci) {
         FirstPersonHands.render(player, ((PlayerRenderer) (Object) this).getModel().leftArm, false);
     }
 
-    @Inject(method = "applyRotation(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;FFF)V", at = @At("HEAD"))
-    private void polyplus$leanHerobrine(ClientPlayerEntity player, float bob, float bodyYaw, float tickDelta, CallbackInfo ci) {
-        LobbyHerobrine.lean(player.getNetworkId());
-        LobbyAntics.spin(player.getNetworkId());
+    @Inject(method = "applyRotation(Lnet/minecraft/client/player/AbstractClientPlayer;FFF)V", at = @At("HEAD"))
+    private void polyplus$leanHerobrine(AbstractClientPlayer player, float bob, float bodyYaw, float tickDelta, CallbackInfo ci) {
+        LobbyHerobrine.lean(player.getId());
+        LobbyAntics.spin(player.getId());
     }
 }
 *///?}

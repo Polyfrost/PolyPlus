@@ -352,6 +352,7 @@ private fun Requirements(done: LobbySpotState.Done) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
             failing.isNotEmpty() -> failing.forEach { FailRow(it) }
+
             !unchecked -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PauseGlyph(asset("check-circle"), SocialSuccessText, 13.dp)
                 Text("All requirements met", style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
@@ -384,7 +385,9 @@ private fun Actions(spot: LobbySpotState, shown: LobbySpotState.Done?) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
         when (spot) {
             is LobbySpotState.Surveying -> Progress("Looking around this spot", spot.progress)
+
             is LobbySpotState.Saving -> Progress("Saving this scene", spot.progress)
+
             else -> {
                 val enabled = spot !is LobbySpotState.Waiting
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

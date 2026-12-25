@@ -47,8 +47,10 @@ object LobbyFriends {
     private const val REFRESH_MILLIS = 1_800_000L
 
     private class Retry(val attempt: Int, val at: Long)
+
     //? if >= 1.21.10 {
     private val lookups = HashMap<UUID, Pair<GameProfile, Supplier<PlayerSkin>>>()
+
     //?} elif = 1.8.9 {
     /*private val lookups = HashMap<UUID, Pair<GameProfile, CompletableFuture<PlayerSkin>>>()
     *///?}
@@ -137,7 +139,9 @@ object LobbyFriends {
                         profiles[friend.uuid] = fetched
                         retries[friend.uuid] = Retry(0, System.currentTimeMillis() + REFRESH_MILLIS)
                     }
+
                     attempt < RETRY_MILLIS.size -> retries[friend.uuid] = Retry(attempt + 1, System.currentTimeMillis() + RETRY_MILLIS[attempt])
+
                     else -> {
                         profiles.putIfAbsent(friend.uuid, GameProfile(friend.uuid, friend.name))
                         retries[friend.uuid] = Retry(attempt, System.currentTimeMillis() + FALLBACK_RETRY_MILLIS)

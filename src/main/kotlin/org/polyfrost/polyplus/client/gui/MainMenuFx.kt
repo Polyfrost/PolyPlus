@@ -156,6 +156,7 @@ internal fun MenuBackdrop(modifier: Modifier, glass: MenuGlass) {
 
 internal object MenuFxPass {
     private val drawScope = CanvasDrawScope()
+
     //? if >= 26.1 {
     @JvmStatic
     fun renderInline(ctx: GuiGraphicsExtractor): Boolean = InlinePolyCanvas.draw(ctx) { render(it) }

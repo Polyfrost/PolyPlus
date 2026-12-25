@@ -26,7 +26,7 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 //?} else {
 /*import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.resource.Identifier
+import net.minecraft.resources.Identifier
 import net.minecraft.text.LiteralText
 *///?}
 
@@ -44,6 +44,7 @@ object ApolloMarkerRenderer {
     private const val LINE_HEIGHT = 10
     private const val PIN = "\u25C6"
     private const val OUTLINE = 0xC0000000.toInt()
+
     /** The pin's half-size, and half the diamond glyph's height and where its middle sits below the top of the line. */
     private const val PIN_SIZE = 6
     private const val COMPACT_PIN_SIZE = 4
@@ -79,7 +80,7 @@ object ApolloMarkerRenderer {
         }
         //?} else {
         /*ApolloPings.sound = { id ->
-            ClientPlatform.runOnMain { Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier(id.removePrefix("minecraft:")), 1f, 1f)) }
+            ClientPlatform.runOnMain { Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath(id.removePrefix("minecraft:")), 1f, 1f)) }
         }
         *///?}
     }
@@ -106,7 +107,7 @@ object ApolloMarkerRenderer {
         //? if > 1.8.9 {
         Minecraft.getInstance().level?.playLocalSound(x, y, z, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, SOUND_VOLUME, pitch, false)
         //?} else {
-        /*Minecraft.getInstance().world?.playSound(x, y, z, "random.successful_hit", SOUND_VOLUME, pitch, false)
+        /*Minecraft.getInstance().level?.playSound(x, y, z, "random.successful_hit", SOUND_VOLUME, pitch, false)
         *///?}
     }
 
@@ -132,7 +133,7 @@ object ApolloMarkerRenderer {
         //? if > 1.8.9 {
         val camera = mc.cameraEntity ?: player
         //?} else {
-        /*val camera = mc.camera ?: player
+        /*val camera = mc.cameraEntity ?: player
         *///?}
         // Lunar shows markers within the render distance, counted in chunks from the camera
         val chunks = (PingTargeting.viewDistance() / 16).toInt()
@@ -212,7 +213,9 @@ object ApolloMarkerRenderer {
                 canvas.item(stack, 0, 0)
                 canvas.pop()
             }
+
             playerId != null -> head(canvas, playerId, -HEAD_SIZE / 2f, middle - HEAD_SIZE / 2f)
+
             else -> {
                 val name = icon?.name?.let(ApolloMarkers::pretty) ?: ApolloMarkers.targetName(target) ?: return
                 val initial = name.take(1).uppercase()
@@ -298,7 +301,7 @@ object ApolloMarkerRenderer {
     //? if > 1.8.9 {
     private fun listed(uuid: UUID) = Minecraft.getInstance().connection?.getPlayerInfo(uuid) != null
     //?} else {
-    /*private fun listed(uuid: UUID) = Minecraft.getInstance().networkHandler?.getOnlinePlayer(uuid) != null
+    /*private fun listed(uuid: UUID) = Minecraft.getInstance().connection?.getPlayerInfo(uuid) != null
     *///?}
 
     /** The removable marker under the crosshair now; nothing is hovered while markers aren't drawn. */

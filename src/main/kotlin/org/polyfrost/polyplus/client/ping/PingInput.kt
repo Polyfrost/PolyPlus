@@ -29,7 +29,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.world.phys.HitResult
 //?} else {
 /*import net.minecraft.resources.Identifier
-import net.minecraft.world.HitResult
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 import com.mojang.blaze3d.platform.InputConstants as LegacyInputConstants
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 *///?}
@@ -250,8 +250,8 @@ object PingInput {
         val type = mc.hitResult?.type ?: return false
         return type != HitResult.Type.MISS
         //?} else {
-        /*val type = mc.crosshairTarget?.type ?: return false
-        return type != HitResult.Type.MISS
+        /*val type = mc.hitResult?.type ?: return false
+        return type != VanillaHitResult.Type.MISS
         *///?}
     }
 

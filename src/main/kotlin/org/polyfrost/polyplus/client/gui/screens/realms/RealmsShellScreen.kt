@@ -26,7 +26,6 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.RealmsMainScreenAccessor
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -35,7 +34,7 @@ internal enum class RealmsTab { Realms, Invites }
 internal class RealmsNotice(val id: UUID, val message: String, val label: String, val url: RealmsLink, val dismissable: Boolean)
 
 class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
-    ShellScreen(shell, (vanilla as RealmsMainScreenAccessor).`polyplus$lastScreen`()) {
+    ShellScreen(shell, vanilla.lastScreen) {
     private val mc = Minecraft.getInstance()
     private var subscription: DataFetcher.Subscription? = null
     private var checking = false
@@ -77,7 +76,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         private set
     internal var leaving by mutableStateOf<RealmsServer?>(null)
 
-    override val title: String get() = "Realms"
+    override val shellTitle: String get() = "Realms"
 
     override fun tick() {
         super.tick()
