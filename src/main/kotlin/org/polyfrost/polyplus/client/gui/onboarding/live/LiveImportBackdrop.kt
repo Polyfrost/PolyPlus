@@ -19,7 +19,7 @@ internal fun LiveImportBackdrop(modifier: Modifier) = LiveSceneCanvas(
         val eye = place.feet.add(0.0, EYE_HEIGHT, 0.0)
         val ahead = place.ahead(LOOK_DISTANCE)
         val rad = Math.toRadians(place.yaw.toDouble())
-        val sway = sin(time * SWAY_SPEED) * SWAY_WIDTH
+        val sway = sin(time * DRIFT_SPEED) * DRIFT_WIDTH
         // Sideways from where the path runs, so the look drifts across the village
         val target = Vec3(ahead.x + Math.cos(rad) * sway, eye.y - LOOK_DROP, ahead.z + Math.sin(rad) * sway)
         LiveCamera.lookingAt(eye, target)
@@ -35,8 +35,8 @@ internal fun prepareImportBackdrop() {
 private const val EYE_HEIGHT = 1.62
 private const val LOOK_DISTANCE = 14.0
 private const val LOOK_DROP = 1.2
-private const val SWAY_SPEED = 0.12f
-private const val SWAY_WIDTH = 2.5
+private const val DRIFT_SPEED = 0.12f
+private const val DRIFT_WIDTH = 2.5
 //?} else {
 /*import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

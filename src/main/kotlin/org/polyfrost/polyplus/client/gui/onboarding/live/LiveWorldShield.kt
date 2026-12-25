@@ -237,7 +237,4 @@ internal class ShieldBearer : LivingEntity(EntityTypes.ARMOR_STAND, absent<Level
         }
     }
 }
-
-@Suppress("UNCHECKED_CAST")
-private fun <T> absent(): T = null as T
 //?}
