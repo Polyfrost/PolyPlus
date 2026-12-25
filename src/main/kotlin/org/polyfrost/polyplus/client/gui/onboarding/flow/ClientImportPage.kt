@@ -254,7 +254,8 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
         val replaced = state.alreadyHere.filter { it in state.chosen }
         if (!state.done && replaced.isNotEmpty()) {
             val names = replaced.joinToString(" and ") { "\"$it\"" }
-            add("$names already ${if (replaced.size == 1) "has" else "have"} a HUD here. This replaces it and keeps a copy in oneconfig/backup.")
+            val (are, their) = if (replaced.size == 1) "is" to "its" else "are" to "their"
+            add("$names $are already here. This replaces $their HUD and matching settings, and keeps a copy in oneconfig/backup.")
         }
         if (handoff.unmatched.isNotEmpty()) {
             add("No OneClient match yet: " + handoff.unmatched.joinToString(", ") + ".")
