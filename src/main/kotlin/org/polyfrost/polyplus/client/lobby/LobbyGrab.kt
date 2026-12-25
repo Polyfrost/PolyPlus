@@ -157,6 +157,7 @@ object LobbyGrab {
         hold.perRight = perRight
         hold.perUp = perUp
         drop = null
+        LobbyClutch.cancel()
         held = hold
         aim(hold, x, y)
         play(hold)
@@ -172,8 +173,13 @@ object LobbyGrab {
         held = null
         val avatar = hold.avatar
         val controller = controller(avatar)
-        if (Motion.reduced) pose()?.scene?.query(SWING_QUERY, 0f) else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
         val from = avatar.position()
+        if (level?.let { LobbyClutch.start(it, avatar, from, eye) } == true) {
+            controller.stop()
+            avatar.pose = Pose.STANDING
+            return
+        }
+        if (Motion.reduced) pose()?.scene?.query(SWING_QUERY, 0f) else LobbyEntrance.fallPose()?.let(controller::play) ?: controller.stop()
         val rest = avatar.rest.pos
         val away = (from.x - rest.x) * (from.x - rest.x) + (from.z - rest.z) * (from.z - rest.z) > NEAR_HOME * NEAR_HOME
         val ground = if (away) level?.let { LobbyEntrance.landing(it, from) } else null
@@ -182,7 +188,7 @@ object LobbyGrab {
 
     fun homeward(avatar: LobbyAvatar): Boolean = strolling === avatar
 
-    fun handling(avatar: LobbyAvatar): Boolean = held?.avatar === avatar || drop?.avatar === avatar || strolling === avatar
+    fun handling(avatar: LobbyAvatar): Boolean = held?.avatar === avatar || drop?.avatar === avatar || strolling === avatar || LobbyClutch.avatar === avatar
 
     fun tick(level: ClientLevel, avatar: LobbyAvatar?) {
         this.level = level
@@ -199,6 +205,11 @@ object LobbyGrab {
             if (avatar === hold.avatar && usable(avatar)) step(hold) else cancel()
             return
         }
+        val clutching = LobbyClutch.avatar
+        if (clutching != null) {
+            if (avatar !== clutching || !usable(avatar)) cancel() else if (!LobbyClutch.tick()) walkHome(avatar)
+            return
+        }
         val falling = drop ?: return
         if (avatar === falling.avatar && usable(avatar)) fall(falling) else cancel()
     }
@@ -206,9 +217,11 @@ object LobbyGrab {
     fun cancel() {
         val hold = held
         val falling = drop
+        val clutching = LobbyClutch.avatar
+        LobbyClutch.cancel()
         held = null
         drop = null
-        val avatar = hold?.avatar ?: falling?.avatar ?: return
+        val avatar = hold?.avatar ?: falling?.avatar ?: clutching ?: return
         val controller = controller(avatar)
         if (ours(controller.playing)) controller.stop()
         avatar.pose = Pose.STANDING
