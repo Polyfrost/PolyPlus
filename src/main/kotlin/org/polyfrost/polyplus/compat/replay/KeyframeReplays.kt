@@ -1,10 +1,7 @@
 package org.polyfrost.polyplus.compat.replay
 
-import com.google.gson.Gson
-import com.google.gson.JsonObject
 //? if >= 26.3
 import com.mojang.blaze3d.Blaze3D
-import net.fabricmc.loader.api.FabricLoader
 //? if >= 1.21.11 && < 26.3
 //import net.minecraft.util.Util
 //? if > 1.8.9 && < 1.21.11
@@ -23,78 +20,48 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
 
 object KeyframeReplays : ReplayProvider {
-    private const val PACKAGE = "org.polyfrost.keyframe.standalone"
     private const val EXTENSION = ".pbrm"
     private const val MILLIS_PER_TICK = 50L
     private const val INCOMPATIBLE = "Recorded on a different game version, can't be played on this one"
 
     private val logger = LogManager.getLogger("PolyPlus/KeyframeReplays")
-    private val gson = Gson()
     private val failures = ReflectiveHook(logger)
     private val cache = ConcurrentHashMap<Path, ReplayEntry>()
 
-    private class Hooks(
-        val recorder: Any,
-        val isRecording: Method,
-        val isWriting: Method,
-        val currentTick: Method,
-        val directory: Method,
-        val clipsDirectory: Method,
-        val toggle: Method,
-        val keyframe: Any,
-        val isActive: Method,
-        val start: Method,
-        val scan: Method,
-        val label: Method,
-    )
-
-    private val hooks: Hooks? by lazy {
-        runCatching {
-            val loader = KeyframeReplays::class.java.classLoader
-            fun type(name: String) = Class.forName("$PACKAGE.$name", false, loader)
-            val boot = Class.forName("org.polyfrost.keyframe.boot.KeyframeEntrypoint", false, loader)
-            if (boot.getMethod("flashback").invoke(null) as Boolean) return@runCatching null
-            val recorder = type("recording.Recorder")
-            val keyframe = type("playback.Keyframe")
-            val scan = type("recording.RecordingScanKt")
-            Hooks(
-                recorder = recorder.getField("INSTANCE").get(null),
-                isRecording = recorder.getMethod("getRecording"),
-                isWriting = recorder.getMethod("getWriting"),
-                currentTick = recorder.getMethod("getCurrentTick"),
-                directory = recorder.getMethod("getDirectory"),
-                clipsDirectory = recorder.getMethod("getClipsDirectory"),
-                toggle = recorder.getMethod("toggle"),
-                keyframe = keyframe.getField("INSTANCE").get(null),
-                isActive = keyframe.getMethod("getActive"),
-                start = keyframe.methods.first { it.name == "start" && it.parameterCount == 4 },
-                scan = scan.getMethod("scanRecording", Path::class.java, Int::class.javaPrimitiveType),
-                label = scan.getMethod("recordingLabel", Path::class.java),
-            )
-        }.getOrNull()
+    private class Api(type: Class<*>) {
+        val isRecording: Method = type.getMethod("isRecording")
+        val isPaused: Method = type.getMethod("isPaused")
+        val canRecord: Method = type.getMethod("canRecord")
+        val recordedTicks: Method = type.getMethod("recordedTicks")
+        val toggleRecording: Method = type.getMethod("toggleRecording")
+        val togglePause: Method = type.getMethod("togglePause")
+        val cancelRecording: Method = type.getMethod("cancelRecording")
+        val recordingsDirectory: Method = type.getMethod("recordingsDirectory")
+        val clipsDirectory: Method = type.getMethod("clipsDirectory")
+        val isReplaying: Method = type.getMethod("isReplaying")
+        val openEditorOn: Method = type.getMethod("openEditor", Path::class.java)
+        val openEditor: Method = type.getMethod("openEditor")
+        val scan: Method = type.getMethod("scan", Path::class.java, Int::class.javaPrimitiveType)
     }
 
-    private val editor: Pair<Any, Method>? by lazy {
-        runCatching {
-            val editor = Class.forName("$PACKAGE.editor.Editor", false, KeyframeReplays::class.java.classLoader)
-            editor.getField("INSTANCE").get(null) to editor.getMethod("open")
-        }.getOrNull()
+    private val api: Api? by lazy {
+        runCatching { Api(Class.forName("org.polyfrost.keyframe.v1.KeyframeApi", false, KeyframeReplays::class.java.classLoader)) }.getOrNull()
     }
 
     override val id = "keyframe"
     override val name = "Keyframe"
 
-    override val available: Boolean get() = Mods.keyframe && hooks != null
+    override val available: Boolean get() = Mods.keyframe && api != null
 
-    override val inReplay: Boolean get() = call { it.isActive.invoke(it.keyframe) as Boolean } ?: false
+    override val inReplay: Boolean get() = call { it.isReplaying.invoke(null) as Boolean } ?: false
 
-    private fun folders(hooks: Hooks): List<Path> =
-        listOf(hooks.directory, hooks.clipsDirectory).mapNotNull { runCatching { it.invoke(hooks.recorder) as Path }.getOrNull() }
+    private fun folders(api: Api): List<Path> =
+        listOf(api.recordingsDirectory, api.clipsDirectory).mapNotNull { runCatching { it.invoke(null) as Path }.getOrNull() }
 
     override fun list(): List<ReplayEntry> {
-        val hooks = hooks ?: return emptyList()
+        val api = api ?: return emptyList()
         if (!Mods.keyframe) return emptyList()
-        val files = folders(hooks).filter(Files::isDirectory).flatMap { dir ->
+        val files = folders(api).filter(Files::isDirectory).flatMap { dir ->
             runCatching {
                 Files.list(dir).use { stream ->
                     stream.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(EXTENSION) }.collect(Collectors.toList())
@@ -102,36 +69,31 @@ object KeyframeReplays : ReplayProvider {
             }.getOrDefault(emptyList())
         }
         cache.keys.retainAll(files.toSet())
-        val names = customNames()
         val protocol = runCatching { LobbyCompat.protocolVersion() }.getOrDefault(0)
         return files.mapNotNull { path ->
             runCatching {
                 val modified = Files.getLastModifiedTime(path).toMillis()
                 val size = Files.size(path)
-                cache[path]?.takeIf { it.sameFile(modified, size) } ?: read(hooks, path, modified, size, protocol).also { cache[path] = it }
+                cache[path]?.takeIf { it.sameFile(modified, size) } ?: read(api, path, modified, size, protocol).also { cache[path] = it }
             }.onFailure { logFailure(it) }.getOrNull()
-        }.map { entry ->
-            names[entry.path.fileName.toString()]?.let { renamed -> entry.copyNamed(renamed) } ?: entry
         }.sortedByDescending { it.modified }
     }
 
-    private fun read(hooks: Hooks, path: Path, modified: Long, size: Long, protocol: Int): ReplayEntry {
-        val info = hooks.scan.invoke(null, path, protocol)
-        fun <T> get(property: String): T {
+    private fun read(api: Api, path: Path, modified: Long, size: Long, protocol: Int): ReplayEntry {
+        val summary = api.scan.invoke(null, path, protocol)
+        fun <T> get(getter: String): T {
             // each caller names the getter whose return type it asks for
             @Suppress("UNCHECKED_CAST")
-            return info.javaClass.getMethod("get$property").invoke(info) as T
+            return summary.javaClass.getMethod(getter).invoke(summary) as T
         }
-        val playable = get<Boolean>("Playable")
-        val ticks = get<Int>("LastTick") - get<Int>("FirstTick")
-        val thumbnail = get<List<Any>>("Thumbnails").let { it.getOrNull(it.size / 2) }
-        val jpeg = thumbnail?.let { it.javaClass.getMethod("getJpeg").invoke(it) as ByteArray }
+        val playable = get<Boolean>("isPlayable")
+        val jpeg = get<ByteArray?>("getThumbnailJpeg")
         return ReplayEntry(
             provider = this,
             path = path,
-            name = runCatching { hooks.label.invoke(null, path) as String }.getOrDefault(path.fileName.toString().removeSuffix(EXTENSION)),
+            name = get("getName"),
             world = null,
-            durationMillis = ticks.takeIf { it > 0 }?.let { it * MILLIS_PER_TICK },
+            durationMillis = get<Int>("getDurationTicks").takeIf { it > 0 }?.let { it * MILLIS_PER_TICK },
             modified = modified,
             size = size,
             iconSource = { jpeg },
@@ -140,24 +102,13 @@ object KeyframeReplays : ReplayProvider {
         )
     }
 
-    private fun ReplayEntry.copyNamed(name: String) = ReplayEntry(
-        provider, path, name, world, durationMillis, modified, size, this::readIcon, playable, warning,
-    )
-
-    private fun customNames(): Map<String, String> = runCatching {
-        val prefs = FabricLoader.getInstance().gameDir.resolve("keyframe/editor.json")
-        if (!Files.isRegularFile(prefs)) return@runCatching emptyMap()
-        val names = Files.newBufferedReader(prefs).use { gson.fromJson(it, JsonObject::class.java) }?.getAsJsonObject("names") ?: return@runCatching emptyMap()
-        names.entrySet().filter { it.value.isJsonPrimitive }.associate { it.key to it.value.asString }
-    }.getOrDefault(emptyMap())
-
     override fun watch(entry: ReplayEntry) {
         if (!entry.playable) return
-        ClientPlatform.runOnMain { call { it.start.invoke(it.keyframe, entry.path, null, null, false) } }
+        ClientPlatform.runOnMain { call { it.openEditorOn.invoke(null, entry.path) } }
     }
 
     override fun openFolder() {
-        val folder = hooks?.let { runCatching { it.directory.invoke(it.recorder) as Path }.getOrNull() } ?: return
+        val folder = api?.let { runCatching { it.recordingsDirectory.invoke(null) as Path }.getOrNull() } ?: return
         val _ = runCatching { Files.createDirectories(folder) }
         ClientPlatform.runOnMain {
             runCatching {
@@ -173,50 +124,43 @@ object KeyframeReplays : ReplayProvider {
     }
 
     override fun openNativeBrowser() {
-        val (instance, open) = editor ?: return
-        ClientPlatform.runOnMain { runCatching { open.invoke(instance) }.onFailure { logFailure(it) } }
+        ClientPlatform.runOnMain { call { it.openEditor.invoke(null) } }
     }
-
-    @Volatile
-    private var startTick: Int? = null
 
     override val recording: RecordingState?
         get() {
             if (inReplay) return null
-            return call { hooks ->
-                if (!(hooks.isRecording.invoke(hooks.recorder) as Boolean)) {
-                    startTick = null
-                    return@call null
-                }
-                val tick = hooks.currentTick.invoke(hooks.recorder) as Int
-                val start = startTick ?: tick.also { startTick = it }
-                RecordingState(false, (tick - start).coerceAtLeast(0) * MILLIS_PER_TICK)
+            return call { api ->
+                if (!(api.isRecording.invoke(null) as Boolean)) return@call null
+                RecordingState(api.isPaused.invoke(null) as Boolean, (api.recordedTicks.invoke(null) as Int) * MILLIS_PER_TICK)
             }
         }
 
     override val canStart: Boolean
         get() = available && !inReplay && ClientPlatform.inWorld() && recording == null &&
-            call { it.isWriting.invoke(it.recorder) as Boolean } == true
+            call { it.canRecord.invoke(null) as Boolean } == true
 
-    override val canPause = false
+    override val canPause: Boolean get() = recording != null
 
-    override val canDiscard = false
+    override val canDiscard: Boolean get() = recording != null
 
     override val finishLabel = "Stop recording (saves when you leave)"
 
     override val controlKeyPrefixes: List<String> = emptyList()
 
-    override fun start() = ClientPlatform.runOnMain { if (canStart) call { it.toggle.invoke(it.recorder) } }
+    override fun start() = ClientPlatform.runOnMain { if (canStart) call { it.toggleRecording.invoke(null) } }
 
-    override fun setPaused(paused: Boolean) = Unit
+    override fun setPaused(paused: Boolean) = ClientPlatform.runOnMain {
+        call { if (it.isRecording.invoke(null) as Boolean && it.isPaused.invoke(null) as Boolean != paused) it.togglePause.invoke(null) }
+    }
 
-    override fun finish() = ClientPlatform.runOnMain { if (recording != null) call { it.toggle.invoke(it.recorder) } }
+    override fun finish() = ClientPlatform.runOnMain { if (recording != null) call { it.toggleRecording.invoke(null) } }
 
-    override fun discard() = Unit
+    override fun discard() = ClientPlatform.runOnMain { if (recording != null) call { it.cancelRecording.invoke(null) } }
 
-    private fun <T> call(action: (Hooks) -> T): T? {
-        val hooks = hooks ?: return null
-        return runCatching { action(hooks) }.onFailure { logFailure(it) }.getOrNull()
+    private fun <T> call(action: (Api) -> T): T? {
+        val api = api ?: return null
+        return runCatching { action(api) }.onFailure { logFailure(it) }.getOrNull()
     }
 
     private fun logFailure(error: Throwable) = failures.fail("Keyframe call failed", error)

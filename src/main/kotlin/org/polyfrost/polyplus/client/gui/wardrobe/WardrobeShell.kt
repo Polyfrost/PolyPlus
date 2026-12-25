@@ -123,9 +123,8 @@ internal fun WardrobeShell(
     val skinKey = listOf(SkinLibrary.skins, SkinLibrary.state, SkinLibrary.wornSkinId(), SkinLibrary.limit)
     val discovered by DiscoveredBonuses.bonuses.collectAsState()
     val capeOrder = CapeOrder.revision
-    val otherCape = rememberLocalModCape(CapeProvider.OTHER) != null
-    val entries = remember(section, items, ownedIds, store.byType, store.featured, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered, capeOrder, otherCape) {
-        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered, otherCape)
+    val entries = remember(section, items, ownedIds, store.byType, store.featured, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered, capeOrder) {
+        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered)
     }
     val coverByVariant = remember(store.byType, store.featured, store.popular, store.newest) { store.coversByVariant() }
     val anchors = remember(entries) {

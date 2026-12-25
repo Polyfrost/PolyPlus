@@ -368,6 +368,8 @@ dependencies {
 
     compileOnly("com.nikoverflow:exploit-preventer-api:1.0.0")
 
+    modCompileOnly("dev.deftu:bettercloaks-api-${sc.current.project}:${dep("bettercloaks_api")}") { isTransitive = false }
+
     modImplementation("org.polyfrost:polycompose-${sc.current.project}:${dep("polycompose")}") {
         exclude(group = "net.fabricmc", module = "fabric-language-kotlin")
     }
