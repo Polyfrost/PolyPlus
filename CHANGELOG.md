@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The lobby no longer falls back to the vanilla title screen when the game starts minimized with Dynamic FPS on 1.21.1 and 1.21.11
+
 ## [2.7.13] - 2026-12-25
 
 ### Added

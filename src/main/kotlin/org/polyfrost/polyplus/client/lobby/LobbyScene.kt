@@ -2099,8 +2099,6 @@ object LobbyScene {
         live?.framedSinceTick = true
         val scene = shown() ?: return
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9
-        if (mc.noRender) return
         //? if < 1.21.5 && > 1.8.9
         /^RenderSystem.depthMask(true)^/
         guarded("render") {
