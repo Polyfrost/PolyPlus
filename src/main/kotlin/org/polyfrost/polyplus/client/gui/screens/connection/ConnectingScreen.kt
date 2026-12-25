@@ -71,8 +71,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private val access = vanilla as ConnectionConnectScreenAccessor
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server
-    private val heading = ConnectionTarget.title() ?: "Joining server"
-    private val address = ConnectionTarget.subtitle()
+    private var heading by mutableStateOf(ConnectionTarget.title() ?: "Joining server")
+    private var address by mutableStateOf(ConnectionTarget.subtitle())
 
     private var step by mutableStateOf(0)
     private var label by mutableStateOf("")
@@ -163,6 +163,14 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
         hold.leave { ClientPlatform.setScreen(parent) }
     }
 
+    private fun toggleAddressVisibility() {
+        val options = Minecraft.getInstance().options
+        options.hideServerAddress = !options.hideServerAddress
+        options.save()
+        heading = ConnectionTarget.title() ?: "Joining server"
+        address = ConnectionTarget.subtitle()
+    }
+
     @Composable
     override fun Content() {
         if (hold.kept) HeldSceneFrame(hold, landing) { Body() } else super.Content()
@@ -177,6 +185,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
             address,
             content = { ConnectionSteps(label, step, CONNECTION_STEPS) },
         ) {
+            val hidden = Minecraft.getInstance().options.hideServerAddress
+            ConnectionAction(if (hidden) "Show server address" else "Hide server address", onClick = ::toggleAddressVisibility)
             ConnectionAction(CommonComponents.GUI_CANCEL.string, onClick = ::cancel)
         }
     }
@@ -251,8 +261,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private val access = vanilla as LegacyConnectScreenAccessor
     private val hold = SceneHold(this)
     private val server = ConnectionTarget.server
-    private val heading = ConnectionTarget.title() ?: "Joining server"
-    private val address = ConnectionTarget.subtitle()
+    private var heading by mutableStateOf(ConnectionTarget.title() ?: "Joining server")
+    private var address by mutableStateOf(ConnectionTarget.subtitle())
 
     private var step by mutableStateOf(0)
     private var label by mutableStateOf(LobbyI18n.get("connect.connecting"))
@@ -319,6 +329,14 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
         hold.leave { ClientPlatform.setScreen(parent) }
     }
 
+    private fun toggleAddressVisibility() {
+        val options = Minecraft.getInstance().options
+        options.hideServerAddress = !options.hideServerAddress
+        options.save()
+        heading = ConnectionTarget.title() ?: "Joining server"
+        address = ConnectionTarget.subtitle()
+    }
+
     @Composable
     override fun Content() {
         if (hold.kept) HeldSceneFrame(hold, landing) { Body() } else super.Content()
@@ -333,6 +351,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
             address,
             content = { ConnectionSteps(label, step, CONNECTION_STEPS) },
         ) {
+            val hidden = Minecraft.getInstance().options.hideServerAddress
+            ConnectionAction(if (hidden) "Show server address" else "Hide server address", onClick = ::toggleAddressVisibility)
             ConnectionAction(LobbyCommonComponents.GUI_CANCEL.string, onClick = ::cancel)
         }
     }

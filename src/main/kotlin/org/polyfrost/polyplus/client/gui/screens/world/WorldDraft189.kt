@@ -59,7 +59,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
     private val mc = Minecraft.getInstance()
     private val access = screen as WorldLegacyCreateAccessor
     private var creating = false
-    private var cheatsEnabled = false
+    private var cheatsEnabled = access.polyplusCheatsEnabled()
     private var typeId by mutableIntStateOf(access.polyplusGeneratorType())
     private var modeName by mutableStateOf(access.polyplusGameModeName())
     private var commandsValue by mutableStateOf(access.polyplusAllowCommands())
