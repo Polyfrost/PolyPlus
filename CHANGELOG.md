@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed a crash when closing the game on macOS after using Poly+ multiplayer
+- Fixed a crash when closing the game on macOS
 
 ## [2.7.13] - 2026-12-25
 
