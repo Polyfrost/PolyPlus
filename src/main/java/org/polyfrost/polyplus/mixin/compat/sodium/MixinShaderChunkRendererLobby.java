@@ -127,6 +127,7 @@ public abstract class MixinShaderChunkRendererLobby {
         GlUniformFloat2v wave = this.polyplus$waveUniforms.get(active);
         if (wave != null) {
             wave.set(LobbySodiumWave.seconds(), LobbySodiumWave.aim());
+            LobbySodiumWave.sent();
         }
     }
 

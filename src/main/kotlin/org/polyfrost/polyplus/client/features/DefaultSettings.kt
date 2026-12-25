@@ -69,6 +69,7 @@ object DefaultSettings {
     private const val CBH_ID = "custom-block-highlight"
     private const val ITEM_PHYSIC_ID = "itemphysiclite"
     private const val WWAYPOINTS_ID = "wwaypoints"
+    private const val ARGENTUM_EXTRAS_ID = "argentum-extras"
     private const val LOOT_BEAMS_ID = "lootbeams"
 
     private const val IQ_PHASE_THREE_CONFIG = "net.iqaddons.mod.config.categories.PhaseThreeConfig"
@@ -84,6 +85,7 @@ object DefaultSettings {
     private const val ITEM_PHYSIC_CONFIG = "xyz.tryfle.oitemphysic.config.OSLConfig"
     private const val LOOT_BEAMS_CONFIG = "com.lootbeams.core.ConfigManager"
     private const val LOOT_BEAMS_ONECONFIG = "com.lootbeams.compat.oneconfig.LootBeamsOneConfig"
+    private const val ARGENTUM_EXTRAS = "dev.rdh.argentum.extras.ArgentumExtras"
     private const val OSL_CONFIG = "net.ornithemc.osl.config.api.config.Config"
     private const val OSL_CONFIG_MANAGER = "net.ornithemc.osl.config.api.ConfigManager"
     private const val OSL_CONFIG_MANAGER_IMPL = "net.ornithemc.osl.config.impl.ConfigManagerImpl"
@@ -243,6 +245,15 @@ object DefaultSettings {
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
                 apply = ::disableItemPhysic,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        add(
+            Task(
+                id = "argentum-extras-dynamic-fov",
+                label = "Argentum Extras",
+                isPresent = { !PolyPlusConfig.dynamicFov && modLoaded(ARGENTUM_EXTRAS_ID) },
+                apply = ::moveDynamicFovToArgentumExtras,
                 coveredByLegacyFlag = false,
             ),
         )
@@ -633,6 +644,15 @@ object DefaultSettings {
         toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false)
         saveItemPhysic()
         logger.info("Disabled ItemPhysicLite")
+    }
+
+    private fun moveDynamicFovToArgentumExtras() {
+        val type = findClass(ARGENTUM_EXTRAS) ?: error("$ARGENTUM_EXTRAS is missing")
+        val storage = type.getDeclaredField("CONFIG_STORAGE").apply { isAccessible = true }.get(null)
+        val config = storage.javaClass.getMethod("getData").invoke(storage)
+        config.javaClass.getField("dynamicFovStrength").setInt(config, 0)
+        storage.javaClass.getMethod("save").invoke(storage)
+        logger.info("Moved the disabled Dynamic FOV setting to Argentum Extras")
     }
 
     fun saveItemPhysic() {
