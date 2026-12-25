@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// the anonymous "Server Connector" thread started by ConnectScreen#connect
 @Mixin(targets = "net.minecraft.client.gui.screens.ConnectScreen$1")
 public class MixinConnectScreenConnector {
     @Shadow
@@ -32,14 +31,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-// the anonymous "Server Connector" thread started by ConnectScreen#connect
 @Mixin(targets = "net.minecraft.client.gui.screens.ConnectScreen$04471202")
 public class MixinConnectScreenConnector {
     @Shadow
     @Final
     ConnectScreen f_42681527;
 
-    // vanilla checks aborted only before the DNS lookup, so a join cancelled after that would still log in
     @ModifyExpressionValue(
             method = "run",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;connect(Ljava/net/InetAddress;IZ)Lnet/minecraft/network/Connection;")

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Cancelling a server join on 1.8.9, or starting another one, no longer leaves the first join running in the background and mixing both servers together
+
 ## [2.8.0] - 2026-12-25
 
 ### Added
@@ -42,7 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Cancelling a server join on 1.8.9, or starting another one, no longer leaves the first join running in the background and mixing both servers together
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
