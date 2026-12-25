@@ -26,6 +26,9 @@
         ],
         "mixinsquared": [
             "org.polyfrost.polyplus.compat.RrlsMixinCanceller"
+        ],
+        "bettercloaks:integration": [
+            "org.polyfrost.polyplus.compat.bettercloaks.PolyPlusCloaks"
         ]
     },
     "languageAdapters": {
@@ -59,6 +62,7 @@
                 "modmenu.discord": "https://discord.gg/polyfrost"
             }
         },
-        "polyplus:menu_api": 1
+        "polyplus:menu_api": 1,
+        "bettercloaks:local_capes": false
     }
 }
