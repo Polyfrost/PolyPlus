@@ -140,7 +140,7 @@ object ClientImport {
         // The launcher names the numpad's "." key as 1.21 does; these versions name another key that
         val text = file.readText()
             //? if >= 26.3 || = 1.8.9
-            .replace("key.keyboard.keypad.decimal", "key.keyboard.keypad.period")
+            .replace("\"key.keyboard.keypad.decimal\"", "\"key.keyboard.keypad.period\"")
         val root = JsonParser.parseString(text).asJsonObject
         if (root.int("format") !in 1..FORMAT) return null
         val profiles = root.array("profiles").mapNotNull { element ->

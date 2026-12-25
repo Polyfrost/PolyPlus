@@ -518,9 +518,11 @@ internal fun OnboardingFlow(
     val importLanded = importState?.done == true
     LaunchedEffect(importLanded) {
         if (!importLanded) return@LaunchedEffect
+        val landedOn = page
         val start = withFrameNanos { it }
         do {
             val now = withFrameNanos { it }
+            if (page != landedOn) return@LaunchedEffect
         } while (now - start < IMPORT_LANDED_MS * 1_000_000L || BackStack.hasOpen)
         advance()
     }
