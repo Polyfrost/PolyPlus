@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The media card no longer shows a made-up time when the player gives no position or length
 - The lobby wave reveal now works properly with Argentum
+- Gloves and shoulder armor fit the arms of the skin you see, instead of clipping into them when they were equipped with a skin that had the other arm width
 
 ## [2.7.12] - 2026-12-22
 

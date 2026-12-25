@@ -13,6 +13,10 @@ import com.mojang.serialization.JsonOps
 import androidx.compose.runtime.mutableIntStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+//? if > 1.8.9 {
+import net.minecraft.client.player.AbstractClientPlayer
+//?} else
+//import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
 import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
 import org.polyfrost.compose.minecraft.mc.McPlayerFaces
@@ -268,6 +272,15 @@ object ClientPlatform {
 
     fun knownLocalSkinSlim(): Boolean? =
         MojangSkinService.localSkinModel(localPlayerUuid())?.let { it == SkinModel.Slim } ?: worldSkinSlim() ?: LocalAccountSkin.knownSlim()
+
+    fun hasSlimArms(player: AbstractClientPlayer): Boolean {
+        //? if >= 1.21.10 {
+        return player.skin.model() == PlayerModelType.SLIM
+        //?} elif > 1.8.9 {
+        /*return player.skin.model() == PlayerSkin.Model.SLIM
+        *///?} else
+        //return player.modelType == "slim"
+    }
 
     private fun worldSkinSlim(): Boolean? {
         val player = Minecraft.getInstance().player ?: return null

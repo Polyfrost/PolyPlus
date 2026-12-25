@@ -2483,19 +2483,29 @@ object LobbyScene {
 
     private fun syncLocalCosmetics(scene: Live) {
         val ids = CosmeticCatalog.localEquipped().ids()
-        requestCosmetics(scene, ids)
-        val avatar = scene.avatars.firstOrNull { it.isLocal } ?: return
+        val avatar = scene.avatars.firstOrNull { it.isLocal }
+        if (avatar == null) {
+            requestCosmetics(scene, ids)
+            return
+        }
+        val worn = fittedCosmetics(scene, avatar, ids)
         if (!embedded) syncLocalPet(scene, avatar)
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
-            ?: ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic)
+            ?: worn
         wear(scene, avatar, resolved)
         if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
 
     private fun syncFriendCosmetics(scene: Live, avatar: LobbyAvatar) {
         val ids = CosmeticCatalog.getRemoteEquipped(avatar.uuid)?.values.orEmpty()
-        requestCosmetics(scene, ids)
-        wear(scene, avatar, ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic))
+        wear(scene, avatar, fittedCosmetics(scene, avatar, ids))
+    }
+
+    private fun fittedCosmetics(scene: Live, avatar: LobbyAvatar, ids: Collection<Int>): List<AttachedCosmetic> {
+        val slim = ClientPlatform.hasSlimArms(avatar)
+        val variants = ids.map { CosmeticCatalog.wornVariant(it, slim) }
+        requestCosmetics(scene, variants)
+        return ids.zip(variants).mapNotNull { (id, variant) -> CosmeticAssetCache.getWornCosmetic(id, variant) }
     }
 
     private fun requestCosmetics(scene: Live, ids: Collection<Int>) {
