@@ -17,9 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
-import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.polyplus.client.emotes.EmoteWheelKeybind
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyShell
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
@@ -105,7 +103,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
             lobby.hideUi()
             return true
         }
-        if (!lobby.setup && !TextInputFocus.isTyping && opensOneConfig(key, modifiers)) {
+        if (!lobby.setup && !TextInputFocus.isTyping && PolyPlusOneConfigIntegration.opensOneConfig(key, modifiers)) {
             PolyPlusOneConfigIntegration.openSettingsReturning()
             return true
         }
@@ -173,14 +171,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     internal fun emoteWheelReady(): Boolean =
         LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm()
 
-    private fun opensOneConfig(key: Int, modifiers: Int): Boolean {
-        val bind = OneConfigConfig.oneConfigKeybind
-        if (bind.keyCodes?.contains(key) != true || bind.mouseBtns?.isNotEmpty() == true) return false
-        return bind.test(KeybindManager.heldKeys + key, emptySet(), (modifiers and MODIFIER_MASK).toByte())
-    }
-
     private companion object {
-        const val MODIFIER_MASK = 0xF
         val navigationKeys = intArrayOf(
             InputConstants.KEY_TAB, InputConstants.KEY_UP, InputConstants.KEY_DOWN, InputConstants.KEY_LEFT, InputConstants.KEY_RIGHT,
         )
