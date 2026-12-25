@@ -117,10 +117,13 @@ internal fun capeEntries(
                 polyPlus.isEmpty() -> add(WardrobeEntry.Note("polyplus", polyPlusEmpty))
                 else -> addAll(polyPlus)
             }
+
             CapeProvider.MOJANG -> when (mojangState) {
                 MojangCapeState.Idle, MojangCapeState.Loading ->
                     add(WardrobeEntry.Note("minecraft", "Loading your Minecraft capes..."))
+
                 is MojangCapeState.Unavailable -> add(WardrobeEntry.Note("minecraft", mojangState.reason))
+
                 is MojangCapeState.Loaded -> {
                     val capes = mojangState.capes.filter { matches(it.name) }
                     when {
@@ -130,8 +133,11 @@ internal fun capeEntries(
                     }
                 }
             }
+
             CapeProvider.COSMETICA -> if (CosmeticaCapeSource.signedIn()) addCosmeticaCapes(matches) else add(WardrobeEntry.ModCape(provider))
+
             CapeProvider.OTHER -> add(if (otherCape) WardrobeEntry.ModCape(provider) else WardrobeEntry.Note("other", OTHER_EMPTY))
+
             else -> add(WardrobeEntry.ModCape(provider))
         }
     }
@@ -350,8 +356,10 @@ internal fun CapeSummary(polyPlusCape: String?) {
     }
     val detail = when {
         winner == null -> "Equip a cape below, or check your cape order."
+
         winner != CapeProvider.POLYPLUS && polyPlusCape != null && !CapeOrder.isEnabled(CapeProvider.POLYPLUS) ->
             "${whoSees(winner)} Players with PolyPlus still see your PolyPlus cape."
+
         else -> whoSees(winner)
     }
     Row(
@@ -391,22 +399,30 @@ internal fun CapeProviderHeading(provider: CapeProvider, hasCape: Boolean, onlin
     val editor = capeEditor(provider)
     val status = when {
         !enabled -> "Off in cape order"
+
         provider == CapeProvider.POLYPLUS -> if (online) "Signed in" else "Online services off"
+
         provider == CapeProvider.MOJANG -> when (MojangCapeService.state) {
             is MojangCapeState.Loaded -> "Signed in"
             is MojangCapeState.Unavailable -> "Unavailable"
             else -> "Loading"
         }
+
         provider == CapeProvider.COSMETICA -> if (CosmeticaCapeSource.signedIn()) "Signed in" else "Sign in to Cosmetica"
+
         else -> "Installed"
     }
     val hint = when {
         !enabled && provider == CapeProvider.MOJANG -> "Off in your cape order. Players without PolyPlus still see it."
+
         !enabled -> "Off in your cape order, so you won't see these capes."
+
         provider == CapeProvider.COSMETICA && !CosmeticaCapeSource.signedIn() ->
             "Cosmetica isn't signed in, so you can only show or hide its cape here."
+
         hasCape && winner != null && winner != provider && order.indexOf(winner) < order.indexOf(provider) ->
             "Your cape from ${sourceName(winner)} shows instead because it's higher in your cape order."
+
         else -> null
     }
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

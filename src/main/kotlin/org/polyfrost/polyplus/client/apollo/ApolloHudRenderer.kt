@@ -96,11 +96,11 @@ object ApolloHudRenderer {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiElement
 import net.minecraft.client.render.Window
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.resource.Identifier
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import java.util.Locale
@@ -114,7 +114,7 @@ object ApolloHudRenderer {
     @JvmStatic
     fun renderClocks() {
         val mc = Minecraft.getInstance()
-        if (!PolyPlusConfig.apolloTimers || ApolloOverlayRenderer.hudHidden(mc) || mc.world == null) return
+        if (!PolyPlusConfig.apolloTimers || ApolloOverlayRenderer.hudHidden(mc) || mc.level == null) return
         val window = Window(mc)
         val width = window.scaledWidth.toInt()
         val height = window.scaledHeight.toInt()
@@ -123,7 +123,7 @@ object ApolloHudRenderer {
             val position = clock.position ?: continue
             if (clock.hideWhenStopped && !clock.running) continue
             val label = ApolloHud.format(clock.shown(now), clock.format)
-            val textWidth = mc.textRenderer.getWidth(label)
+            val textWidth = mc.font.width(label)
             val x = position.x.toInt().let { if (it < 0) width + it - textWidth else it }
             val y = position.y.toInt().let { if (it < 0) height + it else it }
             GuiElement.fill(x - 2, y - 2, x + textWidth + 2, y + 9, 0x60000000)
@@ -141,7 +141,7 @@ object ApolloHudRenderer {
             Lighting.turnOff()
         } else {
             val initial = name.substringAfter(':').take(1).uppercase()
-            text(mc, initial, x + 8 - mc.textRenderer.getWidth(initial) / 2, y + 4, -1)
+            text(mc, initial, x + 8 - mc.font.width(initial) / 2, y + 4, -1)
         }
     }
 
@@ -154,12 +154,12 @@ object ApolloHudRenderer {
         val namespace = id.substringBefore(':')
         val parts = id.substringAfter(':').split('_')
         parts.indices.asSequence()
-            .mapNotNull { Item.REGISTRY.get(Identifier(namespace + ":" + parts.drop(it).joinToString("_"))) }
+            .mapNotNull { Item.REGISTRY.get(Identifier.fromNamespaceAndPath(namespace + ":" + parts.drop(it).joinToString("_"))) }
             .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
     } as? ItemStack)
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {
-        mc.textRenderer.drawWithShadow(text, x.toFloat(), y.toFloat(), color or 0xFF000000.toInt())
+        mc.font.drawWithShadow(text, x.toFloat(), y.toFloat(), color or 0xFF000000.toInt())
     }
 }
 *///?}

@@ -39,18 +39,28 @@ internal object OutfitApi {
 
     fun failureMessage(error: Throwable, notFound: String, conflict: String, badRequest: String): String = when (error) {
         is OutfitException -> error.message ?: OFFLINE_MESSAGE
+
         is MojangSkinException -> error.message ?: OFFLINE_MESSAGE
+
         is OnlineServicesDisabledException -> PRIVACY_MESSAGE
+
         is ClientRequestException -> when (error.response.status) {
             HttpStatusCode.NotFound -> notFound
+
             HttpStatusCode.Conflict -> conflict
+
             HttpStatusCode.BadRequest -> backendText(error) ?: badRequest
+
             HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden ->
                 "Couldn't sign in to PolyPlus. Try again in a moment."
+
             HttpStatusCode.TooManyRequests -> "Too many changes at once. Try again in a moment."
+
             else -> backendText(error) ?: OFFLINE_MESSAGE
         }
+
         is ServerResponseException -> "The PolyPlus servers are having trouble. Try again later."
+
         else -> OFFLINE_MESSAGE
     }
 

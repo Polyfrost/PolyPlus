@@ -9,7 +9,7 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket
 *///?}
 import net.minecraft.resources.Identifier
@@ -175,7 +175,7 @@ object CosmeticSync {
         }
         //?} else {
         /*eventHandler<TickEvent.End> {
-            val connected = Minecraft.getInstance().networkHandler != null
+            val connected = Minecraft.getInstance().connection != null
             if (wasConnected && !connected) {
                 unsubscribeAllPlayers()
                 NameplateWearers.forgetAll()
@@ -211,28 +211,47 @@ object CosmeticSync {
         eventHandler<WebSocketMessage> { event ->
             when (val packet = event.packet) {
                 is ClientboundPacket.CosmeticsInfo -> handleCosmeticsInfo(packet)
+
                 is ClientboundPacket.SubscriptionSnapshot -> handleSubscriptionSnapshot(packet)
+
                 is ClientboundPacket.PlayerCosmeticEquipped -> handlePlayerCosmeticEquipped(packet)
+
                 is ClientboundPacket.PlayerParticleColorChanged -> handleParticleColorChanged(packet)
+
                 is ClientboundPacket.PlayerColorsChanged -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.CosmeticColorsSaved -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.ParticleColorSaved -> CosmeticColors.handle(packet)
+
                 is ClientboundPacket.PlayerBonusesChanged -> if (BonusState.handle(packet)) assetsDeparted()
+
                 is ClientboundPacket.PlayerPetPreferencesChanged ->
                     PetInteractions.setPetPlay(UUID.fromString(packet.player), packet.play, parseUuids(packet.friends))
+
                 is ClientboundPacket.BonusDiscovered -> DiscoveredBonuses.handle(packet)
+
                 is ClientboundPacket.SharedEmoteRequested -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteRequestSent -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteResolved -> DuoEmoteState.handle(packet)
+
                 is ClientboundPacket.SharedEmoteStart -> handleSharedEmoteStart(packet)
+
                 is ClientboundPacket.SharedEmoteStop -> handleSharedEmoteStop(packet)
+
                 is ClientboundPacket.PlayerPresence -> {
                     LOGGER.info("PolyPlus presence: {} is now {}", packet.player, if (packet.online) "online" else "offline")
                     CosmeticCatalog.setPolyPlusUser(UUID.fromString(packet.player), packet.badge ?: packet.online)
                 }
+
                 is ClientboundPacket.OwnershipUpdated -> handleOwnershipUpdated(packet)
+
                 is ClientboundPacket.CatalogUpdated -> CosmeticCatalog.onCatalogUpdated()
+
                 is ClientboundPacket.Error -> handleError(packet)
+
                 //? if >= 1.21.1 || = 1.8.9 {
                 is ClientboundPacket.PlayerEmoteStarted -> if (
                     !EmoteApi.skipsEcho(packet.player, packet.emoteId, packet.startTime, packet.requestId) && !ignoresCancelledStart(packet)
@@ -240,12 +259,16 @@ object CosmeticSync {
                     DuoEmoteState.handleSoloStart(packet)
                     handleEmotePlay(packet.player, packet.emoteId, packet.startTime, packet.emote)
                 }
+
                 is ClientboundPacket.PlayerEmoteStopped -> if (!playsLocalDevEmote(packet.player)) {
                     DuoEmoteState.handleSoloStop(packet.player)
                     handleEmoteStop(packet.player)
                 }
+
                 is ClientboundPacket.EmotePlay -> handleEmotePlay(packet.player, packet.emoteId, packet.startTime)
+
                 is ClientboundPacket.EmoteStop -> if (!playsLocalDevEmote(packet.player)) handleEmoteStop(packet.player)
+
                 //?}
                 else -> Unit
             }
@@ -343,11 +366,11 @@ object CosmeticSync {
         }
         for (uuid in mc.connection?.onlinePlayerIds ?: emptyList()) {
         //?} else {
-        /*if (!mc.isOnSameThread) {
+        /*if (!mc.isSameThread) {
             mc.tell { refreshVisibleSubscriptions() }
             return Result.success(Unit)
         }
-        val level = mc.world ?: run {
+        val level = mc.level ?: run {
             subscribeLocalAccount()
             return Result.failure(IllegalStateException("No world is loaded"))
         }
@@ -362,7 +385,7 @@ object CosmeticSync {
             if (visible.size >= MAX_PLAYER_SUBSCRIPTIONS) break
             normalizePlayerUuid(player.uuid.toString())?.let(visible::add)
         }
-        for (uuid in mc.networkHandler?.onlinePlayers?.map { it.profile.id } ?: emptyList()) {
+        for (uuid in mc.connection?.onlinePlayers?.map { it.profile.id } ?: emptyList()) {
         *///?}
             if (visible.size >= MAX_PLAYER_SUBSCRIPTIONS) break
             normalizePlayerUuid(uuid.toString())?.let(visible::add)
@@ -903,7 +926,7 @@ object CosmeticSync {
         //? if > 1.8.9 {
         val players = Minecraft.getInstance().level?.players().orEmpty()
         //?} else {
-        /*val players = Minecraft.getInstance().world?.players.orEmpty()
+        /*val players = Minecraft.getInstance().level?.players.orEmpty()
         *///?}
         val worn = ArrayList<AttachedCosmetic>()
         for (player in players) {
@@ -951,7 +974,7 @@ object CosmeticSync {
             }
         }
         //?} else {
-        /*Minecraft.getInstance().world?.players?.forEach { player ->
+        /*Minecraft.getInstance().level?.players?.forEach { player ->
             if (player is AbstractClientPlayer) {
                 (player as PlayerCosmeticsAccess).`polyplus$cosmeticEquipment`().equipped().mapTo(inUse) { it.cosmetic.texture }
             }
@@ -961,7 +984,6 @@ object CosmeticSync {
         val keepEmotes = remoteEmotes.values.mapNotNullTo(HashSet()) { it.revision }
         keepEmotes += pendingRevisions.keys
         CosmeticAssetCache.trim(keep, inUse, BonusState.activeRefs() + PreviewTryOn.previewBonuses(), keepEmotes)
-
     }
     //?}
 
@@ -977,7 +999,7 @@ object CosmeticSync {
     /*private var wasConnected = false
 
     private fun reconcileVisiblePlayers() {
-        val level = Minecraft.getInstance().world ?: return
+        val level = Minecraft.getInstance().level ?: return
         for (player in level.players) {
             val uuid = player.uuid
             if (!uuid.isRealPlayer() && player !== Minecraft.getInstance().player && !DevCrowd.isMember(uuid)) continue
@@ -1003,6 +1025,7 @@ object CosmeticSync {
                     }
                 }
             }
+
             else -> return
         }
     }
@@ -1111,7 +1134,7 @@ object CosmeticSync {
         val level = Minecraft.getInstance().level ?: return null
         return level.players().firstOrNull { it.uuid == uuid } ?: localPlayerFor(uuid)
         //?} else {
-        /*val level = Minecraft.getInstance().world ?: return null
+        /*val level = Minecraft.getInstance().level ?: return null
         return level.players.firstOrNull { it.uuid == uuid } as? AbstractClientPlayer ?: localPlayerFor(uuid)
         *///?}
     }

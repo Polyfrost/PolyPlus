@@ -8,7 +8,7 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.TransferState;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
-import com.llamalad7.mixinextras.injector.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectingScreen;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -24,15 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ConnectScreen.class)
 public class MixinConnectScreen {
     @Inject(method = "startConnecting", at = @At("HEAD"), cancellable = true)
-    private static void polyplus$blockWhileConnecting(
-        Screen screen,
-        Minecraft minecraft,
-        ServerAddress address,
-        ServerData serverData,
-        boolean quickPlay,
-        TransferState transferState,
-        CallbackInfo ci
-    ) {
+    private static void polyplus$blockWhileConnecting(Screen screen, Minecraft minecraft, ServerAddress address, ServerData serverData, boolean quickPlay, TransferState transferState, CallbackInfo ci) {
         if (ClientPlatform.INSTANCE.currentScreen() instanceof ConnectingScreen) {
             ci.cancel();
             return;
@@ -42,8 +34,8 @@ public class MixinConnectScreen {
 
     //? if >= 1.21.11 {
     @WrapWithCondition(
-        method = "startConnecting",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen(Z)V")
+            method = "startConnecting",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;disconnectWithProgressScreen(Z)V")
     )
     private static boolean polyplus$keepLobbyScene(Minecraft minecraft, boolean stopSound) {
         return !LobbyScene.holdForJoin();
@@ -60,13 +52,13 @@ public class MixinConnectScreen {
 
     @Inject(method = "startConnecting", at = @At("HEAD"))
     private static void polyplus$trackConnectAttempt(
-        Screen screen,
-        Minecraft minecraft,
-        ServerAddress address,
-        ServerData serverData,
-        boolean quickPlay,
-        TransferState transferState,
-        CallbackInfo ci
+            Screen screen,
+            Minecraft minecraft,
+            ServerAddress address,
+            ServerData serverData,
+            boolean quickPlay,
+            TransferState transferState,
+            CallbackInfo ci
     ) {
         SessionRefresh.onConnectStarted(screen, address, serverData, quickPlay, transferState);
         if (serverData == null || !P2PSessionManager.P2P_PLACEHOLDER_IP.equals(serverData.ip)) {
@@ -78,12 +70,12 @@ public class MixinConnectScreen {
     }
 }
 //?} else {
-/*import com.llamalad7.mixinextras.injector.WrapWithCondition;
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.options.ServerListEntry;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ClientLevel;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
@@ -99,25 +91,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinConnectScreen {
     @WrapWithCondition(
         method = {
-            "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/options/ServerListEntry;)V",
-            "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V"
+            "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V",
+            "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V"
         },
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setWorld(Lnet/minecraft/client/world/ClientWorld;)V")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;)V")
     )
-    private boolean polyplus$keepLobbyScene(Minecraft minecraft, ClientWorld world) {
+    private boolean polyplus$keepLobbyScene(Minecraft minecraft, ClientLevel world) {
         return !LobbyScene.holdForJoin();
     }
 
     @Inject(
-        method = "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/options/ServerListEntry;)V",
+        method = "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V",
         at = @At("RETURN")
     )
-    private void polyplus$noteServer(Screen parent, Minecraft minecraft, ServerListEntry server, CallbackInfo ci) {
+    private void polyplus$noteServer(Screen parent, Minecraft minecraft, ServerData server, CallbackInfo ci) {
         ConnectionTarget.note(server, null, 0);
     }
 
     @Inject(
-        method = "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V",
+        method = "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V",
         at = @At("RETURN")
     )
     private void polyplus$noteAddress(Screen parent, Minecraft minecraft, String host, int port, CallbackInfo ci) {
@@ -125,10 +117,10 @@ public class MixinConnectScreen {
     }
 
     @Inject(
-        method = "<init>(Lnet/minecraft/client/gui/screen/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/options/ServerListEntry;)V",
+        method = "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/multiplayer/ServerData;)V",
         at = @At("RETURN")
     )
-    private void polyplus$trackConnectAttempt(Screen parent, Minecraft minecraft, ServerListEntry server, CallbackInfo ci) {
+    private void polyplus$trackConnectAttempt(Screen parent, Minecraft minecraft, ServerData server, CallbackInfo ci) {
         SessionRefresh.onConnectStarted(parent, server);
         if (server != null && !P2PSessionManager.P2P_PLACEHOLDER_IP.equals(server.ip)) {
             PolyPlusRecentServers.record(server.name, server.ip);

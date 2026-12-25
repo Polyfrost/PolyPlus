@@ -22,13 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinMinecraftWorldLoad {
     @Inject(method = "doWorldLoad", at = @At("HEAD"))
     private void polyplus$noteWorldLoad(
-        LevelStorageSource.LevelStorageAccess access,
-        PackRepository packs,
-        WorldStem stem,
-        //? if >= 26.1
-        Optional<GameRules> gameRules,
-        boolean newWorld,
-        CallbackInfo ci
+            LevelStorageSource.LevelStorageAccess access,
+            PackRepository packs,
+            WorldStem stem,
+            //? if >= 26.1
+            Optional<GameRules> gameRules,
+            boolean newWorld,
+            CallbackInfo ci
     ) {
         //? if >= 26.1 {
         TerrainCard.noteWorldLoad(stem.worldDataAndGenSettings().data().getLevelName());

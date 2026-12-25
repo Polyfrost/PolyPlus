@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client.features
 
 import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.loader.api.SemanticVersion
+import net.fabricmc.loader.api.Version
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import java.lang.invoke.MethodHandle
@@ -10,7 +11,7 @@ import java.lang.invoke.MethodType
 
 object PylonRawInput {
     private val LOGGER = LogManager.getLogger()
-    private val MIN_VERSION = SemanticVersion.parse("0.2.6")
+    private val MIN_VERSION: Version = SemanticVersion.parse("0.2.6")
 
     private val handles: Pair<MethodHandle, MethodHandle>? by lazy {
         val version = FabricLoader.getInstance().getModContainer("pylon").orElse(null)?.metadata?.version

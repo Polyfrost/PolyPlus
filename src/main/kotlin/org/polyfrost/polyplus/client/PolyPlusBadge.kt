@@ -37,8 +37,8 @@ import net.minecraft.network.chat.FormattedText
 import net.minecraft.network.chat.Style
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.network.PlayerInfo
-import net.minecraft.client.render.platform.GlStateManager
+import net.minecraft.client.multiplayer.PlayerInfo
+import com.mojang.blaze3d.platform.GlStateManager
 import org.polyfrost.polyplus.client.emoji.EmojiFont
 *///?}
 
@@ -131,7 +131,7 @@ object PolyPlusBadge {
     fun usesServerGlyphs(text: FormattedText): Boolean =
         text.visit<Boolean>({ style, content ->
             if (!isDefaultFont(style) || content.any(::isPrivateUse)) SERVER_GLYPHS else Optional.empty()
-            //~ if >= 26.4 '}, Style' -> '}, false, Style'
+        //~ if >= 26.4 '}, Style' -> '}, false, Style'
         }, false, Style.EMPTY).orElse(false)
 
     private fun isDefaultFont(style: Style): Boolean =
@@ -149,11 +149,7 @@ object PolyPlusBadge {
     private fun isPrivateUse(c: Char): Boolean = c in '\uE000'..'\uF8FF' || c in '\uDB80'..'\uDBFF'
 
     private fun resolveProxiedTabUuid(info: PlayerInfo): UUID? {
-        //? if > 1.8.9 {
         val displayName = info.tabListDisplayName?.string ?: return null
-        //?} else {
-        /*val displayName = info.displayName?.string ?: return null
-        *///?}
         val id = tabUuid(info.profile)
         val cached = proxiedTabUuids[id]
         if (cached != null && cached.displayName == displayName) return cached.resolved
@@ -164,15 +160,9 @@ object PolyPlusBadge {
     }
 
     private fun lookUpPlayerListEntry(displayName: String): UUID? {
-        //? if > 1.8.9 {
         val connection = Minecraft.getInstance().connection ?: return null
         for (token in NAME_TOKEN.findAll(displayName)) {
             val entry = connection.getPlayerInfo(token.value) ?: continue
-        //?} else {
-        /*val connection = Minecraft.getInstance().networkHandler ?: return null
-        for (token in NAME_TOKEN.findAll(displayName)) {
-            val entry = connection.getOnlinePlayer(token.value) ?: continue
-        *///?}
             val id = tabUuid(entry.profile)
             if (id.version() == 4) return id
         }

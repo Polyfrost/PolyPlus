@@ -36,7 +36,7 @@ internal class SentryEventRateLimiter(
     }
 
     private fun load() {
-        runCatching {
+        val _ = runCatching {
             if (!stateFile.isFile) return
             for (line in stateFile.readLines()) {
                 val at = line.substringBefore('\t').trim().toLongOrNull() ?: continue
@@ -48,7 +48,7 @@ internal class SentryEventRateLimiter(
     }
 
     private fun persist() {
-        runCatching {
+        val _ = runCatching {
             stateFile.parentFile?.mkdirs()
             stateFile.writeText(reportedAt.entries.joinToString("\n") { "${it.value}\t${it.key}" })
         }

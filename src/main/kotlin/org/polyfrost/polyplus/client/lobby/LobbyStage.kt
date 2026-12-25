@@ -308,6 +308,7 @@ data class LobbyStage(
         private const val CRANE_SAMPLES = 24
         private const val CRANE_MARGIN = 1.5
         private const val SKY_CHECK = 24
+
         //? if = 1.8.9
         /*private const val LEGACY_INVISIBLE = -1*/
         private const val SKY_RADIUS = 5

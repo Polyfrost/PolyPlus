@@ -7,8 +7,8 @@ import net.minecraft.client.player.LocalPlayer
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.gui.screens.PauseScreen
+import net.minecraft.client.Options
 *///?}
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -17,10 +17,6 @@ import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
-//? if = 1.8.9 {
-/*import org.polyfrost.polyplus.client.lobby.xRot
-import org.polyfrost.polyplus.client.lobby.yRot
-*///?}
 import org.polyfrost.polyplus.client.network.http.postAuthorized
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.SparkCompat
@@ -210,7 +206,7 @@ object AfkProfiler {
     private fun keepAwake() {
         //? if >= 1.21.4
         Minecraft.getInstance().framerateLimitTracker.onInputReceived()
-        dynamicFpsActivity?.let { runCatching { it.invoke(null) } }
+        val _ = dynamicFpsActivity?.let { runCatching { it.invoke(null) } }
     }
 
     private fun pose(player: LocalPlayer): DoubleArray =
@@ -248,7 +244,7 @@ object AfkProfiler {
                 logger.debug("Could not send profile", it)
             }
         } finally {
-            runCatching { Files.deleteIfExists(path) }
+            val _ = runCatching { Files.deleteIfExists(path) }
         }
     }
 
@@ -289,7 +285,7 @@ object AfkProfiler {
 }
 
 //? if = 1.8.9 {
-/*private var GameOptions.pauseOnLostFocus: Boolean
+/*private var Options.pauseOnLostFocus: Boolean
     get() = pauseOnUnfocus
     set(value) {
         pauseOnUnfocus = value

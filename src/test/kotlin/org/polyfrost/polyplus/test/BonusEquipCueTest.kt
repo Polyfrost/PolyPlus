@@ -58,5 +58,4 @@ class BonusEquipCueTest {
         assertEquals(wizardSlot, slots.indexOf(wizard.id))
         assertTrue(cues.drawn(42L, 3, wizardSlot, bonusCueId(wizard), 0, 0.8))
     }
-
 }
