@@ -9,12 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 
-internal val LocalBuildInSteps = staticCompositionLocalOf { false }
+/** One of setup's pictures of a screen: built over a few frames, and never acting on the real game */
+internal val LocalSetupPicture = staticCompositionLocalOf { false }
 
 /** How many frames this has been shown for, up to [last]. A real screen starts at [last], so it's whole right away */
 @Composable
 internal fun buildStep(last: Int): Int {
-    if (!LocalBuildInSteps.current) return last
+    if (!LocalSetupPicture.current) return last
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (step < last) {

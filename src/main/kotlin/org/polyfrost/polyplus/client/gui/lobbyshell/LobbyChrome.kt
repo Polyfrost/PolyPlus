@@ -8,6 +8,7 @@ import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.features.ClientImportRuntime
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.gui.PlayerFace
@@ -515,7 +516,8 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
         Modifier
     }
     Box(Modifier.clip(shape).revealWidth(width, panelWidth).then(action)) {
-        ChatPanel(open, panelWidth, fill)
+        // Showing the real chat would mark its messages as read
+        ChatPanel(open && !LocalSetupPicture.current, panelWidth, fill)
     }
 }
 

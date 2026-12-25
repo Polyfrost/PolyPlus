@@ -73,6 +73,7 @@ import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
@@ -143,7 +144,7 @@ internal fun PlayUnit(lobby: LobbyShell, modifier: Modifier) {
         PlaySource.Replays -> lobby.activeReplay()
     }
     if (source == PlaySource.Replays) LaunchedEffect(Unit) { ReplayLibrary.reload() }
-    LaunchedEffect(Unit) { LobbyRealms.refresh() }
+    if (!LocalSetupPicture.current) LaunchedEffect(Unit) { LobbyRealms.refresh() }
     Box((if (quick) modifier.height(LobbyLayout.UnitHeight) else modifier).panel()) {
         HeroWash(lobby, target)
         Column(Modifier.fillMaxWidth().then(if (quick) Modifier.fillMaxSize() else Modifier)) {

@@ -45,7 +45,6 @@ import org.polyfrost.design.ui.components.ProvidePopupSounds
 import org.polyfrost.design.ui.theme.ProvidePolyTheme
 import org.polyfrost.polyplus.client.MainMenuChoice
 import org.polyfrost.polyplus.client.gui.ClientWatermark
-import org.polyfrost.polyplus.client.gui.LocalBuildInSteps
 import org.polyfrost.polyplus.client.gui.MainMenuPreview
 import org.polyfrost.polyplus.client.gui.MenuPanorama
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPreview
@@ -54,6 +53,7 @@ import org.polyfrost.polyplus.client.gui.onboarding.live.LivePauseBackdrop
 import org.polyfrost.polyplus.client.gui.onboarding.live.LivePauseTag
 import org.polyfrost.polyplus.client.gui.onboarding.live.overWorld
 import org.polyfrost.polyplus.client.gui.LocalScreenFit
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenKind
 import org.polyfrost.polyplus.client.gui.onboarding.live.RenderScreenPreview
 import org.polyfrost.polyplus.client.gui.pausescreen.LocalPauseScene
@@ -175,7 +175,7 @@ private fun VirtualScreen(modifier: Modifier, content: @Composable () -> Unit) {
         val root = remember { rootDensity() }
         val virtual = remember(root, fit) { Density(usableScale(root * fit), 1f) }
         Box(Modifier.align(Alignment.Center).size(with(outer) { (windowWidth * fit).toDp() }, with(outer) { (windowHeight * fit).toDp() })) {
-            CompositionLocalProvider(LocalDensity provides virtual, LocalScreenFit provides fit, LocalBuildInSteps provides true) {
+            CompositionLocalProvider(LocalDensity provides virtual, LocalScreenFit provides fit, LocalSetupPicture provides true) {
                 ProvidePolyTheme {
                     Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { content() }
                 }
