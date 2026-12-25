@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-25
+
 ### Added
 
 - Support for Better Cloaks. Its capes show in game, in the lobby and in previews, and it has its own section on the Capes page with a button that opens its settings
