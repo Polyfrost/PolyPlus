@@ -670,7 +670,7 @@ object ClientImport {
 
     /**
      * AutoText's settings with [macros] (`text`, `key` name, `modifiers`) added after the ones
-     * there, skipping any whose text it already sends or can't hold, and AutoText turned on. One whose
+     * there, skipping any whose text it already sends or can't hold. One whose
      * shortcut is taken comes in without it: AutoText sends neither of two that share one
      */
     fun addAutoText(config: JsonObject, macros: List<JsonObject>, keyCode: (String) -> Int?) {
@@ -713,7 +713,6 @@ object ClientImport {
                 })
             })
         }
-        config.addProperty("enabled", true)
         config.addProperty("macrosJson", payload.toString())
     }
 
