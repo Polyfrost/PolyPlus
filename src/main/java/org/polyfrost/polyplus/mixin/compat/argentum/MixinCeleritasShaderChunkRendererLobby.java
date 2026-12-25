@@ -63,13 +63,19 @@ public class MixinCeleritasShaderChunkRendererLobby {
             LobbySodiumWave.fail("Celeritas active program", error);
             return;
         }
-        if (uniform != null) GL20.glUniform2f(uniform, LobbySodiumWave.seconds(), LobbySodiumWave.aim());
+        if (uniform == null) return;
+        GL20.glUniform2f(uniform, LobbySodiumWave.seconds(), LobbySodiumWave.aim());
+        LobbySodiumWave.sent();
     }
 
     @Inject(method = "delete(Lorg/embeddedt/embeddium/impl/gl/device/CommandList;)V", at = @At("TAIL"), remap = false, require = 0, expect = 0)
     private void polyplus$deleteLobbyPrograms(CommandList commandList, CallbackInfo ci) {
-        for (GlProgram<?> program : polyplus$lobbyPrograms.values()) {
-            if (program != null) program.delete();
+        try {
+            for (GlProgram<?> program : polyplus$lobbyPrograms.values()) {
+                if (program != null) program.delete();
+            }
+        } catch (Throwable error) {
+            LobbySodiumWave.fail("Celeritas program cleanup", error);
         }
         polyplus$lobbyPrograms.clear();
         polyplus$waveUniforms.clear();
@@ -77,30 +83,29 @@ public class MixinCeleritasShaderChunkRendererLobby {
 
     @Unique
     private GlProgram<?> polyplus$build(ChunkShaderOptions options) {
-        GlProgram<?> program;
         try {
             if (polyplus$createShader == null) {
                 MethodHandles.Lookup lookup = MethodHandles.lookup();
                 polyplus$activeProgram = lookup.findGetter(lookup.lookupClass(), "activeProgram", GlProgram.class);
                 polyplus$createShader = lookup.findVirtual(lookup.lookupClass(), "createShader", MethodType.methodType(GlProgram.class, String.class, ChunkShaderOptions.class));
             }
-            program = (GlProgram<?>) polyplus$createShader.invoke((Object) this, POLYPLUS_LOBBY_SHADER, options);
+            GlProgram<?> program = (GlProgram<?>) polyplus$createShader.invoke((Object) this, POLYPLUS_LOBBY_SHADER, options);
+            if (!LobbySodiumWave.active()) {
+                program.delete();
+                return null;
+            }
+            int uniform = GL20.glGetUniformLocation(program.handle(), POLYPLUS_WAVE_UNIFORM);
+            if (uniform < 0) {
+                program.delete();
+                LobbySodiumWave.fail("Celeritas lobby uniform", null);
+                return null;
+            }
+            polyplus$waveUniforms.put(program, uniform);
+            return program;
         } catch (Throwable error) {
             LobbySodiumWave.fail("Celeritas lobby program", error);
             return null;
         }
-        if (!LobbySodiumWave.active()) {
-            program.delete();
-            return null;
-        }
-        int uniform = GL20.glGetUniformLocation(program.handle(), POLYPLUS_WAVE_UNIFORM);
-        if (uniform < 0) {
-            program.delete();
-            LobbySodiumWave.fail("Celeritas lobby uniform", null);
-            return null;
-        }
-        polyplus$waveUniforms.put(program, uniform);
-        return program;
     }
 }
 *///?}

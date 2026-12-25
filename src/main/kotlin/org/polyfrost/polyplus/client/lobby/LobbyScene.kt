@@ -1920,6 +1920,8 @@ object LobbyScene {
         settleLens(eye, look, stage)
         if (skyNanos != 0L) lensRange = SKY_LENS
         LobbyWaveState.view(look, currentFov)
+        //? if > 1.8.9
+        LobbySodiumWave.check()
         LobbyFraming.viewed(eye, look, currentFov.toDouble(), viewAspect(mc))
         rig.setPos(eye.x, eye.y - rig.eyeHeight, eye.z)
         rig.setYRot(yaw.toFloat())

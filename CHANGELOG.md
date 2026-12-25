@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Marketplace shows every bundle instead of only the newest one
 - Detail Armor Bar's armor durability alerts are now off by default. This also turns them off once for existing players, and you can turn them back on with Durability Alerts in its settings
 - The media card leaves extras like "(Official Video)" out of song titles
+- Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
 
 ### Fixed
 - Setup no longer restarts over the vanilla title screen
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The media card no longer shows a made-up time when the player gives no position or length
+- The lobby wave reveal now works properly with Argentum
 
 ## [2.7.12] - 2026-12-22
 
