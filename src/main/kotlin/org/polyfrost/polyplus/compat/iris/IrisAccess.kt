@@ -1,12 +1,14 @@
 package org.polyfrost.polyplus.compat.iris
 
 import com.mojang.blaze3d.systems.RenderSystem
+import net.irisshaders.iris.Iris
 import net.irisshaders.iris.gl.buffer.ShaderStorageBuffer
 import net.irisshaders.iris.gl.buffer.ShaderStorageBufferHolder
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline
 import net.irisshaders.iris.pipeline.PipelineManager
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline
 import net.irisshaders.iris.pipeline.programs.ShaderKey
+import net.irisshaders.iris.shaderpack.ShaderPack
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId
 import org.polyfrost.polyplus.compat.Reflect
 import java.lang.reflect.Field
@@ -26,6 +28,9 @@ object IrisAccess {
             .firstOrNull { Modifier.isStatic(it.modifiers) && it.name.endsWith("overrides") && Map::class.java.isAssignableFrom(it.type) }
             ?.also { it.isAccessible = true }
     }
+
+    // Iris keeps a pack that failed to compile, but draws with the vanilla pipeline
+    fun usablePack(): ShaderPack? = if (Iris.isFallback()) null else Iris.getCurrentPack().orElse(null)
 
     fun resolvePipelineSlot() {
         pipelinesField

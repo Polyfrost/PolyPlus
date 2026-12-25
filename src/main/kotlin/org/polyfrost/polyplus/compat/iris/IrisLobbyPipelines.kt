@@ -186,7 +186,7 @@ object IrisLobbyPipelines {
     }
 
     private fun ensure(access: PipelineManager): IrisRenderingPipeline? {
-        val pack = Iris.getCurrentPack().orElse(null)
+        val pack = IrisAccess.usablePack()
         val current = lobby
         if (current != null) {
             if (pack != null && builtFor === pack && IrisAccess.pipelines(access)[LOBBY] === current) return current
