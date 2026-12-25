@@ -17,8 +17,6 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
     private static final String SODIUM = "sodium";
     private static final String IRIS = "iris";
     private static final String VOXY = "voxy";
-    private static final String ARGENTUM = "argentum";
-    private static final String CELERITAS = "org_embeddedt_celeritas_celeritas-common";
 
     private static final Map<String, String[]> TESTED = new HashMap<>();
     private static final Map<String, String[]> GATED = new HashMap<>();
@@ -36,9 +34,6 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         *///?} else if > 1.8.9 {
         /*tested(SODIUM, "0.8");
         tested(IRIS, "1.8");
-        *///?} else {
-        /*tested(ARGENTUM, "1.0", "1.1", "1.2");
-        tested(CELERITAS, "2.5", "2.6");
         *///?}
 
         gate("sodium.MixinDefaultChunkRendererLobby", SODIUM);
@@ -54,9 +49,6 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
         gate("iris.MixinVoxyUniforms", IRIS, VOXY);
         targets("iris.MixinVoxySamplers", "addSamplers", "(Lnet/irisshaders/iris/pipeline/IrisRenderingPipeline;Lnet/irisshaders/iris/gl/sampler/SamplerHolder;)V");
         targets("iris.MixinVoxyUniforms", "getProjection", "()Lorg/joml/Matrix4f;", "getModelView", "()Lorg/joml/Matrix4f;", "getViewProjection", "()Lorg/joml/Matrix4f;");
-        gate("argentum.MixinCeleritasBlockEntityLobby", ARGENTUM, CELERITAS);
-        gate("argentum.MixinCeleritasShaderChunkRendererLobby", ARGENTUM, CELERITAS);
-        gate("argentum.MixinCeleritasShaderLoaderLobby", ARGENTUM, CELERITAS);
     }
 
     private static void tested(String mod, String... versions) {

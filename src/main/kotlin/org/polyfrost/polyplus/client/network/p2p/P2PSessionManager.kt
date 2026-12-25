@@ -121,7 +121,7 @@ object P2PSessionManager {
     private const val STALL_RESTART_READY_TIMEOUT_MS = 20_000L
     private const val EOS_SDK_PACKAGE = "gg.sona.eos"
     private const val JOIN_INVITE_PROPERTY = "polyplus.joinInvite"
-    private const val STALL_UNRECOVERABLE = "Poly+ multiplayer stopped responding. Restart your game, and if you see this message, please report it at https://polyfrost.org/discord."
+    private const val STALL_UNRECOVERABLE = "Poly+ multiplayer stopped responding. Restart your game, and if you see this message, please report it at https://discord.gg/polyfrost."
 
     data class JoinTarget(val host: EosProductUserId, val socket: EosP2PSocketId)
 
