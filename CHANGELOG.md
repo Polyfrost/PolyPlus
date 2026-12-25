@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
 - The media card no longer shows a made-up time when the player gives no position or length
-- Cursor on Disconnect puts the cursor on the button again on Linux (Minecraft 1.21.1 to 26.2)
+- Cursor on Disconnect puts the cursor on the button again on Linux with X11 or XWayland (Minecraft 1.21.1 to 26.2)
 
 ## [2.7.12] - 2026-12-22
 
