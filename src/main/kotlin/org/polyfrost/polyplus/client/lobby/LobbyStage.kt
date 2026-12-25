@@ -17,6 +17,7 @@ import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 //? if > 1.8.9
 import net.minecraft.world.phys.shapes.CollisionContext
+import org.polyfrost.polyplus.client.pets.PetLongMap
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -87,19 +88,32 @@ data class LobbyStage(
         val shots = if (interior) INTERIOR_SHOTS else SHOTS
         val base = if (interior) INTERIOR_BASE else SHOTS.first()
 
-        private val standing = HashMap<Long, Boolean>()
-        private val open = HashMap<Long, Boolean>()
-        private val walkable = HashMap<Long, Set<Long>>()
+        private val standing = PetLongMap<Boolean>(4096)
+        private val open = PetLongMap<Boolean>(1024)
+        private val walkable = HashMap<Long, PetLongMap<Boolean>>()
 
-        fun canStand(pos: BlockPos): Boolean = standing.getOrPut(pos.asLong()) { LobbyStage.canStand(level, pos) && firmGround(level, pos) }
-
-        fun surface(near: BlockPos, above: Int, below: Int): BlockPos? {
-            val order = if (interior) (-below..above).sortedWith(compareBy({ kotlin.math.abs(it) }, { it })) else (above downTo -below).toList()
-            return order.firstNotNullOfOrNull { dy -> near.offset(0, dy, 0).takeIf(::canStand) }
+        fun canStand(pos: BlockPos): Boolean {
+            val key = pos.asLong()
+            return standing[key] ?: (LobbyStage.canStand(level, pos) && firmGround(level, pos)).also { standing.put(key, it) }
         }
 
-        fun open(pos: BlockPos): Boolean = open.getOrPut(pos.asLong()) {
-            if (interior) (2..INTERIOR_HEADROOM).all { clear(level, pos.above(it)) } else (2..SKY_CHECK).all { invisible(level.getBlockState(pos.above(it))) }
+        fun surface(near: BlockPos, above: Int, below: Int): BlockPos? {
+            if (!interior) {
+                for (dy in above downTo -below) near.offset(0, dy, 0).let { if (canStand(it)) return it }
+                return null
+            }
+            for (step in 0..maxOf(above, below)) {
+                if (step <= below) near.offset(0, -step, 0).let { if (canStand(it)) return it }
+                if (step in 1..above) near.offset(0, step, 0).let { if (canStand(it)) return it }
+            }
+            return null
+        }
+
+        fun open(pos: BlockPos): Boolean {
+            val key = pos.asLong()
+            return open[key] ?: (
+                if (interior) (2..INTERIOR_HEADROOM).all { clear(level, pos.above(it)) } else (2..SKY_CHECK).all { invisible(level.getBlockState(pos.above(it))) }
+            ).also { open.put(key, it) }
         }
 
         fun settled(cell: BlockPos, loose: Boolean): Boolean {
@@ -115,23 +129,33 @@ data class LobbyStage(
             return support >= if (loose) LOOSE_SUPPORT else FIRM_SUPPORT
         }
 
-        fun walkable(spot: BlockPos): Set<Long> = walkable.getOrPut(spot.asLong()) { flood(spot) }
+        fun walkable(spot: BlockPos): PetLongMap<Boolean> = walkable.getOrPut(spot.asLong()) { flood(spot) }
 
-        fun ground(near: BlockPos, rise: Int, reachable: Set<Long>): BlockPos? =
+        fun ground(near: BlockPos, rise: Int, reachable: PetLongMap<Boolean>): BlockPos? =
             (0..rise).firstNotNullOfOrNull { dy ->
-                near.above(dy).takeIf { it.asLong() in reachable } ?: near.below(dy).takeIf { it.asLong() in reachable }
+                near.above(dy).takeIf { reachable[it.asLong()] != null } ?: near.below(dy).takeIf { reachable[it.asLong()] != null }
             }
 
-        private fun flood(spot: BlockPos): Set<Long> {
-            val found = hashSetOf(spot.asLong())
+        private fun flood(spot: BlockPos): PetLongMap<Boolean> {
+            val found = PetLongMap<Boolean>(WALK_CAPACITY)
+            found.put(spot.asLong(), true)
             val queue = ArrayDeque(listOf(spot))
             while (queue.isNotEmpty() && found.size < WALK_CELLS) {
                 val cell = queue.removeFirst()
                 for (direction in Direction.Plane.HORIZONTAL) {
                     val flat = cell.relative(direction)
                     if (hypot((flat.x - spot.x).toDouble(), (flat.z - spot.z).toDouble()) > WALK_REACH) continue
-                    val next = listOf(flat, flat.above(), flat.below()).firstOrNull(::canStand) ?: continue
-                    if (found.add(next.asLong())) queue += next
+                    val next = when {
+                        canStand(flat) -> flat
+                        canStand(flat.above()) -> flat.above()
+                        canStand(flat.below()) -> flat.below()
+                        else -> continue
+                    }
+                    val key = next.asLong()
+                    if (found[key] == null) {
+                        found.put(key, true)
+                        queue += next
+                    }
                 }
             }
             return found
@@ -177,7 +201,7 @@ data class LobbyStage(
 
     private class Candidate(val frame: Frame, val quality: Double, val bonus: Double)
 
-    private class Gathering(val solver: Solver, val frame: Frame, val view: LobbyEntrance.View, val reachable: Set<Long>) {
+    private class Gathering(val solver: Solver, val frame: Frame, val view: LobbyEntrance.View, val reachable: PetLongMap<Boolean>) {
         private val level = solver.level
         val cells = ArrayList<BlockPos>(PARTY_MAX)
         private val figures = ArrayList<Figure>(PARTY_MAX)
@@ -315,6 +339,7 @@ data class LobbyStage(
         private const val MIN_SKY_SHARE = 0.7
         private const val WALK_REACH = 46.0
         private const val WALK_CELLS = 9000
+        private const val WALK_CAPACITY = 16384
         private const val FOREGROUND_SHARE = 0.62
         private const val MAX_LEAF_SHARE = 0.3
         private const val MAX_NEAR_SHARE = 0.35
