@@ -34,7 +34,7 @@ import kotlin.io.path.writeText
  * offered once.
  */
 object ClientImport {
-    const val FORMAT = 2
+    const val FORMAT = 1
 
     // AutoText's MacroCodec rejects the entire payload above either limit
     private const val MAX_AUTO_TEXT_MACROS = 100
@@ -115,19 +115,10 @@ object ClientImport {
         fun opensFirst(chosen: Collection<String>): String? =
             active.takeIf { it in chosen } ?: profiles.firstOrNull { it.name in chosen }?.name
 
-        internal fun sharedOps(chosen: Collection<String>): List<JsonObject> {
-            val skippedDirs = profiles.filter { it.name !in chosen }.map { "${it.dir}/" }
-            // Older handoffs can put profile files in the shared list.
-            return global.filter { op ->
-                val path = op.string("path") ?: op.string("dir") ?: ""
-                skippedDirs.none { path.startsWith(it) }
-            }
-        }
-
         internal fun opsFor(chosen: Collection<String>): List<JsonObject> {
             val opened = opensFirst(chosen) ?: return emptyList()
             val picked = profiles.filter { it.name in chosen }
-            return sharedOps(chosen) + picked.flatMap { it.ops } + picked.firstOrNull { it.name == opened }?.openingOps.orEmpty()
+            return global + picked.flatMap { it.ops } + picked.firstOrNull { it.name == opened }?.openingOps.orEmpty()
         }
     }
 
@@ -180,7 +171,7 @@ object ClientImport {
             sourceId = root.string("sourceId") ?: file.name.removeSuffix(".json"),
             active = root.string("active") ?: profiles.first().name,
             profiles = profiles,
-            global = root.array(if (root.has("sharedGlobal")) "sharedGlobal" else "global").filter { it.isJsonObject }.map { it.asJsonObject },
+            global = root.array("global").filter { it.isJsonObject }.map { it.asJsonObject },
             unmatched = root.array("unmatched").mapNotNull { it.takeIf { e -> e.isJsonPrimitive }?.asString },
             appliedProfiles = root.strings("appliedProfiles").takeIf { root.get("appliedProfiles")?.isJsonArray == true },
         )

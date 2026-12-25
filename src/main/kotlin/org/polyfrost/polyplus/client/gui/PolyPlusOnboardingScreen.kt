@@ -521,7 +521,7 @@ internal fun OnboardingFlow(
         val start = withFrameNanos { it }
         do {
             val now = withFrameNanos { it }
-        } while (now - start < IMPORT_LANDED_MS * 1_000_000L)
+        } while (now - start < IMPORT_LANDED_MS * 1_000_000L || BackStack.hasOpen)
         advance()
     }
 
@@ -569,9 +569,9 @@ internal fun OnboardingFlow(
                         choices,
                         CardFlowFrame(PANEL_WIDTH, PANEL_HEIGHT, lobbyHost),
                         CardFlowActions(
-                            onLeave = onBack?.let { back -> { cardsDone = false; back() } },
-                            onSkip = skipSetup,
-                            onFinish = { cardsDone = true; advance() },
+                            onLeave = back?.let { leave -> onThisPage { cardsDone = false; leave() } },
+                            onSkip = onThisPage(skipSetup),
+                            onFinish = onThisPage { cardsDone = true; advance() },
                         ),
                         fromEnd = cardsDone,
                     )
@@ -579,7 +579,7 @@ internal fun OnboardingFlow(
             }
         } else if (onDone) {
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {
-                ClosingCard(CardFlowFrame(LocalPanelWidth.current, LocalPanelHeight.current, lobbyHost), onBack, finish)
+                ClosingCard(CardFlowFrame(LocalPanelWidth.current, LocalPanelHeight.current, lobbyHost), onBack, onThisPage(finish))
             }
         } else {
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {
@@ -635,7 +635,7 @@ internal fun OnboardingFlow(
                     pages.size,
                     dotIndex = dotPages.indexOf(current),
                     dotCount = if (dotPages.size > 1) dotPages.size else 0,
-                    onSkip = if (onAccessibility) leaveAccessibility else skipSetup,
+                    onSkip = onThisPage(if (onAccessibility) leaveAccessibility else skipSetup),
                     onBack = { onBack?.invoke() },
                     backVisible = onBack != null,
                     nextVisible = !clientUnpicked,
