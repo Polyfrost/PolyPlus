@@ -548,11 +548,12 @@ internal fun OnboardingFlow(
     }
     // Back on a client's page returns to the cards
     val backToClients = onClientImport && handoff != null && !importLanded
-    val onBack: (() -> Unit)? = when {
+    val back: (() -> Unit)? = when {
         backToClients -> ({ pickedClient = -1 })
         page > 0 -> ({ page-- })
         else -> null
-    }?.let(onThisPage)
+    }
+    val onBack = back?.let(onThisPage)
     if (!onCards) SideEffect { OnboardingKeys.update(page, if (nextEnabled) onNext else null, onBack, nextBlocked) }
     DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
     if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization, handoff != null))
