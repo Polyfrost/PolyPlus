@@ -245,6 +245,16 @@ object P2PSessionManager {
         }
     }
 
+    @JvmStatic
+    fun onGameClosing() {
+        val running = synchronized(consentLock) {
+            authJob?.cancel()
+            bridge.also { bridge = null }
+        } ?: return
+        EosP2PChannel.Holder.bridge = null
+        running.shutdown()
+    }
+
     private fun closeLiveConnections() {
         val channels = P2PChannelRegistry.allChannels().toList()
         if (channels.isEmpty()) return
