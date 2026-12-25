@@ -80,7 +80,7 @@ object NameplateMaterials {
     fun release(installed: NameplatePrograms) {
         val backend = backend ?: return
         for (i in installed.programs.indices) {
-            val program = installed.programs[i] ?: continue
+            if (installed.programs[i] == null) continue
             installed.programs[i] = null
             val key = installed.shaders[i]?.key ?: continue
             val entry = shared[key] ?: continue

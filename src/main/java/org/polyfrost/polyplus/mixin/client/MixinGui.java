@@ -13,7 +13,8 @@ import org.polyfrost.polyplus.client.gui.screens.Routed;
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter;
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor;
+import org.polyfrost.lint.annotations.AllowInjector;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -44,12 +45,9 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent;
 /*@Mixin(Minecraft.class)
 *///?}
 public class MixinGui {
-    //? if > 1.8.9 {
+    @AllowInjector.OriginalCall(reason = "Swaps the screen argument, runs code after the call, and hides skipped screens from mods")
     @WrapMethod(method = "setScreen")
-    //?} else {
-    /*@WrapMethod(method = "openScreen")
-    *///?}
-    private void polyplus$replaceScreen(Screen screen, Operation<Void> original) {
+    private void polyplus$replaceScreen(@Nullable Screen screen, Operation<Void> original) {
         // on 26.3+ the LAN controls live inside World Options, so MixinWorldOptionsScreen handles them instead
         //? if = 26.2 {
         /*if (PolyPlusPauseConfig.getReplacePauseLanButton() && PrivacyConsent.allowsOnlineServices() && screen instanceof MultiplayerOptionsScreen) {
@@ -83,11 +81,11 @@ public class MixinGui {
         }
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
-        if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).polyplus$setAttackDelay(0);
+        if (leavingPause) Minecraft.getInstance().missTime = 0;
     }
 
     @Unique
-    private static boolean polyplus$opensTitleScreen(Screen screen) {
+    private static boolean polyplus$opensTitleScreen(@Nullable Screen screen) {
         return screen instanceof TitleScreen || (screen == null && !LobbyScene.hasRealPlayer());
     }
 }

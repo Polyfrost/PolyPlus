@@ -19,6 +19,7 @@ internal class EosVoicechatServerSocket : VoicechatSocket {
     private val inbound = LinkedBlockingQueue<RawUdpPacket>()
 
     @Volatile private var closed = false
+
     @Volatile private var udpSocket: DatagramSocket? = null
 
     override fun open(port: Int, bindAddress: String) {

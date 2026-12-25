@@ -28,7 +28,7 @@ object OneClientWindowTitle {
 
     fun refresh() {
         enabled = PolyPlusConfig.oneClientWindowTitle
-        runCatching {
+        val _ = runCatching {
             //? if > 1.8.9 {
             Minecraft.getInstance()?.takeIf { it.window != null }?.updateTitle()
             //?} else {

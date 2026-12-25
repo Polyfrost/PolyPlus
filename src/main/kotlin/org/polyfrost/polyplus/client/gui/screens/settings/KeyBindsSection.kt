@@ -265,7 +265,7 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
             val free = selectedKey != null && rows.none { !it.unbound && it.uses(selectedKey) }
             if (free) {
                 EmptyState(
-                    "Nothing uses ${keymapLabel(selectedKey!!)}",
+                    "Nothing uses ${keymapLabel(selectedKey)}",
                     Modifier.fillMaxWidth().height(160.dp),
                     text = "Click a key bind's button, then press this key to use it.",
                 )

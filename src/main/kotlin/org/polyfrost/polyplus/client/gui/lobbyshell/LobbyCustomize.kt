@@ -82,6 +82,7 @@ internal class CustomizeState {
                 forward = false
                 stack.removeRange(1, stack.size)
             }
+
             page != this.page -> {
                 forward = true
                 stack += page

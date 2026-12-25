@@ -142,6 +142,7 @@ object MainMenuReplacement {
                 playing = false
                 return lobbyPage(LobbyPage.Home)
             }
+
             SelectWorldScreen::class.java -> return lobbyPage(LobbyPage.Singleplayer)
         }
         return screen

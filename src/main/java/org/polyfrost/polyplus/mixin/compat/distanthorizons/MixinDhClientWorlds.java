@@ -4,11 +4,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if dh {
-/*import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
+/*import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
+import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
 *///?}
 
 @Pseudo
@@ -30,10 +30,8 @@ public abstract class MixinDhClientWorlds {
             require = 0,
             expect = 0
     )
-    private void polyplus$noLobbyLevel(@Coerce Object level, CallbackInfoReturnable<Object> cir) {
-        if (DhLobbyGuard.isLobby(level)) {
-            cir.setReturnValue(null);
-        }
+    private void polyplus$noLobbyLevel(ILevelWrapper level, CallbackInfoReturnable<Object> cir) {
+        if (DhLobbyGuard.isLobby(level)) cir.setReturnValue(null);
     }
     *///?}
 }

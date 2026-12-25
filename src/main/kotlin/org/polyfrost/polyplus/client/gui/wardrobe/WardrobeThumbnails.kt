@@ -160,6 +160,7 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
             isCape -> CosmeticAssetCache.getAttachedCosmetic(previewId)?.takeIf { it.slot == BodySlot.Cape }
                 ?.let { attached -> PlayerPreviewSource.Override(CosmeticEquipment().apply { equip(attached) }) }
                 ?: if (CosmeticAssetCache.isCapeLoaded(previewId)) PlayerPreviewSource.Override(CosmeticEquipment(), capeCosmeticId = previewId) else null
+
             isPet -> {
                 val attached = CosmeticAssetCache.getAttachedCosmetic(previewId)
                 if (attached != null) {
@@ -171,6 +172,7 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
                     PlayerPreviewSource.Override(CosmeticEquipment(), pet = pet)
                 }
             }
+
             else -> {
                 val attached = CosmeticAssetCache.getAttachedCosmetic(previewId) ?: return@remember null
                 val equipment = CosmeticEquipment()

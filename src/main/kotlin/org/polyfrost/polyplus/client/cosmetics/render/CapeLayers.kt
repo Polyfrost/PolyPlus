@@ -16,10 +16,10 @@ import net.minecraft.client.renderer.rendertype.RenderTypes
 /*import net.minecraft.client.renderer.RenderType
 *///?}
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
 *///?}
 
@@ -28,6 +28,7 @@ object CapeLayers {
     private const val FULL_BRIGHT = 0xF000F0
 
     //? if > 1.8.9 {
+
     /** Vanilla draws capes solid, which shows the colour behind clear pixels, so PolyPlus capes always keep their alpha. */
     @JvmStatic
     fun capeType(texture: Identifier, cape: CachedCape): RenderType =
@@ -44,6 +45,7 @@ object CapeLayers {
     //? if >= 1.21.10 {
     @JvmStatic
     fun submitGlow(collector: SubmitNodeCollector, model: Model<*>, state: Any, pose: PoseStack, glow: RenderType, overlay: Int) {
+        // state is the render state this model was built for, its type is only erased here
         @Suppress("UNCHECKED_CAST")
         val target = model as Model<Any>
         //? if >= 26.3 {
@@ -58,7 +60,7 @@ object CapeLayers {
     /*private const val LIGHT_SPLIT = 65536
 
     @JvmStatic
-    fun renderLegacy(texture: Identifier?, renderer: PlayerRenderer, player: ClientPlayerEntity, tickDelta: Float, draw: Runnable) {
+    fun renderLegacy(texture: Identifier?, renderer: PlayerRenderer, player: AbstractClientPlayer, tickDelta: Float, draw: Runnable) {
         val cape = texture?.let(CosmeticAssetCache::capeForTexture)
         if (cape?.isTranslucent == true) {
             GlStateManager.enableBlend()

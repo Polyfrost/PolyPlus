@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
-import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,7 +24,7 @@ public class MixinApolloAvatarNametag {
     )
     private void polyplus$submitApolloLines(AvatarRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         if (state.nameTag == null || state.nameTagAttachment == null) return;
-        List<Component> lines = ApolloNametags.lines(((ApolloRenderStateAccess) state).polyplus$apolloUuid());
+        List<Component> lines = ApolloNametags.lines(state.polyplus$apolloUuid());
         if (lines.size() < 2) return;
         // same spacing vanilla puts between the below-name score and the name
         float step = 9.0F * 1.15F * 0.025F;

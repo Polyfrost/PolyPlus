@@ -80,9 +80,13 @@ internal class ProtoReader(private val data: ByteArray, private var position: In
                 varint()
                 return
             }
+
             WIRE_FIXED64 -> 8
+
             WIRE_LENGTH -> length()
+
             WIRE_FIXED32 -> 4
+
             else -> throw IllegalArgumentException("Unsupported wire type ${tag and 7}")
         }
         require(bytes <= end - position) { "Truncated field" }

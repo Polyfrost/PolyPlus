@@ -122,6 +122,7 @@ internal fun SocialEmojiText(
                         .flatMap { fitToWidth(it.value, measurer, style, widthPx) }
                         .map { EmojiRegistry.Segment.Text(it) }
                         .toList()
+
                     is EmojiRegistry.Segment.Emoji -> listOf(segment)
                 }
             }

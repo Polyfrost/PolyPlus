@@ -43,9 +43,13 @@ object Soundboard {
     private class Playback(val id: String, val pcm: ShortArray, @Volatile var send: Boolean) {
         val preview = !send
         val startedAt = System.currentTimeMillis()
+
         @Volatile var sent = 0
+
         @Volatile var heard = 0
+
         @Volatile var monitored = true
+
         @Volatile var stopped = false
 
         fun done(now: Long): Boolean {
