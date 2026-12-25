@@ -1,15 +1,14 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.resource.pack.ResourcePacks;
+/*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.minecraft.client.resource.pack.ResourcePacks;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.io.File;
 import java.io.FileFilter;
@@ -26,12 +25,12 @@ public abstract class PackResourcePacksMixin {
     @Shadow @Final private static FileFilter FILE_FILTER;
     @Shadow @Final private File directory;
 
-    @Inject(method = "discoverAvailablePacks", at = @At("RETURN"), cancellable = true)
-    private void polyplus$discoverNestedPacks(CallbackInfoReturnable<List<File>> cir) {
-        if (!this.directory.isDirectory()) return;
-        List<File> found = new ArrayList<>(cir.getReturnValue());
+    @ModifyReturnValue(method = "discoverAvailablePacks", at = @At("RETURN"))
+    private List<File> polyplus$discoverNestedPacks(List<File> original) {
+        if (!this.directory.isDirectory()) return original;
+        List<File> found = new ArrayList<>(original);
         polyplus$walk(this.directory, 0, found, new HashSet<>());
-        cir.setReturnValue(found);
+        return found;
     }
 
     @Unique

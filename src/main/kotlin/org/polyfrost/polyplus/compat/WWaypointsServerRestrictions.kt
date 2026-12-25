@@ -104,7 +104,7 @@ object WWaypointsServerRestrictions {
         }
         val setLimit = find("setDeathWaypointLimit", MethodType.methodType(void, Int::class.javaObjectType)) ?: return
         val applyLimit = {
-            setLimit.invokeWithArguments(deathLimit(limitDeaths, maxDeaths))
+            val _ = setLimit.invokeWithArguments(deathLimit(limitDeaths, maxDeaths))
         }
         bindBool(
             LIMIT_DEATH_WAYPOINTS, "wwaypoints:server.limitDeathWaypoints", "wwaypoints",

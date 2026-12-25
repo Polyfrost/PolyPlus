@@ -9,13 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.entity.layer.WornSkullLayer;
-import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.entity.LivingEntity;
 *///?} elif >= 1.21.11 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
 //?} else {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -37,12 +36,12 @@ public class MixinApolloCustomHead {
     }
     *///?} elif >= 1.21.11 {
     @Inject(
-        method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V",
-        at = @At("HEAD"),
-        cancellable = true
+            method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V",
+            at = @At("HEAD"),
+            cancellable = true
     )
     private void polyplus$apolloHideHeadItem(PoseStack poseStack, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot, CallbackInfo ci) {
-        if (ApolloEntityEffects.isArmorHidden(((ApolloRenderStateAccess) state).polyplus$apolloUuid(), Limb.Armor.HELMET)) ci.cancel();
+        if (ApolloEntityEffects.isArmorHidden(state.polyplus$apolloUuid(), Limb.Armor.HELMET)) ci.cancel();
     }
     //?} else {
     /*@Inject(

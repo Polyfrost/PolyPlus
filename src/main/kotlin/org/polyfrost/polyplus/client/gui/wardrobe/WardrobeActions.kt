@@ -245,7 +245,9 @@ internal fun addEmoteToWheel(item: CosmeticUiItem, targetSlot: Int?, onStatus: (
 internal fun emoteKeybindWarning(): String? = when {
     !EmoteWheelKeybind.isBound() && EmoteWheelKeybind.canBindController() ->
         "The emote wheel has no keyboard keybind. Unless it's bound in Controlify, it can't be opened in game."
+
     !EmoteWheelKeybind.isBound() -> "The emote wheel has no keybind yet, so it can't be opened in game."
+
     else -> EmoteWheelKeybind.conflictingKeybindNames().takeIf { it.isNotEmpty() }
         ?.let { "The emote wheel keybind is also used by ${it.joinToString()}." }
 }
@@ -314,7 +316,7 @@ private fun variantsByLabel(group: CosmeticGroupView): Map<Pair<String, BodySlot
     val byLabel = LinkedHashMap<Pair<String, BodySlot?>, CosmeticVariantUi>()
     for (variant in group.variants) {
         val side = handSide(variant)
-        byLabel.getOrPut(variant.variantName to side) {
+        val _ = byLabel.getOrPut(variant.variantName to side) {
             CosmeticVariantUi(variant.id, variant.variantName, side = side)
         }
     }

@@ -195,7 +195,7 @@ object SkinLibrary {
         val owner = ClientPlatform.localPlayerUuid()
         busy = true
         try {
-            MojangSkinService.setSkin(skin.url, skin.model, owner)
+            val _ = MojangSkinService.setSkin(skin.url, skin.model, owner)
                 .getOrElse { return Result.failure(mojangFailure(it)) }
             wornHash = owner to skin.hash
             val patched = OutfitLibrary.onSkinWorn(id)
@@ -226,7 +226,7 @@ object SkinLibrary {
         if (!worn) return Result.success(updated)
         busy = true
         try {
-            MojangSkinService.setSkin(updated.url, updated.model, owner).getOrElse {
+            val _ = MojangSkinService.setSkin(updated.url, updated.model, owner).getOrElse {
                 return Result.failure(
                     OutfitException("${updated.name} was updated, but your Minecraft skin wasn't changed (${MojangSkinService.failureMessage(it)})."),
                 )
@@ -501,7 +501,7 @@ object SkinLibrary {
             }
         }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
         if (size.first != 64 || (size.second != 64 && size.second != 32)) throw OutfitException(NOT_A_SKIN)
-        runCatching { ImageIO.read(ByteArrayInputStream(png)) }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
+        val _ = runCatching { ImageIO.read(ByteArrayInputStream(png)) }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
     }
 
     private fun loadBitmap(skin: PlayerSkinInfo, key: String) {
@@ -623,7 +623,7 @@ object SkinLibrary {
     private fun readCache(hash: String): BufferedImage? {
         val file = cacheFile(hash)?.takeIf { it.isFile } ?: return null
         val image = runCatching { file.readBytes() }.getOrNull()?.let(::decode)
-        if (image == null) runCatching { file.delete() }
+        if (image == null) { val _ = runCatching { file.delete() } }
         return image
     }
 

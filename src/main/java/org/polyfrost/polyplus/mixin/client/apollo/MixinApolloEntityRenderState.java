@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 //? if >= 1.21.4 {
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
@@ -14,7 +15,7 @@ public class MixinApolloEntityRenderState implements ApolloRenderStateAccess {
     private int polyplus$apolloEntityId;
 
     @Unique
-    private UUID polyplus$apolloUuid;
+    private @Nullable UUID polyplus$apolloUuid;
 
     @Override
     public int polyplus$apolloEntityId() {
@@ -22,7 +23,7 @@ public class MixinApolloEntityRenderState implements ApolloRenderStateAccess {
     }
 
     @Override
-    public UUID polyplus$apolloUuid() {
+    public @Nullable UUID polyplus$apolloUuid() {
         return polyplus$apolloUuid;
     }
 

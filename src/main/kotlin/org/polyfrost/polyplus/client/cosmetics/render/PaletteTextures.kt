@@ -245,7 +245,6 @@ object PaletteTextures {
     }
 
     private fun install(key: Long, entry: Entry) {
-
         loading.remove(key)
         ready.remove(key)?.let {
             it.live = false

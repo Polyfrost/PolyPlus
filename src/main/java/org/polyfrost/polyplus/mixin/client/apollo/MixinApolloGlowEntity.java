@@ -3,11 +3,10 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 //? if > 1.8.9 {
 import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.UUID;
 
@@ -17,10 +16,10 @@ public abstract class MixinApolloGlowEntity {
     @Shadow
     public abstract UUID getUUID();
 
-    @Inject(method = "getTeamColor", at = @At("RETURN"), cancellable = true)
-    private void polyplus$apolloGlowColor(CallbackInfoReturnable<Integer> cir) {
+    @ModifyReturnValue(method = "getTeamColor", at = @At("RETURN"))
+    private int polyplus$apolloGlowColor(int original) {
         Integer color = ApolloEntityEffects.glowColor(getUUID());
-        if (color != null && color != ApolloEntityEffects.TEAM_COLOR) cir.setReturnValue(color & 0xFFFFFF);
+        return color != null && color != ApolloEntityEffects.TEAM_COLOR ? color & 0xFFFFFF : original;
     }
 }
 //?}

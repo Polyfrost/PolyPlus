@@ -10,6 +10,8 @@ import org.polyfrost.polyplus.client.features.BadMods.Entry
 import org.polyfrost.polyplus.client.features.BadMods.InstalledMod
 import org.polyfrost.polyplus.client.features.BadMods.ProjectIds
 
+private val LENIENT = Json { ignoreUnknownKeys = true }
+
 class BadModsTest {
 
     private fun mod(
@@ -57,7 +59,7 @@ class BadModsTest {
                 "unknown": true
             }]}
         """.trimIndent()
-        val list = Json { ignoreUnknownKeys = true }.decodeFromString<BadMods.BadModList>(json)
+        val list = LENIENT.decodeFromString<BadMods.BadModList>(json)
         val detections = BadMods.detect(list, listOf(mod(modrinth = "rrls"), mod(name = "Other")))
         assertEquals(1, detections.size)
         assertEquals("abc", detections.single().entry.alternatives.single().projectIds.modrinth)

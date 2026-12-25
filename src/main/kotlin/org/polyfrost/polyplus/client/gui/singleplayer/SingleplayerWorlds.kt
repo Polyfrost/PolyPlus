@@ -70,14 +70,17 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     val iconPath: Path? = summary.icon
 
     val broken = summary is LevelSummary.CorruptedLevelSummary || summary is LevelSummary.SymlinkLevelSummary
+
     //? if >= 1.21.8 {
     private val dataVersion = if (broken) 0 else summary.levelVersion().minecraftVersion().version()
+
     //?} elif > 1.8.9 {
     /*private val dataVersion = if (broken) 0 else summary.levelVersion().minecraftVersion().version
     *///?} else {
     /*private val dataVersion = LobbyCompat.dataVersion()
     *///?}
     private val currentDataVersion = LobbyCompat.dataVersion()
+
     //? if > 1.8.9 {
     val playedOnCurrentVersion = !broken && dataVersion == currentDataVersion
     //?} else {
@@ -89,6 +92,7 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     val canRecreate = summary.canRecreate()
     val canDelete = summary.canDelete()
     val canBackup = summary.canEdit()
+
     //? if >= 26.1 {
     val needsFileFixing = summary.requiresFileFixing()
     //?} else {
@@ -103,7 +107,9 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
 
     val gameMode: String = when {
         broken -> ""
+
         summary.isHardcore -> tr("selectWorld.gameMode.hardcore")
+
         //? if > 1.8.9 {
         else -> tr("selectWorld.gameMode.${summary.gameMode.getName()}")
         //?} else {
@@ -144,7 +150,9 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     val tags: List<WorldTag> = buildList {
         when {
             summary is LevelSummary.CorruptedLevelSummary -> add(WorldTag("Corrupted", WorldTone.Danger))
+
             summary is LevelSummary.SymlinkLevelSummary -> add(WorldTag("Symlink", WorldTone.Danger))
+
             else -> {
                 if (summary.isLocked) add(WorldTag("Locked", WorldTone.Danger))
                 if (summary.requiresManualConversion()) add(WorldTag("Needs conversion", WorldTone.Danger))

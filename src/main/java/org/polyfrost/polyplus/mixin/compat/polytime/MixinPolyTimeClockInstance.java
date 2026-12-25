@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientClockManager.ClientClockInstance.class)
 public class MixinPolyTimeClockInstance {
-    @Shadow private long totalTicks;
+    @Shadow
+    private long totalTicks;
 
     @Inject(method = "totalTicks", at = @At("HEAD"), cancellable = true)
     private void polyplus$lobbyClock(CallbackInfoReturnable<Long> cir) {

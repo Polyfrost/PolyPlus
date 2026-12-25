@@ -65,7 +65,7 @@ internal fun CosmeticStoreInfo.uiVariants(): List<CosmeticVariantUi> {
     val byLabel = LinkedHashMap<String, CosmeticVariantUi>()
     for (variant in variantList.sortedBy { it.variantOrder }) {
         val label = variant.variantName ?: name
-        byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
+        val _ = byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
     }
     return byLabel.values.toList()
 }

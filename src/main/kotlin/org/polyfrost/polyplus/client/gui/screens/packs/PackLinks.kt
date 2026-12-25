@@ -103,7 +103,7 @@ internal object PackLinks {
             }
             true
         } catch (_: Exception) {
-            temp?.let { runCatching { Files.deleteIfExists(it) } }
+            val _ = temp?.let { runCatching { Files.deleteIfExists(it) } }
             false
         }
     }

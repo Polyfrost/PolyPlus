@@ -351,7 +351,9 @@ class NameplateDrawList {
                 Nameplates.SHADOW_REMOVE -> 0
                 else -> if (baseShadow) ((rgb and VANILLA_SHADOW_MASK) shr 2) or OPAQUE else 0
             }
+
             LETTER_OFF -> 0
+
             else -> own or OPAQUE
         }
     }

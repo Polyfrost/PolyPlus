@@ -53,7 +53,7 @@ internal class OpenAlCapture(
         }
         running = true
         Thread({
-            runCatching {
+            val _ = runCatching {
                 loop(
                     available = { ALC10.alcGetInteger(opened, ALC11.ALC_CAPTURE_SAMPLES) },
                     read = { buffer -> ALC11.alcCaptureSamples(opened, buffer, PartyAudio.FRAME_SAMPLES) },
@@ -61,8 +61,8 @@ internal class OpenAlCapture(
             }
             val died = running
             running = false
-            runCatching { ALC11.alcCaptureStop(opened) }
-            runCatching { ALC11.alcCaptureCloseDevice(opened) }
+            val _ = runCatching { ALC11.alcCaptureStop(opened) }
+            val _ = runCatching { ALC11.alcCaptureCloseDevice(opened) }
             if (died) PartyVoice.onCaptureFailed()
         }, "polyplus-party-mic").apply {
             isDaemon = true
@@ -137,10 +137,10 @@ internal class OpenAlSpeaker(private val device: String, private val next: (Shor
                 logger.warn("OpenAL could not open the speaker", error)
             } finally {
                 ready.countDown()
-                runCatching { EXTThreadLocalContext.alcSetThreadContext(0L) }
-                runCatching { AL.setCurrentThread(null) }
-                if (context != 0L) runCatching { ALC10.alcDestroyContext(context) }
-                runCatching { ALC10.alcCloseDevice(opened) }
+                val _ = runCatching { EXTThreadLocalContext.alcSetThreadContext(0L) }
+                val _ = runCatching { AL.setCurrentThread(null) }
+                if (context != 0L) { val _ = runCatching { ALC10.alcDestroyContext(context) } }
+                val _ = runCatching { ALC10.alcCloseDevice(opened) }
             }
         }, "polyplus-party-speaker").apply {
             isDaemon = true

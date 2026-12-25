@@ -97,6 +97,7 @@ object LobbySceneStore {
 
     //? if > 1.8.9 {
     private const val BUNDLED_ROOT = "/assets/polyplus/lobby/scenes/"
+
     //?} else {
     /*private const val BUNDLED_ROOT = "/assets/polyplus/lobby/scenes_legacy/"
     *///?}
@@ -295,7 +296,9 @@ object LobbySceneStore {
         val back = LobbyCapture.returnEntry()?.takeIf { problem(it) == null }
         val choice = when (mode) {
             SceneMode.AUTOMATIC -> back
+
             SceneMode.PICK -> pick ?: back
+
             SceneMode.FOLLOW_SERVER -> {
                 val world = state.lastWorld
                 world?.let { state.serverScenes[it] }?.let { id -> (usable + BUNDLED).firstOrNull { it.id == id } }
