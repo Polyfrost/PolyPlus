@@ -9,7 +9,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.client.apollo.ApolloNametags;
-import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
 import org.polyfrost.polyplus.server.apollo.Limb;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -37,17 +36,17 @@ import net.minecraft.network.chat.Component;
 @Mixin(EntityRenderer.class)
 public class MixinApolloEntityRenderer {
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V",
-        at = @At("TAIL")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V",
+            at = @At("TAIL")
     )
     private void polyplus$tagApolloEntity(Entity entity, EntityRenderState state, float partialTick, CallbackInfo ci) {
-        ((ApolloRenderStateAccess) state).polyplus$setApolloEntity(entity.getId(), entity.getUUID());
+        state.polyplus$setApolloEntity(entity.getId(), entity.getUUID());
     }
 
     // subclasses fill in equipment, wool and score text after their super call, so this waits for the finished state
     @Inject(
-        method = "createRenderState(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;",
-        at = @At("RETURN")
+            method = "createRenderState(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;",
+            at = @At("RETURN")
     )
     private void polyplus$applyApolloEffects(Entity entity, float partialTick, CallbackInfoReturnable<EntityRenderState> cir) {
         EntityRenderState state = cir.getReturnValue();
@@ -99,12 +98,12 @@ public class MixinApolloEntityRenderer {
     //? if >= 26.1 {
 
     @Inject(
-        method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V",
-        at = @At("TAIL")
+            method = "submitNameDisplay(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V",
+            at = @At("TAIL")
     )
     private void polyplus$submitApolloLines(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, int offset, CallbackInfo ci) {
         if (state.nameTag == null || state.nameTagAttachment == null) return;
-        List<Component> lines = ApolloNametags.lines(((ApolloRenderStateAccess) state).polyplus$apolloUuid());
+        List<Component> lines = ApolloNametags.lines(state.polyplus$apolloUuid());
         if (lines.size() < 2) return;
         // same spacing vanilla puts between the below-name score and the name
         float step = 9.0F * 1.15F * EntityRenderer.NAMETAG_SCALE;

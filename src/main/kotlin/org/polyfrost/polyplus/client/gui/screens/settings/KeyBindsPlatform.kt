@@ -28,9 +28,9 @@ import java.util.function.BooleanSupplier
 //?} elif = 1.8.9 {
 /*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
-import net.minecraft.client.options.GameOptions
-import net.minecraft.client.options.KeyBinding
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.Options
+import net.minecraft.client.KeyMapping
+import net.minecraft.client.resources.language.I18n
 import org.lwjgl.input.Keyboard
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -164,7 +164,7 @@ internal object KeyBindsPlatform {
         heldKeys.clear()
         heldMouse.clear()
         if (KeyBindCapture.preview == null) return
-        runCatching { bridge()?.clearPreview() }
+        val _ = runCatching { bridge()?.clearPreview() }
         KeyBindCapture.preview = null
     }
 
@@ -182,7 +182,7 @@ internal object KeyBindsPlatform {
         val key = chordTarget()
         val keys = chordKeys.toIntArray().takeIf { it.isNotEmpty() }
         val mouse = chordMouse.toIntArray().takeIf { it.isNotEmpty() }
-        if (key != null && (keys != null || mouse != null)) runCatching { bridge()?.menuRebind(key, keys, mouse, true) }
+        if (key != null && (keys != null || mouse != null)) { val _ = runCatching { bridge()?.menuRebind(key, keys, mouse, true) } }
         stop()
         commit()
     }
@@ -284,7 +284,7 @@ internal object KeyBindsPlatform {
     private fun commit() {
         KeyMapping.resetMapping()
         mc.options.save()
-        runCatching { MinecraftKeybindBridgeImpl.instance()?.reconcile() }
+        val _ = runCatching { MinecraftKeybindBridgeImpl.instance()?.reconcile() }
         KeyBindCapture.revision++
     }
 
@@ -449,7 +449,7 @@ internal object KeyBindsPlatform {
         "minecraft", "java", "fabricloader",
     )
     private val fallbackText = mapOf("controls.keybinds.title" to "Key Binds")
-    private var byId: Map<String, KeyBinding> = emptyMap()
+    private var byId: Map<String, KeyMapping> = emptyMap()
     private val chordKeys = LinkedHashSet<Int>()
     private val chordMouse = LinkedHashSet<Int>()
     private val heldKeys = HashSet<Int>()
@@ -459,7 +459,7 @@ internal object KeyBindsPlatform {
 
     fun rows(): List<KeyBindRow> {
         val all = bindings()
-        val ids = HashMap<String, KeyBinding>()
+        val ids = HashMap<String, KeyMapping>()
         val rows = all.sorted().mapIndexed { index, key ->
             val id = if (key.name in ids) key.name + "#" + index else key.name
             ids[id] = key
@@ -470,12 +470,12 @@ internal object KeyBindsPlatform {
     }
 
     fun keyLabel(keyId: String): String? {
-        if (keyId.startsWith(LEGACY_PREFIX)) return keyId.removePrefix(LEGACY_PREFIX).toIntOrNull()?.let { GameOptions.getKeyName(it) }
+        if (keyId.startsWith(LEGACY_PREFIX)) return keyId.removePrefix(LEGACY_PREFIX).toIntOrNull()?.let { Options.getKeyName(it) }
         return runCatching { label(InputConstants.getKey(keyId)) }.getOrNull()
     }
 
     fun text(key: String): String {
-        val text = I18n.translate(key)
+        val text = I18n.get(key)
         return if (text != key) text else fallbackText[key] ?: key
     }
 
@@ -579,13 +579,13 @@ internal object KeyBindsPlatform {
         return true
     }
 
-    private fun bindings(): Array<KeyBinding> = mc.options.keyBindings
+    private fun bindings(): Array<KeyMapping> = mc.options.keyMappings
 
-    private fun find(id: String): KeyBinding? = byId[id]
+    private fun find(id: String): KeyMapping? = byId[id]
 
-    private fun isDefault(key: KeyBinding): Boolean = key.keyCode == key.defaultKeyCode
+    private fun isDefault(key: KeyMapping): Boolean = key.keyCode == key.defaultKeyCode
 
-    private fun chordIds(key: KeyBinding): List<String> = runCatching {
+    private fun chordIds(key: KeyMapping): List<String> = runCatching {
         bridge()?.bindFor(key)?.let { bind ->
             (bind.keyCodes ?: IntArray(0)).filter { it > 0 }.map { InputConstants.Type.KEYBOARD.getOrCreate(it).name } +
                 modifierIds(bind.mods) +
@@ -602,9 +602,9 @@ internal object KeyBindsPlatform {
 
     private fun bridge(): MinecraftKeybindBridgeImpl? = runCatching { MinecraftKeybindBridgeImpl.instance() }.getOrNull()
 
-    private fun mirrored(key: KeyBinding): Boolean = runCatching { bridge()?.bindFor(key) != null }.getOrDefault(false)
+    private fun mirrored(key: KeyMapping): Boolean = runCatching { bridge()?.bindFor(key) != null }.getOrDefault(false)
 
-    private fun chordTarget(): KeyBinding? = KeyBindCapture.target?.let(::find)?.takeIf(::mirrored)
+    private fun chordTarget(): KeyMapping? = KeyBindCapture.target?.let(::find)?.takeIf(::mirrored)
 
     private fun resetChord() {
         KeyBindCapture.overChip = false
@@ -613,11 +613,11 @@ internal object KeyBindsPlatform {
         heldKeys.clear()
         heldMouse.clear()
         if (KeyBindCapture.preview == null) return
-        runCatching { bridge()?.clearPreview() }
+        val _ = runCatching { bridge()?.clearPreview() }
         KeyBindCapture.preview = null
     }
 
-    private fun preview(key: KeyBinding) {
+    private fun preview(key: KeyMapping) {
         KeyBindCapture.preview = runCatching {
             bridge()?.let {
                 it.setPreview(key, chordKeys.toIntArray().takeIf { keys -> keys.isNotEmpty() }, chordMouse.toIntArray().takeIf { mouse -> mouse.isNotEmpty() })
@@ -631,16 +631,16 @@ internal object KeyBindsPlatform {
         val key = chordTarget()
         val keys = chordKeys.toIntArray().takeIf { it.isNotEmpty() }
         val mouse = chordMouse.toIntArray().takeIf { it.isNotEmpty() }
-        if (key != null && (keys != null || mouse != null)) runCatching { bridge()?.menuRebind(key, keys, mouse, true) }
+        if (key != null && (keys != null || mouse != null)) { val _ = runCatching { bridge()?.menuRebind(key, keys, mouse, true) } }
         stop()
         commit()
     }
 
-    private fun comboText(key: KeyBinding, base: String): String = runCatching {
+    private fun comboText(key: KeyMapping, base: String): String = runCatching {
         bridge()?.bindFor(key)?.let { MinecraftKeybindBridgeImpl.comboLabel(it, Component.literal(base))?.string }
     }.getOrNull() ?: base
 
-    private fun clashes(key: KeyBinding, other: KeyBinding): Boolean = runCatching {
+    private fun clashes(key: KeyMapping, other: KeyMapping): Boolean = runCatching {
         bridge()?.takeIf { it.bindFor(key) != null || it.bindFor(other) != null }?.menuConflict(key, other)
     }.getOrNull() ?: (other.keyCode == key.keyCode)
 
@@ -652,9 +652,9 @@ internal object KeyBindsPlatform {
     }
 
     private fun commit() {
-        KeyBinding.resetMapping()
+        KeyMapping.resetMapping()
         mc.options.save()
-        runCatching { MinecraftKeybindBridgeImpl.instance()?.reconcile() }
+        val _ = runCatching { MinecraftKeybindBridgeImpl.instance()?.reconcile() }
         KeyBindCapture.revision++
     }
 
@@ -665,7 +665,7 @@ internal object KeyBindsPlatform {
 
     private fun keyText(code: Int): String {
         val key = KeyCodes.fromLegacy(code)
-        return if (key == InputConstants.UNKNOWN) GameOptions.getKeyName(code) else label(key)
+        return if (key == InputConstants.UNKNOWN) Options.getKeyName(code) else label(key)
     }
 
     private fun label(key: InputConstants.Key): String {
@@ -679,22 +679,22 @@ internal object KeyBindsPlatform {
         }
     }
 
-    private fun row(key: KeyBinding, id: String, all: Array<KeyBinding>, order: Int): KeyBindRow {
+    private fun row(key: KeyMapping, id: String, all: Array<KeyMapping>, order: Int): KeyBindRow {
         val code = key.keyCode
         val unbound = code == 0
         val conflicts = if (unbound) {
             emptyList()
         } else {
             all.filter { other -> other !== key && clashes(key, other) }
-                .map { I18n.translate(it.name) }
+                .map { I18n.get(it.name) }
         }
         val text = if (conflicts.isEmpty()) null else "This key is also used for: " + conflicts.joinToString(", ")
         return KeyBindRow(
             id,
-            I18n.translate(key.name),
+            I18n.get(key.name),
             if (unbound) "" else comboText(key, keyText(code)),
             keyId(code),
-            I18n.translate(key.category),
+            I18n.get(key.category),
             owner(key),
             order,
             isDefault(key),
@@ -706,7 +706,7 @@ internal object KeyBindsPlatform {
         )
     }
 
-    private fun owner(key: KeyBinding): String {
+    private fun owner(key: KeyMapping): String {
         if (key.category in vanillaCategories) return "Minecraft"
         return owners.getOrPut(key.category + "|" + key.name) {
             val compact = key.category.lowercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }
@@ -716,7 +716,7 @@ internal object KeyBindsPlatform {
                 .firstNotNullOfOrNull { id ->
                     FabricLoader.getInstance().getModContainer(id).map { it.metadata.name }.filter { it.isNotBlank() }.orElse(null)
                 }
-                ?: I18n.translate(key.category)
+                ?: I18n.get(key.category)
         }
     }
 

@@ -19,11 +19,11 @@ public class MixinServerStatusPinger {
     @WrapMethod(method = "pingServer")
     private void polyplus$probeAs264(ServerData data, Runnable onPersistentDataChange, Runnable onPongResponse, EventLoopGroupHolder eventLoopGroupHolder, Operation<Void> original) {
         Runnable onPong = ProtocolSpoof.probeBeforePong(
-            data,
-            SharedConstants.getCurrentVersion().protocolVersion(),
-            onPongResponse,
-            // the copy has no icon, so the server's would always look like a change worth saving
-            (probe, onProbePong) -> original.call(probe, (Runnable) () -> {}, onProbePong, eventLoopGroupHolder)
+                data,
+                SharedConstants.getCurrentVersion().protocolVersion(),
+                onPongResponse,
+                // the copy has no icon, so the server's would always look like a change worth saving
+                (probe, onProbePong) -> original.call(probe, (Runnable) () -> {}, onProbePong, eventLoopGroupHolder)
         );
         original.call(data, onPersistentDataChange, onPong, eventLoopGroupHolder);
     }

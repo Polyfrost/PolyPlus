@@ -41,16 +41,22 @@ internal object RtcVoice {
     private class Volume(var value: Float, var at: Long)
 
     @Volatile private var job: Job? = null
+
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var room: String? = null
+
     @Volatile private var partyId: String? = null
     private class Hooks {
         val removals = ArrayList<(EosPlatform) -> Unit>()
     }
 
     @Volatile private var hooks: Hooks? = null
+
     @Volatile private var transmit = true
+
     @Volatile private var deafened = false
+
     @Volatile private var dataChannel = false
 
     private val speaking = ConcurrentHashMap.newKeySet<String>()
@@ -79,6 +85,7 @@ internal object RtcVoice {
                         backoff = min(backoff * 2, MAX_BACKOFF_MS)
                         continue
                     }
+
                     else -> Unit
                 }
                 if (partyId == party) onOutcome(outcome)
@@ -171,7 +178,7 @@ internal object RtcVoice {
             }.onSuccess { tap ->
                 val tapToken = EchoReference.tapInstalled()
                 handles += {
-                    runCatching { tap.remove() }
+                    val _ = runCatching { tap.remove() }
                     EchoReference.tapRemoved(tapToken)
                 }
             }.onFailure { error ->
@@ -210,7 +217,7 @@ internal object RtcVoice {
         bridge.onTick { platform ->
             val removals = owned.removals.toList()
             owned.removals.clear()
-            removals.forEach { remove -> runCatching { remove(platform) } }
+            removals.forEach { remove -> val _ = runCatching { remove(platform) } }
         }
     }
 
@@ -244,7 +251,7 @@ internal object RtcVoice {
         val room = room ?: return
         val local = bridge.localUser ?: return
         if (!joined) return
-        bridge.onTick { platform -> block(platform, ProductUserId.fromString(local.raw), room) }
+        bridge.onTick { platform -> val _ = block(platform, ProductUserId.fromString(local.raw), room) }
     }
 
     fun setTransmit(enabled: Boolean) {

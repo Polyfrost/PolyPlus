@@ -3,11 +3,7 @@
 package org.polyfrost.polyplus.client.gui.screens
 
 import androidx.compose.runtime.Composable
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.polyplus.client.gui.screens.world.WorldShellScreen
@@ -28,7 +24,7 @@ abstract class ShellScreen(
     final override val shell: ScreenShell,
     val parent: Screen?,
 ) : OneConfigComposeScreen(previous = parent), ScreenHost {
-    abstract val title: String
+    abstract val shellTitle: String
 
     open val chrome: Boolean get() = true
 
@@ -61,6 +57,6 @@ abstract class ShellScreen(
 
     @Composable
     override fun Content() {
-        ShellFrame(this, title) { Body() }
+        ShellFrame(this, shellTitle) { Body() }
     }
 }

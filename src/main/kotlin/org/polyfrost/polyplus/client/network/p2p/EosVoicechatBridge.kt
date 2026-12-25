@@ -14,6 +14,7 @@ internal object EosVoicechatBridge {
     @Volatile private var bridge: EosSdkBridge? = null
 
     @Volatile private var activeClientSocket: EosVoicechatClientSocket? = null
+
     @Volatile private var activeServerSocket: EosVoicechatServerSocket? = null
 
     fun currentBridge(): EosSdkBridge? = bridge
@@ -60,7 +61,3 @@ internal object EosVoicechatBridge {
         return true
     }
 }
-
-
-
-

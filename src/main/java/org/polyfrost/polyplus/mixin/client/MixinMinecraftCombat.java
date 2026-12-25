@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //?} else {
-/*import net.minecraft.world.HitResult;
+/*import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
@@ -45,24 +45,21 @@ public abstract class MixinMinecraftCombat {
     }
     //?} else {
     /*@Shadow
-    private int attackCooldown;
+    public HitResult hitResult;
 
-    @Shadow
-    public HitResult crosshairTarget;
-
-    @Inject(method = "doAttack", at = @At("HEAD"))
+    @Inject(method = "startAttack", at = @At("HEAD"))
     private void polyplus$skipMissDelay(CallbackInfo ci) {
-        if (crosshairTarget != null && CombatBindings.skipsMissDelay(crosshairTarget.type == HitResult.Type.BLOCK)) {
-            attackCooldown = 0;
+        if (hitResult != null && CombatBindings.skipsMissDelay(hitResult.type == HitResult.Type.BLOCK)) {
+            ((Minecraft) (Object) this).missTime = 0;
         }
     }
 
-    @ModifyExpressionValue(method = "doUse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/ClientPlayerInteractionManager;isMiningBlock()Z"))
+    @ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isMiningBlock()Z"))
     private boolean polyplus$useWhileDigging(boolean mining) {
         return mining && !CombatBindings.allowDigAndUse;
     }
 
-    @ModifyExpressionValue(method = "handleMouseDown", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;hasItemInUse()Z"))
+    @ModifyExpressionValue(method = "continueAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;hasItemInUse()Z"))
     private boolean polyplus$digWhileUsing(boolean using) {
         return using && !CombatBindings.allowDigAndUse;
     }

@@ -156,6 +156,7 @@ private fun RedeemedReward(grant: EventGrant) {
                 Text(id?.let { rewardTitle(EventReward(RewardType.Cosmetic, cosmeticId = it)) } ?: "Cosmetic", color = theme.textColor, style = titleStyle)
                 Text("It's in your wardrobe now.", color = theme.textColorSecondary, style = theme.typography.small)
             }
+
             RewardType.Coupon -> {
                 Text("Coupon", color = theme.textColor, style = titleStyle)
                 grant.code?.let { CouponCode(it) }
@@ -166,10 +167,12 @@ private fun RedeemedReward(grant: EventGrant) {
                     style = theme.typography.small,
                 )
             }
+
             RewardType.External -> {
                 Text(grant.name ?: "Special reward", color = theme.textColor, style = titleStyle)
                 Text(grant.message ?: "We'll get this one to you outside the game.", color = theme.textColorSecondary, style = theme.typography.small)
             }
+
             RewardType.Unknown -> Text("Update PolyPlus to see what you got.", color = theme.textColorSecondary, style = theme.typography.small)
         }
     }
@@ -210,7 +213,9 @@ private suspend fun redeemCode(code: String, account: UUID): Result<List<EventGr
 private fun referralFailure(error: Throwable): String = when (error.status()) {
     // The server checks this before the code, so it may be a mistyped gift code.
     403 -> "That isn't a gift code. If it's a referral code, you can only use one in the first few days after you join."
+
     429 -> TOO_MANY_TRIES
+
     else -> error.toUserMessage("Couldn't use that referral code. Try again later.")
 }
 

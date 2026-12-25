@@ -60,7 +60,7 @@ object HostJoinRequests {
         val text = { name: String -> "$name wants to join your world" }
         request.notice = PartyNotices.send(
             text(request.name),
-            (expiresAt - now).coerceAtLeast(MIN_NOTICE_MS).toFloat(),
+            (expiresAt - now).coerceAtLeast(MIN_NOTICE_MS),
             "Allow",
             { allow(request.id) },
             "Deny",

@@ -105,14 +105,14 @@ internal object VanillaScreenHint {
     fun claim(): Boolean {
         if (PolyPlusScreensConfig.vanillaHintShows >= SWITCH_HINT_SHOWS) return false
         PolyPlusScreensConfig.vanillaHintShows++
-        runCatching { PolyPlusScreensConfig.save() }
+        val _ = runCatching { PolyPlusScreensConfig.save() }
         return true
     }
 
     fun dismiss() {
         dismissed = true
         PolyPlusScreensConfig.vanillaHintShows = SWITCH_HINT_SHOWS
-        runCatching { PolyPlusScreensConfig.save() }
+        val _ = runCatching { PolyPlusScreensConfig.save() }
     }
 }
 
@@ -202,6 +202,7 @@ private fun Modifier.shellSurface(shell: ScreenShell): Modifier {
     val shape = PolyTheme.shape(ShellModal.Radius)
     return when (shell) {
         ScreenShell.Lobby -> panel(ShellModal.Radius)
+
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
@@ -209,6 +210,7 @@ private fun Modifier.shellSurface(shell: ScreenShell): Modifier {
                 .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
+
         ScreenShell.InGame -> pauseGlass(ShellModal.Radius).clip(shape)
     }
 }

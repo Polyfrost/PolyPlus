@@ -126,6 +126,7 @@ object AdaptiveBlurDefaults {
                         averageFps, refreshRate, HEADROOM_MARGIN, REDUCED_SAMPLES.toInt(),
                     )
                 }
+
                 averageFps < refreshRate + HEADROOM_MARGIN_HI -> {
                     OnboardingFeatures.setFloat(instance, "setMotionBlurSamples", MEDIUM_SAMPLES)
                     logger.info(
@@ -133,6 +134,7 @@ object AdaptiveBlurDefaults {
                         averageFps, refreshRate, HEADROOM_MARGIN_HI, MEDIUM_SAMPLES.toInt(),
                     )
                 }
+
                 else -> logger.info(
                     "Avg main-menu FPS {} has headroom over refresh {}; keeping PolyBlur defaults",
                     averageFps, refreshRate,

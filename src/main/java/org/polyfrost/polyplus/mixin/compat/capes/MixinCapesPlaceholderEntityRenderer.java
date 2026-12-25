@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import org.polyfrost.polyplus.mixin.client.cosmetics.LivingEntityRendererInvoker;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,10 +28,13 @@ public abstract class MixinCapesPlaceholderEntityRenderer {
     )
     private void polyplus$restoreCapeLayer(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
         if (!FabricLoader.getInstance().isModLoaded("waveycapes")) return;
-        List<RenderLayer<?, ?>> layers = ((LivingEntityRendererInvoker) this).polyplus$layers();
+        // the placeholder renders avatars, so its layers take avatar render states
+        @SuppressWarnings("unchecked")
+        List<RenderLayer<AvatarRenderState, PlayerModel>> layers = ((LivingEntityRenderer<?, AvatarRenderState, PlayerModel>) (Object) this).layers;
         for (RenderLayer<?, ?> layer : layers) {
             if (layer instanceof CapeLayer) return;
         }
+        // the target renders avatars, so its layer parent has exactly these types
         @SuppressWarnings("unchecked")
         RenderLayerParent<AvatarRenderState, PlayerModel> parent = (RenderLayerParent<AvatarRenderState, PlayerModel>) (Object) this;
         layers.add(0, new CapeLayer(parent, context.getModelSet(), context.getEquipmentAssets()));
