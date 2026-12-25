@@ -132,10 +132,10 @@ public class MixinConnectScreen {
     @Inject(method = "connect", at = @At("HEAD"))
     private void polyplus$abortReplacedJoin(String address, int port, CallbackInfo ci) {
         Screen current = ClientPlatform.INSTANCE.currentScreen();
-        if (current instanceof ConnectingScreen) {
-            ConnectionTarget.INSTANCE.abort(((ConnectingScreen) current).getVanilla());
-        } else if (current instanceof ConnectScreen) {
-            ConnectionTarget.INSTANCE.abort((ConnectScreen) current);
+        if (current instanceof ConnectingScreen connecting) {
+            ConnectionTarget.INSTANCE.abort(connecting.getVanilla());
+        } else if (current instanceof ConnectScreen connect) {
+            ConnectionTarget.INSTANCE.abort(connect);
         }
     }
 
