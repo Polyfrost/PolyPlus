@@ -192,8 +192,11 @@ internal fun PauseRoot(screen: PauseView) {
                     else -> QuickDockScreen(screen, narrow, away)
                 }
                 PauseSettingsLayer(screen, away, if (screen.stepBack) LobbyLayout.NavbarHeight else 0.dp)
-                SocialToastHost(Modifier.padding(top = (if (screen.stepBack) LobbyLayout.Top else 24.dp) - ToastDefaults.margin))
-                PlayTogetherHooks(PauseHost)
+                // Setup's picture of this screen must not open real prompts
+                if (LocalPauseScene.current == null) {
+                    SocialToastHost(Modifier.padding(top = (if (screen.stepBack) LobbyLayout.Top else 24.dp) - ToastDefaults.margin))
+                    PlayTogetherHooks(PauseHost)
+                }
                 Curtain()
             }
         }
