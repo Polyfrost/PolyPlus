@@ -169,8 +169,9 @@ public interface LobbyListener {
 @ApiStatus.Experimental
 public interface LobbyInputs {
     /**
-     * Seconds since the scene started to appear. The whole animation follows from it, so the same inputs always give the
-     * same picture. Going back in time works, but starts the simulation over. Negative and non-finite values count as 0.
+     * Seconds since the scene started to appear. The whole animation follows from it. Going back in time works, but
+     * starts the simulation over. After a jump of more than two minutes, the avatars need several frames to catch up.
+     * Negative and non-finite values count as 0.
      */
     public fun elapsedSeconds(): Double
 
@@ -197,7 +198,8 @@ public interface LobbyInputs {
     /**
      * Who is in the scene besides the player. Avatars walk in and leave when the list changes.
      *
-     * [AvatarRole.SELF] and repeated IDs are ignored, and so is everybody there is no place for in the scene.
+     * [AvatarRole.SELF] is ignored, and so is everybody there is no place for in the scene. List everybody only once: an
+     * ID that repeats with the same role is ignored, but one with two roles is there twice.
      */
     public fun others(): List<Avatar>
 
@@ -228,6 +230,9 @@ public interface LobbyHandle {
     /**
      * Runs [callback] once the scene has loaded, or right away if it already has. It never runs if the scene ends before
      * that.
+     *
+     * This comes before [LobbyListener.onSceneBuilt], so don't call [stop] in it: listeners would hear about the end of
+     * the scene first.
      */
     public fun onBuilt(callback: Runnable)
 

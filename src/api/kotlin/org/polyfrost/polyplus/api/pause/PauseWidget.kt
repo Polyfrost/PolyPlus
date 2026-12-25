@@ -34,7 +34,8 @@ public interface PauseWidget {
      * Whether the widget has something to show right now. While it's false, the widget is left out of the menu and its
      * settings.
      *
-     * Asked when the menu opens and every two seconds while it's open, not always on the render thread.
+     * The menu asks when it opens and every two seconds while it's open. The widget settings only ask when they open or
+     * the list of widgets changes. Don't rely on being on the render thread here.
      */
     public fun isAvailable(): Boolean = true
 
