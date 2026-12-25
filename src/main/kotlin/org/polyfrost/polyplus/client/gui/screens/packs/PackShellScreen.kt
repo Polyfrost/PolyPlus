@@ -17,7 +17,7 @@ import java.nio.file.Path
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 internal class PackShellScreen(shell: ScreenShell, parent: Screen?, private val session: PackSession) : ShellScreen(shell, parent) {
-    override val title: String get() = session.title
+    override val shellTitle: String get() = session.title
 
     override val closeOnEscape: Boolean get() = false
 

@@ -9,8 +9,9 @@ import org.spongepowered.asm.mixin.Mixin;
 *///?}
 
 //? if < 26.2 {
-/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+/*import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.polyfrost.polyplus.client.gui.MenuPanorama;
 *///?}
 
@@ -21,12 +22,14 @@ import org.polyfrost.polyplus.client.gui.MenuPanorama;
 @Mixin(TabButton.class)
 public class MixinTabButton {
     //? if < 26.2 {
-    /*@WrapMethod(
+    /*@Inject(
         //? if >= 26.1 {
-        method = "extractMenuBackground"
+        method = "extractMenuBackground",
         //?} else {
-        /^method = "renderMenuBackground"
+        /^method = "renderMenuBackground",
         ^///?}
+        at = @At("HEAD"),
+        cancellable = true
     )
     private void polyplus$keepPanoramaTabBackground(
         //? if >= 26.1 {
@@ -34,13 +37,12 @@ public class MixinTabButton {
         //?} else {
         /^GuiGraphics graphics,
         ^///?}
-        int x, int y, int right, int bottom, Operation<Void> original
+        int x, int y, int right, int bottom, CallbackInfo ci
     ) {
         if (MenuPanorama.backdropDrawn()) {
             graphics.fill(x, y, right, bottom, MenuPanorama.LIST_TINT);
-            return;
+            ci.cancel();
         }
-        original.call(graphics, x, y, right, bottom);
     }
     *///?}
 }

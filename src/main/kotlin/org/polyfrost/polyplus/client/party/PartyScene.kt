@@ -54,6 +54,7 @@ object PartyScene {
     @Volatile private var published: MemberScene? = null
     private var appliedKey: String? = null
     private var appliedIds: Set<String> = emptySet()
+
     @Volatile private var appliedAt = 0L
     private var following = false
     private var releasing = false
@@ -138,7 +139,9 @@ object PartyScene {
         if (party == null || party.members.size < 2 || !PartyRepository.isLeader(party)) return false
         return when (PolyPlusPartyConfig.partySceneSharing) {
             SceneSharing.ALWAYS -> true
+
             SceneSharing.NEVER -> false
+
             SceneSharing.ASK -> consents[hash] ?: run {
                 if (consentPrompt?.id != entry.id) consentPrompt = entry
                 false

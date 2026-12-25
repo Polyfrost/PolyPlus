@@ -216,7 +216,7 @@ object LobbyCats {
             }
         } catch (error: Throwable) {
             failed("play", error)
-            cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+            cats.forEach { val _ = runCatching { LobbyCompat.removeEntity(level, it.body) } }
             stop()
         }
     }
@@ -601,7 +601,9 @@ object LobbyCats {
         val prey = kitty.mate ?: return choose(kitty)
         when (Random.nextInt(3)) {
             0 -> chase(prey, kitty, 0)
+
             1 -> chase(kitty, prey, 0)
+
             else -> {
                 rest(kitty)
                 startle(prey)
@@ -672,7 +674,9 @@ object LobbyCats {
                 prey.pause = TAG_PAUSE_TICKS
                 kitty.lift = STARTLE_HOP * 0.7
             }
+
             roll < TAG_WRESTLE -> wrestle(kitty, prey)
+
             else -> {
                 rest(kitty)
                 rest(prey)

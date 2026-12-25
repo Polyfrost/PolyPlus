@@ -50,10 +50,12 @@ internal object AttachedCosmeticParser {
         val prefix = "$name/${revision.tag}"
         when (val worn = CosmeticBundles.parseWorn(cosmeticId, hash, root)) {
             is CosmeticBundles.Worn.Loaded -> return parseAsset(cosmeticId, name, prefix, root, worn.parsed, slot, scale, variantKey, bundleFailure)
+
             CosmeticBundles.Worn.Rejected -> {
                 bundleFailure()
                 return null
             }
+
             CosmeticBundles.Worn.Legacy -> Unit
         }
         val geometryAsset = DiskAssetReader.findFirst(root) { path ->

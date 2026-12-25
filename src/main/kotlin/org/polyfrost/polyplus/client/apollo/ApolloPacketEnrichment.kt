@@ -9,6 +9,7 @@ import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.BucketItem
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.BlockHitResult
@@ -17,7 +18,6 @@ import net.minecraft.world.phys.HitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment.Kind
@@ -91,7 +91,7 @@ object ApolloPacketEnrichment {
         val item = user.getItemInHand(hand).item
         if (item !is BucketItem || user.isSpectator) return
         val fluid = if (item === Items.BUCKET) ClipContext.Fluid.SOURCE_ONLY else ClipContext.Fluid.NONE
-        val target = ApolloItemInvoker.`polyplus$getPlayerPOVHitResult`(user.level(), user, fluid)
+        val target = Item.getPlayerPOVHitResult(user.level(), user, fluid)
         send { ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), it) }
     }
 
@@ -148,16 +148,15 @@ object ApolloPacketEnrichment {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.entity.living.player.LocalClientPlayerEntity
-import net.minecraft.client.gui.screen.game.ChatScreen
+import net.minecraft.client.player.LocalPlayer
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screen.game.inventory.PlayerInventoryScreen
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.player.Player
 import net.minecraft.item.BucketItem
-import net.minecraft.item.Items
-import net.minecraft.world.HitResult
+import net.minecraft.world.item.Items
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloItemInvoker
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment
 import org.polyfrost.polyplus.server.apollo.ApolloEnrichment.Kind
@@ -170,7 +169,7 @@ object ApolloPacketEnrichment {
     @Volatile
     private var kinds: Set<Kind> = emptySet()
 
-    private var attackedPick: HitResult? = null
+    private var attackedPick: VanillaHitResult? = null
     private var chatOpen = false
     private var inventoryOpen = false
 
@@ -200,10 +199,10 @@ object ApolloPacketEnrichment {
     @JvmStatic
     fun onAttack(player: Any, entity: Any) {
         if (Kind.ATTACK !in kinds) return
-        val attacker = player as? LocalClientPlayerEntity ?: return
-        val target = entity as? PlayerEntity ?: return
-        val pick = Minecraft.getInstance().crosshairTarget ?: return
-        if (pick.type != HitResult.Type.ENTITY || pick.entity !== target || pick === attackedPick) return
+        val attacker = player as? LocalPlayer ?: return
+        val target = entity as? Player ?: return
+        val pick = Minecraft.getInstance().hitResult ?: return
+        if (pick.type != VanillaHitResult.Type.ENTITY || pick.entity !== target || pick === attackedPick) return
         attackedPick = pick
         val distance = attacker.getEyePosition(1f).distanceTo(pick.facePos ?: return)
         send { ApolloEnrichment.attack(System.currentTimeMillis(), state(target), state(attacker), distance, it) }
@@ -212,12 +211,12 @@ object ApolloPacketEnrichment {
     // From MixinApolloInteraction, once no block or entity took the click.
     @JvmStatic
     fun onItemUsed(player: Any) {
-        val user = player as? LocalClientPlayerEntity ?: return
+        val user = player as? LocalPlayer ?: return
         if (Kind.USE_ITEM in kinds) send { ApolloEnrichment.useItem(System.currentTimeMillis(), state(user), true, it) }
         if (Kind.USE_ITEM_BUCKET !in kinds) return
-        val item = user.getItemInHand()?.item
+        val item = user.getMainHandItem()?.item
         if (item !is BucketItem || user.isSpectator) return
-        val target = (item as ApolloItemInvoker).`polyplus$getUseTarget`(user.world, user, item === Items.BUCKET)
+        val target = item.getUseTarget(user.world, user, item === Items.BUCKET)
         send { ApolloEnrichment.useBucket(System.currentTimeMillis(), state(user), hit(target), it) }
     }
 
@@ -243,16 +242,16 @@ object ApolloPacketEnrichment {
         send { ApolloEnrichment.screen(kind, System.currentTimeMillis(), state(player), it) }
     }
 
-    private fun state(player: PlayerEntity): ApolloEnrichment.PlayerState {
-        val input = (player as? LocalClientPlayerEntity)?.input
+    private fun state(player: Player): ApolloEnrichment.PlayerState {
+        val input = (player as? LocalPlayer)?.input
         return ApolloEnrichment.PlayerState(
-            player.getUuid(), ApolloWorld.current, player.x, player.y, player.z, player.yaw, player.pitch,
+            player.getUuid(), ApolloWorld.current, player.x, player.y, player.z, player.yRot, player.xRot,
             player.isSneaking, player.isSprinting, input?.jumping ?: false, input?.movementForward ?: 0f, input?.movementSideways ?: 0f,
         )
     }
 
-    private fun hit(result: HitResult?): ApolloEnrichment.Hit {
-        if (result?.type != HitResult.Type.BLOCK) return ApolloEnrichment.Hit.Miss
+    private fun hit(result: VanillaHitResult?): ApolloEnrichment.Hit {
+        if (result?.type != VanillaHitResult.Type.BLOCK) return ApolloEnrichment.Hit.Miss
         val at = result.facePos
         val pos = result.getPos()
         return ApolloEnrichment.Hit.Block(ApolloWorld.current, at.x, at.y, at.z, pos.x, pos.y, pos.z, result.face.ordinal)

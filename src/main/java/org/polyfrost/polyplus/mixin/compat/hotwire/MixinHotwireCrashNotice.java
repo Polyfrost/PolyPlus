@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.compat.hotwire;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.moulberry.mixinconstraints.annotations.IfModLoaded;
 import org.objectweb.asm.Opcodes;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "dev.moon.hotwire.engine.EngineScreens", remap = false)
 public abstract class MixinHotwireCrashNotice {
+    @AllowInjector.CancellableInject(reason = "Hotwire is not on the class path, so a wrap could not know the method's parameters")
     @IfModLoaded("hotwire-core")
     @Inject(method = "openOnCrashReport", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private void polyplus$skipCrashOpen(CallbackInfo ci) {

@@ -46,9 +46,10 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
     private inline fun call(block: (Api) -> Any?) {
         val api = api ?: return
         try {
-            block(api)
+            val _ = block(api)
+        } catch (e: VirtualMachineError) {
+            throw e
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
             if (!failureLogged) {
                 failureLogged = true
                 LOGGER.warn("wWaypoints rejected a server waypoint call", e)

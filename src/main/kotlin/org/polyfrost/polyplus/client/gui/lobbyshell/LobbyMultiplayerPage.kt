@@ -207,7 +207,9 @@ private fun FolderPromptDialog(servers: LobbyServers) {
             onDismiss = close,
             suggestions = ServerFolders.names(),
         ) { servers.setFolder(prompt.entry, it) }
+
         is RenameFolderPrompt -> FolderNameDialog("Rename folder", prompt.folder, "Rename", close) { servers.renameFolder(prompt.folder, it) }
+
         is DeleteFolderPrompt -> ConfirmDialog(
             title = "Delete ${prompt.folder}?",
             text = "The servers in it stay in your list.",
@@ -222,6 +224,7 @@ private fun FolderPromptDialog(servers: LobbyServers) {
             },
             onDismiss = close,
         )
+
         null -> Unit
     }
 }
@@ -308,6 +311,7 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 }
                 return@Column
             }
+
             SocialAvailability.SignedOut -> {
                 EmptyState(
                     if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
@@ -327,10 +331,12 @@ private fun FriendsPanel(friends: List<OnlineFriend>, availability: SocialAvaila
                 }
                 return@Column
             }
+
             SocialAvailability.Connecting -> if (friends.isEmpty()) {
                 EmptyState("Connecting", body)
                 return@Column
             }
+
             SocialAvailability.Ready -> Unit
         }
         if (friends.isEmpty()) {
@@ -368,6 +374,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
     }
     val shown = base.filter { query.isBlank() || it.data.shownName.contains(query.trim(), true) || (!hideAddress && it.data.ip.contains(query.trim(), true)) }
     val canReorder = filter == ServerFilter.All && query.isBlank()
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val layout = if (canReorder) servers.layout(shown) else null
     val needle = query.trim()
@@ -400,7 +407,9 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
             val body = Modifier.fillMaxWidth().weight(1f).panel(16.dp)
             when {
                 query.isNotBlank() -> NoMatchState("servers", filter.takeIf { it != ServerFilter.All }?.label?.lowercase(Locale.ROOT), query, body)
+
                 filter == ServerFilter.Recent -> EmptyState("No recent servers", body, "Servers you join show up here.")
+
                 else -> EmptyState("No saved servers", body, "Add a server, or use direct connect.") {
                     TextButton(text = "Add server", icon = LobbyIcons.PLUS, onClick = lobby::addServer, size = ControlSize.Large, style = ControlStyle.Primary)
                 }
@@ -430,6 +439,7 @@ private fun ServerBrowser(lobby: LobbyShell, onBack: () -> Unit, onDirect: () ->
 
 @Composable
 private fun SortMenu(servers: LobbyServers) {
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") servers.folderRevision
     val sort = ServerFolders.sort()
     NavPopupButton(LobbyIcons.FILTER, "Sort: ${sortLabel(sort)}", gap = MENU_GAP) { close ->
@@ -552,6 +562,7 @@ private fun GroupedServerGrid(lobby: LobbyShell, slots: List<ServerSlot>, canMov
 
 @Composable
 internal fun ServerBanner(data: ServerData, revision: Int, height: Dp) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     ServerBackdrop(data, Modifier.fillMaxWidth().height(height))
@@ -559,6 +570,7 @@ internal fun ServerBanner(data: ServerData, revision: Int, height: Dp) {
 
 @Composable
 internal fun ServerIcon(data: ServerData, revision: Int, size: Dp) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     val favicon = rememberFavicon(data.iconBytes)
@@ -728,15 +740,19 @@ internal fun serverActions(
             ServerAction(MenuAction("Edit", { lobby.editServer(entry) }, icon = SOCIAL_ASSETS + "edit-02.svg")),
             onDelete?.let { delete -> ServerAction(MenuAction("Delete", { delete(entry) }, icon = LobbyIcons.TRASH, danger = true, dangerColor = KitDangerColor)) },
         )
+
         ServerKind.UNSAVED -> listOf(save, pin)
+
         ServerKind.FEATURED -> {
             val key = entry.featured?.dismissalKey?.takeIf(FeaturedServers::isMultiplayerDismissible)
             listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Dismiss", { FeaturedServers.dismissMultiplayer(it) }, icon = LobbyIcons.CLOSE)) })
         }
+
         ServerKind.SPONSORED -> {
             val key = entry.featured?.takeIf(FeaturedServers::isMultiplayerRestorable)?.dismissalKey
             listOfNotNull(save, pin, key?.let { ServerAction(MenuAction("Restore", { FeaturedServers.restoreMultiplayer(it) })) })
         }
+
         ServerKind.LAN -> emptyList()
     }
 }
@@ -765,6 +781,7 @@ internal fun serverMenuItems(
 
 @Composable
 private fun ServerText(entry: ServerEntry, revision: Int, pinned: Boolean) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(entry.data)
     val data = entry.data
@@ -795,6 +812,7 @@ internal fun serverMeta(data: ServerData): String {
 
 @Composable
 internal fun MotdText(entry: ServerEntry, revision: Int, modifier: Modifier = Modifier, reserve: Boolean = false) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(entry.data)
     val data = entry.data
@@ -873,7 +891,7 @@ internal fun motdLines(component: Component?, fallback: Color, surface: Color): 
         builder.build()
     }
     //?} else {
-    /*return Minecraft.getInstance().textRenderer.split(component.string, VANILLA_MOTD_WIDTH).take(VANILLA_MOTD_LINES).map { line ->
+    /*return Minecraft.getInstance().font.split(component.string, VANILLA_MOTD_WIDTH).take(VANILLA_MOTD_LINES).map { line ->
         val builder = MotdLineBuilder(fallback, surface)
         LobbyMotd.forEach(line) { value, codepoint -> builder.add(value, false, false, false, false, codepoint) }
         builder.build()

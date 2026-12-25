@@ -36,9 +36,13 @@ internal enum class SceneMood(val top: Long, val bottom: Long, val fadeStart: Fl
 
 internal fun sceneMood(entry: LobbySceneEntry): SceneMood = when {
     entry.realm == LobbyRealm.NETHER -> SceneMood.NETHER
+
     entry.realm == LobbyRealm.END -> SceneMood.END
+
     entry.setting == LobbySceneScore.Profile.CAVE -> SceneMood.CAVE
+
     entry.setting == LobbySceneScore.Profile.INDOOR -> SceneMood.INDOOR
+
     else -> when (entry.clock % DAY_TICKS) {
         in SUNSET_START until NIGHT_START -> SceneMood.SUNSET
         in NIGHT_START until NIGHT_END -> SceneMood.NIGHT
@@ -86,7 +90,9 @@ internal fun scenePlace(entry: LobbySceneEntry): String =
 
 internal fun sceneTime(entry: LobbySceneEntry): String? = when {
     entry.setting == LobbySceneScore.Profile.INDOOR -> "Indoors"
+
     entry.setting == LobbySceneScore.Profile.CAVE || entry.realm != LobbyRealm.OVERWORLD -> null
+
     else -> when (sceneMood(entry)) {
         SceneMood.SUNSET -> "Sunset"
         SceneMood.NIGHT -> "Night"

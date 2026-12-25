@@ -17,7 +17,9 @@ import java.util.function.BiConsumer;
 
 @Mixin(ClientLanguage.class)
 public class MixinClientLanguage {
-    @Shadow @Final private static Logger LOGGER;
+    @Shadow
+    @Final
+    private static Logger LOGGER;
 
     // vanilla only catches IOException here, so a single malformed file in any pack aborts loading the whole language
     @WrapOperation(
@@ -32,7 +34,7 @@ public class MixinClientLanguage {
             @Local(name = "languageCode") String languageCode,
             @Local(name = "resource") Resource resource
             //?} else {
-            /*@Local(argsOnly = true) String languageCode,
+            /*String languageCode,
             @Local Resource resource
             *///?}
     ) {

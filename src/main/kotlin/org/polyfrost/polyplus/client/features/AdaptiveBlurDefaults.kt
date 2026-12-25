@@ -50,17 +50,14 @@ object AdaptiveBlurDefaults {
             onSample(event.averageFps)
         }
         EventHandler.ofRemoving(FramebufferRenderEvent.End::class.java) {
-            tickSample()
-            sampled
+            val needed = isSampleNeeded()
+            if (needed) tickSample() else abortWindow()
+            sampled || !needed
         }.register()
     }
 
     private fun tickSample() {
         if (sampled) return
-        if (!isSampleNeeded()) {
-            abortWindow()
-            return
-        }
         val mc = Minecraft.getInstance()
         val screen = currentScreen(mc)
         val onMenu = mc.player == null && screen != null && screen.javaClass.name.startsWith(POLYPLUS_PACKAGE)
@@ -134,6 +131,7 @@ object AdaptiveBlurDefaults {
                         averageFps, refreshRate, HEADROOM_MARGIN, REDUCED_SAMPLES.toInt(),
                     )
                 }
+
                 averageFps < refreshRate + HEADROOM_MARGIN_HI -> {
                     OnboardingFeatures.setFloat(instance, "setMotionBlurSamples", MEDIUM_SAMPLES)
                     logger.info(
@@ -141,6 +139,7 @@ object AdaptiveBlurDefaults {
                         averageFps, refreshRate, HEADROOM_MARGIN_HI, MEDIUM_SAMPLES.toInt(),
                     )
                 }
+
                 else -> logger.info(
                     "Avg main-menu FPS {} has headroom over refresh {}; keeping PolyBlur defaults",
                     averageFps, refreshRate,

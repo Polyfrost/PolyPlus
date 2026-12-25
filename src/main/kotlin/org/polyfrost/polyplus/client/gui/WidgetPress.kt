@@ -5,8 +5,7 @@ import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.AbstractWidget
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.AbstractWidgetAccessor
-import org.polyfrost.polyplus.mixin.client.access.TooltipAccessor
+import net.minecraft.client.gui.components.Tooltip
 //?}
 
 //? if >= 1.21.9 {
@@ -44,9 +43,9 @@ internal object WidgetPress {
     }
 
     fun tooltip(widget: AbstractWidget): String? {
-        val tooltip = (widget as AbstractWidgetAccessor).`polyplus$tooltip`().get() ?: return null
-        //~ if >= 26.4 'PauseText.of((tooltip as TooltipAccessor).`polyplus$message`())' -> '(tooltip as TooltipAccessor).`polyplus$messages`().firstOrNull()?.let(PauseText::of)'
-        return (tooltip as TooltipAccessor).`polyplus$messages`().firstOrNull()?.let(PauseText::of)
+        val tooltip = widget.tooltip.get() ?: return null
+        //~ if >= 26.4 'PauseText.of(tooltip.message)' -> 'tooltip.messages.firstOrNull()?.let(PauseText::of)'
+        return tooltip.messages.firstOrNull()?.let(PauseText::of)
     }
 }
 //?}

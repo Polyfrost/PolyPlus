@@ -28,7 +28,6 @@ fun JsonArray?.floatAt(index: Int, default: Float = 0f): Float =
         else default
     } ?: default
 
-
 fun JsonArray?.intAt(index: Int, default: Int = 0): Int =
     this?.let {
         if (index < it.size())
