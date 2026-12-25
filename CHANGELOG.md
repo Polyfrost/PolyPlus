@@ -7,19 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.7.13] - 2026-12-25
-
 ### Added
 
 - Setup can bring your HUD and settings profiles over from Lunar Client or Dawn when the OneClient launcher passes them on
 - Setup lets you pick vanilla or OneClient for each menu and see it full size first
+
+### Changed
+
+- Setup has a new look with live previews of each option
+
+### Fixed
+
+- Setup no longer restarts over the vanilla title screen
+
+## [2.7.13] - 2026-12-25
+
+### Added
+
 - The Marketplace and Wardrobe show featured cosmetics
 - Drag or click the media card's progress bar to jump to that part of the song
 - New panorama for 26.4
 
 ### Changed
 
-- Setup has a new look with live previews of each option
 - Redeem code in the Marketplace also accepts a friend's referral code
 - Add friend shows new players where to enter a friend's referral code, above their own code, with how long they have left to use one
 - The Marketplace shows every bundle instead of only the newest one
@@ -31,7 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Setup no longer restarts over the vanilla title screen
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
