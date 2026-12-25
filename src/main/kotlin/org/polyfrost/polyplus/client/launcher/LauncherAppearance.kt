@@ -47,7 +47,8 @@ object LauncherAppearance {
     private val settingsFile: File?
         get() = if (LauncherEnvironment.isOneClient) LauncherEnvironment.launcherDir?.let { File(it, SETTINGS) }?.takeIf { it.isFile } else null
 
-    val available: Boolean get() = settingsFile != null
+    /** Whether the two can be kept in step; an older launcher only gives the look to start from */
+    val syncs: Boolean get() = settingsFile != null && LauncherEnvironment.takesThemes
 
     /** The launcher's current look, or null when there's no launcher or it uses a custom theme */
     fun read(): Look? {
@@ -85,7 +86,6 @@ object LauncherAppearance {
         worker.execute {
             if (id != lastTheme) return@execute
             if (sendTheme(file.parentFile, id)) return@execute
-            if (style == OnboardingFeatures.UI_STYLE_POLYGLASS && !LauncherEnvironment.hasPolyGlass) return@execute
             runCatching { writeTheme(file, id) }.onFailure { LOGGER.warn("Could not save the launcher theme", it) }
         }
     }

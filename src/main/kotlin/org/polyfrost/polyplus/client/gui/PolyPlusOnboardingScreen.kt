@@ -312,8 +312,8 @@ internal fun OnboardingFlow(
     var blurPickedManually by remember { mutableStateOf(blurBefore != null) }
     var legalDocument by remember { mutableStateOf<LegalDocument?>(null) }
     // with the OneClient launcher present, setup starts from the launcher's look and keeps the two in step
-    val launcherSync = remember { needsSettings && LauncherAppearance.available }
-    val launcherLook = remember { if (launcherSync) LauncherAppearance.read() else null }
+    val launcherSync = remember { needsSettings && LauncherAppearance.syncs }
+    val launcherLook = remember { if (needsSettings) LauncherAppearance.read() else null }
     var lightTheme by remember {
         mutableStateOf(launcherLook?.light ?: PolyTheme.active?.isLightTheme ?: PolyPlusConfig.onboardingLightTheme)
     }
@@ -797,7 +797,7 @@ private fun LookAndFeelPage(
     glassPill: GlassModePill,
 ) {
     Header("Let’s configure the", "Look & Feel")
-    if (launcherSync && (uiStyle != OnboardingFeatures.UI_STYLE_POLYGLASS || LauncherEnvironment.hasPolyGlass)) LauncherSyncNote()
+    if (launcherSync) LauncherSyncNote()
     val colorsHeight = LABEL_HEIGHT + 32f
     val styleHeight = LABEL_HEIGHT + 155f
     val scaleHeight = LABEL_HEIGHT + 32f + SECTION_GAP
@@ -1745,7 +1745,7 @@ private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean, client
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
         OnboardingStep.LookAndFeel ->
             "Look and Feel. Choose the UI colors, UI style and UI scale." +
-                if (LauncherAppearance.available) " Colors and style stay in sync with your launcher." else ""
+                if (LauncherAppearance.syncs) " Colors and style stay in sync with your launcher." else ""
         OnboardingStep.ClientImport ->
             if (clientPicked) {
                 "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."

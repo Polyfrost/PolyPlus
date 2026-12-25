@@ -23,8 +23,8 @@ object LauncherEnvironment {
 
     val launcherDir: File? by lazy { findLauncherDir() }
 
-    /** Launchers that name their folder also have the PolyGlass style; older ones would show their default instead */
-    val hasPolyGlass: Boolean get() = System.getProperty(DIR_PROPERTY) != null
+    /** Launchers that name their folder also take a new theme while open and know every style; older ones do neither */
+    val takesThemes: Boolean get() = System.getProperty(DIR_PROPERTY) != null
 
     val isOneClient: Boolean by lazy {
         when (override()) {
