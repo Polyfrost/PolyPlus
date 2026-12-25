@@ -450,13 +450,12 @@ internal fun OnboardingFlow(
         PrivacyEnforcement.apply()
         if (lobbyHost) LobbyFraming.react(if (accepted) LobbyFraming.Reaction.WAVE else LobbyFraming.Reaction.NOD)
     }
-    // Only from the page it was made for: a key press can land before the next page has its own handlers
-    val from = page
-    val advance: () -> Unit = {
-        if (page == from) {
-            if (lobbyHost && page < pages.size - 1 && pages[page] != OnboardingStep.Terms) LobbyFraming.react(LobbyFraming.Reaction.NOD)
-            if (page == pages.size - 1) finish() else page++
-        }
+    // A second click or key press can land before the next page has its own handlers, so each only acts on its own page
+    val shown = page to pickedClient
+    val onThisPage: (() -> Unit) -> () -> Unit = { act -> { if (!finished && page to pickedClient == shown) act() } }
+    val advance = onThisPage {
+        if (lobbyHost && page < pages.size - 1 && pages[page] != OnboardingStep.Terms) LobbyFraming.react(LobbyFraming.Reaction.NOD)
+        if (page == pages.size - 1) finish() else page++
     }
     val answerTerms = { accepted: Boolean ->
         recordLegalChoice(accepted)
@@ -466,13 +465,10 @@ internal fun OnboardingFlow(
         StartupAccessibility.finish()
         advance()
     }
-    val skipImport: () -> Unit = {
-        advance()
-    }
     val bringIn: () -> Unit = bringIn@{
         if (handoff == null || importState == null || importState.done) return@bringIn
         if (importState.chosen.isEmpty()) {
-            skipImport()
+            advance()
         } else {
             val brought = ClientImportRuntime.bringIn(handoff, importState.chosen.toList())
             // The cards start on what the player had in the other client
@@ -535,13 +531,14 @@ internal fun OnboardingFlow(
     val onClientImport = current == OnboardingStep.ClientImport
     val blurUnanswered = onBlurPage && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET
     val clientUnpicked = onClientImport && handoff == null
-    val onNext: () -> Unit = when {
-        onTerms -> ({ answerTerms(true) })
-        onAccessibility -> leaveAccessibility
-        onClientImport && importLanded -> advance
-        onClientImport -> bringIn
-        else -> advance
-    }
+    val onNext = onThisPage(
+        when {
+            onTerms -> ({ answerTerms(true) })
+            onAccessibility -> leaveAccessibility
+            onClientImport && !importLanded -> bringIn
+            else -> advance
+        },
+    )
     val nextEnabled = !waitingForOptimization && !blurUnanswered && !clientUnpicked
     val nextBlocked = when {
         waitingForOptimization -> "Checking your frame rate. Wait a few seconds or pick manually."
@@ -555,7 +552,7 @@ internal fun OnboardingFlow(
         backToClients -> ({ pickedClient = -1 })
         page > 0 -> ({ page-- })
         else -> null
-    }
+    }?.let(onThisPage)
     if (!onCards) SideEffect { OnboardingKeys.update(page, if (nextEnabled) onNext else null, onBack, nextBlocked) }
     DisposableEffect(Unit) { onDispose { OnboardingKeys.clear() } }
     if (!onAccessibility && !onCards) Announce(pageSpeech(current, page, waitingForOptimization, handoff != null))
@@ -652,7 +649,7 @@ internal fun OnboardingFlow(
                         onClientImport && !importLanded -> "Not now"
                         else -> null
                     },
-                    onSecondary = { if (onClientImport) skipImport() else answerTerms(false) },
+                    onSecondary = onThisPage { if (onClientImport) advance() else answerTerms(false) },
                     skipFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Skip),
                     nextFocused = onAccessibility && StartupAccessibility.focused(StartupAccessibility.Control.Continue),
                 )
