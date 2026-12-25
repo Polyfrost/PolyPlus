@@ -21,8 +21,11 @@ class CapeCache {
     var resolved = false
         private set
 
+    /** Whether the cape showing was put there by a mod PolyPlus doesn't know. */
+    val fromAnotherMod: Boolean get() = winner == null && look === CapeLook.Below && namespace != null
+
     fun resolve(id: UUID, name: String?, belowNamespace: String?, vanilla: VanillaCapeLookup): CapeLook {
-        if (resolved && generation == CapeResolver.generation && belowNamespace == namespace && id == target.id) return look
+        if (resolved && !live() && generation == CapeResolver.generation && belowNamespace == namespace && id == target.id) return look
         target.id = id
         target.name = name
         target.local = CapeResolver.isLocal(id)
@@ -34,6 +37,9 @@ class CapeCache {
         resolved = true
         return look
     }
+
+    // Better Cloaks animates its capes by switching textures, and can release one at any time.
+    private fun live(): Boolean = winner == CapeProvider.BETTER_CLOAKS && look is CapeLook.Texture
 
     internal fun settle(provider: CapeProvider?, result: CapeLook) {
         winner = provider
