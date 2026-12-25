@@ -63,9 +63,11 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PartyControls
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyBarLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.partyRosterMinWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
+import org.polyfrost.polyplus.client.gui.lobbyshell.PartyPopupGap
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.Wordmark
+import org.polyfrost.polyplus.client.gui.lobbysocial.PartyCardWidth
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import org.polyfrost.polyplus.client.party.PartyRepository
 import org.polyfrost.polyplus.client.social.GroupsRepository
@@ -114,8 +116,9 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
     BoxWithConstraints(Modifier.matchParentSize().graphicsLayer { alpha = reveal }) {
         val roomWidth = maxWidth
         val roomHeight = maxHeight
+        val menuReserve = if (narrow) 368.dp else 472.dp
         Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - away }) {
-            if (screen.staged) AvatarTag(place.title) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, if (narrow) 368.dp else 472.dp)
+            if (screen.staged) AvatarTag(place.title) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, menuReserve)
         }
         LobbyDarkChrome { StepBackNav(screen) }
         LobbyDarkChrome {
@@ -150,7 +153,8 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             verticalArrangement = Arrangement.spacedBy(TOOLS_GAP),
         ) {
             PauseWidgetColumn(screen, toolsWidth, widgetRoom.coerceAtLeast(0.dp))
-            PartyBar(screen, Modifier.fillMaxWidth())
+            val popupRoom = roomWidth - LobbyLayout.Margin - toolsWidth - menuReserve
+            PartyBar(screen, Modifier.fillMaxWidth(), PartyBarEnd.takeIf { popupRoom >= PartyPopupGap + PartyCardWidth })
         }
     }
     if (screen.moreOpen) MoreDismiss(screen)
@@ -226,7 +230,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 }
 
 @Composable
-private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
+private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, sideClearance: Dp?) {
     val party by PartyRepository.party.collectAsState()
     Row(
         modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = PartyBarEnd),
@@ -252,9 +256,9 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                     }
                 }
             },
-            controls = { PartyControls(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, popupClearance = PartyBarEnd) },
+            controls = { PartyControls(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, sideClearance = sideClearance) },
         )
-        if (screen.online) PartyInviteCards(PauseHost)
+        if (screen.online) PartyInviteCards(PauseHost, sideClearance)
     }
 }
 
