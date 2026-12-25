@@ -68,7 +68,7 @@ internal fun previewPauseScene(): PauseScene {
 }
 
 internal class PreviewPause(
-    private val style: PauseScreenStyle = PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.DEFAULT,
+    style: PauseScreenStyle = PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.DEFAULT,
     // Set when the preview's backdrop shows the player stepped back from, as Spotlight does in game
     private val tag: LivePauseTag? = null,
 ) : PauseView {

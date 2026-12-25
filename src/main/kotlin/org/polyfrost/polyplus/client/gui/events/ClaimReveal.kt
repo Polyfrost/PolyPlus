@@ -242,10 +242,14 @@ private fun RevealActions(reward: EventReward?, grant: EventGrant?, theme: Event
 
 private fun revealNote(grant: EventGrant?): String? = when (grant?.type) {
     RewardType.Cosmetic -> "It's in your wardrobe now."
+
     RewardType.Coupon -> grant.expiresAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
         ?.let { "Use it at checkout before ${shortDate(it)}." } ?: "Use it at checkout."
+
     RewardType.External -> grant.message ?: "We'll get this one to you outside the game."
+
     RewardType.Unknown -> "Update PolyPlus to see what you got."
+
     null -> null
 }
 

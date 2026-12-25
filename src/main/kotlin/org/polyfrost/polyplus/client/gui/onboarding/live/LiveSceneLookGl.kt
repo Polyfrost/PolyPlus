@@ -21,7 +21,6 @@ import net.minecraft.client.renderer.ShaderProgram
 import net.minecraft.client.renderer.SkyRenderer
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 //?} else {
 /^import com.mojang.blaze3d.platform.GlStateManager
 import org.lwjgl.opengl.GL11
@@ -155,7 +154,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
         modelView.pushMatrix()
         modelView.set(rotation)
         val main = mc.mainRenderTarget
-        (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(target)
+        mc.mainRenderTarget = target
         target.bindWrite(true)
         try {
             RenderSystem.setShaderFog(fog)
@@ -171,7 +170,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
             sky.renderSunMoonAndStars(pose, buffers, timeOfDay, level.moonPhase, rain, level.getStarBrightness(1f) * rain, fog)
             buffers.endBatch()
         } finally {
-            (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(main)
+            mc.mainRenderTarget = main
             main.bindWrite(true)
             modelView.popMatrix()
             RenderSystem.restoreProjectionMatrix()

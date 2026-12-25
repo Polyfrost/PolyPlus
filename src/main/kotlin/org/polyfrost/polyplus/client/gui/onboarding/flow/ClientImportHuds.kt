@@ -40,7 +40,7 @@ internal class ImportedHud(val runtime: PolyComposeRuntime, private val update: 
 
     /** Takes in values that changed and measures again; never shrinks, so it doesn't jitter */
     fun refresh() {
-        runCatching(update)
+        val _ = runCatching(update)
         runtime.frame(MEASURE_BOUNDS, MEASURE_BOUNDS)
         width = maxOf(width, runtime.root.width)
         height = maxOf(height, runtime.root.height)
@@ -49,7 +49,7 @@ internal class ImportedHud(val runtime: PolyComposeRuntime, private val update: 
     val visible: Boolean get() = width > 0f && height > 0f
 
     fun dispose() {
-        runCatching { runtime.dispose() }
+        val _ = runCatching { runtime.dispose() }
     }
 }
 
@@ -132,8 +132,9 @@ private fun make(hudClass: String, settings: JsonObject?): ImportedHud? = try {
     }
     LOGGER.debug("Pictured {} for the import at {}x{}", hudClass, made?.width, made?.height)
     made
+} catch (e: VirtualMachineError) {
+    throw e
 } catch (e: Throwable) {
-    if (e is VirtualMachineError) throw e
     LOGGER.warn("Could not picture {} for the import", hudClass, e)
     null
 }
@@ -174,7 +175,7 @@ private fun wearSampleArmor(type: Class<*>) {
         var piece = 0
         for (field in type.declaredFields) {
             if (!JvmModifier.isStatic(field.modifiers) || !field.name.startsWith("example") || !field.name.endsWith("\$delegate")) continue
-            runCatching {
+            val _ = runCatching {
                 field.isAccessible = true
                 wear((field.get(null) as? Lazy<*>)?.value, ARMOR_WEAR[piece % ARMOR_WEAR.size])
                 piece++
@@ -187,7 +188,7 @@ private var armorWorn = false
 
 /** The ping HUD reads -1 outside a server; a picture shows what a good connection would */
 private fun showSamplePing(hud: Hud) {
-    runCatching {
+    val _ = runCatching {
         val format = hud.javaClass.getDeclaredField("formatString").apply { isAccessible = true }
         format.set(hud, PING_TOKENS.replace(format.get(hud) as String, SAMPLE_PING))
     }
@@ -203,7 +204,7 @@ private fun applySettings(hud: Hud, settings: JsonObject) {
         if (key in PLACEMENT_KEYS) continue
         val setter = setterFor(hud.javaClass, key) ?: continue
         val arg = settingValue(value, setter.parameterTypes[0]) ?: continue
-        runCatching { setter.invoke(hud, arg) }
+        val _ = runCatching { setter.invoke(hud, arg) }
     }
 }
 
@@ -224,12 +225,19 @@ internal fun settingValue(value: JsonElement, type: Class<*>): Any? = runCatchin
     when (type) {
         // Like the rows Keystrokes shows
         Array<String>::class.java -> value.asJsonArray.map { it.asString }.toTypedArray()
-        java.lang.Boolean.TYPE, java.lang.Boolean::class.java -> value.asBoolean
-        Integer.TYPE, Integer::class.java -> value.asInt
-        java.lang.Float.TYPE, java.lang.Float::class.java -> value.asFloat
-        java.lang.Double.TYPE, java.lang.Double::class.java -> value.asDouble
-        java.lang.Long.TYPE, java.lang.Long::class.java -> value.asLong
+
+        Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> value.asBoolean
+
+        Int::class.javaPrimitiveType, Int::class.javaObjectType -> value.asInt
+
+        Float::class.javaPrimitiveType, Float::class.javaObjectType -> value.asFloat
+
+        Double::class.javaPrimitiveType, Double::class.javaObjectType -> value.asDouble
+
+        Long::class.javaPrimitiveType, Long::class.javaObjectType -> value.asLong
+
         String::class.java -> value.asString
+
         else -> null
     }
 }.getOrNull()

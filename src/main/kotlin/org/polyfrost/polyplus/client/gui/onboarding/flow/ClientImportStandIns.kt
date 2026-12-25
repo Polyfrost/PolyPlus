@@ -189,7 +189,9 @@ private const val ALWAYS_POINTS = 2
 private const val SCORE_RED = 0xFFFF5555.toInt()
 private const val TITLE_BACK = 0x66000000
 private const val LINES_BACK = 0x4C000000
-private const val BOSS_PINK = 0xFFEC00B8.toInt()
+
+//? if = 1.8.9
+//private const val BOSS_PINK = 0xFFEC00B8.toInt()
 private const val LINE_H = 9f
 private const val LINE_PAD = 2f
 private const val BAR_W = 182f

@@ -250,6 +250,8 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
                 liveTransform(Matrix4f(camera).translate(eye).mul(draw.pose), WHITE, Vector3f(origin).sub(eye))
             }
         }
+        // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+        @Suppress("DEPRECATION")
         val atlas = Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS)
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             { label },

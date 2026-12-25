@@ -299,6 +299,8 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
                 layer.setupRenderState()
                 // With Fabulous graphics some layers pick a target of the world's own
                 target.bindWrite(false)
+                // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+                @Suppress("DEPRECATION")
                 RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS)
                 RenderSystem.setShaderTexture(2, light)
                 for (draw in draws) {

@@ -422,7 +422,7 @@ internal fun shownScale(box: ClientImport.HudBox, settings: JsonObject?, guiScal
 
 @Composable
 private fun RealHudElement(box: ClientImport.HudBox, settings: JsonObject?, imported: ImportedHud, screen: PicturedScreen, huds: ImportedHudCache) {
-    val scale = shownScale(box, settings, Platform.compatibility().options().guiScale.toFloat())
+    val scale = shownScale(box, settings, Platform.compatibility().options().guiScale)
     val w = imported.width * scale
     val h = imported.height * scale
     val (x, y) = screen.place(box, settings, w, h)

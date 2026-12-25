@@ -22,7 +22,6 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.CachedPerspectiveProjectionMatrixBuffer
 import net.minecraft.client.renderer.SkyRenderer
 import net.minecraft.world.phys.Vec3
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 //? if >= 1.21.11 {
 import com.mojang.blaze3d.textures.FilterMode
 import net.minecraft.world.attribute.EnvironmentAttribute
@@ -132,7 +131,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
         modelView.pushMatrix()
         modelView.set(rotation)
         val main = mc.mainRenderTarget
-        (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(target)
+        mc.mainRenderTarget = target
         try {
             RenderSystem.setShaderFog(fog)
             val pose = PoseStack()
@@ -162,7 +161,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
             }
             ^///?}
         } finally {
-            (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(main)
+            mc.mainRenderTarget = main
             modelView.popMatrix()
             RenderSystem.restoreProjectionMatrix()
             savedFog?.let(RenderSystem::setShaderFog)
@@ -182,6 +181,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
 
 //? if >= 1.21.11 {
 internal object LiveSceneAtmosphere {
+    // the sky only changes a value into another of its own type
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> adjusted(attribute: EnvironmentAttribute<T>, value: T): T =
         runCatching { LobbySky.adjust(attribute, value) as T }.getOrDefault(value)

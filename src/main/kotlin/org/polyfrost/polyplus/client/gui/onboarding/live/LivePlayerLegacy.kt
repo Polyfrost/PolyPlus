@@ -18,18 +18,18 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.compose.render.RenderContext
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ClientPacketListener
-import net.minecraft.client.network.PlayerInfo
+import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.player.RemotePlayer
 import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.client.render.pipeline.RenderTarget
+import com.mojang.blaze3d.pipeline.RenderTarget
 import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.client.render.texture.DynamicTexture
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.resource.skin.DefaultSkinUtils
 import net.minecraft.core.BlockPos
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.entity.living.attribute.EntityAttributes
 import net.minecraft.entity.living.mob.passive.animal.HorseBaseEntity
 import net.minecraft.resources.Identifier
@@ -47,18 +47,12 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
-import org.polyfrost.polyplus.client.lobby.id
 import org.polyfrost.polyplus.client.lobby.isPassenger
 import org.polyfrost.polyplus.client.lobby.setOldPosAndRot
 import org.polyfrost.polyplus.client.lobby.setPos
-import org.polyfrost.polyplus.client.lobby.xRot
-import org.polyfrost.polyplus.client.lobby.xRotO
 import org.polyfrost.polyplus.client.lobby.yBodyRot
 import org.polyfrost.polyplus.client.lobby.yBodyRotO
 import org.polyfrost.polyplus.client.lobby.yHeadRot
-import org.polyfrost.polyplus.client.lobby.yHeadRotO
-import org.polyfrost.polyplus.client.lobby.yRot
-import org.polyfrost.polyplus.client.lobby.yRotO
 import org.slf4j.LoggerFactory
 import sun.misc.Unsafe
 
@@ -89,7 +83,7 @@ internal class LivePlayerAvatar(level: ClientLevel, profile: GameProfile) : Remo
 
     override fun isSpectator(): Boolean = false
 
-    override fun getScoreboardTeam(): AbstractTeam? = null
+    override fun getTeam(): AbstractTeam? = null
 
     override fun isModelPartVisible(part: PlayerModelPart): Boolean = true
 
@@ -99,8 +93,8 @@ internal class LivePlayerAvatar(level: ClientLevel, profile: GameProfile) : Remo
 
     override fun playStepSound(pos: BlockPos, block: Block) = Unit
 
-    override fun mobTick() {
-        super.mobTick()
+    override fun aiStep() {
+        super.aiStep()
         if (!driving || isPassenger) return
         if (isSprinting != wantSprint) isSprinting = wantSprint
         speed = getAttribute(EntityAttributes.MOVEMENT_SPEED).get().toFloat()
@@ -136,7 +130,7 @@ private class LiveNameGuard(
     connection: ClientPacketListener,
     stats: PlayerStats,
 ) : LocalPlayer(mc, level, connection, stats) {
-    override fun getScoreboardTeam(): AbstractTeam? = null
+    override fun getTeam(): AbstractTeam? = null
 }
 
 internal object LivePlayerAvatars {
@@ -303,7 +297,7 @@ internal object LivePlayerMods {
         try {
             return if (simulated) withModEnabled(WAVEY_ID, block) else block()
         } finally {
-            runCatching { setter.invoke(option, saved) }
+            val _ = runCatching { setter.invoke(option, saved) }
         }
     }
 
@@ -315,7 +309,7 @@ internal object LivePlayerMods {
         try {
             return if (enabled) withModEnabled(SKIN_LAYERS_ID, block) else block()
         } finally {
-            runCatching { options.forEachIndexed { i, it -> it.javaClass.getMethod("set", Any::class.java).invoke(it, saved[i]) } }
+            val _ = runCatching { options.forEachIndexed { i, option -> option.javaClass.getMethod("set", Any::class.java).invoke(option, saved[i]) } }
         }
     }
 
@@ -361,7 +355,7 @@ internal object LivePlayerMods {
     fun hasOuterLayer(skin: LivePlayerSkin): Boolean? {
         if (skinLayerOptions == null) return null
         outerCoverage[skin.texture]?.let { return it }
-        val texture = Minecraft.getInstance().textureManager.get(skin.texture) ?: return null
+        val texture = Minecraft.getInstance().textureManager.getTexture(skin.texture) ?: return null
         val image = runCatching {
             GlStateManager.bindTexture(texture.glId)
             val width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH)
@@ -486,9 +480,9 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
     fun fovScale(partial: Float): Float = Mth.lerp(partial, fovO, fov)
 
     fun position(entity: LivingEntity, partial: Float): Vec3 = Vec3(
-        Mth.lerp(partial.toDouble(), entity.prevX, entity.x),
-        Mth.lerp(partial.toDouble(), entity.prevY, entity.y),
-        Mth.lerp(partial.toDouble(), entity.prevZ, entity.z),
+        Mth.lerp(partial.toDouble(), entity.xo, entity.x),
+        Mth.lerp(partial.toDouble(), entity.yo, entity.y),
+        Mth.lerp(partial.toDouble(), entity.zo, entity.z),
     )
 
     private fun spawn(target: ClientLevel, place: LiveSpotPlace) {
@@ -566,19 +560,19 @@ internal class LivePlayerActor(val tweak: LiveTweak, private val ours: Boolean) 
         if (h != null) {
             stepHorse(h, p, place)
             p.setOldPosAndRot()
-            p.ticks++
+            p.tickCount++
             p.rideTick()
             return
         }
         p.setOldPosAndRot()
-        p.ticks++
+        p.tickCount++
         if (tweak == LiveTweak.CAPES) LivePlayerMods.withWaveyCapes(true) { p.tick() } else p.tick()
     }
 
     private fun stepHorse(h: LivePlayerHorse, p: LivePlayerAvatar, place: LiveSpotPlace) {
         val rad = Math.toRadians(place.yaw.toDouble())
         h.setOldPosAndRot()
-        h.ticks++
+        h.tickCount++
         horseVelocity = (horseVelocity + HORSE_SPEED * p.forwardSpeed / FORWARD_INPUT * FORWARD_INPUT) * GROUND_DRAG
         h.setPos(h.x - sin(rad) * horseVelocity, place.feet.y, h.z + cos(rad) * horseVelocity)
         h.yRot = place.yaw

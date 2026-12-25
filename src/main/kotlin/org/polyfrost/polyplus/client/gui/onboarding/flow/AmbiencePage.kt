@@ -299,7 +299,7 @@ private fun Note(text: String) {
 }
 
 private fun saveOneConfig() {
-    runCatching { OneConfigConfig.INSTANCE?.save() }
+    val _ = runCatching { OneConfigConfig.INSTANCE?.save() }
 }
 
 /** Friendlier names for this page; the lobby's Customize panel keeps its own */

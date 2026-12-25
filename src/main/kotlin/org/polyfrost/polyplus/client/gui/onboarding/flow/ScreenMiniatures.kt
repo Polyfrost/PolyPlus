@@ -132,6 +132,7 @@ private fun BoxScope.OursMiniature(part: ScreenPart, look: ScreenLook) {
                 LobbyPreview(screen, window.width.toFloat(), window.height.toFloat())
             }
         }
+
         part == ScreenPart.MAIN_MENU -> {
             // The v1 menu draws its own backdrop unless a panorama is set behind it
             if (MenuPanorama.panoramaBackdrop()) RenderScreenPreview(RenderScreenKind.BACKDROP, Modifier.matchParentSize(), note = false)
@@ -140,7 +141,9 @@ private fun BoxScope.OursMiniature(part: ScreenPart, look: ScreenLook) {
                 MainMenuPreview(screen)
             }
         }
+
         part == ScreenPart.LOADING -> VirtualScreen(Modifier.matchParentSize()) { OursLoading() }
+
         part == ScreenPart.PAUSE -> {
             // A pause menu sits over the world, not the title screen's panorama: Spotlight's over the player
             // stepped back from, Full's over the player's own view
@@ -148,6 +151,7 @@ private fun BoxScope.OursMiniature(part: ScreenPart, look: ScreenLook) {
             LivePauseBackdrop(tag, Modifier.matchParentSize())
             VirtualScreen(Modifier.matchParentSize()) { OursScreen(part, look, tag) }
         }
+
         else -> {
             RenderScreenPreview(RenderScreenKind.BACKDROP, Modifier.matchParentSize(), note = false)
             VirtualScreen(Modifier.matchParentSize()) { OursScreen(part, look) }
@@ -191,12 +195,15 @@ private fun OursScreen(part: ScreenPart, look: ScreenLook, tag: LivePauseTag? = 
     }
     when (part) {
         ScreenPart.MAIN_MENU -> Unit
+
         ScreenPart.SETTINGS -> ShellFrame(host, "Settings") { SettingsBody({ null }) }
+
         ScreenPart.WORLDS -> {
             val draft = remember { PreviewWorldDraft() }
             val rules = remember { mutableStateMapOf<String, String>() }
             ShellFrame(host, "Create world") { CreateWorldContent(draft, 0, rules) {} }
         }
+
         ScreenPart.CONNECTING -> ShellFrame(host, JOINING_TITLE, chrome = false) {
             ConnectionCard(
                 host.shell,
@@ -206,12 +213,14 @@ private fun OursScreen(part: ScreenPart, look: ScreenLook, tag: LivePauseTag? = 
                 ConnectionAction(Component.translatable("gui.cancel").string) {}
             }
         }
+
         ScreenPart.REALMS -> {
             //? if > 1.8.9 {
             val realms = remember { PreviewRealms() }
             ShellFrame(host, "Realms") { RealmsBody(realms) }
             //?}
         }
+
         ScreenPart.PAUSE -> {
             val pause = remember(look.pause, tag) { PreviewPause(look.pause, tag) }
             val scene = remember { previewPauseScene() }
@@ -219,6 +228,7 @@ private fun OursScreen(part: ScreenPart, look: ScreenLook, tag: LivePauseTag? = 
                 ProvidePopupSounds(false) { PauseRoot(pause) }
             }
         }
+
         ScreenPart.LOADING -> Unit
     }
 }

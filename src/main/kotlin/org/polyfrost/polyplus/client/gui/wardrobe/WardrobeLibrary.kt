@@ -78,7 +78,6 @@ import org.polyfrost.polyplus.client.pets.PetAsset
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
-
 internal const val MAX_LIBRARY_NAME_LENGTH = 64
 
 private const val MAX_USERNAME_LENGTH = 16
@@ -379,7 +378,9 @@ internal fun AddSkinPanel(onClose: () -> Unit, onStatus: (String) -> Unit, modif
             val result = try {
                 when (chosen) {
                     SkinSource.Username -> SkinLibrary.addFromUsername(player)
+
                     SkinSource.Url -> SkinLibrary.addFromUrl(link, label, arms)
+
                     SkinSource.File -> {
                         val bytes = (path?.let { readSkinFile(it) } ?: Result.failure(OutfitException(UNREADABLE_SKIN_FILE)))
                         bytes.fold(
@@ -437,6 +438,7 @@ internal fun AddSkinPanel(onClose: () -> Unit, onStatus: (String) -> Unit, modif
                 )
                 Text("Saves this player's current skin to your library without changing yours.", color = theme.textColorSecondary, style = PolyTheme.current.typography.small)
             }
+
             SkinSource.Url -> FieldGroup("Image URL") {
                 TextField(
                     value = url,
@@ -450,6 +452,7 @@ internal fun AddSkinPanel(onClose: () -> Unit, onStatus: (String) -> Unit, modif
                 )
                 Text("Link to a 64×64 or 64×32 PNG skin. Adding it also puts it on.", color = theme.textColorSecondary, style = PolyTheme.current.typography.small)
             }
+
             SkinSource.File -> FieldGroup("Skin file") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(if (picking) "Choosing..." else "Choose file", "folder", { chooseFile() }, sound = null)

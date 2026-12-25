@@ -4,18 +4,18 @@ package org.polyfrost.polyplus.client.gui.onboarding.live
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen
-import net.minecraft.client.gui.screen.menu.GameMenuScreen
+import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.render.Window
 import net.minecraft.client.render.texture.TextureAtlas
 import net.minecraft.inventory.slot.InventorySlot
-import net.minecraft.client.render.pipeline.RenderTarget
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.resource.language.I18n
+import com.mojang.blaze3d.pipeline.RenderTarget
+import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.client.resources.language.I18n
 import net.minecraft.resources.Identifier
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL30
@@ -24,9 +24,6 @@ import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.MenuPanorama
-import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker
-import org.polyfrost.polyplus.mixin.client.access.TitleScreenInvoker
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 import org.slf4j.LoggerFactory
 import sun.misc.Unsafe
 import java.lang.reflect.Modifier
@@ -97,8 +94,7 @@ internal class RenderScreenShared {
         val savedMain = mc.renderTarget
         val watermark = PolyPlusConfig.watermarkEnabled
         val bound = RenderTargetFbo.saveBoundTarget()
-        val accessor = mc as MinecraftAccessor
-        accessor.`polyplus$setMainRenderTarget`(scratch)
+        mc.renderTarget = scratch
         PolyPlusConfig.watermarkEnabled = false
         GlStateManager.matrixMode(GL11.GL_PROJECTION)
         GlStateManager.pushMatrix()
@@ -123,7 +119,7 @@ internal class RenderScreenShared {
             GlStateManager.matrixMode(GL11.GL_MODELVIEW)
             GlStateManager.popMatrix()
             PolyPlusConfig.watermarkEnabled = watermark
-            accessor.`polyplus$setMainRenderTarget`(savedMain)
+            mc.renderTarget = savedMain
             GuiTargetRedirect.target = savedRedirect
             RenderTargetFbo.restoreBoundTarget(bound)
         }
@@ -172,7 +168,7 @@ internal object RenderScreenPanorama {
         val ticks = ((System.nanoTime() - startNanos) / NANOS_PER_TICK).toFloat()
         GlStateManager.disableAlphaTest()
         try {
-            (title as TitleScreenInvoker).`polyplus$drawBackground`(0, 0, ticks % TICK_WRAP)
+            title.drawBackground(0, 0, ticks % TICK_WRAP)
         } finally {
             GlStateManager.enableAlphaTest()
         }
@@ -181,7 +177,7 @@ internal object RenderScreenPanorama {
 
     fun inWorld(screen: Screen) {
         if (!draw(screen.width, screen.height)) screen.drawBackgroundTexture(0)
-        (screen as GuiElementInvoker).`polyplus$fillGradient`(0, 0, screen.width, screen.height, IN_WORLD_TOP, IN_WORLD_BOTTOM)
+        screen.fillGradient(0, 0, screen.width, screen.height, IN_WORLD_TOP, IN_WORLD_BOTTOM)
     }
 
     private const val NANOS_PER_TICK = 50_000_000.0
@@ -190,7 +186,7 @@ internal object RenderScreenPanorama {
     private const val IN_WORLD_BOTTOM = -804253680
 }
 
-internal class RenderScreenPause : GameMenuScreen() {
+internal class RenderScreenPause : PauseScreen() {
     override fun renderBackground() {
         RenderScreenPanorama.inWorld(this)
     }
@@ -217,7 +213,7 @@ internal class RenderScreenLoading : Screen() {
     }
 }
 
-internal class RenderScreenInventory private constructor(private val avatar: LivePlayerAvatar) : InventoryMenuScreen(avatar.playerMenu) {
+internal class RenderScreenInventory private constructor(private val avatar: LivePlayerAvatar) : AbstractContainerScreen(avatar.inventoryMenu) {
     private val startNanos = System.nanoTime()
 
     override fun init() {
@@ -251,7 +247,7 @@ internal class RenderScreenInventory private constructor(private val avatar: Liv
     }
 
     override fun renderLabels(mouseX: Int, mouseY: Int) {
-        textRenderer.draw(I18n.translate("container.crafting"), LABEL_X, LABEL_Y, LABEL_COLOR)
+        font.draw(I18n.get("container.crafting"), LABEL_X, LABEL_Y, LABEL_COLOR)
     }
 
     override fun renderMenuBackground(tickDelta: Float, mouseX: Int, mouseY: Int) {

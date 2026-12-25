@@ -387,19 +387,23 @@ private fun parsePath(path: String): List<FloatArray> {
                 startY = y
                 point()
             }
+
             'L' -> {
                 x = next()
                 y = next()
                 point()
             }
+
             'H' -> {
                 x = next()
                 point()
             }
+
             'V' -> {
                 y = next()
                 point()
             }
+
             'C' -> {
                 val fromX = x
                 val fromY = y
@@ -416,6 +420,7 @@ private fun parsePath(path: String): List<FloatArray> {
                     points += u * u * u * fromY + 3f * u * u * t * y1 + 3f * u * t * t * y2 + t * t * t * y
                 }
             }
+
             'Z' -> {
                 x = startX
                 y = startY

@@ -124,6 +124,7 @@ internal class RenderBlocksLighting(
         val OVERWORLD_BLOCK_TINT: Vector3fc = Vector3f(1f, 0xD8 / 255f, 0x8C / 255f)
         val BLACK: Vector3fc = Vector3f()
         val WHITE: Vector3fc = Vector3f(1f, 1f, 1f)
+
         //? if >= 26.1 {
         const val VANILLA_BLOCK_FACTOR = 1.4f
         val DEFAULT_AMBIENT: Vector3fc = BLACK
@@ -382,6 +383,9 @@ internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
                 )
             }
         }
+
+        // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+        @Suppress("DEPRECATION")
         val atlas = Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS)
         RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             //~ if >= 26.4 '{ label },' -> '{ label }, RenderPassLayouts.COLOR_DEPTH,'

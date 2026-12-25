@@ -119,15 +119,18 @@ internal class LiveSceneFrame(
 internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
     private var renderer: RenderBlocksRenderer? = null
     private var hud: LiveWorldHud? = null
+
     //? if >= 26.1 {
     private var fog: FogRenderer? = null
     private val fogData = FogData()
+
     //?} else {
     /*private var fog: LiveFogBuffer? = null
     *///?}
     private var terrain: LiveSceneTerrain.Built? = null
     private var sceneTarget: TextureTarget? = null
     private var sky: LiveSceneSky? = null
+
     //? if >= 1.21.10
     private val cameraState = CameraRenderState()
 

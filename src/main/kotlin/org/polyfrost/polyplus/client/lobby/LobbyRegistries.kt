@@ -52,6 +52,8 @@ class LobbyRegistries private constructor(
     companion object {
         //? if >= 26.1 {
         @JvmStatic
+        // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+        @Suppress("DEPRECATION")
         fun componentsBound(): Boolean = Items.AIR.builtInRegistryHolder().areComponentsBound()
 
         /** From 26.1 on, items can't be made before a world or the lobby has loaded; setup over the title screen has neither */

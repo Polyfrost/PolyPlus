@@ -21,7 +21,7 @@ internal class ServersShellScreen(parent: Screen?) : ShellScreen(ScreenShell.InG
     private val lobby = LobbyShell(this, LobbyPage.Home, inGame = true)
     private var opened = false
 
-    override val title: String get() = "Servers"
+    override val shellTitle: String get() = "Servers"
 
     override fun init() {
         if (!opened) {

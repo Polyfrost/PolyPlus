@@ -72,6 +72,7 @@ internal fun TuningControls(tweak: LiveTweak, width: Float, onTune: () -> Unit) 
             LiveTweak.MOUNT -> TuneSlider("Opacity", width, tuning.horseOpacity, OnboardingFeatures.HORSE_OPACITY_MIN, OnboardingFeatures.HORSE_OPACITY_MAX, ::percent) {
                 tuning.horseOpacity = it
             }
+
             LiveTweak.FIRE -> {
                 TuneSlider(
                     "Height",
@@ -87,9 +88,11 @@ internal fun TuningControls(tweak: LiveTweak, width: Float, onTune: () -> Unit) 
                     }
                 }
             }
+
             LiveTweak.SHIELD -> TuneSlider("Height", width, tuning.shieldHeight, OnboardingFeatures.SHIELD_HEIGHT_MIN, OnboardingFeatures.SHIELD_HEIGHT_MAX, ::height) {
                 tuning.shieldHeight = it
             }
+
             LiveTweak.FULLBRIGHT -> {
                 TuneSlider("Brightness", width, tuning.brightness, 0f, OnboardingFeatures.FULLBRIGHT_MAX, ::percent) {
                     val step = OnboardingFeatures.FULLBRIGHT_STEP
@@ -104,6 +107,7 @@ internal fun TuningControls(tweak: LiveTweak, width: Float, onTune: () -> Unit) 
                     ToggleKeyButton(half)
                 }
             }
+
             else -> Unit
         }
     }

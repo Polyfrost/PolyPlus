@@ -49,7 +49,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 /*import net.minecraft.client.Camera
 import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.world.entity.LivingEntity
-import org.polyfrost.polyplus.mixin.client.access.CameraAccessor
 *///?}
 //? if >= 1.21.4 && < 1.21.10 {
 /*import net.minecraft.client.renderer.entity.EntityRenderer
@@ -367,7 +366,7 @@ internal object LivePlayerRenderer {
     //? if < 1.21.10 {
     /*private val standIn: Camera by lazy {
         (LivePlayerAvatars.unsafe().allocateInstance(Camera::class.java) as Camera).also {
-            (it as CameraAccessor).`polyplus$setPosition`(Vec3(0.0, STAND_IN_HEIGHT, 0.0))
+            it.position = Vec3(0.0, STAND_IN_HEIGHT, 0.0)
         }
     }
 
@@ -385,7 +384,8 @@ internal object LivePlayerRenderer {
     *///?}
 
     //? if >= 1.21.5 && < 1.21.10 {
-    /*@Suppress("UNCHECKED_CAST")
+    /*// the dispatcher returns the renderer made for this entity
+    @Suppress("UNCHECKED_CAST")
     fun rendererOf(entity: LivingEntity): EntityRenderer<LivingEntity, EntityRenderState> =
         Minecraft.getInstance().entityRenderDispatcher.getRenderer(entity) as EntityRenderer<LivingEntity, EntityRenderState>
 
@@ -399,7 +399,8 @@ internal object LivePlayerRenderer {
         }
     }
     *///?} elif = 1.21.4 {
-    /*@Suppress("UNCHECKED_CAST")
+    /*// the dispatcher returns the renderer made for this entity
+    @Suppress("UNCHECKED_CAST")
     fun rendererOf(entity: LivingEntity): EntityRenderer<LivingEntity, EntityRenderState> =
         Minecraft.getInstance().entityRenderDispatcher.getRenderer(entity) as EntityRenderer<LivingEntity, EntityRenderState>
 

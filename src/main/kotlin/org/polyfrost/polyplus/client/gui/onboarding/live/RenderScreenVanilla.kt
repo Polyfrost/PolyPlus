@@ -21,7 +21,6 @@ import net.minecraft.world.level.levelgen.WorldGenSettings
 import net.minecraft.world.level.levelgen.WorldOptions
 import net.minecraft.world.level.levelgen.presets.WorldPresets
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.RealmsMainScreenAccessor
 import java.lang.ref.SoftReference
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
@@ -66,6 +65,7 @@ internal const val NANOS_PER_SECOND = 1_000_000_000.0
 
 internal val INWORLD_MENU_BACKGROUND = Identifier.withDefaultNamespace("textures/gui/inworld_menu_background.png")
 
+// vanilla screens take a parent or a player here that a picture never reaches
 @Suppress("UNCHECKED_CAST")
 internal fun <T> absent(): T = null as T
 
@@ -93,12 +93,18 @@ internal object RenderScreenVanilla {
 
     private fun worldArgument(type: Class<*>, mc: Minecraft, context: WorldCreationContext): Any? = when (type) {
         Minecraft::class.java -> mc
+
         WorldCreationContext::class.java -> context
+
         Optional::class.java -> Optional.of(WorldPresets.NORMAL)
+
         OptionalLong::class.java -> OptionalLong.empty()
+
         Runnable::class.java -> Runnable {}
+
         //? if >= 26.1 {
         CreateWorldCallback::class.java -> CreateWorldCallback { _, _, _, _, _ -> false }
+
         //?} elif >= 1.21.4 {
         /*CreateWorldCallback::class.java -> CreateWorldCallback { _, _, _, _ -> false }
         *///?}
@@ -111,7 +117,7 @@ internal object RenderScreenVanilla {
         //? if >= 1.21.11 {
         val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, LevelBasedPermissionSet.GAMEMASTER)
         //?} else {
-        /*val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, GAMEMASTER_LEVEL)
+        /*val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2)
         *///?}
         WorldLoader.load(
             config,
@@ -147,8 +153,6 @@ internal object RenderScreenVanilla {
     fun realms(): Screen? = runCatching { RenderScreenRealms.create() }
         .onFailure { RENDER_SCREEN_LOG.warn("[render-screen] could not build the Realms screen", it) }
         .getOrNull()
-
-    private const val GAMEMASTER_LEVEL = 2
 }
 
 private class RenderScreenParent : Screen(Component.empty())
@@ -156,9 +160,8 @@ private class RenderScreenParent : Screen(Component.empty())
 internal class RenderScreenRealms private constructor() : RealmsMainScreen(RenderScreenParent()) {
     override fun init() {
         super.init()
-        val access = this as RealmsMainScreenAccessor
-        access.`polyplus$serverList`().updateServersList(placeholderRealms())
-        access.`polyplus$refreshListAndLayout`()
+        serverList.updateServersList(placeholderRealms())
+        refreshListAndLayout()
     }
 
     override fun triggerImmediateNarration(onlyChanged: Boolean) = Unit

@@ -33,7 +33,7 @@ internal object LivePlayerScene {
             //? if = 1.8.9 {
             /*tickNanos = System.nanoTime()
             *///?}
-            actors.toList().forEach { it.tick() }
+            actors.toList().forEach { actor -> actor.tick() }
             false
         }
     }

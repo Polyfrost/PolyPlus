@@ -519,7 +519,9 @@ internal fun OnboardingFlow(
     LaunchedEffect(importLanded) {
         if (!importLanded) return@LaunchedEffect
         val start = withFrameNanos { it }
-        while (withFrameNanos { it } - start < IMPORT_LANDED_MS * 1_000_000L) Unit
+        do {
+            val now = withFrameNanos { it }
+        } while (now - start < IMPORT_LANDED_MS * 1_000_000L)
         advance()
     }
 
@@ -583,23 +585,28 @@ internal fun OnboardingFlow(
             Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Page)) {
                 when (current) {
                     OnboardingStep.Accessibility -> AccessibilityPage(leaveAccessibility)
+
                     OnboardingStep.Terms ->
                         TermsPage(
                             legalDocument,
                             { legalDocument = it },
                             if (lobbyHost) LOBBY_TERMS_TOP else TERMS_CONTENT_TOP,
                         )
+
                     OnboardingStep.LookAndFeel ->
                         LookAndFeelPage(
                             lightTheme, pickLight,
                             uiStyle, pickStyle,
                             launcherSync, glassPill,
                         )
+
                     OnboardingStep.ClientImport ->
                         ClientImportPage(
                             handoffs, pickedClient, { pickedClient = it }, importState, LocalPanelWidth.current, LocalPanelHeight.current,
                         )
+
                     OnboardingStep.HudFirst -> HudFirstPage(hudFirst) { hudFirst = it }
+
                     OnboardingStep.MotionBlur ->
                         if (waitingForOptimization) {
                             OptimizingPage(blurSampleTimedOut) { blurPickedManually = true }
@@ -612,7 +619,9 @@ internal fun OnboardingFlow(
                                 showRecommendation = !blurPickedManually,
                             )
                         }
+
                     OnboardingStep.Ambience -> AmbiencePage(LocalPanelWidth.current, CONTENT_TOP, CONTENT_BOTTOM)
+
                     OnboardingStep.Cards, OnboardingStep.Done -> Unit
                 }
             }
@@ -873,7 +882,7 @@ private object ClientUiScale {
     fun get(): Float = runCatching { ThemeConfig.uiScale }.getOrDefault(100f).coerceIn(MIN, MAX)
 
     fun set(percent: Float) {
-        runCatching {
+        val _ = runCatching {
             val config = ThemeConfig.INSTANCE
             val property = config?.getTree()?.getProp("uiScale")
             // Through the tree so OneConfig's callback rescales open menus right away
@@ -1373,8 +1382,11 @@ internal object OnboardingKeys {
         if (OnboardingKeyCapture.pending != null) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> if (!BackStack.dispatch()) (back ?: return false)()
+
             InputConstants.KEY_LEFT -> if (LobbyA11y.keyboardFocused()) return false else (left ?: return false)()
+
             InputConstants.KEY_RIGHT -> if (LobbyA11y.keyboardFocused()) return false else (right ?: return false)()
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 // A popup such as the enlarged HUD preview is on top of the page's buttons
                 if (LobbyA11y.keyboardFocused() || Controllers.isDispatching || BackStack.hasOpen) return false
@@ -1386,6 +1398,7 @@ internal object OnboardingKeys {
                     else -> return false
                 }
             }
+
             else -> return false
         }
         return true
@@ -1466,7 +1479,7 @@ private object HudFirst {
 
     fun set(value: Boolean) {
         val field = field ?: return
-        runCatching {
+        val _ = runCatching {
             loaded()
             field.setBoolean(null, value)
             OneConfigConfig.INSTANCE?.save()
@@ -1732,30 +1745,35 @@ internal fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
     PolyBitmap.decode(bytes)
 }.getOrNull()
 
-
-
 private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean, clientPicked: Boolean): String {
     val body = when (step) {
         OnboardingStep.Accessibility, OnboardingStep.Cards -> ""
+
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
+
         OnboardingStep.LookAndFeel ->
             "Look and Feel. Choose the UI colors, UI style and UI scale." +
                 if (LauncherAppearance.syncs) " Colors and style stay in sync with your launcher." else ""
+
         OnboardingStep.ClientImport ->
             if (clientPicked) {
                 "Bring your setup from your old client. Your HUD and settings profiles come into OneClient. Tick the profiles to bring, then continue."
             } else {
                 "Bring your setup from another client. Pick the client you're coming from."
             }
+
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
+
         OnboardingStep.MotionBlur ->
             if (waiting) {
                 "Motion Blur. Checking your frame rate, about 6 seconds."
             } else {
                 "Motion Blur. Choose Disabled, Performance or Quality, then set the blur strength."
             }
+
         OnboardingStep.Ambience -> AMBIENCE_SPEECH
+
         OnboardingStep.Done -> "$CLOSING_TITLE. $CLOSING_TEXT"
     }
     return "Step ${page + 1}. $body"
@@ -1776,6 +1794,7 @@ private sealed interface OnboardingStep {
 private fun dotGroup(step: OnboardingStep): Int? = when (step) {
     OnboardingStep.ClientImport, OnboardingStep.LookAndFeel,
     OnboardingStep.HudFirst, OnboardingStep.MotionBlur, OnboardingStep.Ambience -> 0
+
     else -> null
 }
 
@@ -1838,6 +1857,7 @@ private val PreviewBackground = Color(0xFF273137)
 private const val MODE_CARD_WIDTH = 240f
 private const val MODE_CARD_HEIGHT = 212f
 private const val MODE_CARD_FOOTER = 38f
+
 // Three lines of the 12sp description font whose line height is 1.5em
 private const val MODE_CARD_DESC_HEIGHT = 3f * 12f * 1.5f
 private const val BLUR_CARDS_X = (PANEL_WIDTH - (MODE_CARD_WIDTH * 3f + 36f)) / 2f

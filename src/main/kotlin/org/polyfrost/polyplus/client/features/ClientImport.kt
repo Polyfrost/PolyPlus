@@ -35,6 +35,7 @@ import kotlin.io.path.writeText
  */
 object ClientImport {
     const val FORMAT = 2
+
     // AutoText's MacroCodec rejects the entire payload above either limit
     private const val MAX_AUTO_TEXT_MACROS = 100
     private const val MAX_AUTO_TEXT_LENGTH = 1024
@@ -45,6 +46,7 @@ object ClientImport {
     private const val KEY_OPTION = "key_"
     private const val CONTROLS_FILE = "minecraft-keybinds.json"
     private const val SETUP_FILE = "polyplus.json"
+
     /** What setup asks outside [SETUP_FILE]; the rest of these files is the player's own */
     private val SCREEN_ANSWERS = mapOf(
         "polyplus-screens.json" to setOf("customSettings", "customWorlds", "customConnecting", "customRealms", "onboardingAsked"),
@@ -95,7 +97,7 @@ object ClientImport {
         val crosshair: ByteArray? by lazy {
             val values = ops.filter { it.string("op") == "mergeJson" && it.string("path") == "$dir/polycrosshair.json" }.mapNotNull { it.obj("value") }
             val image = values.firstNotNullOfOrNull { it.string("normal_image") }
-            image?.takeIf { values.any { it.bool("enabled") } }?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
+            image?.takeIf { values.any { value -> value.bool("enabled") } }?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
         }
     }
 
@@ -149,9 +151,10 @@ object ClientImport {
         if (root.int("format") !in 1..FORMAT) return null
         val profiles = root.array("profiles").mapNotNull { element ->
             val p = element.asJsonObject
+            val name = p.string("name") ?: return@mapNotNull null
             Profile(
-                name = p.string("name") ?: return@mapNotNull null,
-                sourceName = p.string("sourceName") ?: p.string("name")!!,
+                name = name,
+                sourceName = p.string("sourceName") ?: name,
                 dir = p.string("dir") ?: return@mapNotNull null,
                 isDefault = p.bool("isDefault"),
                 preview = p.array("preview").mapNotNull { box ->
@@ -351,7 +354,7 @@ object ClientImport {
         val keys = runCatching { dir.listDirectoryEntries("*.applied.json") }.getOrDefault(emptyList())
             .mapNotNull(::read)
             .flatMapTo(TreeSet()) { optionKeys(it) }
-        runCatching { dir.resolve(KEPT_OPTIONS_FILE).readText().lines().filterTo(keys) { it.isNotBlank() } }
+        val _ = runCatching { dir.resolve(KEPT_OPTIONS_FILE).readText().lines().filterTo(keys) { it.isNotBlank() } }
         return keys
     }
 
@@ -434,7 +437,7 @@ object ClientImport {
 
     /** Leaves the handoff unused and stops offering it; one already used or turned down stays as it was */
     fun skip(handoff: Handoff) {
-        if (isWaiting(handoff.file)) mark(handoff, "skipped")
+        if (isWaiting(handoff.file)) { val _ = mark(handoff, "skipped") }
     }
 
     // A relative path can still cross into a different profile through a link or Windows junction.
@@ -502,6 +505,7 @@ object ClientImport {
         var backedUp = false
             private set
         private val written = linkedMapOf<Path, Path?>()
+
         /** Backed up but not changed (yet), so a rollback leaves them alone */
         private val kept = mutableMapOf<Path, Path>()
         private val createdDirectories = mutableListOf<Path>()
@@ -548,7 +552,9 @@ object ClientImport {
             val path = resolve(op.string("path") ?: op.string("dir") ?: return) ?: return
             when (op.string("op")) {
                 "removeHuds" -> removeHuds(path, op.strings("classes").toSet(), op.strings("keep").toSet())
+
                 "writeJson" -> writeJson(path, op.obj("value") ?: return)
+
                 "mergeJson" -> {
                     val value = op.obj("value") ?: return
                     val base = readObject(path) ?: JsonObject()
@@ -556,16 +562,19 @@ object ClientImport {
                     merge(base, value)
                     if (base != before || !path.isRegularFile()) writeJson(path, base)
                 }
+
                 "setLines" -> {
                     val text = readText(path)
                     val updated = setLines(text, op.string("sep") ?: return, op.pairs())
                     if (updated != text) writeText(path, updated)
                 }
+
                 "editLineSet" -> {
                     val text = readText(path)
                     val updated = editLineSet(text, op.strings("add"), op.strings("remove"))
                     if (updated != text) writeText(path, updated)
                 }
+
                 "addToJsonArray" -> {
                     val key = op.string("key") ?: return
                     val target = readObject(path) ?: JsonObject()
@@ -579,7 +588,9 @@ object ClientImport {
                         writeJson(path, target)
                     }
                 }
+
                 "createFile" -> if (!path.exists()) writeText(path, op.string("text") ?: "")
+
                 "autoText" -> {
                     val base = readObject(path) ?: JsonObject()
                     val before = base.deepCopy()

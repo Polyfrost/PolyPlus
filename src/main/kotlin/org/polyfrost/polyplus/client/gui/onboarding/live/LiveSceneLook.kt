@@ -54,9 +54,6 @@ import java.util.OptionalInt
 //? if < 26.3 {
 /*import com.mojang.blaze3d.vertex.PoseStack
 *///?}
-//? if < 26.2 {
-/*import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
-*///?}
 
 internal object LiveSceneGrade {
     private val LOG = LoggerFactory.getLogger("polyplus/live-scene")
@@ -144,10 +141,12 @@ internal object LiveSceneGrade {
 //? if >= 26.1 {
 internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
     private val mc = Minecraft.getInstance()
+
     //? if >= 26.2 && < 26.4 {
     /*private val sky = SkyRenderer(mc.textureManager, mc.atlasManager, target)
     *///?} else {
     private val sky = SkyRenderer(mc.textureManager, mc.atlasManager)
+
     //?}
     private val state = SkyRenderState()
     private val projection = Projection()
@@ -180,7 +179,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
         modelView.set(rotation)
         //? if < 26.2 {
         /*val main = mc.mainRenderTarget
-        (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(target)
+        mc.mainRenderTarget = target
         *///?}
         try {
             //? if >= 26.4 {
@@ -188,7 +187,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
             sky.prepare(state)
             RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 { "polyplus_live_sky" }, RenderPassLayouts.COLOR_DEPTH,
-                target.colorTextureView!!, Optional.empty(), target.depthTextureView, OptionalDouble.empty(),
+                checkNotNull(target.colorTextureView), Optional.empty(), target.depthTextureView, OptionalDouble.empty(),
             ).use { pass ->
                 RenderSystem.bindDefaultUniforms(pass)
                 sky.render(state, pass, fogColor)
@@ -204,7 +203,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
             *///?}
         } finally {
             //? if < 26.2 {
-            /*(mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(main)
+            /*mc.mainRenderTarget = main
             *///?}
             modelView.popMatrix()
             RenderSystem.restoreProjectionMatrix()
@@ -225,6 +224,7 @@ internal class LiveSceneSky(private val target: RenderTarget) : AutoCloseable {
 //?}
 
 internal object LiveSceneAtmosphere {
+    // the sky only changes a value into another of its own type
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> adjusted(attribute: EnvironmentAttribute<T>, value: T): T =
         runCatching { LobbySky.adjust(attribute, value) as T }.getOrDefault(value)

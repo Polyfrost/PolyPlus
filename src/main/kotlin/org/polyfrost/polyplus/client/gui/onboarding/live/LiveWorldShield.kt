@@ -52,6 +52,7 @@ internal class LiveWorldShield {
     //? if >= 26.3 {
     private val player = PlayerRenderState()
     private val avatar = AvatarRenderState()
+
     //?}
     private val shield = ItemStack(Items.SHIELD)
 

@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity
 //?} else {
 /*import net.minecraft.client.render.model.entity.HumanoidModel as PlayerModel
 import net.minecraft.world.entity.Entity
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 *///?}
 
 //? if >= 1.21.11 {
@@ -197,16 +197,16 @@ object PauseAvatar {
     /*@JvmStatic
     fun beginLegacy(entity: LivingEntity): FloatArray? {
         if (!isLocal(entity)) return null
-        val kept = floatArrayOf(entity.bodyYaw, entity.lastBodyYaw, entity.headYaw, entity.lastHeadYaw, entity.pitch, entity.lastPitch)
+        val kept = floatArrayOf(entity.bodyYaw, entity.lastBodyYaw, entity.headYaw, entity.yHeadRotO, entity.xRot, entity.xRotO)
         val bodyYaw = bodyNow(entity.bodyYaw)
         val headYaw = headNow(entity.headYaw, bodyYaw)
-        val look = pitchNow(entity.pitch)
+        val look = pitchNow(entity.xRot)
         entity.bodyYaw = bodyYaw
         entity.lastBodyYaw = bodyYaw
         entity.headYaw = headYaw
-        entity.lastHeadYaw = headYaw
-        entity.pitch = look
-        entity.lastPitch = look
+        entity.yHeadRotO = headYaw
+        entity.xRot = look
+        entity.xRotO = look
         return kept
     }
 
@@ -215,9 +215,9 @@ object PauseAvatar {
         entity.bodyYaw = kept[0]
         entity.lastBodyYaw = kept[1]
         entity.headYaw = kept[2]
-        entity.lastHeadYaw = kept[3]
-        entity.pitch = kept[4]
-        entity.lastPitch = kept[5]
+        entity.yHeadRotO = kept[3]
+        entity.xRot = kept[4]
+        entity.xRotO = kept[5]
     }
 
     @JvmStatic

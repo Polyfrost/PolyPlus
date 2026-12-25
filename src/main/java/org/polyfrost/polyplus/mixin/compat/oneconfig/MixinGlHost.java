@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget;
 //?} else {
-/^import net.minecraft.client.render.pipeline.RenderTarget;
+/^import com.mojang.blaze3d.pipeline.RenderTarget;
 ^///?}
 *///?}
 
@@ -26,7 +26,7 @@ public class MixinGlHost {
         //? if > 1.8.9 {
         RenderTarget rt = mc.getMainRenderTarget();
         //?} else {
-        /^RenderTarget rt = mc.getRenderTarget();
+        /^RenderTarget rt = mc.getMainRenderTarget();
         ^///?}
         if (rt != null) PlayerPreviewOffscreen.renderAll(rt);
         if (rt != null) LivePreviewFrames.renderAll(rt);

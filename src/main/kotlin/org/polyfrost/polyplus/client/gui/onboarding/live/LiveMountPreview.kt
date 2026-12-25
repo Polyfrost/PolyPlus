@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget
-*///?}
 //? if >= 1.21.5 {
 import com.mojang.blaze3d.systems.RenderSystem
 //?} else {

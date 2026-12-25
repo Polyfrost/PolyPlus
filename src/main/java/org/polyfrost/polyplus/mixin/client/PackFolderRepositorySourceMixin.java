@@ -29,6 +29,7 @@ import net.minecraft.world.level.validation.ContentValidationException;
 //import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,12 +43,20 @@ public abstract class PackFolderRepositorySourceMixin {
     private static final PackSelectionConfig POLYPLUS$CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
 
     @Unique
-    private static Boolean polyplus$deferred;
+    private static @Nullable Boolean polyplus$deferred;
 
-    @Shadow @Final private Path folder;
-    @Shadow @Final private PackType packType;
-    @Shadow @Final private PackSource packSource;
-    @Shadow @Final private DirectoryValidator validator;
+    @Shadow
+    @Final
+    private Path folder;
+    @Shadow
+    @Final
+    private PackType packType;
+    @Shadow
+    @Final
+    private PackSource packSource;
+    @Shadow
+    @Final
+    private DirectoryValidator validator;
 
     @Inject(method = "loadPacks", at = @At("TAIL"))
     private void polyplus$loadNestedPacks(Consumer<Pack> result, CallbackInfo ci) {
@@ -55,6 +64,8 @@ public abstract class PackFolderRepositorySourceMixin {
         polyplus$walk(this.folder, 0, result, new HashSet<>());
     }
 
+    // a folder that stops listing keeps the packs and groups read before it
+    @SuppressWarnings("EmptyCatch")
     @Unique
     private void polyplus$walk(Path dir, int depth, Consumer<Pack> result, Set<Path> ancestors) {
         if (depth > PackFolders.MAX_DEPTH) return;
@@ -75,11 +86,12 @@ public abstract class PackFolderRepositorySourceMixin {
                     PackLocationInfo info = new PackLocationInfo(id, Component.literal(child.getFileName().toString()), this.packSource, Optional.empty());
                     Pack pack = Pack.readMetaAndCreate(info, resources, this.packType, POLYPLUS$CONFIG);
                     if (pack != null) result.accept(pack);
-                } else if (Files.isDirectory(child)
-                    && !child.getFileName().toString().startsWith(".")
-                    && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                    groups.add(child);
-                }
+                } else
+                    if (Files.isDirectory(child)
+                            && !child.getFileName().toString().startsWith(".")
+                            && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
+                                groups.add(child);
+                            }
             }
         } catch (IOException ignored) {
         }
@@ -88,7 +100,7 @@ public abstract class PackFolderRepositorySourceMixin {
     }
 
     @Unique
-    private Pack.ResourcesSupplier polyplus$detect(Path entry) {
+    private Pack.@Nullable ResourcesSupplier polyplus$detect(Path entry) {
         try {
             BasicFileAttributes attributes = Files.readAttributes(entry, BasicFileAttributes.class);
             if (attributes.isDirectory()) {
@@ -109,7 +121,8 @@ public abstract class PackFolderRepositorySourceMixin {
             if (attributes.isRegularFile() && entry.getFileName().toString().endsWith(".zip")) {
                 return new FilePackResources.FileResourcesSupplier(entry);
             }
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            return null;
         }
         return null;
     }
@@ -150,7 +163,8 @@ public abstract class PackFolderRepositorySourceMixin {
             try {
                 Class.forName("dev.microcontrollers.packmanager.gui.FolderedPackSelectionScreen", false, FolderRepositorySource.class.getClassLoader());
                 deferred = true;
-            } catch (ClassNotFoundException | LinkageError ignored) {
+            } catch (ClassNotFoundException | LinkageError e) {
+                deferred = false;
             }
         }
         polyplus$deferred = deferred;

@@ -230,6 +230,7 @@ private fun dialogKey(event: KeyEvent, save: () -> Unit): Boolean {
             save()
             true
         }
+
         else -> false
     }
 }

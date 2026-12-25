@@ -6,11 +6,7 @@ import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.compose.render.RenderContext
 import org.slf4j.LoggerFactory
 import kotlin.math.ceil
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget
-*///?}
 //? if < 26.1 {
 /*import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL30

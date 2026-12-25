@@ -101,7 +101,7 @@ internal class LivePlayerHorse(level: ClientLevel) : Horse(EntityTypes.HORSE, le
     *///?}
 
     //? if = 1.21.1 {
-    /*override fun isInvisibleTo(player: Player?): Boolean = false
+    /*override fun isInvisibleTo(player: Player): Boolean = false
     *///?}
 
     override fun pushEntities() = Unit

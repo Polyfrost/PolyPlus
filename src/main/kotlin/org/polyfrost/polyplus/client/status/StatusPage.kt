@@ -134,12 +134,14 @@ object StatusPage {
 
         when {
             stateChanged && current.operational -> notify { Notifications.success(TITLE, "All OneClient services are working again.") }
+
             stateChanged -> {
                 val message = listOfNotNull("${current.summary()}.", announcement).joinToString(" ")
                 notify {
                     if (current.maintenance) Notifications.info(TITLE, message) else Notifications.error(TITLE, message)
                 }
             }
+
             announcement != null -> notify { Notifications.info(TITLE, announcement) }
         }
     }

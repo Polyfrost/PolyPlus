@@ -304,7 +304,7 @@ object ClientImportRuntime {
         for (op in profile.ops + profile.openingOps) {
             if (op.text("op") != "editLineSet" || op.text("path") != "${profile.dir}/disabled-mods") continue
             fun ids(key: String) = op.get(key)?.takeIf { it.isJsonArray }?.asJsonArray
-                ?.mapNotNull { it.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
+                ?.mapNotNull { key -> key.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
             ids("add").forEach { OnboardingFeatures.setImportedToggle(it, false) }
             ids("remove").forEach { OnboardingFeatures.setImportedToggle(it, true) }
         }
@@ -323,11 +323,17 @@ object ClientImportRuntime {
     private fun setTo(setting: Property<*>, value: JsonPrimitive) {
         when (val held = setting.get()) {
             is Boolean -> if (value.isBoolean) setting.setAs(value.asBoolean)
+
             is Int -> if (value.isNumber) setting.setAs(value.asDouble.roundToInt())
+
             is Long -> if (value.isNumber) setting.setAs(value.asLong)
+
             is Float -> if (value.isNumber) setting.setAs(value.asFloat)
+
             is Double -> if (value.isNumber) setting.setAs(value.asDouble)
+
             is String -> if (value.isString) setting.setAs(value.asString)
+
             is Enum<*> -> held.javaClass.let { if (it.isEnum) it else it.superclass }.enumConstants
                 .firstOrNull { (it as Enum<*>).name == value.asString }?.let(setting::setAs)
         }
@@ -360,6 +366,6 @@ object ClientImportRuntime {
     fun reportDeferredSkips() {
         if (!skipWarningPending) return
         skipWarningPending = false
-        runCatching { Notifications.error("Import", "Could not save a skipped import. Use Redo setup in the lobby to try again.") }
+        val _ = runCatching { Notifications.error("Import", "Could not save a skipped import. Use Redo setup in the lobby to try again.") }
     }
 }

@@ -66,7 +66,7 @@ internal fun ZoomedPreview(
             contentAlignment = Alignment.Center,
         ) {
             // Asked from inside the popup, once its box is placed, so the arrow keys reach it
-            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            LaunchedEffect(Unit) { val _ = runCatching { focus.requestFocus() } }
             // Worked out at the current scale: maxWidth keeps the one from before a window resize
             val scale = LocalDensity.current.density
             val width = minOf(constraints.maxWidth / scale * ZOOM_FILL - extraWidth, (constraints.maxHeight / scale * ZOOM_FILL - extraHeight) / aspect)

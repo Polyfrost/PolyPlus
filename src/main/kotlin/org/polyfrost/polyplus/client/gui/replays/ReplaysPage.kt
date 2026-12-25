@@ -121,14 +121,17 @@ private fun ReplaysBody(
     val entries = ReplayLibrary.entries
     when {
         entries.isEmpty() && (ReplayLibrary.loading || !ReplayLibrary.loaded) -> EmptyState("Loading replays", modifier.panel())
+
         entries.isEmpty() && ReplayLibrary.failed -> EmptyState("Couldn't load replays", modifier.panel(), "Your replay folder couldn't be read.") {
             TextButton(text = "Try again", onClick = { ReplayLibrary.reload() }, style = ControlStyle.Primary, size = ControlSize.Large)
         }
+
         entries.isEmpty() -> EmptyState("No replays yet", modifier.panel(), "Start recording from the pause menu.") {
             view.provider(ReplayLibrary.providers)?.let { provider ->
                 TextButton(text = "Open folder", icon = FOLDER_ICON, onClick = { provider.openFolderSafely() }, style = ControlStyle.Primary, size = ControlSize.Large)
             }
         }
+
         else -> {
             val matching = view.matching(entries)
             val visible = if (view.narrowed) matching else matching.filter { it !== latest }

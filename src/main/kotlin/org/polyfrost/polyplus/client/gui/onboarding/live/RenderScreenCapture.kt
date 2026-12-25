@@ -161,7 +161,7 @@ internal class RenderScreenCapture : RenderScreenTile() {
             MainMenuReplacement.drawingVanillaPreview = false
             mc.level = level
             PolyPlusConfig.watermarkEnabled = watermark
-            if (noBlur != null) blurField?.let { runCatching { it.setInt(state, noBlur) } }
+            if (noBlur != null) blurField?.let { val _ = runCatching { it.setInt(state, noBlur) } }
             val written = mainGui.panoramaRenderState
             if (written !== mainPanorama) state.panoramaRenderState = written
             mainGui.panoramaRenderState = mainPanorama
@@ -228,7 +228,7 @@ internal class RenderScreenCapture : RenderScreenTile() {
             uiLightmapField?.let { runCatching { it.getBoolean(renderer) }.getOrNull() } ?: false
 
         fun setUiLightmap(renderer: GameRenderer, value: Boolean) {
-            uiLightmapField?.let { runCatching { it.setBoolean(renderer, value) } }
+            uiLightmapField?.let { val _ = runCatching { it.setBoolean(renderer, value) } }
         }
     }
 }
@@ -282,10 +282,10 @@ internal class RenderScreenShared {
     fun close() = resetRenderer()
 
     fun resetRenderer() {
-        runCatching { renderer?.close() }
+        val _ = runCatching { renderer?.close() }
         renderer = null
         //? if < 26.2 {
-        /*runCatching { fogs?.close() }
+        /*val _ = runCatching { fogs?.close() }
         fogs = null
         *///?}
     }

@@ -39,9 +39,9 @@ import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.options.OptionsSubScreen
 import org.polyfrost.polyplus.client.ping.PingGraphics
 //?} else {
-/*import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
+/*import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screen.menu.options.ChatOptionsScreen
-import net.minecraft.client.gui.screen.menu.options.ControlsOptionsScreen
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
@@ -119,11 +119,11 @@ object ClientWatermark {
     }
     //?} else {
     /*private fun shownOn(screen: Screen): Boolean =
-        screen is InventoryMenuScreen || screen is OptionsScreen || screen is VideoOptionsScreen ||
-            screen is ControlsOptionsScreen || screen is LanguageOptionsScreen || screen is SoundsScreen ||
+        screen is AbstractContainerScreen || screen is OptionsScreen || screen is VideoOptionsScreen ||
+            screen is KeyBindsScreen || screen is LanguageOptionsScreen || screen is SoundsScreen ||
             screen is ChatOptionsScreen || screen is SkinCustomizationScreen
 
-    private fun draggableOn(screen: Screen): Boolean = screen is InventoryMenuScreen
+    private fun draggableOn(screen: Screen): Boolean = screen is AbstractContainerScreen
 
     private fun mouse(screen: Screen): Pair<Float, Float> {
         val window = Minecraft.getInstance().window

@@ -20,7 +20,9 @@ class EosP2PServerChannel internal constructor() : AbstractServerChannel() {
     private val config = DefaultChannelConfig(this)
 
     @Volatile private var localSocket: EosP2PSocketId? = null
+
     @Volatile private var open = true
+
     @Volatile private var active = false
 
     companion object {

@@ -119,7 +119,7 @@ private fun sprintKeyName(): String =
     //? if > 1.8.9 {
     runCatching { Minecraft.getInstance().options.keySprint.translatedKeyMessage.string }.getOrDefault(DEFAULT_KEY)
     //?} else {
-    /*runCatching { legacyKeyName(Minecraft.getInstance().options.sprintKey.keyCode) }.getOrDefault(DEFAULT_KEY)
+    /*runCatching { legacyKeyName(Minecraft.getInstance().options.keySprint.keyCode) }.getOrDefault(DEFAULT_KEY)
     *///?}
 
 //? if = 1.8.9 {

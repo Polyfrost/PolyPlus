@@ -65,7 +65,7 @@ import com.mojang.realmsclient.RealmsMainScreen
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
-import net.minecraft.client.multiplayer.ServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
 import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
@@ -74,7 +74,8 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import net.minecraft.client.network.MultiplayerServerListPinger as ServerStatusPinger
-import net.minecraft.client.options.ServerListEntry as ServerData
+// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
+import net.minecraft.client.multiplayer.ServerData as ServerData
 import net.minecraft.client.options.ServerList
 import net.minecraft.realms.RealmsBridge
 *///?}
@@ -232,7 +233,7 @@ class PolyPlusMainMenuScreen :
                     //?} elif > 1.8.9 {
                     /*mc.setScreen(SelectWorldScreen(this))
                     *///?} else {
-                    /*mc.openScreen(SelectWorldScreen(this))
+                    /*mc.setScreen(SelectWorldScreen(this))
                     *///?}
                 },
                 openWorld = { id ->
@@ -254,7 +255,7 @@ class PolyPlusMainMenuScreen :
                     //?} elif > 1.8.9 {
                     /*mc.setScreen(JoinMultiplayerScreen(this))
                     *///?} else {
-                    /*mc.openScreen(JoinMultiplayerScreen(this))
+                    /*mc.setScreen(JoinMultiplayerScreen(this))
                     *///?}
                 },
                 realms = if (PolyPlusMainMenuConfig.realmsSupported() && !PolyPlusMainMenuConfig.hideMainMenuRealms) {
@@ -278,7 +279,7 @@ class PolyPlusMainMenuScreen :
                     *///?} elif > 1.8.9 {
                     /*mc.setScreen(OptionsScreen(this, mc.options))
                     *///?} else {
-                    /*mc.openScreen(OptionsScreen(this, mc.options))
+                    /*mc.setScreen(OptionsScreen(this, mc.options))
                     *///?}
                 },
                 mods = { PolyPlusOneConfigIntegration.openMods() },
@@ -297,7 +298,7 @@ class PolyPlusMainMenuScreen :
         val address = ServerAddress.parseString(server.ip)
         ConnectScreen.startConnecting(this, mc, address, server, false, null)
         //?} else {
-        /*mc.openScreen(ConnectScreen(this, mc, server))
+        /*mc.setScreen(ConnectScreen(this, mc, server))
         *///?}
     }
 }
@@ -332,7 +333,7 @@ private object MainMenuServerPings {
 
     @Synchronized
     fun tick() {
-        runCatching { pinger.tick() }
+        val _ = runCatching { pinger.tick() }
     }
 }
 
@@ -348,7 +349,7 @@ private class MenuActions(
     val connect: (ServerData) -> Unit,
 )
 
-internal fun mcGuiScale(): Int = Minecraft.getInstance().window.guiScale.toInt()
+internal fun mcGuiScale(): Int = Minecraft.getInstance().window.guiScale/*? if > 1.8.9 && < 1.21.11 {*//*.toInt()*//*?}*/
 
 /**
  * The v1 menu as onboarding pictures it: the real layout with this player's recent servers and worlds,
@@ -380,11 +381,11 @@ private suspend fun loadQuickplay(mc: Minecraft): List<QuickplayEntry> = corouti
 
 private fun recentServerData(server: RecentServer, saved: ServerList?): ServerData =
     saved?.let { list -> (0 until list.size()).map { list.get(it) }.firstOrNull { it.ip.equals(server.ip, ignoreCase = true) } } ?:
-    //? if > 1.8.9 {
-    ServerData(server.name, server.ip, ServerData.Type.OTHER)
-    //?} else {
-    /*ServerData(server.name, server.ip, false)
-    *///?}
+        //? if > 1.8.9 {
+        ServerData(server.name, server.ip, ServerData.Type.OTHER)
+        //?} else {
+        /*ServerData(server.name, server.ip, false)
+        *///?}
 
 @Composable
 private fun MainMenu(
@@ -531,6 +532,8 @@ private fun LeftColumn(
             expanded = expanded,
             onClick = { expanded = !expanded },
         )
+        // reading the state makes Compose recompose this when it changes
+        // reading the state makes Compose recompose this when it changes
         @Suppress("UNUSED_EXPRESSION") pingTick
         AnimatedVisibility(
             visible = expanded,
@@ -562,6 +565,7 @@ private fun LeftColumn(
                             fallbackPng = ASSETS + if (entry.data.ip.contains("hypixel", true)) "hypixel.png" else "server.png",
                             onClick = { actions.connect(entry.data) },
                         )
+
                         is QuickplayEntry.World -> ServerRow(
                             title = entry.world.name,
                             //? if > 1.8.9 {
@@ -666,6 +670,7 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
     val data = remember(server.id, server.address) { MainMenuFeaturedServer.serverData(server) }
 
     LaunchedEffect(data) { if (pingTick != NO_PINGS) MainMenuServerPings.start(this, listOf(data)) }
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") pingTick
 
     val catalogIcon = rememberRemoteImage(campaign.imageUrl ?: FeaturedServers.iconUrl(server.id))
@@ -757,6 +762,7 @@ private fun Footer(modifier: Modifier, screen: Screen, edgeX: (Float) -> Dp, edg
         )
     }
 }
+
 @Composable
 private fun DropdownPill(label: String, leadingIcon: String, expanded: Boolean, onClick: () -> Unit) {
     val chevronAngle by Motion.animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")

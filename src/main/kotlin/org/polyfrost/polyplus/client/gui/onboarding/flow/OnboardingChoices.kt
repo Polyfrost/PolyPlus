@@ -47,10 +47,15 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
     fun write(ours: Boolean) {
         when (this) {
             MAIN_MENU -> PolyPlusMainMenuConfig.mainMenu = keptMenu(PolyPlusMainMenuConfig.mainMenu, ours)
+
             SETTINGS -> PolyPlusScreensConfig.customSettings = ours
+
             WORLDS -> PolyPlusScreensConfig.customWorlds = ours
+
             CONNECTING -> PolyPlusScreensConfig.customConnecting = ours
+
             REALMS -> PolyPlusScreensConfig.customRealms = ours
+
             PAUSE -> {
                 val style = PolyPlusPauseConfig.pauseScreenStyle
                 PolyPlusPauseConfig.pauseScreenStyle = when {
@@ -59,6 +64,7 @@ internal enum class ScreenPart(val label: String, val kind: RenderScreenKind) {
                     else -> style
                 }
             }
+
             LOADING -> PolyPlusConfig.brandedStartup = ours
         }
     }
@@ -183,8 +189,10 @@ internal class OnboardingChoices {
 
     fun ours(part: ScreenPart): Boolean = screens[part] ?: when (part) {
         ScreenPart.MAIN_MENU -> mainMenu() != MainMenuChoice.VANILLA
+
         // On unless the accessibility page before setup turned it off
         ScreenPart.LOADING -> part.read()
+
         else -> !PolyPlusScreensConfig.onboardingAsked || part.read()
     }
 
@@ -237,24 +245,29 @@ internal class OnboardingChoices {
             differs(height, reads.fireHeight) ||
                 OnboardingFeatures.fireOverlayOpacityAvailable && differs(opacity.toDouble(), reads.fireOpacity?.toDouble(), OPACITY_TOLERANCE)
         }
+
         ModCard.SHIELD_HEIGHT -> {
             val height = if (ours) tuning.shieldHeight else OnboardingFeatures.SHIELD_HEIGHT_MAX
             PolyPlusConfig.onboardingShieldHeight = height
             differs(height.toDouble(), reads.shield?.toDouble())
         }
+
         ModCard.MOUNT -> {
             val opacity = if (ours) tuning.horseOpacity else OnboardingFeatures.HORSE_OPACITY_MAX
             PolyPlusConfig.onboardingHorseOpacity = opacity
             differs(opacity.toDouble(), reads.horse?.toDouble(), OPACITY_TOLERANCE)
         }
+
         ModCard.CAPES -> {
             PolyPlusConfig.onboardingWaveyCapes = ours
             ours != reads.capes
         }
+
         ModCard.SKIN_LAYERS -> {
             PolyPlusConfig.onboardingSkinLayers = ours
             ours != reads.layers
         }
+
         ModCard.GAMMA -> {
             val current = reads.fullbright
             val chosen = OnboardingFeatures.Fullbright(ours, tuning.brightness, tuning.smoothFade)
@@ -263,18 +276,20 @@ internal class OnboardingChoices {
             PolyPlusConfig.onboardingGammaSmooth = chosen.smooth
             chosen != current
         }
+
         ModCard.DYNAMIC_LIGHTS -> {
             val mode = when {
                 !ours -> OnboardingFeatures.DYNAMIC_LIGHTS_OFF
+
                 // Keeping what was on keeps its quality too
                 current[LiveTweak.DYNAMIC_LIGHTS] == true -> reads.dynamicLights ?: LiveOurs.DYNAMIC_LIGHTS_MODE
+
                 else -> LiveOurs.DYNAMIC_LIGHTS_MODE
             }
             PolyPlusConfig.onboardingDynamicLightsMode = mode
             mode != reads.dynamicLights
         }
     }
-
 }
 
 /** Cards whose answer the import wrote straight into the mod */

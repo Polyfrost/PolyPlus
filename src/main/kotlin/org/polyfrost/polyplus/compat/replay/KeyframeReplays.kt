@@ -118,6 +118,7 @@ object KeyframeReplays : ReplayProvider {
     private fun read(hooks: Hooks, path: Path, modified: Long, size: Long, protocol: Int): ReplayEntry {
         val info = hooks.scan.invoke(null, path, protocol)
         fun <T> get(property: String): T {
+            // each caller names the getter whose return type it asks for
             @Suppress("UNCHECKED_CAST")
             return info.javaClass.getMethod("get$property").invoke(info) as T
         }
@@ -157,7 +158,7 @@ object KeyframeReplays : ReplayProvider {
 
     override fun openFolder() {
         val folder = hooks?.let { runCatching { it.directory.invoke(it.recorder) as Path }.getOrNull() } ?: return
-        runCatching { Files.createDirectories(folder) }
+        val _ = runCatching { Files.createDirectories(folder) }
         ClientPlatform.runOnMain {
             runCatching {
                 //? if >= 26.3 {

@@ -30,7 +30,6 @@ import net.minecraft.world.level.CardinalLighting
 /*import net.minecraft.client.renderer.CachedPerspectiveProjectionMatrixBuffer
 *///?} else {
 /*import org.joml.Vector3f
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 *///?}
 //? if < 1.21.5
 /*import org.lwjgl.opengl.GL11*/
@@ -183,7 +182,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
         RenderSystem.outputDepthTextureOverride = depthView
         *///?} elif < 1.21.8 {
         /*val main = mc.mainRenderTarget
-        (mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(target)
+        mc.mainRenderTarget = target
         *///?}
         try {
             //? if >= 26.3 {
@@ -222,7 +221,7 @@ internal class LiveWorldHud(private val label: String) : AutoCloseable {
             /*RenderSystem.outputColorTextureOverride = previousColor
             RenderSystem.outputDepthTextureOverride = previousDepth
             *///?} elif < 1.21.8 {
-            /*(mc as MinecraftAccessor).`polyplus$setMainRenderTarget`(main)
+            /*mc.mainRenderTarget = main
             //? if < 1.21.5
             /^main.bindWrite(true)^/
             *///?}

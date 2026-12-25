@@ -95,6 +95,7 @@ private fun tilesFor(topic: CardTopic.Screens, choices: OnboardingChoices): List
                 variantsOnTile = true,
             )
         }
+
         ScreenPart.PAUSE -> {
             val style = choices.pauseStyle()
             ScreenTile(
@@ -105,6 +106,7 @@ private fun tilesFor(topic: CardTopic.Screens, choices: OnboardingChoices): List
                 onVariant = { choices.pickPauseStyle(PAUSE_STYLES[it]) },
             )
         }
+
         else -> ScreenTile(part.label, part, ours, onOurs, look = ScreenLook(menu = choices.mainMenu()))
     }
 } + if (topic.watermark) {
@@ -353,6 +355,7 @@ private fun windowAspect(): Float {
 
 private const val WATERMARK_LABEL = "Watermark"
 private const val PICTURE_FADE_MS = 160
+
 // The two heaviest pictures fill in over several frames, so the next one waits for them
 private const val LOBBY_FRAMES = 6
 private const val SETTINGS_FRAMES = 3
@@ -379,6 +382,7 @@ private const val CONTINUE_HEIGHT = 60f
 private const val CONTINUE_WIDTH = 240f
 private const val DEFAULT_ASPECT = 9f / 16f
 private const val MIN_ASPECT = 0.5f
+
 // A 16:10 window's own shape; anything taller would push the tiles into the Continue button
 private const val MAX_ASPECT = 0.625f
 private const val LOCKED_ALPHA = 0.4f

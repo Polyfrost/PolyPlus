@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
@@ -204,6 +205,7 @@ internal fun PauseRoot(screen: PauseView) {
  * scale before a window resize, and slid out of place in the setup's pictures.
  */
 @Composable
+@ReadOnlyComposable
 internal fun pauseRoom(): DpSize = with(LocalDensity.current) { LocalRootSize.current.toDpSize() }
 
 @Composable
@@ -389,7 +391,7 @@ internal fun rememberMoreTrigger(open: Boolean): FocusRequester {
         shown = false
         if (!A11y.keyboardMode) return@LaunchedEffect
         withFrameNanos { }
-        runCatching { trigger.requestFocus() }
+        val _ = runCatching { trigger.requestFocus() }
     }
     return trigger
 }

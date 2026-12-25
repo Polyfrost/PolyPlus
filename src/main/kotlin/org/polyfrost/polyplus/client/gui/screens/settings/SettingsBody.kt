@@ -43,11 +43,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 import kotlinx.coroutines.delay
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Badge
@@ -215,8 +211,8 @@ private fun SettingsTab.item(): TabItem<String> {
 private fun CategorySession(node: SettingsNode) {
     DisposableEffect(Unit) {
         val providers = node.providers
-        providers.forEach { runCatching { it.opened(node.id) } }
-        onDispose { providers.forEach { runCatching { it.closed(node.id) } } }
+        providers.forEach { val _ = runCatching { it.opened(node.id) } }
+        onDispose { providers.forEach { val _ = runCatching { it.closed(node.id) } } }
     }
 }
 
@@ -486,6 +482,7 @@ private fun SettingKindControl(row: SettingRow, changed: () -> Unit) {
                 Modifier.heightIn(min = RowMinHeight),
                 enabled = row.enabled,
             )
+
             is SettingKind.Choice -> if (row.wide && kind.options.size <= SEGMENT_LIMIT) {
                 SegmentRow(row, label, kind, changed)
             } else if (kind.options.size == 2 && kind.options.all { it.length <= INLINE_SEGMENT_CHARS }) {
@@ -493,6 +490,7 @@ private fun SettingKindControl(row: SettingRow, changed: () -> Unit) {
             } else {
                 ChoiceRow(row, label, kind, changed)
             }
+
             is SettingKind.Range -> RangeRow(row, label, kind, changed)
         }
     }

@@ -182,7 +182,9 @@ object LauncherAppearance {
                 val out = run("reg", "query", WINDOWS_THEME_KEY, "/v", "AppsUseLightTheme") ?: return@runCatching false
                 out.contains("0x1")
             }
+
             isMac -> run("defaults", "read", "-g", "AppleInterfaceStyle")?.contains("Dark") != true
+
             else -> portalPrefersLight(run(*LINUX_THEME_COMMAND))
         }
     }.getOrDefault(false)

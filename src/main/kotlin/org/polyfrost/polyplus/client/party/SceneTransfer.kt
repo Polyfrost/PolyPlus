@@ -55,12 +55,18 @@ internal object SceneTransfer {
     private val failedAt = ConcurrentHashMap<String, Long>()
 
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var download: Download? = null
+
     @Volatile private var verifiedParty: String? = null
+
     @Volatile private var pass: String? = null
+
     @Volatile private var passParty: String? = null
+
     @Volatile private var passExpires = 0L
     private val serving = AtomicInteger()
+
     @Volatile private var relayHeldUntil = 0L
 
     private val cacheDir: Path by lazy { FabricLoader.getInstance().gameDir.resolve("polyplus").resolve("lobby").resolve("party-scenes") }
@@ -260,7 +266,7 @@ internal object SceneTransfer {
     }
 
     fun touch(path: Path) {
-        runCatching { Files.setLastModifiedTime(path, FileTime.fromMillis(System.currentTimeMillis())) }
+        val _ = runCatching { Files.setLastModifiedTime(path, FileTime.fromMillis(System.currentTimeMillis())) }
     }
 
     private fun trim() {

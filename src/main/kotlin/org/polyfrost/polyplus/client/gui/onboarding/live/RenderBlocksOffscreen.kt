@@ -12,17 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.onGloballyPositioned
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget
-*///?}
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.minecraft.render.OffscreenTarget
 import org.polyfrost.compose.minecraft.render.TextureRenderer
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 internal interface RenderBlocksContent {
@@ -170,7 +167,7 @@ internal class RenderBlocksSlot(private val label: String, private val content: 
     }
 
     private companion object {
-        val LOG = LoggerFactory.getLogger("polyplus/render-blocks")
+        val LOG: Logger = LoggerFactory.getLogger("polyplus/render-blocks")
         const val MAX_DIM = 3072
         const val SUPERSAMPLE = 1.5f
         const val IDLE_NANOS = 250_000_000L

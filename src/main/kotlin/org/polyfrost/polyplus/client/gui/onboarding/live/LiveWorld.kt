@@ -30,6 +30,7 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
             modifier,
         )
     }
+
     LiveTweak.SHIELD -> if (itemsReady()) {
         LiveWorldShieldPreview(
             if (ours) LocalLiveTuning.current.shieldHeight else OnboardingFeatures.SHIELD_HEIGHT_MAX,
@@ -38,7 +39,9 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
     } else {
         Box(modifier)
     }
+
     LiveTweak.FULLBRIGHT -> LiveWorldCavePreview(if (ours) LocalLiveTuning.current.brightness / PERCENT else vanillaBrightness(), modifier)
+
     LiveTweak.DYNAMIC_LIGHTS -> if (itemsReady()) {
         LiveWorldTunnelPreview(
             vanillaBrightness(),
@@ -48,6 +51,7 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
     } else {
         Box(modifier)
     }
+
     else -> Box(modifier)
 }
 

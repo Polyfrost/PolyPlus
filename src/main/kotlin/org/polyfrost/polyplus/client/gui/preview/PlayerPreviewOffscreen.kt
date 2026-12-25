@@ -3,11 +3,7 @@
 package org.polyfrost.polyplus.client.gui.preview
 
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget
-*///?}
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -42,6 +38,7 @@ object PlayerPreviewOffscreen {
         var dragYaw = 0f
         var dragPitch = 0f
         var dragging = false
+
         // drawn by a vanilla screen through an inline canvas rather than by a Compose screen
         var vanillaHost = false
         var spinAccum = 0f

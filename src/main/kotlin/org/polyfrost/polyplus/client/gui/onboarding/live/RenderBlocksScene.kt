@@ -53,10 +53,14 @@ internal class RenderBlocksScene(
 
     override fun getBlockTint(pos: BlockPos, color: ColorResolver): Int = when {
         color === BiomeColors.GRASS_COLOR_RESOLVER -> PLAINS_GRASS
+
         color === BiomeColors.FOLIAGE_COLOR_RESOLVER -> PLAINS_FOLIAGE
+
         //? if >= 1.21.5
         color === BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER -> PLAINS_DRY_FOLIAGE
+
         color === BiomeColors.WATER_COLOR_RESOLVER -> PLAINS_WATER
+
         else -> -1
     }
 

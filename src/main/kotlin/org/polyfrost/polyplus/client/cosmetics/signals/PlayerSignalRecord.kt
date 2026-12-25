@@ -111,14 +111,13 @@ class PlayerSignalRecord internal constructor() {
         }
         this.tick = tick
 
-        var horizontal = 0f
         var vertical = 0f
         var yawSpeed = 0f
         if (elapsed > 0) {
             val dx = x - lastX
             val dz = z - lastZ
             val perSecond = PlayerSignals.TICKS_PER_SECOND / elapsed
-            horizontal = (sqrt(dx * dx + dz * dz) * perSecond).toFloat()
+            val horizontal = (sqrt(dx * dx + dz * dz) * perSecond).toFloat()
             vertical = ((y - lastY) * perSecond).toFloat()
             yawSpeed = (wrapDegrees(yaw - lastYaw) * perSecond).toFloat()
             speeds[speedIndex] = horizontal

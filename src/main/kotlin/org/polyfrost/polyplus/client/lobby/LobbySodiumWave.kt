@@ -34,6 +34,7 @@ object LobbySodiumWave {
     private const val VITRAIL_PACKS = "dev.vitrail.render.PackChoice"
     private const val SULKAN_RUNTIME = "com.sulkan.shaders.runtime.ShaderRuntime"
     private const val MAX_UNSENT_NANOS = 10_000_000_000L
+
     //? if > 1.8.9 {
     private val RENDERERS = listOf("sodium")
     //?} else {

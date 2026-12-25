@@ -1,22 +1,22 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
 //? if = 1.8.9 {
-/*import net.minecraft.block.Blocks
+/*import net.minecraft.world.level.block.Blocks as VanillaBlocks
 import net.minecraft.block.SnowLayerBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.client.Minecraft
 import net.minecraft.client.render.block.BlockLayer
-import net.minecraft.client.render.pipeline.RenderTarget
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
+import com.mojang.blaze3d.pipeline.RenderTarget
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
 import net.minecraft.client.render.texture.TextureAtlas
-import net.minecraft.client.render.vertex.BufferBuilder
+import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.BufferUploader
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.client.world.ClientWorld
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL13
@@ -35,19 +35,19 @@ import kotlin.math.sqrt
 
 internal enum class LiveSpot { STANDING, RIDING_PATH }
 
-internal class LiveSpotPlace(val feet: Vec3d, val yaw: Float, val length: Double) {
-    fun ahead(distance: Double): Vec3d {
+internal class LiveSpotPlace(val feet: Vec3, val yaw: Float, val length: Double) {
+    fun ahead(distance: Double): Vec3 {
         val rad = Math.toRadians(yaw.toDouble())
         return feet.add(-sin(rad) * distance, 0.0, cos(rad) * distance)
     }
 }
 
-internal class LiveCamera(val position: Vec3d, val yaw: Float, val pitch: Float, val fov: Float = DEFAULT_FOV) {
+internal class LiveCamera(val position: Vec3, val yaw: Float, val pitch: Float, val fov: Float = DEFAULT_FOV) {
     companion object {
         const val DEFAULT_FOV = 70f
         private const val PLAYER_CENTER = 1.0
 
-        fun lookingAt(position: Vec3d, target: Vec3d, fov: Float = DEFAULT_FOV): LiveCamera {
+        fun lookingAt(position: Vec3, target: Vec3, fov: Float = DEFAULT_FOV): LiveCamera {
             val d = target.subtract(position)
             val yaw = Math.toDegrees(atan2(-d.x, d.z)).toFloat()
             val pitch = Math.toDegrees(-atan2(d.y, sqrt(d.x * d.x + d.z * d.z))).toFloat()
@@ -74,9 +74,9 @@ internal class LiveCamera(val position: Vec3d, val yaw: Float, val pitch: Float,
 }
 
 internal class LiveSceneFrame(val camera: LiveCamera, private val terrain: LiveLegacyTerrain.Built) {
-    fun relative(pos: Vec3d): Vec3d = pos.subtract(camera.position)
+    fun relative(pos: Vec3): Vec3 = pos.subtract(camera.position)
 
-    fun light(pos: Vec3d): Int = terrain.light(BlockPos(pos))
+    fun light(pos: Vec3): Int = terrain.light(BlockPos(pos))
 }
 
 internal class RenderBlocksRenderer(private val label: String) : AutoCloseable {
@@ -123,7 +123,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
     private var sceneTarget: RenderTarget? = null
     private val fogColor = BufferUtils.createFloatBuffer(FOG_COLOR_SIZE)
 
-    fun place(): LiveSpotPlace = current()?.place ?: LiveSpotPlace(Vec3d(0.0, 0.0, 0.0), 0f, 0.0)
+    fun place(): LiveSpotPlace = current()?.place ?: LiveSpotPlace(Vec3(0.0, 0.0, 0.0), 0f, 0.0)
 
     fun render(target: RenderTarget, aspect: Float, camera: LiveCamera, backdrop: LiveMountBackdrop? = null, drawEntities: (LiveSceneFrame) -> Unit): Boolean {
         val built = current() ?: return false
@@ -148,9 +148,9 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         val terrainCopy: RenderTarget?
         try {
             setupFog(fog)
-            if (mc.world === built.level && mc.getCamera() != null) {
+            if (mc.level === built.level && mc.cameraEntity != null) {
                 GlStateManager.disableAlphaTest()
-                mc.worldRenderer.renderSky(1f, SKY_PASS)
+                mc.levelRenderer.renderSky(1f, SKY_PASS)
             }
             Lighting.turnOff()
             GlStateManager.enableDepthTest()
@@ -193,7 +193,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         GlStateManager.color4f(1f, 1f, 1f, 1f)
     }
 
-    private fun setupFog(color: Vec3d) {
+    private fun setupFog(color: Vec3) {
         fogColor.clear()
         fogColor.put(color.x.toFloat()).put(color.y.toFloat()).put(color.z.toFloat()).put(1f)
         fogColor.flip()
@@ -208,7 +208,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
         mc.gameRenderer.enableLightMap()
         resetTextures()
         mc.textureManager.bind(TextureAtlas.BLOCKS_LOCATION)
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.textureManager.get(TextureAtlas.BLOCKS_LOCATION).glId)
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, mc.textureManager.getTexture(TextureAtlas.BLOCKS_LOCATION).glId)
         GlStateManager.shadeModel(GL11.GL_SMOOTH)
         GlStateManager.disableAlphaTest()
         built.call(BlockLayer.SOLID)
@@ -268,7 +268,7 @@ internal class LiveScene(val spot: LiveSpot) : AutoCloseable {
 internal object LiveLegacyTerrain {
     private val LOG = LoggerFactory.getLogger("polyplus/live-scene")
 
-    class Built(val level: ClientWorld, val origin: BlockPos, val place: LiveSpotPlace, private val lists: Map<BlockLayer, Int>) {
+    class Built(val level: ClientLevel, val origin: BlockPos, val place: LiveSpotPlace, private val lists: Map<BlockLayer, Int>) {
         var refs = 0
         var idleSince = System.nanoTime()
         private val readyAt = System.nanoTime()
@@ -286,9 +286,9 @@ internal object LiveLegacyTerrain {
         }
     }
 
-    private class Pending(val level: ClientWorld, val origin: BlockPos, val place: LiveSpotPlace, val buffers: Map<BlockLayer, BufferBuilder>)
+    private class Pending(val level: ClientLevel, val origin: BlockPos, val place: LiveSpotPlace, val buffers: Map<BlockLayer, BufferBuilder>)
 
-    private class Job(val level: ClientWorld, val future: CompletableFuture<Pending?>)
+    private class Job(val level: ClientLevel, val future: CompletableFuture<Pending?>)
 
     private val built = HashMap<LiveSpot, Built>()
     private val jobs = HashMap<LiveSpot, Job>()
@@ -332,12 +332,12 @@ internal object LiveLegacyTerrain {
         if (terrain.refs <= 0) terrain.idleSince = System.nanoTime()
     }
 
-    private fun start(spot: LiveSpot, level: ClientWorld): Job {
+    private fun start(spot: LiveSpot, level: ClientLevel): Job {
         val future = CompletableFuture.supplyAsync({ build(spot, level) }, LobbyUtil.ioPool())
         return Job(level, future).also { jobs[spot] = it }
     }
 
-    private fun build(spot: LiveSpot, level: ClientWorld): Pending? = runCatching {
+    private fun build(spot: LiveSpot, level: ClientLevel): Pending? = runCatching {
         val center = LiveSceneWorld.center(level) ?: return null
         val found = LiveLegacySpots(level).find(spot, center) ?: return null
         val origin = BlockPos(found.place.feet)
@@ -404,7 +404,7 @@ internal object LiveLegacyTerrain {
 
 private class LiveLegacySpot(val place: LiveSpotPlace, val min: BlockPos, val max: BlockPos)
 
-private class LiveLegacySpots(private val level: ClientWorld) {
+private class LiveLegacySpots(private val level: ClientLevel) {
     private val heights = HashMap<Long, Int>()
     private val tops = HashMap<Long, Int>()
     private var centerY = 0
@@ -443,7 +443,7 @@ private class LiveLegacySpots(private val level: ClientWorld) {
             bestScore = score
             val yaw = if (scenery == 0) 0f else Math.toDegrees(atan2(-sumX, sumZ)).toFloat()
             best = LiveLegacySpot(
-                LiveSpotPlace(Vec3d(x + HALF, standY(x, h, z), z + HALF), yaw, 0.0),
+                LiveSpotPlace(Vec3(x + HALF, standY(x, h, z), z + HALF), yaw, 0.0),
                 BlockPos(x - REGION, h - BELOW, z - REGION),
                 BlockPos(x + REGION, h + ABOVE, z + REGION),
             )
@@ -467,7 +467,7 @@ private class LiveLegacySpots(private val level: ClientWorld) {
                 bestScore = score
                 val yaw = Math.toDegrees(atan2(-stepX.toDouble(), stepZ.toDouble())).toFloat()
                 best = LiveLegacySpot(
-                    LiveSpotPlace(Vec3d(sx + HALF, standY(sx, h, sz), sz + HALF), yaw, PATH_LENGTH.toDouble()),
+                    LiveSpotPlace(Vec3(sx + HALF, standY(sx, h, sz), sz + HALF), yaw, PATH_LENGTH.toDouble()),
                     BlockPos(minOf(sx, ex) - REGION, h - BELOW - PATH_DROP, minOf(sz, ez) - REGION),
                     BlockPos(maxOf(sx, ex) + REGION, h + ABOVE + PATH_DROP, maxOf(sz, ez) + REGION),
                 )
@@ -491,7 +491,7 @@ private class LiveLegacySpots(private val level: ClientWorld) {
                 if (abs(sh - h) > 1) return null
             }
             if (h != previous) bumps++
-            if (level.getBlockState(BlockPos(x, h, z)).block === Blocks.GRAVEL) paved++
+            if (level.getBlockState(BlockPos(x, h, z)).block === VanillaBlocks.GRAVEL) paved++
             previous = h
         }
         val ex = sx + stepX * PATH_LENGTH
@@ -518,7 +518,7 @@ private class LiveLegacySpots(private val level: ClientWorld) {
 
     private fun standY(x: Int, h: Int, z: Int): Double {
         val above = level.getBlockState(BlockPos(x, h + 1, z))
-        val layers = if (above.block === Blocks.SNOW_LAYER) above.get(SnowLayerBlock.LAYERS) - 1 else 0
+        val layers = if (above.block === VanillaBlocks.SNOW_LAYER) above.get(SnowLayerBlock.LAYERS) - 1 else 0
         return h + 1.0 + layers * SNOW_LAYER
     }
 
@@ -545,10 +545,10 @@ private class LiveLegacySpots(private val level: ClientWorld) {
             val pos = BlockPos(x, y, z)
             val state = level.getBlockState(pos)
             val block = state.block
-            if (block === Blocks.AIR) continue
+            if (block === VanillaBlocks.AIR) continue
             tops.putIfAbsent(key(x, z), y)
             if (block.material.isLiquid) return null
-            if (block === Blocks.SNOW_LAYER || !block.material.blocksMovement()) continue
+            if (block === VanillaBlocks.SNOW_LAYER || !block.material.blocksMovement()) continue
             return if (natural(state)) y else null
         }
         return null
@@ -556,9 +556,9 @@ private class LiveLegacySpots(private val level: ClientWorld) {
 
     private fun natural(state: BlockState): Boolean {
         val block = state.block
-        return block === Blocks.GRASS || block === Blocks.DIRT || block === Blocks.SAND || block === Blocks.STONE ||
-            block === Blocks.GRAVEL || block === Blocks.SNOW || block === Blocks.PACKED_ICE || block === Blocks.COBBLESTONE ||
-            block === Blocks.SANDSTONE || block === Blocks.MYCELIUM || block === Blocks.CLAY
+        return block === VanillaBlocks.GRASS || block === VanillaBlocks.DIRT || block === VanillaBlocks.SAND || block === VanillaBlocks.STONE ||
+            block === VanillaBlocks.GRAVEL || block === VanillaBlocks.SNOW || block === VanillaBlocks.PACKED_ICE || block === VanillaBlocks.COBBLESTONE ||
+            block === VanillaBlocks.SANDSTONE || block === VanillaBlocks.MYCELIUM || block === VanillaBlocks.CLAY
     }
 
     private fun key(x: Int, z: Int): Long = (x.toLong() shl Int.SIZE_BITS) or (z.toLong() and LOW_BITS)

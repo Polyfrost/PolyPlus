@@ -7,8 +7,6 @@ import org.polyfrost.polyplus.api.lobby.LobbyListener
 import org.polyfrost.polyplus.client.lobby.LobbyEvents
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import java.lang.ref.WeakReference
-//? if = 1.8.9
-/*import org.polyfrost.polyplus.client.lobby.level*/
 
 internal object LiveSceneWorld : LobbyListener {
     private var seen = WeakReference<ClientLevel>(null)

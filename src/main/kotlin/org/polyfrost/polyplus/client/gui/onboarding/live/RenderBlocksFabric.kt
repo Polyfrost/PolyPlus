@@ -147,6 +147,8 @@ internal object RenderBlocksFabric {
         }.getOrDefault(false)
     }
 
+    // Mojang marks this API deprecated without a replacement, and vanilla still uses it
+    @Suppress("DEPRECATION")
     private fun grassTop(): TextureAtlasSprite =
         (Minecraft.getInstance().textureManager.getTexture(TextureAtlas.LOCATION_BLOCKS) as TextureAtlas)
             .getSprite(Identifier.withDefaultNamespace("block/$GRASS_TOP"))

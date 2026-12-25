@@ -15,7 +15,6 @@ import org.polyfrost.compose.minecraft.render.RenderTargetFbo
 import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
-import org.polyfrost.polyplus.mixin.client.access.MinecraftAccessor
 //? if >= 1.21.8 {
 import net.minecraft.client.gui.render.GuiRenderer
 import net.minecraft.client.gui.render.pip.GuiBannerResultRenderer
@@ -147,8 +146,7 @@ internal class RenderScreenShared {
         val projection = RenderSystem.getProjectionMatrixBuffer()
         val projectionType = RenderSystem.getProjectionType()
         //?}
-        val accessor = mc as MinecraftAccessor
-        accessor.`polyplus$setMainRenderTarget`(scratch)
+        mc.mainRenderTarget = scratch
         blur.set(0)
         PolyPlusConfig.watermarkEnabled = false
         try {
@@ -157,7 +155,7 @@ internal class RenderScreenShared {
         } finally {
             PolyPlusConfig.watermarkEnabled = watermark
             blur.set(savedBlur)
-            accessor.`polyplus$setMainRenderTarget`(savedMain)
+            mc.mainRenderTarget = savedMain
             GuiTargetRedirect.target = savedRedirect
             //? if < 1.21.5 {
             /^RenderTargetFbo.restoreBoundTarget(bound)
@@ -321,9 +319,9 @@ internal class RenderScreenShared {
 
     fun resetRenderer() {
         //? if >= 1.21.8 {
-        runCatching { renderer?.close() }
+        val _ = runCatching { renderer?.close() }
         renderer = null
-        runCatching { fogs?.close() }
+        val _ = runCatching { fogs?.close() }
         fogs = null
         //?}
     }

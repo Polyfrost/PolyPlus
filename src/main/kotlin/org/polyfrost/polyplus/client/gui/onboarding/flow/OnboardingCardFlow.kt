@@ -165,10 +165,12 @@ internal fun OnboardingCardFlow(
                     ::answer,
                 )
             }
+
             is CardTopic.Screens -> {
                 CardTitle(SCREENS_TITLE, frame.width, motion)
                 ScreensCard(topic, choices, frame, motion, ::proceed)
             }
+
             // The closing card is the setup's own last step, after any pages that follow the cards
             null -> LaunchedEffect(Unit) { actions.onFinish() }
         }
@@ -229,8 +231,10 @@ internal fun CardTopBar(index: Int, count: Int, fill: Float, width: Float, onBac
 private fun cardSpeech(topic: CardTopic?): String = when (topic) {
     is CardTopic.Tweak ->
         "${topic.tweak.title}. Left arrow for $VANILLA_NAME, right arrow for $BRAND_NAME."
+
     is CardTopic.Screens ->
         "$SCREENS_TITLE. Pick $VANILLA_NAME or $BRAND_NAME for each screen, then continue."
+
     null -> "$CLOSING_TITLE. $CLOSING_TEXT"
 }
 
@@ -249,6 +253,7 @@ private const val PROGRESS_X = 150f
 private const val BAR_HEIGHT = 36f
 private const val SKIP_WIDTH = 120f
 private const val ENTER_DAMPING = 0.74f
+
 // tuned so a quick run of picks feels snappy: input opens early and the chosen side only flashes before moving on
 private const val INPUT_READY = 0.3f
 private const val PICK_MS = 170
