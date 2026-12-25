@@ -130,6 +130,8 @@ import org.polyfrost.polyplus.client.pets.PetManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.GenderModCompat
 import org.polyfrost.polyplus.compat.LitematicaCompat
+//? if >= 26.1
+import org.polyfrost.polyplus.compat.NuitCompat
 import org.polyfrost.polyplus.compat.PictureModeCompat
 //? if >= 26.1
 import org.polyfrost.polyplus.compat.SkyboxifyCompat
@@ -2440,8 +2442,10 @@ object LobbyScene {
             scene.level.tickBlockEntities()
             //? if > 1.8.9 {
             scene.level.tick { true }
-            //? if >= 26.1
+            //? if >= 26.1 {
             SkyboxifyCompat.tick(scene.level)
+            NuitCompat.tick(scene.level)
+            //?}
             //?} else {
             /*scene.level.tick()
             if (!inside) mc.levelRenderer.tick()
