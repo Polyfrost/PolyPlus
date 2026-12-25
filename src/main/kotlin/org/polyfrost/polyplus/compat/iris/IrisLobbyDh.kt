@@ -9,10 +9,10 @@ import org.polyfrost.polyplus.compat.Mods
 
 object IrisLobbyDh {
     private const val DH_COMPAT = "net.irisshaders.iris.compat.dh.DHCompat"
-    private const val PIPELINE = "net.irisshaders.iris.pipeline.IrisRenderingPipeline"
 
     //? if < 26.4 {
-    /*private const val DH_INTERNAL = "net.irisshaders.iris.compat.dh.DHCompatInternal"
+    /*private const val PIPELINE = "net.irisshaders.iris.pipeline.IrisRenderingPipeline"
+    private const val DH_INTERNAL = "net.irisshaders.iris.compat.dh.DHCompatInternal"
 
     private val dhEnabled: Field? by lazy {
         runCatching { Class.forName(DH_INTERNAL).getDeclaredField("dhEnabled").apply { isAccessible = true } }.getOrNull()

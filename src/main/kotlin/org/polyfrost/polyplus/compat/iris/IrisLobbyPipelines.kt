@@ -294,8 +294,9 @@ object IrisLobbyPipelines {
     private fun alive(access: PipelineManager, pipeline: WorldRenderingPipeline): Boolean =
         IrisAccess.pipelines(access).values.any { it === pipeline }
 
+    // Iris 1.12 binds storage buffers per pass instead of globally, so 26.4 doesn't use the parameter
+    @Suppress("UnusedParameter")
     private fun rebind(pipeline: WorldRenderingPipeline?) {
-        // Iris 1.12 binds storage buffers per pass instead of globally
         //? if < 26.4 {
         /*if (pipeline !is IrisRenderingPipeline) return
         val buffers = IrisAccess.storageBuffers(pipeline) ?: return
