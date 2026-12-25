@@ -35,10 +35,13 @@ object FeaturedServers {
     private val lock = Any()
     private val lastAttemptMillis = AtomicLong(0L)
     private val _state = MutableStateFlow(FeaturedServersSnapshot())
+
     @Volatile
     private var loaded = false
+
     @Volatile
     private var committed = FeaturedServersSnapshot()
+
     @Volatile
     private var sponsoredOrderSeed: Long? = null
     private var expiryJob: Job? = null

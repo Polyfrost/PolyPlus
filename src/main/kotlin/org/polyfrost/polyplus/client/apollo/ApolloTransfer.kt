@@ -22,7 +22,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.options.ServerListEntry as ServerData
+/*import net.minecraft.client.multiplayer.ServerData as ServerData
 *///?}
 
 /**
@@ -38,6 +38,7 @@ object ApolloTransfer {
     @Volatile
     private var session = 0
     private const val MAX_PING_THREADS = 20
+
     // a lookup or socket can outlive its timeout, so a server sending many requests must not get a thread for each
     private val pings = ThreadPoolExecutor(0, MAX_PING_THREADS, 60, TimeUnit.SECONDS, SynchronousQueue()) { Thread(it, "PolyPlus Apollo ping").apply { isDaemon = true } }
 
@@ -129,7 +130,7 @@ object ApolloTransfer {
         //? if > 1.8.9 {
         ConnectScreen.startConnecting(TitleScreen(), mc, ServerAddress.parseString(server), ServerData(server, server, ServerData.Type.OTHER), false, null)
         //?} else {
-        /*mc.world?.disconnect()
+        /*mc.level?.disconnect()
         mc.setWorld(null)
         ClientPlatform.setScreen(ConnectScreen(TitleScreen(), mc, ServerData(server, server, false)))
         *///?}

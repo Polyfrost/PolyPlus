@@ -5,7 +5,7 @@ import java.util.Locale
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 //?} elif = 1.8.9 {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 *///?}
 
 internal object SettingsLabels {
@@ -80,7 +80,7 @@ internal object SettingsLabels {
     //?} elif = 1.8.9 {
     /*fun text(key: String): String = label(key, translate(key))
 
-    private fun translate(key: String): String = I18n.translate(key)
+    private fun translate(key: String): String = I18n.get(key)
 
     private fun isEnglish(): Boolean = SettingsLegacyOptions.isEnglish()
     *///?}

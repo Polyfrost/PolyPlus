@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import org.polyfrost.compose.backend.asComposeImageBitmap
+//? if >= 26.4
+import org.polyfrost.compose.minecraft.mc.SkinHeads
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.libs.ktor.client.plugins.ClientRequestException
 import org.polyfrost.polyplus.libs.ktor.client.plugins.timeout
@@ -36,6 +38,8 @@ import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.assets.RemoteTextures
 import org.polyfrost.polyplus.client.network.http.loggableHost
 import org.polyfrost.polyplus.client.network.http.readLimited
+//? if >= 26.4
+import org.polyfrost.polyplus.client.render.NativeImage
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import java.awt.image.BufferedImage
@@ -195,7 +199,7 @@ object SkinLibrary {
         val owner = ClientPlatform.localPlayerUuid()
         busy = true
         try {
-            MojangSkinService.setSkin(skin.url, skin.model, owner)
+            val _ = MojangSkinService.setSkin(skin.url, skin.model, owner)
                 .getOrElse { return Result.failure(mojangFailure(it)) }
             wornHash = owner to skin.hash
             val patched = OutfitLibrary.onSkinWorn(id)
@@ -226,7 +230,7 @@ object SkinLibrary {
         if (!worn) return Result.success(updated)
         busy = true
         try {
-            MojangSkinService.setSkin(updated.url, updated.model, owner).getOrElse {
+            val _ = MojangSkinService.setSkin(updated.url, updated.model, owner).getOrElse {
                 return Result.failure(
                     OutfitException("${updated.name} was updated, but your Minecraft skin wasn't changed (${MojangSkinService.failureMessage(it)})."),
                 )
@@ -273,6 +277,10 @@ object SkinLibrary {
         }
         if (System.currentTimeMillis() >= (textureFailed[key] ?: 0L) && textureLoading.add(key)) loadTexture(key, url)
         return null
+    }
+
+    internal suspend fun textureImage(hash: String): PolyBitmap? = withContext(Dispatchers.IO) {
+        runCatching { textureFile(hash).readBytes() }.getOrNull()?.let(PolyBitmap::decode)
     }
 
     fun failureMessage(error: Throwable): String = OutfitApi.failureMessage(
@@ -501,7 +509,7 @@ object SkinLibrary {
             }
         }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
         if (size.first != 64 || (size.second != 64 && size.second != 32)) throw OutfitException(NOT_A_SKIN)
-        runCatching { ImageIO.read(ByteArrayInputStream(png)) }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
+        val _ = runCatching { ImageIO.read(ByteArrayInputStream(png)) }.getOrNull() ?: throw OutfitException(NOT_A_SKIN)
     }
 
     private fun loadBitmap(skin: PlayerSkinInfo, key: String) {
@@ -533,7 +541,7 @@ object SkinLibrary {
     private fun loadTexture(hash: String, url: String) {
         PolyPlusClient.SCOPE.launch {
             runSuspendCatching {
-                val file = File(cacheDir, "textures/$hash.png")
+                val file = textureFile(hash)
                 if (!file.isFile) {
                     val image = withContext(Dispatchers.IO) { readCache(hash) }
                         ?: download(url).getOrThrow().let { fresh ->
@@ -548,6 +556,9 @@ object SkinLibrary {
                         ImageIO.write(modernLayout(previewImage(image)), "png", file)
                     }
                 }
+                //? if >= 26.4 {
+                file.inputStream().use(NativeImage::read).use { SkinHeads.register(texturePath(hash), it) }
+                //?}
                 RemoteTextures.register(texturePath(hash), file.toPath(), keepOnReset = true)
                 textures[hash] = textureLocation(hash)
                 textureFailed.remove(hash)
@@ -564,6 +575,8 @@ object SkinLibrary {
             }
         }
     }
+
+    private fun textureFile(hash: String): File = File(cacheDir, "textures/$hash.png")
 
     private fun textureLocation(hash: String): Identifier =
         Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "skin/$hash")
@@ -623,12 +636,16 @@ object SkinLibrary {
     private fun readCache(hash: String): BufferedImage? {
         val file = cacheFile(hash)?.takeIf { it.isFile } ?: return null
         val image = runCatching { file.readBytes() }.getOrNull()?.let(::decode)
-        if (image == null) runCatching { file.delete() }
+        if (image == null) { val _ = runCatching { file.delete() } }
         return image
     }
 
     private fun decode(bytes: ByteArray): BufferedImage? =
         runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
+
+    internal suspend fun cacheUploaded(hash: String, png: ByteArray) = withContext(Dispatchers.IO) {
+        runCatching { writeCache(hash, png) }.onFailure { LOGGER.debug("Could not cache the uploaded skin {}", hash, it) }
+    }
 
     private fun writeCache(hash: String, bytes: ByteArray) {
         val file = cacheFile(hash) ?: return

@@ -9,9 +9,8 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 //?} else {
-/*import net.minecraft.client.options.ServerListEntry
+/*import net.minecraft.client.multiplayer.ServerData as ServerListEntry
 import org.polyfrost.polyplus.client.social.execute
-import org.polyfrost.polyplus.client.social.setScreen
 *///?}
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
@@ -71,6 +70,7 @@ object P2PSessionManager {
     const val P2P_PLACEHOLDER_IP = "127.6.6.6"
 
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var sessionOwner: UUID? = null
 
     internal val activeBridge: EosSdkBridge? get() = bridge
@@ -84,7 +84,9 @@ object P2PSessionManager {
     @Volatile private var lastRejoinMs = 0L
 
     @Volatile private var hostingRelay = false
+
     @Volatile private var voiceRelay = false
+
     @Volatile private var sceneRelay = false
 
     private val _currentSessionId = MutableStateFlow<String?>(null)
@@ -111,6 +113,7 @@ object P2PSessionManager {
         "Minecraft is limiting sign-ins right now. Wait a few minutes, then press Try again in Socials."
 
     private const val AUTH_READY_TIMEOUT_MS = 15_000L
+
     // EOS Connect auth expires after an hour, and gg.sona.eos doesn't expose EOS_Connect_AddNotifyAuthExpiration
     private const val AUTH_REFRESH_INTERVAL_MS = 50 * 60_000L
     private const val JOIN_HANDSHAKE_TIMEOUT_MS = 15_000L
@@ -120,7 +123,7 @@ object P2PSessionManager {
     private const val STALL_RESTART_READY_TIMEOUT_MS = 20_000L
     private const val EOS_SDK_PACKAGE = "gg.sona.eos"
     private const val JOIN_INVITE_PROPERTY = "polyplus.joinInvite"
-    private const val STALL_UNRECOVERABLE = "Poly+ multiplayer stopped responding. Restart your game, and if you see this message, please report it at https://polyfrost.org/discord."
+    private const val STALL_UNRECOVERABLE = "Poly+ multiplayer stopped responding. Restart your game, and if you see this message, please report it at https://discord.gg/polyfrost."
 
     data class JoinTarget(val host: EosProductUserId, val socket: EosP2PSocketId)
 
@@ -202,10 +205,12 @@ object P2PSessionManager {
                                 }
                                 false
                             }
+
                             PrivacyConsent.allowsOnlineServices() -> {
                                 install(started)
                                 false
                             }
+
                             else -> {
                                 shutDownForConsent = true
                                 true
@@ -386,10 +391,12 @@ object P2PSessionManager {
                         _status.value = EosStatus.Failed(STALL_UNRECOVERABLE)
                         false
                     }
+
                     PrivacyConsent.allowsOnlineServices() -> {
                         install(started)
                         false
                     }
+
                     else -> {
                         shutDownForConsent = true
                         true
@@ -720,6 +727,5 @@ object P2PSessionManager {
             )
         }
         //?}
-
     }
 }

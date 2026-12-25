@@ -43,11 +43,12 @@ object NameplateVanillaTextures {
         paths[name]?.let { return Identifier.fromNamespaceAndPath("minecraft", it) }
         val split = name.indexOf(':')
         val namespace = if (split < 0) "minecraft" else name.substring(0, split)
-        var path = if (split < 0) name else name.substring(split + 1)
-        if (!path.startsWith(BLOCK_PREFIX)) return null
+        val texture = if (split < 0) name else name.substring(split + 1)
+        if (!texture.startsWith(BLOCK_PREFIX)) return null
         //? if = 1.8.9 {
-        /*path = "blocks/" + LegacyBlockTextures.name(path.substring(BLOCK_PREFIX.length))
-        *///?}
+        /*val path = "blocks/" + LegacyBlockTextures.name(texture.substring(BLOCK_PREFIX.length))
+        *///?} else
+        val path = texture
         return Identifier.fromNamespaceAndPath(namespace, "textures/$path.png")
     }
 

@@ -33,12 +33,11 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
 import net.minecraft.core.BlockPos
-import net.minecraft.util.math.Box
-import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
+import net.minecraft.world.phys.AABB
 *///?}
 
 object PlayerSignals {
@@ -327,23 +326,23 @@ object PlayerSignals {
     private val OCEAN_BIOME_IDS = intArrayOf(0, 10, 24)
 
     @JvmStatic
-    fun sample(player: PlayerEntity): PlayerSignalRecord =
-        sample(player, (Minecraft.getInstance() as SignalsTimerAccessor).`polyplus$signalTimer`().partialTick)
+    fun sample(player: Player): PlayerSignalRecord =
+        sample(player, Minecraft.getInstance().timer.partialTick)
 
     @JvmStatic
-    fun sample(player: PlayerEntity, partialTick: Float): PlayerSignalRecord {
-        val world = Minecraft.getInstance().world ?: return NEUTRAL
-        if (player.world !== world || world.getEntity(player.networkId) !== player) return NEUTRAL
+    fun sample(player: Player, partialTick: Float): PlayerSignalRecord {
+        val world = Minecraft.getInstance().level ?: return NEUTRAL
+        if (player.world !== world || world.getEntity(player.id) !== player) return NEUTRAL
         val record = record(player.uuid)
-        if (!record.isTracking(player, player.ticks)) tick(record, player, world)
+        if (!record.isTracking(player, player.tickCount)) tick(record, player, world)
         record.interpolate(partialTick)
         return record
     }
 
     @JvmStatic
     fun onSwingStart(entity: LivingEntity) {
-        if (entity !is PlayerEntity) return
-        val world = Minecraft.getInstance().world ?: return
+        if (entity !is Player) return
+        val world = Minecraft.getInstance().level ?: return
         if (entity.world !== world) return
         queueSwing(entity.uuid, hasTargetInCone(entity, world))
     }
@@ -351,20 +350,20 @@ object PlayerSignals {
     private fun tickJumps() {
         if (records.isEmpty()) return
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return
+        val world = mc.level ?: return
         for (player in world.players) {
             val record = records[player.uuid] ?: continue
             val flying = player === mc.player && player.abilities.flying
             val free = !player.isInWater && !player.isRiding && !player.isInLava && !player.isClimbing && !flying
-            record.takeoff(player, player.ticks, player.y, player.onGround, free)
+            record.takeoff(player, player.tickCount, player.y, player.onGround, free)
         }
     }
 
-    private fun tick(record: PlayerSignalRecord, player: PlayerEntity, world: ClientWorld) {
-        val elapsed = record.begin(player, world, player.ticks, player.x, player.y, player.z, player.yaw)
-        record.edges(player.damagedTimer, player.deathTicks, player.isSleeping)
+    private fun tick(record: PlayerSignalRecord, player: Player, world: ClientLevel) {
+        val elapsed = record.begin(player, world, player.tickCount, player.x, player.y, player.z, player.yRot)
+        record.edges(player.hurtTime, player.deathTime, player.isSleeping)
         val feet = BlockPos(player.x, player.y, player.z)
-        val head = BlockPos(player.x, player.shape.maxY, player.z)
+        val head = BlockPos(player.x, player.boundingBox.maxY, player.z)
         val biome = world.getBiome(feet)
         val inWater = player.isInWater
         val riding = player.isRiding
@@ -376,13 +375,13 @@ object PlayerSignals {
         record.set(IS_IN_RAIN, world.isRaining(feet) || world.isRaining(head))
         record.set(IS_IN_SNOW, snowsAt(world, head))
         record.set(IS_ON_FIRE, player.isOnFire)
-        record.set(IS_HURT, player.damagedTimer > 0)
+        record.set(IS_HURT, player.hurtTime > 0)
         record.set(IS_SLEEPING, player.isSleeping)
         record.set(IS_EMOTING, emoting(player))
         record.set(BIOME_TEMPERATURE, biome.temperature)
         record.set(IS_IN_OCEAN, biome.id in OCEAN_BIOME_IDS)
         record.set(DIMENSION, dimension(world.dimension.id).toFloat())
-        record.timeOfDay(dayFraction(world.timeOfDay), elapsed)
+        record.timeOfDay(dayFraction(world.dayTime), elapsed)
         val airborne = !onGround && !inWater && !riding && !player.isInLava && !player.isClimbing
         val localFlying = if (player === Minecraft.getInstance().player) player.abilities.flying else null
         finish(record, elapsed, onGround, airborne, localFlying, false, riding)
@@ -395,23 +394,23 @@ object PlayerSignals {
         else -> -1
     }
 
-    private fun snowsAt(world: ClientWorld, pos: BlockPos): Boolean {
+    private fun snowsAt(world: ClientLevel, pos: BlockPos): Boolean {
         if (!world.isRaining || !world.hasSkyAccess(pos) || world.getPrecipitationHeight(pos).y > pos.y) return false
         val biome = world.getBiome(pos)
-        return (biome.isRainy || biome.isSnowy) && biome.getTemperature(pos) < SNOW_TEMPERATURE
+        return (biome.hasPrecipitation() || biome.isSnowy) && biome.getTemperature(pos) < SNOW_TEMPERATURE
     }
 
-    private fun hasTargetInCone(player: PlayerEntity, world: ClientWorld): Boolean {
+    private fun hasTargetInCone(player: Player, world: ClientLevel): Boolean {
         val eyeX = player.x
         val eyeY = player.y + player.eyeHeight
         val eyeZ = player.z
-        val area = Box(eyeX - REACH, eyeY - REACH, eyeZ - REACH, eyeX + REACH, eyeY + REACH, eyeZ + REACH)
+        val area = AABB(eyeX - REACH, eyeY - REACH, eyeZ - REACH, eyeX + REACH, eyeY + REACH, eyeZ + REACH)
         for (target in world.getEntitiesOfType(LivingEntity::class.java, area)) {
-            if (target === player || target.removed || target.deathTicks > 0) continue
-            if (target is PlayerEntity && target.isSpectator) continue
+            if (target === player || target.removed || target.deathTime > 0) continue
+            if (target is Player && target.isSpectator) continue
             if (player.rider === target || player.vehicle === target) continue
-            val box = target.shape
-            if (inCone(eyeX, eyeY, eyeZ, player.headYaw, player.pitch, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) {
+            val box = target.boundingBox
+            if (inCone(eyeX, eyeY, eyeZ, player.headYaw, player.xRot, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) {
                 return true
             }
         }

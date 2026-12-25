@@ -55,7 +55,7 @@ object SwitchBindings {
                 )
                 continue
             }
-            val switch = (toggle as? PropertyModToggle)?.property
+            val switch = toggle?.property
             val tree = trees.firstOrNull { tree -> switch?.let { tree.pathTo(it) } != null }
                 ?: trees.firstOrNull { it.id?.removeSuffix(".json") == id || it.title == mod.metadata.name }
                 ?: continue

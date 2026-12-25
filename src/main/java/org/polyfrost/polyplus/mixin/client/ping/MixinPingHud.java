@@ -18,7 +18,7 @@ import net.minecraft.client.gui.Hud;
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.Gui;
 *///?} else {
-/*import net.minecraft.client.gui.GameGui;
+/*import net.minecraft.client.gui.Gui;
 *///?}
 
 //? if >= 26.1 {
@@ -32,7 +32,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} elif > 1.8.9 {
 /*@Mixin(Gui.class)
 *///?} else {
-/*@Mixin(GameGui.class)
+/*@Mixin(Gui.class)
 *///?}
 public class MixinPingHud {
     //? if >= 26.1 {
