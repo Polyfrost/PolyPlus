@@ -77,7 +77,7 @@ public abstract class MixinManageServerScreen extends Screen {
             y = Math.max(y + spacing, Math.min(row.getKey() + ROW_HEIGHT, bottom - rowsLeft-- * spacing));
             row.setValue(y);
         }
-        for (var widget : widgets) widget.setY(rows.get(widget.getY()));
+        for (var widget : widgets) widget.setY(rows.getOrDefault(widget.getY(), widget.getY()));
 
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(serverData.ip), "");
         var box = new EditBox(this.font, this.width / 2 - 100, top, BOX_WIDTH, 20, Component.translatable("polyplus.serverFolder"));
