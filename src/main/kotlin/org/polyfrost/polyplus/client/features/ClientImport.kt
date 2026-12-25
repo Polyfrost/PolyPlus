@@ -51,7 +51,7 @@ object ClientImport {
         "polyplus-pause.json" to setOf("pauseScreenStyle"),
         "polyplus-mainmenu.json" to setOf("mainMenu"),
         "polyplus-lobby.json" to setOf("lobbyMusic", "lobbyMusicMuted", "lobbyMusicVolume", "lobbyMusicVolumeInherited"),
-        "themes.json" to setOf("activeTheme", "uiScale"),
+        "themes.json" to setOf("activeTheme", "uiScale", "polyfrostedRenameApplied"),
         "oneconfig.json" to setOf(
             "hudFirst", "enableUISounds", "enableUIMenuSounds", "enableUIClickSounds", "enableUISliderSounds",
             "enableHudEditorSounds", "uiSoundVolume", "enableUIAmbience", "enableUIMusicDucking", "uiAmbienceVolume",

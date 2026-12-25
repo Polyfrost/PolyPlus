@@ -520,9 +520,11 @@ internal fun OnboardingFlow(
     val stillOnImport by rememberUpdatedState(pages.getOrNull(page) == OnboardingStep.ClientImport)
     LaunchedEffect(importLanded) {
         if (!importLanded) return@LaunchedEffect
+        val landedOn = page
         val start = withFrameNanos { it }
         while (withFrameNanos { it } - start < IMPORT_LANDED_MS * 1_000_000L) Unit
-        if (stillOnImport) advance()
+        // A click on Continue may have just turned the page, before this composition knows
+        if (stillOnImport && page == landedOn) advance()
     }
 
     val current = pages[page.coerceAtMost(pages.lastIndex)]
