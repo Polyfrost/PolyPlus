@@ -56,8 +56,6 @@ internal object GeneralOptions {
 
     fun supports(category: SettingsCategory): Boolean = category in supported
 
-    fun save() = options.save()
-
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> sound(parent)
         SettingsCategory.Mouse -> mouse()
@@ -258,8 +256,6 @@ internal object GeneralOptions {
     private val supported = setOf(SettingsCategory.Sound, SettingsCategory.Mouse, SettingsCategory.Chat, SettingsCategory.Online)
 
     fun supports(category: SettingsCategory): Boolean = category in supported
-
-    fun save() = SettingsLegacyOptions.save()
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))

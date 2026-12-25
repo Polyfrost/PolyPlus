@@ -562,6 +562,9 @@ private fun SegmentRow(row: SettingRow, label: String, kind: SettingKind.Choice,
 @Composable
 private fun RangeRow(row: SettingRow, label: String, kind: SettingKind.Range, changed: () -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
+    DisposableEffect(Unit) {
+        onDispose { if (kind.live && drag != null) SettingsPlatform.save() }
+    }
     Box(Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
         PanelSlider(
             label,
