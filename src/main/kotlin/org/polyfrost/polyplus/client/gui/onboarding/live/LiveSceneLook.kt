@@ -69,7 +69,8 @@ internal object LiveSceneGrade {
             .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
             .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/live_scene_grade"))
-            .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+            //~ if >= 26.4 '"core/screenquad"' -> '"core/screentriangle"'
+            .withVertexShader(Identifier.withDefaultNamespace("core/screentriangle"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("polyplus", "core/live_scene_grade"))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(ColorTargetState.DEFAULT)

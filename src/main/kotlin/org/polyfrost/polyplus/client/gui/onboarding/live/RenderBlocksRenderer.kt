@@ -27,7 +27,9 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer
 import net.minecraft.client.renderer.pipeline.RenderPipelines
 //? if >= 26.4 {
 import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant
-import com.mojang.blaze3d.vertex.QuadInstance
+import net.minecraft.client.model.geom.builders.UVPair
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.util.ARGB
 //?}
 import net.minecraft.client.renderer.block.BlockAndTintGetter
 import net.minecraft.client.renderer.block.BlockQuadOutput
@@ -229,14 +231,19 @@ internal class RenderBlocksMesh(private val label: String) : AutoCloseable {
         val renderer = FluidRenderer(Minecraft.getInstance().modelManager.fluidStateModelSet)
         val shifted = ShiftedConsumer()
         //? if >= 26.4 {
-        val pose = PoseStack().last()
-        val instance = QuadInstance()
         val output = FluidRenderer.Output { layer, x, y, z, quad, color, brightness, light ->
-            pose.pose().translation(x + shifted.dx, y + shifted.dy, z + shifted.dz)
-            instance.setColor(color)
-            instance.setBrightness(brightness.toShort())
-            instance.setLightCoords(light)
-            builder(layer).putBakedQuad(pose, quad, instance)
+            // Not putBakedQuad: it reads the quad's material, and fluid quads have none
+            val shade = ARGB.scaleRGB(color, brightness)
+            val normal = quad.direction().unitVec3f
+            for (corner in 0 until QUAD_CORNERS) {
+                val at = quad.position(corner)
+                val uv = quad.packedUV(corner)
+                builder(layer).addVertex(
+                    at.x() + x + shifted.dx, at.y() + y + shifted.dy, at.z() + z + shifted.dz,
+                    shade, UVPair.unpackU(uv), UVPair.unpackV(uv), OverlayTexture.NO_OVERLAY, light,
+                    normal.x(), normal.y(), normal.z(),
+                )
+            }
         }
         //?} else {
         /*val output = FluidRenderer.Output { layer -> shifted.also { it.inner = builder(layer) } }
@@ -331,6 +338,7 @@ internal class RenderBlocksMesh(private val label: String) : AutoCloseable {
     private companion object {
         const val INITIAL_BYTES = 64 * 1024
         const val SECTION_MASK = 15
+        const val QUAD_CORNERS = 4
     }
 }
 
