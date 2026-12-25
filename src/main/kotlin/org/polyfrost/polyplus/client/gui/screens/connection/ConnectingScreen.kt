@@ -240,6 +240,13 @@ object ConnectionTarget {
         return data.ip.takeIf { it != title() }
     }
 
+    fun abort(screen: ConnectScreen) {
+        synchronized(screen) {
+            screen.aborted = true
+            screen.connection?.disconnect(LiteralText("Aborted"))
+        }
+    }
+
     private const val HIDDEN = "Multiplayer server"
 
     private const val DEFAULT_PORT = 25565
@@ -312,15 +319,8 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
 
     private fun cancel() {
         if (hold.leaving) return
-        abort()
+        ConnectionTarget.abort(vanilla)
         hold.leave { ClientPlatform.setScreen(parent) }
-    }
-
-    fun abort() {
-        synchronized(vanilla) {
-            vanilla.aborted = true
-            vanilla.connection?.disconnect(LiteralText("Aborted"))
-        }
     }
 
     @Composable
