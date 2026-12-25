@@ -6,10 +6,11 @@ import net.minecraft.client.network.LanServerQueryManager
 import net.minecraft.client.network.MultiplayerServerListPinger
 import net.minecraft.client.network.ServerAddress
 import net.minecraft.client.options.ServerList
-import net.minecraft.client.options.ServerListEntry
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.multiplayer.ServerData as ServerListEntry
+import net.minecraft.client.resources.language.I18n
 import net.minecraft.nbt.NbtIo
 import net.minecraft.world.WorldSettings
+import net.minecraft.world.level.GameType
 import net.minecraft.world.storage.WorldSaveInfo
 import net.minecraft.network.chat.Component
 import java.io.File
@@ -24,7 +25,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object LobbyI18n {
-    fun get(key: String, vararg args: Any): String = I18n.translate(key, *args)
+    fun get(key: String, vararg args: Any): String = I18n.get(key, *args)
 }
 
 object LobbyMotd {
@@ -291,8 +292,8 @@ open class LobbyLevelSummary(
 
     val levelName: String get() = save?.name ?: levelId
     val lastPlayed: Long get() = save?.lastPlayed ?: 0L
-    val icon: Path get() = Minecraft.getInstance().gameDir.toPath().resolve("saves").resolve(levelId).resolve("icon.png")
-    val gameMode: WorldSettings.GameMode get() = save?.gameMode ?: WorldSettings.GameMode.SURVIVAL
+    val icon: Path get() = Minecraft.getInstance().gameDirectory.toPath().resolve("saves").resolve(levelId).resolve("icon.png")
+    val gameMode: GameType get() = save?.gameMode ?: GameType.SURVIVAL
     val isHardcore: Boolean get() = save?.isHardcore == true
     val isLocked: Boolean get() = false
     val isCompatible: Boolean get() = true
@@ -323,7 +324,7 @@ open class LobbyLevelSummary(
         val DATE_FORMAT = SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.ROOT)
 
         fun all(mc: Minecraft): List<LobbyLevelSummary> {
-            val saves = mc.gameDir.toPath().resolve("saves")
+            val saves = mc.gameDirectory.toPath().resolve("saves")
             return mc.worldStorageSource.all.map { LobbyLevelSummary(it, it.saveName, savedDataVersion(saves.resolve(it.saveName))) }
         }
 
@@ -339,7 +340,7 @@ object LobbyWorldBackup {
     private const val BACKUPS = "backups"
 
     fun write(id: String): String {
-        val game = Minecraft.getInstance().gameDir.toPath()
+        val game = Minecraft.getInstance().gameDirectory.toPath()
         val world = game.resolve("saves").resolve(id)
         val directory = game.resolve(BACKUPS)
         Files.createDirectories(directory)

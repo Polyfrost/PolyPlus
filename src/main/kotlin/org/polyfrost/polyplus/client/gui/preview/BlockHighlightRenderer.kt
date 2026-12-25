@@ -34,13 +34,17 @@ object BlockHighlightRenderer {
         fun block(name: String) = "textures/block/$name.png"
         return when (preset) {
             "classic" -> List(6) { block("oak_planks") }
+
             "fancy" -> listOf("dark_oak_log_top", "dark_oak_log_top").map(::block) + List(4) { block("dark_oak_log") }
+
             "sweat" -> listOf(
                 "smithing_table_top", "smithing_table_bottom",
                 "smithing_table_front", "smithing_table_front",
                 "smithing_table_side", "smithing_table_side",
             ).map(::block)
+
             "trans" -> List(6) { block("amethyst_block") }
+
             else -> null
         }
         //?} else {

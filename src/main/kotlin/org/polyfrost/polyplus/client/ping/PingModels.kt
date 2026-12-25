@@ -6,25 +6,35 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class PingKind {
     @SerialName("go") GO,
+
     @SerialName("enemy") ENEMY,
+
     @SerialName("look") LOOK,
+
     @SerialName("loot") LOOT,
+
     @SerialName("danger") DANGER,
 }
 
 @Serializable
 enum class PingTargetType {
     @SerialName("block") BLOCK,
+
     @SerialName("entity") ENTITY,
+
     @SerialName("player") PLAYER,
+
     @SerialName("item") ITEM,
 }
 
 @Serializable
 enum class PingReply {
     @SerialName("seen") SEEN,
+
     @SerialName("coming") COMING,
+
     @SerialName("cant") CANT,
+
     @SerialName("none") NONE,
 }
 

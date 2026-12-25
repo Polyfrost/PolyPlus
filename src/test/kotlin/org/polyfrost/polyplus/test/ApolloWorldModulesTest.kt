@@ -200,7 +200,7 @@ class ApolloWorldModulesTest {
         assertTrue(ApolloMarkers.showsOwner(onHover, hovered = true))
         // no style: the Markers mod shows the owner's head
         assertTrue(ApolloMarkers.ownerAsHead(fullMarker.copy(style = null)))
-        assertTrue(ApolloMarkers.ownerAsHead(fullMarker.copy(style = fullMarker.style!!.copy(ownerHead = null))))
+        assertTrue(ApolloMarkers.ownerAsHead(fullMarker.copy(style = fullMarker.style.copy(ownerHead = null))))
     }
 
     @Test
@@ -210,14 +210,14 @@ class ApolloWorldModulesTest {
         // the server's scale as sent, no clamp, 0 stays 0
         assertEquals(1.55f, ApolloMarkers.size(fullMarker, 0f, 0.0), 1e-5f)
         assertEquals(5.05f, ApolloMarkers.size(fullMarker.copy(style = fullMarker.style!!.copy(scale = 5f)), 0f, 0.0), 1e-5f)
-        assertEquals(0.05f, ApolloMarkers.size(fullMarker.copy(style = fullMarker.style!!.copy(scale = 0f)), 0f, 0.0), 1e-5f)
+        assertEquals(0.05f, ApolloMarkers.size(fullMarker.copy(style = fullMarker.style.copy(scale = 0f)), 0f, 0.0), 1e-5f)
         // fully hovered: 25% bigger
         assertEquals(1.55f * 1.25f, ApolloMarkers.size(fullMarker, 1f, 0.0), 1e-5f)
         // shrinks with distance and is gone about 341 blocks away
         assertEquals(1.05f - 1f, ApolloMarkers.size(fullMarker.copy(style = null), 0f, 325.0), 1e-5f)
         assertTrue(ApolloMarkers.size(fullMarker.copy(style = null), 0f, 342.0) < 0f)
         assertTrue(ApolloMarkers.animates(fullMarker.copy(style = null)))
-        assertFalse(ApolloMarkers.animates(fullMarker.copy(style = fullMarker.style!!.copy(animateOnHover = false))))
+        assertFalse(ApolloMarkers.animates(fullMarker.copy(style = fullMarker.style.copy(animateOnHover = false))))
     }
 
     @Test
@@ -436,8 +436,7 @@ class ApolloWorldModulesTest {
         .setSneaking(true).setJumping(true).setForwardSpeed(1f).setStrafeSpeed(-0.5f).build()
 
     private fun <T : Message> parses(expected: T, bytes: ByteArray, json: ByteArray) {
-        @Suppress("UNCHECKED_CAST")
-        val type = expected.javaClass as Class<T>
+        val type = expected.javaClass
         assertEquals(expected, Any.parseFrom(bytes).unpack(type))
         val any = Any.newBuilder()
         JsonFormat.parser().usingTypeRegistry(enrichmentTypes).merge(json.toString(Charsets.UTF_8), any)

@@ -343,17 +343,24 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             SceneTags(lobby, feed, root, notch)
             LobbyCornerCard(lobby, Modifier.align(Alignment.TopStart).padding(start = LobbyLayout.Margin, top = LobbyLayout.Top))
         }
+
         LobbyPage.Wardrobe -> WardrobePage(onBack = { lobby.show(LobbyPage.Home) }, onMarketplace = { lobby.show(LobbyPage.Marketplace) })
+
         LobbyPage.Multiplayer -> MultiplayerPage(lobby)
+
         LobbyPage.Singleplayer -> SingleplayerPage(
             selectedWorldId = lobby.selectedWorldId,
             onBack = { lobby.show(LobbyPage.Home) },
             onSelect = lobby::selectWorld,
             onHost = lobby::host,
         )
+
         LobbyPage.Replays -> ReplaysPage(lobby.activeReplay(), onBack = { lobby.show(LobbyPage.Home) }, onSelect = lobby::select, onWatch = lobby::watch)
+
         LobbyPage.Marketplace -> MarketplacePage(onBack = { lobby.show(LobbyPage.Home) }, onWardrobe = { lobby.show(LobbyPage.Wardrobe) })
+
         LobbyPage.Social -> SocialPage { lobby.show(LobbyPage.Home) }
+
         LobbyPage.Events -> {
             if (LobbyAdvent.framed && EventsStage.boardEvent != null) {
                 Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).doorTaps(lobby, notch))
@@ -365,8 +372,11 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 onLinkAccount = lobby::openAccounts,
             )
         }
+
         LobbyPage.Stats -> StatsPage(lobby) { lobby.show(LobbyPage.Home) }
+
         LobbyPage.News -> NewsPage { lobby.show(LobbyPage.Home) }
+
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
     } }
     LobbyDarkChrome { Navbar(lobby, screen) }
@@ -714,7 +724,9 @@ private fun QuitButton() {
     val mc = Minecraft.getInstance()
     when {
         PolyPlusLobbyConfig.quitWithoutConfirmation -> NavIconButton(QUIT_ICON, "Quit game", mc::stop)
+
         PolyPlusLobbyConfig.quitClickTwice -> QuitTwiceButton(mc::stop)
+
         else -> {
             LaunchedEffect(Unit) { withContext(Dispatchers.IO) { PlaySessions.log(ClientPlatform.localPlayerUuid()) } }
             NavPopupButton(QUIT_ICON, "Quit game") { close -> LobbyUserTheme { QuitConfirm(mc::stop, close) } }
@@ -867,6 +879,7 @@ private fun Modifier.avatarTaps(lobby: LobbyShell, notch: Int): Modifier = point
                     LobbyGift.leave()
                     LobbyAdvent.leave()
                 }
+
                 PointerEventType.Exit -> {
                     LobbyGift.leave()
                     LobbyAdvent.leave()

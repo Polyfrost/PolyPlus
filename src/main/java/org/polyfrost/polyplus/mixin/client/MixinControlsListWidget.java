@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.widget.EntryListWidget;
-import net.minecraft.client.gui.screen.menu.options.ControlsListWidget;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Arrays;
 import java.util.Objects;
 
-@Mixin(ControlsListWidget.class)
+@Mixin(KeyBindsList.class)
 public abstract class MixinControlsListWidget {
     @Shadow @Mutable
     private EntryListWidget.Entry[] entries;

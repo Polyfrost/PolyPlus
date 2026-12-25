@@ -118,14 +118,17 @@ internal fun DrawScope.drawReplyIcon(reply: PingReply, size: Size, color: Color,
     val g = glyph(size) ?: return
     when (reply) {
         PingReply.SEEN -> drawPath(g.path(false, -0.6f, 0.02f, -0.18f, 0.44f, 0.62f, -0.4f), color, style = g.stroke(BOLD))
+
         PingReply.COMING -> {
             drawPath(g.path(false, -0.62f, -0.5f, -0.14f, 0f, -0.62f, 0.5f), color, style = g.stroke(BOLD))
             drawPath(g.path(false, 0.08f, -0.5f, 0.56f, 0f, 0.08f, 0.5f), color, style = g.stroke(BOLD))
         }
+
         PingReply.CANT -> {
             drawCircle(color, 0.74f * g.r, g.center, style = g.stroke(OUTLINE))
             line(g, color, 0.52f, -0.52f, -0.52f, 0.52f, OUTLINE)
         }
+
         PingReply.NONE -> Unit
     }
 }
@@ -140,11 +143,13 @@ internal fun replyIconRects(reply: PingReply, rect: (Int, Int, Int, Int) -> Unit
             rect(-3, 1, 1, 2)
             rect(-2, 2, 0, 3)
         }
+
         PingReply.COMING -> for (y in -2..2) {
             val x = 2 - abs(y)
             rect(-4 + x, y, -2 + x, y + 1)
             rect(x, y, x + 2, y + 1)
         }
+
         PingReply.CANT -> {
             rect(-2, -4, 2, -3)
             rect(-2, 3, 2, 4)
@@ -159,6 +164,7 @@ internal fun replyIconRects(reply: PingReply, rect: (Int, Int, Int, Int) -> Unit
             rect(-1, 0, 0, 1)
             rect(-2, 1, -1, 2)
         }
+
         PingReply.NONE -> Unit
     }
 }
@@ -170,12 +176,16 @@ private fun DrawScope.drawSmoothPingIcon(kind: PingKind, size: Size, color: Colo
             line(g, color, 0f, -0.72f, 0f, 0.2f, BOLD)
             drawCircle(color, 0.16f * g.r, g.at(0f, 0.68f))
         }
+
         PingKind.ENEMY -> {
             line(g, color, -0.56f, -0.56f, 0.56f, 0.56f, BOLD)
             line(g, color, 0.56f, -0.56f, -0.56f, 0.56f, BOLD)
         }
+
         PingKind.LOOT -> solid(g, color, g.path(true, 0f, -0.6f, 0.6f, 0f, 0f, 0.6f, -0.6f, 0f))
+
         PingKind.GO -> solid(g, color, g.path(true, -0.66f, -0.5f, 0.66f, -0.5f, 0f, 0.56f))
+
         PingKind.LOOK -> {
             drawCircle(color, 0.78f * g.r, g.center, style = g.stroke(OUTLINE))
             drawCircle(color, 0.24f * g.r, g.center)
@@ -198,6 +208,7 @@ internal fun pingIconRects(kind: PingKind, small: Boolean, rect: (Int, Int, Int,
             rect(-1, -4, 1, 1)
             rect(-1, 2, 1, 4)
         }
+
         PingKind.ENEMY -> {
             val m = if (small) 2 else 3
             val pad = if (small) 0 else 1
@@ -208,10 +219,12 @@ internal fun pingIconRects(kind: PingKind, small: Boolean, rect: (Int, Int, Int,
                 rect(-(left + w), i - m, -left, i - m + 1)
             }
         }
+
         PingKind.GO -> for (r in 0..2) {
             val w = 3 - r
             rect(-w, -3 + r * 2, w, -1 + r * 2)
         }
+
         PingKind.LOOK -> {
             rect(-2, -4, 2, -3)
             rect(-2, 3, 2, 4)
@@ -223,6 +236,7 @@ internal fun pingIconRects(kind: PingKind, small: Boolean, rect: (Int, Int, Int,
             rect(3, -2, 4, 2)
             rect(-1, -1, 1, 1)
         }
+
         PingKind.LOOT -> for (r in -3..2) {
             val w = 3 - abs(2 * r + 1) / 2
             rect(-w, r, w, r + 1)

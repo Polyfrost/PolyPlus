@@ -77,7 +77,7 @@ private val CUSTOMIZE_DROP = 46.dp
 
 private fun guiScale(): Int {
     //? if > 1.8.9 {
-    return Minecraft.getInstance().window.guiScale.toInt()
+    return Minecraft.getInstance().window.guiScale/*? if < 1.21.11 {*//*.toInt()*//*?}*/
     //?} else {
     /*return Window(Minecraft.getInstance()).scale
     *///?}
@@ -282,7 +282,7 @@ private fun DockTile(
             .rowFrame(false, hovered && live, PolyTheme.shape(12.dp))
             .graphicsLayer { alpha = if (enabled) 1f else disabledAlpha }
             .hoverable(interaction)
-            .then(if (live && onClick != null) Modifier.control(label, onClick, indication = false, interactionSource = interaction) else Modifier),
+            .then(if (live) Modifier.control(label, onClick, indication = false, interactionSource = interaction) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content(hovered)

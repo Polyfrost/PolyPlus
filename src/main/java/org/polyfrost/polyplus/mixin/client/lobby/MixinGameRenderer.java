@@ -10,8 +10,8 @@ import net.minecraft.client.renderer.GameRenderer;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 //? if < 26.3 {
 /*import org.polyfrost.polyplus.client.lobby.LobbySky;
-import org.polyfrost.polyplus.mixin.client.access.GameRendererAccessor;
 *///?}
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinGameRenderer {
     //? if >= 26.1 {
     @ModifyExpressionValue(method = "extract", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;level:Lnet/minecraft/client/multiplayer/ClientLevel;"))
-    private ClientLevel polyplus$embeddedLobbyOwnsLevel(ClientLevel original) {
+    private @Nullable ClientLevel polyplus$embeddedLobbyOwnsLevel(ClientLevel original) {
         return LobbyScene.ownsFrame() ? null : original;
     }
 
@@ -92,7 +92,7 @@ public class MixinGameRenderer {
         //? if < 26.1
         /^LobbyScene.onLevelDrawn(renderer, true);^/
         //? if >= 1.21.4 {
-        /^LobbySky.INSTANCE.process(renderer, ((GameRendererAccessor) renderer).polyplus$resourcePool());
+        /^LobbySky.INSTANCE.process(renderer, renderer.resourcePool);
         ^///?} else {
         /^LobbySky.INSTANCE.process(renderer);
         ^///?}
@@ -114,9 +114,9 @@ public class MixinGameRenderer {
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.client.render.texture.DynamicTexture;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.joml.Vector4f;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.lobby.LobbyLegacyRender;
@@ -159,7 +159,7 @@ public class MixinGameRenderer {
         LobbyScene.onRenderHead();
     }
 
-    @Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJ)V", shift = At.Shift.AFTER))
+    @Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderWorld(FJ)V", shift = At.Shift.AFTER))
     private void polyplus$processLobbyPost(float tickDelta, long startTime, CallbackInfo ci) {
         GameRenderer renderer = (GameRenderer) (Object) this;
         if (!LobbyScene.terrainActive()) return;
@@ -167,12 +167,12 @@ public class MixinGameRenderer {
         LobbySky.INSTANCE.process(renderer);
     }
 
-    @Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/entity/Entity;)I", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lnet/minecraft/client/render/block/BlockLayer;DILnet/minecraft/world/entity/Entity;)I", ordinal = 0, shift = At.Shift.AFTER))
     private void polyplus$lobbyTerrainDrawn(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
         LobbyScene.onTerrainDrawn();
     }
 
-    @Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;render(IIF)V"))
+    @Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;render(IIF)V"))
     private void polyplus$endLobbyRender(float tickDelta, long startTime, CallbackInfo ci) {
         if (LobbyScene.terrainActive()) LobbyLegacyRender.restoreGuiState((GameRenderer) (Object) this);
         LobbyScene.onLevelRendered();
@@ -183,7 +183,7 @@ public class MixinGameRenderer {
         LobbyScene.onLevelRendered();
     }
 
-    @Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;clear(I)V", ordinal = 1))
+    @Inject(method = "render(IFJ)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;clear(I)V", ordinal = 1))
     private void polyplus$captureLobbyDepth(int anaglyphRenderPass, float tickDelta, long renderTimeLimit, CallbackInfo ci) {
         if (!LobbyScene.terrainActive()) return;
         LobbyScene.drawHolograms(tickDelta);
@@ -221,7 +221,7 @@ public class MixinGameRenderer {
         ci.cancel();
         if (!lightMapDirty) return;
         lightMapDirty = false;
-        LobbySky.INSTANCE.legacyLightmap(Minecraft.getInstance().world, lightMapPixels, lightMapFlicker, tickDelta);
+        LobbySky.INSTANCE.legacyLightmap(Minecraft.getInstance().level, lightMapPixels, lightMapFlicker, tickDelta);
         lightmapTexture.upload();
     }
 

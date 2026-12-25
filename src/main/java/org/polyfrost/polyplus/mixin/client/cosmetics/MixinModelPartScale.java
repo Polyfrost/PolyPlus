@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.mixin.client.cosmetics;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.render.model.ModelPart;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -50,7 +50,7 @@ public class MixinModelPartScale implements ModelPartScaleAccess {
         return polyplus$scaleX != 1f || polyplus$scaleY != 1f || polyplus$scaleZ != 1f;
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;callList(I)V"))
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;callList(I)V"))
     private void polyplus$scaleBoxes(int list, Operation<Void> original) {
         if (!polyplus$scaled()) {
             original.call(list);

@@ -181,8 +181,10 @@ internal fun buildWardrobeEntries(
             when (val state = OutfitLibrary.state) {
                 LibraryState.Idle, LibraryState.Loading ->
                     entries += WardrobeEntry.Note("outfits", "Loading your outfits...")
+
                 is LibraryState.Unavailable ->
                     entries += WardrobeEntry.Note("outfits", state.reason)
+
                 LibraryState.Loaded -> {
                     val activeId = OutfitLibrary.activeOutfitId
                     val outfits = library.filter { matches(it.name) }.favoritesFirst()
@@ -191,7 +193,9 @@ internal fun buildWardrobeEntries(
                             "outfits",
                             "You have no saved outfits yet. Use + above the preview to save your current look.",
                         )
+
                         outfits.isEmpty() -> entries += WardrobeEntry.Note("outfits", "No outfits match your search.")
+
                         else -> outfits.mapTo(entries) { WardrobeEntry.Outfit(it, it.id == activeId) }
                     }
                 }
@@ -216,8 +220,10 @@ internal fun buildWardrobeEntries(
             when (val state = SkinLibrary.state) {
                 LibraryState.Idle, LibraryState.Loading ->
                     entries += WardrobeEntry.Note("skins", "Loading your skins...")
+
                 is LibraryState.Unavailable ->
                     entries += WardrobeEntry.Note("skins", state.reason)
+
                 LibraryState.Loaded -> {
                     val wornId = SkinLibrary.wornSkinId()
                     val skins = library.filter { matches(it.name) }.favoriteSkinsFirst()
@@ -226,7 +232,9 @@ internal fun buildWardrobeEntries(
                             "skins",
                             "You have no saved skins yet. Use Add skin to save one.",
                         )
+
                         skins.isEmpty() -> entries += WardrobeEntry.Note("skins", "No skins match your search.")
+
                         else -> skins.mapTo(entries) { WardrobeEntry.Skin(it, it.id == wornId) }
                     }
                 }

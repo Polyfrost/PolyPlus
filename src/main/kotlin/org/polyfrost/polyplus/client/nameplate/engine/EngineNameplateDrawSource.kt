@@ -561,10 +561,13 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
                     head(slot, at)
                     images(plates, at)
                 }
+
                 Nameplates.STATUS_DISABLED -> failed += bundle
+
                 Nameplates.STATUS_BAD_ROW -> once("bad-row:${bundle.key}") {
                     LOGGER.warn("Nameplate {} rejected a tag row", bundle.key)
                 }
+
                 Nameplates.STATUS_NO_ROOM -> once("no-room:${bundle.key}") {
                     LOGGER.warn("Nameplate {} needed more output room than it declared", bundle.key)
                 }
@@ -713,6 +716,7 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
             Nameplates.DECORATION_OUTLINE -> NameplateBadgeArt.outline()?.let {
                 image(list, x - NameplateBadgeArt.OUTLINE_INSET, y - NameplateBadgeArt.OUTLINE_INSET, NameplateBadgeArt.OUTLINE_SIZE, alpha or (decoration and RGB), BADGE_DECORATION_LAYER, it)
             }
+
             Nameplates.DECORATION_SHADOW ->
                 image(list, x + 1, y + 1, NameplateBadgeArt.SIZE, alpha or brighten(decoration and RGB), BADGE_DECORATION_LAYER, art)
         }
@@ -1018,10 +1022,12 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
                     asset = parsedAsset
                     meta = meta(parsedAsset, bytes)
                 }
+
                 NameplateAsset.STATUS_SKIPPED -> {
                     LOGGER.info("Nameplate {} needs features this version of PolyPlus does not have", bundle.key)
                     parsedAsset.close()
                 }
+
                 else -> {
                     val issues = issues(parsedAsset)
                     parsedAsset.close()

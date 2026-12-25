@@ -86,7 +86,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.LevelLoadingScreen
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen
+import net.minecraft.client.gui.screens.ReceivingLevelScreen
 *///?}
 //? if < 1.21.10 && > 1.8.9
 /*import net.minecraft.client.gui.screens.ReceivingLevelScreen*/
@@ -324,6 +324,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
     val shape = PolyTheme.shape(CardRadius)
     return when (shell) {
         ScreenShell.Lobby -> panel(CardRadius)
+
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
@@ -331,6 +332,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
                 .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
+
         ScreenShell.InGame -> pauseGlass(CardRadius).clip(shape)
     }
 }
@@ -409,7 +411,7 @@ object TerrainCard {
         val closing = layer ?: return
         layer = null
         Snapshot.sendApplyNotifications()
-        runCatching { closing.close() }
+        val _ = runCatching { closing.close() }
     }
 
     @JvmStatic
@@ -419,7 +421,7 @@ object TerrainCard {
         //?} elif > 1.8.9 {
         /*if (layer != null && screen !is LevelLoadingScreen && screen !is ReceivingLevelScreen) release()
         *///?} else {
-        /*if (layer != null && screen !is DownloadingTerrainScreen) release()
+        /*if (layer != null && screen !is ReceivingLevelScreen) release()
         *///?}
     }
 

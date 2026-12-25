@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.emotes.context
 
-//? if > 1.8.9 {
 import net.minecraft.client.player.AbstractClientPlayer
-//?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity as AbstractClientPlayer
-*///?}
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
@@ -76,10 +72,12 @@ object ContextEmotes {
                 target = null
                 start(local, current)
             }
+
             distance > GIVE_UP_DISTANCE -> {
                 target = null
                 DuoEmotes.tell(WALKED_AWAY)
             }
+
             now >= current.until -> {
                 target = null
                 DuoEmotes.tell(TOO_SLOW)
@@ -224,11 +222,7 @@ object ContextEmotes {
         DuoPlacement.wrap(Math.toDegrees(atan2(-dx.toDouble(), dz.toDouble())).toFloat())
 
     private fun level(): ClientLevel? =
-        //? if > 1.8.9 {
         Minecraft.getInstance().level
-        //?} else {
-        /*Minecraft.getInstance().world
-        *///?}
 
     private fun refusal(requirement: EmoteRequirement): String = when (requirement) {
         EmoteRequirement.LEDGE -> NEEDS_LEDGE

@@ -22,13 +22,13 @@ import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 public class MixinApolloBrightness {
     // Hooks the conversion after the option is read, because BetterGamma changes the value that the read returns
     @ModifyExpressionValue(
-        //? if >= 26.1 {
-        method = "extract",
-        //?} else {
-        /*method = "updateLightTexture",
-        *///?}
-        at = @At(value = "INVOKE", target = "Ljava/lang/Double;floatValue()F", ordinal = 0),
-        slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;gamma()Lnet/minecraft/client/OptionInstance;"))
+            //? if >= 26.1 {
+            method = "extract",
+            //?} else {
+            /*method = "updateLightTexture",
+            *///?}
+            at = @At(value = "INVOKE", target = "Ljava/lang/Double;floatValue()F", ordinal = 0),
+            slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;gamma()Lnet/minecraft/client/OptionInstance;"))
     )
     private float polyplus$apolloBrightness(float original) {
         Double gamma = ApolloServerRules.gamma();

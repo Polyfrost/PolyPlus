@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.objectweb.asm.Opcodes;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +23,7 @@ public class MixinEntityHook {
             require = 0,
             expect = 0
     )
-    private static LocalPlayer polyplus$livePlayer(LocalPlayer cached) {
+    private static @Nullable LocalPlayer polyplus$livePlayer(@Nullable LocalPlayer cached) {
         return Minecraft.getInstance().player;
     }
 
@@ -39,7 +40,7 @@ public class MixinEntityHook {
             require = 0,
             expect = 0
     )
-    private static LocalPlayer polyplus$dropCapturedPlayer(LocalPlayer player) {
+    private static @Nullable LocalPlayer polyplus$dropCapturedPlayer(@Nullable LocalPlayer player) {
         return null;
     }
 }

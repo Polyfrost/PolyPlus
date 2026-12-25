@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.serialization.JsonOps
 //?}
 //? if = 1.8.9 {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 *///?}
 //? if = 1.8.9
 //import org.polyfrost.polyplus.client.render.PoseStack
@@ -74,7 +74,7 @@ object ClientPlatform {
         highestAccepted(VANILLA_UNLIMITED_FRAMERATE, MAX_UNLIMITED_FRAMERATE) { codec.parse(JsonOps.INSTANCE, JsonPrimitive(it)).result().isPresent }
         //?} else {
         /*// Mods like Argentum raise the slider's top, and with it the value that means Unlimited, above vanilla's 260
-        maxOf(VANILLA_UNLIMITED_FRAMERATE, GameOptions.Option.FRAMERATE_LIMIT.getMax().toInt())
+        maxOf(VANILLA_UNLIMITED_FRAMERATE, Options.Option.FRAMERATE_LIMIT.getMax().toInt())
         *///?}
     }
 
@@ -121,7 +121,7 @@ object ClientPlatform {
         //? if > 1.8.9 {
         Minecraft.getInstance().level != null
         //?} else {
-        /*Minecraft.getInstance().world != null
+        /*Minecraft.getInstance().level != null
         *///?}
 
     fun runOnMain(action: () -> Unit) {
@@ -287,9 +287,7 @@ object ClientPlatform {
 }
 
 //? if = 1.8.9 {
-/*private val Minecraft.isSameThread: Boolean get() = isOnSameThread
-private fun Minecraft.execute(task: () -> Unit) { executeTask(Runnable(task)) }
-private fun Minecraft.setScreen(screen: Screen?) = openScreen(screen)
+/*private fun Minecraft.execute(task: () -> Unit) { submit(Runnable(task)) }
 *///?}
 
 //? if > 1.8.9 {

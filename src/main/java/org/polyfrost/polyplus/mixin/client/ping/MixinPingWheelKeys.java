@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
 import org.spongepowered.asm.mixin.Unique;
@@ -46,14 +46,14 @@ public class MixinPingWheelKeys {
         return !WheelOverlay.consumeEscape();
     }
 
-    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/options/KeyBinding;set(IZ)V", ordinal = 0))
+    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;set(IZ)V", ordinal = 0))
     private boolean polyplus$clickWheel(int keyCode, boolean pressed) {
         if (!WheelOverlay.consumeButton(KeyCodes.mouseFromLegacy(keyCode + 100), pressed)) return true;
         polyplus$swallowClick = true;
         return false;
     }
 
-    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/options/KeyBinding;click(I)V", ordinal = 0))
+    @WrapWithCondition(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;click(I)V", ordinal = 0))
     private boolean polyplus$swallowWheelClick(int keyCode) {
         if (!polyplus$swallowClick) return true;
         polyplus$swallowClick = false;
