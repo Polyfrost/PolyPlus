@@ -186,14 +186,15 @@ object IrisLobbyPipelines {
     }
 
     private fun ensure(access: PipelineManager): IrisRenderingPipeline? {
-        val pack = IrisAccess.usablePack()
+        val pack = Iris.getCurrentPack().orElse(null)
         val current = lobby
         if (current != null) {
             if (pack != null && builtFor === pack && IrisAccess.pipelines(access)[LOBBY] === current) return current
             release(access)
         }
-        if (pack == null || gaveUpFor === pack) return null
-        return build(access, pack)
+        val usable = IrisAccess.usablePack()
+        if (usable == null || gaveUpFor === usable) return null
+        return build(access, usable)
     }
 
     private fun build(access: PipelineManager, pack: ShaderPack): IrisRenderingPipeline? {
