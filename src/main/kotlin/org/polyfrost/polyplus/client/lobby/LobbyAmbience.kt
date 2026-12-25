@@ -415,7 +415,7 @@ object LobbyAmbience {
     }
 
     private fun mutedUnfocused(mc: Minecraft): Boolean =
-        PolyPlusLobbyConfig.muteLobbyMusicUnfocused &&
+        PolyPlusLobbyConfig.muteLobbyMusicWhenUnfocused &&
             //? if > 1.8.9 {
             !mc.isWindowActive
             //?} else {

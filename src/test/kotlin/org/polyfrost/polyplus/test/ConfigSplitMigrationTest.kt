@@ -29,6 +29,7 @@ class ConfigSplitMigrationTest {
                     "value": "CUSTOM"
                 },
                 "lobbyTime": "not a time at all",
+                "muteLobbyMusicUnfocused": false,
                 "mainMenuFpsLimit": 120,
                 "panoramaInAllMenus": false,
                 "customPanorama": false,
@@ -81,6 +82,7 @@ class ConfigSplitMigrationTest {
     fun `options missing from the legacy config keep their default`() {
         assertFalse(PolyPlusMainMenuConfig.hideMainMenuRealms)
         assertFalse(PolyPlusMainMenuConfig.hideMainMenuModButtons)
+        assertTrue(PolyPlusLobbyConfig.muteLobbyMusicWhenUnfocused)
     }
 
     /** One value the split config cannot read must not cost the options copied after it. */

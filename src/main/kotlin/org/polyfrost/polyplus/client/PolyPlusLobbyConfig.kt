@@ -104,7 +104,7 @@ object PolyPlusLobbyConfig : Config(
         title = "Mute When Unfocused",
         description = "Fade out the lobby music while the game window isn't focused.",
     )
-    var muteLobbyMusicUnfocused = false
+    var muteLobbyMusicWhenUnfocused = true
 
     @JvmStatic
     @Switch(
@@ -189,7 +189,7 @@ object PolyPlusLobbyConfig : Config(
         LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt()
         addCallback("sceneCaptureLimit") { LobbySceneStore.captureLimit = sceneCaptureLimit.roundToInt() }
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
-        hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
+        hideIf("muteLobbyMusicWhenUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
         hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
         inheritMusicVolume()
