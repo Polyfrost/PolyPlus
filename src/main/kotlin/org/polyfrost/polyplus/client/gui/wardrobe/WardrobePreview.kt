@@ -276,7 +276,7 @@ internal fun rememberSelectionPreview(owned: CosmeticUiItem?, variantId: Int?, m
     }
     val slim = rememberLocalSkinSlim()
     LaunchedEffect(pieceIds, previewsOwned, slim, CosmeticCatalog.version) {
-        if (!previewsOwned || slot == null) return@LaunchedEffect
+        if (!previewsOwned) return@LaunchedEffect
         val pieces = pieceIds.associate { pieceId ->
             CosmeticCatalog.getCosmeticDefinition(pieceId)
                 ?.let { CosmeticService.equipTarget(it, slim).getOrNull() }
@@ -292,7 +292,7 @@ internal fun rememberSelectionPreview(owned: CosmeticUiItem?, variantId: Int?, m
     val look = remember(base, owned?.memberIds, previewPieces, previewsOwned, mojang?.id) {
         base.toMutableMap().apply {
             if (previewsOwned && previewPieces.isNotEmpty()) {
-                owned?.memberIds?.let { members -> values.removeAll { it in members } }
+                values.removeAll { it in owned.memberIds }
                 putAll(previewPieces)
             }
             if (mojang != null) remove(BodySlot.Cape)
@@ -467,11 +467,13 @@ private fun VariantChip(variant: CosmeticVariantUi, selected: Boolean, dimmed: B
                         filterQuality = FilterQuality.None,
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     is SwatchArt.Stripes -> Column(Modifier.fillMaxSize()) {
                         for (color in art.colors) {
                             Box(Modifier.fillMaxWidth().weight(1f).background(color))
                         }
                     }
+
                     null -> Unit
                 }
             }

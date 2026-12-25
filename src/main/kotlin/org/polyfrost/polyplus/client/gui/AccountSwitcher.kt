@@ -175,7 +175,9 @@ internal class AccountsPanelState(val actions: AccountActions) {
                 if (!actions.idle) loginSeen = true
                 if (loginSeen && actions.idle && actions.loginSession == null && actions.error == null) finish()
             }
+
             AccountsPage.AddOffline -> if (!actions.offlineEntry) finish()
+
             else -> Unit
         }
     }
@@ -207,8 +209,11 @@ internal fun AccountsPanelContent(state: AccountsPanelState) {
     PanelPageSwitch(state.page, state.forward) { page ->
         when (page) {
             AccountsPage.Home -> AccountsHome(state)
+
             AccountsPage.AddMicrosoft -> MicrosoftPage(state)
+
             AccountsPage.AddOffline -> OfflinePage(state)
+
             AccountsPage.OnlineServices -> PanelPageColumn {
                 ConsentStep("Linking Discord needs online services.", Modifier.fillMaxWidth(), { state.back() }, state::consentGiven)
             }
@@ -307,10 +312,10 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
         }
     }
     LaunchedEffect(confirmRemove, confirmByController) {
-        if (confirmRemove && confirmByController) runCatching { keepFocus.requestFocus() }
+        if (confirmRemove && confirmByController) { val _ = runCatching { keepFocus.requestFocus() } }
     }
     LaunchedEffect(refocusRow) {
-        if (refocusRow > 0) runCatching { rowFocus.requestFocus() }
+        if (refocusRow > 0) { val _ = runCatching { rowFocus.requestFocus() } }
     }
     if (confirmRemove && confirmByController) EscapeCloses { closeConfirm() }
     var focused by remember { mutableStateOf(false) }
@@ -373,6 +378,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
         }
         when {
             busy -> Spinner(PolyTheme.accent)
+
             confirmRemove -> {
                 RowIcon("check", "Remove ${account.username}", SocialDangerText, idle) {
                     closeConfirm()
@@ -380,6 +386,7 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
                 }
                 RowIcon("x-close", "Keep ${account.username}", theme.textColorSecondary, true, Modifier.focusRequester(keepFocus)) { closeConfirm() }
             }
+
             else -> {
                 if (account.expired && account.refreshable) {
                     TextButton(text = "Sign in again", onClick = { state.refresh(account) }, size = ControlSize.Compact, enabled = idle)
@@ -437,8 +444,11 @@ private fun DiscordRow() {
         val theme = PolyTheme.current
         when {
             signedOut -> TextButton(text = "Retry", onClick = DiscordLink::refresh, size = ControlSize.Compact)
+
             state.waiting -> TextButton(text = "Cancel", onClick = DiscordLink::cancelLink, size = ControlSize.Compact)
+
             state.unlinking -> Spinner(PolyTheme.accent)
+
             confirmUnlink && link != null -> {
                 RowIcon("check", "Unlink Discord", SocialDangerText, true) {
                     confirmUnlink = false
@@ -446,8 +456,11 @@ private fun DiscordRow() {
                 }
                 RowIcon("x-close", "Keep Discord linked", theme.textColorSecondary, true) { confirmUnlink = false }
             }
+
             link != null -> TextButton(text = "Unlink", onClick = { confirmUnlink = true }, size = ControlSize.Compact)
+
             state.loaded -> TextButton(text = "Link", onClick = DiscordLink::startLink, size = ControlSize.Compact, style = ControlStyle.Primary)
+
             else -> Spinner(theme.textColorSecondary)
         }
     }
@@ -544,7 +557,9 @@ private fun MicrosoftPage(state: AccountsPanelState) {
                 }
                 actions.busy?.let { BusyLine(it) }
             }
+
             actions.busy != null -> BusyLine(actions.busy ?: "")
+
             else -> {
                 AccountError(actions.error ?: "Sign-in stopped.", actions.errorSteps)
                 TextButton(text = "Try again", onClick = state::startLogin, modifier = Modifier.fillMaxWidth(), style = ControlStyle.Primary)
@@ -676,7 +691,7 @@ private fun RowIcon(icon: String, label: String, tint: Color, enabled: Boolean, 
 }
 
 private fun copyToClipboard(text: String) {
-    runCatching {
+    val _ = runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(text)
         //?} else {

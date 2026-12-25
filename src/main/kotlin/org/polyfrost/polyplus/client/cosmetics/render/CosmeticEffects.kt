@@ -20,7 +20,7 @@ import kotlin.math.floor
 import net.minecraft.client.renderer.texture.OverlayTexture
 import org.polyfrost.polyplus.client.bedrock.render.BedrockAttachedModelRenderer
 //?} else {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 *///?}
 
 //? if >= 1.21.10 {
@@ -187,7 +187,7 @@ object CosmeticEffects {
         /*return LevelRenderer.getLightColor(level, pos)
         *///?}
         //?} else {
-        /*val world = Minecraft.getInstance().world ?: return FULL_BRIGHT
+        /*val world = Minecraft.getInstance().level ?: return FULL_BRIGHT
         LIGHT_POS.set(worldX, worldY, worldZ)
         return world.getLightColor(LIGHT_POS, 0)
         *///?}

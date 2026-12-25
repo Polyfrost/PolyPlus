@@ -110,7 +110,7 @@ object ApolloEntityEffects {
         //? if > 1.8.9 {
         return Minecraft.getInstance().level?.getPlayerByUUID(uuid) != null
         //?} else {
-        /*return Minecraft.getInstance().world?.getPlayer(uuid) != null
+        /*return Minecraft.getInstance().level?.getPlayer(uuid) != null
         *///?}
     }
 

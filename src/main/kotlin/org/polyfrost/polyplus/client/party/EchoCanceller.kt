@@ -25,8 +25,11 @@ internal class EchoCanceller(tailMillis: Int = 250, private val residualSuppress
     private val cursors = ThreadLocal.withInitial { longArrayOf(0L, -1L) }
 
     @Volatile private var lastLoudRenderNanos = System.nanoTime() - holdNanos * 2
+
     @Volatile private var lastProcessNanos = System.nanoTime() - IDLE_NANOS * 2
+
     @Volatile private var resetPending = false
+
     @Volatile private var hold = 0
 
     private val fft = RealFft(FFT_SIZE)
@@ -465,6 +468,7 @@ internal class RealFft(val size: Int) {
 
     init {
         require(size >= 4 && size and (size - 1) == 0) { "FFT size must be a power of two" }
+        @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
         var bits = 0
         while (1 shl bits < half) bits++
         for (i in 0 until half) reversed[i] = Integer.reverse(i) ushr (32 - bits)
@@ -567,4 +571,3 @@ internal class RealFft(val size: Int) {
         }
     }
 }
-

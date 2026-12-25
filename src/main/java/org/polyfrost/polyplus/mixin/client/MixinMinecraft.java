@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.options.GameOptions;
 import org.polyfrost.polyplus.PolyPlusEntrypoint;
 *///?}
 
@@ -51,9 +50,9 @@ public class MixinMinecraft {
         return PolyPlusEntrypoint.remap(PolyPlusEntrypoint.clearShaders, key);
     }
 
-    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/Screen;isControlDown()Z"))
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;hasControlDown()Z"))
     private boolean polyplus$dropStackModifier(boolean controlDown) {
-        return controlDown || GameOptions.isPressed(PolyPlusEntrypoint.dropModifier);
+        return controlDown || PolyPlusEntrypoint.isDropModifierPressed();
     }
     *///?}
 
@@ -64,7 +63,7 @@ public class MixinMinecraft {
     *///?} elif > 1.8.9 {
     /*@ModifyExpressionValue(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?} else {
-    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getMaxFramerate()I"))
+    /*@ModifyExpressionValue(method = {"runGame", "isFramerateValid"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getFramerateLimit()I"))
     *///?}
     private int polyplus$throttleMinimizedMenu(int limit) {
         return ClientPlatform.INSTANCE.menuFrameLimit(limit);

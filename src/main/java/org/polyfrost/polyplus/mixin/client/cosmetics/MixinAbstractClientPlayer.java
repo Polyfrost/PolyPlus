@@ -13,6 +13,7 @@ import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 import org.polyfrost.polyplus.compat.LinkedModOutfits;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,10 +37,10 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
     private PlayerInfo playerInfo;
 
     @Unique
-    private EmoteController polyplus$emoteController;
+    private @Nullable EmoteController polyplus$emoteController;
 
     @Unique
-    private CosmeticEquipment polyplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment polyplus$cosmeticEquipment;
 
     @Unique
     private final PlayerSkinCache polyplus$skinCache = new PlayerSkinCache();
@@ -93,12 +94,11 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.client.entity.living.player.ClientPlayerEntity;
-import net.minecraft.client.network.PlayerInfo;
-import net.minecraft.entity.living.player.PlayerEntity;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.World;
-import org.polyfrost.polyplus.client.PolyPlusConfig;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver;
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment;
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride;
@@ -110,30 +110,33 @@ import org.polyfrost.polyplus.client.cosmetics.capes.CapeCache;
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeLook;
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController;
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.polyfrost.lint.annotations.AllowInjector;
 
-@Mixin(value = ClientPlayerEntity.class, priority = 1500)
-public abstract class MixinAbstractClientPlayer extends PlayerEntity implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
+@Mixin(value = AbstractClientPlayer.class, priority = 1500)
+@AllowInjector.DuckInterface(reason = "VanillaCapeLookup is also built from lambdas, so it can't have a default body")
+public abstract class MixinAbstractClientPlayer extends Player implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess, VanillaCapeLookup {
     @Unique
-    private EmoteController polyplus$emoteController;
+    private @Nullable EmoteController polyplus$emoteController;
 
     @Unique
-    private CosmeticEquipment polyplus$cosmeticEquipment;
+    private @Nullable CosmeticEquipment polyplus$cosmeticEquipment;
 
     @Unique
     private final CapeCache polyplus$capeCache = new CapeCache();
 
-    private MixinAbstractClientPlayer(World world, GameProfile profile) {
+    // javac needs it because the mixin extends Player, and Mixin never calls it
+    @SuppressWarnings("UnusedMethod")
+    private MixinAbstractClientPlayer(Level world, GameProfile profile) {
         super(world, profile);
     }
 
     @Shadow
-    protected abstract PlayerInfo getInfo();
+    protected abstract @Nullable PlayerInfo getInfo();
 
     @Override
     public EmoteController polyplus$emoteController() {
@@ -161,28 +164,22 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
     }
 
     @Override
-    public Object polyplus$vanillaCape() {
+    public @Nullable Object polyplus$vanillaCape() {
         PlayerInfo info = getInfo();
         return info == null ? null : info.getCapeTexture();
     }
 
-    @Override
-    public void tick() {
-        super.tick();
-        polyplus$emoteController().tick((ClientPlayerEntity) (Object) this);
-    }
-
     @WrapMethod(method = "getCapeTextureLocation")
-    private Identifier polyplus$replaceCapeTexture(Operation<Identifier> operation) {
-        Identifier original = operation.call();
-        ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+    private @Nullable ResourceLocation polyplus$replaceCapeTexture(Operation<ResourceLocation> operation) {
+        ResourceLocation original = operation.call();
+        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
         String namespace = original == null ? null : original.getNamespace();
         CapeLook look = polyplus$capeCache.resolve(self.getUuid(), self.getGameProfile().getName(), namespace, this);
         return CapeResolver.legacyCape(look, original, this);
     }
 
-    @ModifyReturnValue(method = "getSkinTextureLocation()Lnet/minecraft/resource/Identifier;", at = @At("RETURN"))
-    private Identifier polyplus$replaceSkinTexture(Identifier original) {
+    @ModifyReturnValue(method = "getSkinTextureLocation()Lnet/minecraft/resources/ResourceLocation;", at = @At("RETURN"))
+    private ResourceLocation polyplus$replaceSkinTexture(ResourceLocation original) {
         PreviewSkin skin = polyplus$localSkin();
         return skin != null ? skin.getTexture() : original;
     }
@@ -195,14 +192,9 @@ public abstract class MixinAbstractClientPlayer extends PlayerEntity implements 
     }
 
     @Unique
-    private PreviewSkin polyplus$localSkin() {
+    private @Nullable PreviewSkin polyplus$localSkin() {
         // MixinPlayerInfo handles players that are in the player list
-        return getInfo() == null ? LocalSkinOverride.forPlayer(((ClientPlayerEntity) (Object) this).getUuid()) : null;
-    }
-
-    @Inject(method = "getFovModifier", at = @At("HEAD"), cancellable = true)
-    private void polyplus$disableDynamicFov(CallbackInfoReturnable<Float> cir) {
-        if (!PolyPlusConfig.getDynamicFov()) cir.setReturnValue(1.0F);
+        return getInfo() == null ? LocalSkinOverride.forPlayer(((AbstractClientPlayer) (Object) this).getUuid()) : null;
     }
 }
 *///?}

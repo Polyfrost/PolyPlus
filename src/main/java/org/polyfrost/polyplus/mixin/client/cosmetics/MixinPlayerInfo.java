@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.mixin.client.cosmetics;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,10 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 //? if > 1.8.9 {
 import java.util.UUID;
-import net.minecraft.client.multiplayer.PlayerInfo;
 //?} else {
-/*import net.minecraft.client.network.PlayerInfo;
-import net.minecraft.resources.Identifier;
+/*import net.minecraft.resources.ResourceLocation;
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin;
 *///?}
 
@@ -39,10 +38,10 @@ public abstract class MixinPlayerInfo {
     }
     //?} else {
     /*@Shadow
-    public abstract Identifier getSkinTexture();
+    public abstract ResourceLocation getSkinTexture();
 
     @ModifyReturnValue(method = "getSkinTexture", at = @At("RETURN"))
-    private Identifier polyplus$replaceStaleSkin(Identifier original) {
+    private ResourceLocation polyplus$replaceStaleSkin(ResourceLocation original) {
         PreviewSkin skin = LocalSkinOverride.replacementFor(this.profile.getId(), original);
         return skin != null ? skin.getTexture() : original;
     }

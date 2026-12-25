@@ -5,7 +5,7 @@ import net.minecraft.client.server.IntegratedServer
 import net.minecraft.util.HttpUtil
 import net.minecraft.world.level.GameType
 //?} else {
-/*import net.minecraft.server.integrated.IntegratedServer
+/*import net.minecraft.client.server.IntegratedServer
 import net.minecraft.world.level.GameType
 *///?}
 import org.polyfrost.polyplus.client.host.HostWorldManager
