@@ -16,6 +16,7 @@ data class LobbyMood(
     val lanterns: Int,
     val interior: Boolean = false,
     val realm: LobbyRealm = LobbyRealm.OVERWORLD,
+    val caveLift: Float = 0f,
 ) {
     val dark: Boolean get() = night > LANTERN_NIGHT
 
@@ -38,15 +39,21 @@ data class LobbyMood(
         private const val FILL_RISE = 4
         private const val BRIGHT_ROOM = 11f
         private const val MAX_FILL = 1.6f
+        private const val CAVE_LIFT_FULL = 3f
+        private const val CAVE_LIFT_NONE = 6f
 
         val NEUTRAL = LobbyMood(6000L, 0f, 0f, 0f, DAY_EXPOSURE, false, 0)
 
         fun darkAt(capturedClock: Long): Boolean = nightAmount(Math.floorMod(capturedClock, DAY_TICKS).toFloat()) > LANTERN_NIGHT
 
-        fun of(level: ClientLevel, aim: BlockPos, capturedClock: Long, interior: Boolean = false, knownLanterns: Int? = null, realm: LobbyRealm = LobbyRealm.OVERWORLD): LobbyMood {
+        fun of(level: ClientLevel, aim: BlockPos, capturedClock: Long, interior: Boolean = false, knownLanterns: Int? = null, realm: LobbyRealm = LobbyRealm.OVERWORLD, cave: Boolean = false): LobbyMood {
             if (realm != LobbyRealm.OVERWORLD) return LobbyMood(NEUTRAL.clock, 0f, 0f, 0f, DAY_EXPOSURE * fill(level, aim), false, 0, interior, realm)
             val clock = Math.floorMod(capturedClock, DAY_TICKS)
-            if (interior) return LobbyMood(clock, 0f, 0f, 0f, DAY_EXPOSURE * fill(level, aim), false, 0, true)
+            if (interior) {
+                val light = averageLight(level, aim)
+                val lift = if (cave) ((CAVE_LIFT_NONE - light) / (CAVE_LIFT_NONE - CAVE_LIFT_FULL)).coerceIn(0f, 1f) else 0f
+                return LobbyMood(clock, 0f, 0f, 0f, DAY_EXPOSURE * fill(light), false, 0, true, caveLift = lift)
+            }
             val night = nightAmount(clock.toFloat())
             val biome = level.getBiome(aim).value()
             //? if >= 1.21.4 {
@@ -79,7 +86,11 @@ data class LobbyMood(
             return (1f - minOf(toSunset, toSunrise) / GOLDEN_SPAN).coerceAtLeast(0f) * (1f - night)
         }
 
-        private fun fill(level: ClientLevel, aim: BlockPos): Float {
+        private fun fill(level: ClientLevel, aim: BlockPos): Float = fill(averageLight(level, aim))
+
+        private fun fill(average: Float): Float = Mth.lerp((average / BRIGHT_ROOM).coerceIn(0f, 1f), MAX_FILL, 1f)
+
+        private fun averageLight(level: ClientLevel, aim: BlockPos): Float {
             var cells = 0
             var light = 0
             for (pos in LobbyCompat.between(aim.offset(-FILL_RADIUS, -FILL_RISE, -FILL_RADIUS), aim.offset(FILL_RADIUS, FILL_RISE, FILL_RADIUS))) {
@@ -87,8 +98,7 @@ data class LobbyMood(
                 cells++
                 light += maxOf(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos))
             }
-            val average = if (cells == 0) 0f else light.toFloat() / cells
-            return Mth.lerp((average / BRIGHT_ROOM).coerceIn(0f, 1f), MAX_FILL, 1f)
+            return if (cells == 0) 0f else light.toFloat() / cells
         }
 
         private fun litCells(level: ClientLevel, aim: BlockPos): Int {

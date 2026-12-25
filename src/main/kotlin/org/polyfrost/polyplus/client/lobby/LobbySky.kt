@@ -84,6 +84,9 @@ object LobbySky {
     private val NIGHT_FOG = Vector3f(0.05f, 0.09f, 0.17f)
     private val DAY_HAZE = Vector3f(0.52f, 0.7f, 0.98f)
     private const val MOONLIGHT = 0.34f
+    private const val CAVE_AMBIENT = 0.1f
+    //? if >= 26.1
+    private val CAVE_AMBIENT_COLOR = Vector3f(CAVE_AMBIENT, CAVE_AMBIENT, CAVE_AMBIENT)
     private const val DEPTH_OF_FIELD = 0.9f
     private const val PACK_DEPTH_OF_FIELD = 0.35f
     private const val INTERIOR_DEPTH_OF_FIELD = 0.45f
@@ -163,6 +166,21 @@ object LobbySky {
     @JvmStatic
     fun skyLightFactor(value: Float): Float = value.coerceAtLeast(MOONLIGHT * mood.night)
 
+    private val caveLift: Float get() = if (mood.realm == LobbyRealm.OVERWORLD) mood.caveLift else 0f
+
+    @JvmStatic
+    fun caveAmbient(value: Float): Float = maxOf(value, CAVE_AMBIENT * caveLift)
+
+    @JvmStatic
+    fun caveBrightness(value: Float): Float = value + CAVE_AMBIENT * caveLift * (1f - value)
+
+    //? if >= 26.1 {
+    private fun ambient(color: Vector3f): Vector3f {
+        val lift = caveLift
+        return if (lift > 0f) color.max(Vector3f(CAVE_AMBIENT_COLOR).mul(lift)) else color
+    }
+    //?}
+
     //? if >= 1.21.11 {
     @JvmStatic
     fun adjust(attribute: EnvironmentAttribute<*>, value: Any?): Any? = when {
@@ -170,6 +188,8 @@ object LobbySky {
         attribute === EnvironmentAttributes.SKY_LIGHT_FACTOR -> skyLightFactor(value as Float)
         attribute === EnvironmentAttributes.SKY_COLOR -> tint(value, ::sky)
         attribute === EnvironmentAttributes.FOG_COLOR -> tint(value, ::fog)
+        //? if >= 26.1
+        attribute === EnvironmentAttributes.AMBIENT_LIGHT_COLOR -> tint(value, ::ambient)
         else -> value
     }
     //?} else {
@@ -462,8 +482,8 @@ object LobbySky {
         val table = if (mood.realm == LobbyRealm.OVERWORLD) null else level.dimension.getBrightnessTable()
         for (sky in 0 until LIGHT_CELLS) {
             for (block in 0 until LIGHT_CELLS) {
-                val skyLevel = (table?.get(sky) ?: cellBrightness(sky)) * skyFactor
-                val blockLevel = (table?.get(block) ?: cellBrightness(block)) * blockFactor
+                val skyLevel = (table?.get(sky) ?: caveBrightness(cellBrightness(sky))) * skyFactor
+                val blockLevel = (table?.get(block) ?: caveBrightness(cellBrightness(block))) * blockFactor
                 val color = Vector3f(blockLevel, blockLevel * ((blockLevel * 0.6f + 0.4f) * 0.6f + 0.4f), blockLevel * (blockLevel * blockLevel * 0.6f + 0.4f))
                 if (mood.realm == LobbyRealm.END) {
                     color.mul(END_BLOCK_SHARE).add(END_AMBIENT)
