@@ -87,7 +87,7 @@ object PauseCursor {
     private fun pointer(): Offset {
         //? if > 1.8.9 {
         val mouse = Minecraft.getInstance().mouseHandler
-        return Offset(mouse.xpos().toFloat(), mouse.ypos().toFloat())
+        return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
         //?} else {
         /*val ratio = McWindow.pixelRatio()
         return Offset(Mouse.getX() / ratio, (McWindow.viewportHeight() - Mouse.getY() - 1) / ratio)
