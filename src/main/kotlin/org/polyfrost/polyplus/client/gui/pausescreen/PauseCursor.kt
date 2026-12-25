@@ -75,8 +75,9 @@ object PauseCursor {
     private fun openedByServer(screen: Screen?): Boolean {
         // The game swaps a null screen for the death screen when the player is dead
         if (screen == null) return PausePlatform.player()?.let { it.health <= 0f } == true
+        // Dialogs opened from a button of our pause menu return to the vanilla one behind it instead
         //? if >= 1.21.11
-        if (screen is DialogScreen<*>) return true
+        if (screen is DialogScreen<*>) return screen.previousScreen() === ClientPlatform.currentScreen()
         //? if > 1.8.9 {
         return screen is MenuAccess<*> || screen is BookViewScreen || screen is AbstractSignEditScreen || screen is DeathScreen
         //?} else {
@@ -126,8 +127,9 @@ object PauseCursor {
     }
     //?}
 
-    // In GUI pixels. Leaves room for a hand that is still moving from play when the menu opens
-    private const val NEAR_QUIT = 40f
+    // In GUI pixels. Leaves room for a hand that is still moving from play when the menu opens, but stays below the
+    // vanilla dialog button two rows up
+    private const val NEAR_QUIT = 36f
 
     //? if = 1.8.9 {
     /*private const val LEGACY_QUIT = 1
