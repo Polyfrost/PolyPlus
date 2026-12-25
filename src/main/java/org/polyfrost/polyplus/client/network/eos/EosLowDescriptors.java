@@ -14,6 +14,8 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+// Java because the EOS SDK's NativeBridge is Kotlin internal, so Kotlin code can't call it
+@SuppressWarnings("PreferKotlin")
 public final class EosLowDescriptors {
     private static final Logger LOGGER = LogManager.getLogger();
 
@@ -51,7 +53,8 @@ public final class EosLowDescriptors {
         for (InputStream stream : HOLD) {
             try {
                 stream.close();
-            } catch (IOException ignored) {
+            } catch (IOException error) {
+                LOGGER.debug("Could not close a held file descriptor", error);
             }
         }
         HOLD.clear();
