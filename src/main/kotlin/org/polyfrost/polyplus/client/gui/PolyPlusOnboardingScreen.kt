@@ -457,6 +457,10 @@ internal fun OnboardingFlow(
         finish()
     }
 
+    LaunchedEffect(Unit) {
+        if (needsBlurChoice) AdaptiveBlurDefaults.startSampler()
+    }
+
     val onBlurPage = pages[page] == OnboardingStep.MotionBlur
     val waitingForOptimization = onBlurPage && !AdaptiveBlurDefaults.sampled && !blurPickedManually
     LaunchedEffect(onBlurPage) {
