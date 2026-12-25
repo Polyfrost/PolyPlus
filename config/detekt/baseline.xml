@@ -82,7 +82,6 @@
     <ID>InjectDispatcher:AccountActions.kt:AccountActions$IO</ID>
     <ID>InjectDispatcher:AfkProfiler.kt:AfkProfiler$IO</ID>
     <ID>InjectDispatcher:BadMods.kt:BadMods$IO</ID>
-    <ID>InjectDispatcher:CeraCapeSource.kt:CeraCapeSource$IO</ID>
     <ID>InjectDispatcher:CosmeticAssetCache.kt:CosmeticAssetCache$IO</ID>
     <ID>InjectDispatcher:CosmeticSwatches.kt:CosmeticSwatches$IO</ID>
     <ID>InjectDispatcher:CoverImageCache.kt:CoverImageCache$IO</ID>
@@ -171,7 +170,6 @@
     <ID>LongMethod:PetRenderHook.kt:PetRenderHook$private fun prepare</ID>
     <ID>LongParameterList:CosmeticRenderer.kt:CosmeticRenderer$fun render</ID>
     <ID>LongParameterList:CosmeticScene.kt:CosmeticScene$private fun put</ID>
-    <ID>LongParameterList:CosmeticaCapeSource.kt:CosmeticaCapeSource.Access</ID>
     <ID>LongParameterList:DisplayTags.kt:DisplayTags$private fun drawName: Int</ID>
     <ID>LongParameterList:EmoteScene.kt:EmoteScene$fun part</ID>
     <ID>LongParameterList:NameplateDrawSource.kt:NameplateDrawList$fun material</ID>
@@ -401,7 +399,6 @@
     <ID>SuspendFunSwallowedCancellation:AfkProfiler.kt:AfkProfiler$runCatching</ID>
     <ID>SuspendFunSwallowedCancellation:ColorSaveRulesTest.kt:ColorSaveRulesTest$runCatching</ID>
     <ID>SuspendFunSwallowedCancellation:CosmeticAssetCache.kt:CosmeticAssetCache$catch (error: Exception) { if (error !is CancellationException) recordDownloadFailure(hashKey, definition.hash, url, error) throw error }</ID>
-    <ID>SuspendFunSwallowedCancellation:CosmeticaCapeSource.kt:CosmeticaCapeSource$runCatching</ID>
     <ID>SuspendFunSwallowedCancellation:CustomPanorama.kt:CustomPanorama$catch (t: Throwable) { retryAfterMs = System.currentTimeMillis() + RETRY_DELAY_MS started.set(false) if (t is CancellationException) throw t LOGGER.warn("Failed to prepare the custom main menu panorama", t) }</ID>
     <ID>SuspendFunSwallowedCancellation:DefaultModOrder.kt:DefaultModOrder$runCatching</ID>
     <ID>SuspendFunSwallowedCancellation:DevBundles.kt:DevBundles$runCatching</ID>
