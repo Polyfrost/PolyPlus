@@ -418,6 +418,7 @@ object LobbyScene {
     private var switching = false
     private var quietSwitch = false
     private var lastPoseTime = 0.0
+    private var framePartial = 1f
     private var wallReach = Double.POSITIVE_INFINITY
     private var departDone: (() -> Unit)? = null
     private var departed: (() -> Unit)? = null
@@ -2036,6 +2037,7 @@ object LobbyScene {
         sample(mc)
         swapped(scene) {
             advanceDriven(mc, scene)
+            framePartial = drivenPartial() ?: deltaTracker.getGameTimeDeltaPartialTick(false)
             val time = elapsed()
             val look = poseRig(scene, time)
             if (!rigFinite(scene)) restRig(mc, scene)
@@ -2095,10 +2097,18 @@ object LobbyScene {
     }
     //?} else {
     /*@JvmStatic
-    fun onRenderHead() {
+    @JvmOverloads
+    fun onRenderHead(tickDelta: Float = 1f) {
         live?.framedSinceTick = true
         val scene = shown() ?: return
         val mc = Minecraft.getInstance()
+        //? if >= 1.21.4 {
+        framePartial = drivenPartial() ?: mc.deltaTracker.getGameTimeDeltaPartialTick(false)
+        //?} elif > 1.8.9 {
+        /^framePartial = drivenPartial() ?: mc.timer.getGameTimeDeltaPartialTick(false)
+        ^///?} else {
+        /^framePartial = drivenPartial() ?: tickDelta
+        ^///?}
         //? if > 1.8.9
         if (mc.noRender) return
         //? if < 1.21.5 && > 1.8.9
@@ -2249,7 +2259,7 @@ object LobbyScene {
     private val projector = Projector()
 
     private fun sightAvatar(avatar: LobbyAvatar, right: Vec3, eye: Vec3, yaw: Float) {
-        val feet = avatar.position()
+        val feet = avatar.drawnAt(framePartial)
         val middle = avatar.bbHeight / 2.0
         projector.project(feet.x, feet.y, feet.z)
         val feetX = projector.x
@@ -2281,7 +2291,7 @@ object LobbyScene {
             if ((avatar.arrival != LobbyAvatar.Arrival.LANDED && !LobbyGrab.homeward(avatar)) || avatar.dismissed || !ahead(eye, look, avatar)) continue
             val sight = (if (driven == null) scene.sight[avatar] else null) ?: survey(scene, eye, avatar)
             if (!sight.clear) continue
-            val feet = avatar.position()
+            val feet = avatar.drawnAt(framePartial)
             projector.project(feet.x, feet.y + (avatar.bbHeight + HEAD_LABEL_OFFSET), feet.z)
             val screenX = projector.x.toFloat()
             val screenY = projector.y.toFloat()
