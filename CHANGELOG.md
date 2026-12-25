@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dynamic FOV on 1.8.9 moved to Argentum Extras' Camera Effects settings
 
 ### Fixed
+- New worlds generate structures when the Generate Structures switch is on
 - Friend limit errors show a readable message instead of raw JSON
 - The Add friend dialog says why you can't use a referral code, and tells you when you typed one into the username box
 - StreamHider no longer hides the server, your location or chat by default in OneConfig profiles. Profiles where you changed StreamHider's settings stay as they are
