@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The main menu no longer ignores its FPS limit for a few seconds each session once motion blur is already set up, or when PolyBlur isn't installed
+- PolyPlus no longer lifts the main menu's FPS limit for a few seconds each session when motion blur is already set up or PolyBlur isn't installed
 - Player heads show your new skin right after you change it, including in the Tab player list
 
 ## [2.8.0] - 2026-12-25
