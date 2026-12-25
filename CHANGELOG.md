@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- The tab list no longer shows the tiny head badge instead of the normal logo when another mod styles player names
 
 ## [2.8.0] - 2026-12-25
 

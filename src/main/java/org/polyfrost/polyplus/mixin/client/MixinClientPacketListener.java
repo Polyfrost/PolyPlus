@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client;
 //? if > 1.8.9 {
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
@@ -12,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
+import org.polyfrost.polyplus.client.ServerTabNameAccess;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
@@ -88,6 +90,13 @@ public class MixinClientPacketListener {
 
     @Inject(method = "handlePlayerInfoUpdate", at = @At("TAIL"))
     private void polyplus$tabInfoUpdated(ClientboundPlayerInfoUpdatePacket packet, CallbackInfo ci) {
+        if (packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME)) {
+            ClientPacketListener listener = (ClientPacketListener) (Object) this;
+            for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
+                PlayerInfo info = listener.getPlayerInfo(entry.profileId());
+                if (info != null) ((ServerTabNameAccess) info).polyplus$setServerTabName(entry.displayName());
+            }
+        }
         PolyPlusBadge.tabLayoutDirty = true;
     }
 
@@ -103,6 +112,7 @@ public class MixinClientPacketListener {
 }
 //?} else {
 /*import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
@@ -114,6 +124,7 @@ import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
+import org.polyfrost.polyplus.client.ServerTabNameAccess;
 import org.polyfrost.polyplus.client.cosmetics.moments.MomentChannel;
 import org.polyfrost.polyplus.client.cosmetics.moments.Moments;
 import org.polyfrost.polyplus.client.cosmetics.render.WearerJumps;
@@ -220,6 +231,14 @@ public class MixinClientPacketListener {
 
     @Inject(method = "handlePlayerInfo", at = @At("TAIL"))
     private void polyplus$tabInfoUpdated(PlayerInfoS2CPacket packet, CallbackInfo ci) {
+        PlayerInfoS2CPacket.Action action = packet.getAction();
+        if (action == PlayerInfoS2CPacket.Action.ADD_PLAYER || action == PlayerInfoS2CPacket.Action.UPDATE_DISPLAY_NAME) {
+            ClientPacketListener listener = (ClientPacketListener) (Object) this;
+            for (PlayerInfoS2CPacket.Entry entry : packet.getEntries()) {
+                PlayerInfo info = listener.getPlayerInfo(entry.getProfile().getId());
+                if (info != null) ((ServerTabNameAccess) info).polyplus$setServerTabName(entry.getDisplayName());
+            }
+        }
         PolyPlusBadge.tabLayoutDirty = true;
     }
 
