@@ -54,13 +54,12 @@ object AdaptiveBlurDefaults {
     }
 
     fun startSampler() {
-        if (samplerRunning || sampled) return
+        if (samplerRunning || sampled || !isSampleNeeded()) return
         samplerRunning = true
         EventHandler.ofRemoving(FramebufferRenderEvent.End::class.java) {
-            val needed = isSampleNeeded()
-            if (needed) tickSample() else abortWindow()
-            samplerRunning = needed && !sampled
-            !samplerRunning
+            tickSample()
+            samplerRunning = !sampled
+            sampled
         }.register()
     }
 
