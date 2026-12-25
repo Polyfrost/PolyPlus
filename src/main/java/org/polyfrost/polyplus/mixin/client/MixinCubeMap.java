@@ -21,12 +21,12 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinCubeMap {
     //? if >= 1.21.11 {
     @WrapOperation(
-        method = "render",
-        at = @At(
-            value = "INVOKE",
-            //~ if >= 26.4 'AbstractTexture' -> 'TextureHandle'
-            target = "Lnet/minecraft/client/renderer/texture/TextureManager;getTexture(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureHandle;"
-        )
+            method = "render",
+            at = @At(
+                    value = "INVOKE",
+                    //~ if >= 26.4 'AbstractTexture' -> 'TextureHandle'
+                    target = "Lnet/minecraft/client/renderer/texture/TextureManager;getTexture(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/texture/TextureHandle;"
+            )
     )
     //~ if >= 26.4 'AbstractTexture' -> 'TextureHandle'
     private TextureHandle polyplus$swapPanoramaCubeMap(TextureManager manager, Identifier original, Operation<TextureHandle> operation) {

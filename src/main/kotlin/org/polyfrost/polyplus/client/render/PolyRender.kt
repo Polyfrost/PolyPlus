@@ -4,8 +4,8 @@ package org.polyfrost.polyplus.client.render
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.vertex.BufferBuilder
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import net.minecraft.client.render.vertex.VertexFormat
@@ -87,6 +87,7 @@ class VertexConsumer private constructor(private val buffer: BufferBuilder, priv
         x: Float, y: Float, z: Float,
         color: Int,
         u: Float, v: Float,
+        // mirrors vanilla's VertexConsumer, but this vertex format has no overlay element
         @Suppress("UNUSED_PARAMETER") overlayCoords: Int,
         lightCoords: Int,
         nx: Float, ny: Float, nz: Float,

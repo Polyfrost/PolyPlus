@@ -161,13 +161,16 @@ private fun LobbyPerformance() {
                         Spacer(Modifier.weight(1f))
                         TabularLabel("Click to open", 12.sp, muted, FontWeight.Normal)
                     }
+
                     profile is SparkProfile.Running -> {
                         TabularLabel("Profiling", 13.sp, PolyTheme.accent)
                         Spacer(Modifier.weight(1f))
                         val seconds = ((System.currentTimeMillis() - profile.startedAt) / 1000L).coerceIn(0L, profile.seconds.toLong())
                         TabularLabel(clock(seconds), 12.sp, muted, FontWeight.Normal)
                     }
+
                     profile == SparkProfile.Uploading -> TabularLabel("Uploading profile", 13.sp, PolyTheme.accent)
+
                     else -> {
                         TabularLabel("${view.fps} FPS", 13.sp)
                         Spacer(Modifier.weight(1f))

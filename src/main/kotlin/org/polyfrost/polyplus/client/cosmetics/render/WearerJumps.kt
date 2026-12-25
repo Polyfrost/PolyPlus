@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket
 import net.minecraft.world.entity.player.Player
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.entity.living.player.PlayerEntity as Player
+import net.minecraft.world.entity.player.Player
 import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket
 *///?}
 
@@ -153,6 +153,6 @@ object WearerJumps {
     //? if > 1.8.9 {
     private fun player(entityId: Int): Player? = Minecraft.getInstance().level?.getEntity(entityId) as? Player
     //?} else {
-    /*private fun player(entityId: Int): Player? = Minecraft.getInstance().world?.getEntity(entityId) as? Player
+    /*private fun player(entityId: Int): Player? = Minecraft.getInstance().level?.getEntity(entityId) as? Player
     *///?}
 }

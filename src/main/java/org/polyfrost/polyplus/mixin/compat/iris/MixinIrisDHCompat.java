@@ -1,15 +1,14 @@
 package org.polyfrost.polyplus.mixin.compat.iris;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.polyplus.compat.iris.IrisLobbyDh;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.At;
 
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.compat.dh.DHCompat", remap = false)
@@ -21,7 +20,7 @@ public abstract class MixinIrisDHCompat {
             require = 0,
             expect = 0
     )
-    private boolean polyplus$inertForLobby(boolean present, @Local(argsOnly = true) IrisRenderingPipeline pipeline) {
+    private boolean polyplus$inertForLobby(boolean present, IrisRenderingPipeline pipeline) {
         return present && !IrisLobbyDh.isBuilding() && !IrisLobbyDh.isLobbyPipeline(pipeline);
     }
 

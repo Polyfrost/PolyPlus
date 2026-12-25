@@ -34,9 +34,10 @@ object IrisAccess {
 
     fun resolveBufferGuard() {
         buffersField
-        activeBuffers().size
+        val _ = activeBuffers()
     }
 
+    // Iris declares the field with these key and value types
     @Suppress("UNCHECKED_CAST")
     fun pipelines(manager: PipelineManager): MutableMap<NamespacedId, WorldRenderingPipeline> =
         pipelinesField.get(manager) as MutableMap<NamespacedId, WorldRenderingPipeline>
@@ -50,6 +51,7 @@ object IrisAccess {
     fun storageBuffers(pipeline: IrisRenderingPipeline): ShaderStorageBufferHolder? =
         buffersField.get(pipeline) as ShaderStorageBufferHolder?
 
+    // Iris declares the field as a list of ShaderStorageBuffer
     @Suppress("UNCHECKED_CAST")
     fun activeBuffers(): MutableList<ShaderStorageBuffer> = activeField.get(null) as MutableList<ShaderStorageBuffer>
 

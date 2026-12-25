@@ -6,8 +6,7 @@ import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.
 //? if > 1.8.9 {
 import org.polyfrost.polyplus.client.render.NativeImage
 //?} else {
-/*import net.minecraft.client.render.texture.TextureManager
-import java.awt.image.BufferedImage
+/*import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 *///?}
 import net.minecraft.resources.Identifier
@@ -239,7 +238,3 @@ internal object RemoteTextures {
         registered.remove(textureId)
     }
 }
-
-//? if = 1.8.9 {
-/*private fun TextureManager.release(id: Identifier) = close(id)
-*///?}

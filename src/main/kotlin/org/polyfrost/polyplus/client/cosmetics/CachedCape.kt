@@ -37,11 +37,14 @@ class CachedCape(
     private var sheet: BufferedImage? = sheet
     private val width = sheet.width
     private val frameHeight = sheet.height / frames
+
     //? if > 1.8.9 {
     private var pixels: NativeImage? = null
     private var frameBuffer: IntArray? = null
+
     //?}
     private var texture: DynamicTexture? = null
+
     @Volatile
     private var location: Identifier? = null
     private var shownFrame = -1
@@ -59,7 +62,7 @@ class CachedCape(
             val frame = NativeImage(width, frameHeight, true).also { image = it }
             val dynamic = DynamicTexture(
                 //?if >= 1.21.5 {
-                 { "polyplus:cape/$name" },
+                { "polyplus:cape/$name" },
                 //?}
                 frame,
             )
@@ -78,7 +81,7 @@ class CachedCape(
         }.onFailure {
             registerFailed = true
             //? if > 1.8.9 {
-            runCatching { image?.close() }
+            val _ = runCatching { image?.close() }
             //?}
             LOGGER.error("Failed to register cape texture for cosmetic {}", id, it)
             return
@@ -94,7 +97,7 @@ class CachedCape(
         pixels = null
         frameBuffer = null
         //?} else {
-        /*Minecraft.getInstance().textureManager.close(texturePath())
+        /*Minecraft.getInstance().textureManager.release(texturePath())
         *///?}
         texture = null
         location = null
@@ -103,11 +106,7 @@ class CachedCape(
 
     fun asResource(): Identifier? {
         if (location == null) {
-            //? if > 1.8.9 {
             if (!Minecraft.getInstance().isSameThread) return null
-            //?} else {
-            /*if (!Minecraft.getInstance().isOnSameThread) return null
-            *///?}
             register()
         }
         if (frames > 1) {
@@ -136,7 +135,7 @@ class CachedCape(
         val dynamic = texture ?: return
         source.copyFrameInto(target, capeFrameOffset(frameHeight, frame), frameBuffer)
         //?} else {
-        /*if (!Minecraft.getInstance().isOnSameThread) return
+        /*if (!Minecraft.getInstance().isSameThread) return
         if (frame == shownFrame) return
         val source = sheet ?: return
         val dynamic = texture ?: return

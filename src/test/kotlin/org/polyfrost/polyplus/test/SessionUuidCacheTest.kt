@@ -38,7 +38,7 @@ class SessionUuidCacheTest {
         val cache = SessionUuidCache()
         cache.storeFailure("offline", IllegalArgumentException("bad"))
         val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val id = Thread.currentThread().id
+        val id = Thread.currentThread().threadId()
         repeat(WARMUP) { probe(cache) }
         val before = threads.getThreadAllocatedBytes(id)
         repeat(ROUNDS) { probe(cache) }

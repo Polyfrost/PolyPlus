@@ -13,6 +13,7 @@ import org.embeddedt.embeddium.impl.render.chunk.shader.ChunkShaderOptions;
 import org.embeddedt.embeddium.impl.render.chunk.terrain.TerrainRenderPass;
 import org.lwjgl.opengl.GL20;
 import org.polyfrost.polyplus.client.lobby.LobbySodiumWave;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,16 +32,16 @@ public class MixinCeleritasShaderChunkRendererLobby {
     private static final String POLYPLUS_WAVE_UNIFORM = "u_PolyLobbyWave";
 
     @Unique
-    private static MethodHandle polyplus$createShader;
+    private static @Nullable MethodHandle polyplus$createShader;
 
     @Unique
-    private static MethodHandle polyplus$activeProgram;
+    private static @Nullable MethodHandle polyplus$activeProgram;
 
     @Unique
     private final Map<ChunkShaderOptions, GlProgram<?>> polyplus$lobbyPrograms = new HashMap<>();
 
     @Unique
-    private final Map<GlProgram<?>, Integer> polyplus$waveUniforms = new IdentityHashMap<>();
+    private final IdentityHashMap<GlProgram<?>, Integer> polyplus$waveUniforms = new IdentityHashMap<>();
 
     @Inject(method = "compileProgram(Lorg/embeddedt/embeddium/impl/render/chunk/shader/ChunkShaderOptions;)Lorg/embeddedt/embeddium/impl/gl/shader/GlProgram;", at = @At("HEAD"), cancellable = true, remap = false, require = 0, expect = 0)
     private void polyplus$lobbyProgram(ChunkShaderOptions options, CallbackInfoReturnable<GlProgram<?>> cir) {
@@ -55,7 +56,7 @@ public class MixinCeleritasShaderChunkRendererLobby {
 
     @Inject(method = "begin(Lorg/embeddedt/embeddium/impl/render/chunk/terrain/TerrainRenderPass;)V", at = @At("TAIL"), remap = false, require = 0, expect = 0)
     private void polyplus$lobbyWave(TerrainRenderPass pass, CallbackInfo ci) {
-        if (polyplus$waveUniforms.isEmpty() || !LobbySodiumWave.active()) return;
+        if (polyplus$waveUniforms.isEmpty() || polyplus$activeProgram == null || !LobbySodiumWave.active()) return;
         Integer uniform;
         try {
             uniform = polyplus$waveUniforms.get((GlProgram<?>) polyplus$activeProgram.invoke((Object) this));
@@ -82,7 +83,7 @@ public class MixinCeleritasShaderChunkRendererLobby {
     }
 
     @Unique
-    private GlProgram<?> polyplus$build(ChunkShaderOptions options) {
+    private @Nullable GlProgram<?> polyplus$build(ChunkShaderOptions options) {
         try {
             if (polyplus$createShader == null) {
                 MethodHandles.Lookup lookup = MethodHandles.lookup();

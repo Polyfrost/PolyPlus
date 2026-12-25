@@ -43,7 +43,7 @@ object LauncherEnvironment {
         Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "PolyPlus-LauncherTerms").apply { isDaemon = true }
         }.scheduleWithFixedDelay(
-            { runCatching { refreshAcceptedTerms() } },
+            { val _ = runCatching { refreshAcceptedTerms() } },
             TERMS_POLL_SECONDS, TERMS_POLL_SECONDS, TimeUnit.SECONDS,
         )
         Unit

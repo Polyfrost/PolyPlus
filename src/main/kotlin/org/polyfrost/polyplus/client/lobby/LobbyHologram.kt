@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3
 /*import net.minecraft.world.entity.Entity
 *///?}
 //?} else {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.world.entity.Entity
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
