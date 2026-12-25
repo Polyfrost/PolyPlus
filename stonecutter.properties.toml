@@ -1,6 +1,6 @@
 mod.name = "PolyPlus"
 mod.id = "polyplus"
-mod.version = "2.7.12"
+mod.version = "2.7.13"
 mod.description = "Various expansions for the OneClient 'modpack'"
 
 deps.polycompose = "3.2.2"
