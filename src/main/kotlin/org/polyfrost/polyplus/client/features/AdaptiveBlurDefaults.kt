@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MainMenuFpsEvent
@@ -38,6 +39,7 @@ object AdaptiveBlurDefaults {
     private var windowStartNanos = 0L
     private var fpsSum = 0L
     private var frameCount = 0
+    private var samplerRunning = false
 
     @Volatile
     private var sampling = false
@@ -49,10 +51,19 @@ object AdaptiveBlurDefaults {
         eventHandler { event: MainMenuFpsEvent ->
             onSample(event.averageFps)
         }
+        startSampler()
+        // Another profile may still need a motion blur choice
+        ConfigManager.addProfileChangeListener { Minecraft.getInstance().execute(::startSampler) }
+    }
+
+    private fun startSampler() {
+        if (samplerRunning || sampled) return
+        samplerRunning = true
         EventHandler.ofRemoving(FramebufferRenderEvent.End::class.java) {
             val needed = isSampleNeeded()
             if (needed) tickSample() else abortWindow()
-            sampled || !needed
+            samplerRunning = needed && !sampled
+            !samplerRunning
         }.register()
     }
 
