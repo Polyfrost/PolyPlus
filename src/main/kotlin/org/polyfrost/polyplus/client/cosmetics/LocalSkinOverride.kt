@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.cosmetics
 
+import net.minecraft.resources.Identifier
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 import java.util.UUID
@@ -16,10 +17,10 @@ object LocalSkinOverride {
     @JvmStatic
     fun forPlayer(playerId: UUID): PreviewSkin? = MojangSkinService.localPreviewSkin(playerId)
 
-    /** The skin to show in place of [shownId], or null when it's already right or another mod hides the player's skin */
+    /** The skin to show in place of [shown], or null when it's already right or another mod hides the player's skin */
     @JvmStatic
-    fun replacementFor(playerId: UUID, shownId: String): PreviewSkin? = forPlayer(playerId)?.takeIf {
-        MojangSkinService.isStaleLocalSkin(playerId, shownId) && !Platform.player().overridesSkin(playerId)
+    fun replacementFor(playerId: UUID, shown: Identifier): PreviewSkin? = forPlayer(playerId)?.takeIf {
+        MojangSkinService.isStaleLocalSkin(playerId, shown.toString()) && !Platform.player().overridesSkin(playerId)
     }
 
     //? if > 1.8.9 {
@@ -30,9 +31,9 @@ object LocalSkinOverride {
     @JvmStatic
     fun replaceStale(playerId: UUID, shown: PlayerSkin): PlayerSkin {
         //? if >= 1.21.10 {
-        val skin = replacementFor(playerId, shown.body().texturePath().toString()) ?: return shown
+        val skin = replacementFor(playerId, shown.body().texturePath()) ?: return shown
         //?} else {
-        /*val skin = replacementFor(playerId, shown.texture().toString()) ?: return shown
+        /*val skin = replacementFor(playerId, shown.texture()) ?: return shown
         *///?}
         last?.let { if (it.shown === shown && it.skin == skin) return it.result }
         return withSkin(shown, skin).also { last = Entry(shown, skin, it) }

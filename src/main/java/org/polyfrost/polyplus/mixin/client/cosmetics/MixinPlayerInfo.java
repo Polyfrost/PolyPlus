@@ -43,7 +43,7 @@ public abstract class MixinPlayerInfo {
 
     @ModifyReturnValue(method = "getSkinTexture", at = @At("RETURN"))
     private Identifier polyplus$replaceStaleSkin(Identifier original) {
-        PreviewSkin skin = LocalSkinOverride.replacementFor(this.profile.getId(), original.toString());
+        PreviewSkin skin = LocalSkinOverride.replacementFor(this.profile.getId(), original);
         return skin != null ? skin.getTexture() : original;
     }
 
