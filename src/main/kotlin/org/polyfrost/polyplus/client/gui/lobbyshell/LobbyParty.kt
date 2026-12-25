@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.rememberHoverState
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -435,6 +436,7 @@ private fun PartyPopupButton(icon: String, contentDescription: String, tint: Col
 
 @Composable
 internal fun PartyInviteCards(host: SocialHost) {
+    if (LocalSetupPicture.current) return
     val invites by PartyRepository.incomingInvites.collectAsState()
     val hosted = leaderHostedWorld()?.takeUnless { it.dismissed }
     val rejoin = rejoinableWorld()?.takeUnless { hosted?.sessionId == it.sessionId }
