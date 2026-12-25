@@ -33,38 +33,8 @@ import net.minecraft.client.renderer.pipeline.RenderPipelines
 /^import net.minecraft.client.renderer.RenderType
 ^///?}
 
-private const val FULL_WIDTH = 204
-private const val HALF_WIDTH = 98
-private const val GAME_MENU_PADDING_TOP = 50
-private const val GAME_MENU_TITLE_Y = 40
-private const val LINE_HEIGHT = 9
-private const val VERTICAL_ANCHOR = 0.25f
-
-private const val INVENTORY_TITLE_X = 97
-private const val LABEL_COLOR = -12566464
-private const val ATLAS_SIZE = 256
-private const val RECIPE_BUTTON_X = 104
-private const val RECIPE_BUTTON_Y = 22
-private const val RECIPE_BUTTON_WIDTH = 20
-private const val RECIPE_BUTTON_HEIGHT = 18
-private const val PLAYER_X0 = 26
-private const val PLAYER_Y0 = 8
-private const val PLAYER_X1 = 75
-private const val PLAYER_Y1 = 78
 private const val PLAYER_SIZE = 30
-private const val PLAYER_OFFSET_Y = 0.0625f
 private const val LOOK_DISTANCE = 40.0
-private const val SWAY_SPEED = 0.9
-private const val SWAY_REACH = 1.2
-private const val NOD_SPEED = 0.6
-private const val NOD_BASE = -0.35
-private const val NOD_REACH = 0.25
-private const val NANOS_PER_SECOND = 1_000_000_000.0
-
-private val INWORLD_MENU_BACKGROUND = Identifier.withDefaultNamespace("textures/gui/inworld_menu_background.png")
-
-@Suppress("UNCHECKED_CAST")
-private fun <T> absent(): T = null as T
 
 internal class RenderScreenPause : PauseScreen(true) {
     override fun init() {

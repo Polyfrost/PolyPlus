@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
-//? if > 1.8.9 && < 26.1 {
-/*import com.mojang.realmsclient.RealmsAvailability
+//? if > 1.8.9 {
+import com.mojang.realmsclient.RealmsAvailability
 import com.mojang.realmsclient.RealmsMainScreen
 import com.mojang.realmsclient.dto.RealmsServer
 import net.minecraft.SharedConstants
@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
 import net.minecraft.server.WorldLoader
 import net.minecraft.server.packs.repository.PackRepository
 import net.minecraft.server.packs.repository.ServerPacksSource
@@ -21,7 +22,6 @@ import net.minecraft.world.level.levelgen.WorldOptions
 import net.minecraft.world.level.levelgen.presets.WorldPresets
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.mixin.client.access.RealmsMainScreenAccessor
-import org.slf4j.LoggerFactory
 import java.lang.ref.SoftReference
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
@@ -35,10 +35,39 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldCallback
 import net.minecraft.server.permissions.LevelBasedPermissionSet
 import net.minecraft.util.Util
 //?} else {
-/^import net.minecraft.Util
-^///?}
+/*import net.minecraft.Util
+*///?}
 
-private val LOG = LoggerFactory.getLogger("polyplus/render-screen")
+// Vanilla's own numbers for the pause menu and the inventory
+internal const val FULL_WIDTH = 204
+internal const val HALF_WIDTH = 98
+internal const val GAME_MENU_PADDING_TOP = 50
+internal const val GAME_MENU_TITLE_Y = 40
+internal const val LINE_HEIGHT = 9
+internal const val VERTICAL_ANCHOR = 0.25f
+internal const val INVENTORY_TITLE_X = 97
+internal const val LABEL_COLOR = -12566464
+internal const val ATLAS_SIZE = 256
+internal const val RECIPE_BUTTON_X = 104
+internal const val RECIPE_BUTTON_Y = 22
+internal const val RECIPE_BUTTON_WIDTH = 20
+internal const val RECIPE_BUTTON_HEIGHT = 18
+internal const val PLAYER_X0 = 26
+internal const val PLAYER_Y0 = 8
+internal const val PLAYER_X1 = 75
+internal const val PLAYER_Y1 = 78
+internal const val PLAYER_OFFSET_Y = 0.0625f
+internal const val SWAY_SPEED = 0.9
+internal const val SWAY_REACH = 1.2
+internal const val NOD_SPEED = 0.6
+internal const val NOD_BASE = -0.35
+internal const val NOD_REACH = 0.25
+internal const val NANOS_PER_SECOND = 1_000_000_000.0
+
+internal val INWORLD_MENU_BACKGROUND = Identifier.withDefaultNamespace("textures/gui/inworld_menu_background.png")
+
+@Suppress("UNCHECKED_CAST")
+internal fun <T> absent(): T = null as T
 
 internal object RenderScreenVanilla {
     // Holds a whole set of world registries, only worth keeping while there is room for it
@@ -59,7 +88,7 @@ internal object RenderScreenVanilla {
                 .apply { isAccessible = true }
             val args = constructor.parameterTypes.map { type -> worldArgument(type, mc, context.join()) }
             constructor.newInstance(*args.toTypedArray()) as Screen
-        }.onFailure { LOG.warn("[render-screen] could not build the create world screen", it) }.getOrNull()
+        }.onFailure { RENDER_SCREEN_LOG.warn("[render-screen] could not build the create world screen", it) }.getOrNull()
     }
 
     private fun worldArgument(type: Class<*>, mc: Minecraft, context: WorldCreationContext): Any? = when (type) {
@@ -68,9 +97,11 @@ internal object RenderScreenVanilla {
         Optional::class.java -> Optional.of(WorldPresets.NORMAL)
         OptionalLong::class.java -> OptionalLong.empty()
         Runnable::class.java -> Runnable {}
-        //? if >= 1.21.4 {
-        CreateWorldCallback::class.java -> CreateWorldCallback { _, _, _, _ -> false }
-        //?}
+        //? if >= 26.1 {
+        CreateWorldCallback::class.java -> CreateWorldCallback { _, _, _, _, _ -> false }
+        //?} elif >= 1.21.4 {
+        /*CreateWorldCallback::class.java -> CreateWorldCallback { _, _, _, _ -> false }
+        *///?}
         else -> null
     }
 
@@ -80,12 +111,16 @@ internal object RenderScreenVanilla {
         //? if >= 1.21.11 {
         val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, LevelBasedPermissionSet.GAMEMASTER)
         //?} else {
-        /^val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, GAMEMASTER_LEVEL)
-        ^///?}
+        /*val config = WorldLoader.InitConfig(packs, Commands.CommandSelection.INTEGRATED, GAMEMASTER_LEVEL)
+        *///?}
         WorldLoader.load(
             config,
             { context ->
-                val settings = WorldGenSettings(WorldOptions.defaultWithRandomSeed(), WorldPresets.createNormalWorldDimensions(context.datapackWorldgen()))
+                //? if >= 26.3 {
+                val dimensions = WorldPresets.createNormalWorldDimensions(context.datapackWorldRegistries())
+                //?} else
+                /*val dimensions = WorldPresets.createNormalWorldDimensions(context.datapackWorldgen())*/
+                val settings = WorldGenSettings(WorldOptions.defaultWithRandomSeed(), dimensions)
                 WorldLoader.DataLoadOutput(settings to context.dataConfiguration(), context.datapackDimensions())
             },
             { resources, reloadable, registries, cookie: Pair<WorldGenSettings, WorldDataConfiguration> ->
@@ -107,10 +142,10 @@ internal object RenderScreenVanilla {
             ?.apply { isAccessible = true }
             ?.setLong(screen, Long.MAX_VALUE)
         screen
-    }.onFailure { LOG.warn("[render-screen] could not build the connect screen", it) }.getOrNull()
+    }.onFailure { RENDER_SCREEN_LOG.warn("[render-screen] could not build the connect screen", it) }.getOrNull()
 
     fun realms(): Screen? = runCatching { RenderScreenRealms.create() }
-        .onFailure { LOG.warn("[render-screen] could not build the Realms screen", it) }
+        .onFailure { RENDER_SCREEN_LOG.warn("[render-screen] could not build the Realms screen", it) }
         .getOrNull()
 
     private const val GAMEMASTER_LEVEL = 2
@@ -166,12 +201,12 @@ internal class RenderScreenRealms private constructor() : RealmsMainScreen(Rende
             //? if >= 1.21.8 {
             activeVersion = SharedConstants.getCurrentVersion().name()
             //?} else {
-            /^activeVersion = SharedConstants.getCurrentVersion().name
-            ^///?}
+            /*activeVersion = SharedConstants.getCurrentVersion().name
+            *///?}
             daysLeft = DAYS_LEFT
         }
 
         private const val DAYS_LEFT = 24
     }
 }
-*///?}
+//?}
