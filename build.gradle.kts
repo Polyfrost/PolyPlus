@@ -1,6 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import java.net.URI
-import net.fabricmc.loom.task.RunGameTask
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -413,22 +412,20 @@ val modOutputGroup = listOf(sourceSets.main.get(), sourceSets["api"])
     .joinToString(File.pathSeparator) { it.absolutePath }
 
 // the Kotlin stdlib joins the mod's group so the early language adapter can load it on obfuscated nodes too
-fun classPathGroups(classpath: Provider<out FileCollection>): Provider<String> = classpath.map { files ->
-    val stdlib = files.filter { it.name.startsWith("kotlin-stdlib") }.map { it.absolutePath }
-    (listOf(modOutputGroup) + stdlib).joinToString(File.pathSeparator)
+loom.mods.configureEach {
+    modFiles.from(configurations.runtimeClasspath.map { files -> files.filter { it.name.startsWith("kotlin-stdlib") } })
 }
 
 loom.runConfigs.configureEach {
     jvmArguments.add("-Dpolyplus.badge.debug=true")
 }
 
-tasks.withType<RunGameTask>().configureEach {
-    val groups = classPathGroups(configurations.runtimeClasspath)
-    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dfabric.classPathGroups=${groups.get()}") })
-}
-
 tasks.test {
-    val groups = classPathGroups(configurations.testRuntimeClasspath)
+    // Loom only passes the groups above to its run configs
+    val groups = configurations.testRuntimeClasspath.map { files ->
+        val stdlib = files.filter { it.name.startsWith("kotlin-stdlib") }.map { it.absolutePath }
+        (listOf(modOutputGroup) + stdlib).joinToString(File.pathSeparator)
+    }
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dfabric.classPathGroups=${groups.get()}") })
 }
 
