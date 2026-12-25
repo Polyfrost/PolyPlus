@@ -29,8 +29,10 @@ object IrisAccess {
             ?.also { it.isAccessible = true }
     }
 
-    // Iris keeps a pack that failed to compile, but draws with the vanilla pipeline
-    fun usablePack(): ShaderPack? = if (Iris.isFallback()) null else Iris.getCurrentPack().orElse(null)
+    // Iris keeps a pack that failed to compile, but draws with the vanilla pipeline. Its fallback flag also stays set
+    // when only one dimension failed, so a running shader pipeline outweighs it
+    fun usablePack(): ShaderPack? =
+        if (Iris.isFallback() && !Iris.isPackInUseQuick()) null else Iris.getCurrentPack().orElse(null)
 
     fun resolvePipelineSlot() {
         pipelinesField
