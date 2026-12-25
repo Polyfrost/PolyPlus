@@ -124,6 +124,24 @@ object PolyPlusBadge {
     @JvmField
     var tabLayoutDirty = true
 
+    // client mods can put their own glyphs in the displayed name, so only what the server sent is checked
+    @JvmStatic
+    fun hasServerGlyphs(info: PlayerInfo): Boolean {
+        val name = (info as ServerTabNameAccess).`polyplus$serverTabName`()
+        //? if > 1.8.9 {
+        if (name != null) return usesServerGlyphs(name)
+        //?} else {
+        /*if (name != null) return usesServerGlyphs(name.string)
+        *///?}
+        if (info.profile.name.any(::isPrivateUse)) return true
+        val team = info.team ?: return false
+        //? if > 1.8.9 {
+        return usesServerGlyphs(team.playerPrefix) || usesServerGlyphs(team.playerSuffix)
+        //?} else {
+        /*return usesServerGlyphs(team.prefix) || usesServerGlyphs(team.suffix)
+        *///?}
+    }
+
     //? if > 1.8.9 {
     private val SERVER_GLYPHS = Optional.of(true)
 
