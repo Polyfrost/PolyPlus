@@ -72,15 +72,12 @@ private class ScreenTile(
     val variants: List<String> = emptyList(),
     val variant: Int = 0,
     val onVariant: (Int) -> Unit = {},
-    /** Whether the variants fit beside the tile's title, not only in the zoomed view */
     val variantsOnTile: Boolean = false,
 )
 
-/** The main menu's and pause screen's own answers, in the order their tiles list them */
 private val MENUS = listOf(MainMenuChoice.LOBBY, MainMenuChoice.POLYPLUS)
 private val PAUSE_STYLES = listOf(PauseScreenStyle.STEP_BACK_FLAT, PauseScreenStyle.STEP_BACK, PauseScreenStyle.COMPACT, PauseScreenStyle.CLASSIC)
 
-/** The names the settings use for the pause styles, so the two places agree */
 private val PAUSE_STYLE_NAMES = listOf("Full", "Spotlight", "Compact", "Classic")
 
 private fun tilesFor(topic: CardTopic.Screens, choices: OnboardingChoices): List<ScreenTile> = topic.parts.map { part ->
@@ -265,10 +262,6 @@ private fun Modifier.swallowPointer(): Modifier = pointerInput(Unit) {
     }
 }
 
-/**
- * One tile's picture nearly window-sized, with every control around it instead of over the buttons it shows: its
- * name, pickers and the close button above, and the arrows (the arrow keys too) that step to the other tiles beside it
- */
 @Composable
 private fun ZoomedTile(tile: ScreenTile, onStep: (Int) -> Unit, close: () -> Unit) {
     val aspect = windowAspect()
@@ -303,7 +296,6 @@ private fun ZoomedTile(tile: ScreenTile, onStep: (Int) -> Unit, close: () -> Uni
 @Composable
 private fun Modifier.keepsOpen(): Modifier = clickable(remember { MutableInteractionSource() }, indication = null, onClick = {})
 
-/** The row over the zoomed picture, as wide as it: the pictured screen's name, its pickers in the middle, close */
 @Composable
 private fun ZoomBar(tile: ScreenTile, width: Float, close: () -> Unit) {
     Box(Modifier.size(width.dp, ZOOM_BAR_HEIGHT.dp).keepsOpen()) {
@@ -322,7 +314,6 @@ private fun ZoomBar(tile: ScreenTile, width: Float, close: () -> Unit) {
     }
 }
 
-/** A tall strip beside the zoomed picture: the whole strip steps, not just its round button */
 @Composable
 private fun StepStrip(icon: String, label: String, pictureHeight: Float, onClick: () -> Unit) {
     val hover = remember { MutableInteractionSource() }
@@ -341,7 +332,6 @@ private fun StepStrip(icon: String, label: String, pictureHeight: Float, onClick
     }
 }
 
-/** The pictured screen's name and which look it's in */
 @Composable
 private fun ZoomName(tile: ScreenTile, modifier: Modifier) {
     val which = when {

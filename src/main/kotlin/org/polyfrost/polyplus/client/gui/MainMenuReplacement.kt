@@ -60,7 +60,6 @@ object MainMenuReplacement {
     @JvmStatic
     fun open() = ClientPlatform.setScreen(create())
 
-    /** The menu picked in setup. Asking for the title screen instead does nothing for the lobby while setup is open */
     fun openAfterSetup() = ClientPlatform.setScreen(if (enabled()) create() else TitleScreen())
 
     @JvmStatic

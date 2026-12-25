@@ -51,7 +51,6 @@ internal fun LiveWorldPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifie
     else -> Box(modifier)
 }
 
-/** Whether items can be made yet; see [LobbyRegistries.readyItems] */
 @Composable
 private fun itemsReady(): Boolean {
     var ready by remember { mutableStateOf(LobbyRegistries.componentsBound()) }

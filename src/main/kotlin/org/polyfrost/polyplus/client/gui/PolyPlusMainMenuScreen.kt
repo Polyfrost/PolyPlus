@@ -363,7 +363,6 @@ internal fun MainMenuPreview(screen: Screen) {
     MainMenu(screen, mcGuiScale(), MenuActions(none, {}, none, if (realms) none else null, none, none, none, none, {}), quickplay, NO_PINGS)
 }
 
-/** The ping count of a menu that is only a picture, which never contacts a server */
 private const val NO_PINGS = -1
 
 private suspend fun loadQuickplay(mc: Minecraft): List<QuickplayEntry> = coroutineScope {

@@ -298,7 +298,6 @@ internal fun OnboardingFlow(
         }
     }.ifEmpty { listOf(OnboardingStep.Done) }
     var page by remember { mutableIntStateOf(0) }
-    // Going back from the end returns to the last card
     var cardsDone by remember { mutableStateOf(false) }
     var hudFirst by remember { mutableStateOf(HudFirst.get()) }
     // What a redo starts from, which PolyBlur's own menu may have changed since the last setup
@@ -771,7 +770,6 @@ private fun OnboardingPanel(
     }
 }
 
-/** Which side of each card the player is on now, for a redo to start from */
 private fun choicesInUse(reads: ModReads): Map<LiveTweak, Boolean> =
     reads.current + (LiveTweak.SPRINT to (OnboardingFeatures.currentToggleSprint() ?: PolyPlusConfig.onboardingToggleSprint))
 
@@ -847,7 +845,6 @@ private fun LauncherSyncNote() {
     }
 }
 
-/** OneClient's own interface scale (OneConfig's UI Scale), not Minecraft's GUI scale */
 @Composable
 private fun UiScaleSection(y: Float) {
     SectionHeader("UI Scale", Modifier.offset(232.dp, y.dp).width(198.dp), eyebrow = false)
@@ -1146,7 +1143,6 @@ private fun UiPreview(option: UiStyleOption, theme: PolyThemeData) {
     }
 }
 
-/** A bottom button's width: the usual 100, more for a longer label */
 private fun navButtonWidth(label: String): Float = maxOf(100f, NAV_BUTTON_ROOM + label.length * NAV_BUTTON_CHAR)
 
 private const val NAV_BUTTON_ROOM = 60f
@@ -1161,7 +1157,6 @@ private fun BottomNavigation(
     onSkip: () -> Unit,
     onBack: () -> Unit,
     backVisible: Boolean = page > 0,
-    /** Off where picking a choice on the page moves on by itself */
     nextVisible: Boolean = true,
     onNext: () -> Unit,
     nextEnabled: Boolean = true,
@@ -1779,7 +1774,6 @@ private sealed interface OnboardingStep {
     data object Done : OnboardingStep
 }
 
-/** Which bar pages share a row of dots: the setup pages */
 private fun dotGroup(step: OnboardingStep): Int? = when (step) {
     OnboardingStep.ClientImport, OnboardingStep.LookAndFeel,
     OnboardingStep.HudFirst, OnboardingStep.MotionBlur, OnboardingStep.Ambience -> 0

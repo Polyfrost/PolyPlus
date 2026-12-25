@@ -112,10 +112,6 @@ internal fun ClientImportPage(
     key(picked) { ClientImportBody(handoff, state, width, huds) }
 }
 
-/**
- * One card per client the launcher found: the client's own logo, its name and how many settings profiles it has,
- * centred between the heading and the buttons. Picking one opens its page, so the page has no Continue button
- */
 @Composable
 private fun ClientCards(handoffs: List<ClientImport.Handoff>, width: Float, height: Float, onPick: (Int) -> Unit) {
     val theme = PolyTheme.current
@@ -140,7 +136,6 @@ private fun ClientCards(handoffs: List<ClientImport.Handoff>, width: Float, heig
     }
 }
 
-/** A client's card: the frame, its hover and the press that picks it */
 @Composable
 private fun ClientCardFrame(
     client: ClientImport.Handoff,
@@ -161,7 +156,6 @@ private fun ClientCardFrame(
     ) { content() }
 }
 
-/** The client's own logo, bare on the card; a client without one shows its initial */
 @Composable
 private fun ClientLogo(client: ClientImport.Handoff) {
     val theme = PolyTheme.current
@@ -177,7 +171,6 @@ private fun ClientLogo(client: ClientImport.Handoff) {
             contentDescription = null,
             modifier = Modifier.size(LOGO.dp),
             contentScale = ContentScale.Fit,
-            // Lunar's mark is plain white
             colorFilter = ColorFilter.tint(theme.textColor).takeIf { theme.isLightTheme && client.sourceId == "lunar" },
         )
     } else {
@@ -208,7 +201,6 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
         }
     }
 
-    // The HUD, on a screen of its own
     var zoomed by remember { mutableStateOf(false) }
     Column(Modifier.offset(SCREEN_X.dp, CONTENT_Y.dp).width(SCREEN_W.dp)) {
         Box {
@@ -233,7 +225,6 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
     }
     if (zoomed) ZoomedHudScreen(focused, state.done, huds) { zoomed = false }
 
-    // The client's settings profiles
     val listX = SCREEN_X + SCREEN_W + LIST_GAP
     val listWidth = width - listX - SCREEN_X
     Column(Modifier.offset(listX.dp, CONTENT_Y.dp).width(listWidth.dp)) {
@@ -257,7 +248,6 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
         }
     }
 
-    // What happens, and what can't come
     val notes = buildList {
         val later = "A few settings outside OneConfig apply the next time you start the game."
         add(if (state.done) later else "Each profile you tick becomes a OneConfig profile with the same name. $later")
@@ -280,7 +270,6 @@ private fun ClientImportBody(handoff: ClientImport.Handoff, state: ClientImportS
     }
 }
 
-/** The pictured screen nearly as big as the game's window, closed with its button, a click or Escape */
 @Composable
 private fun ZoomedHudScreen(profile: ClientImport.Profile, done: Boolean, huds: ImportedHudCache, close: () -> Unit) =
     ZoomedPreview(9f / 16f, close, extraWidth = 2 * (PREVIEW_BUTTON + PREVIEW_BUTTON_INSET)) { width ->
@@ -304,7 +293,6 @@ private fun hudCaption(source: String, profile: ClientImport.Profile): String {
     }
 }
 
-/** Which profiles come in, which is pictured, and whether they are in yet */
 internal class ClientImportState(private val handoff: ClientImport.Handoff) {
     val chosen = mutableStateListOf<String>().apply {
         val saved = handoff.appliedProfiles
@@ -432,7 +420,6 @@ internal fun shownScale(box: ClientImport.HudBox, settings: JsonObject?, guiScal
     return if (followsGui || fixed == null || own == null || guiScale <= 0f) box.scale else own * fixed / guiScale
 }
 
-/** The element as OneClient will draw it, at the size and spot it had */
 @Composable
 private fun RealHudElement(box: ClientImport.HudBox, settings: JsonObject?, imported: ImportedHud, screen: PicturedScreen, huds: ImportedHudCache) {
     val scale = shownScale(box, settings, Platform.compatibility().options().guiScale.toFloat())
@@ -450,7 +437,6 @@ private fun RealHudElement(box: ClientImport.HudBox, settings: JsonObject?, impo
     )
 }
 
-/** The game's hotbar, health, hunger and experience, along the bottom as the game draws them */
 @Composable
 private fun VanillaHudElement(huds: ImportedHudCache, hud: ImportedHud, screen: PicturedScreen) {
     ShowImportedHud(huds, hud)
@@ -464,7 +450,6 @@ private fun VanillaHudElement(huds: ImportedHudCache, hud: ImportedHud, screen: 
     )
 }
 
-/** An element OneClient can't draw here, as a labelled box where it sits */
 @Composable
 private fun HudElement(box: ClientImport.HudBox, settings: JsonObject?, done: Boolean, accent: Color, screen: PicturedScreen) {
     val landed by animateFloatAsState(if (done) 1f else 0f, tween(LAND_MS))
@@ -557,21 +542,18 @@ internal const val CLIENT_IMPORT_SCREEN_W = 470f
 
 private const val SCREEN_X = 40f
 private const val SCREEN_W = CLIENT_IMPORT_SCREEN_W
-/** The screen the launcher measures elements on, in GUI pixels */
 private const val REF_W = 480f
 private const val REF_H = 270f
 private const val CROSSHAIR = 9f
 private const val CONTENT_Y = 128f
 private const val CARDS_X = 40f
 private const val CARDS_TOP = 150f
-/** The bottom buttons and the space kept above them */
 private const val CARDS_BOTTOM_ROOM = 80f
 private const val CARD_GAP = 28f
 private const val CARD_H = 360f
 private const val LOGO = 132f
 private const val CLIENT_LOGO_DIR = "assets/polyplus/onboarding/clients/"
 
-/** The launcher's logos, by the handoff's client id */
 private val CLIENT_LOGOS = mapOf("lunar" to "lunar-mark.png", "dawn" to "dawn.png", "feather" to "feather.png")
 private const val LIST_GAP = 24f
 private const val LIST_HEIGHT = 268f

@@ -29,7 +29,6 @@ internal val STAND_INS: Map<String, @Composable (JsonObject?) -> Unit> = mapOf(
     "org.polyfrost.vanillahud.hud.ScoreboardHud" to { settings -> ScoreboardStandIn(settings) },
 )
 
-/** A boss partway through its health, as the game draws one */
 @Composable
 private fun BossBarStandIn() {
     NodeBox(PolyModifier.size(BAR_W, BAR_TOP + BAR_H)) {
@@ -93,7 +92,6 @@ internal fun VanillaHudStandIn() {
         // The game draws every shank's empty outline first, then the filled ones over it
         icons(0, left, HEARTS_Y, "hud/food_full", "hud/food_half", "hud/food_empty", fromRight = true)
         icons(FOOD_POINTS, left, HEARTS_Y, "hud/food_full", "hud/food_half", null, fromRight = true)
-        // Experience, with the level over it in green outlined in black
         sprite("hud/experience_bar_background", left, XP_Y, HOTBAR_W, XP_H)
         val progress = HOTBAR_W * XP_PROGRESS
         NodeMcSprite(
@@ -105,7 +103,6 @@ internal fun VanillaHudStandIn() {
             NodeMcText(XP_LEVEL, PolyColor(BLACK), false, 1f, PolyModifier.absoluteAt(levelX + dx, LEVEL_Y + dy), literal = true)
         }
         NodeMcText(XP_LEVEL, PolyColor(XP_GREEN), false, 1f, PolyModifier.absoluteAt(levelX, LEVEL_Y), literal = true)
-        // The hotbar, its first slot picked, and the kit in it
         sprite("hud/hotbar", left, HOTBAR_Y, HOTBAR_W, HOTBAR_H)
         sprite("hud/hotbar_selection", left - 1f, HOTBAR_Y - 1f, SELECTION_W, SELECTION_H)
         kit.forEachIndexed { i, stack ->
@@ -122,7 +119,6 @@ internal fun VanillaHudStandIn() {
 private fun sprite(id: String, x: Float, y: Float, w: Float, h: Float) =
     NodeMcSprite(id, w, h, PolyModifier.absoluteAt(x, y), McSpriteKind.GuiSprite)
 
-/** A row of ten icons showing [points] out of twenty, as the game halves them */
 @Composable
 private fun icons(points: Int, left: Float, y: Float, full: String, half: String, empty: String?, fromRight: Boolean) {
     repeat(ICONS) { i ->
@@ -151,7 +147,6 @@ private fun hotbarKit(): List<ItemStack> = runCatching {
 }.getOrDefault(emptyList())
 //?}
 
-/** Wears [stack] down to [worn] of its durability gone, when it has durability */
 internal fun wear(stack: Any?, worn: Float) {
     //? if > 1.8.9 {
     val item = stack as? ItemStack ?: return

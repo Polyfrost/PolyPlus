@@ -16,7 +16,6 @@ object LauncherEnvironment {
     private const val MARKER_PROPERTY = "polyplus.launcher"
     private const val MARKER_ENV = "POLYPLUS_LAUNCHER"
 
-    /** Where the launcher keeps its settings; older launchers don't say, and keep them above the game folder */
     private const val DIR_PROPERTY = "oneclient.launcherDir"
 
     private const val MAX_WALK_UP = 6

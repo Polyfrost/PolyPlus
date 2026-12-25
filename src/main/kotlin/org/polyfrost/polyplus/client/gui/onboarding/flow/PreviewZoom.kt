@@ -39,11 +39,6 @@ import org.polyfrost.design.ui.components.control
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 
-/**
- * A pictured screen shown nearly as big as the game's window over a dimmed page, closed with its button,
- * a click outside or Escape. [content] gets the width the picture may take and lays out the picture and
- * anything under it; [extraHeight] is the room it needs below the picture.
- */
 @Composable
 internal fun ZoomedPreview(
     aspect: Float,
@@ -85,7 +80,6 @@ private object WholeWindow : PopupPositionProvider {
         IntOffset.Zero
 }
 
-/** A small round button over a pictured screen's corner */
 @Composable
 internal fun PreviewCornerButton(icon: String, label: String, modifier: Modifier, size: Float = PREVIEW_BUTTON, onClick: () -> Unit) {
     val shape = RoundedCornerShape(size / 2f)
@@ -101,11 +95,9 @@ internal fun PreviewCornerButton(icon: String, label: String, modifier: Modifier
     }
 }
 
-/** Where a corner button sits: its size plus this inset from the picture's top right */
 internal const val PREVIEW_BUTTON = 26f
 internal const val PREVIEW_BUTTON_INSET = 8f
 
-/** How much of the window the zoomed screen fills */
 private const val ZOOM_FILL = 0.92f
 private const val ZOOM_DIM = 0.6f
 private const val BUTTON_DIM = 0.55f

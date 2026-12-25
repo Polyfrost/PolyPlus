@@ -418,7 +418,6 @@ object OnboardingFeatures {
         }.onFailure { logger.warn("Could not apply toggle sprint preference", it) }
     }
 
-    /** Whether sprint is on toggle now; the key and menus change it after setup */
     fun currentToggleSprint(): Boolean? = runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().options.toggleSprint().get()
@@ -428,7 +427,6 @@ object OnboardingFeatures {
         *///?}
     }.getOrNull()
 
-    /** PolyBlur's mode and strength now, as setup names them */
     fun currentMotionBlur(): Pair<Int, Int>? = runCatching {
         val config = Class.forName(POLYBLUR_CONFIG)
         val instance = config.getField("INSTANCE").get(null)
@@ -815,7 +813,6 @@ object OnboardingFeatures {
         PolyPlusConfig.save()
     }
 
-    /** Turns 1.8.9's ItemPhysicLite on or off, and leaves it so */
     fun applyItemPhysics(enabled: Boolean) {
         if (!itemPhysicAvailable) return
         runCatching {
@@ -870,7 +867,6 @@ object OnboardingFeatures {
     const val MOTION_BLUR_QUALITY = 2
     const val MOTION_BLUR_KEEP = 3
 
-    /** `options.txt` keys of the settings onboarding writes, as an import names them */
     const val GUI_SCALE_OPTION = "guiScale"
     const val TOGGLE_SPRINT_OPTION = "toggleSprint"
 

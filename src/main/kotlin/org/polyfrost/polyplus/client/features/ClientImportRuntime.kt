@@ -24,7 +24,6 @@ import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-/** [ClientImport] in the running game: its folder, and OneConfig picking the new profiles up */
 object ClientImportRuntime {
     private val LOGGER = LogManager.getLogger("PolyPlus/ClientImport")
 
@@ -199,7 +198,6 @@ object ClientImportRuntime {
     /** Whether an import chose 1.8.9's item physics, so its default leaves the switch alone in every profile */
     fun importedItemPhysics(): Boolean = ClientImport.importedItemPhysics(FabricLoader.getInstance().gameDir)
 
-    /** The open profile's folder, from the game folder */
     private fun openFolder(): String? = runCatching {
         val gameDir = FabricLoader.getInstance().gameDir.toAbsolutePath().normalize()
         gameDir.relativize(ConfigManager.active().folder.toAbsolutePath().normalize()).toString()
@@ -209,7 +207,6 @@ object ClientImportRuntime {
     fun leftHalfway(): Boolean =
         !PolyPlusConfig.onboardingCompleted && (PolyPlusConfig.onboardingRedo || interruptedHints() != null)
 
-    /** What the cards start on when the setup that brought the settings in was closed before its end */
     fun interruptedHints(): ClientImport.CardHints? =
         if (PolyPlusConfig.onboardingCompleted) null
         else runCatching { ClientImport.appliedHints(FabricLoader.getInstance().gameDir, openProfileName()) }.getOrNull()
@@ -251,7 +248,6 @@ object ClientImportRuntime {
         }
     }
 
-    /** The open profile's HUDs that have a file, so only ones the import removes are let go of */
     private fun savedHudIds(): Set<String> = runCatching {
         val manager = ConfigManager.active()
         manager.trees().mapNotNullTo(HashSet()) { tree ->
@@ -337,7 +333,6 @@ object ClientImportRuntime {
         }
     }
 
-    /** The block highlight look the import wrote, if it wrote one */
     private fun importedBlockHighlight(handoff: ClientImport.Handoff, chosen: Collection<String>): String? {
         if (!BlockHighlightPresets.available || !ClientImport.writes(handoff, chosen, "config/$BLOCK_HIGHLIGHT_FILE")) return null
         return runCatching { FabricLoader.getInstance().configDir.resolve(BLOCK_HIGHLIGHT_FILE).readText() }.getOrNull()
@@ -351,7 +346,6 @@ object ClientImportRuntime {
 
     private const val BLOCK_HIGHLIGHT_FILE = "custom-block-highlight.json"
 
-    /** The running game's code for a key named the way OneConfig saves it */
     private fun keyCode(name: String): Int? = runCatching { MinecraftKeybindCodec().keyCode(name) }.getOrNull()
 
     fun skip(handoff: ClientImport.Handoff) {

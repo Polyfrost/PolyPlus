@@ -61,7 +61,6 @@ private class PreviewPauseMenu : PauseMenu {
 /** The first of [keys] the game has a translation for, as versions rename some of the pause buttons */
 private fun known(vararg keys: String): String = keys.firstOrNull { Component.translatable(it).string != it } ?: keys.last()
 
-/** The singleplayer world the pause pictures are paused in, matching the buttons they show */
 internal fun previewPauseScene(): PauseScene {
     val world = Component.translatable("selectWorld.newWorld").string
     val detail = "${Component.translatable("gameMode.survival").string} · ${Component.translatable("options.difficulty.normal").string}"

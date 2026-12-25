@@ -78,9 +78,7 @@ object ClientImport {
     )
 
     class Profile(
-        /** The OneConfig profile name; [DEFAULT_PROFILE] is `config/` */
         val name: String,
-        /** What the player called it in the other client */
         val sourceName: String,
         val dir: String,
         val isDefault: Boolean,
@@ -88,7 +86,6 @@ object ClientImport {
         val ops: List<JsonObject>,
         val openingOps: List<JsonObject>,
     ) {
-        /** The settings the profile gives the HUD of class [hudClass], as its file holds them */
         fun hudSettings(hudClass: String): JsonObject? = ops.firstOrNull { op ->
             (op.string("op") == "writeJson" || op.string("op") == "mergeJson") &&
                 op.obj("value")?.string("hudClass") == hudClass
@@ -106,12 +103,10 @@ object ClientImport {
         val file: Path,
         val source: String,
         val sourceId: String,
-        /** The profile that opened first in the other client */
         val active: String,
         val profiles: List<Profile>,
         val global: List<JsonObject>,
         val unmatched: List<String>,
-        /** The last selection saved in an applied handoff. Older ones have no record of it. */
         val appliedProfiles: List<String>?,
     ) {
         /** The profile that opens first when only [chosen] come in */
@@ -140,7 +135,6 @@ object ClientImport {
     internal fun forSetup(gameDir: Path, redo: Boolean): List<Handoff> =
         if (redo) offeredAgain(gameDir) else pending(gameDir)
 
-    /** Handoffs still waiting in [gameDir], oldest first */
     fun pending(gameDir: Path): List<Handoff> {
         val dir = gameDir.resolve(DIR)
         if (!dir.isDirectory()) return emptyList()
@@ -150,7 +144,6 @@ object ClientImport {
             .mapNotNull(::read)
     }
 
-    /** A handoff, or `null` for a file this version cannot read */
     fun read(file: Path): Handoff? = runCatching {
         val root = JsonParser.parseString(file.readText()).asJsonObject
         if (root.int("format") !in 1..FORMAT) return null
@@ -237,7 +230,6 @@ object ClientImport {
         }
     }
 
-    /** The controls [handoff] gives [profile], by the game's name for each */
     fun controls(handoff: Handoff, profile: Profile): Map<String, String> =
         optionOps(handoff, listOf(profile.name)).flatMap { it.pairs() }
             .filter { it.first.startsWith(KEY_OPTION) }.associate { it.first.removePrefix(KEY_OPTION) to it.second }
@@ -283,17 +275,14 @@ object ClientImport {
         if (list.size() < 2) null else list[0].asString to list[1].asString
     }
 
-    /** What a handoff says the setup cards should start on; null leaves a card on OneClient's own */
     class CardHints(
         val toggleSprint: Boolean? = null,
         val fullbright: Boolean? = null,
         val wavingCapes: Boolean? = null,
         val skinLayers: Boolean? = null,
-        /** Whether it brought a main menu of its own */
         val mainMenu: Boolean = false,
     )
 
-    /** The setup cards' starting answers from [handoff], for the profile [opened] that comes up first */
     fun cardHints(handoff: Handoff, opened: String): CardHints {
         val profile = handoff.profiles.firstOrNull { it.name == opened } ?: return CardHints()
         val ops = handoff.global + profile.ops + profile.openingOps
@@ -308,11 +297,9 @@ object ClientImport {
         )
     }
 
-    /** The settings this change puts into the file at [path] */
     private fun JsonObject.mergedKeys(path: String): Set<String> =
         if (string("op") == "mergeJson" && string("path") == path) obj("value")?.keySet().orEmpty() else emptySet()
 
-    /** [cardHints] of the import brought in last, when [open] is the profile it opened */
     fun appliedHints(gameDir: Path, open: String?): CardHints? {
         val dir = gameDir.resolve(DIR)
         if (!dir.isDirectory()) return null
@@ -354,7 +341,6 @@ object ClientImport {
 
     private const val MIN_PREFIX_MATCH = 8
 
-    /** Whether bringing in [chosen] changes the file at [path], relative to the game folder */
     fun writes(handoff: Handoff, chosen: Collection<String>, path: String): Boolean =
         handoff.opsFor(chosen).any { it.string("path") == path }
 
@@ -394,7 +380,6 @@ object ClientImport {
         }
     }
 
-    /** Whether the profile in [dir] has finished setup */
     fun setUp(dir: Path): Boolean =
         runCatching { readObject(dir.resolve(SETUP_FILE))?.bool("onboardingCompleted") }.getOrNull() == true
 
@@ -409,7 +394,6 @@ object ClientImport {
         }
     }
 
-    /** Every profile folder that came in, with the changes that went into it */
     private fun appliedOps(gameDir: Path): Map<String, List<JsonObject>> {
         val dir = gameDir.resolve(DIR)
         if (!dir.isDirectory()) return emptyMap()
@@ -471,7 +455,6 @@ object ClientImport {
         return target
     }
 
-    /** Returns what puts the handoff back as it was */
     private fun mark(handoff: Handoff, state: String, appliedProfiles: List<String>? = null): () -> Unit {
         val target = marker(handoff, state)
         val replaced = target.takeIf { it != handoff.file && it.exists() }?.readText()
@@ -669,7 +652,6 @@ object ClientImport {
         }
     }
 
-    /** Replaces each `key<sep>...` line, appending keys not there yet */
     fun setLines(text: String, sep: String, pairs: List<Pair<String, String>>): String {
         val keySep = sep.trim()
         val lines = text.lines().toMutableList()
@@ -731,13 +713,11 @@ object ClientImport {
         config.addProperty("macrosJson", payload.toString())
     }
 
-    /** The key and modifiers of an AutoText shortcut made of one key, the only kind an import adds */
     private fun singleKeyShortcut(binding: JsonObject): Pair<Int, Int>? =
         binding.array("keys").distinct().singleOrNull()
             ?.takeIf { it.isJsonPrimitive && binding.array("mouseButtons").isEmpty() }
             ?.let { it.asInt to binding.int("modifiers") }
 
-    /** One entry per line, sorted, with [add] in and [remove] out */
     fun editLineSet(text: String, add: List<String>, remove: List<String>): String {
         val entries = TreeSet(text.lines().map(String::trim).filter(String::isNotEmpty))
         entries += add

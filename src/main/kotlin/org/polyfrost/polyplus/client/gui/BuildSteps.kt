@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 
-/** True inside a small picture of a screen, which may fill in over a few frames instead of holding one up */
 internal val LocalBuildInSteps = staticCompositionLocalOf { false }
 
 /** How many frames this has been shown for, up to [last]. A real screen starts at [last], so it's whole right away */

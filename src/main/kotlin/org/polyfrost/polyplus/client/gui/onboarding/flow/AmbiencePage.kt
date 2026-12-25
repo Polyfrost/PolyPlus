@@ -57,11 +57,6 @@ import org.polyfrost.polyplus.client.gui.ValueBadge
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import kotlin.math.roundToInt
 
-/**
- * The menu music and OneClient's interface sounds as three rows, each with its own on/off switch and a line saying
- * what it's set to. A row's chevron opens its options underneath it (tracks, individual sounds, volume), one row at a
- * time, so the page stays one list instead of swapping to another layout. Changes apply as they're made.
- */
 @Composable
 internal fun AmbiencePage(panelWidth: Float, contentTop: Float, contentBottom: Float) {
     Header("Continuing with", "Sounds & Music")
@@ -165,7 +160,6 @@ private fun InterfaceGroup(open: Boolean, onExpand: () -> Unit) {
     }
 }
 
-/** The soft loop behind OneClient's menus, with what it does to the game's music and its volume */
 @Composable
 private fun AmbienceGroup(open: Boolean, onExpand: () -> Unit) {
     var ambience by remember { mutableStateOf(OneConfigConfig.enableUIAmbience) }
@@ -192,10 +186,6 @@ private fun AmbienceGroup(open: Boolean, onExpand: () -> Unit) {
     }
 }
 
-/**
- * One group: its name and current setting on the left, a chevron that opens its options and its on/off switch on
- * the right. The options slide open beneath the header inside the same card.
- */
 @Composable
 private fun Group(
     title: String,
@@ -211,7 +201,6 @@ private fun Group(
     Card(Modifier.width(LIST_WIDTH.dp), hoverGlow = false, border = CardBorder.Solid) {
         Column {
             Row(Modifier.width(LIST_WIDTH.dp).height(HEADER_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
-                // The name, the setting line and the chevron are one target that opens the options
                 Row(
                     Modifier
                         .weight(1f)
@@ -256,10 +245,8 @@ private fun Caption(text: String) {
     Text(text, color = theme.mutedText, style = theme.typography.small)
 }
 
-/** One sound type that can be switched on or off by itself */
 @Composable
 private fun SoundSwitch(label: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    // A switched-off group shows every switch off; the saved positions come back with the group
     ToggleRow(
         label,
         on && enabled,
@@ -302,7 +289,6 @@ private fun VolumeRow(title: String, volume: Float, enabled: Boolean, onRelease:
     }
 }
 
-/** Stands in for a volume slider when the game's own setting controls it, keeping the row's label in place */
 @Composable
 private fun Note(text: String) {
     val theme = PolyTheme.current

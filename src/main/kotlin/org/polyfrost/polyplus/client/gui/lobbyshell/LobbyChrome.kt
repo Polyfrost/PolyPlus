@@ -1148,7 +1148,6 @@ private class LobbyWidgetScope(private val lobby: LobbyShell, private val screen
     override fun openCustomize() = lobby.openCustomize(CustomizePage.Widgets)
 }
 
-// The order a picture of the lobby fills in, a frame each
 private const val NAVBAR_STEP = 1
 private const val BAR_STEP = 2
 private const val WIDGETS_STEP = 3

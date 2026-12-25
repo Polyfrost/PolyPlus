@@ -50,7 +50,6 @@ internal class LivePauseTag {
 /** [tag] null is the Full style's still, first-person view; a tag asks for Spotlight's stepped-back view of the player */
 internal class LivePauseShot(val tag: LivePauseTag?)
 
-/** The world a pause menu preview sits over, instead of the title screen's panorama */
 @Composable
 internal fun LivePauseBackdrop(tag: LivePauseTag?, modifier: Modifier) {
     //? if > 1.8.9 {

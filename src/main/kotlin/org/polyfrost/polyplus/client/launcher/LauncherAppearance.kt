@@ -50,7 +50,6 @@ object LauncherAppearance {
     /** Whether the two can be kept in step; an older launcher only gives the look to start from */
     val syncs: Boolean get() = settingsFile != null && LauncherEnvironment.takesThemes
 
-    /** The launcher's current look, or null when there's no launcher or it uses a custom theme */
     fun read(): Look? {
         val file = settingsFile ?: return null
         lastModified = file.lastModified()
@@ -59,7 +58,6 @@ object LauncherAppearance {
         return lookOf(id)
     }
 
-    /** A look picked in the launcher since the last [read] or [poll], or null if nothing changed */
     fun poll(): Look? {
         val file = settingsFile ?: return null
         val modified = file.lastModified()
@@ -136,7 +134,6 @@ object LauncherAppearance {
         }
     }
 
-    /** The launcher's `Request::Window(IpcCommand::Theme)`, one JSON line */
     internal fun themeRequest(id: String): String = "{\"Window\":{\"Theme\":\"$id\"}}\n"
 
     private fun sendTheme(dir: File, id: String): Boolean {

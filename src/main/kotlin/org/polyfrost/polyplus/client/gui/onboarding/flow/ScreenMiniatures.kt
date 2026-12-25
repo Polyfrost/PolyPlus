@@ -81,7 +81,6 @@ import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
 
-/** Which of our looks a screen with more than one is pictured in */
 internal data class ScreenLook(
     val menu: MainMenuChoice = MainMenuChoice.LOBBY,
     val pause: PauseScreenStyle = PauseScreenStyle.DEFAULT,

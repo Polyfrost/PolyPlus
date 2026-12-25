@@ -63,7 +63,6 @@ internal class ImportedHudCache {
     private val shown = LinkedHashMap<ImportedHud, Int>()
     private var lastFrame = 0L
 
-    /** Moves on each refresh, for canvases to redraw */
     var frame by mutableIntStateOf(0)
         private set
 
@@ -109,7 +108,6 @@ internal fun rememberImportedHudCache(): ImportedHudCache {
     return cache
 }
 
-/** Keeps [hud] moving while it's composed, even before it has anything to show */
 @Composable
 internal fun ShowImportedHud(cache: ImportedHudCache, hud: ImportedHud) {
     DisposableEffect(cache, hud) {
@@ -249,7 +247,6 @@ private const val PING_HUD = "org.polyfrost.evergreenhud.client.hud.PingHud"
 private const val SAMPLE_PING = "24"
 private val PING_TOKENS = Regex("#(ping|avg|high)")
 private const val VANILLA_HUD = "polyplus:vanilla_hud"
-/** How worn each sample piece is, helmet first */
 private val ARMOR_WEAR = floatArrayOf(0.35f, 0.15f, 0.6f, 0.8f, 0.25f, 0.5f)
 private const val MEASURE_BOUNDS = 2000f
 private const val CONTENT_SCALE = 2f

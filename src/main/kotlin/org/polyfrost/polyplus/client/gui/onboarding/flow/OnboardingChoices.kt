@@ -97,7 +97,6 @@ internal val LiveTweak.title: String
         LiveTweak.DYNAMIC_LIGHTS -> "Dynamic lights"
     }
 
-/** The card's picture and controls */
 internal val ModCard.tweak: LiveTweak
     get() = when (this) {
         ModCard.FIRE_OVERLAY -> LiveTweak.FIRE
@@ -128,18 +127,15 @@ internal class OnboardingChoices {
         }
     private var menu by mutableStateOf<MainMenuChoice?>(null)
 
-    /** The main menu tile has three answers; its vanilla/ours reading is whether it's one of ours */
     fun mainMenu(): MainMenuChoice = menu ?: PolyPlusMainMenuConfig.mainMenu
 
     private var ourMenu by mutableStateOf<MainMenuChoice?>(null)
 
-    /** Which of our main menus its tile shows and saves when it's ours, kept while vanilla is picked */
     fun ourMenu(): MainMenuChoice =
         mainMenu().takeIf { it != MainMenuChoice.VANILLA } ?: ourMenu ?: keptMenu(PolyPlusMainMenuConfig.mainMenu, true)
 
     private var pause by mutableStateOf<PauseScreenStyle?>(null)
 
-    /** Which of our pause screens the pause tile shows and saves when it's ours */
     fun pauseStyle(): PauseScreenStyle = pause ?: PolyPlusPauseConfig.pauseScreenStyle.takeIf { it != PauseScreenStyle.VANILLA } ?: PauseScreenStyle.DEFAULT
 
     fun pickPauseStyle(style: PauseScreenStyle) {
@@ -153,7 +149,6 @@ internal class OnboardingChoices {
         screens[ScreenPart.MAIN_MENU] = choice != MainMenuChoice.VANILLA
     }
 
-    /** What the player already has, after an import or on a redo; a fresh setup starts on OneClient's side */
     var current by mutableStateOf<Map<LiveTweak, Boolean>>(emptyMap())
 
     /** The cards an import answers; the others cover what those clients have no setting for */
@@ -325,7 +320,6 @@ internal class ModReads(
     val clearMount: Boolean
         get() = horse != null && differs(OnboardingFeatures.HORSE_OPACITY_MAX.toDouble(), horse.toDouble(), OPACITY_TOLERANCE)
 
-    /** Which side of each card the mods are on now */
     val current: Map<LiveTweak, Boolean>
         get() = buildMap {
             put(LiveTweak.FIRE, lowFire)

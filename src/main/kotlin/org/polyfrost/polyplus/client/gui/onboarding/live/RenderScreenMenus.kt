@@ -13,7 +13,6 @@ import org.polyfrost.polyplus.client.lobby.LobbyScene
 import java.util.concurrent.CompletableFuture
 import java.util.function.BooleanSupplier
 
-/** The real vanilla title screen, drawn over the preview's own panorama instead of the game's */
 internal class RenderScreenTitle(private val panorama: Panorama) : TitleScreen(false) {
     //~ if >= 26.4 'graphics: GuiGraphicsExtractor, a: Float' -> 'graphics: GuiGraphicsExtractor'
     override fun extractPanorama(graphics: GuiGraphicsExtractor) {

@@ -249,7 +249,6 @@ internal fun PauseStateLine(state: PauseState) {
     }
 }
 
-/** A fixed world for pictures of the pause screen, which have no game of their own behind them */
 internal class PauseScene(val state: PauseState, val place: PausePlace)
 
 internal val LocalPauseScene = staticCompositionLocalOf<PauseScene?> { null }
