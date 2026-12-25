@@ -293,7 +293,9 @@ internal object KeyBindsPlatform {
             emptyList()
         } else {
             //? if >= 1.21.10 {
-            all.filter { other -> other !== key && key.same(other) && (!other.isDefault || !key.isDefault) }
+            // same() goes last: key bind mods hook it, and it runs for every pair of binds
+            val changed = !key.isDefault
+            all.filter { other -> other !== key && (changed || !other.isDefault) && key.same(other) }
             //?} else {
             /*all.filter { other -> other !== key && key.same(other) }
             *///?}
