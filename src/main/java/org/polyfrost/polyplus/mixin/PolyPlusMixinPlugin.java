@@ -25,10 +25,13 @@ public class PolyPlusMixinPlugin extends PolyfrostConstraintsPlugin {
 
     static {
         tested(VOXY, "0.2");
-        //? if >= 26.1 {
+        //? if >= 26.4 {
         tested(SODIUM, "0.9");
+        tested(IRIS, "1.12");
+        //?} else if >= 26.1 {
+        /*tested(SODIUM, "0.9");
         tested(IRIS, "1.11");
-        //?} else if >= 1.21.11 {
+        *///?} else if >= 1.21.11 {
         /*tested(SODIUM, "0.8");
         tested(IRIS, "1.10");
         *///?} else if > 1.8.9 {

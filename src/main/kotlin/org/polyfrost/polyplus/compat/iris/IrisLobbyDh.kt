@@ -4,16 +4,20 @@ import net.irisshaders.iris.Iris
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 import org.polyfrost.polyplus.api.lobby.LobbyApi
 import org.polyfrost.polyplus.compat.Mods
-import java.lang.reflect.Field
+//? if < 26.4
+//import java.lang.reflect.Field
 
 object IrisLobbyDh {
     private const val DH_COMPAT = "net.irisshaders.iris.compat.dh.DHCompat"
-    private const val PIPELINE = "net.irisshaders.iris.pipeline.IrisRenderingPipeline"
+
+    //? if < 26.4 {
+    /*private const val PIPELINE = "net.irisshaders.iris.pipeline.IrisRenderingPipeline"
     private const val DH_INTERNAL = "net.irisshaders.iris.compat.dh.DHCompatInternal"
 
     private val dhEnabled: Field? by lazy {
         runCatching { Class.forName(DH_INTERNAL).getDeclaredField("dhEnabled").apply { isAccessible = true } }.getOrNull()
     }
+    *///?}
 
     @Volatile
     private var lobbyPipeline: (Any) -> Boolean = { false }
@@ -42,8 +46,10 @@ object IrisLobbyDh {
     @JvmStatic
     fun frameCheck(): Boolean? {
         if (!building() && !LobbyApi.isRendering()) return null
-        if (engaged()) return false
-        return dhEnabled?.let { field -> runCatching { field.getBoolean(null) }.getOrNull() }
+        // Iris 1.12 ignores the result, so this only has to keep the lobby from switching the DH renderer
+        //? if < 26.4
+        //if (!engaged()) return dhEnabled?.let { field -> runCatching { field.getBoolean(null) }.getOrNull() }
+        return false
     }
 
     @Synchronized
@@ -53,7 +59,8 @@ object IrisLobbyDh {
         val missing = runCatching {
             val compat = Class.forName(DH_COMPAT)
             buildList {
-                if (runCatching { compat.getDeclaredConstructor(Class.forName(PIPELINE), Boolean::class.javaPrimitiveType) }.isFailure) add("DHCompat(IrisRenderingPipeline, boolean)")
+                //? if < 26.4
+                //if (runCatching { compat.getDeclaredConstructor(Class.forName(PIPELINE), Boolean::class.javaPrimitiveType) }.isFailure) add("DHCompat(IrisRenderingPipeline, boolean)")
                 if (runCatching { compat.getDeclaredField("dhPresent") }.isFailure) add("dhPresent")
                 if (runCatching { compat.getDeclaredMethod("checkFrame") }.isFailure) add("checkFrame")
                 if (runCatching { compat.getDeclaredMethod("hasRenderingEnabled") }.isFailure) add("hasRenderingEnabled")
