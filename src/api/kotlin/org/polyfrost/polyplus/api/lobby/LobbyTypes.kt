@@ -43,8 +43,10 @@ public enum class LobbyMode {
     STANDALONE,
 
     /**
-     * In place of the world, whether or not one is loaded and no matter which screen is open. The scene starts hidden,
-     * see [LobbyHandle.setVisible].
+     * In place of the world the player is in, no matter which screen is open. The scene starts hidden. Call
+     * [LobbyHandle.bind] before you show it with [LobbyHandle.setVisible].
+     *
+     * While no world is loaded, some Minecraft versions can't load the scene, 26.4 for example.
      */
     EMBEDDED,
 }
@@ -237,7 +239,8 @@ public interface LobbyHandle {
     /**
      * Shows or hides the scene. While it's hidden, it isn't drawn and doesn't tick, but it stays loaded.
      *
-     * [LobbyMode.STANDALONE] scenes start visible, [LobbyMode.EMBEDDED] ones hidden.
+     * [LobbyMode.STANDALONE] scenes start visible, [LobbyMode.EMBEDDED] ones hidden. An embedded scene must be bound with
+     * [bind] for as long as it's visible, or the game can crash.
      */
     public fun setVisible(visible: Boolean)
 
@@ -250,7 +253,7 @@ public interface LobbyHandle {
 
     /**
      * Points the game's level renderer at the scene's level until the result is closed, which points it back at the level
-     * that was loaded before. Both make the renderer build its chunks again.
+     * that was loaded before. Both make the renderer build its chunks again. [LobbyMode.STANDALONE] scenes don't need it.
      *
      * Does nothing if the scene isn't loaded or is already bound. The result can be closed more than once.
      */
