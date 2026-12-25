@@ -2556,7 +2556,7 @@ object LobbyScene {
     }
 
     private fun idle(avatar: LobbyAvatar, speaker: LobbyAvatar?, time: Double, elapsed: Double) {
-        if (avatar.arrival != LobbyAvatar.Arrival.LANDED) return
+        if (avatar.arrival != LobbyAvatar.Arrival.LANDED || LobbyClutch.avatar === avatar) return
         val gaze = avatar.gaze
         if (LobbyGrab.steer(avatar)) {
             gaze.drive(avatar, elapsed)
