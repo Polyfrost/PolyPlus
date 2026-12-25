@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The media card no longer shows a made-up time when the player gives no position or length
 - The lobby wave reveal now works properly with Argentum
 
+### Fixed
+- A click made right as the pause menu opens no longer lands in the world after closing it
+
 ## [2.7.12] - 2026-12-22
 
 ### Added

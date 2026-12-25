@@ -2,10 +2,14 @@ package org.polyfrost.polyplus.mixin.client;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+//? if >= 1.21.10
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
+//? if >= 1.21.10
+import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseRouter;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseStage;
 import org.polyfrost.polyplus.client.gui.screens.Routed;
@@ -82,7 +86,21 @@ public class MixinGui {
         boolean leavingPause = PauseRouter.leaving(screen);
         original.call(screen);
         if (leavingPause) ((MinecraftAccessor) Minecraft.getInstance()).polyplus$setAttackDelay(0);
+        //? if >= 1.21.10 {
+        if (screen instanceof OneClientPauseScreen) {
+            polyplus$dropClicks(Minecraft.getInstance().options.keyAttack);
+            polyplus$dropClicks(Minecraft.getInstance().options.keyUse);
+        }
+        //?}
     }
+
+    //? if >= 1.21.10 {
+    @Unique
+    private static void polyplus$dropClicks(KeyMapping key) {
+        while (key.consumeClick()) {
+        }
+    }
+    //?}
 
     @Unique
     private static boolean polyplus$opensTitleScreen(Screen screen) {
