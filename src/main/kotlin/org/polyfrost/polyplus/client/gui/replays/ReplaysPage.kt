@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.delay
 import org.polyfrost.polyplus.client.gui.lobbyshell.EmptyState
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
@@ -43,6 +44,8 @@ import org.polyfrost.polyplus.client.social.SocialErrors
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 import org.polyfrost.design.ui.components.ScrollContainer
+
+private const val RETRY_ARM_MILLIS = 600L
 
 private class ReplayDeletion(val entry: ReplayEntry, val trash: Boolean, val retry: Boolean = false)
 
@@ -62,7 +65,7 @@ private class ReplaysView {
         ReplayLibrary.delete(entry, confirmed.trash) { result ->
             when {
                 result == DeleteResult.CHANGED -> SocialErrors.emit("${entry.name} changed since it was listed, so it wasn't deleted.")
-                confirmed.trash && !closed && deletion == null -> deletion = ReplayDeletion(entry, trash = false, retry = true)
+                confirmed.trash && !closed -> deletion = ReplayDeletion(entry, trash = false, retry = true)
                 else -> SocialErrors.emit("Couldn't delete ${entry.name}. It may be in use.")
             }
         }
@@ -109,6 +112,11 @@ internal fun ReplaysPage(selected: ReplayEntry?, onBack: () -> Unit, onSelect: (
 @Composable
 private fun DeleteReplayDialog(deletion: ReplayDeletion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val name = deletion.entry.name
+    var armed by remember(deletion) { mutableStateOf(!deletion.retry) }
+    LaunchedEffect(deletion) {
+        delay(RETRY_ARM_MILLIS)
+        armed = true
+    }
     ConfirmDialog(
         title = if (deletion.retry) "Couldn't use the ${PackFiles.trashLabel}" else "Delete $name?",
         text = when {
@@ -120,7 +128,7 @@ private fun DeleteReplayDialog(deletion: ReplayDeletion, onConfirm: () -> Unit, 
         dismissLabel = "Cancel",
         icon = LobbyIcons.TRASH,
         danger = true,
-        confirmEnabled = true,
+        confirmEnabled = armed,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     )

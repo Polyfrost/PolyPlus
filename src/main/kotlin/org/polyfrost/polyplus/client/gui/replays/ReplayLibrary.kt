@@ -20,6 +20,7 @@ import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
@@ -59,7 +60,7 @@ internal object ReplayLibrary {
     private val pendingIcons = HashSet<String>()
     private val missingIcons = HashSet<String>()
     private var job: Job? = null
-    private var deleting by mutableStateOf<Set<Path>>(emptySet())
+    private var deleting by mutableStateOf(false)
     private var revision = 0
 
     val providers: List<ReplayProvider> get() = ReplayProviders.available
@@ -99,15 +100,15 @@ internal object ReplayLibrary {
         }
     }
 
-    fun canDelete(entry: ReplayEntry): Boolean = entry.provider.deleteBlocked == null && entry.path !in deleting
+    fun canDelete(entry: ReplayEntry): Boolean = entry.provider.deleteBlocked == null && !deleting
 
     fun delete(entry: ReplayEntry, trash: Boolean, onFailure: (DeleteResult) -> Unit) {
         if (!canDelete(entry)) return
-        deleting = deleting.plusElement(entry.path)
+        deleting = true
         PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
             val result = runCatching { entry.deleteFile(trash) }.getOrDefault(DeleteResult.FAILED)
             ClientPlatform.runOnMain {
-                deleting = deleting.minusElement(entry.path)
+                deleting = false
                 if (result == DeleteResult.DELETED) entries = entries.filter { it.path != entry.path } else onFailure(result)
                 if (result != DeleteResult.FAILED) {
                     revision++
@@ -195,8 +196,9 @@ internal fun ReplayEntry.deleteFile(trash: Boolean): DeleteResult {
     } catch (_: NoSuchFileException) {
         return DeleteResult.DELETED
     }
-    if (!sameFile(now.lastModifiedTime().toMillis(), now.size())) return DeleteResult.CHANGED
-    return if (PackFiles.removeNow(path, trash)) DeleteResult.DELETED else DeleteResult.FAILED
+    if (!now.isRegularFile || !sameFile(now.lastModifiedTime().toMillis(), now.size())) return DeleteResult.CHANGED
+    if (trash) PackFiles.toTrash(path) else runCatching { Files.deleteIfExists(path) }
+    return if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) DeleteResult.DELETED else DeleteResult.FAILED
 }
 
 internal fun ReplayEntry.watchSafely() {

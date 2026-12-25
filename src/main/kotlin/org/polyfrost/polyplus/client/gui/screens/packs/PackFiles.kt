@@ -178,14 +178,12 @@ internal object PackFiles {
         }
     }
 
-    fun removeNow(path: Path, trash: Boolean): Boolean {
-        if (trash) toTrash(path) else runCatching { deleteHard(path) }
-        return !Files.exists(path, LinkOption.NOFOLLOW_LINKS)
-    }
-
     fun remove(paths: List<Path>, trash: Boolean, done: (List<Path>) -> Unit) {
         CompletableFuture.supplyAsync {
-            paths.filterNot { removeNow(it, trash) }
+            paths.filter { path ->
+                if (trash) toTrash(path) else runCatching { deleteHard(path) }
+                Files.exists(path, LinkOption.NOFOLLOW_LINKS)
+            }
         }.whenComplete { failed, error ->
             onMain { done(failed ?: if (error != null) paths else emptyList()) }
         }
@@ -202,15 +200,14 @@ internal object PackFiles {
         }
     }
 
-    private fun toTrash(path: Path): Boolean {
+    fun toTrash(path: Path): Boolean {
         val absolute = path.toAbsolutePath().toString()
         val command = when (os) {
             Os.Windows -> {
-                val quoted = absolute.replace("'", "''")
                 val method = if (Files.isDirectory(path)) "DeleteDirectory" else "DeleteFile"
                 listOf(
                     "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-                    "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::$method('$quoted','OnlyErrorDialogs','SendToRecycleBin')",
+                    "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::$method(\$env:$TRASH_PATH_ENV,'OnlyErrorDialogs','SendToRecycleBin')",
                 )
             }
             Os.Mac -> listOf("osascript", "-e", "tell application \"Finder\" to delete POSIX file \"${absolute.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
@@ -218,7 +215,9 @@ internal object PackFiles {
             else -> return false
         }
         return try {
-            val process = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(File(if (os == Os.Windows) "NUL" else "/dev/null")).start()
+            val builder = ProcessBuilder(command).redirectErrorStream(true).redirectOutput(File(if (os == Os.Windows) "NUL" else "/dev/null"))
+            builder.environment()[TRASH_PATH_ENV] = absolute
+            val process = builder.start()
             if (!process.waitFor(20, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
                 false
@@ -235,6 +234,7 @@ internal object PackFiles {
     val trashSupported: Boolean
         get() = os == Os.Windows || os == Os.Mac || os == Os.Linux
 
+    private const val TRASH_PATH_ENV = "POLYPLUS_TRASH_PATH"
     private val INVALID = setOf('\\', '/', ':', '*', '?', '"', '<', '>', '|')
     private val RESERVED = setOf("CON", "PRN", "AUX", "NUL") + (1..9).flatMap { listOf("COM$it", "LPT$it") }
 }

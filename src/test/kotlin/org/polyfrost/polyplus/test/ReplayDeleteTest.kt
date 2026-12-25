@@ -74,6 +74,15 @@ class ReplayDeleteTest {
     }
 
     @Test
+    fun `a folder in the replay's place is kept`(@TempDir root: Path) {
+        fill(root, "a.zip/b.zip")
+
+        assertEquals(DeleteResult.CHANGED, entry(FlashbackReplays, root.resolve("a.zip")).deleteFile(trash = false))
+
+        assertEquals(setOf("a.zip/b.zip"), files(root))
+    }
+
+    @Test
     fun `a replay that is already gone counts as deleted`(@TempDir root: Path) {
         fill(root, "a.zip", "b.zip")
         val listed = entry(FlashbackReplays, root.resolve("a.zip"))
