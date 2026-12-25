@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
-- With Cursor on Disconnect, a server menu that opens over the pause menu gets the cursor in the middle of the screen
+- With Cursor on Disconnect, a screen the server opens over the pause menu puts the cursor in the middle, unless you already moved it away from the button
 
 ## [2.8.0] - 2026-12-25
 
