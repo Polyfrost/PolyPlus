@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.13] - 2026-12-25
+
 ### Added
 
 - Setup can bring your HUD and settings profiles over from Lunar Client or Dawn when the OneClient launcher passes them on
@@ -38,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - EvergreenHUD's media buttons no longer block clicks on the main menu and lobby while the media card is hidden behind them
 - Lights in the lobby update properly on 1.8.9 with PolyFullBright 1.1.1 or newer
 - Minecraft 1.8.9 no longer reloads all resources after OneConfig downloads its sounds, only the sounds
+- Keyframe Integration
 
 ## [2.7.12] - 2026-12-22
 
