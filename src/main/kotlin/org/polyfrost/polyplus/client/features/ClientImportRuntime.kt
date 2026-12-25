@@ -267,7 +267,7 @@ object ClientImportRuntime {
         val profile = handoff.profiles.firstOrNull { it.name == result.active }
         profile?.let(::takeInModToggles)
         val dirs = setOfNotNull("config", profile?.dir)
-        for (op in handoff.global + profile?.ops.orEmpty() + profile?.openingOps.orEmpty()) {
+        for (op in profile?.ops.orEmpty() + profile?.openingOps.orEmpty()) {
             if (op.text("op") != "mergeJson") continue
             val path = op.text("path") ?: continue
             if (path.substringBeforeLast('/', "") !in dirs) continue

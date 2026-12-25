@@ -107,7 +107,6 @@ object ClientImport {
         val sourceId: String,
         val active: String,
         val profiles: List<Profile>,
-        val global: List<JsonObject>,
         val unmatched: List<String>,
         val appliedProfiles: List<String>?,
     ) {
@@ -118,7 +117,7 @@ object ClientImport {
         internal fun opsFor(chosen: Collection<String>): List<JsonObject> {
             val opened = opensFirst(chosen) ?: return emptyList()
             val picked = profiles.filter { it.name in chosen }
-            return global + picked.flatMap { it.ops } + picked.firstOrNull { it.name == opened }?.openingOps.orEmpty()
+            return picked.flatMap { it.ops } + picked.firstOrNull { it.name == opened }?.openingOps.orEmpty()
         }
     }
 
@@ -171,7 +170,6 @@ object ClientImport {
             sourceId = root.string("sourceId") ?: file.name.removeSuffix(".json"),
             active = root.string("active") ?: profiles.first().name,
             profiles = profiles,
-            global = root.array("global").filter { it.isJsonObject }.map { it.asJsonObject },
             unmatched = root.array("unmatched").mapNotNull { it.takeIf { e -> e.isJsonPrimitive }?.asString },
             appliedProfiles = root.strings("appliedProfiles").takeIf { root.get("appliedProfiles")?.isJsonArray == true },
         )
@@ -279,7 +277,7 @@ object ClientImport {
 
     fun cardHints(handoff: Handoff, opened: String): CardHints {
         val profile = handoff.profiles.firstOrNull { it.name == opened } ?: return CardHints()
-        val ops = handoff.global + profile.ops + profile.openingOps
+        val ops = profile.ops + profile.openingOps
         fun merged(file: String, key: String): Boolean? = ops.lastOrNull { key in it.mergedKeys("${profile.dir}/$file") }
             ?.obj("value")?.get(key)?.takeIf { it.isJsonPrimitive }?.asBoolean
         return CardHints(
