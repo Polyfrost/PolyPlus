@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.client.gui.pausescreen
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ServerList
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHosting
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
@@ -10,6 +9,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.resources.language.I18n as Lang
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 *///?}
 
 internal class PausePlace(val eyebrow: String, val title: String, val detail: String)
@@ -34,7 +34,7 @@ internal object PauseWorld {
     private fun gameMode(): String = runCatching {
         val mc = Minecraft.getInstance()
         //? if > 1.8.9 {
-        mc.gameMode?.playerMode?.shortDisplayName?.let(Platform.i18n()::getUnformattedText)
+        mc.gameMode?.playerMode?.shortDisplayName?.let(PauseText::of)
         //?} else {
         /*mc.gameMode?.gameMode?.toString()?.lowercase()?.replaceFirstChar { it.uppercase() }
         *///?}
@@ -43,7 +43,7 @@ internal object PauseWorld {
     private fun difficulty(): String = runCatching {
         val mc = Minecraft.getInstance()
         //? if > 1.8.9 {
-        mc.level?.difficulty?.displayName?.let(Platform.i18n()::getUnformattedText)
+        mc.level?.difficulty?.displayName?.let(PauseText::of)
         //?} else {
         /*mc.level?.difficulty?.getKey()?.let { Platform.i18n().getUnformattedText(Lang.get(it)) }
         *///?}

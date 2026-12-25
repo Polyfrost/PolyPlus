@@ -10,6 +10,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.polyfrost.polyplus.client.gui.pausescreen.ClientTranslationsAccess;
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -61,7 +62,7 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         }
         original.call(stream, (BiConsumer<String, String>) (key, value) -> {
             output.accept(key, value);
-            client.put(key, value);
+            if (!PauseText.hasPackGlyphs(value)) client.put(key, value);
         });
     }
 

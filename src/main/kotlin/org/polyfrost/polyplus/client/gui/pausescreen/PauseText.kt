@@ -18,7 +18,18 @@ internal object PauseText {
     fun plain(text: String): String = text.replace(FORMATTING, "")
 
     //? if > 1.8.9 {
-    fun of(component: Component): String = plain(buildString { flatten(component, this) })
+    fun of(component: Component): String = withoutPackGlyphs(plain(buildString { flatten(component, this) }))
+
+    @JvmStatic
+    fun hasPackGlyphs(text: String): Boolean = text.codePoints().anyMatch(::isPackGlyph)
+
+    private fun withoutPackGlyphs(text: String): String =
+        if (hasPackGlyphs(text)) buildString { text.codePoints().filter { !isPackGlyph(it) }.forEach(::appendCodePoint) }.trim() else text
+
+    private fun isPackGlyph(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
+        Character.PRIVATE_USE, Character.UNASSIGNED -> true
+        else -> false
+    }
 
     private fun flatten(component: Component, out: StringBuilder) {
         when (val contents = component.contents) {
