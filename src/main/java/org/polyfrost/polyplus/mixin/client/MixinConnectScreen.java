@@ -77,11 +77,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
+import org.polyfrost.polyplus.client.gui.screens.connection.ConnectingScreen;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
+import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -124,6 +126,13 @@ public class MixinConnectScreen {
         SessionRefresh.onConnectStarted(parent, server);
         if (server != null && !P2PSessionManager.P2P_PLACEHOLDER_IP.equals(server.ip)) {
             PolyPlusRecentServers.record(server.name, server.ip);
+        }
+    }
+
+    @Inject(method = "connect", at = @At("HEAD"))
+    private void polyplus$abortReplacedJoin(String address, int port, CallbackInfo ci) {
+        if (ClientPlatform.INSTANCE.currentScreen() instanceof ConnectingScreen) {
+            ((ConnectingScreen) ClientPlatform.INSTANCE.currentScreen()).abort();
         }
     }
 

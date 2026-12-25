@@ -312,9 +312,15 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
 
     private fun cancel() {
         if (hold.leaving) return
-        vanilla.aborted = true
-        vanilla.connection?.disconnect(LiteralText("Aborted"))
+        abort()
         hold.leave { ClientPlatform.setScreen(parent) }
+    }
+
+    fun abort() {
+        synchronized(vanilla) {
+            vanilla.aborted = true
+            vanilla.connection?.disconnect(LiteralText("Aborted"))
+        }
     }
 
     @Composable
