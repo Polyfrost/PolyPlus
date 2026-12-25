@@ -304,7 +304,7 @@ object ClientImportRuntime {
         for (op in profile.ops + profile.openingOps) {
             if (op.text("op") != "editLineSet" || op.text("path") != "${profile.dir}/disabled-mods") continue
             fun ids(key: String) = op.get(key)?.takeIf { it.isJsonArray }?.asJsonArray
-                ?.mapNotNull { key -> key.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
+                ?.mapNotNull { element -> element.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
             ids("add").forEach { OnboardingFeatures.setImportedToggle(it, false) }
             ids("remove").forEach { OnboardingFeatures.setImportedToggle(it, true) }
         }
