@@ -34,12 +34,12 @@ public class MixinClientPacketListener {
 
     @ModifyVariable(method = "sendChat(Ljava/lang/String;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private String polyplus$emojiChat(String message) {
-        return EmojiRegistry.toShortcodes(message);
+        return EmojiRegistry.toShortcodes(message, false, 256);
     }
 
     @ModifyVariable(method = "sendCommand(Ljava/lang/String;)V", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private String polyplus$emojiCommand(String command) {
-        return EmojiRegistry.commandToShortcodes(command);
+        return EmojiRegistry.commandToShortcodes(command, 256);
     }
 
     @Inject(method = "handleLogin", at = @At("TAIL"))
@@ -133,7 +133,7 @@ public class MixinClientPacketListener {
     private Packet<?> polyplus$emojiChat(Packet<?> packet) {
         if (packet instanceof ChatMessageC2SPacket chat) {
             String message = chat.getMessage();
-            String converted = message.startsWith("/") ? EmojiRegistry.commandToShortcodes(message) : EmojiRegistry.toShortcodes(message);
+            String converted = message.startsWith("/") ? EmojiRegistry.commandToShortcodes(message, 100) : EmojiRegistry.toShortcodes(message, false, 100);
             if (!converted.equals(message)) {
                 return new ChatMessageC2SPacket(converted);
             }

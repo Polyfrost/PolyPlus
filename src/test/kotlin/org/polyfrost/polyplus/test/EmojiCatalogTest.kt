@@ -3,10 +3,12 @@ package org.polyfrost.polyplus.test
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
 import java.util.regex.Pattern
+import javax.imageio.ImageIO
 import kotlin.random.Random
 
 class EmojiCatalogTest {
@@ -24,7 +26,66 @@ class EmojiCatalogTest {
         val indices = EmojiRegistry.catalog.map { EmojiRegistry.atlasIndex(it.glyph) }
         assertTrue(indices.all { it >= 0 }) { "every catalog glyph must live in the atlas" }
         assertEquals(indices.sorted(), indices)
-        assertTrue(indices.last() < 32 * 24) { "atlas is 32x24 cells, saw index ${indices.last()}" }
+        val cells = EmojiRegistry.ATLAS_COLUMNS * EmojiRegistry.ATLAS_ROWS
+        assertTrue(indices.last() < cells) { "atlas holds $cells cells, saw index ${indices.last()}" }
+    }
+
+    @Test
+    fun `atlas texture matches the declared geometry`() {
+        val image = javaClass.getResourceAsStream("/assets/polyplus/textures/emoji/emoji_0.png")!!.use { ImageIO.read(it) }
+        assertEquals(EmojiRegistry.ATLAS_COLUMNS * EmojiRegistry.ATLAS_CELL, image.width)
+        assertEquals(EmojiRegistry.ATLAS_ROWS * EmojiRegistry.ATLAS_CELL, image.height)
+    }
+
+    @Test
+    fun `catalog covers the full emoji set`() {
+        assertTrue(EmojiRegistry.catalog.size > 1800) { "expected every base emoji, got ${EmojiRegistry.catalog.size}" }
+        val rose = EmojiRegistry.resolve("wilted_flower")
+        assertNotNull(rose)
+        assertEquals(rose, EmojiRegistry.segments("\uD83E\uDD40").single().let { (it as EmojiRegistry.Segment.Emoji).glyph })
+        assertEquals(":wilted_flower:", EmojiRegistry.toShortcodes("\uD83E\uDD40", always = true))
+    }
+
+    @Test
+    fun `text-default symbols stay text unless they carry U+FE0F`() {
+        for (text in listOf("\u00A9", "\u00AE", "\u2122", "\u2714", "\u2660", "#\u20E3", "1\u20E3")) {
+            assertEquals(text, EmojiRegistry.toShortcodes(text, always = true))
+            assertTrue(EmojiRegistry.segments(text).none { it is EmojiRegistry.Segment.Emoji }) { "matched $text" }
+        }
+        assertEquals(":heart:", EmojiRegistry.toShortcodes("\u2764\uFE0F", always = true))
+        assertEquals(":hash:", EmojiRegistry.toShortcodes("#\uFE0F\u20E3", always = true))
+    }
+
+    @Test
+    fun `bare hearts and arrows still match`() {
+        assertEquals(":heart:", EmojiRegistry.toShortcodes("\u2764", always = true))
+        assertEquals(":arrow_right:", EmojiRegistry.toShortcodes("\u27A1", always = true))
+    }
+
+    @Test
+    fun `flags need the flag_ prefix`() {
+        for (alias in listOf("ca", "no", "de", "us", "jp", "uk")) assertNull(EmojiRegistry.resolve(alias)) { alias }
+        assertNotNull(EmojiRegistry.resolve("flag_ca"))
+        assertNotNull(EmojiRegistry.resolve("flag-de"))
+        assertEquals(":flag-de:", EmojiRegistry.toShortcodes("\uD83C\uDDE9\uD83C\uDDEA", always = true))
+    }
+
+    @Test
+    fun `colon-separated letters stay text`() {
+        val kept = setOf("+1", "-1", "on", "ox", "v", "wc", "fu", "om")
+        for (alias in listOf("a", "b", "ab", "o", "x", "m", "id", "ok", "up", "tv", "vs")) assertNull(EmojiRegistry.resolve(alias)) { alias }
+        assertTrue(EmojiRegistry.catalog.flatMap { it.aliases }.none { it.length <= 2 && it !in kept })
+        assertTrue(EmojiRegistry.segments("a:b:c x:ok:up id:tv:0").none { it is EmojiRegistry.Segment.Emoji })
+        assertNotNull(EmojiRegistry.resolve("a_button_blood_type"))
+        assertNotNull(EmojiRegistry.resolve("cross_mark"))
+    }
+
+    @Test
+    fun `emoji past the chat limit stay raw`() {
+        val squares = "\u2B1B".repeat(13)
+        assertEquals(":black_large_square:".repeat(12) + "\u2B1B", EmojiRegistry.toShortcodes(squares, always = true, limit = 256))
+        assertTrue(EmojiRegistry.toShortcodes(squares, always = true).length > 256)
+        assertEquals(":skull:", EmojiRegistry.toShortcodes("\uD83D\uDC80", always = true, limit = 100))
     }
 
     @Test

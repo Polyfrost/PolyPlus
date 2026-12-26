@@ -9,7 +9,7 @@
 // Run once and commit the outputs; not part of the Gradle build.
 //   node generate.mjs
 //
-// Curated popular subset (~700). Skin-tone variations are ignored (base emoji only).
+// Skin-tone variations are ignored (base emoji only).
 
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
@@ -20,11 +20,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DS_ROOT = path.join(HERE, 'node_modules', 'emoji-datasource-twitter');
 const data = JSON.parse(fs.readFileSync(path.join(DS_ROOT, 'emoji.json'), 'utf8'));
 const IMG_DIR = path.join(DS_ROOT, 'img', 'twitter', '64');
-const EMOJIBASE_SHORTCODES = ['joypixels', 'github'].map((preset) =>
-  JSON.parse(fs.readFileSync(
-    path.join(HERE, 'node_modules', 'emojibase-data', 'en', 'shortcodes', `${preset}.json`), 'utf8',
-  )),
-);
+const readEmojibase = (preset) => JSON.parse(fs.readFileSync(
+  path.join(HERE, 'node_modules', 'emojibase-data', 'en', 'shortcodes', `${preset}.json`), 'utf8',
+));
+const EMOJIBASE_SHORTCODES = ['joypixels', 'github'].map(readEmojibase);
+const EMOJIBASE_CLDR = readEmojibase('cldr');
 
 const OUT_ASSETS = path.resolve(HERE, '..', '..', 'src', 'main', 'resources', 'assets', 'polyplus');
 const OUT_FONT = path.join(OUT_ASSETS, 'font', 'emoji.json');
@@ -41,8 +41,8 @@ const BADGE_FONT = path.join(OUT_ASSETS, 'font', 'badge.json');
 const FONT_FILE_REF = 'polyplus:emoji/emoji_0.png'; // resolves to textures/emoji/emoji_0.png
 
 // --- atlas / font tuning ---------------------------------------------------
-const CELL = 48;        // source cell size in the atlas (px)
-const COLS = 32;        // atlas columns  (COLS*CELL must stay <= 2048)
+const CELL = 40;        // source cell size in the atlas (px)
+const COLS = 51;        // atlas columns  (COLS*CELL must stay <= 2048)
 const FONT_HEIGHT = 9;  // in-game glyph height on ~8px chat text
 const FONT_ASCENT = 8;
 const PUA_START = 0xF0000; // Supplementary PUA-A; avoids badge font E000/E001
@@ -50,63 +50,31 @@ const LEGACY_PUA_START = 0xF100;
 const LEGACY_PUA_END = 0xF8FF;
 const MAX_ATLAS_PX = 2048;
 
-// Per-category head counts (sorted by sort_order). Flags skipped intentionally.
-const CATEGORY_CAPS = {
-  'Smileys & Emotion': Infinity,
-  'People & Body': 120,
-  'Animals & Nature': 90,
-  'Food & Drink': 90,
-  'Activities': 45,
-  'Travel & Places': 55,
-  'Objects': 80,
-  'Symbols': 100,
-  'Flags': 0,
-  'Component': 0,
-};
-
-// Always include these aliases regardless of category caps.
-const FORCE_INCLUDE = new Set([
-  'sob', 'broken_heart', 'fire', '100', 'tada', 'rocket', 'eyes', 'skull',
-  'joy', 'pray', 'muscle', 'clap', 'wave', 'thumbsup', '+1', 'thumbsdown', '-1',
-  'ok_hand', 'heart', 'star', 'sparkles', 'hankey', 'poop', 'shit',
-  'sweat_smile', 'rofl', 'pleading_face', 'heart_eyes', 'sunglasses', 'wink',
-  'cry', 'rage', 'thinking_face', 'moyai', 'raised_hands', 'point_up', 'fist',
-  'v', 'partying_face', 'melting_face',
-]);
-
 const withImg = data.filter((e) => e.has_img_twitter && e.category !== 'Component');
 const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
 const ALIAS = /^[a-z0-9_+\-]+$/;
 const bareHex = (unified) => unified.split('-').filter((h) => h !== 'FE0F' && h !== 'FE0E').join('-');
+const KEPT_SHORT = new Set(['+1', '-1', 'on', 'ox', 'v', 'wc', 'fu', 'om']);
+const tooShort = (alias) => alias.length <= 2 && !KEPT_SHORT.has(alias);
 const extraAliases = (e) => {
   const out = [];
   for (const presets of EMOJIBASE_SHORTCODES) {
     const codes = presets[e.unified] ?? presets[bareHex(e.unified)];
     if (codes !== undefined) out.push(...[].concat(codes));
   }
-  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias));
+  return out.filter((alias) => ALIAS.test(alias) && !e.short_names.includes(alias) && !tooShort(alias));
 };
-const aliasesOf = (e) => [...e.short_names, ...extraAliases(e)];
 
-// Select the subset.
-const perCatCount = {};
 const selected = [];
 const seenUnified = new Set();
 for (const e of [...withImg].sort(bySortOrder)) {
-  const forced = aliasesOf(e).some((n) => FORCE_INCLUDE.has(n));
-  const cap = CATEGORY_CAPS[e.category] ?? 0;
-  const used = perCatCount[e.category] ?? 0;
-  if (!forced && used >= cap) continue;
   if (seenUnified.has(e.unified)) continue;
   seenUnified.add(e.unified);
-  perCatCount[e.category] = used + 1;
   selected.push(e);
 }
-selected.sort(bySortOrder);
 
 console.log(`selected ${selected.length} emoji`);
-for (const [c, n] of Object.entries(perCatCount)) console.log(`  ${c}: ${n}`);
 
 const rows = Math.ceil(selected.length / COLS);
 const atlasW = COLS * CELL;
@@ -133,7 +101,13 @@ for (let i = 0; i < selected.length; i++) {
   const cp = PUA_START + i;
   const glyph = String.fromCodePoint(cp);
   for (const alias of e.short_names) {
+    if (tooShort(alias)) continue;
     if (shortcodes[alias] === undefined) shortcodes[alias] = glyph;
+  }
+  if (!Object.values(shortcodes).includes(glyph)) {
+    const cldr = [].concat(EMOJIBASE_CLDR[e.unified] ?? EMOJIBASE_CLDR[bareHex(e.unified)] ?? [])
+      .find((alias) => ALIAS.test(alias) && !tooShort(alias) && shortcodes[alias] === undefined);
+    if (cldr !== undefined) shortcodes[cldr] = glyph;
   }
   // The actual emoji character(s) from the unified codepoint sequence.
   const emojiStr = e.unified.split('-').map((h) => String.fromCodePoint(parseInt(h, 16))).join('');
@@ -221,13 +195,29 @@ const sortedExtra = Object.fromEntries(Object.entries(extraShortcodes).sort(([a]
 fs.writeFileSync(OUT_SHORTCODES_EXTRA, JSON.stringify(sortedExtra, null, 0) + '\n');
 console.log(`wrote ${path.relative(process.cwd(), OUT_SHORTCODES_EXTRA)} (${Object.keys(sortedExtra).length} aliases)`);
 
-// Unicode map: also add a variant with the U+FE0F emoji variation selector stripped, so both
-// the fully-qualified (picker output) and unqualified forms match. Longer keys win at match time.
+// Unicode map: emoji-presentation sequences, plus the text-default symbols in BARE_TEXT_DEFAULT,
+// also match without U+FE0F. Every other text-default symbol (©, ™, ♠, keycaps) needs U+FE0F, so
+// plain text keeps it. Longer keys win at match time.
+const BARE_TEXT_DEFAULT = new Set([
+  '1F336', '1F396', '1F397', '1F399', '1F39A', '1F39B', '1F39F', '1F3D4', '1F3D5', '1F3D6',
+  '1F3D7', '1F3D8', '1F3D9', '1F3DA', '1F3DB', '1F3DC', '1F3DD', '1F3DE', '1F3DF', '1F43F',
+  '1F441', '1F549', '1F54A', '1F573', '1F576', '1F590', '1F5E8', '1F5EF', '1F5FA', '1F6CD',
+  '2194', '2195', '2196', '2197', '2198', '2199', '21A9', '21AA', '23CF', '23ED',
+  '23EE', '23EF', '23F8', '23F9', '23FA', '25B6', '25C0', '260E', '261D', '2620',
+  '2622', '2623', '2626', '262A', '262E', '262F', '2638', '2639', '263A', '2640',
+  '2642', '269B', '26A0', '26D1', '26E9', '26F0', '270C', '270D', '271D', '2721',
+  '2763', '2764', '27A1', '2934', '2935', '2B05', '2B06', '2B07',
+]);
 const FE0F = String.fromCodePoint(0xFE0F);
+const ZWJ = '\u200D';
+const toHex = (seq) => [...seq].map((c) => c.codePointAt(0).toString(16).toUpperCase()).join('-');
+const matchesBare = (seq) => seq.includes(FE0F) || seq.includes(ZWJ)
+  || /^\p{Emoji_Presentation}/u.test(seq) || BARE_TEXT_DEFAULT.has(toHex(seq));
 for (const [emoji, glyph] of Object.entries({ ...unicodeMap })) {
+  if (!matchesBare(emoji)) delete unicodeMap[emoji];
   if (emoji.includes(FE0F)) {
     const bare = emoji.split(FE0F).join('');
-    if (bare.length > 0 && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
+    if (bare.length > 0 && matchesBare(bare) && unicodeMap[bare] === undefined) unicodeMap[bare] = glyph;
   }
 }
 // Sort keys by length descending so callers matching this map try longer (ZWJ) sequences first.
