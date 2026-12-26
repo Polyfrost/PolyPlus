@@ -15,7 +15,6 @@ import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeSources
-import org.polyfrost.polyplus.client.cosmetics.capes.OwnedCape
 import org.polyfrost.polyplus.client.cosmetics.colors.ColourSaves
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitLibrary
@@ -58,27 +57,6 @@ internal fun toggleMojangCape(cape: MojangCape, onStatus: (String) -> Unit) {
                 result.fold(
                     onSuccess = { if (cape.active) "Unequipped ${cape.name}. $MOJANG_REJOIN_NOTE" else "Equipped ${cape.name}. $MOJANG_REJOIN_NOTE" },
                     onFailure = MojangCapeService::failureMessage,
-                ),
-            )
-        }
-    }
-}
-
-internal fun toggleSourceCape(cape: OwnedCape, onStatus: (String) -> Unit) {
-    val source = CapeSources.managed(cape.provider) ?: return
-    if (!beginLookChange(onStatus)) return
-    onStatus(if (cape.equipped) "Unequipping ${cape.name}..." else "Equipping ${cape.name}...")
-    PolyPlusClient.SCOPE.launch {
-        val result = try {
-            if (cape.equipped) source.unequip() else source.equip(cape.id)
-        } finally {
-            lookChangePending.set(false)
-        }
-        ClientPlatform.runOnMain {
-            onStatus(
-                result.fold(
-                    onSuccess = { if (cape.equipped) "Unequipped ${cape.name}." else "Equipped ${cape.name}." },
-                    onFailure = { it.message ?: "Couldn't change your ${cape.provider.displayName} cape." },
                 ),
             )
         }
