@@ -415,9 +415,8 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                     Spacer(Modifier.height(STACK_ROW_GAP))
                 }
                 if (home) {
-                    val partyEdge = remember { PartyPopupEdge() }
-                    Row(Modifier.width(stackWidth).partyPopupEdge(partyEdge), verticalAlignment = Alignment.Bottom) {
-                        key(lobby.profileVersion) { PlayerBar(lobby, Modifier.weight(1f), fill = true, edge = partyEdge) }
+                    Row(Modifier.width(stackWidth), verticalAlignment = Alignment.Bottom) {
+                        key(lobby.profileVersion) { PlayerBar(lobby, Modifier.weight(1f), fill = true, edge = LobbyLayout.Margin + stackWidth) }
                         Spacer(Modifier.width(LobbyLayout.Gap))
                         LobbyDock(lobby) { dockTiles = it }
                     }

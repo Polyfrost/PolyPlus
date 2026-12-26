@@ -46,6 +46,7 @@ import org.polyfrost.design.ui.components.ButtonDefaults
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.StatusDot
 import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusPauseConfig
@@ -127,14 +128,15 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
         ) {
             val current = party
             if (current != null || screen.online) {
+                val above = if (compactWidgetsOnTop()) Placement.AboveEnd else Placement.AboveStart
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (current != null) {
                         PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
-                        VoiceButtons(current)
+                        VoiceButtons(current, above = above)
                     }
                     if (screen.online) {
-                        InviteButton(current)
-                        PartyInviteCards(PauseHost)
+                        InviteButton(current, above = above)
+                        PartyInviteCards(PauseHost, above = above)
                     }
                 }
                 DockRule()
@@ -182,10 +184,13 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
 }
 
 @Composable
+private fun compactWidgetsOnTop(): Boolean = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
+
+@Composable
 private fun BoxScope.ToolsCard(screen: OneClientPauseScreen, narrow: Boolean, reveal: Float, rise: Float) {
     val lift = with(LocalDensity.current) { (HUD_GUI_PIXELS * guiScale()).toDp() }
     val width = pauseWidgetWidth(narrow)
-    val top = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
+    val top = compactWidgetsOnTop()
     BoxWithConstraints(Modifier.matchParentSize()) {
         val room = if (top) maxHeight - CARD_MARGIN - lift - DOCK_RESERVE else maxHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
         PauseWidgetColumn(

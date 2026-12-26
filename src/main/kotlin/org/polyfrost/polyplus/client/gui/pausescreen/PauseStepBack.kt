@@ -63,9 +63,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PartyControls
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyBarLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.partyRosterMinWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
-import org.polyfrost.polyplus.client.gui.lobbyshell.PartyPopupEdge
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyPopupGap
-import org.polyfrost.polyplus.client.gui.lobbyshell.partyPopupEdge
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.Wordmark
@@ -154,9 +152,9 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             verticalArrangement = Arrangement.spacedBy(TOOLS_GAP),
         ) {
             PauseWidgetColumn(screen, toolsWidth, widgetRoom.coerceAtLeast(0.dp))
-            val partyEdge = remember { PartyPopupEdge() }
-            val popupRoom = roomWidth - LobbyLayout.Margin - toolsWidth - menuReserve
-            PartyBar(screen, Modifier.fillMaxWidth().partyPopupEdge(partyEdge), partyEdge.takeIf { popupRoom >= PartyPopupGap + PartyCardWidth })
+            val edge = LobbyLayout.Margin + toolsWidth
+            val popupRoom = roomWidth - edge - menuReserve
+            PartyBar(screen, Modifier.fillMaxWidth(), edge.takeIf { popupRoom >= PartyPopupGap + PartyCardWidth })
         }
     }
     if (screen.moreOpen) MoreDismiss(screen)
@@ -232,7 +230,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 }
 
 @Composable
-private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, edge: PartyPopupEdge?) {
+private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, edge: Dp?) {
     val party by PartyRepository.party.collectAsState()
     Row(
         modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
