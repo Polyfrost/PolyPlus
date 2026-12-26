@@ -32,4 +32,12 @@ class EosSdkBridgeShutdownTest {
 
         assertFalse(bridge.initialize(), "a shut-down bridge reported itself as usable")
     }
+
+    @Test
+    @Timeout(value = 10, unit = TimeUnit.SECONDS)
+    fun `no bridge starts once the SDK is retired`() {
+        EosSdkBridge.retireSdk()
+
+        assertFalse(EosSdkBridge().initialize(), "a bridge started after the SDK was retired")
+    }
 }
