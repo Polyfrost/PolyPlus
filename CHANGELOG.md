@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Lobby shader pack enhancements work with Iris on Minecraft 26.4
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- The lobby scenery no longer disappears after a shader pack fails to load
 
 ## [2.8.0] - 2026-12-25
 

@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.compat.iris
 
-import net.irisshaders.iris.Iris
 import org.polyfrost.polyplus.client.lobby.shader.Capability
 import org.polyfrost.polyplus.client.lobby.shader.DepthModel
 import org.polyfrost.polyplus.client.lobby.shader.LobbyShaderBridge
@@ -22,7 +21,7 @@ object IrisLobbyBridge : LobbyShaderBridge {
             return found
         }
 
-    override fun packActive(): Boolean = runCatching { Iris.getCurrentPack().isPresent }.getOrDefault(false)
+    override fun packActive(): Boolean = runCatching { IrisAccess.usablePack() != null }.getOrDefault(false)
 
     override fun engagedThisFrame(): Boolean = IrisLobbyPipelines.engaged()
 
