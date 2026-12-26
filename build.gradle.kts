@@ -404,7 +404,8 @@ dependencies {
 abstract class KotlinCompileLimit : BuildService<BuildServiceParameters.None>
 
 val kotlinCompileLimit = gradle.sharedServices.registerIfAbsent("kotlinCompileLimit", KotlinCompileLimit::class) {
-    maxParallelUsages = 3
+    // each compile keeps up to 1.5 GB alive, and three at their peak fill the 5 GB heap when Kotlin runs inside Gradle
+    maxParallelUsages = 2
 }
 
 tasks.withType<KotlinCompile>().configureEach {
