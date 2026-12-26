@@ -205,7 +205,7 @@ object FlashbackReplays : ReplayProvider {
 
     override fun openFolder() {
         val folder = runCatching { replayFolder() }.getOrNull() ?: return
-        runCatching { Files.createDirectories(folder) }
+        val _ = runCatching { Files.createDirectories(folder) }
         ClientPlatform.runOnMain {
             runCatching {
                 //? if >= 26.3 {

@@ -4,6 +4,7 @@ object EmoteServerClock {
     private const val SAMPLES = 9
 
     private val offsets = LongArray(SAMPLES)
+
     @Volatile
     private var count = 0
     private var next = 0

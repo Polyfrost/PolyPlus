@@ -5,17 +5,10 @@ import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import java.util.UUID
 
-//? if > 1.8.9 {
 import net.minecraft.client.renderer.culling.Frustum
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.AABB
-//?} else {
-/*import net.minecraft.client.render.Culler
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.entity.living.player.PlayerEntity
-import net.minecraft.util.math.Box
-*///?}
 
 internal object PetVisibility {
     private const val SIGHT_SECONDS = 0.2
@@ -44,11 +37,7 @@ internal object PetVisibility {
             dy > CAMERA_CLEARANCE || dy + height < -CAMERA_CLEARANCE
     }
 
-    //? if > 1.8.9 {
     var frustum: Frustum? = null
-    //?} else {
-    /*var frustum: Culler? = null
-    *///?}
 
     //? if > 1.8.9 {
     fun ownerShown(owner: Player): Boolean =
@@ -71,13 +60,13 @@ internal object PetVisibility {
     fun inView(minX: Double, minY: Double, minZ: Double, maxX: Double, maxY: Double, maxZ: Double): Boolean =
         frustum?.isVisible(AABB(minX, minY, minZ, maxX, maxY, maxZ)) ?: true
     //?} else {
-    /*fun ownerShown(owner: PlayerEntity): Boolean =
+    /*fun ownerShown(owner: Player): Boolean =
         PolyPlusCosmeticsConfig.isVisible(BodySlot.Pet, owner.uuid) && !owner.isInvisible && !owner.isSpectator
 
-    fun shown(owner: PlayerEntity, local: UUID, now: Double): Boolean {
+    fun shown(owner: Player, local: UUID, now: Double): Boolean {
         if (!ownerShown(owner)) return false
         val mc = Minecraft.getInstance()
-        val camera = mc.camera
+        val camera = mc.cameraEntity
         if (owner.uuid == local || camera === owner) return true
         val sight = sights.getOrPut(owner.uuid) { Sight() }
         if (sightDue(sight.checkedAt, now)) {
@@ -89,6 +78,6 @@ internal object PetVisibility {
     }
 
     fun inView(minX: Double, minY: Double, minZ: Double, maxX: Double, maxY: Double, maxZ: Double): Boolean =
-        frustum?.isVisible(Box(minX, minY, minZ, maxX, maxY, maxZ)) ?: true
+        frustum?.isVisible(AABB(minX, minY, minZ, maxX, maxY, maxZ)) ?: true
     *///?}
 }

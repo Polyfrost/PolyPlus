@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.page.currentPageSearchQuery
+import org.polyfrost.oneconfig.api.ui.v1.page.currentPageSearchQueryOrNull
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeService
 import org.polyfrost.polyplus.client.cosmetics.MojangCapeState
@@ -83,7 +83,7 @@ internal fun WardrobeShell(
 
     val sections = if (polyPlusAvailable) WardrobeSection.entries else listOf(WardrobeSection.Cosmetics)
     var section by remember { mutableStateOf(sections.first()) }
-    val query = currentPageSearchQuery
+    val query = currentPageSearchQueryOrNull.orEmpty()
     var sort by remember { mutableStateOf(WardrobeSort.Popular) }
     var selection by remember { mutableStateOf<WardrobeSelection?>(null) }
     var previewRequest by remember { mutableIntStateOf(0) }
@@ -110,10 +110,12 @@ internal fun WardrobeShell(
                 OutfitLibrary.refreshIfNeeded(reload = true)
                 DiscoveredBonuses.ensureLoaded()
             }
+
             WardrobeSection.Skins -> {
                 SkinLibrary.refreshIfNeeded()
                 OutfitLibrary.refreshIfNeeded()
             }
+
             else -> Unit
         }
     }
@@ -121,9 +123,8 @@ internal fun WardrobeShell(
     val skinKey = listOf(SkinLibrary.skins, SkinLibrary.state, SkinLibrary.wornSkinId(), SkinLibrary.limit)
     val discovered by DiscoveredBonuses.bonuses.collectAsState()
     val capeOrder = CapeOrder.revision
-    val otherCape = rememberLocalModCape(CapeProvider.OTHER) != null
-    val entries = remember(section, items, ownedIds, store.byType, store.featured, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered, capeOrder, otherCape) {
-        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered, otherCape)
+    val entries = remember(section, items, ownedIds, store.byType, store.featured, store.popular, store.newest, store.bundles, store.loading, store.featuredLoading, store.failedTypes, store.featuredFailed, mojangState, query, sort, emoteKeybindWarning, outfitKey, skinKey, discovered, capeOrder) {
+        buildWardrobeEntries(section, items, ownedIds, store, mojangState, query, sort, polyPlusAvailable, emoteKeybindWarning, discovered)
     }
     val coverByVariant = remember(store.byType, store.featured, store.popular, store.newest) { store.coversByVariant() }
     val anchors = remember(entries) {
@@ -374,20 +375,24 @@ internal fun WardrobeShell(
                         onRemove = onRemoveFromCart,
                         onCheckout = onCheckout,
                     )
+
                     showRedeem && polyPlusAvailable -> RedeemCodePanel(
                         onClose = { showRedeem = false },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     addingSkin && polyPlusAvailable -> AddSkinPanel(
                         onClose = { addingSkin = false },
                         onStatus = onStatus,
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     wheelMode -> EmoteWheelEditor(
                         selectedSlot = wheelSlot,
                         onSelectSlot = { wheelSlot = it },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     selectedShop != null -> {
                         val variant = selectedStoreVariant(selectedShop, storeVariantPicks, ownedIds)
                         StoreDetailPanel(
@@ -404,12 +409,14 @@ internal fun WardrobeShell(
                             onResetRotation = resetRotation,
                         )
                     }
+
                     selectedBundle != null -> BundleDetailPanel(
                         bundle = selectedBundle,
                         status = status,
                         onBuy = { onBuyBundle(selectedBundle) },
                         modifier = Modifier.fillMaxSize(),
                     )
+
                     else -> {
                         PreviewPanel(
                             selected = selectedOwned?.takeIf { previewHeading == null },

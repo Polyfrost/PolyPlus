@@ -180,8 +180,11 @@ internal fun ThreadFace(thread: SocialThread, size: Dp) {
     val second = people.getOrNull(1)
     when {
         first == null -> Box(Modifier.size(size).clip(PolyTheme.shape(size / 5)).background(PolyTheme.current.componentBackground))
+
         !thread.group -> PersonHead(first, size)
+
         second == null -> PlayerFace(first.seed, size, Modifier, shape = headShape(size))
+
         else -> Box(Modifier.size(size)) {
             PlayerFace(first.seed, size * GROUP_FACE_SCALE, Modifier, shape = headShape(size * GROUP_FACE_SCALE))
             PlayerFace(second.seed, size * GROUP_FACE_SCALE, Modifier.align(Alignment.BottomEnd), shape = headShape(size * GROUP_FACE_SCALE))
@@ -364,10 +367,12 @@ internal fun friendshipMenuItem(state: SocialPageState, snapshot: SocialSnapshot
 
 internal fun personMenuItems(state: SocialPageState, snapshot: SocialSnapshot, person: SocialPerson): List<MenuAction> = when {
     snapshot.isBlocked(person.id) -> blockedMenuItems(state, person)
+
     snapshot.isFriend(person.id) -> listOfNotNull(
         partyInviteItem(person.id).takeIf { person.online },
         worldInviteItem(state, person),
     ) + friendMenuItems(state, person)
+
     else -> listOf(friendshipMenuItem(state, snapshot, person), blockMenuItem(state.source, person))
 }
 

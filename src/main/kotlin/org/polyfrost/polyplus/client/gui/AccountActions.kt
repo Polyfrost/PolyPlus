@@ -127,7 +127,7 @@ internal class AccountActions(private val scope: CoroutineScope) {
                 runSuspendCatching { withContext(Dispatchers.IO) { OneLauncherAccounts.finishLogin(session) } }
                     .onFailure { fail(it, "Microsoft sign-in failed") }
             } finally {
-                started?.let { runCatching { OneLauncherAccounts.cancelLogin(it) } }
+                val _ = started?.let { runCatching { OneLauncherAccounts.cancelLogin(it) } }
             }
             loginSession = null
             loginJob = null
@@ -138,7 +138,7 @@ internal class AccountActions(private val scope: CoroutineScope) {
 
     fun cancelLogin() {
         loginJob?.cancel()
-        loginSession?.let { runCatching { OneLauncherAccounts.cancelLogin(it) } }
+        val _ = loginSession?.let { runCatching { OneLauncherAccounts.cancelLogin(it) } }
         loginJob = null
         loginSession = null
         busy = null

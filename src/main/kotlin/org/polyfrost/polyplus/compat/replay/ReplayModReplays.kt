@@ -88,7 +88,8 @@ object ReplayModReplays : ReplayProvider {
 
     override fun detachPauseOverlay(screen: Any) {
         val w = wrappers ?: return
-        runCatching {
+        val _ = runCatching {
+            // ReplayMod declares the wrapper map with screen keys
             @Suppress("UNCHECKED_CAST")
             val map = w.map.get(null) as MutableMap<Any?, Any?>
             val wrapper = synchronized(map) { map.remove(screen) } ?: return
@@ -164,7 +165,7 @@ object ReplayModReplays : ReplayProvider {
         val fileName = path.fileName.toString()
         val name = fileName.substring(0, fileName.length - EXTENSION.length)
         var meta: JsonObject? = null
-        runCatching {
+        val _ = runCatching {
             ZipFile(path.toFile()).use { zip ->
                 meta = zip.getEntry("metaData.json")?.let { entry ->
                     zip.getInputStream(entry).use { JsonParser.parseReader(it.reader()).asJsonObject }
@@ -236,7 +237,7 @@ object ReplayModReplays : ReplayProvider {
         val r = replay ?: return
         val file = entry.path.toFile()
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 val instance = r.instance.get(null) ?: return@runCatching
                 r.startReplay.invoke(instance, file)
             }
@@ -246,9 +247,9 @@ object ReplayModReplays : ReplayProvider {
     override fun openFolder() {
         if (!available) return
         val dir = folder() ?: return
-        runCatching { Files.createDirectories(dir) }
+        val _ = runCatching { Files.createDirectories(dir) }
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 //? if >= 26.3 {
                 Blaze3D.openPath(dir)
                 //?} elif > 1.8.9 {
@@ -263,7 +264,7 @@ object ReplayModReplays : ReplayProvider {
     override fun openNativeBrowser() {
         val r = replay ?: return
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 val instance = r.instance.get(null) ?: return@runCatching
                 r.display.invoke(r.viewer.newInstance(instance))
             }
@@ -292,7 +293,7 @@ object ReplayModReplays : ReplayProvider {
     private fun Session.press(button: Field) {
         val target = controls ?: return
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 val widget = button.get(target) ?: return@runCatching
                 val callback = handles.onClick.invoke(widget) ?: return@runCatching
                 handles.consume.invoke(callback, null)

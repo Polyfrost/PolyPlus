@@ -17,7 +17,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.gui.screens.ConfirmScreen
 //?} else {
-/*import net.minecraft.client.gui.screen.ConfirmScreen
+/*import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screen.ConfirmationListener
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
@@ -138,7 +138,9 @@ object ApolloShaders {
         ClientTickEvents.START_CLIENT_TICK.register(ClientTickEvents.StartTick { mc ->
             if (ApolloServerRules.disableChunkReloading) {
                 val reload = mc.options.keyMappings.firstOrNull { it.name == "iris.keybind.reload" }
-                while (reload?.consumeClick() == true) Unit
+                do {
+                    val pressed = reload?.consumeClick() == true
+                } while (pressed)
             }
         })
         ClientLifecycleEvents.CLIENT_STARTED.register { ServerIntegration.overrides.replay(KEY, binding::restore) }

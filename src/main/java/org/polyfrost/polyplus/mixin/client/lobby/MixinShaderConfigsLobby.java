@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 *///?}
 import net.minecraft.resources.Identifier;
 import org.polyfrost.polyplus.client.lobby.LobbySodiumUniforms;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -22,14 +23,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "net.minecraft.client.renderer.ShaderManager$Configs")
 public abstract class MixinShaderConfigsLobby {
     @ModifyReturnValue(method = "getShader", at = @At("RETURN"))
-    private String polyplus$sodiumLobby(String original, Identifier id, ShaderType type) {
+    private @Nullable String polyplus$sodiumLobby(@Nullable String original, Identifier id, ShaderType type) {
         if (original != null) return original;
         Identifier sodium = LobbySodiumUniforms.sodiumId(id);
         return sodium == null ? null : LobbySodiumUniforms.patch(((ShaderSource) (Object) this).getShader(sodium, type), type);
     }
 
     @ModifyReturnValue(method = "getShader", at = @At("RETURN"))
-    private String polyplus$flipLobbyForVulkan(String original, Identifier id, ShaderType type) {
+    private @Nullable String polyplus$flipLobbyForVulkan(@Nullable String original, Identifier id, ShaderType type) {
         return LobbyVulkanFlip.patch(id.getNamespace(), id.getPath(), type == ShaderType.FRAGMENT, original);
     }
 }
@@ -40,7 +41,7 @@ public abstract class MixinShaderConfigsLobby {
     public abstract String getShaderSource(Identifier id, ShaderType type);
 
     @ModifyReturnValue(method = "getShaderSource", at = @At("RETURN"))
-    private String polyplus$sodiumLobby(String original, Identifier id, ShaderType type) {
+    private @Nullable String polyplus$sodiumLobby(@Nullable String original, Identifier id, ShaderType type) {
         if (original != null) return original;
         Identifier sodium = LobbySodiumUniforms.sodiumId(id);
         return sodium == null ? null : LobbySodiumUniforms.patch(this.getShaderSource(sodium, type), type);

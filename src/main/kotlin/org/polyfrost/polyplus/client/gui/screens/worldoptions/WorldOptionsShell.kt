@@ -11,11 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.platform.InputConstants
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.design.ui.components.ControlSize
@@ -34,10 +30,7 @@ internal object WorldOptions {
     fun create(parent: Screen?, shell: ScreenShell? = null): WorldOptionsShell? {
         val snapshot = WorldOptionsPlatform.snapshot() ?: return null
         val host = shell ?: ScreenRouter.originOf(parent) ?: ScreenRouter.fallbackShell()
-        lateinit var screen: WorldOptionsShell
-        val session = WorldOptionsSession(snapshot) { SocialOverlay.openHostCurrentWorld(screen) }
-        screen = WorldOptionsShell(host, parent, session)
-        return screen
+        return WorldOptionsShell(host, parent, snapshot)
     }
 
     fun open(parent: Screen?) {
@@ -45,8 +38,10 @@ internal object WorldOptions {
     }
 }
 
-internal class WorldOptionsShell(shell: ScreenShell, parent: Screen?, private val session: WorldOptionsSession) : ShellScreen(shell, parent) {
-    override val title: String get() = "World options"
+internal class WorldOptionsShell(shell: ScreenShell, parent: Screen?, snapshot: WorldOptionsSnapshot) : ShellScreen(shell, parent) {
+    private val session = WorldOptionsSession(snapshot) { SocialOverlay.openHostCurrentWorld(this) }
+
+    override val shellTitle: String get() = "World options"
 
     override val closeOnEscape: Boolean get() = false
 

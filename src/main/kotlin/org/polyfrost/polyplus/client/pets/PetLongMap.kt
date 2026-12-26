@@ -12,9 +12,11 @@ internal class PetLongMap<V : Any>(initialCapacity: Int = 16) {
 
     val slots: Int get() = keys.size
 
+    // put only stores values of type V
     @Suppress("UNCHECKED_CAST")
     fun valueAt(slot: Int): V? = values[slot] as V?
 
+    // put only stores values of type V
     @Suppress("UNCHECKED_CAST")
     operator fun get(key: Long): V? {
         var slot = hash(key) and mask
@@ -43,6 +45,7 @@ internal class PetLongMap<V : Any>(initialCapacity: Int = 16) {
         }
     }
 
+    // put only stores values of type V
     @Suppress("UNCHECKED_CAST")
     fun remove(key: Long): V? {
         var slot = hash(key) and mask
@@ -60,6 +63,7 @@ internal class PetLongMap<V : Any>(initialCapacity: Int = 16) {
     fun removeStale(keep: (V) -> Boolean) {
         var slot = 0
         while (slot < keys.size) {
+            // put only stores values of type V
             @Suppress("UNCHECKED_CAST")
             val value = values[slot] as V?
             if (value != null && !keep(value)) {

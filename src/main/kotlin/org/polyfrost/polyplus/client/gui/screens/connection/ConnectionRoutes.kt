@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.connection
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
@@ -30,9 +26,12 @@ object ConnectionRoutes {
         val custom: Screen? = when (screen.javaClass) {
             ConnectScreen::class.java ->
                 if (P2PConnectionContext.hasPendingJoin()) null else ConnectingScreen(shell, screen as ConnectScreen)
+
             DisconnectedScreen::class.java -> DisconnectedShellScreen(shell, screen as DisconnectedScreen)
+
             GenericMessageScreen::class.java ->
                 if (startupMessage(screen)) null else StatusMessageScreen(shell, screen as GenericMessageScreen)
+
             else -> null
         }
         return custom?.let { Routed.show(it) }
@@ -40,7 +39,7 @@ object ConnectionRoutes {
         /*val type = screen.javaClass
         if (type != ConnectScreen::class.java && type != DisconnectedScreen::class.java) return null
         val shell = ScreenRouter.contextShell()
-        if (!Minecraft.getInstance().isOnSameThread) {
+        if (!Minecraft.getInstance().isSameThread) {
             ClientPlatform.runOnMain { ClientPlatform.setScreen(screen) }
             return Routed.Consumed
         }

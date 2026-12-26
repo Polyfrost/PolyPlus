@@ -14,8 +14,6 @@ import net.minecraft.client.input.KeyEvent
 //?}
 import net.minecraft.network.chat.Component
 import net.minecraft.server.packs.repository.PackRepository
-import org.polyfrost.polyplus.mixin.client.access.PackModelAccessor
-import org.polyfrost.polyplus.mixin.client.access.PackSelectionScreenAccessor
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -81,7 +79,7 @@ internal object PackBridges {
         try {
             return block()
         } finally {
-            if (--showingHidden == 0) runCatching { method.invoke(model, true) }
+            if (--showingHidden == 0) { val _ = runCatching { method.invoke(model, true) } }
         }
     }
 
@@ -128,7 +126,7 @@ internal object PackBridges {
     fun configure(entry: PackSelectionModel.Entry) {
         val bridge = widgets ?: return
         val widget = widget(entry) ?: return
-        runCatching { bridge.click.invoke(widget, entry) }
+        val _ = runCatching { bridge.click.invoke(widget, entry) }
     }
 
     fun consumeForcedReload(): Boolean {
@@ -160,10 +158,10 @@ internal object PackBridges {
 
     private fun packedPacksMain(screen: PackSelectionScreen, previous: Screen?): Screen? {
         val bridge = packedPacks ?: return null
-        val access = screen as Any as PackSelectionScreenAccessor
-        val model = access.`polyplus$model`() as Any as? PackModelAccessor ?: return null
+        val access = screen as Any as PackSelectionScreen
+        val model = access.model as Any as? PackSelectionModel ?: return null
         return runCatching {
-            val args = bridge.args.newInstance(model.`polyplus$repository`(), model.`polyplus$output`(), access.`polyplus$packDir`(), screen.title)
+            val args = bridge.args.newInstance(model.repository, model.output, access.packDir, screen.title)
             val created = if (bridge.withClient) bridge.screen.newInstance(Minecraft.getInstance(), previous, args) else bridge.screen.newInstance(previous, args)
             created as Screen
         }.getOrNull()
@@ -181,9 +179,9 @@ internal object PackBridges {
     private fun press(button: Button) {
         //? if >= 1.21.10 {
         //~ if >= 26.4 '0, 0)' -> '0, 0, false)'
-        runCatching { button.onPress(KeyEvent(InputConstants.KEY_RETURN, 0, 0, false)) }
+        val _ = runCatching { button.onPress(KeyEvent(InputConstants.KEY_RETURN, 0, 0, false)) }
         //?} else {
-        /*runCatching { button.onPress() }
+        /*val _ = runCatching { button.onPress() }
         *///?}
     }
 }
