@@ -114,6 +114,7 @@ class EosSdkBridge {
 
         internal val isSdkRetired: Boolean get() = sdkRetired
 
+        private const val MANY_FILES_AT_START = EosFailureDiagnosis.FD_SETSIZE / 2
         private const val STARTUP_TIMEOUT_SECONDS = 10L
         private const val EOS_CALL_TIMEOUT_SECONDS = 30L
         private const val SHUTDOWN_TIMEOUT_MS = 2_000L
@@ -222,6 +223,9 @@ class EosSdkBridge {
             logger.error("Not starting EOS; the SDK has already been shut down in this process")
             running = false
             return
+        }
+        if (System.getProperty("os.name").startsWith("Mac") && (EosFailureDiagnosis.openFileDescriptors() ?: 0L) >= MANY_FILES_AT_START) {
+            EosLowDescriptors.hold()
         }
         val init = Eos.initialize(EosInitializeOptions.create(EosConstants.PRODUCT_NAME, EosConstants.PRODUCT_VERSION))
         if (init != EosResult.Success && init != EosResult.AlreadyConfigured) {

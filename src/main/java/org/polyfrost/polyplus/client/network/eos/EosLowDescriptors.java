@@ -34,7 +34,7 @@ public final class EosLowDescriptors {
     }
 
     public static synchronized void hold() {
-        if (!HOLD.isEmpty()) return;
+        if (tried || !HOLD.isEmpty()) return;
         try {
             Path file = Files.createTempFile("polyplus-eos-hold", null);
             try {
