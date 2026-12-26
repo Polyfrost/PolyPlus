@@ -196,7 +196,6 @@ import androidx.compose.runtime.setValue
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ServerData as ServerListEntry
-import net.minecraft.text.LiteralText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.lobby.LobbyCommonComponents
@@ -243,7 +242,7 @@ object ConnectionTarget {
     fun abort(screen: ConnectScreen) {
         synchronized(screen) {
             screen.aborted = true
-            screen.connection?.disconnect(LiteralText("Aborted"))
+            screen.connection?.channel?.close()
         }
     }
 

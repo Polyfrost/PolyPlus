@@ -85,6 +85,7 @@ import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -99,7 +100,18 @@ public class MixinConnectScreen {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;)V")
     )
     private boolean polyplus$keepLobbyScene(Minecraft minecraft, ClientLevel world) {
+        polyplus$abortReplacedJoin();
         return !LobbyScene.holdForJoin();
+    }
+
+    @Unique
+    private static void polyplus$abortReplacedJoin() {
+        Screen current = ClientPlatform.INSTANCE.currentScreen();
+        if (current instanceof ConnectingScreen connecting) {
+            ConnectionTarget.INSTANCE.abort(connecting.getVanilla());
+        } else if (current instanceof ConnectScreen connect) {
+            ConnectionTarget.INSTANCE.abort(connect);
+        }
     }
 
     @Inject(
@@ -126,16 +138,6 @@ public class MixinConnectScreen {
         SessionRefresh.onConnectStarted(parent, server);
         if (server != null && !P2PSessionManager.P2P_PLACEHOLDER_IP.equals(server.ip)) {
             PolyPlusRecentServers.record(server.name, server.ip);
-        }
-    }
-
-    @Inject(method = "connect", at = @At("HEAD"))
-    private void polyplus$abortReplacedJoin(String address, int port, CallbackInfo ci) {
-        Screen current = ClientPlatform.INSTANCE.currentScreen();
-        if (current instanceof ConnectingScreen connecting) {
-            ConnectionTarget.INSTANCE.abort(connecting.getVanilla());
-        } else if (current instanceof ConnectScreen connect) {
-            ConnectionTarget.INSTANCE.abort(connect);
         }
     }
 

@@ -79,6 +79,7 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #accessible method net/minecraft/client/gui/widget/ServerListEntryWidget <init> (Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/multiplayer/ServerData;)V
 #accessible field net/minecraft/client/multiplayer/ClientPacketListener connection Lnet/minecraft/network/Connection;
 #accessible field net/minecraft/client/network/handler/ClientLoginNetworkHandler connection Lnet/minecraft/network/Connection;
+#accessible field net/minecraft/network/Connection channel Lio/netty/channel/Channel;
 #accessible field net/minecraft/client/particle/Particle lifetime I
 #accessible field net/minecraft/client/render/entity/EntityRenderDispatcher renderers Ljava/util/Map;
 #accessible method net/minecraft/client/render/entity/PlayerRenderer setModelStatus (Lnet/minecraft/client/player/AbstractClientPlayer;)V

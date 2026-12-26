@@ -44,10 +44,12 @@ public class MixinConnectScreenConnector {
     )
     private Connection polyplus$dropAborted(Connection connection) {
         ConnectScreen screen = this.f_42681527;
+        boolean aborted;
         synchronized (screen) {
             screen.connection = connection;
-            if (screen.aborted) connection.disconnect(new LiteralText("Aborted"));
+            aborted = screen.aborted;
         }
+        if (aborted) connection.disconnect(new LiteralText("Aborted"));
         return connection;
     }
 }
