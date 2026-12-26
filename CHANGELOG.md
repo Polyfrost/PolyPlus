@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The party menu, invite list, member menus and party invites open next to the left column on the lobby home and pause screen instead of over its widgets
 - Player heads show your new skin right after you change it, including in the Tab player list
 
 ## [2.8.0] - 2026-12-25
