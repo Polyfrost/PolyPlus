@@ -17,8 +17,10 @@ object Mods {
     val keyframe: Boolean by lazy { loaded("keyframe") }
     val litematica: Boolean by lazy { loaded("litematica") }
     val notEnoughAnimations: Boolean by lazy { loaded("notenoughanimations") }
+    val nuit: Boolean by lazy { loaded("nuit") }
     val overflowAnimations: Boolean by lazy { loaded("overflowanimations") }
     val replayMod: Boolean by lazy { loaded("replaymod") }
+    val skyboxify: Boolean by lazy { loaded("skyboxify") }
     val soundTweaks: Boolean by lazy { loaded("soundtweaks") }
     val smoothLoadingScreen: Boolean by lazy { loaded("smoothloadingscreen") }
     val vulkanMod: Boolean by lazy { loaded("vulkanmod") }
