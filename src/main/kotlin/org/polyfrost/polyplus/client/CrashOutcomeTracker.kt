@@ -55,7 +55,7 @@ object CrashOutcomeTracker {
         //? if fabric {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { ticks.incrementAndGet() })
         //?} else {
-        /*eventHandler { _: TickEvent.End -> ticks.incrementAndGet() }.register()
+        /*eventHandler { _: TickEvent.End -> ticks.incrementAndGet() }
         *///?}
     }
 

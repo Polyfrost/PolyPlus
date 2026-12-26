@@ -18,7 +18,7 @@ object StartupTimeNotice {
     private var done = false
 
     fun register() {
-        eventHandler { _: TickEvent.End -> check() }.register()
+        eventHandler { _: TickEvent.End -> check() }
     }
 
     private fun check() {

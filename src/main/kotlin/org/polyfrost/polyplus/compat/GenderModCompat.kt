@@ -31,7 +31,7 @@ object GenderModCompat {
     }
 
     fun initialize() {
-        if (Mods.genderMod) eventHandler { _: TickEvent.End -> adopt() }.register()
+        if (Mods.genderMod) eventHandler { _: TickEvent.End -> adopt() }
     }
 
     private fun adopt() {

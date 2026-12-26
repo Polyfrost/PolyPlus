@@ -257,7 +257,7 @@ object HostWorldManager {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { mc -> tick(mc) })
         //?}
         //? if ornithe
-        //eventHandler<TickEvent.End> { tick(Minecraft.getInstance()) }.register()
+        //eventHandler<TickEvent.End> { tick(Minecraft.getInstance()) }
     }
 
     private fun tick(mc: Minecraft) {
