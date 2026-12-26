@@ -63,7 +63,9 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.PartyControls
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyBarLayout
 import org.polyfrost.polyplus.client.gui.lobbyshell.partyRosterMinWidth
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyInviteCards
+import org.polyfrost.polyplus.client.gui.lobbyshell.PartyPopupEdge
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyPopupGap
+import org.polyfrost.polyplus.client.gui.lobbyshell.partyPopupEdge
 import org.polyfrost.polyplus.client.gui.lobbyshell.PartyRoster
 import org.polyfrost.polyplus.client.gui.lobbyshell.PlayButton
 import org.polyfrost.polyplus.client.gui.lobbyshell.Wordmark
@@ -81,7 +83,6 @@ private val CLASSIC_ROW = 44.dp
 private val TIGHT_ROW = 38.dp
 private const val FLAT_DIM = 0.45f
 private val TOOLS_GAP = 8.dp
-private val PartyBarEnd = 12.dp
 private const val FLAT_AVATAR_X = 0.35f
 private const val FLAT_AVATAR_SHARE = 0.85f
 private val FLAT_AVATAR_MIN = 120.dp
@@ -153,8 +154,9 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             verticalArrangement = Arrangement.spacedBy(TOOLS_GAP),
         ) {
             PauseWidgetColumn(screen, toolsWidth, widgetRoom.coerceAtLeast(0.dp))
+            val partyEdge = remember { PartyPopupEdge() }
             val popupRoom = roomWidth - LobbyLayout.Margin - toolsWidth - menuReserve
-            PartyBar(screen, Modifier.fillMaxWidth(), PartyBarEnd.takeIf { popupRoom >= PartyPopupGap + PartyCardWidth })
+            PartyBar(screen, Modifier.fillMaxWidth().partyPopupEdge(partyEdge), partyEdge.takeIf { popupRoom >= PartyPopupGap + PartyCardWidth })
         }
     }
     if (screen.moreOpen) MoreDismiss(screen)
@@ -230,10 +232,10 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 }
 
 @Composable
-private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, sideClearance: Dp?) {
+private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, edge: PartyPopupEdge?) {
     val party by PartyRepository.party.collectAsState()
     Row(
-        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = PartyBarEnd),
+        modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val current = party
@@ -244,7 +246,7 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, sideClear
             roster = {
                 BoxWithConstraints(Modifier.fillMaxHeight()) {
                     if (current != null) {
-                        PartyRoster(PauseHost, current, maxWidth)
+                        PartyRoster(PauseHost, current, maxWidth, edge)
                     } else {
                         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = BAR_HEAD, modifier = Modifier.centerVerticallyExact(), shape = headShape(BAR_HEAD))
@@ -256,9 +258,9 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier, sideClear
                     }
                 }
             },
-            controls = { PartyControls(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, sideClearance = sideClearance) },
+            controls = { PartyControls(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }, edge = edge) },
         )
-        if (screen.online) PartyInviteCards(PauseHost, sideClearance)
+        if (screen.online) PartyInviteCards(PauseHost, edge)
     }
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -107,6 +110,7 @@ import org.polyfrost.polyplus.client.party.PartyVoiceSettings
 import org.polyfrost.polyplus.client.gui.lobbysocial.memberMenuItems
 import org.polyfrost.design.ui.components.Text
 import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.roundToInt
 
 private val EntryHead = 30.dp
 private val EntryHeadRoom = EntryHead / 16 + 4.dp
@@ -115,11 +119,33 @@ private val TagInviteSize = 22.dp
 private val SeatHeight = 60.dp
 internal val PartyPopupGap = 14.dp
 private val PartyActionGap = 6.dp
-private val PartyButtonStep = NavButtonSize + PartyActionGap
 
-private fun partyPopupPlacement(sideClearance: Dp?) = if (sideClearance != null) Placement.End else Placement.AboveEnd
+internal class PartyPopupEdge {
+    var x by mutableFloatStateOf(0f)
+}
 
-private fun partyPopupGap(sideClearance: Dp?) = PartyPopupGap + (sideClearance ?: 0.dp)
+internal fun Modifier.partyPopupEdge(edge: PartyPopupEdge): Modifier =
+    onGloballyPositioned { edge.x = it.positionInWindow().x + it.size.width }
+
+@Composable
+private fun PartyPopupAnchor(
+    contentDescription: String,
+    edge: PartyPopupEdge?,
+    fallback: Placement,
+    trigger: @Composable (open: Boolean, toggle: () -> Unit, triggerModifier: Modifier) -> Unit,
+    content: @Composable (close: () -> Unit) -> Unit,
+) {
+    var end by remember { mutableFloatStateOf(0f) }
+    val inset = if (edge == null) 0.dp else with(LocalDensity.current) { (edge.x - end).coerceAtLeast(0f).toDp() }
+    AnchoredPopupButton(
+        contentDescription,
+        { open, toggle, triggerModifier -> trigger(open, toggle, triggerModifier.onGloballyPositioned { end = it.positionInWindow().x + it.size.width }) },
+        placement = if (edge == null) fallback else Placement.End,
+        gap = PartyPopupGap + inset,
+        content = content,
+    )
+}
+
 private val CaptionMinWidth = 40.dp
 private const val MAX_INVITE_CARDS = 3
 private val CardStackMargin = 24.dp
@@ -139,13 +165,13 @@ private enum class RosterTier(val width: Dp, val gap: Dp) {
 }
 
 @Composable
-internal fun PartyRoster(host: SocialHost, party: Party, width: Dp) {
+internal fun PartyRoster(host: SocialHost, party: Party, width: Dp, edge: PartyPopupEdge? = null) {
     val cells = partyCells(party)
     val tier = RosterTier.entries.firstOrNull { it.span(cells.size) <= width } ?: RosterTier.Heads
     val slot = tier.width + tier.gap
     val shown = if (tier.span(cells.size) <= width) cells else cells.take(((width - OverflowWidth + tier.gap) / slot).toInt().coerceAtLeast(1))
     Row(Modifier.centerVerticallyExact(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(tier.gap)) {
-        shown.forEach { cell -> key(cell.id) { PartyEntry(host, party, cell, tier) } }
+        shown.forEach { cell -> key(cell.id) { PartyEntry(host, party, cell, tier, edge = edge) } }
         if (shown.size < cells.size) Text("+${cells.size - shown.size}", color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
     }
 }
@@ -204,12 +230,14 @@ private fun InviteSeat(party: Party, modifier: Modifier) {
 }
 
 @Composable
-private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: RosterTier, modifier: Modifier = Modifier.widthIn(max = tier.width)) {
+private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: RosterTier, modifier: Modifier = Modifier.widthIn(max = tier.width), edge: PartyPopupEdge? = null) {
     val compact = tier == RosterTier.Compact
     val hover = rememberHoverState()
     val label = if (cell.leader) "${cell.name}, leader, ${cell.detail}" else "${cell.name}, ${cell.detail}"
-    AnchoredPopupButton(
+    PartyPopupAnchor(
         label,
+        edge,
+        Placement.AboveStart,
         { _, toggle, triggerModifier ->
             Row(
                 modifier
@@ -232,8 +260,6 @@ private fun PartyEntry(host: SocialHost, party: Party, cell: PartyCell, tier: Ro
                 }
             }
         },
-        placement = Placement.AboveStart,
-        gap = PartyPopupGap,
     ) { close -> MemberPopoverContent(host, party, cell, close) }
 }
 
@@ -265,8 +291,8 @@ private fun EntryHead(cell: PartyCell, modifier: Modifier) {
 }
 
 @Composable
-internal fun PartyControls(party: Party?, onVoice: (() -> Unit)? = null, sideClearance: Dp? = null) {
-    Box(Modifier.centerVerticallyExact()) { PartyActions(party, onVoice, sideClearance) }
+internal fun PartyControls(party: Party?, onVoice: (() -> Unit)? = null, edge: PartyPopupEdge? = null) {
+    Box(Modifier.centerVerticallyExact()) { PartyActions(party, onVoice, edge) }
 }
 
 internal fun partyRosterMinWidth(party: Party?): Dp {
@@ -297,16 +323,15 @@ internal fun PartyBarLayout(modifier: Modifier, gap: Dp, rosterMin: Dp, roster: 
 }
 
 @Composable
-internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, sideClearance: Dp? = null) {
+internal fun PartyActions(party: Party?, onVoice: (() -> Unit)? = null, edge: PartyPopupEdge? = null) {
     val inVoice = party != null && PartyVoice.ui.collectAsState().value.inVoice
     val joinShown = party != null && !inVoice && PartyVoiceSettings.voiceAvailable()
     val policy = remember(joinShown) { PartyActionsPolicy(joinShown) }
-    val buttons = listOf(PartyRepository.canInvite(party), party != null).count { it }
     Layout({
         Box { if (party?.settings?.voiceMode == PartyVoiceMode.Proximity) Text("Proximity", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
-        Box { VoiceButtons(party, sideClearance = sideClearance?.plus(PartyButtonStep * buttons)) }
+        Box { VoiceButtons(party, edge = edge) }
         Box { if (joinShown) NavIconButton(PartyIcons.MIC, JOIN_VOICE, PartyVoice::join) }
-        Box { PartyButtons(party, onVoice, sideClearance) }
+        Box { PartyButtons(party, onVoice, edge) }
     }, measurePolicy = policy)
 }
 
@@ -348,11 +373,11 @@ internal fun LeaveVoiceButton() {
 }
 
 @Composable
-internal fun VoiceButtons(party: Party?, leave: Boolean = true, sideClearance: Dp? = null) {
+internal fun VoiceButtons(party: Party?, leave: Boolean = true, edge: PartyPopupEdge? = null) {
     val voice by PartyVoice.ui.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartyActionGap)) {
         if (party != null && voice.inVoice) {
-            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked, sideClearance?.plus(PartyButtonStep * (if (leave) 3 else 2)))
+            if (voice.micBlocked || voice.micSilent) MicBlockedButton(voice.blockedNotice.orEmpty(), voice.micBlocked, edge)
             NavIconButton(
                 icon = if (voice.muted) PartyIcons.MIC_OFF else PartyIcons.MIC,
                 contentDescription = if (voice.muted) "Unmute" else "Mute",
@@ -377,17 +402,17 @@ internal fun VoiceButtons(party: Party?, leave: Boolean = true, sideClearance: D
 }
 
 @Composable
-internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, sideClearance: Dp? = null) {
+internal fun PartyButtons(party: Party?, onVoice: (() -> Unit)? = null, edge: PartyPopupEdge? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PartyActionGap)) {
-        InviteButton(party, if (party != null) sideClearance?.plus(PartyButtonStep) else sideClearance)
-        if (party != null) PartyMenuButton(party, onVoice, sideClearance)
+        InviteButton(party, edge)
+        if (party != null) PartyMenuButton(party, onVoice, edge)
     }
 }
 
 @Composable
-private fun MicBlockedButton(notice: String, blocked: Boolean, sideClearance: Dp?) {
+private fun MicBlockedButton(notice: String, blocked: Boolean, edge: PartyPopupEdge?) {
     val warning = if (blocked) "Can't talk" else "No sound yet"
-    PartyPopupButton(WARNING, warning, SocialDangerColor, sideClearance) { close ->
+    PartyPopupButton(WARNING, warning, SocialDangerColor, edge) { close ->
         Column(Modifier.width(PartyPopoverWidth).popup().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (blocked) "Your microphone is blocked" else "We can't hear your microphone", style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(notice, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small)
@@ -400,9 +425,9 @@ private fun MicBlockedButton(notice: String, blocked: Boolean, sideClearance: Dp
 }
 
 @Composable
-internal fun InviteButton(party: Party?, sideClearance: Dp? = null) {
+internal fun InviteButton(party: Party?, edge: PartyPopupEdge? = null) {
     if (!PartyRepository.canInvite(party)) return
-    PartyPopupButton(PartyIcons.INVITE, "Invite to party", sideClearance = sideClearance) { InvitePicker(party) }
+    PartyPopupButton(PartyIcons.INVITE, "Invite to party", edge = edge) { InvitePicker(party) }
 }
 
 @Composable
@@ -422,25 +447,25 @@ internal fun SceneTagInvite(player: String) {
 }
 
 @Composable
-private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, sideClearance: Dp?) {
-    PartyPopupButton(PartyIcons.MORE, "Party", sideClearance = sideClearance) { close -> PartyMenu(party, onVoice, close) }
+private fun PartyMenuButton(party: Party, onVoice: (() -> Unit)?, edge: PartyPopupEdge?) {
+    PartyPopupButton(PartyIcons.MORE, "Party", edge = edge) { close -> PartyMenu(party, onVoice, close) }
 }
 
 @Composable
-private fun PartyPopupButton(icon: String, contentDescription: String, tint: Color = Color.Unspecified, sideClearance: Dp? = null, content: @Composable (close: () -> Unit) -> Unit) {
-    AnchoredPopupButton(
+private fun PartyPopupButton(icon: String, contentDescription: String, tint: Color = Color.Unspecified, edge: PartyPopupEdge? = null, content: @Composable (close: () -> Unit) -> Unit) {
+    PartyPopupAnchor(
         contentDescription,
+        edge,
+        Placement.AboveEnd,
         { open, toggle, triggerModifier ->
             NavIconButton(icon, contentDescription, toggle, triggerModifier, tint = tint, active = open, tooltip = if (open) null else contentDescription)
         },
-        placement = partyPopupPlacement(sideClearance),
-        gap = partyPopupGap(sideClearance),
         content = content,
     )
 }
 
 @Composable
-internal fun PartyInviteCards(host: SocialHost, sideClearance: Dp? = null) {
+internal fun PartyInviteCards(host: SocialHost, edge: PartyPopupEdge? = null) {
     val invites by PartyRepository.incomingInvites.collectAsState()
     val hosted = leaderHostedWorld()?.takeUnless { it.dismissed }
     val rejoin = rejoinableWorld()?.takeUnless { hosted?.sessionId == it.sessionId }
@@ -454,8 +479,8 @@ internal fun PartyInviteCards(host: SocialHost, sideClearance: Dp? = null) {
     LaunchedEffect(controller) { if (!controller) responding = false }
     if (responding) EscapeCloses { responding = false }
     var space by remember { mutableStateOf<Int?>(null) }
-    val anchored = rememberAnchoredPosition(partyPopupPlacement(sideClearance), partyPopupGap(sideClearance))
-    val position = remember(anchored) { SpaceTrackingPosition(anchored) { space = it } }
+    val anchored = rememberAnchoredPosition(if (edge == null) Placement.AboveEnd else Placement.End, PartyPopupGap)
+    val position = remember(anchored, edge) { SpaceTrackingPosition(anchored, edge) { space = it } }
     val density = LocalDensity.current
     val maxHeight = space?.let { with(density) { (it.toDp() - CardStackMargin).coerceAtLeast(CardStackMinHeight) } }
     Popup(
@@ -491,9 +516,10 @@ internal fun PartyInviteCards(host: SocialHost, sideClearance: Dp? = null) {
     }
 }
 
-private class SpaceTrackingPosition(private val base: PopupPositionProvider, private val onSpace: (Int) -> Unit) : PopupPositionProvider {
+private class SpaceTrackingPosition(private val base: PopupPositionProvider, private val edge: PartyPopupEdge?, private val onSpace: (Int) -> Unit) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         onSpace(maxOf(anchorBounds.top, windowSize.height - anchorBounds.bottom))
-        return base.calculatePosition(anchorBounds, windowSize, layoutDirection, popupContentSize)
+        val right = maxOf(anchorBounds.right, edge?.x?.roundToInt() ?: 0)
+        return base.calculatePosition(anchorBounds.copy(right = right), windowSize, layoutDirection, popupContentSize)
     }
 }
