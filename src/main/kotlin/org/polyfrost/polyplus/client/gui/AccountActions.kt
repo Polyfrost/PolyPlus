@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.polyfrost.polyplus.client.launcher.MicrosoftAuth
@@ -128,10 +129,11 @@ internal class AccountActions(private val scope: CoroutineScope) {
                     .onFailure { fail(it, "Microsoft sign-in failed") }
             } finally {
                 val _ = started?.let { runCatching { OneLauncherAccounts.cancelLogin(it) } }
+                // the account can already be saved when the player goes back
+                withContext(NonCancellable) { reload() }
             }
             loginSession = null
             loginJob = null
-            reload()
             busy = null
         }
     }
