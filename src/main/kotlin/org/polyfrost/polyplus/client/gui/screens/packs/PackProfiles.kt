@@ -133,7 +133,7 @@ internal object PackProfiles {
             }
             true
         } catch (_: Exception) {
-            temp?.let { runCatching { Files.deleteIfExists(it) } }
+            val _ = temp?.let { runCatching { Files.deleteIfExists(it) } }
             false
         }
     }
@@ -161,6 +161,6 @@ internal object PackProfiles {
 
 internal object PackProfileNotice {
     fun show() {
-        runCatching { Notifications.error("Couldn't save profiles", "The profile file could not be written. Check free disk space and try again.") }
+        val _ = runCatching { Notifications.error("Couldn't save profiles", "The profile file could not be written. Check free disk space and try again.") }
     }
 }

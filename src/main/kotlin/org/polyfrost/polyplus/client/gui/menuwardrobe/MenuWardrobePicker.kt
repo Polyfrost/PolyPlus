@@ -141,7 +141,7 @@ private fun PickerEntry.matches(filter: PickerFilter, query: String): Boolean {
 }
 
 private fun PickerModel.applyAction(): ApplyAction? {
-    val target = target ?: return null
+    if (target == null) return null
     return when {
         unequips && selected == null -> ApplyAction.Equipped
         unequips -> ApplyAction.Unequip
@@ -200,7 +200,7 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
     val shown = model.entries.filter { it.matches(filter, query) }
 
     LaunchedEffect(model.selected?.key) { model.selected?.key?.let { cursor = it } }
-    LaunchedEffect(model.type) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(model.type) { val _ = runCatching { focus.requestFocus() } }
 
     fun move(delta: Int, controller: Boolean): Boolean {
         val list = current.entries.filter { it.matches(filter, query) }
@@ -294,7 +294,7 @@ internal fun SlotPicker(model: PickerModel, modifier: Modifier = Modifier) {
                 } else {
                     PickerGrid(model, shown, grid, cursor, gridFocused, onTileFocus = { cursor = it.key }) { entry ->
                         cursor = entry.key
-                        runCatching { focus.requestFocus() }
+                        val _ = runCatching { focus.requestFocus() }
                     }
                     if (shown.isEmpty()) NoMatches(Modifier.fillMaxWidth().padding(top = 140.dp))
                 }

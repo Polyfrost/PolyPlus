@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.TextRenderer;
+/*import net.minecraft.client.gui.Font;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.emoji.EmojiFont;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(TextRenderer.class)
+@Mixin(Font.class)
 public abstract class MixinEmojiTextRenderer {
     @Shadow private float x;
     @Shadow private float y;
@@ -42,7 +42,7 @@ public abstract class MixinEmojiTextRenderer {
         cir.setReturnValue(EmojiFont.LEGACY_ADVANCE);
     }
 
-    @Inject(method = "getWidth(C)I", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "width(C)I", at = @At("HEAD"), cancellable = true)
     private void polyplus$emojiWidth(char chr, CallbackInfoReturnable<Integer> cir) {
         if (chr == PolyPlusBadge.LEGACY_CHAR) cir.setReturnValue(PolyPlusBadge.LEGACY_CHAR_ADVANCE);
         else if (chr == PolyPlusBadge.LEGACY_GAP) cir.setReturnValue(PolyPlusBadge.LEGACY_GAP_ADVANCE);

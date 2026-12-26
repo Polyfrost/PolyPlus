@@ -19,28 +19,29 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 @Mixin(GenericMessageScreen.class)
 public class MixinGenericMessageScreen {
     @Inject(
-        //? if >= 26.1 {
-        method = "extractBackground",
-        //?} else {
-        /*method = "renderBackground",
-        *///?}
-        at = @At("HEAD"),
-        cancellable = true
+            //? if >= 26.1 {
+            method = "extractBackground",
+            //?} else {
+            /*method = "renderBackground",
+            *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
     private void polyplus$darkJoinLeaveBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
         //? if < 26.4
         //int mouseX, int mouseY, float tickDelta,
-        CallbackInfo ci
+            CallbackInfo ci
     ) {
-        if (!MainMenuReplacement.enabled() || Minecraft.getInstance().level != null) return;
-        Screen self = (Screen) (Object) this;
-        graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
-        ci.cancel();
+        if (MainMenuReplacement.enabled() && Minecraft.getInstance().level == null) {
+            Screen self = (Screen) (Object) this;
+            graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
+            ci.cancel();
+        }
     }
 }
 //?}

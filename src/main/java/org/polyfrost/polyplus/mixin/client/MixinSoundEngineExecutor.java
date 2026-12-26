@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
+import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.concurrent.locks.LockSupport;
@@ -14,6 +15,7 @@ public class MixinSoundEngineExecutor {
     //?} else {
     /*@WrapOperation(method = "flush", at = @At(value = "INVOKE", target = "Ljava/lang/Thread;interrupt()V", ordinal = 0))
     *///?}
+    @AllowInjector.OriginalCall(reason = "Interrupting the sound thread closes files other mods have open, so it unparks it")
     private void polyplus$unparkInsteadOfInterrupt(Thread thread, Operation<Void> original) {
         LockSupport.unpark(thread);
     }

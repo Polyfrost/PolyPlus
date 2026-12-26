@@ -60,7 +60,7 @@ enum class PlayerModelBone(val serializedName: String) {
             //? if >= 1.21.4 {
             ROOT to { model: PlayerModel -> model.root() },
             //?} elif = 1.21.1 || = 1.8.9 {
-            /*ROOT to { model: PlayerModel -> (model as PlayerModelRootAccess).`polyplus$root`() },
+            /*ROOT to { model: PlayerModel -> model.`polyplus$root`() },
             *///?}
             HEAD to { model: PlayerModel -> model.head },
             HELMET to { model: PlayerModel -> model.hat },

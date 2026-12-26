@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -12,10 +8,10 @@ import net.minecraft.client.OptionInstance
 import net.minecraft.client.Options
 import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen
 import net.minecraft.sounds.SoundSource
-import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralChatAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralMouseAccessor
+import net.minecraft.client.gui.screens.options.ChatOptionsScreen
+import net.minecraft.client.gui.screens.options.MouseSettingsScreen
 //?} elif = 1.8.9 {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 import org.polyfrost.polyplus.client.features.PylonRawInput
 *///?}
 //? if > 1.8.9 && < 26.3 {
@@ -26,7 +22,7 @@ import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen
 import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen
 import net.minecraft.util.CommonLinks
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.SettingsGeneralOnlineAccessor
+import net.minecraft.client.gui.screens.options.OnlineOptionsScreen
 //?}
 
 internal class GeneralAction(
@@ -91,7 +87,7 @@ internal object GeneralOptions {
         val rawInput = emptyList<OptionInstance<*>>()
         //?}
         return grouped(
-            SettingsGeneralMouseAccessor.`polyplus$options`(o) + rawInput,
+            MouseSettingsScreen.options(o) + rawInput,
             //? if >= 1.21.10 {
             listOf(
                 "Movement" to setOf(o.sensitivity(), o.invertMouseX(), o.invertMouseY()) + rawInput,
@@ -111,7 +107,7 @@ internal object GeneralOptions {
     private fun chat(): List<GeneralSection> {
         val o = options
         return grouped(
-            SettingsGeneralChatAccessor.`polyplus$options`(o),
+            ChatOptionsScreen.options(o),
             listOf(
                 "Messages" to setOf(o.chatVisibility(), o.chatColors(), o.chatLinks(), o.chatLinksPrompt(), o.chatDelay(), o.hideMatchedNames(), o.onlyShowSecureChat()),
                 "Appearance" to setOf(o.chatOpacity(), o.textBackgroundOpacity(), o.chatScale(), o.chatLineSpacing(), o.chatWidth(), o.chatHeightFocused(), o.chatHeightUnfocused()),
@@ -181,10 +177,10 @@ internal object GeneralOptions {
                             applyFriends(true, true) {}
                         }
                     },
-                    SettingsGeneralOnlineAccessor.`polyplus$confirmTitle`(),
-                    SettingsGeneralOnlineAccessor.`polyplus$confirmMessage`(),
-                    SettingsGeneralOnlineAccessor.`polyplus$confirmTurnOn`(),
-                    SettingsGeneralOnlineAccessor.`polyplus$confirmTurnOff`(),
+                    OnlineOptionsScreen.FRIENDS_CONFIRM_TITLE,
+                    OnlineOptionsScreen.FRIENDS_CONFIRM_MESSAGE,
+                    OnlineOptionsScreen.FRIENDS_CONFIRM_TURN_ON,
+                    OnlineOptionsScreen.FRIENDS_CONFIRM_TURN_OFF,
                 ),
             )
             return
@@ -204,7 +200,7 @@ internal object GeneralOptions {
     }
 
     private fun applyFriends(enabled: Boolean, allowRequests: Boolean, result: (Boolean) -> Unit) {
-        SettingsGeneralOnlineAccessor.`polyplus$applyFriendSettings`(mc, enabled, allowRequests) { result(it) }
+        OnlineOptionsScreen.applyFriendSettings(mc, enabled, allowRequests) { result(it) }
     }
 
     private fun openPrivacyLink(parent: () -> Screen?) {
@@ -253,6 +249,7 @@ internal object GeneralOptions {
     private const val FRIENDS_KEY = "options.friendsList"
     private const val FRIEND_REQUESTS_KEY = "options.allowFriendRequests"
     private const val XBOX_KEY = "options.online.xboxSettings"
+
     //?}
     private const val TELEMETRY_KEY = "options.telemetry"
 }
@@ -266,30 +263,30 @@ internal object GeneralOptions {
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))
-        SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(GameOptions.Option.SENSITIVITY, GameOptions.Option.INVERT_MOUSE) + listOfNotNull(rawInputRow())))
+        SettingsCategory.Mouse -> listOf(section("Movement", SettingsLegacyOptions.rows(Options.Option.SENSITIVITY, Options.Option.INVERT_MOUSE) + listOfNotNull(rawInputRow())))
         SettingsCategory.Chat -> listOf(
             section(
                 "Messages",
                 SettingsLegacyOptions.rows(
-                    GameOptions.Option.CHAT_VISIBILITY,
-                    GameOptions.Option.CHAT_COLOR,
-                    GameOptions.Option.CHAT_LINKS,
-                    GameOptions.Option.CHAT_LINKS_PROMPT,
+                    Options.Option.CHAT_VISIBILITY,
+                    Options.Option.CHAT_COLOR,
+                    Options.Option.CHAT_LINKS,
+                    Options.Option.CHAT_LINKS_PROMPT,
                 ),
             ),
             section(
                 "Appearance",
                 SettingsLegacyOptions.rows(
-                    GameOptions.Option.CHAT_OPACITY,
-                    GameOptions.Option.CHAT_SCALE,
-                    GameOptions.Option.CHAT_WIDTH,
-                    GameOptions.Option.CHAT_HEIGHT_FOCUSED,
-                    GameOptions.Option.CHAT_HEIGHT_UNFOCUSED,
+                    Options.Option.CHAT_OPACITY,
+                    Options.Option.CHAT_SCALE,
+                    Options.Option.CHAT_WIDTH,
+                    Options.Option.CHAT_HEIGHT_FOCUSED,
+                    Options.Option.CHAT_HEIGHT_UNFOCUSED,
                 ),
             ),
-            section("Other", SettingsLegacyOptions.rows(GameOptions.Option.REDUCED_DEBUG_INFO)),
+            section("Other", SettingsLegacyOptions.rows(Options.Option.REDUCED_DEBUG_INFO)),
         )
-        SettingsCategory.Online -> listOf(section("Realms", SettingsLegacyOptions.rows(GameOptions.Option.REALMS_NOTIFICATIONS)))
+        SettingsCategory.Online -> listOf(section("Realms", SettingsLegacyOptions.rows(Options.Option.REALMS_NOTIFICATIONS)))
         else -> emptyList()
     }
 
