@@ -39,11 +39,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.constrain
@@ -117,12 +120,12 @@ private fun BarEntry(name: String, focusName: String, detail: String, head: @Com
 
 @Composable
 internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
-    var draft by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(TextFieldValue("")) }
     val party by PartyRepository.party.collectAsState()
     val partyChat = party?.chatGroupId?.let { rememberPartyConversation(it) }
     val active = SocialChatLink.active ?: partyChat
     val conversation = active.takeIf { open }
-    LaunchedEffect(active?.id) { draft = "" }
+    LaunchedEffect(active?.id) { draft = TextFieldValue("") }
     val lines = conversation?.lines().orEmpty()
     val resize = Motion.spec(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, IntSize.VisibilityThreshold))
     val size = if (conversation != null) {
@@ -150,6 +153,14 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
         }
         ChatLines(lines, Modifier.weight(1f).fillMaxWidth())
         val cooldown = cooldownReason(conversation.id)
+        val field = remember { FocusRequester() }
+        val submit = {
+            val text = draft.text.trim()
+            if (cooldown == null && text.isNotEmpty()) {
+                conversation.send(EmojiRegistry.toShortcodes(text))
+                draft = TextFieldValue("")
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextField(
                 value = draft,
@@ -159,17 +170,12 @@ internal fun ChatPanel(open: Boolean, width: Dp, fill: Boolean) {
                 maxLength = MESSAGE_LIMIT,
                 size = ControlSize.Large,
                 fontSize = 14.sp,
-                onSubmit = {
-                    val text = draft.trim()
-                    if (cooldown == null && text.isNotEmpty()) {
-                        conversation.send(EmojiRegistry.toShortcodes(text))
-                        draft = ""
-                    }
-                },
+                focusRequester = field,
+                onSubmit = submit,
             )
-            EmojiPickerButton { alias ->
-                val insert = ":$alias:"
-                if (cooldown == null && draft.length + insert.length <= MESSAGE_LIMIT) draft += insert
+            EmojiPickerButton(returnFocus = field, onSubmit = submit) { alias ->
+                val text = draft.text + ":$alias:"
+                if (cooldown == null && text.length <= MESSAGE_LIMIT) draft = TextFieldValue(text, TextRange(text.length))
             }
         }
     }
