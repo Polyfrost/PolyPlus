@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
@@ -377,6 +379,13 @@ fun WidgetListEditor(surface: WidgetSurface, modifier: Modifier = Modifier) {
 @Composable
 private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Boolean, list: ReorderList, modifier: Modifier) {
     val theme = PolyTheme.current
+    var reason by remember(surface, widget) { mutableStateOf(ShellWidgetRegistry.reason(widget, surface)) }
+    LaunchedEffect(surface, widget) {
+        while (true) {
+            delay(AVAILABILITY_MILLIS)
+            reason = ShellWidgetRegistry.reason(widget, surface)
+        }
+    }
     val muted = theme.mutedText
     val lifted = list.lifted(widget.id)
     Row(
@@ -404,6 +413,8 @@ private fun EditorRow(surface: WidgetSurface, widget: ShellWidget, checked: Bool
             checked,
             { ShellWidgetRegistry.set(surface, widget.id, it) },
             Modifier.weight(1f),
+            description = reason,
+            enabled = reason == null,
             control = ToggleControl.Switch,
         )
     }

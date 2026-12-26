@@ -41,6 +41,7 @@ import org.polyfrost.polyplus.client.gui.pausescreen.WidgetFace
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
 import org.polyfrost.polyplus.client.gui.pausescreen.performanceShown
 import org.polyfrost.polyplus.client.gui.pausescreen.recordingShown
+import org.polyfrost.polyplus.client.gui.pausescreen.sceneHiddenReason
 import org.polyfrost.polyplus.client.gui.pausescreen.sceneShown
 import org.polyfrost.polyplus.client.gui.platformLabel
 import org.polyfrost.polyplus.client.social.SocialErrors
@@ -99,6 +100,8 @@ internal object SceneShellWidget : ShellWidget {
     override val bleed = true
 
     override fun isAvailable(surface: WidgetSurface): Boolean = surface == WidgetSurface.PAUSE && sceneShown()
+
+    override fun unavailableReason(surface: WidgetSurface): String? = if (surface == WidgetSurface.PAUSE) sceneHiddenReason() else null
 
     @Composable
     override fun Content(scope: WidgetScope) {
