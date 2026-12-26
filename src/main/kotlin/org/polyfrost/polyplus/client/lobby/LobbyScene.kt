@@ -1130,6 +1130,7 @@ object LobbyScene {
             LobbyRealm.END -> Level.END
             LobbyRealm.OVERWORLD -> Level.OVERWORLD
         }
+        listener.levels = setOf(levelKey)
         val dimension = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(dimensionKey)
         val root = loaded.root
         val anchorData = checkNotNull(root.optIntArray("anchor"))
