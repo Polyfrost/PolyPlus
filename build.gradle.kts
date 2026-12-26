@@ -230,6 +230,8 @@ val relocateKtor = tasks.register<ShadowJar>("relocateKtor") {
     relocate("kotlinx.coroutines", coroutinesRelocatedPackage)
     relocate("_COROUTINE", "$coroutinesRelocatedPackage._COROUTINE")
     mergeServiceFiles()
+    // Shadow drops duplicates by default, before it could merge them
+    filesMatching(listOf("META-INF/services/**", "**/*.kotlin_module")) { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 
     exclude(
         "META-INF/versions/9/module-info.class",
@@ -272,6 +274,7 @@ val relocateSerialization = tasks.register<ShadowJar>("relocateSerialization") {
     from(mainClassesDirs) { include("**/*.class") }
     from(zipTree(relocateKtor.flatMap { it.archiveFile }))
     relocate("kotlinx.serialization", serializationRelocatedPackage)
+    filesMatching("**/*.kotlin_module") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 
     exclude(
         "META-INF/MANIFEST.MF",
