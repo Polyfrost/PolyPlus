@@ -359,10 +359,12 @@ private fun DropGap(drag: PackDragState) {
     )
 }
 
-private fun anchorAfterShown(view: PackView, moving: List<String>): String? {
+private fun dropAnchor(view: PackView, anchor: String?, moving: List<String>): String? {
     val rest = view.session.selected().filter { it.id !in moving }
-    val last = rest.indexOfLast { it.id in view.shownSelected }
-    return (if (last < 0) rest.firstOrNull { !it.fixed } else rest.getOrNull(last + 1))?.id
+    if (rest.any { it.id == anchor && !it.fixed }) return anchor
+    val last = rest.indexOfLast { !it.fixed && it.id in view.shownSelected }
+    val next = if (last < 0) rest.firstOrNull { !it.fixed } else rest.getOrNull(last + 1)
+    return next?.id ?: anchor
 }
 
 private fun handleDrop(view: PackView) {
@@ -373,7 +375,7 @@ private fun handleDrop(view: PackView) {
 
         is PackDropTarget.Column -> when (target.side) {
             PackSide.Selected -> {
-                val anchor = target.anchor ?: anchorAfterShown(view, payload.ids)
+                val anchor = dropAnchor(view, target.anchor, payload.ids)
                 session.request(PackPlacement(payload.ids.filter { session.sideOf(it) != null }, anchor, true))
             }
 
