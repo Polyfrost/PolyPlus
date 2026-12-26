@@ -120,7 +120,7 @@ object ApolloMarkerRenderer {
     fun render(graphics: PingGraphics?, partialTick: Float) {
         val mc = Minecraft.getInstance()
         val player = mc.player
-        val markers = if (PolyPlusConfig.apolloMarkers && player != null) ApolloMarkers.shown() else emptyList()
+        val markers = if (PolyPlusConfig.apolloEnabled && PolyPlusConfig.apolloMarkers && player != null) ApolloMarkers.shown() else emptyList()
         if (player == null || markers.isEmpty()) {
             hoveredId = null
             hoverProgress.clear()

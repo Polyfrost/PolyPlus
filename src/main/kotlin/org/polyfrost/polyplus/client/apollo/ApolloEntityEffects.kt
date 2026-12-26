@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloEntityRef
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.ColoredFire
@@ -42,6 +43,8 @@ object ApolloEntityEffects {
     @Volatile
     var active = false
         private set
+
+    private val decorates get() = active && PolyPlusConfig.apolloEnabled
 
     private var initialized = false
 
@@ -116,15 +119,15 @@ object ApolloEntityEffects {
 
     /** The glow colour (RGB, or [TEAM_COLOR]) the server set for this entity, or null for no Apollo glow. */
     @JvmStatic
-    fun glowColor(uuid: UUID?): Int? = if (active && uuid != null) glow[uuid] else null
+    fun glowColor(uuid: UUID?): Int? = if (decorates && uuid != null) glow[uuid] else null
 
     /** True while the server has made at least one entity glow. */
     @JvmStatic
-    fun hasGlow(): Boolean = active && glow.isNotEmpty()
+    fun hasGlow(): Boolean = decorates && glow.isNotEmpty()
 
     /** The fire colour (ARGB) the server set for this entity, or null for normal fire. */
     @JvmStatic
-    fun fireColor(uuid: UUID?): Int? = if (active && uuid != null) fire[uuid] else null
+    fun fireColor(uuid: UUID?): Int? = if (decorates && uuid != null) fire[uuid] else null
 
     @JvmStatic
     fun isArmorHidden(uuid: UUID?, piece: Limb.Armor): Boolean = active && uuid != null && hiddenArmor[uuid]?.contains(piece) == true
@@ -136,10 +139,10 @@ object ApolloEntityEffects {
     fun hasHiddenBodyParts(uuid: UUID?): Boolean = active && uuid != null && hiddenBody.containsKey(uuid)
 
     @JvmStatic
-    fun isRainbowSheep(entityId: Int, uuid: UUID?): Boolean = active && rainbow.contains(entityId, uuid)
+    fun isRainbowSheep(entityId: Int, uuid: UUID?): Boolean = decorates && rainbow.contains(entityId, uuid)
 
     @JvmStatic
-    fun isFlipped(entityId: Int, uuid: UUID?): Boolean = active && flipped.contains(entityId, uuid)
+    fun isFlipped(entityId: Int, uuid: UUID?): Boolean = decorates && flipped.contains(entityId, uuid)
 
     private fun <V : Any> put(map: MutableMap<UUID, V>, key: UUID, value: V) {
         if (map.size >= MAX_ENTRIES && key !in map) {

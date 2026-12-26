@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Nametag
 import org.polyfrost.polyplus.server.apollo.StaffMod
@@ -47,7 +48,11 @@ object ApolloNametags {
         active = false
     }
 
-    fun override(uuid: UUID?): Nametag.Override? = if (active && uuid != null) overrides[uuid] else null
+    /** The server's nametag for this player. While Lunar features are off only hidden nametags stay, since those are a rule. */
+    fun override(uuid: UUID?): Nametag.Override? {
+        if (!active || uuid == null) return null
+        return overrides[uuid]?.takeIf { PolyPlusConfig.apolloEnabled || it.visibility == Nametag.Visibility.HIDDEN }
+    }
 
     /** True when the server hid this player's nametag, unless the staff Nametags mod shows it anyway. */
     @JvmStatic
@@ -139,11 +144,11 @@ object ApolloStaffMods {
     fun isGranted(mod: StaffMod.Mod) = mod in granted
 
     @JvmStatic
-    fun isEnabled(mod: StaffMod.Mod) = mod in granted && mod in enabled
+    fun isEnabled(mod: StaffMod.Mod) = PolyPlusConfig.apolloEnabled && mod in granted && mod in enabled
 
     /** Toggles a granted mod; returns its new state, or null when the server hasn't granted it. */
     fun toggle(mod: StaffMod.Mod): Boolean? {
-        if (mod !in granted) return null
+        if (!PolyPlusConfig.apolloEnabled || mod !in granted) return null
         val xray = isEnabled(StaffMod.Mod.XRAY)
         if (!enabled.add(mod)) enabled.remove(mod)
         if (xray != isEnabled(StaffMod.Mod.XRAY)) onXrayChanged()

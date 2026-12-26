@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.apollo
 import net.minecraft.client.Minecraft
 //? if > 1.8.9
 import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.Title
 
 /**
@@ -54,6 +55,7 @@ object ApolloTitles {
     private fun ticks(ms: Long): Int = (ms / 50).toInt()
 
     fun show(message: Title.Display) {
+        if (!PolyPlusConfig.apolloEnabled) return
         val subtitle = message.subtitle ?: return
         val (fadeIn, stay, fadeOut) = times(message)
         //? if > 1.8.9 {

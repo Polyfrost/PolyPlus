@@ -119,6 +119,8 @@ object ServerIntegration {
         //?}
         var ticks = 0
         eventHandler { _: TickEvent.End ->
+            ApolloBridge.applySwitchOn()
+            waypoints.setShown(PolyPlusConfig.apolloEnabled)
             ApolloHud.tick()
             overrides.onGameStarted()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
@@ -212,6 +214,7 @@ object ServerIntegration {
     }
 
     private fun notify(command: ServerCommand.Notify, source: OverrideSource = OverrideSource.APOLLO) {
+        if (source == OverrideSource.APOLLO && !PolyPlusConfig.apolloEnabled) return
         val duration = when {
             command.durationMs <= 0 -> Notification.DEFAULT_DURATION_MILLIS
             source == OverrideSource.ONECLIENT -> command.durationMs.coerceIn(1_000L, 60_000L)

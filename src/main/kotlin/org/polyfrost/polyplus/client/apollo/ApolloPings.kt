@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
@@ -55,14 +56,14 @@ object ApolloPings {
 
     internal fun display(ping: PingMarker.Display, now: Long) {
         ApolloMarkers.place(asMarker(ping), now)
-        ping.sound?.let { val _ = runCatching { sound(it) } }
+        if (PolyPlusConfig.apolloEnabled) ping.sound?.let { val _ = runCatching { sound(it) } }
     }
 
     /** The kinds the server takes, in the order it sent them. */
     fun typeIds(): List<String> = synchronized(types) { types.keys.toList() }
 
     /** Whether the server takes pings, so the ping key goes to it. */
-    fun available(): Boolean = synchronized(types) { types.isNotEmpty() }
+    fun available(): Boolean = PolyPlusConfig.apolloEnabled && synchronized(types) { types.isNotEmpty() }
 
     /**
      * Asks the server to ping [target] from [source] with the kind matching PolyPlus's [kind]; false when the server

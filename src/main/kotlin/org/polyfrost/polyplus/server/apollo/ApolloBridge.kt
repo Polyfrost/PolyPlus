@@ -44,6 +44,12 @@ object ApolloBridge {
         }
     }
 
+    fun applySwitchOn() {
+        if (!PolyPlusConfig.apolloEnabled || ServerChannels.isActive(ApolloProtocol.CHANNEL)) return
+        ServerChannels.applySwitchesOn()
+        if (!handshakeSent && ApolloProtocol.triggersHandshake(ServerChannels.announcedByServer())) sendHandshake()
+    }
+
     private fun sendHandshake() {
         val json = handlingJson
         handshakeSent = reply(json, ApolloProtocol.encodeHandshake(PolyPlusConstants.VERSION, PolyPlusConstants.MINECRAFT_VERSION, json)) || handshakeSent
