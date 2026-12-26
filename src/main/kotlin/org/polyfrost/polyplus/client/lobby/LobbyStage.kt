@@ -113,7 +113,7 @@ data class LobbyStage(
             val key = pos.asLong()
             return open[key] ?: (
                 if (interior) (2..INTERIOR_HEADROOM).all { clear(level, pos.above(it)) } else (2..SKY_CHECK).all { invisible(level.getBlockState(pos.above(it))) }
-            ).also { open.put(key, it) }
+                ).also { open.put(key, it) }
         }
 
         fun settled(cell: BlockPos, loose: Boolean): Boolean {
@@ -137,7 +137,7 @@ data class LobbyStage(
             }
 
         private fun flood(spot: BlockPos): PetLongMap<Boolean> {
-            val found = PetLongMap<Boolean>(WALK_CAPACITY)
+            val found = PetLongMap<Boolean>(512)
             found.put(spot.asLong(), true)
             val queue = ArrayDeque(listOf(spot))
             while (queue.isNotEmpty() && found.size < WALK_CELLS) {
@@ -339,7 +339,6 @@ data class LobbyStage(
         private const val MIN_SKY_SHARE = 0.7
         private const val WALK_REACH = 46.0
         private const val WALK_CELLS = 9000
-        private const val WALK_CAPACITY = 16384
         private const val FOREGROUND_SHARE = 0.62
         private const val MAX_LEAF_SHARE = 0.3
         private const val MAX_NEAR_SHARE = 0.35
