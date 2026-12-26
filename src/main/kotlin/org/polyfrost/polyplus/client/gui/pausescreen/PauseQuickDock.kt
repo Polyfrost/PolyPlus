@@ -94,6 +94,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
     val party by PartyRepository.party.collectAsState()
     val groups by GroupsRepository.groups.collectAsState()
     val invites by PartyRepository.incomingInvites.collectAsState()
+    val widgetsOnTop = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
     Box(Modifier.fillMaxSize().notFocusable().control(null, { if (screen.moreOpen) screen.moreOpen = false else screen.resume() }, indication = false, pointerIcon = null))
     Column(
         Modifier
@@ -128,7 +129,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
         ) {
             val current = party
             if (current != null || screen.online) {
-                val above = if (compactWidgetsOnTop()) Placement.AboveEnd else Placement.AboveStart
+                val above = if (widgetsOnTop) Placement.AboveEnd else Placement.AboveStart
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (current != null) {
                         PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
@@ -162,7 +163,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
             }
         }
     }
-    ToolsCard(screen, narrow, reveal, rise)
+    ToolsCard(screen, narrow, reveal, rise, widgetsOnTop)
     Box(
         Modifier
             .align(Alignment.TopStart)
@@ -184,13 +185,9 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
 }
 
 @Composable
-private fun compactWidgetsOnTop(): Boolean = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
-
-@Composable
-private fun BoxScope.ToolsCard(screen: OneClientPauseScreen, narrow: Boolean, reveal: Float, rise: Float) {
+private fun BoxScope.ToolsCard(screen: OneClientPauseScreen, narrow: Boolean, reveal: Float, rise: Float, top: Boolean) {
     val lift = with(LocalDensity.current) { (HUD_GUI_PIXELS * guiScale()).toDp() }
     val width = pauseWidgetWidth(narrow)
-    val top = compactWidgetsOnTop()
     BoxWithConstraints(Modifier.matchParentSize()) {
         val room = if (top) maxHeight - CARD_MARGIN - lift - DOCK_RESERVE else maxHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
         PauseWidgetColumn(
