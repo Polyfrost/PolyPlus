@@ -382,6 +382,9 @@ object LobbyScene {
     @Volatile
     private var swappedIn = false
 
+    @Volatile
+    private var ownsTerrain = false
+
     //? if > 1.8.9
     private var cachedRegistries: LobbyRegistries? = null
     private var selected: LobbyAvatar? = null
@@ -468,6 +471,9 @@ object LobbyScene {
 
     @JvmStatic
     fun terrainActive(): Boolean = swappedIn
+
+    @JvmStatic
+    fun ownsTerrain(): Boolean = ownsTerrain
 
     @JvmStatic
     fun heldRig(): Entity? = if (swappedIn) live?.rig else null
@@ -839,6 +845,7 @@ object LobbyScene {
 
     private fun attach(mc: Minecraft, level: ClientLevel?, scene: Live?) {
         val reach = reach(mc)
+        ownsTerrain = scene != null
         if (scene != null) setReach(mc, VIEW_DISTANCE)
         try {
             //? if > 1.8.9 {
@@ -1158,6 +1165,7 @@ object LobbyScene {
         LitematicaCompat.prepareRenderer()
         if (!embedded) {
             setReach(mc, VIEW_DISTANCE)
+            ownsTerrain = true
             LobbyCompat.levelSink(mc).setLevel(level)
             mc.particleEngine.setLevel(level)
             //? if >= 1.21.8
@@ -2582,6 +2590,7 @@ object LobbyScene {
 
     private fun detach(mc: Minecraft) {
         if (embedded) return
+        ownsTerrain = false
         // the parameter only lacks @Nullable on 1.21.1, and null resets the camera there too
         @Suppress("TYPE_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
         mc.setCameraEntity(null)
