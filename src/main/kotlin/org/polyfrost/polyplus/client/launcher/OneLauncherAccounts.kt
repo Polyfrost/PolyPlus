@@ -82,8 +82,21 @@ object OneLauncherAccounts {
 
     suspend fun finishLogin(session: MicrosoftAuth.MicrosoftLoginSession): Account {
         val account = MicrosoftAuth.finishLogin(session)
+        val active = saveLogin(account)
+        if (active) PolyPlusClient.refresh()
+        return account.toAccount(active)
+    }
+
+    @Synchronized
+    internal fun saveLogin(
+        account: LauncherAccountStore.StoredAccount,
+        apply: (LauncherAccountStore.StoredAccount) -> Unit = { AccountSwitch.apply(it) },
+    ): Boolean {
         commit(account, makeDefaultIfNone = true)
-        return account.toAccount(active = false)
+        // the player can't switch to the account in use, so the game would keep its old session
+        val active = SessionAccounts.activeId?.let(LauncherAccountStore::parseUuid) == LauncherAccountStore.parseUuid(account.id)
+        if (active) apply(account)
+        return active
     }
 
     fun cancelLogin(session: MicrosoftAuth.MicrosoftLoginSession) = MicrosoftAuth.cancelLogin(session)

@@ -89,11 +89,17 @@ object AccountSwitch {
             mc.playerSocialManager.service = userApiService
             val reporting = mc.reportingContext as Any as ReportingContext
             reporting.sender = AbuseReportSender.create(reporting.environment, userApiService)
-            if (previousId != newId && mc.level == null) {
-                replaceTelemetry(mc, user, userApiService)
-                //? if >= 26.2
-                friendsService?.let { replaceFriends(mc, it, userApiService) }
+            if (previousId != newId && mc.level == null) replaceTelemetry(mc, user, userApiService)
+            //? if >= 26.2 {
+            if (friendsService != null && (previousId == newId || mc.level == null)) {
+                // its updates go to whichever list is current
+                //? if >= 26.4
+                mc.signalingClient?.close()
+                if (previousId == newId) renewFriends(mc, friendsService, userProperties) else replaceFriends(mc, friendsService, userApiService)
+                //? if >= 26.4
+                auth?.let { replaceSignaling(mc, it, account.accessToken) }
             }
+            //?}
             LocalAccountSkin.onAccountSwitched(newId, profile?.profile())
             AccountSwitchCompat.notifySwitch(user.profileId, user.name, user.accessToken)
             previousId != newId
@@ -182,6 +188,31 @@ object AccountSwitch {
         accessor.remoteFriendListUpdateHandler = handler
         accessor.playerSocialManager = social
         if (social.isFriendListEnabled) handler.start()
+    }
+
+    // new objects would forget muted players, and blocked ones while a server is being joined
+    private fun renewFriends(mc: Minecraft, friendsService: FriendsService, userProperties: UserApiService.UserProperties) {
+        mc.playerSocialManager.friendsService = friendsService
+        mc.playerSocialManager.presenceHandler.friendsService = friendsService
+        mc.remoteFriendListUpdateHandler.friendsService = friendsService
+        // does nothing if the list is off, as turning it on updates it too
+        val _ = mc.remoteFriendListUpdateHandler.forceUpdate()
+        // launching with an expired session turns both off
+        if (userProperties !== UserApiService.OFFLINE_PROPERTIES) {
+            mc.playerSocialManager.setFriendListEnabled(mc.friendsEnabled())
+            mc.playerSocialManager.setAllowFriendRequests(mc.allowFriendRequests())
+        }
+    }
+    //?}
+
+    //? if >= 26.4 {
+    private fun replaceSignaling(mc: Minecraft, auth: AuthService, accessToken: String) {
+        if (mc.signalingClient == null) return
+        val signaling = auth.createSignalingService(accessToken)
+        signaling.addPresenceListener(mc.playerSocialManager.presenceHandler::updatePresenceWith)
+        signaling.addFriendsListener { mc.remoteFriendListUpdateHandler.applyFriendUpdate(it.updateType(), it.friendDto()) }
+        mc.signalingClient = signaling
+        signaling.start()
     }
     //?}
 
