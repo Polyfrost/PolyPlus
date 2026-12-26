@@ -21,6 +21,7 @@ public class MixinClientChunkCacheLifecycle {
     //? if >= 1.21.11 {
     @TargetHandler(mixin = "net.fabricmc.fabric.mixin.event.lifecycle.client.ClientChunkCacheMixin", name = "onChunkLoad")
     //?} else {
+    /*@TargetHandler(mixin = "net.fabricmc.fabric.mixin.event.lifecycle.client.ClientChunkManagerMixin", name = "onChunkLoad")
     *///?}
     @Inject(method = "@MixinSquared:Handler", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
     private void polyplus$noLobbyChunkLoad(CallbackInfo ci) {
