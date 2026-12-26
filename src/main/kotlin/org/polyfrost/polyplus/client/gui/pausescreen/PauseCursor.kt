@@ -9,6 +9,11 @@ import java.lang.ref.WeakReference
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.DeathScreen
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen
+import net.minecraft.client.gui.screens.inventory.BookViewScreen
+import net.minecraft.client.gui.screens.inventory.MenuAccess
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl
 import net.minecraft.client.MouseHandler
 //? if >= 26.4 {
 import net.minecraft.client.gui.screens.reporting.DraftIconButton
@@ -16,8 +21,17 @@ import net.minecraft.client.gui.screens.reporting.DraftIconButton
 //import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
 /*import kotlin.math.roundToInt
+import net.minecraft.client.gui.screen.game.BookEditScreen
+import net.minecraft.client.gui.screen.game.DeathScreen
+import net.minecraft.client.gui.screen.game.SignEditScreen
+import net.minecraft.client.gui.screens.ConfirmScreen
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.resources.language.I18n
 import org.lwjgl.input.Mouse
 *///?}
+
+//? if >= 1.21.11
+import net.minecraft.client.gui.screens.dialog.DialogScreen
 
 //? if >= 26.3 {
 import org.lwjgl.sdl.SDLMouse
@@ -27,6 +41,7 @@ import org.lwjgl.sdl.SDLMouse
 
 object PauseCursor {
     private var seen = WeakReference<Screen>(null)
+    private var placed: Offset? = null
 
     fun claim(vanilla: Screen): Boolean {
         if (seen.get() === vanilla) return false
@@ -51,12 +66,49 @@ object PauseCursor {
         *///?}
     }
 
+    @JvmStatic
+    fun onScreen(screen: Screen?) {
+        val quit = placed ?: return
+        if (openedByServer(screen) && ClientPlatform.windowFocused() && (pointer() - quit).getDistance() <= NEAR_QUIT * guiScale()) {
+            moveTo(Offset(McWindow.windowWidth() / 2f, McWindow.windowHeight() / 2f))
+        }
+        placed = null
+    }
+
+    private fun openedByServer(screen: Screen?): Boolean {
+        // The game swaps a null screen for the death screen when the player is dead
+        if (screen == null) return PausePlatform.player()?.let { it.health <= 0f } == true
+        // Dialogs opened from a button of our pause menu return to the vanilla one behind it instead
+        //? if >= 1.21.11
+        if (screen is DialogScreen<*>) return screen.previousScreen() === ClientPlatform.currentScreen()
+        //? if > 1.8.9 {
+        return screen is MenuAccess<*> || screen is BookViewScreen || screen is AbstractSignEditScreen || screen is DeathScreen ||
+            screen is ClientCommonPacketListenerImpl.PackConfirmScreen
+        //?} else {
+        /*return screen is AbstractContainerScreen || screen is BookEditScreen || screen is SignEditScreen || screen is DeathScreen ||
+            screen is ConfirmScreen && screen.title == I18n.get("multiplayer.texturePrompt.line1")
+        *///?}
+    }
+
+    private fun pointer(): Offset {
+        //? if > 1.8.9 {
+        val mouse = Minecraft.getInstance().mouseHandler
+        return Offset(mouse.xpos.toFloat(), mouse.ypos.toFloat())
+        //?} else {
+        /*val ratio = McWindow.pixelRatio()
+        return Offset(Mouse.getX() / ratio, (McWindow.viewportHeight() - Mouse.getY() - 1) / ratio)
+        *///?}
+    }
+
+    private fun guiScale(): Float = McWindow.windowWidth().toFloat() / McWindow.guiWidth().coerceAtLeast(1)
+
     private fun moveToGui(x: Double, y: Double) {
-        val scale = McWindow.windowWidth().toDouble() / McWindow.guiWidth().coerceAtLeast(1)
+        val scale = guiScale()
         moveTo(Offset((x * scale).toFloat(), (y * scale).toFloat()))
     }
 
     fun moveTo(target: Offset) {
+        placed = target
         //? if >= 26.3 {
         SDLMouse.SDL_WarpMouseInWindow(McWindow.handle(), target.x, target.y)
         syncMouseHandler(target.x.toDouble(), target.y.toDouble())
@@ -79,6 +131,10 @@ object PauseCursor {
         mouse.ypos = y
     }
     //?}
+
+    // In GUI pixels. Leaves room for a hand that is still moving from play when the menu opens, but stays below the
+    // vanilla dialog button two rows up
+    private const val NEAR_QUIT = 36f
 
     //? if = 1.8.9 {
     /*private const val LEGACY_QUIT = 1
