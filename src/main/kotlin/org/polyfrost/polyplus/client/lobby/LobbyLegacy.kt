@@ -453,8 +453,6 @@ object LobbyCompat {
 
     fun chunkOf(pos: BlockPos): ChunkPos = ChunkPos(pos.x shr LobbySectionPos.SECTION_BITS, pos.z shr LobbySectionPos.SECTION_BITS)
 
-    fun chunkKey(x: Int, z: Int): Long = ChunkPos.toLong(x, z)
-
     fun snapEntity(entity: Entity, pos: Vec3, yaw: Float) = entity.setPositionAndAngles(pos.x, pos.y, pos.z, yaw, 0f)
 
     fun dataVersion(): Int = LEGACY_DATA_VERSION
