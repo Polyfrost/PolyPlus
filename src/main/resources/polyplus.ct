@@ -307,6 +307,12 @@ accessible method net/minecraft/client/gui/screens/options/OnlineOptionsScreen a
 #?}
 
 #? if = 26.2 {
+#accessible field net/minecraft/client/gui/screens/social/PlayerSocialManager friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
+#mutable field net/minecraft/client/gui/screens/social/PlayerSocialManager friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
+#accessible field net/minecraft/client/gui/screens/social/PresenceHandler friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
+#mutable field net/minecraft/client/gui/screens/social/PresenceHandler friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
+#accessible field net/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
+#mutable field net/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler friendsService Lcom/mojang/authlib/yggdrasil/FriendsService;
 #accessible field com/mojang/blaze3d/vulkan/VulkanDevice pipelineCache Ljava/util/Map;
 #?}
 
@@ -340,6 +346,12 @@ accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/
 #?}
 
 #? if >= 26.3 {
+accessible field net/minecraft/client/gui/screens/social/PlayerSocialManager friendsService Lcom/mojang/authlib/services/FriendsService;
+mutable field net/minecraft/client/gui/screens/social/PlayerSocialManager friendsService Lcom/mojang/authlib/services/FriendsService;
+accessible field net/minecraft/client/gui/screens/social/PresenceHandler friendsService Lcom/mojang/authlib/services/FriendsService;
+mutable field net/minecraft/client/gui/screens/social/PresenceHandler friendsService Lcom/mojang/authlib/services/FriendsService;
+accessible field net/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler friendsService Lcom/mojang/authlib/services/FriendsService;
+mutable field net/minecraft/client/gui/screens/social/RemoteFriendListUpdateHandler friendsService Lcom/mojang/authlib/services/FriendsService;
 accessible field com/mojang/blaze3d/pipeline/PipelineCache cache Ljava/util/Map;
 #?}
 
