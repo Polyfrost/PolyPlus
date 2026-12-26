@@ -70,6 +70,12 @@ object LauncherAccountStore {
         return at.isBefore(Instant.now().plusSeconds(EXPIRY_GRACE_SECONDS))
     }
 
+    fun isSignedOut(account: StoredAccount): Boolean =
+        isMicrosoft(account) && (account.signedOut || account.accessToken.isBlank())
+
+    fun needsRefresh(account: StoredAccount): Boolean =
+        isMicrosoft(account) && (isSignedOut(account) || isExpired(account.expires))
+
     fun isRefreshable(account: StoredAccount): Boolean = isMicrosoft(account) && account.refreshToken.isNotBlank()
 
     fun parseUuid(value: String): UUID? = runCatching { UUID.fromString(value) }.getOrNull()

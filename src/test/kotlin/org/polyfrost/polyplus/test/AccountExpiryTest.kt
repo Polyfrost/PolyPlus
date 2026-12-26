@@ -26,4 +26,16 @@ class AccountExpiryTest {
         assertTrue(LauncherAccountStore.isExpired(Instant.now().plusSeconds(30).toString()))
         assertFalse(LauncherAccountStore.isExpired(Instant.now().plus(Duration.ofHours(1)).toString()))
     }
+
+    @Test
+    fun `a signed-out or tokenless microsoft account needs a refresh even with a future expiry`() {
+        val later = Instant.now().plus(Duration.ofHours(1)).toString()
+        fun account(token: String = "t", signedOut: Boolean = false, kind: String = "microsoft", expires: String = later) =
+            LauncherAccountStore.StoredAccount("id", "name", token, "r", expires, kind, signedOut)
+        assertFalse(LauncherAccountStore.needsRefresh(account()))
+        assertTrue(LauncherAccountStore.needsRefresh(account(signedOut = true)))
+        assertTrue(LauncherAccountStore.needsRefresh(account(token = "")))
+        assertTrue(LauncherAccountStore.needsRefresh(account(expires = Instant.now().minus(Duration.ofMinutes(1)).toString())))
+        assertFalse(LauncherAccountStore.needsRefresh(account(token = "", kind = "offline")))
+    }
 }
