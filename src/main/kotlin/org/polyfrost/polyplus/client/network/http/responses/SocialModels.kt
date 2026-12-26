@@ -44,7 +44,7 @@ data class LinkedAccountInfo(
 )
 
 @Serializable
-data class StartLinkResponse(val url: String)
+data class StartLinkResponse(val url: String, val state: String? = null)
 
 @Serializable
 data class Friend(
