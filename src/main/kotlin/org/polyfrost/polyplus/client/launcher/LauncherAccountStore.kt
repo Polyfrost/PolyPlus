@@ -34,7 +34,10 @@ object LauncherAccountStore {
     data class CredentialsStore(
         val users: Map<String, StoredAccount> = emptyMap(),
         @SerialName("default_user") val defaultUser: String? = null,
-    )
+    ) {
+        fun withRefreshed(key: String, account: StoredAccount): CredentialsStore? =
+            if (key in users) copy(users = users + (key to account)) else null
+    }
 
     fun load(): CredentialsStore {
         val file = authFile() ?: return CredentialsStore()

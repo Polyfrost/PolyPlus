@@ -106,8 +106,7 @@ object OneLauncherAccounts {
     @Synchronized
     private fun saveRefreshed(id: UUID, key: String, refreshed: LauncherAccountStore.StoredAccount): Boolean {
         val current = LauncherAccountStore.load()
-        val users = current.users.toMutableMap().apply { put(key, refreshed) }
-        LauncherAccountStore.save(current.copy(users = users))
+        LauncherAccountStore.save(current.withRefreshed(key, refreshed) ?: error("The account was removed during the refresh"))
 
         val isDefault = SessionAccounts.activeId?.let { LauncherAccountStore.parseUuid(it) == id }
             ?: (current.defaultUser == key)
