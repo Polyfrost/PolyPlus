@@ -75,6 +75,11 @@ internal enum class LobbyPage(val frosted: Boolean) {
     val hidden: Boolean
         get() = when (this) {
             Wardrobe -> PolyPlusMainMenuConfig.hideMainMenuCosmetics
+            else -> unavailable
+        }
+
+    val unavailable: Boolean
+        get() = when (this) {
             Social -> PolyPlusMainMenuConfig.hideMainMenuSocial
             Replays -> !ReplayLibrary.enabled
             Events -> EventsRepository.running().isEmpty()
@@ -194,7 +199,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun skipIntro(): Boolean = (!setup || LobbyScene.overlayAlpha <= 0f) && !LobbyWardrobe.open && LobbyScene.skipIntro()
 
     fun show(target: LobbyPage) {
-        val shown = if (target.hidden) LobbyPage.Home else target
+        val shown = if (target.unavailable) LobbyPage.Home else target
         if (shown != page) {
             uiHidden = false
             AnimationActivity.hold(0.6)
