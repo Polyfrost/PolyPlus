@@ -11,6 +11,7 @@ import gg.sona.eos.EosResult
 import gg.sona.eos.common.EosExternalCredentialType
 import gg.sona.eos.common.EosLoginStatus
 import gg.sona.eos.common.ProductUserId as SdkProductUserId
+import gg.sona.eos.connect.LoginResult
 import gg.sona.eos.logging.EosLogCategory
 import gg.sona.eos.logging.EosLogLevel
 import gg.sona.eos.logging.EosLogging
@@ -112,11 +113,19 @@ class EosSdkBridge {
             sdkRetired = true
         }
 
+        fun retireSdk() {
+            val owner = synchronized(sdkLock) {
+                sdkRetired = true
+                sdkOwner
+            }
+            owner?.shutdown()
+        }
+
         internal val isSdkRetired: Boolean get() = sdkRetired
 
         private const val STARTUP_TIMEOUT_SECONDS = 10L
         private const val EOS_CALL_TIMEOUT_SECONDS = 30L
-        private const val SHUTDOWN_TIMEOUT_MS = 2_000L
+        private const val SHUTDOWN_TIMEOUT_MS = EosTickHealth.STALL_THRESHOLD_MS
 
         private const val MIN_TICK_SLEEP_NANOS = 1_000_000L
         private const val MAX_TICK_SLEEP_NANOS = 8_000_000L
@@ -131,11 +140,6 @@ class EosSdkBridge {
 
     fun initialize(): Boolean {
         if (platform != null) return true
-        if (sdkRetired) {
-            logger.error("EOS has already been shut down in this process; it cannot be started again until a restart")
-            startupSettled.countDown()
-            return false
-        }
         if (!starting.compareAndSet(false, true)) return platform != null
 
         val worker = Thread({
@@ -159,7 +163,17 @@ class EosSdkBridge {
                 starting.set(false)
                 return false
             }
-            synchronized(sdkLock) { sdkOwner = this }
+            val claimed = synchronized(sdkLock) {
+                val open = !sdkRetired
+                if (open) sdkOwner = this
+                open
+            }
+            if (!claimed) {
+                logger.error("EOS has already been shut down in this process; it cannot be started again until a restart")
+                startupSettled.countDown()
+                starting.set(false)
+                return false
+            }
             tickThread = worker
             running = true
             worker.start()
@@ -179,7 +193,7 @@ class EosSdkBridge {
 
     fun shutdown(retireSdk: Boolean = true) {
         val worker = synchronized(pendingCalls) {
-            keepSdk = !retireSdk
+            keepSdk = !retireSdk && !sdkRetired
             stopped = true
             running = false
             tickThread
@@ -188,11 +202,13 @@ class EosSdkBridge {
         detachHandlers()
 
         if (worker != null) {
+            awaitStartup()
             LockSupport.unpark(worker)
             worker.join(SHUTDOWN_TIMEOUT_MS)
         }
         if (worker != null && worker.isAlive) {
             logger.warn("The EOS tick thread did not stop within {}ms; leaving it to finish on its own", SHUTDOWN_TIMEOUT_MS)
+            if (keepSdk) abandon()
         } else {
             teardown(retireSdk = !abandoned && !keepSdk)
             rejectPendingCalls()
@@ -217,11 +233,6 @@ class EosSdkBridge {
     }
 
     private fun start() {
-        if (sdkRetired) {
-            logger.error("Not starting EOS; the SDK has already been shut down in this process")
-            running = false
-            return
-        }
         val init = Eos.initialize(EosInitializeOptions.create(EosConstants.PRODUCT_NAME, EosConstants.PRODUCT_VERSION))
         if (init != EosResult.Success && init != EosResult.AlreadyConfigured) {
             logger.error("EOS::Initialize failed: {}", init)
@@ -284,9 +295,9 @@ class EosSdkBridge {
     private var unhookP2P: (() -> Unit)? = null
     private val loginWatchInstalled = AtomicBoolean(false)
 
-    private fun installP2PHooksOnce(local: SdkProductUserId) {
-        val user = EosProductUserId(local.toStringValue())
+    private fun installP2PHooksOnce(user: EosProductUserId) {
         if (hookedUser == user) return
+        val local = SdkProductUserId.fromString(user.raw)
         val p2p = requireNotNull(platform).p2p
         unhookP2P?.invoke()
         hookedUser = user
@@ -464,12 +475,13 @@ class EosSdkBridge {
 
         synchronized(sdkLock) {
             val ownsSdk = sdkOwner === this && !abandoned
-            if (ownsSdk) sdkOwner = null
+            if (ownsSdk && retireSdk) sdkOwner = null
+            val canClose = ownsSdk && !sdkPoisoned
 
             this.platform?.let { platform ->
                 this.platform = null
-                if (!ownsSdk) {
-                    logger.warn("Leaving a replaced EOS platform open until the game exits; closing it would free the callbacks of the platform that replaced it")
+                if (!canClose) {
+                    logger.warn("Leaving an EOS platform open until the game exits; closing it would free the callbacks of another one that is still open")
                     return@let
                 }
                 if (logCallbackInstalled) {
@@ -479,18 +491,13 @@ class EosSdkBridge {
                 runCatching { platform.close() }.onFailure { logger.warn("Closing the EOS platform failed", it) }
             }
 
-            if (sdkInitialized) {
+            if (sdkInitialized && retireSdk) {
                 sdkInitialized = false
-                when {
-                    !retireSdk -> Unit
-
-                    sdkPoisoned || !ownsSdk ->
-                        logger.warn("Not shutting the EOS SDK down; another EOS platform from this process is still open")
-
-                    else -> {
-                        sdkRetired = true
-                        runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
-                    }
+                if (!canClose) {
+                    logger.warn("Not shutting the EOS SDK down; another EOS platform from this process is still open")
+                } else {
+                    sdkRetired = true
+                    runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
                 }
             }
         }
@@ -573,30 +580,30 @@ class EosSdkBridge {
         if (platform == null) withContext(Dispatchers.IO) { awaitStartup() }
         check(platform != null) { "EOS SDK has not started yet" }
 
-        val loginResult = awaitOnTick("EOS::Connect::Login") {
-            requireNotNull(platform).connect.login(EosExternalCredentialType.OpenIdAccessToken, openIdAccessToken)
+        val (loginResult, existingUser) = awaitOnTick("EOS::Connect::Login") {
+            requireNotNull(platform).connect.login(EosExternalCredentialType.OpenIdAccessToken, openIdAccessToken).withUserId()
         }
 
-        val userId = if (loginResult.result == EosResult.Success) {
-            loginResult.localUserId
-        } else {
+        val resolved = existingUser ?: run {
             check(loginResult.result == EosResult.InvalidUser) { "EOS::Connect::Login failed: ${loginResult.result}" }
             logger.info("No EOS user mapped to this Poly+ account yet, creating one")
 
-            val createResult = awaitOnTick("EOS::Connect::CreateUser") {
-                requireNotNull(platform).connect.createUser(loginResult.continuanceToken)
+            val (createResult, createdUser) = awaitOnTick("EOS::Connect::CreateUser") {
+                requireNotNull(platform).connect.createUser(loginResult.continuanceToken).withUserId()
             }
-            check(createResult.result == EosResult.Success) { "EOS::Connect::CreateUser failed: ${createResult.result}" }
-            createResult.localUserId
+            checkNotNull(createdUser) { "EOS::Connect::CreateUser failed: ${createResult.result}" }
         }
 
-        val resolved = EosProductUserId(userId.toStringValue())
         localUser = resolved
         post {
-            installP2PHooksOnce(userId)
+            installP2PHooksOnce(resolved)
             installLoginWatchOnce()
         }
         resolved
+    }
+
+    private fun CompletableFuture<LoginResult>.withUserId(): CompletableFuture<Pair<LoginResult, EosProductUserId?>> = thenApply {
+        it to if (it.result == EosResult.Success) EosProductUserId(it.localUserId.toStringValue()) else null
     }
 
     fun setRelayControl(forceRelays: Boolean) = post {
@@ -608,6 +615,7 @@ class EosSdkBridge {
         runCatching { NatType.valueOf(result) }.getOrDefault(NatType.Unknown)
     }
 
+    @Synchronized
     fun outboundQueueBytes(): Long {
         return runCatching {
             platform?.p2p?.getPacketQueueInfo()?.outgoingCurrentSizeBytes ?: 0L

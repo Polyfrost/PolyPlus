@@ -100,10 +100,6 @@ object P2PSessionManager {
 
     @Volatile private var starting = false
 
-    // guarded by consentLock
-    private var startingBridge: EosSdkBridge? = null
-    private var closing = false
-
     // guarded by consentLock, like bridge, so it only ever runs for the current bridge
     private var authJob: Job? = null
 
@@ -175,7 +171,6 @@ object P2PSessionManager {
         if (EosNativeSupport.unsupportedReason != null) return
 
         synchronized(consentLock) {
-            if (closing) return
             if (PrivacyConsent.allowsOnlineServices()) {
                 if (bridge != null || starting) return
                 if (shutDownForConsent) {
@@ -185,7 +180,7 @@ object P2PSessionManager {
                 starting = true
                 _status.value = EosStatus.Connecting
                 PolyPlusClient.SCOPE.launch {
-                    val candidate = newStartingBridge()
+                    val candidate = EosSdkBridge()
                     val started = runCatching {
                         withContext(Dispatchers.IO) {
                             if (candidate.initialize()) {
@@ -203,7 +198,6 @@ object P2PSessionManager {
 
                     val abandoned = synchronized(consentLock) {
                         starting = false
-                        startingBridge = null
                         when {
                             started == null -> {
                                 if (PrivacyConsent.allowsOnlineServices()) {
@@ -212,7 +206,7 @@ object P2PSessionManager {
                                 false
                             }
 
-                            !closing && PrivacyConsent.allowsOnlineServices() -> {
+                            !EosSdkBridge.isSdkRetired && PrivacyConsent.allowsOnlineServices() -> {
                                 install(started)
                                 false
                             }
@@ -251,21 +245,15 @@ object P2PSessionManager {
         }
     }
 
-    private fun newStartingBridge(): EosSdkBridge = EosSdkBridge().also { candidate ->
-        synchronized(consentLock) {
-            if (closing) candidate.shutdown() else startingBridge = candidate
-        }
-    }
-
     @JvmStatic
     fun onGameClosing() {
-        val running = synchronized(consentLock) {
-            closing = true
+        synchronized(consentLock) {
+            EosSdkBridge.markSdkRetired()
+            bridge = null
             authJob?.cancel()
-            (bridge ?: startingBridge).also { bridge = null }
-        } ?: return
+        }
         EosP2PChannel.Holder.bridge = null
-        running.shutdown()
+        EosSdkBridge.retireSdk()
     }
 
     private fun closeLiveConnections() {
@@ -398,7 +386,7 @@ object P2PSessionManager {
                 EosP2PChannel.Holder.bridge = null
             }
 
-            val candidate = newStartingBridge()
+            val candidate = EosSdkBridge()
             val started = runCatching {
                 withContext(Dispatchers.IO) { candidate.takeIf { it.initialize() } }
             }.onFailure { LOGGER.error("Could not restart EOS after a stall", it) }.getOrNull()
@@ -409,14 +397,13 @@ object P2PSessionManager {
 
             val abandoned = synchronized(consentLock) {
                 starting = false
-                startingBridge = null
                 when {
                     started == null -> {
                         _status.value = EosStatus.Failed(STALL_UNRECOVERABLE)
                         false
                     }
 
-                    !closing && PrivacyConsent.allowsOnlineServices() -> {
+                    !EosSdkBridge.isSdkRetired && PrivacyConsent.allowsOnlineServices() -> {
                         install(started)
                         false
                     }
