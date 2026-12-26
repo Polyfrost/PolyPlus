@@ -114,6 +114,7 @@ class EosSdkBridge {
 
         internal val isSdkRetired: Boolean get() = sdkRetired
 
+        private const val MANY_FILES_AT_START = EosFailureDiagnosis.FD_SETSIZE / 2
         private const val STARTUP_TIMEOUT_SECONDS = 10L
         private const val EOS_CALL_TIMEOUT_SECONDS = 30L
         private const val SHUTDOWN_TIMEOUT_MS = 2_000L
@@ -144,6 +145,7 @@ class EosSdkBridge {
             if (platform != null) {
                 tickLoop()
             } else {
+                EosLowDescriptors.release()
                 synchronized(pendingCalls) { stopped = true }
                 rejectPendingCalls()
                 teardown()
@@ -222,6 +224,9 @@ class EosSdkBridge {
             running = false
             return
         }
+        if (System.getProperty("os.name").startsWith("Mac") && (EosFailureDiagnosis.openFileDescriptors() ?: 0L) >= MANY_FILES_AT_START) {
+            EosLowDescriptors.hold()
+        }
         val init = Eos.initialize(EosInitializeOptions.create(EosConstants.PRODUCT_NAME, EosConstants.PRODUCT_VERSION))
         if (init != EosResult.Success && init != EosResult.AlreadyConfigured) {
             logger.error("EOS::Initialize failed: {}", init)
@@ -229,6 +234,7 @@ class EosSdkBridge {
             return
         }
         sdkInitialized = true
+        EosLowDescriptors.install()
 
         logTarget = this
         synchronized(sdkLock) {
@@ -489,7 +495,9 @@ class EosSdkBridge {
 
                     else -> {
                         sdkRetired = true
-                        runCatching { Eos.shutdown() }.onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
+                        runCatching { Eos.shutdown() }
+                            .onSuccess { if (it == EosResult.Success) EosLowDescriptors.releaseReserve() }
+                            .onFailure { logger.warn("Shutting the EOS SDK down failed", it) }
                     }
                 }
             }
@@ -604,8 +612,9 @@ class EosSdkBridge {
     }
 
     suspend fun queryNatType(): Result<NatType> = runSuspendCatching {
-        val result = awaitOnTick("EOS::P2P::QueryNATType") { requireNotNull(platform).p2p.queryNATType() }.natType.toString()
-        runCatching { NatType.valueOf(result) }.getOrDefault(NatType.Unknown)
+        val result = awaitOnTick("EOS::P2P::QueryNATType") { requireNotNull(platform).p2p.queryNATType() }
+        check(result.result == EosResult.Success) { "EOS::P2P::QueryNATType failed: ${result.result}" }
+        runCatching { NatType.valueOf(result.natType.toString()) }.getOrDefault(NatType.Unknown)
     }
 
     fun outboundQueueBytes(): Long {

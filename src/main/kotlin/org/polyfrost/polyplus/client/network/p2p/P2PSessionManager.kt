@@ -22,6 +22,7 @@ import org.polyfrost.polyplus.client.PolyPlusSentry
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.network.eos.EosConnectAuth
 import org.polyfrost.polyplus.client.network.eos.EosFailureDiagnosis
+import org.polyfrost.polyplus.client.network.eos.EosLowDescriptors
 import org.polyfrost.polyplus.client.network.eos.EosMode
 import org.polyfrost.polyplus.client.network.eos.EosNativeSupport
 import org.polyfrost.polyplus.client.network.eos.EosP2PSocketId
@@ -225,7 +226,11 @@ object P2PSessionManager {
             } else {
                 _status.value = EosStatus.Failed(CONSENT_REQUIRED)
                 val running = bridge ?: run {
-                    if (starting) LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
+                    if (starting) {
+                        LOGGER.info("Consent withdrawn while EOS was starting; it will not be installed.")
+                    } else if (PrivacyConsent.state() == PrivacyConsent.State.DECLINED) {
+                        EosLowDescriptors.release()
+                    }
                     return
                 }
                 LOGGER.info("Consent withdrawn; shutting EOS down.")
@@ -507,7 +512,7 @@ object P2PSessionManager {
             }
             if (failures == 0) {
                 EosFailureDiagnosis
-                    .explain(EosFailureDiagnosis.openFileDescriptors(), PolyConnection.isConnected)
+                    .explain(EosFailureDiagnosis.openFileDescriptors(), EosLowDescriptors.held(), PolyConnection.isConnected)
                     ?.let(LOGGER::error)
             }
             return fail("EOS Connect login failed; P2P hosting/joining is unavailable", it, "Unable to connect to Poly+ multiplayer services.")
@@ -523,7 +528,13 @@ object P2PSessionManager {
         }
         if (isCurrent(bridge)) _status.value = EosStatus.Ready
 
-        bridge.queryNatType().onSuccess { LOGGER.info("EOS P2P NAT type: {}", it) }
+        bridge.queryNatType()
+            .onSuccess { LOGGER.info("EOS P2P NAT type: {}", it) }
+            .onFailure {
+                if (isCurrent(bridge)) {
+                    LOGGER.warn("EOS NAT type query failed with {} files open: {}", EosFailureDiagnosis.openFileDescriptors(), it.toString())
+                }
+            }
         return true
     }
 
