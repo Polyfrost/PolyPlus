@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.client.gui.screens.inventory.MenuAccess
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl
 import net.minecraft.client.MouseHandler
 //? if >= 26.4 {
 import net.minecraft.client.gui.screens.reporting.DraftIconButton
@@ -23,7 +24,9 @@ import net.minecraft.client.gui.screens.reporting.DraftIconButton
 import net.minecraft.client.gui.screen.game.BookEditScreen
 import net.minecraft.client.gui.screen.game.DeathScreen
 import net.minecraft.client.gui.screen.game.SignEditScreen
+import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.resources.language.I18n
 import org.lwjgl.input.Mouse
 *///?}
 
@@ -79,9 +82,11 @@ object PauseCursor {
         //? if >= 1.21.11
         if (screen is DialogScreen<*>) return screen.previousScreen() === ClientPlatform.currentScreen()
         //? if > 1.8.9 {
-        return screen is MenuAccess<*> || screen is BookViewScreen || screen is AbstractSignEditScreen || screen is DeathScreen
+        return screen is MenuAccess<*> || screen is BookViewScreen || screen is AbstractSignEditScreen || screen is DeathScreen ||
+            screen is ClientCommonPacketListenerImpl.PackConfirmScreen
         //?} else {
-        /*return screen is AbstractContainerScreen || screen is BookEditScreen || screen is SignEditScreen || screen is DeathScreen
+        /*return screen is AbstractContainerScreen || screen is BookEditScreen || screen is SignEditScreen || screen is DeathScreen ||
+            screen is ConfirmScreen && screen.title == I18n.get("multiplayer.texturePrompt.line1")
         *///?}
     }
 

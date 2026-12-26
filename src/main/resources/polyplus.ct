@@ -3,6 +3,7 @@ classTweaker v1 official
 #? if > 1.8.9 {
 accessible field net/minecraft/client/gui/components/CommandSuggestions commandUsage Ljava/util/List;
 accessible method net/minecraft/world/item/Item getPlayerPOVHitResult (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;
+accessible class net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl$PackConfirmScreen
 accessible class net/minecraft/client/sounds/SoundManager$Preparations
 inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/gui/pausescreen/ClientTranslationsAccess
 inject-interface net/minecraft/client/resources/language/ClientLanguage org/polyfrost/polyplus/client/privacy/UnblockedTranslationsAccess
@@ -70,6 +71,7 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #accessible field net/minecraft/client/gui/screen/menu/world/EditWorldScreen worldName Ljava/lang/String;
 #accessible class net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen$FlatWorldPreset
 #accessible field net/minecraft/client/gui/screen/menu/world/FlatWorldPresetsScreen PRESETS Ljava/util/List;
+#accessible field net/minecraft/client/gui/screens/ConfirmScreen title Ljava/lang/String;
 #accessible field net/minecraft/client/gui/screens/DisconnectedScreen reason Lnet/minecraft/network/chat/Component;
 #accessible field net/minecraft/client/gui/screens/DisconnectedScreen title Ljava/lang/String;
 #accessible method net/minecraft/client/gui/screens/PauseScreen buttonClicked (Lnet/minecraft/client/gui/components/Button;)V
