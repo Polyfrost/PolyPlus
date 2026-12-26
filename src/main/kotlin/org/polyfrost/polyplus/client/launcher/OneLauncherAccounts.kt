@@ -42,6 +42,7 @@ object OneLauncherAccounts {
         }
     }
 
+    @Synchronized
     fun switchTo(id: UUID): Boolean {
         SessionAccounts.capture()
         val store = LauncherAccountStore.load()
@@ -65,10 +66,12 @@ object OneLauncherAccounts {
         return true
     }
 
+    @Synchronized
     fun remove(id: UUID): Boolean {
+        // the list also has the account the game was started with, whether it's in the file or not
+        val dismissed = SessionAccounts.dismiss(id)
         val store = LauncherAccountStore.load()
-        val key = store.users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == id }
-            ?: return SessionAccounts.dismiss(id)
+        val key = store.users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == id } ?: return dismissed
         val users = store.users.toMutableMap().apply { remove(key) }
         val default = if (store.defaultUser == key) users.keys.firstOrNull() else store.defaultUser
         LauncherAccountStore.save(store.copy(users = users, defaultUser = default))
@@ -95,18 +98,21 @@ object OneLauncherAccounts {
         }
 
         val refreshed = MicrosoftAuth.refreshAccount(stored)
+        val isDefault = saveRefreshed(id, key, refreshed)
+        if (isDefault && refreshClient) PolyPlusClient.refresh()
+        return refreshed.toAccount(active = isDefault)
+    }
 
+    // shares its lock with switchTo, or it could put this account back into the game while the player switches to another one
+    @Synchronized
+    private fun saveRefreshed(id: UUID, key: String, refreshed: LauncherAccountStore.StoredAccount): Boolean {
         val current = LauncherAccountStore.load()
-        val users = current.users.toMutableMap().apply { put(key, refreshed) }
-        LauncherAccountStore.save(current.copy(users = users))
+        LauncherAccountStore.save(current.withRefreshed(key, refreshed) ?: error("The account was removed during the refresh"))
 
         val isDefault = SessionAccounts.activeId?.let { LauncherAccountStore.parseUuid(it) == id }
             ?: (current.defaultUser == key)
-        if (isDefault) {
-            AccountSwitch.apply(refreshed)
-            if (refreshClient) PolyPlusClient.refresh()
-        }
-        return refreshed.toAccount(active = isDefault)
+        if (isDefault) AccountSwitch.apply(refreshed)
+        return isDefault
     }
 
     fun addOffline(rawUsername: String): Account {
@@ -134,6 +140,7 @@ object OneLauncherAccounts {
         return account.toAccount(active = false)
     }
 
+    @Synchronized
     private fun commit(account: LauncherAccountStore.StoredAccount, makeDefaultIfNone: Boolean) {
         val store = LauncherAccountStore.load()
         val users = store.users.toMutableMap().apply { put(account.id, account) }
