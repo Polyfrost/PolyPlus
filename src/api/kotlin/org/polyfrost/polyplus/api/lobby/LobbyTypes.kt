@@ -45,8 +45,6 @@ public enum class LobbyMode {
     /**
      * In place of the world the player is in, no matter which screen is open. The scene starts hidden. To show it, call
      * both [LobbyHandle.bind] and [LobbyHandle.setVisible].
-     *
-     * While no world is loaded, some Minecraft versions can't load the scene, 26.4 for example.
      */
     EMBEDDED,
 }

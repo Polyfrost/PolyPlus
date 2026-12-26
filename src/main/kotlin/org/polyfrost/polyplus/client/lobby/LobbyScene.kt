@@ -715,6 +715,9 @@ object LobbyScene {
 
     private val embedded: Boolean get() = session?.embedded == true
 
+    @JvmStatic
+    fun buildingEmbedded(): Boolean = building && embedded
+
     fun start() {
         if (phase != Phase.IDLE) return
         switching = false
