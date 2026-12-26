@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cancelling a server join on 1.8.9, or starting another one, no longer leaves the first join running in the background and mixing both servers together
 - Player heads show your new skin right after you change it, including in the Tab player list
 
 ## [2.8.0] - 2026-12-25
