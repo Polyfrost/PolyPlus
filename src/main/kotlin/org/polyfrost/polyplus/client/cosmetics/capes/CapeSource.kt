@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.cosmetics.capes
 
 import net.minecraft.resources.Identifier
-import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.util.UUID
 
 sealed interface CapeLook {
@@ -10,7 +9,9 @@ sealed interface CapeLook {
     data object Vanilla : CapeLook
     data object Drawn : CapeLook
     data object Bare : CapeLook
-    data class Texture(val id: Identifier, val raw: Boolean = false) : CapeLook
+
+    /** Without [elytra] there's nothing drawn on the texture's elytra, so the elytra keeps its usual look. */
+    data class Texture(val id: Identifier, val raw: Boolean = false, val elytra: Boolean = true) : CapeLook
 }
 
 class CapeTarget {
@@ -43,13 +44,9 @@ interface CapeSource {
     val tier: CapeTier
     val id: String get() = provider.id
     val name: String get() = provider.displayName
-    val editUrl: String? get() = null
     val editLabel: String? get() = null
 
-    suspend fun openEditor(): String? {
-        editUrl?.let { ClientPlatform.openUri(it) }
-        return null
-    }
+    suspend fun openEditor(): String? = null
 
     fun available(): Boolean
 
