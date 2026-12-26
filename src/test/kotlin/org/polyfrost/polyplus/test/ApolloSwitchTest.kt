@@ -16,6 +16,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloHud
 import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.apollo.ApolloPings
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules
+import org.polyfrost.polyplus.client.apollo.ApolloStaffMods
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.server.ServerWaypoint
 import org.polyfrost.polyplus.server.ServerWaypointState
@@ -25,6 +26,7 @@ import org.polyfrost.polyplus.server.apollo.HeightLimit
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
 import org.polyfrost.polyplus.server.apollo.Nametag
 import org.polyfrost.polyplus.server.apollo.PingMarker
+import org.polyfrost.polyplus.server.apollo.StaffMod
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 import java.util.UUID
 
@@ -37,6 +39,7 @@ class ApolloSwitchTest {
             ApolloNametags.initialize()
             ApolloPings.initialize()
             ApolloServerRules.initialize()
+            ApolloStaffMods.initialize()
         }
     }
 
@@ -83,6 +86,20 @@ class ApolloSwitchTest {
 
         assertTrue(ApolloServerRules.competitiveGame)
         assertTrue(ApolloNametags.isHidden(hidden))
+    }
+
+    @Test
+    fun `off stops staff mods and on brings back the ones that were on`() {
+        ApolloFeatures.handle(StaffMod.Enable(setOf(StaffMod.Mod.XRAY, StaffMod.Mod.BHOP), true))
+        assertEquals(false, ApolloStaffMods.toggle(StaffMod.Mod.BHOP))
+        PolyPlusConfig.apolloEnabled = false
+
+        assertFalse(ApolloStaffMods.isEnabled(StaffMod.Mod.XRAY))
+        assertNull(ApolloStaffMods.toggle(StaffMod.Mod.XRAY))
+
+        PolyPlusConfig.apolloEnabled = true
+        assertTrue(ApolloStaffMods.isEnabled(StaffMod.Mod.XRAY))
+        assertFalse(ApolloStaffMods.isEnabled(StaffMod.Mod.BHOP))
     }
 
     @Test

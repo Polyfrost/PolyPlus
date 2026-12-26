@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
@@ -71,6 +72,7 @@ object ApolloBorderRenderer {
     private class Walls(val camera: Vec3, val range: Double, val scroll: Float, val borders: List<Border>)
 
     private fun walls(): Walls? {
+        if (!PolyPlusConfig.apolloEnabled) return null
         val shown = ApolloBorders.shown()
         if (shown.isEmpty()) return null
         val frame = ApolloBeamRenderer.frame() ?: return null

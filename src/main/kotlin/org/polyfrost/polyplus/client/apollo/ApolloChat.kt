@@ -40,8 +40,9 @@ object ApolloLiveChat {
     }
 
     private fun display(id: Int, json: String) {
-        val content = ApolloOverlayRenderer.parse(json)
         remove(id)
+        if (!PolyPlusConfig.apolloEnabled) return
+        val content = ApolloOverlayRenderer.parse(json)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = Component.empty().append(content)
         messages[id] = line
@@ -259,8 +260,9 @@ object ApolloLiveChat {
     }
 
     private fun display(id: Int, json: String) {
-        val content = parse(json)
         remove(id)
+        if (!PolyPlusConfig.apolloEnabled) return
+        val content = parse(json)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = LiteralText("")
         line.append(content)

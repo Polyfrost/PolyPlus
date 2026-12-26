@@ -144,11 +144,11 @@ object ApolloStaffMods {
     fun isGranted(mod: StaffMod.Mod) = mod in granted
 
     @JvmStatic
-    fun isEnabled(mod: StaffMod.Mod) = mod in granted && mod in enabled
+    fun isEnabled(mod: StaffMod.Mod) = PolyPlusConfig.apolloEnabled && mod in granted && mod in enabled
 
     /** Toggles a granted mod; returns its new state, or null when the server hasn't granted it. */
     fun toggle(mod: StaffMod.Mod): Boolean? {
-        if (mod !in granted) return null
+        if (!PolyPlusConfig.apolloEnabled || mod !in granted) return null
         val xray = isEnabled(StaffMod.Mod.XRAY)
         if (!enabled.add(mod)) enabled.remove(mod)
         if (xray != isEnabled(StaffMod.Mod.XRAY)) onXrayChanged()
