@@ -5,11 +5,19 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.netty.bootstrap.AbstractBootstrap;
 import io.netty.channel.Channel;
 import net.minecraft.network.Connection;
+//? if > 1.8.9 {
+import net.minecraft.network.PacketListener;
+//?} else {
+/*import net.minecraft.network.handler.PacketHandler;
+*///?}
 import org.polyfrost.polyplus.client.network.p2p.EosP2PChannel;
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >= 26.4 {
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.network.ClientboundPacketListener;
@@ -21,6 +29,27 @@ import org.polyfrost.polyplus.mixin.client.access.ServerStatusListenerAccessor;
 
 @Mixin(value = Connection.class, priority = 1001)
 public abstract class MixinConnection {
+    //? if > 1.8.9 {
+    @Shadow
+    private volatile PacketListener packetListener;
+
+    @Shadow
+    private volatile PacketListener disconnectListener;
+    //?} else {
+    /*@Shadow
+    public abstract PacketHandler getListener();
+    *///?}
+
+    // vanilla reports a disconnect only once, so it would be lost if the connection closes before a listener is attached
+    @Inject(method = "handleDisconnection()V", at = @At("HEAD"), cancellable = true)
+    private void polyplus$waitForListener(CallbackInfo ci) {
+        //? if > 1.8.9 {
+        if (packetListener == null && disconnectListener == null) ci.cancel();
+        //?} else {
+        /*if (getListener() == null) ci.cancel();
+        *///?}
+    }
+
     @WrapOperation(
             method = "connect",
             at = @At(
