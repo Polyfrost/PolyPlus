@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Player heads show your new skin right after you change it, including in the Tab player list
+
+## [2.8.0] - 2026-12-25
+
+### Added
+
+- Support for Better Cloaks. Its capes show in game, in the lobby and in previews, and it has its own section on the Capes page with a button that opens its settings
+
+### Removed
+
+- The OptiFine, MinecraftCapes, Cosmetica and Other cape mods sections on the Capes page, including equipping Cosmetica capes. Install Better Cloaks to pick between outside cape services
+
+### Fixed
+
+- Your Minecraft cape no longer covers capes from other cape mods
+
+## [2.7.13] - 2026-12-25
+
 ### Added
 
 - The Marketplace and Wardrobe show featured cosmetics
@@ -35,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - EvergreenHUD's media buttons no longer block clicks on the main menu and lobby while the media card is hidden behind them
 - Lights in the lobby update properly on 1.8.9 with PolyFullBright 1.1.1 or newer
 - Minecraft 1.8.9 no longer reloads all resources after OneConfig downloads its sounds, only the sounds
+- Keyframe Integration
 
 ## [2.7.12] - 2026-12-22
 

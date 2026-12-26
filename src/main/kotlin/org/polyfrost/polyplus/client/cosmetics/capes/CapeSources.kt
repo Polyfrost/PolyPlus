@@ -1,14 +1,11 @@
 package org.polyfrost.polyplus.client.cosmetics.capes
 
-import org.polyfrost.polyplus.compat.capes.CeraCapeSource
-import org.polyfrost.polyplus.compat.capes.CosmeticaCapeSource
-import org.polyfrost.polyplus.compat.capes.MinecraftCapesSource
-import org.polyfrost.polyplus.compat.capes.OtherCapeModsSource
+import org.polyfrost.polyplus.compat.bettercloaks.BetterCloaksCapeSource
 import org.polyfrost.polyplus.compat.capes.WynntilsCapeSource
 
 object CapeSources {
     private val sources: Array<CapeSource?> = arrayOfNulls<CapeSource>(CapeProvider.entries.size).also { table ->
-        listOf(PolyPlusCapeSource, MojangCapeSource, CeraCapeSource, MinecraftCapesSource, CosmeticaCapeSource, OtherCapeModsSource, WynntilsCapeSource)
+        listOf(PolyPlusCapeSource, MojangCapeSource, BetterCloaksCapeSource, WynntilsCapeSource)
             .forEach { table[it.provider.ordinal] = it }
     }
 

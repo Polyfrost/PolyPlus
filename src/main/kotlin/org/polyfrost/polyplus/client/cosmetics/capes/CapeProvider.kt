@@ -3,11 +3,8 @@ package org.polyfrost.polyplus.client.cosmetics.capes
 enum class CapeProvider(val id: String, val displayName: String) {
     POLYPLUS("polyplus", "PolyPlus"),
     MOJANG("mojang", "Minecraft"),
-    OPTIFINE("optifine", "OptiFine"),
-    MINECRAFT_CAPES("minecraftcapes", "MinecraftCapes"),
-    COSMETICA("cosmetica", "Cosmetica"),
-    WYNNTILS("wynntils", "Wynntils"),
-    OTHER("other", "Other cape mods");
+    BETTER_CLOAKS("bettercloaks", "Better Cloaks"),
+    WYNNTILS("wynntils", "Wynntils");
 
     companion object {
         fun of(id: String?): CapeProvider? = entries.firstOrNull { it.id == id }
