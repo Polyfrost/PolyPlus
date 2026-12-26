@@ -95,7 +95,7 @@ object AccountSwitch {
                 friendsService?.let { replaceFriends(mc, it, userApiService) }
             }
             //? if >= 26.2
-            if (previousId == newId) friendsService?.let { renewFriends(mc, it) }
+            if (previousId == newId) friendsService?.let { renewFriends(mc, it, userProperties) }
             LocalAccountSkin.onAccountSwitched(newId, profile?.profile())
             AccountSwitchCompat.notifySwitch(user.profileId, user.name, user.accessToken)
             previousId != newId
@@ -187,10 +187,16 @@ object AccountSwitch {
     }
 
     // new objects would forget muted players, and blocked ones while a server is being joined
-    private fun renewFriends(mc: Minecraft, friendsService: FriendsService) {
+    private fun renewFriends(mc: Minecraft, friendsService: FriendsService, userProperties: UserApiService.UserProperties) {
         mc.playerSocialManager.friendsService = friendsService
         mc.playerSocialManager.presenceHandler.friendsService = friendsService
         mc.remoteFriendListUpdateHandler.friendsService = friendsService
+        // launching with an expired session turns both off
+        if (userProperties !== UserApiService.OFFLINE_PROPERTIES) {
+            mc.playerSocialManager.setFriendListEnabled(mc.friendsEnabled())
+            mc.playerSocialManager.setAllowFriendRequests(mc.allowFriendRequests())
+        }
+        val _ = mc.remoteFriendListUpdateHandler.forceUpdate()
     }
     //?}
 
