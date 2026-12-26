@@ -20,8 +20,16 @@ import net.minecraft.client.renderer.extract.LevelExtractor;
 *///?}
 public class MixinEmbeddedSections {
     // the renderer still belongs to the player's world here, or has no sections at all while none is loaded
-    // vanilla does everything through setSectionDirty, but Sodium replaces all three
-    @Inject(method = {"setSectionDirty(IIIZ)V", "setBlockDirty(Lnet/minecraft/core/BlockPos;Z)V", "setBlocksDirty(IIIIII)V"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {
+            "setSectionDirty(IIIZ)V",
+            // these two only end up there without Sodium
+            "setBlockDirty(Lnet/minecraft/core/BlockPos;Z)V",
+            "setBlocksDirty(IIIIII)V",
+            //? if = 1.21.1
+            /*"onChunkLoaded(Lnet/minecraft/world/level/ChunkPos;)V",*/
+            //? if >= 1.21.11 && < 26.2
+            /*"onSectionBecomingNonEmpty(J)V",*/
+    }, at = @At("HEAD"), cancellable = true)
     private void polyplus$ignoreUnboundScene(CallbackInfo ci) {
         if (LobbyScene.buildingEmbedded()) ci.cancel();
     }
