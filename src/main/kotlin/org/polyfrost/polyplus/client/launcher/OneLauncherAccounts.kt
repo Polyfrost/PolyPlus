@@ -68,9 +68,10 @@ object OneLauncherAccounts {
 
     @Synchronized
     fun remove(id: UUID): Boolean {
+        // the list also has the account the game was started with, whether it's in the file or not
+        val dismissed = SessionAccounts.dismiss(id)
         val store = LauncherAccountStore.load()
-        val key = store.users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == id }
-            ?: return SessionAccounts.dismiss(id)
+        val key = store.users.keys.firstOrNull { LauncherAccountStore.parseUuid(it) == id } ?: return dismissed
         val users = store.users.toMutableMap().apply { remove(key) }
         val default = if (store.defaultUser == key) users.keys.firstOrNull() else store.defaultUser
         LauncherAccountStore.save(store.copy(users = users, defaultUser = default))
