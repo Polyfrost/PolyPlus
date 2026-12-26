@@ -56,6 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Minecraft 1.8.9 no longer reloads all resources after OneConfig downloads its sounds, only the sounds
 - Keyframe Integration
 
+### Fixed
+- Answering No to Iris's Vulkan warning in the video settings returns to the settings instead of Sodium's screen, and the warning no longer stops responding when it opens again
+
 ## [2.7.12] - 2026-12-22
 
 ### Added

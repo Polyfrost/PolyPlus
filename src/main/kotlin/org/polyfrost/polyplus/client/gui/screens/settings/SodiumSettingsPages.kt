@@ -39,6 +39,7 @@ import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.lobbyshell.DrillRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 //?}
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -57,6 +58,8 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     @Volatile
     var firstPageId: String? = null
         private set
+
+    private var openPages = 0
 
     fun register() {
         if (Mods.loaded("sodium")) SettingsPages.register(this)
@@ -78,18 +81,24 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
     }
 
     override fun opened(categoryId: String) {
+        openPages++
         SodiumBridge.guard(Unit) { it.begin() }
     }
 
+    fun opensDialogOnClose(): Boolean {
+        if (openPages == 0) return false
+        val before = ClientPlatform.currentScreen()
+        SodiumBridge.guard(Unit) { it.apply() }
+        return ClientPlatform.currentScreen() !== before
+    }
+
     override fun closed(categoryId: String) {
-        val mc = Minecraft.getInstance()
-        val apply = Runnable { SodiumBridge.guard(Unit) { it.apply() } }
-        if (!mc.isRunning) return apply.run()
-        //? if >= 1.21.4 {
-        mc.schedule(apply)
-        //?} else {
-        /*mc.tell(apply)
-        *///?}
+        val apply = Runnable {
+            openPages--
+            SodiumBridge.guard(Unit) { it.apply() }
+        }
+        if (!Minecraft.getInstance().isRunning) return apply.run()
+        SettingsPlatform.later(apply)
     }
 
     private fun tabLabel(ref: SodiumPageRef): String {
@@ -160,7 +169,7 @@ private fun fovGroup(): SodiumGroup = SodiumGroup(null, listOfNotNull(SettingsOp
 private fun SodiumHeader(ref: SodiumPageRef, title: String, dirty: Boolean, changed: () -> Unit) {
     val subtitle = if (dirty) "You have changes that are not applied yet." else "Changes apply when you press Apply or leave ${SettingsCategory.Video.label}."
     SettingsPageHeader(title, subtitle, owner = ref.owner) {
-        if (SodiumBridge.restartPending) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
+        if (SodiumBridge.restartPending || SettingsPlatform.restartRequired()) Badge(SettingsPlatform.restartNotice(), tone = BadgeTone.Warning)
         if (dirty) {
             TextButton("Undo", {
                 SodiumBridge.guard(Unit) { it.undo() }

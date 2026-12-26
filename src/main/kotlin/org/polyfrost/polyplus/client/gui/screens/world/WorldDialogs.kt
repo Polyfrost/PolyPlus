@@ -35,6 +35,13 @@ class ConfirmDialogShell(shell: ScreenShell, private val spec: DialogSpec) : Wor
 
     override val shellTitle: String get() = spec.title
 
+    //? if > 1.8.9 {
+    override fun added() {
+        super.added()
+        answered = false
+    }
+    //?}
+
     override fun back() = answer(false)
 
     private fun answer(result: Boolean) {

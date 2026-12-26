@@ -260,6 +260,16 @@ internal object SettingsPlatform {
     fun replaces(screen: Screen): Boolean =
         screen.javaClass == OptionsScreen::class.java || (!sodium && screen.javaClass == VideoSettingsScreen::class.java)
 
+    fun later(task: Runnable) {
+        //? if >= 1.21.4 {
+        mc.schedule(task)
+        //?} else {
+        /*mc.tell(task)
+        *///?}
+    }
+
+    fun isSodiumScreen(screen: Screen): Boolean = sodium && screen.javaClass.name in SODIUM_SCREENS
+
     fun parentOf(screen: Screen): Screen? = when (screen) {
         //? if >= 26.1 {
         is OptionsScreen -> screen.lastScreen
@@ -422,6 +432,8 @@ internal object SettingsPlatform {
 
     fun replaces(screen: Screen): Boolean =
         screen.javaClass == OptionsScreen::class.java || screen.javaClass == VideoOptionsScreen::class.java
+
+    fun isSodiumScreen(screen: Screen): Boolean = false
 
     fun parentOf(screen: Screen): Screen? = when (screen) {
         is OptionsScreen -> ((screen as Any as? OptionsScreen))?.parent

@@ -28,11 +28,13 @@ class Routed(val screen: Screen?, val consumed: Boolean) {
 object ScreenRouter {
     @JvmStatic
     fun route(screen: Screen?): Routed {
+        val current = ClientPlatform.currentScreen()
+        SettingsRoutes.leaving(current)
+        if (screen == null && current != null && SettingsRoutes.opensDialogOnClose()) return Routed.Consumed
         if (screen == null) WorldRoutes.forget()
         if (screen == null || screen is ShellScreen) return Routed.show(screen)
         WorldRoutes.wrapperOf(screen)?.let { return it }
         RealmsRoutes.wrapperOf(screen)?.let { return it }
-        val current = ClientPlatform.currentScreen()
         val origin = originOf(current)
         val inLobby = origin == ScreenShell.Lobby
         val config = PolyPlusScreensConfig
