@@ -324,6 +324,8 @@ accessible method net/minecraft/client/renderer/GameRenderer extractCamera (Lnet
 #?}
 
 #? if = 26.4 {
+accessible field net/minecraft/client/Minecraft signalingClient Lcom/mojang/authlib/services/signaling/MinecraftServicesSignalingService;
+mutable field net/minecraft/client/Minecraft signalingClient Lcom/mojang/authlib/services/signaling/MinecraftServicesSignalingService;
 accessible field net/minecraft/client/gui/components/SpriteIconButton sprite Lnet/minecraft/client/gui/components/ScaledWidgetSprites;
 accessible field net/minecraft/client/gui/components/Tooltip messages Ljava/util/List;
 accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/List;

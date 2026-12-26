@@ -89,13 +89,14 @@ object AccountSwitch {
             mc.playerSocialManager.service = userApiService
             val reporting = mc.reportingContext as Any as ReportingContext
             reporting.sender = AbuseReportSender.create(reporting.environment, userApiService)
-            if (previousId != newId && mc.level == null) {
-                replaceTelemetry(mc, user, userApiService)
-                //? if >= 26.2
-                friendsService?.let { replaceFriends(mc, it, userApiService) }
+            if (previousId != newId && mc.level == null) replaceTelemetry(mc, user, userApiService)
+            //? if >= 26.2 {
+            if (friendsService != null && (previousId == newId || mc.level == null)) {
+                if (previousId == newId) renewFriends(mc, friendsService, userProperties) else replaceFriends(mc, friendsService, userApiService)
+                //? if >= 26.4
+                auth?.let { replaceSignaling(mc, it, account.accessToken) }
             }
-            //? if >= 26.2
-            if (previousId == newId) friendsService?.let { renewFriends(mc, it, userProperties) }
+            //?}
             LocalAccountSkin.onAccountSwitched(newId, profile?.profile())
             AccountSwitchCompat.notifySwitch(user.profileId, user.name, user.accessToken)
             previousId != newId
@@ -197,6 +198,18 @@ object AccountSwitch {
             mc.playerSocialManager.setAllowFriendRequests(mc.allowFriendRequests())
         }
         val _ = mc.remoteFriendListUpdateHandler.forceUpdate()
+    }
+    //?}
+
+    //? if >= 26.4 {
+    private fun replaceSignaling(mc: Minecraft, auth: AuthService, accessToken: String) {
+        val previous = mc.signalingClient ?: return
+        val signaling = auth.createSignalingService(accessToken)
+        signaling.addPresenceListener(mc.playerSocialManager.presenceHandler::updatePresenceWith)
+        signaling.addFriendsListener { mc.remoteFriendListUpdateHandler.applyFriendUpdate(it.updateType(), it.friendDto()) }
+        mc.signalingClient = signaling
+        signaling.start()
+        previous.close()
     }
     //?}
 
