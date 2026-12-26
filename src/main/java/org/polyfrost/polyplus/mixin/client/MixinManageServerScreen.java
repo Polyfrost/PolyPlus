@@ -20,7 +20,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.ArrayList;
 import java.util.Objects;
-import java.util.TreeMap;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.gui.screens.ManageServerScreen;
@@ -35,8 +34,6 @@ import net.minecraft.client.gui.screens.ManageServerScreen;
 /*@Mixin(value = EditServerScreen.class, priority = 1100)
 *///?}
 public abstract class MixinManageServerScreen extends Screen {
-    @Unique
-    private static final int ROW_HEIGHT = 24;
     @Unique
     private static final int BOX_WIDTH = 176;
     @Unique
@@ -58,28 +55,18 @@ public abstract class MixinManageServerScreen extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
-        var widgets = new ArrayList<AbstractWidget>();
-        var rows = new TreeMap<Integer, Integer>();
-        for (var child : children()) {
-            if (child instanceof AbstractWidget widget && widget.getY() > ipEdit.getY()) {
-                widgets.add(widget);
-                rows.put(widget.getY(), widget.getY());
-            }
-        }
-
-        // short windows can't fit another full row, so rows are packed up from the bottom edge
-        int bottom = Math.max(this.height, ipEdit.getBottom() + (rows.size() + 1) * PICK_SIZE);
-        int spacing = Math.min(ROW_HEIGHT, (bottom - ipEdit.getBottom()) / (rows.size() + 1));
-        int top = Math.min(Math.max(rows.isEmpty() ? this.height / 4 + 72 : rows.firstKey(), ipEdit.getBottom()), bottom - (rows.size() + 1) * spacing);
-        int y = top;
-        int rowsLeft = rows.size();
-        for (var row : rows.entrySet()) {
-            y = Math.max(y + spacing, Math.min(row.getKey() + ROW_HEIGHT, bottom - rowsLeft-- * spacing));
-            row.setValue(y);
-        }
-        for (var widget : widgets) widget.setY(rows.getOrDefault(widget.getY(), widget.getY()));
-
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(serverData.ip), "");
+
+        var widgets = new ArrayList<AbstractWidget>();
+        for (var child : children()) {
+            if (child instanceof AbstractWidget widget && widget.getY() > ipEdit.getY()) widgets.add(widget);
+        }
+        var rows = widgets.stream().map(AbstractWidget::getY).distinct().sorted().toList();
+        var layout = ServerFolders.editScreenRows(rows, ipEdit.getBottom(), this.height);
+        if (layout == null) return;
+        for (var widget : widgets) widget.setY(layout.get(rows.indexOf(widget.getY()) + 1));
+        int top = layout.get(0);
+
         var box = new EditBox(this.font, this.width / 2 - 100, top, BOX_WIDTH, 20, Component.translatable("polyplus.serverFolder"));
         box.setMaxLength(MAX_FOLDER_LENGTH);
         box.setValue(polyplus$folder);
@@ -141,11 +128,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.lwjgl.input.Keyboard;
+import java.util.ArrayList;
 import java.util.Objects;
 
-@Mixin(AddServerScreen.class)
+@Mixin(value = AddServerScreen.class, priority = 1100)
 public abstract class MixinManageServerScreen extends Screen {
-    @Unique private static final int ROW_HEIGHT = 24;
     @Unique private static final int BOX_WIDTH = 176;
     @Unique private static final int PICK_SIZE = 20;
     @Unique private static final int MAX_FOLDER_LENGTH = 32;
@@ -162,15 +149,21 @@ public abstract class MixinManageServerScreen extends Screen {
 
     @Inject(method = "init", at = @At("RETURN"))
     private void polyplus$addFolderBox(CallbackInfo ci) {
-        int top = this.height / 4 + 72;
-        int cancelBottom = this.height / 4 + 158;
-        int shift = Math.max(PICK_SIZE, Math.min(ROW_HEIGHT, this.height - cancelBottom));
-        for (var button : buttons) {
-            if (button.y >= top) button.y += shift;
-        }
-
         if (polyplus$folderField != null) polyplus$folder = polyplus$folderField.getValue();
         if (polyplus$folder == null) polyplus$folder = Objects.requireNonNullElse(ServerFolders.folderOf(server.ip), "");
+        polyplus$folderField = null;
+        polyplus$pickButton = null;
+
+        var widgets = new ArrayList<Button>();
+        for (var button : buttons) {
+            if (button.y > addressField.y) widgets.add(button);
+        }
+        var rows = widgets.stream().map(button -> button.y).distinct().sorted().toList();
+        var layout = ServerFolders.editScreenRows(rows, addressField.y + 20, this.height);
+        if (layout == null) return;
+        for (var button : widgets) button.y = layout.get(rows.indexOf(button.y) + 1);
+        int top = layout.get(0);
+
         polyplus$folderField = new EditBox(2, font, this.width / 2 - 100, top, BOX_WIDTH, 20);
         polyplus$folderField.setMaxLength(MAX_FOLDER_LENGTH);
         polyplus$folderField.setValue(polyplus$folder);
@@ -228,9 +221,11 @@ public abstract class MixinManageServerScreen extends Screen {
     // buttons are matched by identity
     @SuppressWarnings("ReferenceEquality")
     private void polyplus$handleFolderButtons(Button button, CallbackInfo ci) {
-        if (button == null || !button.active || polyplus$folderField == null) return;
-        if (button == polyplus$pickButton) {
-            polyplus$folderField.setValue(polyplus$nextFolder(polyplus$folderField.getValue()));
+        if (button == null || !button.active) return;
+        if (polyplus$folderField != null) polyplus$folder = polyplus$folderField.getValue();
+        if (polyplus$folder == null) return;
+        if (polyplus$folderField != null && button == polyplus$pickButton) {
+            polyplus$folderField.setValue(polyplus$nextFolder(polyplus$folder));
             ci.cancel();
             return;
         }
@@ -241,7 +236,7 @@ public abstract class MixinManageServerScreen extends Screen {
             && !FeaturedServerModelsKt.normalizeServerAddress(previous).equals(FeaturedServerModelsKt.normalizeServerAddress(address))) {
             ServerFolders.forget(previous);
         }
-        ServerFolders.setFolder(address, polyplus$folderField.getValue());
+        ServerFolders.setFolder(address, polyplus$folder);
     }
 
     @Unique

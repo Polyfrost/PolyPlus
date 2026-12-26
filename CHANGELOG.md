@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The folder box no longer covers Server Resource Packs on the Edit Server screen with Essential installed, and Cancel stays on screen in short windows
+- The folder box no longer covers Server Resource Packs on the Edit Server screen with Essential installed, and no longer pushes Cancel off screen in short windows
 
 ## [2.8.0] - 2026-12-25
 
