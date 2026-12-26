@@ -102,6 +102,8 @@ internal sealed interface SocialDialog {
     object NewGroup : SocialDialog
 
     class InviteToGroup(val groupId: Int) : SocialDialog
+
+    class GroupMembers(val groupId: Int) : SocialDialog
 }
 
 internal interface SocialSource {
