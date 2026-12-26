@@ -205,6 +205,8 @@ object LobbyScene {
         var extracted = false
         var started = false
         var startNanos = 0L
+        //? if < 26.1
+        /*var startFrame = 0L*/
         val builtNanos = Util.getNanos()
         var frames = 0L
         var published = false
@@ -441,6 +443,12 @@ object LobbyScene {
     fun showing(): Boolean = shown() != null
 
     fun revealStarted(): Boolean = live?.started == true
+
+    //? if >= 26.1 {
+    fun sceneVisible(): Boolean = showing() && (revealStarted() || LobbyReveal.active.waves)
+    //?} else {
+    /*fun sceneVisible(): Boolean = showing() && (LobbyReveal.active.waves || live?.let { it.started && it.frames > it.startFrame } == true)
+    *///?}
 
     fun emoteAvatar(uuid: UUID): LobbyAvatar? = live?.avatars?.firstOrNull { it.uuid == uuid && emoteReady(it) }
 
@@ -2301,6 +2309,8 @@ object LobbyScene {
         if (!scene.started && ((scene.frames > 30 && sectionsSettled(mc)) || (scene.frames > 2 && Util.getNanos() - scene.builtNanos > START_WAIT_NANOS))) {
             scene.started = true
             scene.startNanos = Util.getNanos()
+            //? if < 26.1
+            /*scene.startFrame = scene.frames*/
             LobbyCompat.setGameTime(scene.level, 0L)
             if (skipPending) jumpOpening(scene)
         }

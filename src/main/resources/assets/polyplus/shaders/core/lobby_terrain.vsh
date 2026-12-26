@@ -209,11 +209,5 @@ void main() {
     //texCoord0 = UV0;
     //?}
 
-    //? if >= 1.21.11 {
-    const float chunkFullyVisibleRange = 16.0;
-    float dist = length(pos);
-    chunkVisibility = mix(1.0, ChunkVisibility, clamp((dist - chunkFullyVisibleRange) / chunkFullyVisibleRange, 0.0, 1.0));
-    //?} else {
-    /*chunkVisibility = 1.0;
-    *///?}
+    chunkVisibility = 1.0;
 }
