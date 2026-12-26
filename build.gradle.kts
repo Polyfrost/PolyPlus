@@ -230,7 +230,7 @@ val relocateKtor = tasks.register<ShadowJar>("relocateKtor") {
     relocate("kotlinx.coroutines", coroutinesRelocatedPackage)
     relocate("_COROUTINE", "$coroutinesRelocatedPackage._COROUTINE")
     mergeServiceFiles()
-    // Shadow drops duplicates by default, before it could merge them
+    // Shadow drops duplicates by default, before its transformers can process them
     filesMatching(listOf("META-INF/services/**", "**/*.kotlin_module")) { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 
     exclude(
