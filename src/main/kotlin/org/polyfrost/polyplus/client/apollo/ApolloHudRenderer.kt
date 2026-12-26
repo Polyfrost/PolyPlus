@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.CustomModelData
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.lobby.LobbyRegistries
 import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -69,20 +70,23 @@ object ApolloHudRenderer {
     }
 
     /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
-    internal fun item(icon: ApolloIcon.Item): ItemStack? = items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
-        val name = icon.name.orEmpty()
-        val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
-        val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
-        if (item == null || item == Items.AIR) return@getOrPut ItemStack.EMPTY
-        ItemStack(item).apply {
-            if (icon.customModelData == 0) return@apply
-            //? if >= 1.21.4 {
-            set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(listOf(icon.customModelData.toFloat()), emptyList(), emptyList(), emptyList()))
-            //?} else {
-            /*set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(icon.customModelData))
-            *///?}
-        }
-    }.takeIf { !it.isEmpty }
+    internal fun item(icon: ApolloIcon.Item): ItemStack? {
+        if (!LobbyRegistries.componentsBound()) return null
+        return items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
+            val name = icon.name.orEmpty()
+            val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
+            val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
+            if (item == null || item == Items.AIR) return@getOrPut ItemStack.EMPTY
+            ItemStack(item).apply {
+                if (icon.customModelData == 0) return@apply
+                //? if >= 1.21.4 {
+                set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(listOf(icon.customModelData.toFloat()), emptyList(), emptyList(), emptyList()))
+                //?} else {
+                /*set(DataComponents.CUSTOM_MODEL_DATA, CustomModelData(icon.customModelData))
+                *///?}
+            }
+        }.takeIf { !it.isEmpty }
+    }
 
     internal fun text(graphics: Graphics, mc: Minecraft, text: Component, x: Int, y: Int, color: Int) {
         //? if >= 26.1 {
