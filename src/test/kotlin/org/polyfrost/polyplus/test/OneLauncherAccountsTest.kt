@@ -16,7 +16,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.util.UUID
 
-class AccountRemovalTest {
+class OneLauncherAccountsTest {
     private val launched = UUID(0L, 1L)
     private val other = UUID(0L, 2L)
 
@@ -58,5 +58,19 @@ class AccountRemovalTest {
         assertTrue(OneLauncherAccounts.remove(launched))
 
         assertEquals(listOf(other), OneLauncherAccounts.list().map { it.id })
+    }
+
+    @Test
+    fun `signing in again to the account in use also signs the game in again`() {
+        assertEquals(listOf("new"), tokensAppliedBySigningInTo(launched))
+    }
+
+    @Test
+    fun `signing in to another account leaves the game alone`() {
+        assertEquals(emptyList<String>(), tokensAppliedBySigningInTo(other))
+    }
+
+    private fun tokensAppliedBySigningInTo(id: UUID): List<String> = buildList {
+        val _ = OneLauncherAccounts.saveLogin(StoredAccount("$id", "Name", accessToken = "new")) { add(it.accessToken) }
     }
 }

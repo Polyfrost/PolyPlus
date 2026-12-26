@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switching accounts while the old account's session was still being refreshed no longer puts you back on the old account
 - Removing an account while its session is being refreshed no longer saves it again
 - Removing the account you started the game with takes it out of the account list right away, not only on the second try
+- Signing in again to the account you're using, for example after its session expired, also signs the running game in again
 - The badge next to names is no longer dim with ImmediatelyFast on Minecraft 1.21.1 to 26.1
 - Player heads show your new skin right after you change it, including in the Tab player list
 
