@@ -92,6 +92,9 @@ object AccountSwitch {
             if (previousId != newId && mc.level == null) replaceTelemetry(mc, user, userApiService)
             //? if >= 26.2 {
             if (friendsService != null && (previousId == newId || mc.level == null)) {
+                // its updates go to whichever list is current
+                //? if >= 26.4
+                mc.signalingClient?.close()
                 if (previousId == newId) renewFriends(mc, friendsService, userProperties) else replaceFriends(mc, friendsService, userApiService)
                 //? if >= 26.4
                 auth?.let { replaceSignaling(mc, it, account.accessToken) }
@@ -192,24 +195,24 @@ object AccountSwitch {
         mc.playerSocialManager.friendsService = friendsService
         mc.playerSocialManager.presenceHandler.friendsService = friendsService
         mc.remoteFriendListUpdateHandler.friendsService = friendsService
+        // does nothing if the list is off, as turning it on updates it too
+        val _ = mc.remoteFriendListUpdateHandler.forceUpdate()
         // launching with an expired session turns both off
         if (userProperties !== UserApiService.OFFLINE_PROPERTIES) {
             mc.playerSocialManager.setFriendListEnabled(mc.friendsEnabled())
             mc.playerSocialManager.setAllowFriendRequests(mc.allowFriendRequests())
         }
-        val _ = mc.remoteFriendListUpdateHandler.forceUpdate()
     }
     //?}
 
     //? if >= 26.4 {
     private fun replaceSignaling(mc: Minecraft, auth: AuthService, accessToken: String) {
-        val previous = mc.signalingClient ?: return
+        if (mc.signalingClient == null) return
         val signaling = auth.createSignalingService(accessToken)
         signaling.addPresenceListener(mc.playerSocialManager.presenceHandler::updatePresenceWith)
         signaling.addFriendsListener { mc.remoteFriendListUpdateHandler.applyFriendUpdate(it.updateType(), it.friendDto()) }
         mc.signalingClient = signaling
         signaling.start()
-        previous.close()
     }
     //?}
 
