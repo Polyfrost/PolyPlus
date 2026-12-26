@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.client.apollo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
@@ -174,6 +175,18 @@ object ApolloHudElements {
     }
 }
 
+// the HUD editor only redraws a HUD when state read while drawing it changes, and the options are plain fields
+private val optionWrites = mutableIntStateOf(0)
+
+private fun isHidden(option: KMutableProperty0<Boolean>): Boolean {
+    optionWrites.intValue
+    return !option.get()
+}
+
+internal fun hudOptionChanged() {
+    optionWrites.intValue++
+}
+
 /**
  * Each HUD's show/hide switch reads and writes its PolyPlus option, so the two never disagree. The HUD file's own
  * stored value, applied while it loads (before setup), is ignored: the option wins.
@@ -181,6 +194,7 @@ object ApolloHudElements {
 private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
     if (option.get() != hidden) return
     option.set(!hidden)
+    hudOptionChanged()
     PolyPlusConfig.save()
 }
 
@@ -199,7 +213,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     private var ready = false
 
     override var hidden: Boolean
-        get() = !PolyPlusConfig.apolloCooldowns
+        get() = isHidden(PolyPlusConfig::apolloCooldowns)
         set(value) {
             if (ready) hideOption(PolyPlusConfig::apolloCooldowns, value)
         }
@@ -320,7 +334,7 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
     private var hasContent = false
 
     override var hidden: Boolean
-        get() = !PolyPlusConfig.apolloTimers
+        get() = isHidden(PolyPlusConfig::apolloTimers)
         set(value) {
             if (ready) hideOption(PolyPlusConfig::apolloTimers, value)
         }
@@ -371,7 +385,7 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     private var hasContent = false
 
     override var hidden: Boolean
-        get() = !PolyPlusConfig.apolloHeightLimit
+        get() = isHidden(PolyPlusConfig::apolloHeightLimit)
         set(value) {
             if (ready) hideOption(PolyPlusConfig::apolloHeightLimit, value)
         }
