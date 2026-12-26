@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Switching accounts while the old account's session was still being refreshed no longer puts you back on the old account
+- The badge next to names is no longer dim with ImmediatelyFast on Minecraft 1.21.1 to 26.1
 - Player heads show your new skin right after you change it, including in the Tab player list
 
 ## [2.8.0] - 2026-12-25
