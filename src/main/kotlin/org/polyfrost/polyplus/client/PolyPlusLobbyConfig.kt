@@ -42,47 +42,47 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Lobby Reveal",
-        description = "Choose how the lobby scene appears when the menu opens.",
-        options = ["Random", "Wave", "Focus pull", "First light"],
+        title = "polyplus.config.lobby.lobbyReveal",
+        description = "polyplus.config.lobby.lobbyReveal.description",
+        options = ["polyplus.config.option.random", "polyplus.config.option.wave", "polyplus.config.option.focusPull", "polyplus.config.option.firstLight"],
     )
     var lobbyReveal: LobbyReveal = LobbyReveal.RANDOM
 
     @JvmStatic
     @Dropdown(
-        title = "Lobby Time",
-        description = "Choose the time of day in the lobby scene.",
-        options = ["As captured", "Match theme", "Real time", "Day", "Sunset", "Night"],
+        title = "polyplus.config.lobby.lobbyTime",
+        description = "polyplus.config.lobby.lobbyTime.description",
+        options = ["polyplus.config.option.asCaptured", "polyplus.config.option.matchTheme", "polyplus.config.option.realTime", "polyplus.config.option.day", "polyplus.config.option.sunset", "polyplus.config.option.night"],
     )
     var lobbyTime: LobbyTime = LobbyTime.CAPTURED
 
     @JvmStatic
     @Switch(
-        title = "Vignette",
-        description = "Darken the edges of the lobby background.",
+        title = "polyplus.config.lobby.lobbyVignette",
+        description = "polyplus.config.lobby.lobbyVignette.description",
     )
     var lobbyVignette = true
 
     @JvmStatic
     @Dropdown(
-        title = "Lobby Effects",
-        description = "Turn these down if the lobby lags. Auto uses Reduced on weaker graphics cards.",
-        options = ["Auto", "Full", "Reduced", "Off"],
+        title = "polyplus.config.lobby.lobbyEffects",
+        description = "polyplus.config.lobby.lobbyEffects.description",
+        options = ["polyplus.config.option.auto", "polyplus.config.option.full", "polyplus.config.option.reduced", "polyplus.config.option.off"],
     )
     var lobbyEffects: LobbyEffects = LobbyEffects.AUTO
 
     @JvmStatic
     @Dropdown(
-        title = "Lobby Music",
-        description = "Choose the music that plays in the lobby.",
-        options = ["Match scene", "Day", "Night", "Sunset", "Aurora", "Home", "Cave", "Nether", "The End", "Minecraft music", "Off"],
+        title = "polyplus.config.lobby.lobbyMusic",
+        description = "polyplus.config.lobby.lobbyMusic.description",
+        options = ["polyplus.config.option.matchScene", "polyplus.config.option.day", "polyplus.config.option.night", "polyplus.config.option.sunset", "polyplus.config.option.aurora", "polyplus.config.option.home", "polyplus.config.option.cave", "polyplus.config.option.nether", "polyplus.config.option.theEnd", "polyplus.config.option.minecraftMusic", "polyplus.config.option.off"],
     )
     var lobbyMusic: LobbyMusic = LobbyMusic.MATCH_SCENE
 
     @JvmStatic
     @Slider(
-        title = "Lobby Music Volume",
-        description = "How loud the lobby music plays, in percent.",
+        title = "polyplus.config.lobby.lobbyMusicVolume",
+        description = "polyplus.config.lobby.lobbyMusicVolume.description",
         min = 0f,
         max = 100f,
         step = 5f,
@@ -94,38 +94,38 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Mute Lobby Music",
-        description = "Silence the lobby music and OneConfig's ambience without changing your track or volume.",
+        title = "polyplus.config.lobby.lobbyMusicMuted",
+        description = "polyplus.config.lobby.lobbyMusicMuted.description",
     )
     var lobbyMusicMuted = false
 
     @JvmStatic
     @Switch(
-        title = "Mute When Unfocused",
-        description = "Fade out the lobby music while the game window isn't focused.",
+        title = "polyplus.config.lobby.muteLobbyMusicUnfocused",
+        description = "polyplus.config.lobby.muteLobbyMusicUnfocused.description",
     )
     var muteLobbyMusicUnfocused = false
 
     @JvmStatic
     @Switch(
-        title = "Mute During Media",
-        description = "Fade out the lobby music and OneConfig's ambience while music or a video plays on your computer.",
+        title = "polyplus.config.lobby.muteAmbienceDuringMedia",
+        description = "polyplus.config.lobby.muteAmbienceDuringMedia.description",
     )
     var muteAmbienceDuringMedia = true
 
     @JvmStatic
     @Switch(
-        title = "Quit Without Asking",
-        description = "Close the game as soon as you press the X button in the lobby, without asking first.",
-        subcategory = "Quit Button",
+        title = "polyplus.config.lobby.quitWithoutConfirmation",
+        description = "polyplus.config.lobby.quitWithoutConfirmation.description",
+        subcategory = "polyplus.config.subcategory.quitButton",
     )
     var quitWithoutConfirmation = false
 
     @JvmStatic
     @Switch(
-        title = "Click Twice to Quit",
-        description = "Press the X button twice to close the game, with no popup.",
-        subcategory = "Quit Button",
+        title = "polyplus.config.lobby.quitClickTwice",
+        description = "polyplus.config.lobby.quitClickTwice.description",
+        subcategory = "polyplus.config.subcategory.quitButton",
     )
     var quitClickTwice = false
 
@@ -149,32 +149,32 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Clock Format",
-        description = "Show the clock widget in 12-hour or 24-hour time. Automatic uses your system's region format.",
-        options = ["Automatic", "12-hour", "24-hour"],
+        title = "polyplus.config.lobby.clockFormat",
+        description = "polyplus.config.lobby.clockFormat.description",
+        options = ["polyplus.config.option.automatic", "polyplus.config.option.12Hour", "polyplus.config.option.24Hour"],
     )
     var clockFormat: ClockFormat = ClockFormat.AUTOMATIC
 
     @JvmStatic
     @Dropdown(
-        title = "Scene Capture",
-        description = "How often the lobby saves scenes while you play. You can still capture a spot by hand.",
-        options = ["Often", "Normal", "Rarely", "Off"],
+        title = "polyplus.config.lobby.lobbyCaptureFrequency",
+        description = "polyplus.config.lobby.lobbyCaptureFrequency.description",
+        options = ["polyplus.config.option.often", "polyplus.config.option.normal", "polyplus.config.option.rarely", "polyplus.config.option.off"],
     )
     var lobbyCaptureFrequency: LobbyCaptureFrequency = LobbyCaptureFrequency.NORMAL
 
     @JvmStatic
     @Dropdown(
-        title = "Scene View",
-        description = "Use the best view around you, or a random good one.",
-        options = ["Best", "Random"],
+        title = "polyplus.config.lobby.lobbyCaptureView",
+        description = "polyplus.config.lobby.lobbyCaptureView.description",
+        options = ["polyplus.config.option.best", "polyplus.config.option.random"],
     )
     var lobbyCaptureView: LobbyCaptureView = LobbyCaptureView.BEST
 
     @JvmStatic
     @Slider(
-        title = "Automatic Scene Limit",
-        description = "How many automatic captures to keep. 0 keeps them all. Favourites are never removed.",
+        title = "polyplus.config.lobby.sceneCaptureLimit",
+        description = "polyplus.config.lobby.sceneCaptureLimit.description",
         min = 0f,
         max = 100f,
         step = 5f,

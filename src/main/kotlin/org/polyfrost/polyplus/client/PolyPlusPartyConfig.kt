@@ -24,82 +24,82 @@ object PolyPlusPartyConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Share My Server With Party",
-        description = "Show your party which server you're on, so they can join you.",
+        title = "polyplus.config.party.partyShareServer",
+        description = "polyplus.config.party.partyShareServer.description",
     )
     var partyShareServer = true
 
     @JvmStatic
     @Switch(
-        title = "Keep My Own Backdrop in Parties",
-        description = "Keep your own lobby scene and time instead of your party leader's. Party members still stand in it.",
+        title = "polyplus.config.party.partyKeepOwnBackdrop",
+        description = "polyplus.config.party.partyKeepOwnBackdrop.description",
     )
     var partyKeepOwnBackdrop = false
 
     @JvmStatic
     @Dropdown(
-        title = "Share My Captured Scenes With My Party",
-        description = "When you lead a party, let members see lobby scenes captured in your own worlds.",
-        options = ["Ask", "Always", "Never"],
+        title = "polyplus.config.party.partySceneSharing",
+        description = "polyplus.config.party.partySceneSharing.description",
+        options = ["polyplus.config.option.ask", "polyplus.config.option.always", "polyplus.config.option.never"],
     )
     var partySceneSharing: SceneSharing = SceneSharing.ASK
 
     @JvmStatic
     @Dropdown(
-        title = "Let Party Members Join My Hosted World",
-        description = "When you lead a party and host a world, choose what happens when a member asks to join.",
-        options = ["Ask", "Always", "Never"],
+        title = "polyplus.config.party.partyHostJoin",
+        description = "polyplus.config.party.partyHostJoin.description",
+        options = ["polyplus.config.option.ask", "polyplus.config.option.always", "polyplus.config.option.never"],
     )
     var partyHostJoin: HostJoinPolicy = HostJoinPolicy.ASK
 
     @JvmStatic
     @Switch(
-        title = "Join When My Leader Presses Play Together",
-        description = "Join your party leader after a 5 second countdown you can cancel. When off, you get a prompt instead.",
+        title = "polyplus.config.party.partyPlayTogetherJoin",
+        description = "polyplus.config.party.partyPlayTogetherJoin.description",
     )
     var partyPlayTogetherJoin = true
 
     @JvmStatic
     @Dropdown(
-        title = "Social Menu Size",
-        description = "How much of the screen the Social menu takes up.",
-        options = ["Small", "Medium", "Large"],
-        subcategory = "Social Menu",
+        title = "polyplus.config.party.socialMenuSize",
+        description = "polyplus.config.party.socialMenuSize.description",
+        options = ["polyplus.config.option.small", "polyplus.config.option.medium", "polyplus.config.option.large"],
+        subcategory = "polyplus.config.subcategory.socialMenu",
     )
     var socialMenuSize: SocialMenuSize = SocialMenuSize.MEDIUM
 
     @JvmStatic
     @Switch(
-        title = "Pings",
-        description = "Ping what you're looking at. Your party sees your pings when you play on the same server.",
-        subcategory = "Pings",
+        title = "polyplus.config.party.pingsEnabled",
+        description = "polyplus.config.party.pingsEnabled.description",
+        subcategory = "polyplus.config.subcategory.pings",
     )
     var pingsEnabled = true
 
     @JvmStatic
     @Switch(
-        title = "Show Party Pings",
-        description = "Show pings from your party members.",
-        subcategory = "Pings",
+        title = "polyplus.config.party.pingsShowOthers",
+        description = "polyplus.config.party.pingsShowOthers.description",
+        subcategory = "polyplus.config.subcategory.pings",
     )
     var pingsShowOthers = true
 
     @JvmStatic
     @Switch(
-        title = "Ping Sound",
-        description = "Play a short sound when you or a party member pings.",
-        subcategory = "Pings",
+        title = "polyplus.config.party.pingsSound",
+        description = "polyplus.config.party.pingsSound.description",
+        subcategory = "polyplus.config.subcategory.pings",
     )
     var pingsSound = true
 
     @JvmStatic
     @Slider(
-        title = "Ping Marker Size",
-        description = "Size of ping markers, in percent.",
+        title = "polyplus.config.party.pingMarkerScale",
+        description = "polyplus.config.party.pingMarkerScale.description",
         min = 50f,
         max = 200f,
         step = 5f,
-        subcategory = "Pings",
+        subcategory = "polyplus.config.subcategory.pings",
     )
     var pingMarkerScale = 100f
 

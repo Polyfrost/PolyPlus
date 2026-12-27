@@ -34,109 +34,109 @@ object PolyPlusPauseConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Style",
-        description = "Picks how the pause screen looks.",
-        options = ["Full", "Spotlight", "Compact", "Classic", "Vanilla"],
-        subcategory = "Style",
+        title = "polyplus.config.pause.pauseScreenStyle",
+        description = "polyplus.config.pause.pauseScreenStyle.description",
+        options = ["polyplus.config.option.full", "polyplus.config.option.spotlight", "polyplus.config.option.compact", "polyplus.config.option.classic", "polyplus.config.option.vanilla"],
+        subcategory = "polyplus.config.subcategory.style",
     )
     var pauseScreenStyle: PauseScreenStyle = PauseScreenStyle.STEP_BACK_FLAT
 
     @JvmStatic
     @Dropdown(
-        title = "Unfocused",
-        description = "Picks how the pause screen looks when the game pauses because you clicked out of the window.",
-        options = ["Same as above", "Full", "Spotlight", "Compact", "Classic", "Vanilla"],
-        subcategory = "Style",
+        title = "polyplus.config.pause.focusLossPauseStyle",
+        description = "polyplus.config.pause.focusLossPauseStyle.description",
+        options = ["polyplus.config.option.sameAsAbove", "polyplus.config.option.full", "polyplus.config.option.spotlight", "polyplus.config.option.compact", "polyplus.config.option.classic", "polyplus.config.option.vanilla"],
+        subcategory = "polyplus.config.subcategory.style",
     )
     var focusLossPauseStyle: FocusPauseStyle = FocusPauseStyle.SAME
 
     @JvmStatic
     @Switch(
-        title = "Always pan camera",
-        description = "Moves the camera to your player when you pause, even with reduced motion on.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.spotlightCameraPan",
+        description = "polyplus.config.pause.spotlightCameraPan.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var spotlightCameraPan = false
 
     @JvmStatic
     @Switch(
-        title = "Player preview",
-        description = "Shows your player beside the menu. In Spotlight, it only shows when the camera can't move to you.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.flatPausePlayerPreview",
+        description = "polyplus.config.pause.flatPausePlayerPreview.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var flatPausePlayerPreview = false
 
     @JvmStatic
     @Switch(
-        title = "Player preview",
-        description = "Shows your player with Social and Wardrobe beside the menu.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.vanillaPausePlayerPanel",
+        description = "polyplus.config.pause.vanillaPausePlayerPanel.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var vanillaPausePlayerPanel = false
 
     @JvmStatic
     @Switch(
-        title = "Compact buttons",
-        description = "Puts the buttons in rows under the menu instead.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.compactPauseMenuPanel",
+        description = "polyplus.config.pause.compactPauseMenuPanel.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var compactPauseMenuPanel = false
 
     @JvmStatic
     @Switch(
-        title = "Vignette",
-        description = "Darkens the top and bottom edges behind the menu.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.pauseVignette",
+        description = "polyplus.config.pause.pauseVignette.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var pauseVignette = true
 
     @JvmStatic
     @Switch(
-        title = "Open animation",
-        description = "Fades and slides the menu in when you pause.",
-        subcategory = "Style",
+        title = "polyplus.config.pause.classicOpenAnimation",
+        description = "polyplus.config.pause.classicOpenAnimation.description",
+        subcategory = "polyplus.config.subcategory.style",
     )
     var classicOpenAnimation = true
 
     @JvmStatic
     @Dropdown(
-        title = "Widget position",
-        description = "Where the widgets sit on the Classic pause screen.",
-        options = ["Top right", "Bottom left"],
-        subcategory = "Style",
+        title = "polyplus.config.pause.classicWidgetCorner",
+        description = "polyplus.config.pause.classicWidgetCorner.description",
+        options = ["polyplus.config.option.topRight", "polyplus.config.option.bottomLeft"],
+        subcategory = "polyplus.config.subcategory.style",
     )
     var classicWidgetCorner: PauseWidgetCorner = PauseWidgetCorner.BOTTOM_LEFT
 
     @JvmStatic
     @Dropdown(
-        title = "Widget position",
-        description = "Where the widgets sit on the Compact pause screen.",
-        options = ["Top right", "Bottom left"],
-        subcategory = "Style",
+        title = "polyplus.config.pause.compactWidgetCorner",
+        description = "polyplus.config.pause.compactWidgetCorner.description",
+        options = ["polyplus.config.option.topRight", "polyplus.config.option.bottomLeft"],
+        subcategory = "polyplus.config.subcategory.style",
     )
     var compactWidgetCorner: PauseWidgetCorner = PauseWidgetCorner.TOP_RIGHT
 
     @JvmStatic
     @Switch(
-        title = "Host World button",
-        description = "Swaps Open to LAN for Host World.",
-        subcategory = "Menu",
+        title = "polyplus.config.pause.replacePauseLanButton",
+        description = "polyplus.config.pause.replacePauseLanButton.description",
+        subcategory = "polyplus.config.subcategory.menu",
     )
     var replacePauseLanButton = true
 
     @JvmStatic
     @Switch(
-        title = "Pause media",
-        description = "Pauses music or videos on your computer while the pause menu is open, and plays them again when you go back to the game.",
-        subcategory = "Menu",
+        title = "polyplus.config.pause.pauseMediaInMenu",
+        description = "polyplus.config.pause.pauseMediaInMenu.description",
+        subcategory = "polyplus.config.subcategory.menu",
     )
     var pauseMediaInMenu = false
 
     @JvmStatic
     @Switch(
-        title = "Cursor on Disconnect",
-        description = "Puts the cursor on Disconnect (or Save and Quit) when you pause.",
-        subcategory = "Menu",
+        title = "polyplus.config.pause.cursorOnQuit",
+        description = "polyplus.config.pause.cursorOnQuit.description",
+        subcategory = "polyplus.config.subcategory.menu",
     )
     var cursorOnQuit = false
 

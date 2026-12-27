@@ -52,7 +52,7 @@ object ParticleCommands {
 
     private fun refused(source: Source): Boolean {
         if (!ColourSaves.auraPending()) return false
-        source.sendFeedback(Component.literal(ColourSaves.STILL_SAVING).withStyle(ChatFormatting.RED))
+        source.sendFeedback(Component.translatable("polyplus.command.particle.stillSaving").withStyle(ChatFormatting.RED))
         return true
     }
 
@@ -66,13 +66,13 @@ object ParticleCommands {
         result.fold(
             onSuccess = {
                 source.sendFeedback(
-                    Component.literal("Particle color set to RGBA($r, $g, $b, $a).")
+                    Component.translatable("polyplus.command.particle.colorSet", r, g, b, a)
                         .withStyle(ChatFormatting.GREEN),
                 )
             },
             onFailure = { error ->
                 source.sendFeedback(
-                    Component.literal("Particle color applied locally, but failed to sync: ${error.message}")
+                    Component.translatable("polyplus.command.particle.colorSyncFailed", "${error.message}")
                         .withStyle(ChatFormatting.RED),
                 )
             },
@@ -89,13 +89,13 @@ object ParticleCommands {
         result.fold(
             onSuccess = {
                 source.sendFeedback(
-                    Component.literal("Particle color reset to default.")
+                    Component.translatable("polyplus.command.particle.colorReset")
                         .withStyle(ChatFormatting.GREEN),
                 )
             },
             onFailure = { error ->
                 source.sendFeedback(
-                    Component.literal("Particle color reset locally, but failed to sync: ${error.message}")
+                    Component.translatable("polyplus.command.particle.colorResetSyncFailed", "${error.message}")
                         .withStyle(ChatFormatting.RED),
                 )
             },
