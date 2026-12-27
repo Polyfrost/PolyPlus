@@ -41,7 +41,7 @@ import net.minecraft.network.chat.Component
 import java.util.function.BooleanSupplier
 *///?}
 
-internal class KeyBindRow(
+internal data class KeyBindRow(
     val id: String,
     val name: String,
     val key: String,
