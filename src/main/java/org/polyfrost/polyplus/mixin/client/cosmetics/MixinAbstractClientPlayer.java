@@ -86,7 +86,7 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
         GameProfile profile = this.playerInfo.getProfile();
         //~ if >= 1.21.10 'getId' -> 'id'
         UUID player = profile.id();
-        return polyplus$skinCache.apply(player, profile, original);
+        return polyplus$skinCache.cape(player, profile, original);
     }
 }
 //?} else {
@@ -102,7 +102,6 @@ import net.minecraft.world.level.Level;
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver;
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment;
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride;
-import org.polyfrost.polyplus.client.cosmetics.MojangSkinService;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCapeAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
@@ -117,8 +116,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.polyfrost.lint.annotations.AllowInjector;
-
-import java.util.UUID;
 
 @Mixin(value = AbstractClientPlayer.class, priority = 1500)
 @AllowInjector.DuckInterface(reason = "VanillaCapeLookup is also built from lambdas, so it can't have a default body")
@@ -196,11 +193,8 @@ public abstract class MixinAbstractClientPlayer extends Player implements Player
 
     @Unique
     private @Nullable PreviewSkin polyplus$localSkin() {
-        UUID playerId = ((AbstractClientPlayer) (Object) this).getUuid();
-        PreviewSkin skin = LocalSkinOverride.forPlayer(playerId);
-        if (skin == null) return null;
-        PlayerInfo info = getInfo();
-        return info == null || MojangSkinService.isStaleLocalSkin(playerId, info.getSkinTexture().toString()) ? skin : null;
+        // MixinPlayerInfo handles players that are in the player list
+        return getInfo() == null ? LocalSkinOverride.forPlayer(((AbstractClientPlayer) (Object) this).getUuid()) : null;
     }
 }
 *///?}
