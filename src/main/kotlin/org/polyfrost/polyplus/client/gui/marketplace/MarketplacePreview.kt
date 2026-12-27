@@ -46,10 +46,10 @@ import org.polyfrost.polyplus.client.gui.wardrobe.OwnershipBadge
 import org.polyfrost.polyplus.client.gui.wardrobe.ResetRotationButton
 import org.polyfrost.polyplus.client.gui.wardrobe.TryInfo
 import org.polyfrost.polyplus.client.gui.wardrobe.TryOnBar
-import org.polyfrost.polyplus.client.gui.wardrobe.isPreviewAssetLoaded
 import org.polyfrost.polyplus.client.gui.wardrobe.outfitPreviewSource
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberLocalSkinSlim
 import org.polyfrost.polyplus.client.gui.wardrobe.rememberPreviewBonuses
+import org.polyfrost.polyplus.client.gui.wardrobe.rememberWornVariants
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import kotlin.math.abs
 
@@ -75,20 +75,17 @@ private val EDGE_FADE_BRUSH = Brush.horizontalGradient(
 
 @Composable
 private fun rememberLook(wanted: Map<BodySlot, Int>, yawDeg: Float): Look {
-    var worn by remember { mutableStateOf(emptyMap<BodySlot, Int>()) }
+    var picked by remember { mutableStateOf(emptyMap<BodySlot, Int>()) }
     val slim = rememberLocalSkinSlim()
     LaunchedEffect(wanted, slim, CosmeticCatalog.version) {
-        val resolved = wanted.mapValues { CosmeticCatalog.resolveVariantForSkin(it.value, slim) }
-        worn = resolved
-        resolved.forEach { (slot, id) ->
-            if (!isPreviewAssetLoaded(id, slot == BodySlot.Cape, slot == BodySlot.Pet)) CosmeticAssetCache.ensureCosmeticLoaded(id)
-        }
+        picked = wanted.mapValues { CosmeticCatalog.resolveVariantForSkin(it.value, slim) }
     }
+    val worn = rememberWornVariants(picked, slim)
     val installs = CosmeticAssetCache.installs
     val textures = MojangCapeService.textureVersion
-    return remember(worn, installs, textures, yawDeg) {
+    return remember(picked, worn, installs, textures, yawDeg) {
         val reach = typicalReach(worn.values.mapNotNull(CosmeticAssetCache::getAttachedCosmetic), yawDeg)
-        Look(outfitPreviewSource(worn, MojangCapeService.localCapeTexture()), reach, worn.values)
+        Look(outfitPreviewSource(picked, worn, MojangCapeService.localCapeTexture()), reach, picked.values)
     }
 }
 

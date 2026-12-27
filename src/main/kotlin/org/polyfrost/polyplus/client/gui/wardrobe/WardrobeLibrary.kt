@@ -97,19 +97,16 @@ internal fun OutfitThumbnail(outfit: OutfitInfo, modifier: Modifier) {
     val installs = CosmeticAssetCache.installs
     val textureVersion = MojangCapeService.textureVersion
     val mojangState = MojangCapeService.state
-    LaunchedEffect(outfit.equipped, CosmeticCatalog.version) {
-        for ((slot, id) in outfit.equipped) {
-            if (!isOutfitAssetLoaded(slot, id)) CosmeticAssetCache.ensureCosmeticLoaded(id)
-        }
-    }
     val skins = SkinLibrary.skins
     val skinVersion = SkinLibrary.textureVersion
     val mojangCape = remember(outfit.mojangCapeId, mojangState, textureVersion) { outfitMojangCape(outfit) }
     val skin = remember(outfit.skinId, skins, skinVersion) { outfitSkin(outfit) }
-    val source = remember(outfit.equipped, installs, mojangCape, skin, outfit.particleColor) {
-        outfitPreviewSource(outfit.equipped, mojangCape, skin, PreviewTint(outfit.particleColor))
+    val slim = previewSlim(skin)
+    val worn = rememberWornVariants(outfit.equipped, slim)
+    val source = remember(worn, installs, mojangCape, skin, outfit.particleColor) {
+        outfitPreviewSource(outfit.equipped, worn, mojangCape, skin, PreviewTint(outfit.particleColor))
     }
-    val loaded = outfit.equipped.count { (slot, id) -> isOutfitAssetLoaded(slot, id) }
+    val loaded = worn.count { (slot, id) -> isOutfitAssetLoaded(slot, id) }
     val capeId = outfit.equipped[BodySlot.Cape]
     PlayerPreview(
         modifier,
@@ -119,7 +116,7 @@ internal fun OutfitThumbnail(outfit: OutfitInfo, modifier: Modifier) {
         modelScale = 0.42f,
         verticalAnchor = 0.52f,
         initialYaw = FRONT_YAW_DEG,
-        previewKey = "outfit-${outfit.id}-${outfit.updatedAt}-$loaded-${mojangCape != null}-${skin?.texture}-${outfit.particleColor}",
+        previewKey = "outfit-${outfit.id}-${outfit.updatedAt}-$loaded-$slim-${mojangCape != null}-${skin?.texture}-${outfit.particleColor}",
         live = BodySlot.Aura in outfit.equipped || (capeId != null && CosmeticAssetCache.isCapeAnimated(capeId)),
     )
 }
@@ -137,13 +134,10 @@ internal fun rememberOutfitPreview(outfit: OutfitInfo?): SelectionPreview? {
     val mojangState = MojangCapeService.state
     val skins = SkinLibrary.skins
     val skinVersion = SkinLibrary.textureVersion
-    LaunchedEffect(outfit?.equipped, CosmeticCatalog.version) {
-        for ((slot, id) in outfit?.equipped.orEmpty()) {
-            if (!isOutfitAssetLoaded(slot, id)) CosmeticAssetCache.ensureCosmeticLoaded(id)
-        }
-    }
-    val source = remember(outfit, installs, textureVersion, mojangState, skins, skinVersion) {
-        outfit?.let { outfitPreviewSource(it.equipped, outfitMojangCape(it), outfitSkin(it), PreviewTint(it.particleColor)) }
+    val skin = remember(outfit?.skinId, skins, skinVersion) { outfit?.let(::outfitSkin) }
+    val worn = rememberWornVariants(outfit?.equipped.orEmpty(), previewSlim(skin))
+    val source = remember(outfit, worn, installs, textureVersion, mojangState, skin) {
+        outfit?.let { outfitPreviewSource(it.equipped, worn, outfitMojangCape(it), skin, PreviewTint(it.particleColor)) }
     }
     if (outfit == null || source == null) return null
     return SelectionPreview(source, BodySlot.Hat in outfit.equipped, outfit.equipped.values)
@@ -157,8 +151,9 @@ internal fun rememberSkinPreview(skin: PlayerSkinInfo?): SelectionPreview? {
     val skinVersion = SkinLibrary.textureVersion
     val base = CosmeticCatalog.localEquipped().equipped
     val preview = remember(skin, skinVersion) { skin?.let(::previewSkin) }
-    val source = remember(base, installs, textureVersion, mojangState, preview) {
-        outfitPreviewSource(base, MojangCapeService.localCapeTexture(), preview)
+    val worn = rememberWornVariants(base, previewSlim(preview))
+    val source = remember(base, worn, installs, textureVersion, mojangState, preview) {
+        outfitPreviewSource(base, worn, MojangCapeService.localCapeTexture(), preview)
     }
     if (skin == null) return null
     return SelectionPreview(source, BodySlot.Hat in base, base.values)
@@ -177,8 +172,27 @@ private fun outfitSkin(outfit: OutfitInfo): PreviewSkin? {
 private fun previewSkin(skin: PlayerSkinInfo): PreviewSkin? =
     SkinLibrary.texture(skin.hash, skin.url)?.let { PreviewSkin(it, skin.model == SkinModel.Slim) }
 
+@Composable
+private fun previewSlim(skin: PreviewSkin?): Boolean {
+    val local = rememberLocalSkinSlim()
+    return skin?.slim ?: local
+}
+
+@Composable
+internal fun rememberWornVariants(equipped: Map<BodySlot, Int>, slim: Boolean): Map<BodySlot, Int> {
+    val version = CosmeticCatalog.version
+    val worn = remember(equipped, slim, version) { equipped.mapValues { (_, id) -> CosmeticCatalog.wornVariant(id, slim) } }
+    LaunchedEffect(worn, version) {
+        for ((slot, id) in worn) {
+            if (!isPreviewAssetLoaded(id, slot == BodySlot.Cape, slot == BodySlot.Pet)) CosmeticAssetCache.ensureCosmeticLoaded(id)
+        }
+    }
+    return worn
+}
+
 internal fun outfitPreviewSource(
     equipped: Map<BodySlot, Int>,
+    worn: Map<BodySlot, Int>,
     mojangCape: Identifier?,
     skin: PreviewSkin? = null,
     tint: PreviewTint? = null,
@@ -187,7 +201,7 @@ internal fun outfitPreviewSource(
     var pet: PetAsset? = null
     for ((slot, id) in equipped) {
         if (slot == BodySlot.Cape && !CosmeticAssetCache.isEngineCape(id)) continue
-        val attached = CosmeticAssetCache.getAttachedCosmetic(id)
+        val attached = CosmeticAssetCache.getWornCosmetic(id, worn[slot] ?: id)
         if (attached != null) {
             equipment.equip(attached.copy(slot = slot))
         } else if (slot == BodySlot.Pet) {

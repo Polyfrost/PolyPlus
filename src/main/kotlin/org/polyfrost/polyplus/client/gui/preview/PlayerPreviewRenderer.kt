@@ -62,6 +62,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.core.ClientAsset
 import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.player.PlayerModelPart as SkinLayer
+import net.minecraft.world.entity.player.PlayerModelType
 import net.minecraft.world.entity.player.PlayerSkin
 //?}
 
@@ -94,10 +95,6 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.player.RemotePlayer
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
-import org.polyfrost.polyplus.client.PolyPlusClient
-import org.polyfrost.polyplus.client.utils.runSuspendCatching
-import java.util.Collections
-import kotlinx.coroutines.launch
 
 import net.minecraft.world.phys.Vec3
 
@@ -180,6 +177,7 @@ import java.util.stream.Stream
 
 object PlayerPreviewRenderer {
     private val equipmentByEntityId = ConcurrentHashMap<Int, CosmeticEquipment>()
+    private val localEquipment = LocalPreviewEquipment()
     private val clockStart = System.nanoTime()
     private const val NANOS_PER_TICK = 50_000_000.0
     private const val PREVIEW_DEPTH = 450f
@@ -256,10 +254,7 @@ object PlayerPreviewRenderer {
         if (retainCounts.isNotEmpty() || PlayerPreviewOffscreen.hasEntries()) return
         equipmentByEntityId.clear()
         tintByEntityId.clear()
-        //? if >= 1.21.8 {
-        cachedLocalEquipment = null
-        cachedLocalKey = null
-        //?}
+        localEquipment.clear()
     }
 
     private inline fun publish(key: Any, bitmap: () -> ImageBitmap) {
@@ -677,7 +672,7 @@ object PlayerPreviewRenderer {
         val skin = withPreviewCape(baseSkin, source)
         val equipment = when (source) {
             is PlayerPreviewSource.Override -> source.equipment
-            PlayerPreviewSource.LocalLive -> localEquipment()
+            PlayerPreviewSource.LocalLive -> localEquipment.get(skin.model() == PlayerModelType.SLIM)
         }
         equipmentByEntityId[PREVIEW_ENTITY_ID] = equipment
         bindTint(PREVIEW_ENTITY_ID, source)
@@ -708,34 +703,6 @@ object PlayerPreviewRenderer {
         PlayerPreviewSource.LocalLive ->
             CosmeticCatalog.localEquipped().equipped[BodySlot.Pet]
                 ?.let { PetAssets.get(it) }
-    }
-
-    private val loadAttempted = Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
-
-    private var cachedLocalEquipment: CosmeticEquipment? = null
-    private var cachedLocalKey: List<Any>? = null
-
-    private fun localEquipment(): CosmeticEquipment {
-        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
-        val ids = worn.map { it.value }
-        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
-        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
-        cachedLocalEquipment?.let { if (cachedLocalKey == key) return it }
-
-        val equipment = CosmeticEquipment()
-        ids.forEachIndexed { i, id ->
-            val attached = resolved[i]
-            if (attached != null) {
-                equipment.equip(attached)
-            } else if (loadAttempted.add(id)) {
-                PolyPlusClient.SCOPE.launch {
-                    runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
-                }
-            }
-        }
-        cachedLocalEquipment = equipment
-        cachedLocalKey = key
-        return equipment
     }
 
     private fun localSkin(mc: Minecraft): PlayerSkin? =
@@ -1063,39 +1030,10 @@ object PlayerPreviewRenderer {
             // Off-world mc.player is null so fall back to the catalog's locally equipped set
             PlayerPreviewSource.LocalLive ->
                 (Minecraft.getInstance().player as? PlayerCosmeticsAccess)?.`polyplus$cosmeticEquipment`()
-                    ?: legacyLocalEquipment()
+                    ?: localEquipment.get(ClientPlatform.hasSlimArms(player))
         } ?: return
         equipmentByEntityId[player.id] = equipment
         bindTint(player.id, source)
-    }
-
-    private val legacyLoadAttempted =
-        Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
-
-    private var cachedLegacyEquipment: CosmeticEquipment? = null
-    private var cachedLegacyKey: List<Any>? = null
-
-    private fun legacyLocalEquipment(): CosmeticEquipment {
-        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
-        val ids = worn.map { it.value }
-        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
-        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
-        cachedLegacyEquipment?.let { if (cachedLegacyKey == key) return it }
-
-        val equipment = CosmeticEquipment()
-        ids.forEachIndexed { i, id ->
-            val attached = resolved[i]
-            if (attached != null) {
-                equipment.equip(attached)
-            } else if (legacyLoadAttempted.add(id)) {
-                PolyPlusClient.SCOPE.launch {
-                    val _ = runCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
-                }
-            }
-        }
-        cachedLegacyEquipment = equipment
-        cachedLegacyKey = key
-        return equipment
     }
 
     fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
@@ -1229,7 +1167,6 @@ import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetPreview
 import org.polyfrost.polyplus.client.utils.Easing
 import org.polyfrost.polyplus.client.utils.rotateBy
-import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
@@ -1238,7 +1175,6 @@ import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController
-import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticRenderer
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
 import org.polyfrost.polyplus.client.cosmetics.sets.BonusEffects
@@ -1246,8 +1182,6 @@ import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.render.PlayerRenderContext
 import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import kotlinx.coroutines.launch
-import java.util.Collections
 import java.util.UUID
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
@@ -1282,8 +1216,7 @@ object PlayerPreviewRenderer {
     fun dropHoldersIfIdle() {
         if (retainCounts.isNotEmpty() || PlayerPreviewOffscreen.hasEntries()) return
         drawnEquipment = null
-        cachedLocalEquipment = null
-        cachedLocalKey = null
+        localEquipment.clear()
     }
 
     fun capture(
@@ -1466,7 +1399,7 @@ object PlayerPreviewRenderer {
         }
         GlStateManager.disableBlend()
 
-        val equipment = equipmentFor(source)
+        val equipment = equipmentFor(source, slim)
         if (equipment.equipped().isNotEmpty() || BonusEffects.active(null, true)) {
             val renderContext = PlayerRenderContext(
                 ageInTicks = mc.player?.tickCount?.toFloat() ?: 0f,
@@ -1530,41 +1463,15 @@ object PlayerPreviewRenderer {
         PlayerPreviewSource.LocalLive -> CapeResolver.localPreviewCape()
     }
 
+    private val localEquipment = LocalPreviewEquipment()
     private var drawnEquipment: CosmeticEquipment? = null
 
     fun heldCosmetics() = drawnEquipment?.equipped()?.map { it.cosmetic }.orEmpty()
 
-    private fun equipmentFor(source: PlayerPreviewSource): CosmeticEquipment = when (source) {
+    private fun equipmentFor(source: PlayerPreviewSource, slim: Boolean): CosmeticEquipment = when (source) {
         is PlayerPreviewSource.Override -> source.equipment
-        PlayerPreviewSource.LocalLive -> localEquipment()
+        PlayerPreviewSource.LocalLive -> localEquipment.get(slim)
     }.also { drawnEquipment = it }
-
-    private val loadAttempted = Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
-    private var cachedLocalEquipment: CosmeticEquipment? = null
-    private var cachedLocalKey: List<Any>? = null
-
-    private fun localEquipment(): CosmeticEquipment {
-        val worn = CosmeticCatalog.localEquipped().equipped.entries.toList()
-        val ids = worn.map { it.value }
-        val resolved = worn.map { (slot, id) -> CosmeticAssetCache.getAttachedCosmetic(id)?.copy(slot = slot) }
-        val key = worn.mapIndexed { i, (slot, id) -> Triple(slot, id, resolved[i]) }
-        cachedLocalEquipment?.let { if (cachedLocalKey == key) return it }
-
-        val equipment = CosmeticEquipment()
-        ids.forEachIndexed { i, id ->
-            val attached = resolved[i]
-            if (attached != null) {
-                equipment.equip(attached)
-            } else if (loadAttempted.add(id)) {
-                PolyPlusClient.SCOPE.launch {
-                    runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) }
-                }
-            }
-        }
-        cachedLocalEquipment = equipment
-        cachedLocalKey = key
-        return equipment
-    }
 
     private fun localSkin(mc: Minecraft): Pair<Identifier, Boolean> {
         mc.player?.let { return it.skinTextureLocation to (it.modelType == "slim") }
