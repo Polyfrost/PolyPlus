@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- The world behind the Spotlight pause menu follows the FOV slider while you drag it
 
 ## [2.8.0] - 2026-12-25
 
@@ -55,7 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lights in the lobby update properly on 1.8.9 with PolyFullBright 1.1.1 or newer
 - Minecraft 1.8.9 no longer reloads all resources after OneConfig downloads its sounds, only the sounds
 - Keyframe Integration
-- The world behind the Spotlight pause menu follows the FOV slider while you drag it
 
 ## [2.7.12] - 2026-12-22
 

@@ -211,7 +211,6 @@ object PauseStage {
         return (2.0 * Math.toDegrees(atan(half))).toFloat().coerceIn(MIN_LENS, MAX_LENS)
     }
 
-    // keeps the framed shot until the FOV option changes, then moves it with the option so both reach the range's ends together
     private fun followFov(shot: Float): Float {
         val user = PausePlatform.userFov()
         if (user == entryFov) return shot
