@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +94,18 @@ internal fun rememberRefresh(): Int {
 }
 
 @Composable
+internal fun <T> rememberPolled(revision: Int, policy: SnapshotMutationPolicy<T> = structuralEqualityPolicy(), read: () -> T): T {
+    val state = remember(revision) { mutableStateOf(read(), policy) }
+    LaunchedEffect(state) {
+        while (true) {
+            delay(REFRESH_MILLIS)
+            state.value = read()
+        }
+    }
+    return state.value
+}
+
+@Composable
 internal fun InputPageHeader(title: String, subtitle: String, actions: @Composable RowScope.() -> Unit = {}) {
     SettingsPageHeader(title, subtitle, actions = actions)
 }
@@ -122,17 +136,16 @@ private fun OptionsPage(title: String, subtitle: String, sections: () -> List<Se
 
 @Composable
 private fun ControlsPage() {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val sections = remember(refresh, revision) { InputSettingsPlatform.controlsSections() }
+    val sections = rememberPolled(revision, SectionsPolicy) { InputSettingsPlatform.controlsSections() }
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
-    val rows = rememberKeyBindRows(refresh)
+    val rows = rememberPolled(KeyBindCapture.revision) { KeyBindsPlatform.rows() }
     InputPageScroll { columns ->
         InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
         KeyBindsKeymap(keys, rows)
         sections.forEach { SectionBlock(it, columns, changed) }
-        KeyBindsSection(keys, rows, refresh)
+        KeyBindsSection(keys, rows)
     }
 }
 
