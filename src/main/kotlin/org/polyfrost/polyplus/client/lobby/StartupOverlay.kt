@@ -120,7 +120,7 @@ object StartupOverlay {
     }
 
     @JvmStatic
-    fun holdsOverlay(): Boolean = active && overlayDrawn
+    fun holdsOverlay(): Boolean = active && overlayDrawn && !loadFinished(Minecraft.getInstance())
 
     @JvmStatic
     fun onFrame() {

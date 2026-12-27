@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- The game no longer stays on a black screen after launch with TxFastLoad installed
 
 ## [2.8.0] - 2026-12-25
 
