@@ -35,11 +35,9 @@ public class MixinGameRenderer {
     //? if >= 26.1 {
     @Inject(method = "render", at = @At("HEAD"))
     //?} elif >= 1.21.4 {
-    /*// Inside vanilla's noRender check, since Dynamic FPS skips frames by changing that check and not the field
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/Profiler;get()Lnet/minecraft/util/profiling/ProfilerFiller;", ordinal = 0))
+    /*@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/Profiler;get()Lnet/minecraft/util/profiling/ProfilerFiller;", ordinal = 0))
     *///?} else {
-    /*// Inside vanilla's noRender check, since Dynamic FPS skips frames by changing that check and not the field
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isGameLoadFinished()Z", ordinal = 0))
+    /*@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isGameLoadFinished()Z", ordinal = 0))
     *///?}
     private void polyplus$beginLobbyRender(CallbackInfo ci) {
         LobbyScene.onRenderHead();
