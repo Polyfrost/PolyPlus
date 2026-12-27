@@ -26,9 +26,9 @@ object ApolloCommands {
         val name = mod.name.lowercase(Locale.ROOT)
         val state = ApolloStaffMods.toggle(mod)
         val message = when (state) {
-            null -> Component.literal("This server hasn't granted you the $name staff mod.").withStyle(ChatFormatting.RED)
-            true -> Component.literal("Staff mod $name on.").withStyle(ChatFormatting.GREEN)
-            false -> Component.literal("Staff mod $name off.").withStyle(ChatFormatting.YELLOW)
+            null -> Component.translatable("polyplus.command.apollo.staffModNotGranted", name).withStyle(ChatFormatting.RED)
+            true -> Component.translatable("polyplus.command.apollo.staffModOn", name).withStyle(ChatFormatting.GREEN)
+            false -> Component.translatable("polyplus.command.apollo.staffModOff", name).withStyle(ChatFormatting.YELLOW)
         }
         source.sendFeedback(message)
         return Command.SINGLE_SUCCESS
