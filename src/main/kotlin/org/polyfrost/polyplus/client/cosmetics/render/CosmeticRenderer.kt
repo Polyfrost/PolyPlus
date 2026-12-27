@@ -67,13 +67,14 @@ object CosmeticRenderer {
         var color = 0
         var translucent = false
         var model = false
+        var chestplate = false
 
         //? if >= 1.21.10 {
         var lightCoords = 0
         var overlay = 0
 
         override fun render(pose: VanillaPoseStack.Pose, buffer: VanillaVertexConsumer) {
-            scene.emit(frame, row, pose, buffer, lightCoords, overlay, color)
+            scene.emit(frame, row, pose, buffer, lightCoords, overlay, color, chestplate)
         }
         //?}
     }
@@ -164,7 +165,7 @@ object CosmeticRenderer {
             val draw = draws[at]
             if (!draw.model) continue
             val buffer = bufferSource.getBuffer(BedrockAttachedModelRenderer.renderType(draw.texture, draw.translucent))
-            draw.scene.emit(draw.frame, draw.row, poseStack.last(), buffer, lightCoords, overlay, draw.color)
+            draw.scene.emit(draw.frame, draw.row, poseStack.last(), buffer, lightCoords, overlay, draw.color, draw.chestplate)
         }
         if (preview) {
             for (source in previewSources(tracked, draws)) {
@@ -260,7 +261,7 @@ object CosmeticRenderer {
         override fun invoke(buffer: VertexConsumer) {
             val draw = draw ?: return
             val pose = pose ?: return
-            draw.scene.emit(draw.frame, draw.row, pose.last(), buffer, light, 0, draw.color)
+            draw.scene.emit(draw.frame, draw.row, pose.last(), buffer, light, 0, draw.color, draw.chestplate)
         }
     }
 
@@ -345,7 +346,10 @@ object CosmeticRenderer {
                 else -> 0f
             }
             val drawn = draw(wearer, cosmetic, owner, playerModel, renderContext, backOffset, bits, tint, collect, equipped = true)
-            if (drawn != null) draws.add(drawn)
+            if (drawn != null) {
+                drawn.chestplate = chestplateEquipped
+                draws.add(drawn)
+            }
         }
         if (BonusEffects.SLOT !in hiddenSlots) {
             val bonuses = if (wearer.preview) BonusEffects.loaded(PreviewTryOn.previewBonuses()) else if (owner != null) BonusEffects.forPlayer(owner) else emptyList()
@@ -384,6 +388,7 @@ object CosmeticRenderer {
         draw.color = tint ?: -1
         draw.translucent = (tint != null && (tint ushr 24) != 0xFF) || RemoteTextures.isTranslucent(texture)
         draw.model = cosmetic.scene.showsModel(wearer, cosmetic.slot)
+        draw.chestplate = false
         return draw
     }
 
