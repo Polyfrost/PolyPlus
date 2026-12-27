@@ -59,6 +59,7 @@ import org.polyfrost.polyplus.client.events.eventStreak
 import org.polyfrost.polyplus.client.events.statusAt
 import org.polyfrost.polyplus.client.gui.SocialSuccessColor
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
+import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.lobbyshell.popup
@@ -106,7 +107,7 @@ private class RevealTimeline(days: Int) {
 }
 
 @Composable
-internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: EventTheme, onBrowse: (() -> Unit)?, onClose: () -> Unit) {
+internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: EventTheme, page: LobbyPage, onBrowse: (() -> Unit)?, onClose: () -> Unit) {
     val opened = remember(event.id, slot.slot) { Instant.now() }
     val total = event.slots.size
     val claimed = event.slots.count { it.statusAt(opened) == SlotStatus.Claimed }
@@ -137,6 +138,8 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
         }
     }
     EscapeCloses(close)
+    val openedOn = remember(event.id, slot.slot) { page }
+    LaunchedEffect(page) { if (page != openedOn) close() }
 
     val fade: () -> Float = { exit.value * eased(clock.value, 0, OPEN_MILLIS) }
     val root = LocalRootSize.current
@@ -239,10 +242,14 @@ private fun RevealActions(reward: EventReward?, grant: EventGrant?, theme: Event
 
 private fun revealNote(grant: EventGrant?): String? = when (grant?.type) {
     RewardType.Cosmetic -> "It's in your wardrobe now."
+
     RewardType.Coupon -> grant.expiresAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
         ?.let { "Use it at checkout before ${shortDate(it)}." } ?: "Use it at checkout."
+
     RewardType.External -> grant.message ?: "We'll get this one to you outside the game."
+
     RewardType.Unknown -> "Update PolyPlus to see what you got."
+
     null -> null
 }
 

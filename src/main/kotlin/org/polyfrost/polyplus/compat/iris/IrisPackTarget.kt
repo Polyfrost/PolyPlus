@@ -11,7 +11,7 @@ import net.irisshaders.iris.gl.framebuffer.GlFramebuffer
 import net.irisshaders.iris.pipeline.IrisPipelines
 import net.irisshaders.iris.pipeline.programs.ExtendedShader
 import net.irisshaders.iris.targets.RenderTargets
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.pipeline.RenderPipelines
 import java.lang.reflect.Field
 //?}
 //? if >= 26.3 {

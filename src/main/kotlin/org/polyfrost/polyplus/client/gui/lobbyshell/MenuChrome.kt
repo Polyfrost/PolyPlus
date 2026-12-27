@@ -27,6 +27,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.ModIntegrationButton
 import org.polyfrost.polyplus.client.gui.ModIntegrationButtons
+import org.polyfrost.polyplus.client.gui.MenuIntegrations
 import org.polyfrost.polyplus.client.gui.Outfit
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.design.ui.components.Text
@@ -82,3 +83,7 @@ internal fun rememberModMenu(): Pair<ModIntegrationButton, ImageBitmap?>? {
     val logo = remember(button) { button?.let { decodeModLogo(it.logo) } }
     return button?.let { it to logo }
 }
+
+@Composable
+internal fun rememberMenuIntegrations(): List<ModIntegrationButton> =
+    if (PolyPlusMainMenuConfig.hideMainMenuModButtons) emptyList() else remember { MenuIntegrations.buttons() }

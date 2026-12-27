@@ -79,7 +79,7 @@ internal fun ChatAsPicker(state: SocialPageState, snapshot: SocialSnapshot) {
         options = listOf<SocialPerson?>(null) + snapshot.delegations,
         onSelect = { state.source.chatAs(it?.id) },
         modifier = Modifier.fillMaxWidth(),
-        label = { it?.name ?: ClientPlatform.localPlayerName() },
+        label = { it?.name ?: ClientPlatform.localPlayerDisplayName() },
         size = ControlSize.Large,
         leadingLabel = "Chat as",
         valueAlignment = SelectValueAlignment.End,

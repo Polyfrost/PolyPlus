@@ -9,15 +9,15 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.core.SectionPos
 import net.minecraft.sounds.SoundEvents
 //? if >= 26.4
-//import net.minecraft.core.Holder
+import net.minecraft.core.Holder
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.LightLayer
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.shapes.CollisionContext
 //?} else {
-/*import net.minecraft.resource.Identifier
-import net.minecraft.world.HitResult
+/*import net.minecraft.resources.Identifier
+import net.minecraft.world.phys.HitResult as VanillaHitResult
 *///?}
 import kotlin.math.abs
 
@@ -28,6 +28,7 @@ object LobbyLights {
     private const val CLICK_VOLUME = 0.3f
     private const val ON_PITCH = 0.6f
     private const val OFF_PITCH = 0.5f
+
     //? if > 1.8.9
     private const val FLAGS = 2 or 16
 
@@ -133,9 +134,9 @@ object LobbyLights {
         val pitch = if (lighting) ON_PITCH else OFF_PITCH
         //? if > 1.8.9 {
         //~ if >= 26.4 'SoundEvents.LEVER_CLICK' -> 'Holder.direct(SoundEvents.LEVER_CLICK)'
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, pitch, CLICK_VOLUME))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.LEVER_CLICK), pitch, CLICK_VOLUME))
         //?} else {
-        /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier("random.click"), pitch, CLICK_VOLUME))
+        /*Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath("random.click"), pitch, CLICK_VOLUME))
         *///?}
     }
 
@@ -163,7 +164,7 @@ object LobbyLights {
 
     private fun target(level: ClientLevel, from: Vec3, to: Vec3): BlockPos? {
         val hit = level.rayTrace(from, to) ?: return null
-        return if (hit.type == HitResult.Type.BLOCK) hit.pos else null
+        return if (hit.type == VanillaHitResult.Type.BLOCK) hit.pos else null
     }
 
     private fun relight(level: ClientLevel, pos: BlockPos) {

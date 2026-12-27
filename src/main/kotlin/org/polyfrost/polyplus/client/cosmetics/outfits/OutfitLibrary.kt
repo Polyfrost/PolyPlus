@@ -234,8 +234,10 @@ object OutfitLibrary {
         val outfit = activeOutfit()?.takeIf { it.id == target.id } ?: return@withLock Result.success(Unit)
         when {
             outfit.blank -> adoptCurrentLook(outfit, wornSkinId = wornSkinId)
+
             wornSkinId != null && outfit.skinId != wornSkinId ->
                 patch(outfit.id, buildJsonObject { put("skin_id", wornSkinId) }).map { }
+
             else -> Result.success(Unit)
         }
     }
@@ -440,12 +442,11 @@ object OutfitLibrary {
         val current = MojangCapeService.activeCape()?.id
         if (capeId == null) {
             if (loaded && current == null) return@runSuspendCatching
-            MojangCapeService.clear().getOrThrow()
+            val _ = MojangCapeService.clear().getOrThrow()
         } else {
             if (loaded && current == capeId) return@runSuspendCatching
-            MojangCapeService.select(capeId).getOrThrow()
+            val _ = MojangCapeService.select(capeId).getOrThrow()
         }
-        Unit
     }
 
     private fun forgetIfMissing(id: Int, error: Throwable) {

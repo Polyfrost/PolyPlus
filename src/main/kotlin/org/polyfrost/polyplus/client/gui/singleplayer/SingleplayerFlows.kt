@@ -126,6 +126,7 @@ internal class SingleplayerFlows {
         val back = returnToHost()
         val host = ClientPlatform.currentScreen()
         val access = openAccess(world, back) ?: return
+        // any failure while recreating must end on the error screen instead of crashing
         @Suppress("TooGenericExceptionCaught")
         try {
             access.use { recreateFrom(it, back, host) }

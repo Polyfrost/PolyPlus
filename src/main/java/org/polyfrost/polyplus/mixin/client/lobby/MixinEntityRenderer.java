@@ -17,8 +17,8 @@ public class MixinEntityRenderer {
     //? if >= 1.21.10 {
     @ModifyExpressionValue(method = "extractShadow", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"))
     private Object polyplus$forceLobbyShadows(Object original) {
-        if (LobbyHologram.extracting) return Boolean.FALSE;
-        return LobbyScene.terrainActive() ? Boolean.TRUE : original;
+        if (LobbyHologram.extracting) return false;
+        return LobbyScene.terrainActive() ? (Object) true : original;
     }
 
     @ModifyExpressionValue(method = "extractShadow", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/EntityRenderState;distanceToCameraSq:D"))
@@ -34,14 +34,14 @@ public class MixinEntityRenderer {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(EntityRenderer.class)
 public class MixinEntityRenderer {
-    @ModifyExpressionValue(method = "postRender", at = @At(value = "FIELD", target = "Lnet/minecraft/client/options/GameOptions;entityShadows:Z"))
+    @ModifyExpressionValue(method = "postRender", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Options;entityShadows:Z"))
     private boolean polyplus$forceLobbyShadows(boolean original) {
         return LobbyScene.terrainActive() || original;
     }

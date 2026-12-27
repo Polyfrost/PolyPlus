@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry
+import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.network.http.CursorPage
 import org.polyfrost.polyplus.client.network.http.GroupsApi
 import org.polyfrost.polyplus.client.network.http.responses.GroupKind
@@ -370,7 +371,7 @@ object GroupsRepository {
         // the toast font has no emoji glyphs, so raw unicode emoji would draw as nothing
         val text = EmojiRegistry.toShortcodes(content, always = true)
         val preview = if (text.length > 80) text.take(77) + "..." else text
-        val notice = Notifications.info(title(PlayerNamesRepository.nameOr(sender)), preview)
+        val notice = Notifications.send(title(PlayerNamesRepository.nameOr(sender)), preview, iconName = SOCIAL_ASSETS + "message-chat-circle.svg")
         PlayerNamesRepository.whenResolved(sender) { notice.update(title = title(it)) }
         val toasts = messageToasts.computeIfAbsent(groupId) { CopyOnWriteArrayList() }
         toasts.add(notice)

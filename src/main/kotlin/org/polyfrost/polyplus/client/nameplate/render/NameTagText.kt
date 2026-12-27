@@ -15,8 +15,8 @@ import net.minecraft.network.chat.TextColor
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.util.FormattedCharSink
 //?} else {
-/*import net.minecraft.client.render.TextRenderer
-import net.minecraft.client.render.platform.GlStateManager
+/*import net.minecraft.client.gui.Font
+import com.mojang.blaze3d.platform.GlStateManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 *///?}
@@ -170,7 +170,7 @@ internal class NameTagLayout : FormattedCharSink {
 
     private var recolored: Array<String?> = arrayOfNulls(text.length)
 
-    fun scan(font: TextRenderer) {
+    fun scan(font: Font) {
         val plain = StringBuilder(text.length)
         var color = NO_COLOR
         var format = 0
@@ -201,14 +201,14 @@ internal class NameTagLayout : FormattedCharSink {
             formats[count] = format
             chars[count] = c
             positions[count] = x
-            val advance = maxOf(0, font.getWidth(c))
+            val advance = maxOf(0, font.width(c))
             x += advance + if (format and BOLD != 0 && advance > 0) 1 else 0
             plain.append(c)
             count++
             i++
         }
         positions[count] = x
-        width = font.getWidth(text)
+        width = font.width(text)
         findName(plain)
     }
 
@@ -314,14 +314,14 @@ internal object NameTagText {
         eventHandler<ResourceFinishedLoading> { stale = true }
     }
 
-    fun layout(font: TextRenderer, text: String, profileName: String): NameTagLayout {
+    fun layout(font: Font, text: String, profileName: String): NameTagLayout {
         if (stale || font.unicode != unicode) {
             stale = false
             unicode = font.unicode
             layouts.clear()
         }
         val cached = layouts[text]
-        if (cached != null && cached.profileName == profileName && cached.unicode == font.unicode && cached.width == font.getWidth(text)) {
+        if (cached != null && cached.profileName == profileName && cached.unicode == font.unicode && cached.width == font.width(text)) {
             return cached
         }
         val layout = NameTagLayout(text, profileName, font.unicode)
@@ -358,7 +358,7 @@ internal object NameTagText {
         list: NameplateDrawList,
         mode: Font.DisplayMode = Font.DisplayMode.NORMAL,
         *///?} else {
-        /*font: TextRenderer,
+        /*font: Font,
         layout: NameTagLayout,
         list: NameplateDrawList,
         x: Float,
@@ -518,7 +518,7 @@ internal object NameTagText {
             .translate(-advance / 2f, -half, 0f)
     }
     *///?} else {
-    /*fun plain(font: TextRenderer, text: String, x: Float, y: Float, color: Int) {
+    /*fun plain(font: Font, text: String, x: Float, y: Float, color: Int) {
         draw(font, text, x, y, color)
     }
 
@@ -537,7 +537,7 @@ internal object NameTagText {
         GlStateManager.translatef(-advance / 2f, -half, 0f)
     }
 
-    private fun draw(font: TextRenderer, text: String, x: Float, y: Float, color: Int) {
+    private fun draw(font: Font, text: String, x: Float, y: Float, color: Int) {
         if (color ushr 24 < NameTagSupport.VISIBLE_ALPHA) return
         font.draw(text, x, y, NameplateDrawList.guard(color), false)
     }

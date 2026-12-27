@@ -3,17 +3,14 @@
 package org.polyfrost.polyplus.client.features
 
 import com.mojang.blaze3d.platform.InputConstants
-//? if > 1.8.9 {
-import net.minecraft.client.KeyMapping
-//?} else {
-/*import net.minecraft.client.options.GameOptions
-import net.minecraft.client.options.KeyBinding as KeyMapping
-import net.minecraft.client.render.Window
-*///?}
+//? if = 1.8.9
+/*import net.minecraft.client.render.Window*/
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.PolyThemeData
@@ -24,7 +21,7 @@ import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
 import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
-import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
+import net.minecraft.client.OptionInstance
 import java.util.concurrent.ConcurrentHashMap
 
 object OnboardingFeatures {
@@ -55,20 +52,21 @@ object OnboardingFeatures {
     val skinLayersAvailable: Boolean by lazy {
         classExists(SKIN_LAYERS_MOD_BASE) || classExists(LEGACY_SKIN_LAYERS_CONFIG)
     }
-    val gammaUtilsAvailable: Boolean by lazy { classExists(GAMMA_UTILS) }
+    val betterGammaAvailable: Boolean by lazy { classExists(BETTER_GAMMA_CONFIG) }
     val dynamicLightsAvailable: Boolean by lazy { classExists(LDL_MOD) }
     val shieldHeightAvailable: Boolean by lazy {
         hasFloatingField(OVERLAY_TWEAKS_CONFIG, SHIELD_HEIGHT)
     }
 
-    enum class ModCard(val introducedIn: Int) {
+    enum class ModCard(val introducedIn: Int, val perVersion: Boolean = false) {
         GRASS(6),
         FIRE_OVERLAY(1),
         SHIELD_HEIGHT(1),
         MOUNT(1),
         CAPES(6),
         SKIN_LAYERS(6),
-        GAMMA(2),
+        GAMMA(7, perVersion = true),
+
         // 5: re-offered, onboarding used to seed it with CBH's own defaults instead of vanilla
         BLOCK_HIGHLIGHT(5),
         DYNAMIC_LIGHTS(4),
@@ -82,7 +80,7 @@ object OnboardingFeatures {
             ModCard.MOUNT -> mountOpacityAvailable
             ModCard.CAPES -> waveyCapesAvailable
             ModCard.SKIN_LAYERS -> skinLayersAvailable
-            ModCard.GAMMA -> gammaUtilsAvailable && currentGamma() != null
+            ModCard.GAMMA -> betterGammaAvailable && currentFullbright() != null
             ModCard.BLOCK_HIGHLIGHT -> BlockHighlightPresets.available
             ModCard.DYNAMIC_LIGHTS -> dynamicLightsAvailable
         }
@@ -97,11 +95,10 @@ object OnboardingFeatures {
         get() = availableCards.size
 
     @JvmStatic
-    fun needsModSettingsChoice(): Boolean =
-        newModCards(PolyPlusConfig.onboardingModSettingsVersion, availableCards).isNotEmpty()
+    fun needsModSettingsChoice(): Boolean = newModCards(availableCards).isNotEmpty()
 
-    internal fun newModCards(completedVersion: Int, available: List<ModCard>): List<ModCard> =
-        available.filter { it.introducedIn > completedVersion }
+    internal fun newModCards(available: List<ModCard>, answered: Set<String> = answeredCards): List<ModCard> =
+        available.filter { it.id !in answered }
 
     internal fun settledAfterRun(
         card: ModCard,
@@ -109,16 +106,35 @@ object OnboardingFeatures {
         available: List<ModCard>,
         touched: Set<ModCard>,
         current: Boolean,
-        completedVersion: Int,
+        answered: Boolean,
     ): Boolean = when {
         card in offered -> card !in touched
         card !in available -> true
-        card.introducedIn > completedVersion -> true
+        !answered -> true
         else -> current
     }
 
-    internal fun completedModSettingsVersion(completedVersion: Int, available: List<ModCard>): Int =
-        maxOf(completedVersion, available.maxOfOrNull { it.introducedIn } ?: completedVersion)
+    val ModCard.id: String
+        get() = "$name@$introducedIn" + if (perVersion) VERSION_SUFFIX else ""
+
+    val ModCard.answered: Boolean
+        get() = id in answeredCards
+
+    private val answeredCards: Set<String>
+        get() = answered(PolyPlusConfig.onboardingAnsweredCards, PolyPlusConfig.onboardingModSettingsVersion)
+
+    internal fun answered(saved: Collection<String>, legacyVersion: Int): Set<String> =
+        saved.toSet() + ModCard.entries.filter { it.introducedIn <= legacyVersion }.map { it.id }
+
+    internal fun answeredAfterRun(answered: Set<String>, available: Collection<ModCard>): Set<String> =
+        answered + available.map { it.id }
+
+    fun markAnswered(available: Collection<ModCard>) {
+        val saved = PolyPlusConfig.onboardingAnsweredCards
+        val answered = answeredAfterRun(saved.toSet(), available)
+        if (answered == saved.toSet()) return
+        PolyPlusConfig.onboardingAnsweredCards = answered.sorted().toMutableList()
+    }
 
     private val ModCard.settled: Boolean
         get() = when (this) {
@@ -134,7 +150,7 @@ object OnboardingFeatures {
         }
 
     private val ModCard.pending: Boolean
-        get() = !settled && PolyPlusConfig.onboardingModSettingsVersion >= introducedIn && available
+        get() = !settled && answered && available
 
     val guidedCards: List<ModCard> = listOf(
         ModCard.GRASS,
@@ -153,7 +169,7 @@ object OnboardingFeatures {
             guideNeeded(
                 card,
                 shown = PolyPlusConfig.onboardingGuidesShown,
-                completedVersion = PolyPlusConfig.onboardingModSettingsVersion,
+                answered = card.answered,
                 available = card.available,
                 movedFromDefault = card.movedFromDefault(),
             )
@@ -163,13 +179,13 @@ object OnboardingFeatures {
     internal fun guideNeeded(
         card: ModCard,
         shown: Int,
-        completedVersion: Int,
+        answered: Boolean,
         available: Boolean,
         movedFromDefault: Boolean,
     ): Boolean = card in guidedCards &&
         shown and guideFlag(card) == 0 &&
         available &&
-        completedVersion >= card.introducedIn &&
+        answered &&
         movedFromDefault
 
     @JvmStatic
@@ -183,11 +199,15 @@ object OnboardingFeatures {
 
     private fun ModCard.movedFromDefault(): Boolean = when (this) {
         ModCard.GRASS -> (currentBetterGrassMode() ?: BETTER_GRASS_FANCY) != BETTER_GRASS_FANCY
+
         ModCard.FIRE_OVERLAY ->
             (currentFireOverlayHeight() ?: FIRE_OVERLAY_MAX) < FIRE_OVERLAY_MAX - 0.001 ||
                 (currentFireOverlayOpacity() ?: FIRE_OPACITY_VANILLA) < FIRE_OPACITY_VANILLA - 0.5f
+
         ModCard.SHIELD_HEIGHT -> (currentShieldHeight() ?: SHIELD_HEIGHT_MAX) < SHIELD_HEIGHT_MAX - 0.001f
+
         ModCard.MOUNT -> (currentHorseOpacity() ?: HORSE_OPACITY_MAX) < HORSE_OPACITY_MAX - 0.001f
+
         else -> false
     }
 
@@ -293,10 +313,12 @@ object OnboardingFeatures {
             }
         }
         if (ModCard.GAMMA.pending) {
-            if (applyGamma(
-                    PolyPlusConfig.onboardingGamma,
-                    PolyPlusConfig.onboardingGammaToggled,
-                    PolyPlusConfig.onboardingGammaSmooth,
+            if (applyFullbright(
+                    Fullbright(
+                        PolyPlusConfig.onboardingGammaEnabled,
+                        PolyPlusConfig.onboardingGamma,
+                        PolyPlusConfig.onboardingGammaSmooth,
+                    ),
                 )
             ) {
                 PolyPlusConfig.onboardingGammaSettled = true
@@ -360,7 +382,7 @@ object OnboardingFeatures {
         runCatching {
             val mc = Minecraft.getInstance()
             //? if > 1.8.9 {
-            (mc.options.guiScale() as Any as SettingsOptionInstanceAccessor).`polyplus$setValue`(value.coerceAtLeast(0))
+            mc.options.guiScale().value = value.coerceAtLeast(0)
             //?} else {
             /*mc.options.guiScale = value.coerceAtLeast(0)
             *///?}
@@ -480,6 +502,8 @@ object OnboardingFeatures {
         val config = betterGrassConfig()
         val modeClass = Class.forName(LBG_MODE)
         val name = BETTER_GRASS_MODES.getOrElse(mode) { BETTER_GRASS_MODES[BETTER_GRASS_FANCY] }
+
+        // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
         config.javaClass.getMethod("setMode", modeClass).invoke(config, constant)
@@ -500,13 +524,13 @@ object OnboardingFeatures {
         return instance to save
     }
 
-    internal fun overlayTweaksAccess(
-        configClass: Class<*> = Class.forName(OVERLAY_TWEAKS_CONFIG),
-    ): Pair<Any, () -> Unit> {
+    private fun overlayTweaksAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(OVERLAY_TWEAKS_CONFIG))
+
+    internal fun configAccess(configClass: Class<*>): Pair<Any, () -> Unit> {
         if (runCatching { configClass.getField("CONFIG") }.isSuccess) return handlerAccess(configClass)
 
         val instance = configClass.getField("INSTANCE").get(null)
-            ?: error("Overlay Tweaks config is unavailable")
+            ?: error("${configClass.simpleName} is unavailable")
         val save: () -> Unit = { configClass.getMethod("save").invoke(instance) }
         return instance to save
     }
@@ -572,7 +596,7 @@ object OnboardingFeatures {
         logModApplyFailure("overlay-tweaks", "Could not apply the Overlay Tweaks preference", it)
     }.getOrDefault(false)
 
-    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = handlerAccess(Class.forName(MOUNT_OPACITY_CONFIG))
+    private fun mountOpacityAccess(): Pair<Any, () -> Unit> = configAccess(Class.forName(MOUNT_OPACITY_CONFIG))
 
     fun currentHorseOpacity(): Float? = runCatching {
         val instance = mountOpacityAccess().first
@@ -649,6 +673,7 @@ object OnboardingFeatures {
         (target.javaClass.getField(field).get(target) as? Enum<*>)?.name
 
     private fun setEnum(target: Any, field: String, enumClass: String, name: String) {
+        // the reflected class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val type = Class.forName(enumClass) as Class<out Enum<*>>
         target.javaClass.getField(field).set(target, java.lang.Enum.valueOf(type, name))
@@ -696,72 +721,50 @@ object OnboardingFeatures {
         logModApplyFailure("skin-layers", "Could not apply the 3D Skin Layers preference", it)
     }.getOrDefault(false)
 
-    private fun gammaSettings(): Any {
-        val config = Class.forName(GAMMA_UTILS).getMethod("getConfig").invoke(null)
-            ?: error("Gamma Utils is not initialised yet")
-        return config.javaClass.getField("gamma").get(config) ?: error("Gamma Utils has no gamma settings")
+    data class Fullbright(val enabled: Boolean, val brightness: Float, val smooth: Boolean)
+
+    private fun betterGamma(): Any = Class.forName(BETTER_GAMMA_CONFIG).getField("INSTANCE").get(null)
+
+    private fun Any.call(name: String): Any? = javaClass.getMethod(name).invoke(this)
+
+    private fun Any.set(name: String, type: Class<*>, value: Any) {
+        javaClass.getMethod(name, type).invoke(this, value)
     }
 
-    fun currentGamma(): Float? = runCatching {
-        val gamma = gammaSettings()
-        if (gamma.javaClass.getMethod("isDynamicEnabled").invoke(gamma) as Boolean) {
-            error("Gamma Utils is running dynamic gamma")
+    fun currentFullbright(): Fullbright? = runCatching {
+        val config = betterGamma()
+        Fullbright(
+            config.call("getEnabled") as Boolean,
+            config.call("getBrightness") as Float,
+            config.call("getSmoothFade") as Boolean,
+        )
+    }.getOrNull()
+
+    fun applyFullbright(chosen: Fullbright): Boolean = runCatching {
+        val config = betterGamma()
+        val current = currentFullbright() ?: error("BetterGamma's config could not be read")
+        if (chosen == current) return@runCatching true
+        if (chosen.brightness != current.brightness) {
+            config.set("setBrightness", Float::class.javaPrimitiveType!!, chosen.brightness.coerceIn(0f, FULLBRIGHT_MAX))
         }
-        ((gamma.javaClass.getMethod("getValue").invoke(gamma) as Double) * 100.0).toFloat()
-    }.getOrNull()
-
-    fun currentGammaToggled(): Float? = runCatching {
-        val gamma = gammaSettings()
-        ((gamma.javaClass.getMethod("getToggledValue").invoke(gamma) as Double) * 100.0).toFloat()
-    }.getOrNull()
-
-    fun currentGammaSmooth(): Boolean? = runCatching {
-        val gamma = gammaSettings()
-        gamma.javaClass.getMethod("isSmoothTransitionEnabled").invoke(gamma) as Boolean
-    }.getOrNull()
-
-    fun gammaToggleKey(): KeyMapping? = runCatching {
-        //? if > 1.8.9 {
-        Minecraft.getInstance().options.keyMappings.firstOrNull { it.name == GAMMA_TOGGLE_KEY }
-        //?} else {
-        /*Minecraft.getInstance().options.keyBindings.firstOrNull { it.name == GAMMA_TOGGLE_KEY }
-        *///?}
-    }.getOrNull()
-
-    fun gammaToggleKeyLabel(): String? = runCatching {
-        //? if > 1.8.9 {
-        gammaToggleKey()?.translatedKeyMessage?.string
-        //?} else {
-        /*gammaToggleKey()?.let { GameOptions.getKeyName(it.keyCode) }
-        *///?}
-    }.getOrNull()
-
-    fun bindGammaToggleKey(key: InputConstants.Key): Boolean = runCatching {
-        val mapping = gammaToggleKey() ?: error("Gamma Utils has no toggle binding")
-        mapping.setKey(key)
-        KeyMapping.resetMapping()
-        Minecraft.getInstance().options.save()
+        if (chosen.smooth != current.smooth) config.set("setSmoothFade", Boolean::class.javaPrimitiveType!!, chosen.smooth)
+        if (chosen.enabled != current.enabled) config.set("setEnabled", Boolean::class.javaPrimitiveType!!, chosen.enabled)
+        config.call("save")
         true
     }.onFailure {
-        logModApplyFailure("gamma-utils-key", "Could not rebind the Gamma Utils toggle key", it)
+        logModApplyFailure("bettergamma", "Could not apply the BetterGamma preference", it)
     }.getOrDefault(false)
 
-    fun applyGamma(percent: Float, toggled: Float, smooth: Boolean): Boolean = runCatching {
-        val gamma = gammaSettings()
-        gamma.javaClass.getMethod("setSmoothTransitionStatus", Boolean::class.javaPrimitiveType)
-            .invoke(gamma, smooth)
-        Class.forName(GAMMA_MANAGER).getMethod(
-            "setGamma",
-            Double::class.javaPrimitiveType,
-            Boolean::class.javaPrimitiveType,
-            Boolean::class.javaPrimitiveType,
-        ).invoke(null, (percent.coerceIn(GAMMA_MIN, GAMMA_MAX) / 100f).toDouble(), false, false)
-        gamma.javaClass.getMethod("setToggledValue", Double::class.javaPrimitiveType)
-            .invoke(gamma, (toggled.coerceIn(GAMMA_MIN, GAMMA_MAX) / 100f).toDouble())
-        Class.forName(GAMMA_UTILS).getMethod("saveConfig").invoke(null)
+    private fun fullbrightKey(): OneConfigKeybind = betterGamma().call("getToggleFullbrightKey") as OneConfigKeybind
+
+    fun fullbrightKeyLabel(): String? = runCatching { fullbrightKey().displayName() }.getOrNull()
+
+    fun bindFullbrightKey(key: InputConstants.Key): Boolean = runCatching {
+        KeybindManager.rebindFromMinecraft(fullbrightKey(), intArrayOf(key.value))
+        betterGamma().call("save")
         true
     }.onFailure {
-        logModApplyFailure("gamma-utils", "Could not apply the Gamma Utils preference", it)
+        logModApplyFailure("bettergamma-key", "Could not rebind the BetterGamma toggle key", it)
     }.getOrDefault(false)
 
     fun applyBlockHighlight(json: String): Boolean = runCatching {
@@ -785,6 +788,8 @@ object OnboardingFeatures {
         val config = dynamicLightsConfig()
         val modeClass = Class.forName(LDL_MODE)
         val name = DYNAMIC_LIGHTS_MODES.getOrElse(mode) { DYNAMIC_LIGHTS_MODES[DYNAMIC_LIGHTS_OFF] }
+
+        // the reflected mode class is an enum, and valueOf checks the name at runtime
         @Suppress("UNCHECKED_CAST")
         val constant = java.lang.Enum.valueOf(modeClass as Class<out Enum<*>>, name)
         config.javaClass.getMethod("setDynamicLightsMode", modeClass).invoke(config, constant)
@@ -852,7 +857,6 @@ object OnboardingFeatures {
         loadWithoutInit(className).getField(fieldName).type
     }.getOrNull().let { it == java.lang.Double.TYPE || it == java.lang.Float.TYPE }
 
-    const val MOD_SETTINGS_VERSION = 6
     const val UI_STYLE_POLYFROSTED = 0
     const val UI_STYLE_MINECRAFT = 1
     const val UI_STYLE_POLYGLASS = 2
@@ -867,7 +871,7 @@ object OnboardingFeatures {
     const val MOTION_BLUR_QUALITY = 2
     const val MOTION_BLUR_KEEP = 3
 
-    private const val UNITY_BLUR_TYPE = 1  // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
+    private const val UNITY_BLUR_TYPE = 1 // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
     private const val HYBRID_BLUR_TYPE = 2
     private const val PERFORMANCE_SAMPLES = 8f // motionBlurSamples slider range 4..32
     private const val QUALITY_SAMPLES = 16f
@@ -938,11 +942,14 @@ object OnboardingFeatures {
         "enableRightPants",
     )
 
-    private const val GAMMA_UTILS = "io.github.sjouwer.gammautils.GammaUtils"
-    private const val GAMMA_MANAGER = "io.github.sjouwer.gammautils.GammaManager"
-    private const val GAMMA_TOGGLE_KEY = "key.gammautils.gammaToggle"
-    const val GAMMA_MIN = 100f
-    const val GAMMA_MAX = 1500f
+    private const val BETTER_GAMMA_CONFIG = "dev.deftu.bettergamma.config.BetterGammaConfig"
+    const val FULLBRIGHT_MAX = 1500f
+    const val FULLBRIGHT_STEP = 5f
+
+    //? if = 1.8.9
+    /*private const val VERSION_SUFFIX = ":1.8.9"*/
+    //? if > 1.8.9
+    private const val VERSION_SUFFIX = ""
 
     private const val LDL_MOD = "dev.lambdaurora.lambdynlights.LambDynLights"
     private const val LDL_MODE = "dev.lambdaurora.lambdynlights.DynamicLightsMode"

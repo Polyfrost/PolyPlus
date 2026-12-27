@@ -68,6 +68,7 @@ import java.util.Locale
 //? if >= 26.3 {
 private const val MenuKey = "application"
 private const val DecimalKey = "keypad.period"
+
 //?} else {
 /*private const val MenuKey = "menu"
 private const val DecimalKey = "keypad.decimal"

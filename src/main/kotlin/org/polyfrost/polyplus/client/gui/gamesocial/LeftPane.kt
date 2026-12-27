@@ -164,7 +164,7 @@ internal fun SelfHeader(
 ) {
     val status by PlayerStatusRepository.status.collectAsState()
     val selfId = ChatIdentity.selfId()
-    val name = snapshot.delegations.firstOrNull { it.id == snapshot.actAs }?.name ?: ClientPlatform.localPlayerName()
+    val name = snapshot.delegations.firstOrNull { it.id == snapshot.actAs }?.name ?: ClientPlatform.localPlayerDisplayName()
     val self = remember(selfId, name, status) {
         SocialPerson(selfId, name, seedOf(selfId), realSkin = true, online = status != PlayerStatus.Offline)
     }
@@ -195,7 +195,9 @@ internal fun SelfHeader(
 private fun SearchAction(list: SocialListState, snapshot: SocialSnapshot, tab: LeftTab) {
     when (tab) {
         LeftTab.Friends -> Unit
+
         LeftTab.Special -> ReplyFilterButton(list.replies, snapshot.scanningReplies, list::cycleReplies)
+
         else -> ToggleIconButton(
             LobbyIcons.FILTER,
             list.unreadOnly,

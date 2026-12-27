@@ -48,6 +48,8 @@ object PolyConnection {
 
     private const val NOTIFY_AFTER_OUTAGE_MS = 15_000L
 
+    private const val STABLE_CONNECTION_MS = 30_000L
+
     private val HANDSHAKE_STATUS = Regex("expected status code 101 but was (\\d{3})")
 
     private const val MAX_UNKNOWN_TYPES = 64
@@ -57,8 +59,10 @@ object PolyConnection {
     private val unknownPacketTypes = ConcurrentHashMap.newKeySet<String>()
 
     private var connectionCallback: (() -> Unit)? = null
+
     @Volatile
     private var job: Job? = null
+
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
     private val _outgoing = Channel<String>(Channel.Factory.UNLIMITED)
@@ -73,7 +77,7 @@ object PolyConnection {
     private var disconnectedSinceMs = 0L
 
     @Volatile
-    private var handshakeSucceeded = false
+    private var connectedAtMs = 0L
 
     val isConnected: Boolean
         get() = session != null
@@ -121,7 +125,7 @@ object PolyConnection {
     }
 
     private fun drainOutgoing() {
-        while (_outgoing.tryReceive().isSuccess) Unit
+        while (_outgoing.tryReceive().isSuccess) continue
     }
 
     fun sendMessage(message: String): Result<Unit> {
@@ -170,7 +174,7 @@ object PolyConnection {
             var tokenRefreshed = false
             var transientFailures = 0
             while (isActive) {
-                handshakeSucceeded = false
+                connectedAtMs = 0L
                 try {
                     val reason = connectOnce()
                     if (closing || !isActive) break
@@ -221,11 +225,12 @@ object PolyConnection {
                     }
                 }
 
-                if (handshakeSucceeded) {
-                    attempt = 0
+                if (connectedAtMs != 0L) {
                     tokenRefreshed = false
                     transientFailures = 0
                 }
+                // a socket that drops right after the handshake keeps backing off, so a flapping backend isn't hammered
+                if (connectionWasStable(connectedAtMs, System.currentTimeMillis())) attempt = 0
 
                 attempt++
                 val backoff = reconnectDelay(attempt)
@@ -242,7 +247,7 @@ object PolyConnection {
         val token = PolyAuthorization.current()
         val owner = currentCoroutineContext()[Job]
         var reason: CloseReason? = null
-        PolyPlusClient.HTTP.webSocket("${apiUrl}/websocket", request = {
+        PolyPlusClient.HTTP.webSocket("$apiUrl/websocket", request = {
             bearerAuth(token)
             timeout { socketTimeoutMillis = 60_000 }
         }) {
@@ -253,7 +258,7 @@ object PolyConnection {
                 true
             }
             if (!published) return@webSocket
-            handshakeSucceeded = true
+            connectedAtMs = System.currentTimeMillis()
             notifyReconnected()
 
             coroutineScope {
@@ -315,6 +320,7 @@ object PolyConnection {
         val now = System.currentTimeMillis()
         if (disconnectedSinceMs == 0L) disconnectedSinceMs = now
         if (!outageIsWorthNotifying(disconnectedSinceMs, now)) return
+        if (!PolyPlusConfig.connectionNotifications) return
         disconnectNotified = true
         val reason = error?.message?.let { ": $it" } ?: "."
         runCatching {
@@ -336,10 +342,15 @@ object PolyConnection {
         return now - since >= NOTIFY_AFTER_OUTAGE_MS
     }
 
+    internal fun connectionWasStable(connectedAt: Long, now: Long): Boolean {
+        return connectedAt != 0L && now - connectedAt >= STABLE_CONNECTION_MS
+    }
+
     private fun notifyReconnected() {
         disconnectedSinceMs = 0L
         if (!disconnectNotified) return
         disconnectNotified = false
+        if (!PolyPlusConfig.connectionNotifications) return
         runCatching {
             Notifications.success("PolyPlus", "Reconnected to PolyPlus.")
         }.onFailure { LOGGER.error("Failed to show reconnect notification", it) }

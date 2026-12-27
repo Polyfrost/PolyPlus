@@ -36,9 +36,13 @@ internal object PartyMesh {
 
     private class Peer(val puid: EosProductUserId, val initiator: Boolean) {
         @Volatile var accepted = false
+
         @Volatile var verifying = false
+
         @Volatile var helloSentAt = 0L
+
         @Volatile var remoteMuted = false
+
         @Volatile var remoteDeafened = false
         val jitter = JitterBuffer()
     }
@@ -46,17 +50,27 @@ internal object PartyMesh {
     private val peers = ConcurrentHashMap<String, Peer>()
 
     @Volatile private var bridge: EosSdkBridge? = null
+
     @Volatile private var partyId: String? = null
+
     @Volatile private var pass: String? = null
+
     @Volatile private var wanted: Set<String> = emptySet()
+
     @Volatile private var passJob: Job? = null
+
     @Volatile private var speaker: VoiceStream? = null
+
     @Volatile private var encoder = PartyAudio.encoder()
+
     @Volatile private var seq = 0
+
     @Volatile private var sending = false
 
     @Volatile var mix: Map<String, PeerMix> = emptyMap()
+
     @Volatile var deafened = false
+
     @Volatile var outputGain = 1f
 
     val running: Boolean get() = partyId != null
@@ -197,6 +211,7 @@ internal object PartyMesh {
                     if (first) sendStateTo(peer)
                 }
             }
+
             AUDIO -> {
                 if (!peer.accepted || data.remaining() < 3) return true
                 val high = data.get().toInt() and 0xFF
@@ -206,12 +221,14 @@ internal object PartyMesh {
                 if (speaker == null || deafened || mix[received.remote.raw]?.silenced == true) return true
                 peer.jitter.push((high shl 8) or low, flags and 1 == 1, opus)
             }
+
             STATE -> {
                 if (!peer.accepted || data.remaining() < 1) return true
                 val bits = data.get().toInt()
                 peer.remoteMuted = bits and 1 != 0
                 peer.remoteDeafened = bits and 2 != 0
             }
+
             else -> {
                 if (!peer.accepted) return true
                 val packet = ByteArray(2 + data.remaining())

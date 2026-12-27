@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.compat.distanthorizons
 
 //? if dh {
-import com.seibel.distanthorizons.api.interfaces.IDhApiUnsafeWrapper
+/*import com.seibel.distanthorizons.api.interfaces.IDhApiUnsafeWrapper
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.level.Level
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
@@ -81,4 +81,4 @@ object DhLobbyGuard : LobbyListener {
         }
     }
 }
-//?}
+*///?}

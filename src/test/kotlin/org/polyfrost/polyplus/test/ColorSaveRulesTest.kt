@@ -374,9 +374,9 @@ class ColorSaveRulesTest {
     fun `a failed palette job frees its cosmetic`() {
         val jobs = PaletteJobs()
         assertTrue(jobs.claim(5))
-        runCatching { runBlocking { jobs.runClaimed(5) { throw IllegalStateException() } } }
+        val _ = runCatching { runBlocking { jobs.runClaimed(5) { throw IllegalStateException() } } }
         assertFalse(jobs.busy(5))
-        runCatching { runBlocking { jobs.run(5) { throw IllegalStateException() } } }
+        val _ = runCatching { runBlocking { jobs.run(5) { throw IllegalStateException() } } }
         assertFalse(jobs.busy(5))
     }
 
@@ -425,7 +425,7 @@ class ColorSaveRulesTest {
     @Test
     fun `a failed colour save frees its cosmetics`() {
         val jobs = PaletteJobs()
-        runCatching { runBlocking { jobs.hold(listOf(5)) { throw IllegalStateException() } } }
+        val _ = runCatching { runBlocking { jobs.hold(listOf(5)) { throw IllegalStateException() } } }
         assertFalse(jobs.busy(5))
         assertTrue(jobs.claim(5))
     }
@@ -680,7 +680,7 @@ class ColorSaveRulesTest {
         holdUntilSettled({ locks.release(token) }) { "applied" }
         assertFalse(locks.locked(auraHold(10)))
         val failed = locks.acquire(auraHold(10))!!
-        runCatching { holdUntilSettled<Unit>({ locks.release(failed) }) { throw IllegalStateException() } }
+        val _ = runCatching { holdUntilSettled<Unit>({ locks.release(failed) }) { throw IllegalStateException() } }
         assertFalse(locks.locked(auraHold(10)))
     }
 }

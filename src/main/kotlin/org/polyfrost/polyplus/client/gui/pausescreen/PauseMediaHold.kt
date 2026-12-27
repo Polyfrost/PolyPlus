@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.pausescreen
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
-//?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-*///?}
 import org.polyfrost.mediasession.MediaInfo
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
@@ -41,8 +37,10 @@ internal object PauseMediaHold {
 
     private fun isPauseMenu(screen: Any): Boolean = when (screen) {
         is OneClientPauseScreen -> true
+
         //? if > 1.8.9 {
         is PauseScreen -> screen.showsPauseMenu()
+
         //?} else {
         /*is PauseScreen -> true
         *///?}
@@ -59,7 +57,7 @@ internal object PauseMediaHold {
 
     private fun watch() {
         val token = paused ?: return
-        val info = SystemMedia.current()?.takeIf { it.player == token.player } ?: return
+        val info = SystemMedia.session(token.session) ?: return
         val changed = info.title != track?.title || info.artist != track?.artist
         val resumedByUser = info.playing && info.sampledAtMs > token.atMs + SETTLE_MS
         if (changed || resumedByUser) {

@@ -49,7 +49,9 @@ class PetAllocationTest {
                     map.put(key, value)
                     model[key] = value
                 }
+
                 1 -> assertEquals(model.remove(key), map.remove(key))
+
                 else -> assertEquals(model[key], map[key])
             }
             assertEquals(model.size, map.size)

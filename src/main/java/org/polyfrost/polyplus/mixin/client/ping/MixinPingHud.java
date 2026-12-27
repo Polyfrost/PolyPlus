@@ -18,7 +18,7 @@ import net.minecraft.client.gui.Hud;
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.gui.Gui;
 *///?} else {
-/*import net.minecraft.client.gui.GameGui;
+/*import net.minecraft.client.gui.Gui;
 *///?}
 
 //? if >= 26.1 {
@@ -32,16 +32,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} elif > 1.8.9 {
 /*@Mixin(Gui.class)
 *///?} else {
-/*@Mixin(GameGui.class)
+/*@Mixin(Gui.class)
 *///?}
 public class MixinPingHud {
     //? if >= 26.1 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     //? if >= 26.4 {
-    /*private void polyplus$drawPings(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    private void polyplus$drawPings(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         DeltaTracker deltaTracker = graphics.deltaTracker();
-    *///?} else
-    private void polyplus$drawPings(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //?} else
+    //private void polyplus$drawPings(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         PingMarkers.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(true));
         PingInput.renderHint(graphics);
         DuoEmoteHud.render(graphics, deltaTracker.getGameTimeDeltaPartialTick(true));

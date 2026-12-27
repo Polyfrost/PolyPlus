@@ -58,8 +58,10 @@ object LobbySodiumUniforms {
     @JvmStatic
     fun patch(source: String?, type: ShaderType): String? = when {
         source == null -> null
+
         type == ShaderType.VERTEX -> LobbySodiumWave.patchVertex(source, LobbySodiumWave.Flavour.PIPELINE)
             ?.replace(CHUNK_FADE, "\$1 = u_PolyLobbyWave.x >= 0.0 ? 1.0 : (\$2);")
+
         else -> LobbySodiumWave.patchFragment(source, LobbySodiumWave.Flavour.PIPELINE)
     }
 
@@ -92,7 +94,8 @@ object LobbySodiumUniforms {
     fun bind(pass: RenderPass) {
         if (!hooked) hooked = true
         if (!bound || !LobbySodiumWave.active()) return
-        buffer?.let { pass.setUniform(BLOCK, it) }
+        pass.setUniform(BLOCK, buffer ?: return)
+        LobbySodiumWave.sent()
     }
 }
 //?}

@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.client.featured
 
+import net.fabricmc.loader.api.Version
+import net.fabricmc.loader.api.metadata.version.VersionPredicate
 import org.apache.logging.log4j.LogManager
 import java.awt.Color
 import java.net.URI
@@ -108,9 +110,15 @@ data class FeaturedServersSnapshot(
     val multiplayerDismissedCampaignIds: Set<String> = emptySet(),
     val expiresAtMillis: Long = 0L,
     val revision: Long = 0L,
+    val sponsoredOrderSeed: Long? = null,
 ) {
+    private val orderedServers: List<FeaturedServer> by lazy {
+        val seed = sponsoredOrderSeed ?: return@lazy servers
+        servers.sortedWith(compareBy<FeaturedServer> { sponsoredOrderKey(seed, it.id) }.thenBy { it.id })
+    }
+
     fun visibleServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
-        if (nowMillis < expiresAtMillis) servers else emptyList()
+        if (nowMillis < expiresAtMillis) orderedServers else emptyList()
 
     fun mainMenuFeaturedServers(nowMillis: Long = System.currentTimeMillis()): List<FeaturedServer> =
         activeFeaturedServers(nowMillis) { !it.dismissibleInMainMenu || it.campaignId !in mainMenuDismissedCampaignIds }
@@ -143,6 +151,13 @@ data class FeaturedServersSnapshot(
         val featuredIds = featuredServers(nowMillis).asSequence().map(FeaturedServer::id).toHashSet()
         return visibleServers(nowMillis).filterNot { it.id in featuredIds }
     }
+
+    private fun sponsoredOrderKey(seed: Long, id: String): Long {
+        var z = seed + id.hashCode().toLong() * -0x61c8864680b583ebL
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
+    }
 }
 
 data class DecodedFeaturedServers(
@@ -156,7 +171,7 @@ object FeaturedServerCatalogCodec {
         isLenient = true
     }
 
-    fun decode(body: String): DecodedFeaturedServers {
+    fun decode(body: String, minecraftVersion: String? = null): DecodedFeaturedServers {
         val root = json.parseToJsonElement(body).jsonObject
         require(root["schema_version"]?.jsonPrimitive?.intOrNull == 1) { "Unsupported featured-server schema_version" }
         val elements = root["servers"]?.jsonArray ?: error("Featured-server catalog has no servers array")
@@ -164,7 +179,10 @@ object FeaturedServerCatalogCodec {
         val ids = mutableSetOf<String>()
         val servers = elements.mapIndexedNotNull { index, element ->
             runCatching { json.decodeFromJsonElement(ServerWire.serializer(), element) }
-                .mapCatching { wire -> wire.toDomain(index, warnings) }
+                .mapCatching { wire ->
+                    wire.takeIf { minecraftVersion == null || it.supports(minecraftVersion, index, warnings) }
+                        ?.toDomain(index, warnings)
+                }
                 .onFailure { warnings += "servers[$index] skipped: ${it.message ?: it.javaClass.simpleName}" }
                 .getOrNull()
                 ?.takeIf { server ->
@@ -175,6 +193,16 @@ object FeaturedServerCatalogCodec {
                 }
         }
         return DecodedFeaturedServers(servers, warnings)
+    }
+
+    private fun ServerWire.supports(minecraftVersion: String, index: Int, warnings: MutableList<String>): Boolean {
+        if (minecraftVersions.isEmpty()) return true
+        val version = runCatching { Version.parse(minecraftVersion) }.getOrNull() ?: return true
+        return minecraftVersions.any { predicate ->
+            runCatching { VersionPredicate.parse(predicate).test(version) }
+                .onFailure { warnings += "servers[$index].minecraft_versions has invalid predicate $predicate" }
+                .getOrDefault(false)
+        }
     }
 
     private fun ServerWire.toDomain(index: Int, warnings: MutableList<String>): FeaturedServer {
@@ -227,6 +255,7 @@ object FeaturedServerCatalogCodec {
         @Serializable(with = OutlineStyleSerializer::class)
         val outlineColor: OutlineStyle = OutlineStyle.Unsupported(JsonNull),
         val featured: CampaignWire? = null,
+        @SerialName("minecraft_versions") val minecraftVersions: List<String> = emptyList(),
     )
 
     @Serializable
