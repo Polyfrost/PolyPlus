@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- PolyPlus refreshes your Minecraft session when it has expired and signs in again, so your cosmetics and friends load without joining a server first
+- Try again on the Friends page works after your session was rejected
 
 ## [2.8.0] - 2026-12-25
 

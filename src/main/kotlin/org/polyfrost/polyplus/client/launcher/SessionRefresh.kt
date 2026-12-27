@@ -196,6 +196,16 @@ object SessionRefresh {
         }
     }
 
+    internal fun refreshAfterSignInRejection() {
+        if (!PolyPlusConfig.autoRefreshSession) return
+        PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
+            val target = refreshableActiveTarget() ?: return@launch
+            val refresh = automaticRefresh(target) ?: return@launch
+            LOGGER.info("The session server rejected PolyPlus sign-in for {}; refreshing the session", target.account.username)
+            if (awaitRefresh(target, refresh)) PolyPlusClient.refreshCosmetics()
+        }
+    }
+
     @JvmStatic
     fun retryAfterUnavailable(): Boolean {
         val now = System.currentTimeMillis()
