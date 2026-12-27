@@ -100,6 +100,7 @@ internal class PackTreeWatcher(private val root: Path) {
 }
 
 /** On Windows, closing a watch service blocks until its poller thread answers. */
+@Suppress("InjectDispatcher")
 internal fun closeInBackground(watch: AutoCloseable) {
     PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
         val _ = runCatching { watch.close() }
