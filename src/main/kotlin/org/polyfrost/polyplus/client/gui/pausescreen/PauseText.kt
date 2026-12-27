@@ -10,15 +10,12 @@ import net.minecraft.network.chat.contents.TranslatableFormatException
 import java.util.Optional
 //?}
 
-// resolves widget text the way it reads without server resource packs; the vanilla pause screen still shows the
-// server's version, since only it draws with the server's fonts
+// resolves widget text the way it reads without server resource packs or a pack's own glyphs; the vanilla pause screen
+// still shows the pack's version, since only it draws with the pack's fonts
 internal object PauseText {
     private val FORMATTING = Regex("§.?")
 
     fun plain(text: String): String = text.replace(FORMATTING, "")
-
-    //? if > 1.8.9 {
-    fun of(component: Component): String = withoutPackGlyphs(plain(buildString { flatten(component, this) }))
 
     @JvmStatic
     fun hasPackGlyphs(text: String): Boolean = text.codePoints().anyMatch(::isPackGlyph)
@@ -30,6 +27,9 @@ internal object PauseText {
         Character.PRIVATE_USE, Character.UNASSIGNED -> true
         else -> false
     }
+
+    //? if > 1.8.9 {
+    fun of(component: Component): String = withoutPackGlyphs(plain(buildString { flatten(component, this) }))
 
     private fun flatten(component: Component, out: StringBuilder) {
         when (val contents = component.contents) {
@@ -58,5 +58,10 @@ internal object PauseText {
             template
         }
     }
-    //?}
+    //?} else {
+    /*fun of(text: String, vanilla: String?): String {
+        val plain = plain(text)
+        return if (vanilla != null && hasPackGlyphs(plain)) vanilla else withoutPackGlyphs(plain)
+    }
+    *///?}
 }

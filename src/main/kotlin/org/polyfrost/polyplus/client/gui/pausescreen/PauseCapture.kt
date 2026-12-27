@@ -267,7 +267,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             PauseEntry(
                 System.identityHashCode(button),
                 slot,
-                PauseText.plain(button.message).ifBlank { UNNAMED },
+                PauseText.of(button.message, vanillaText(button.id)).ifBlank { UNNAMED },
                 section(mod, GROUP_OTHER),
                 button.active,
                 null,
@@ -283,6 +283,16 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
                 relabelled = slot == PauseSlot.QUIT && VANILLA_QUIT_KEYS.none { I18n.get(it) == button.message },
             ) { press(button) }
         }
+    }
+
+    private fun vanillaText(id: Int): String? = when (id) {
+        LEGACY_RESUME -> "Back to Game"
+        LEGACY_OPTIONS -> "Options..."
+        LEGACY_LAN -> "Open to LAN"
+        LEGACY_ACHIEVEMENTS -> "Achievements"
+        LEGACY_STATS -> "Statistics"
+        LEGACY_QUIT -> if (Minecraft.getInstance().isIntegratedServerRunning) "Save and Quit to Title" else "Disconnect"
+        else -> null
     }
 
     private fun press(button: Button) {

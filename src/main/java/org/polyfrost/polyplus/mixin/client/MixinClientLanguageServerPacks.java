@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-// servers often relabel pause menu buttons with glyphs from their own font, which only the vanilla screen can draw, so
-// the client's own pause menu reads translations as they'd be without the server's packs
+// packs can relabel pause menu buttons with glyphs from their own font, which only the vanilla screen can draw, so the
+// client's own pause menu reads translations as they'd be without the server's packs or glyphs from the player's packs
 @Mixin(ClientLanguage.class)
 public class MixinClientLanguageServerPacks implements ClientTranslationsAccess {
     @Unique
@@ -56,22 +56,31 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
     )
     private static void polyplus$trackClientTranslations(InputStream stream, BiConsumer<String, String> output, Operation<Void> original, @Local Resource resource) {
         Map<String, String> client = polyplus$loadingClient.get();
-        if (client == null || polyplus$fromServer(resource)) {
+        PackSource source = resource.source().location().source();
+        if (client == null || polyplus$fromServer(source)) {
             original.call(stream, output);
             return;
         }
-        original.call(stream, (BiConsumer<String, String>) (key, value) -> {
-            output.accept(key, value);
-            if (!PauseText.hasPackGlyphs(value)) client.put(key, value);
-        });
+        BiConsumer<String, String> tracked = polyplus$fromPlayer(source)
+                ? (key, value) -> {
+                    if (!PauseText.hasPackGlyphs(value)) client.put(key, value);
+                }
+                : client::put;
+        original.call(stream, output.andThen(tracked));
     }
 
     // pack sources are registered singletons
     @SuppressWarnings("ReferenceEquality")
     @Unique
-    private static boolean polyplus$fromServer(Resource resource) {
-        PackSource source = resource.source().location().source();
+    private static boolean polyplus$fromServer(PackSource source) {
         return source == PackSource.SERVER || source == PackSource.WORLD;
+    }
+
+    // the resource packs folder is the only vanilla source that uses the default
+    @SuppressWarnings("ReferenceEquality")
+    @Unique
+    private static boolean polyplus$fromPlayer(PackSource source) {
+        return source == PackSource.DEFAULT;
     }
 }
 //?}
