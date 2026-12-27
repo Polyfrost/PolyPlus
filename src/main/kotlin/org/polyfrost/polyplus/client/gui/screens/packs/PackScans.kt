@@ -23,6 +23,8 @@ object PackScans {
 
     private val scans = Collections.synchronizedMap(WeakHashMap<RepositorySource, Scan>())
 
+    private val modPacks = WeakHashMap<RepositorySource, Set<String>>()
+
     @JvmStatic
     fun record(source: RepositorySource, folder: Path) {
         scans[source] = Scan(folder, System.currentTimeMillis(), CompletableFuture.supplyAsync { stamps(folder) })
@@ -30,7 +32,7 @@ object PackScans {
 
     internal fun outdated(repository: PackRepository): CompletableFuture<Boolean> {
         val known = repository.sources.mapNotNull { scans[it] }
-        if (known.isEmpty() || addedByMods(repository)) return CompletableFuture.completedFuture(true)
+        if (known.isEmpty() || changedByMods(repository)) return CompletableFuture.completedFuture(true)
         return CompletableFuture.supplyAsync { known.any { changed(it.stamps.join(), stamps(it.folder), it.started) } }.exceptionally { true }
     }
 
@@ -38,11 +40,16 @@ object PackScans {
     internal fun changed(before: Map<Path, PackStamp>, now: Map<Path, PackStamp>, started: Long): Boolean =
         now != before || before.values.any { it.modified >= started }
 
-    private fun addedByMods(repository: PackRepository): Boolean {
+    private fun changedByMods(repository: PackRepository): Boolean {
         val others = repository.sources.filter { source -> source !in scans && FIXED_SOURCES.none { source.javaClass.name.startsWith(it) } }
-        var added = false
-        for (source in others) source.loadPacks { if (!repository.isAvailable(it.id)) added = true }
-        return added
+        var changed = false
+        for (source in others) {
+            val ids = HashSet<String>()
+            source.loadPacks { ids += it.id }
+            val before = modPacks.put(source, ids) ?: ids
+            if (ids != before || ids.any { !repository.isAvailable(it) }) changed = true
+        }
+        return changed
     }
 
     internal fun stamps(folder: Path): Map<Path, PackStamp> = HashMap<Path, PackStamp>().also { walk(folder, 0, it, HashSet()) }

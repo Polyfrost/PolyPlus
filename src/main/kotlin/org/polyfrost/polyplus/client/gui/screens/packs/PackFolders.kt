@@ -30,7 +30,6 @@ internal class PackFolders(private val session: PackSession) {
         reading = null
     }
 
-    /** Answers from the last finished read, so a page that shows this must refresh when [linksChanged]. */
     fun linkedFolderOf(id: String): String? {
         val _ = readLinks()
         return links[id]
