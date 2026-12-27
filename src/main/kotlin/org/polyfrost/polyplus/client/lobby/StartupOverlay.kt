@@ -126,7 +126,9 @@ object StartupOverlay {
     fun onFrame() {
         if (!active) return
         val mc = Minecraft.getInstance()
-        if (!overlayHeld(mc) && loadFinished(mc) && ClientPlatform.currentScreen() !is PolyPlusLobbyScreen) finished(mc)
+        if (overlayHeld(mc) || !loadFinished(mc) || ClientPlatform.currentScreen() is PolyPlusLobbyScreen) return
+        if (holdNanos == 0L) StartupSounds.gameLoaded()
+        finished(mc)
     }
 
     private fun overlayHeld(mc: Minecraft): Boolean = overlayDrawn && overlayOpen(mc)
