@@ -72,6 +72,7 @@ object LobbyGrab {
     private var halfWidth = 0.0
     private var bottom = 0.0
     private var top = 0.0
+    private var anchor = Vec3(0.0, 0.0, 0.0)
     private var neckX = 0.0
     private var neckY = 0.0
     private var perRight = 0.0
@@ -114,7 +115,7 @@ object LobbyGrab {
 
     private fun ready(): Boolean = LobbyScene.showing() && LobbyScene.revealStarted() && !LobbyScene.introPlaying()
 
-    fun sight(avatar: LobbyAvatar, feetX: Double, feetY: Double, headX: Double, headY: Double, sideX: Double, camera: Vec3, yaw: Float) {
+    fun sight(avatar: LobbyAvatar, feet: Vec3, feetX: Double, feetY: Double, headX: Double, headY: Double, sideX: Double, camera: Vec3, yaw: Float) {
         seen = avatar
         visible = true
         val middleX = (feetX + headX) / 2.0
@@ -124,6 +125,7 @@ object LobbyGrab {
         top = maxOf(feetY, headY)
         eye = camera
         if (held != null) return
+        anchor = feet
         val share = NECK / avatar.bbHeight
         neckX = feetX + (headX - feetX) * share
         neckY = feetY + (headY - feetY) * share
@@ -151,7 +153,7 @@ object LobbyGrab {
         if (abs(perRight) < MIN_SCALE || abs(perUp) < MIN_SCALE) return false
         if (avatar.arrival != LobbyAvatar.Arrival.LANDED) avatar.halt()
         strolling = null
-        val hold = Hold(avatar, avatar.position())
+        val hold = Hold(avatar, anchor)
         hold.neckX = neckX
         hold.neckY = neckY
         hold.perRight = perRight

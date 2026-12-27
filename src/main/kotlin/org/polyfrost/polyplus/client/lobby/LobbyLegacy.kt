@@ -355,6 +355,9 @@ var Entity.pose: LobbyPose
 
 fun Entity.position(): Vec3 = Vec3(x, y, z)
 
+fun Entity.getPosition(partialTicks: Float): Vec3 =
+    Vec3(lastX + (x - lastX) * partialTicks, lastY + (y - lastY) * partialTicks, lastZ + (z - lastZ) * partialTicks)
+
 fun Entity.setPos(pos: Vec3) = setPos(pos.x, pos.y, pos.z)
 
 fun Entity.setYRot(value: Float) {

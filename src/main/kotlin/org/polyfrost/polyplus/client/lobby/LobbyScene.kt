@@ -118,6 +118,7 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
+import org.polyfrost.polyplus.client.cosmetics.render.FirstPersonEffects
 import org.polyfrost.polyplus.client.cosmetics.runtime.AttachedCosmetic
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
@@ -2248,8 +2249,7 @@ object LobbyScene {
 
     private val projector = Projector()
 
-    private fun sightAvatar(avatar: LobbyAvatar, right: Vec3, eye: Vec3, yaw: Float) {
-        val feet = avatar.position()
+    private fun sightAvatar(avatar: LobbyAvatar, feet: Vec3, right: Vec3, eye: Vec3, yaw: Float) {
         val middle = avatar.bbHeight / 2.0
         projector.project(feet.x, feet.y, feet.z)
         val feetX = projector.x
@@ -2259,7 +2259,7 @@ object LobbyScene {
         val headY = projector.y
         projector.project(feet.x + right.x * LobbyAntics.HALF_WIDTH, feet.y + middle, feet.z + right.z * LobbyAntics.HALF_WIDTH)
         if (avatar.arrival == LobbyAvatar.Arrival.LANDED && !LobbyGrab.handling(avatar)) LobbyAntics.sight(avatar, feetX, feetY, headX, headY, projector.x)
-        LobbyGrab.sight(avatar, feetX, feetY, headX, headY, projector.x, eye, yaw)
+        LobbyGrab.sight(avatar, feet, feetX, feetY, headX, headY, projector.x, eye, yaw)
     }
 
     private fun sectionsSettled(mc: Minecraft): Boolean = LobbyCompat.sectionsDone(mc)
@@ -2277,15 +2277,16 @@ object LobbyScene {
         LobbyAntics.lose()
         LobbyGrab.lose()
         projector.begin(renderer, currentFov)
+        val partialTicks = drivenPartial() ?: FirstPersonEffects.partialTick(mc)
         for (avatar in scene.avatars) {
             if ((avatar.arrival != LobbyAvatar.Arrival.LANDED && !LobbyGrab.homeward(avatar)) || avatar.dismissed || !ahead(eye, look, avatar)) continue
             val sight = (if (driven == null) scene.sight[avatar] else null) ?: survey(scene, eye, avatar)
             if (!sight.clear) continue
-            val feet = avatar.position()
+            val feet = avatar.getPosition(partialTicks)
             projector.project(feet.x, feet.y + (avatar.bbHeight + HEAD_LABEL_OFFSET), feet.z)
             val screenX = projector.x.toFloat()
             val screenY = projector.y.toFloat()
-            if (avatar.isLocal && driven == null) sightAvatar(avatar, right, eye, scene.rig.yRot)
+            if (avatar.isLocal && driven == null) sightAvatar(avatar, feet, right, eye, scene.rig.yRot)
             val label = Label(avatar.displayName, screenX, screenY, avatar.isLocal, sight.invite, avatar.whereabouts)
             (next ?: ArrayList<Label>(scene.avatars.size).also { next = it }) += label
         }
