@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.resourcepack
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.resources.language.I18n
 import net.minecraft.network.chat.Component
 //? if > 1.8.9
 import net.minecraft.server.MinecraftServer
@@ -64,7 +65,7 @@ object HostSharedPack {
         if (connection.address !is EosP2PAddress) return
 
         LOGGER.info("Offering shared resource pack '{}' to a joining P2P guest", pack.name)
-        player.sendMessage(Component.literal("${hostName()} is sharing their resource pack with you."))
+        player.sendMessage(Component.translatable("polyplus.host.sharingPack", hostName()))
         player.sendResourcePack(PackHttpBridge.placeholderUrl(pack.sha1Hex), pack.sha1Hex)
     }
     *///?} else {
@@ -74,11 +75,11 @@ object HostSharedPack {
             PackHttpBridge.placeholderUrl(pack.sha1Hex),
             pack.sha1Hex,
             false,
-            if (first) Component.literal("${hostName()} is sharing their resource packs with you.") else null,
+            if (first) Component.translatable("polyplus.host.sharingPacks", hostName()) else null,
         )
     //?}
 
-    private fun hostName(): String = runCatching { Minecraft.getInstance().user.name }.getOrNull() ?: "The host"
+    private fun hostName(): String = runCatching { Minecraft.getInstance().user.name }.getOrNull() ?: I18n.get("polyplus.host.fallbackName")
 
     fun registerConfigurationHook() {
         //? if fabric {
