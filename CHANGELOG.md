@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
-- The Resource Packs page opens without freezing when no pack files changed
+- The Resource Packs page opens without freezing when no pack files changed (not on 1.8.9)
+- The Controls page opens faster with mods that change how key bind conflicts are checked, like MultiKeyBindings
 
 ## [2.8.0] - 2026-12-25
 
