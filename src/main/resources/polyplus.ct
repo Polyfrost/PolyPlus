@@ -165,11 +165,12 @@ accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel outpu
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel repository Lnet/minecraft/server/packs/repository/PackRepository;
 accessible method net/minecraft/client/gui/screens/packs/PackSelectionModel updateRepoSelectedList ()V
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionModel$EntryBase pack Lnet/minecraft/server/packs/repository/Pack;
-accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen closeWatcher ()V
 accessible method net/minecraft/client/gui/screens/packs/PackSelectionScreen copyPacks (Lnet/minecraft/client/Minecraft;Ljava/util/List;Ljava/nio/file/Path;)V
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen model Lnet/minecraft/client/gui/screens/packs/PackSelectionModel;
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen packDir Ljava/nio/file/Path;
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen ticksToReload J
+accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen watcher Lnet/minecraft/client/gui/screens/packs/PackSelectionScreen$Watcher;
+accessible class net/minecraft/client/gui/screens/packs/PackSelectionScreen$Watcher
 accessible field net/minecraft/client/gui/screens/social/PlayerSocialManager service Lcom/mojang/authlib/minecraft/UserApiService;
 mutable field net/minecraft/client/gui/screens/social/PlayerSocialManager service Lcom/mojang/authlib/minecraft/UserApiService;
 accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen onCreate ()V

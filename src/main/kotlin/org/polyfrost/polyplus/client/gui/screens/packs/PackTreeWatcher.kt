@@ -1,5 +1,8 @@
 package org.polyfrost.polyplus.client.gui.screens.packs
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.polyfrost.polyplus.client.PolyPlusClient
 import java.io.IOException
 import java.nio.file.ClosedWatchServiceException
 import java.nio.file.Files
@@ -44,10 +47,7 @@ internal class PackTreeWatcher(private val root: Path) {
         settle = 0
         val active = service ?: return
         service = null
-        try {
-            active.close()
-        } catch (_: IOException) {
-        }
+        closeInBackground(active)
     }
 
     private fun open(): WatchService? {
@@ -96,5 +96,12 @@ internal class PackTreeWatcher(private val root: Path) {
 
     private companion object {
         const val SETTLE_TICKS = 10
+    }
+}
+
+/** On Windows, closing a watch service blocks until its poller thread answers. */
+internal fun closeInBackground(watch: AutoCloseable) {
+    PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
+        val _ = runCatching { watch.close() }
     }
 }

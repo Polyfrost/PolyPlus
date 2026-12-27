@@ -628,7 +628,14 @@ internal class PackSession(initial: PackSelectionScreen) {
         dialog = null
         val forced = PackBridges.consumeForcedReload() || forceReload
         if (resources && forced) Minecraft.getInstance().options.resourcePacks.clear()
+        closeScreenWatcher()
         screen.onClose()
+    }
+
+    private fun closeScreenWatcher() {
+        val active = access.watcher ?: return
+        access.watcher = null
+        closeInBackground(active)
     }
 
     fun commitLater() {
@@ -731,7 +738,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             closed = true
             watcher.close()
             dialog = null
-            val _ = runCatching { access.closeWatcher() }
+            closeScreenWatcher()
         } else {
             commitLater()
         }
@@ -780,7 +787,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             return
         }
         val title = screen.title
-        if (!closed) { val _ = runCatching { access.closeWatcher() } }
+        if (!closed) closeScreenWatcher()
         screen = PackSelectionScreen(args.repository, args.output, packDir, title)
         prepare()
         rescan()
