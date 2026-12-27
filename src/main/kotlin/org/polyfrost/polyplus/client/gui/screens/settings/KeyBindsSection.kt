@@ -138,7 +138,8 @@ private fun sorted(rows: List<KeyBindRow>, sort: KeyBindSort): List<KeyBindRow> 
 @Composable
 internal fun rememberKeyBindRows(refresh: Int): List<KeyBindRow> {
     val revision = KeyBindCapture.revision
-    return remember(refresh, revision) { KeyBindsPlatform.rows() }
+    val state = remember(refresh, revision) { KeyBindsPlatform.bindState() }
+    return remember(state, revision) { KeyBindsPlatform.rows() }
 }
 
 @Composable
