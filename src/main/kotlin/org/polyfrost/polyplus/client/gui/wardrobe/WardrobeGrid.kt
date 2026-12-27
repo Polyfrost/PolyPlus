@@ -200,7 +200,7 @@ internal fun WardrobeGrid(
                         val toggle = { CapeOrder.setEnabled(provider, !shown) }
                         val showLabel = if (shown) "Hide" else "Show"
                         WardrobeCard(
-                            name = rememberModCapeName(provider),
+                            name = modCapeName(provider),
                             detail = { CapeCardNote(modCapeNote(provider, texture)) },
                             action = if (viewOnly) CardAction("View only", "eye", enabled = false) else CardAction(showLabel, if (shown) "eye-off" else "eye"),
                             onAction = toggle,
@@ -214,37 +214,17 @@ internal fun WardrobeGrid(
                                 editAction?.let { MenuAction(it.label, edit) },
                             ),
                         ) { modifier, _ ->
-                            val source = remember(texture) {
+                            val art = modCapeArt(provider, texture)
+                            val source = remember(art) {
                                 texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
                             }
                             CosmeticThumbnail(
                                 source,
                                 CosmeticType.Cape,
-                                "mod-cape-${provider.id}-$texture",
+                                "mod-cape-${provider.id}-$art",
                                 modifier,
                                 checker = false,
                             )
-                        }
-                    }
-
-                    is WardrobeEntry.SourceCape -> {
-                        val cape = entry.cape
-                        val toggle = { toggleSourceCape(cape, onStatus) }
-                        WardrobeCard(
-                            name = cape.name,
-                            detail = {},
-                            action = equipAction(cape.equipped),
-                            onAction = toggle,
-                            equipped = cape.equipped,
-                            selected = false,
-                            onClick = {},
-                            onDoubleClick = { if (!cape.equipped) toggle() },
-                            menu = listOf(MenuAction(if (cape.equipped) "Unequip" else "Equip", toggle)),
-                        ) { modifier, _ ->
-                            val source = remember(cape.texture) {
-                                cape.texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
-                            }
-                            CosmeticThumbnail(source, CosmeticType.Cape, "source-cape-${cape.provider.id}-${cape.id}", modifier, checker = false)
                         }
                     }
 
