@@ -87,7 +87,7 @@ internal object ReplayLibrary {
 
     fun icon(entry: ReplayEntry): ImageBitmap? {
         val key = keyOf(entry)
-        return icons[key]?.also { iconOrder[key] }
+        return icons[key]?.also { val _ = iconOrder[key] }
     }
 
     fun requestIcon(entry: ReplayEntry) {
@@ -157,15 +157,15 @@ private fun downscaled(source: PolyBitmap): PolyBitmap {
 }
 
 internal fun ReplayEntry.watchSafely() {
-    if (playable) runCatching { provider.watch(this) }
+    if (playable) { val _ = runCatching { provider.watch(this) } }
 }
 
 internal fun ReplayProvider.openFolderSafely() {
-    runCatching { openFolder() }
+    val _ = runCatching { openFolder() }
 }
 
 internal fun ReplayProvider.openBrowserSafely() {
-    runCatching { openNativeBrowser() }
+    val _ = runCatching { openNativeBrowser() }
 }
 
 internal val ReplayEntry.lengthText: String?

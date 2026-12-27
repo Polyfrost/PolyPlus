@@ -5,53 +5,54 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.polyfrost.polyplus.client.lobby.LobbyPipelines;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GameRenderer.class)
 public class MixinRenderSystem {
     @ModifyReturnValue(method = "getRendertypeSolidShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$solid(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$solid(@Nullable ShaderInstance original) {
         return LobbyPipelines.solid(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeCutoutMippedShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$cutoutMipped(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$cutoutMipped(@Nullable ShaderInstance original) {
         return LobbyPipelines.cutoutMipped(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeCutoutShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$cutout(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$cutout(@Nullable ShaderInstance original) {
         return LobbyPipelines.cutout(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeTranslucentShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$translucent(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$translucent(@Nullable ShaderInstance original) {
         return LobbyPipelines.translucent(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeTripwireShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$tripwire(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$tripwire(@Nullable ShaderInstance original) {
         return LobbyPipelines.tripwire(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityCutoutNoCullShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$entity(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$entity(@Nullable ShaderInstance original) {
         return LobbyPipelines.entity(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntitySolidShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$hologramSolid(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$hologramSolid(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityCutoutShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$hologramCutout(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$hologramCutout(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 
     @ModifyReturnValue(method = "getRendertypeEntityTranslucentShader", at = @At("RETURN"))
-    private static ShaderInstance polyplus$hologramTranslucent(ShaderInstance original) {
+    private static @Nullable ShaderInstance polyplus$hologramTranslucent(@Nullable ShaderInstance original) {
         return LobbyPipelines.hologram(original);
     }
 }

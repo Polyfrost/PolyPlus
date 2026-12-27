@@ -95,9 +95,12 @@ internal class WorldOptionsSession(private val start: WorldOptionsSnapshot, priv
         val state = multiplayer ?: return null
         return when {
             lan && !state.published -> LanChange(true, effectivePort, defaultMode, effectiveGuest)
+
             !lan && state.published && state.canStop -> LanChange(false, 0, defaultMode, false)
+
             lan && state.published && state.canStop && state.portEditable && effectivePort != state.port ->
                 LanChange(true, effectivePort, defaultMode, effectiveGuest)
+
             else -> null
         }
     }
@@ -304,12 +307,15 @@ internal class WorldOptionsSession(private val start: WorldOptionsSnapshot, priv
         val trimmed = portText.trim()
         portProblem = when {
             trimmed.isEmpty() -> null
+
             else -> {
                 val port = trimmed.toIntOrNull()
                 when {
                     port == null || port < MultiplayerPlatform.PORT_MIN || port > MultiplayerPlatform.PORT_MAX ->
                         "Use a port from ${MultiplayerPlatform.PORT_MIN} to ${MultiplayerPlatform.PORT_MAX}."
+
                     port != state.port && !MultiplayerPlatform.portAvailable(port) -> "That port is already in use."
+
                     else -> null
                 }
             }

@@ -49,6 +49,7 @@ private const val ICON = 16f
 private const val BAR = 2f
 private const val GAP = 4f
 private const val SVG_PIXELS = 64
+
 // vanilla's hotbar, health or food row and armour row, with room for a second heart row
 private const val ABOVE_STATUS_BARS = 62f
 private const val EFFECT_ICONS_BOTTOM = 56f
@@ -72,6 +73,7 @@ object ApolloHudElements {
 
     // shortcut: a loaded resource stays cached for the session; clear on resource reload if servers swap packs live
     private val resources = ConcurrentHashMap<String, PolyBitmap>()
+
     // a miss is retried later: the server's resource pack may still be loading when the first cooldown arrives
     private val misses = ConcurrentHashMap<String, Long>()
     private const val MISS_RETRY_NANOS = 5_000_000_000L
@@ -151,9 +153,13 @@ object ApolloHudElements {
                         italic = false
                         underline = false
                     }
+
                     code == 'l' -> bold = true
+
                     code == 'o' -> italic = true
+
                     code == 'n' -> underline = true
+
                     code == 'r' -> {
                         color = null
                         bold = false

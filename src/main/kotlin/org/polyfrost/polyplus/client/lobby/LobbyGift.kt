@@ -507,7 +507,7 @@ object LobbyGift {
     internal fun open(key: SlotKey?) {
         val spot = placed
         val prop = spot?.let { pick(it, key) }
-        prop?.proxy = key != null && prop?.seat?.key != key
+        prop?.proxy = key != null && prop.seat?.key != key
         if (spot == null || prop == null) {
             charging = null
             LobbyCelebration.celebrate()
@@ -635,7 +635,7 @@ object LobbyGift {
     }
 
     fun forget() {
-        placed?.let { spot -> runCatching { restore(spot) } }
+        val _ = placed?.let { spot -> runCatching { restore(spot) } }
         LobbyCelebration.forget()
         LobbyAdvent.forget()
         drop()
@@ -834,10 +834,12 @@ object LobbyGift {
                     scene = near.scene
                     path = "board alone"
                 }
+
                 near != null -> {
                     stray = near
                     path = "$path, board beside"
                 }
+
                 current != null -> {
                     val first = beside(view, self, cells, figures, reserved, stand, radius, height, reasons, sees)
                     if (first != null) {

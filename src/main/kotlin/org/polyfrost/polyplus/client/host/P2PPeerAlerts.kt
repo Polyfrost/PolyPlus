@@ -8,8 +8,8 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.network.p2p.EosP2PAddress
 import java.net.SocketAddress
 //? if = 1.8.9 {
-/*import net.minecraft.text.Text
-import net.minecraft.text.TranslatableText
+/*import net.minecraft.network.chat.Component as Text
+import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
 import org.polyfrost.polyplus.client.social.execute
 *///?}
 

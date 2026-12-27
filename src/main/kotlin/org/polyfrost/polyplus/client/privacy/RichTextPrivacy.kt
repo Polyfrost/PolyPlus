@@ -11,7 +11,6 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.network.chat.contents.TranslatableFormatException
 import net.minecraft.server.packs.PackResources
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.polyplus.mixin.client.access.TranslatableContentsInvoker
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -76,6 +75,7 @@ object RichTextPrivacy {
     private fun flatten(component: Component, blocked: Set<String>, out: StringBuilder) {
         when (val contents = component.contents) {
             is TranslatableContents -> out.append(translate(contents, blocked))
+
             // without the mod, its key mapping isn't registered and vanilla translates the name instead
             is KeybindContents ->
                 if (contents.name in blocked) out.append(formatMissing(TranslatableContents(contents.name, null, emptyArray())))
@@ -102,7 +102,7 @@ object RichTextPrivacy {
         val out = StringBuilder()
         return try {
             //~ if >= 26.4 'it.string' -> 'it.getString(Int.MAX_VALUE)'
-            (contents as TranslatableContentsInvoker).`polyplus$decomposeTemplate`(template) { out.append(it.getString(Int.MAX_VALUE)) }
+            contents.decomposeTemplate(template) { out.append(it.getString(Int.MAX_VALUE)) }
             out.toString()
         } catch (_: TranslatableFormatException) {
             template

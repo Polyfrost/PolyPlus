@@ -27,6 +27,7 @@ internal class LegacyPauseShellWidget(
     override fun Content(scope: WidgetScope) {
         val screen = ClientPlatform.currentScreen() ?: return
         val context = remember(scope, screen) { ShellPauseContext(scope, screen) }
+        // the shell still has to show widgets that only implement the deprecated Panel
         @Suppress("DEPRECATION")
         if (panel) delegate.Panel(context) else delegate.Card(context)
     }

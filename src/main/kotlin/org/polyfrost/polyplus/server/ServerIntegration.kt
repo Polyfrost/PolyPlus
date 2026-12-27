@@ -8,10 +8,10 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.apollo.ApolloBorderRenderer
 import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
 import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
-import org.polyfrost.polyplus.client.apollo.ApolloCrystals
 import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
@@ -46,7 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.resources.language.I18n
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 *///?}
 
 object ServerIntegration {
@@ -98,10 +98,10 @@ object ServerIntegration {
         ApolloCompetitiveCommands.initialize()
         ApolloShaders.initialize()
         ApolloBorders.initialize()
+        ApolloBorderRenderer.initialize()
         ApolloLiveChat.initialize()
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
-        ApolloCrystals.initialize()
         // matches Lunar Client: a toast only when asked, the title text as a title for 10/40/10 ticks
         ApolloHud.onTimerEnd = { timer ->
             if (timer.notifyAtEnd) notify(ServerCommand.Notify("Timer finished", "Timer '${timer.name}' has finished!", 0, null))
@@ -110,7 +110,7 @@ object ServerIntegration {
         //? if > 1.8.9 {
         TextComponents.language = { key, args -> I18n.get(key, *args) }
         //?} else {
-        /*TextComponents.language = { key, args -> I18n.translate(key, *args) }
+        /*TextComponents.language = { key, args -> I18n.get(key, *args) }
         *///?}
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
@@ -122,7 +122,7 @@ object ServerIntegration {
             ApolloHud.tick()
             overrides.onGameStarted()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
-                runCatching(SwitchBindings::huds)
+                val _ = runCatching(SwitchBindings::huds)
                 overrides.enforce()
             }
         }
@@ -143,20 +143,29 @@ object ServerIntegration {
                     }
                     debugNotify(command.values.map { (key, value) -> if (value == null) "$key reset" else "$key = ${value.asLookupKey()}" })
                 }
+
                 ServerCommand.ResetOptions -> {
                     overrides.resetAll(source)
                     debugNotify(listOf("All settings reset"))
                 }
+
                 is ServerCommand.Notify -> notify(command, source)
+
                 ServerCommand.ResetNotifications -> clearNotifications()
+
                 is ServerCommand.UpdateWorld -> {
                     ApolloWorld.current = command.world
                     waypoints.setWorld(command.world)
                 }
+
                 is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
+
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
+
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
+
                 ServerCommand.ResetWaypoints -> waypoints.clear()
+
                 is ServerCommand.Apollo -> ApolloFeatures.handle(command.message)
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }
@@ -219,6 +228,6 @@ object ServerIntegration {
 
     private fun clearNotifications() {
         val sent = synchronized(notifications) { notifications.toList().also { notifications.clear() } }
-        sent.forEach { runCatching { Notifications.dismiss(it) } }
+        sent.forEach { val _ = runCatching { Notifications.dismiss(it) } }
     }
 }

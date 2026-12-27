@@ -114,9 +114,9 @@ internal fun ColumnScope.SoundboardSettings(control: Dp?) {
             TextButton(text = if (picking) "Choosing..." else "Add sound", onClick = ::addSound, style = ControlStyle.Primary, enabled = !picking)
             val openFolder = { Multithreading.submit { DesktopHelper.open(Soundboard.folder.toFile()) } }
             if (compact) {
-                IconButton(icon = FOLDER, contentDescription = "Open sounds folder", onClick = { openFolder() }, modifier = Modifier.size(34.dp), tooltipPlacement = TooltipPlacement.BelowCenter)
+                IconButton(icon = FOLDER, contentDescription = "Open sounds folder", onClick = { val _ = openFolder() }, modifier = Modifier.size(34.dp), tooltipPlacement = TooltipPlacement.BelowCenter)
             } else {
-                TextButton(text = "Open folder", onClick = { openFolder() })
+                TextButton(text = "Open folder", onClick = { val _ = openFolder() })
             }
             IconButton(icon = LobbyIcons.REFRESH, contentDescription = "Reload sounds", onClick = Soundboard::reload, modifier = Modifier.size(34.dp), tooltipPlacement = TooltipPlacement.BelowCenter)
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {

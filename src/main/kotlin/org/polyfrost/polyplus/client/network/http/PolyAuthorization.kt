@@ -40,6 +40,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -180,8 +181,7 @@ object PolyAuthorization {
 
     // Must be called with LOCK held
     private fun startAuthorization(profileId: UUID?, renewable: String?): Deferred<Authorized> {
-        lateinit var job: Deferred<Authorized>
-        job = PolyPlusClient.SCOPE.async(start = CoroutineStart.LAZY) {
+        val job = PolyPlusClient.SCOPE.async(start = CoroutineStart.LAZY) {
             try {
                 (renewable?.let { renew(it) } ?: authorize()).also {
                     signedIn(it)
@@ -192,9 +192,11 @@ object PolyAuthorization {
                     }
                 }
             } finally {
+                // read out here, as NonCancellable replaces the job inside withContext
+                val self = coroutineContext.job
                 withContext(NonCancellable) {
                     LOCK.withLock {
-                        if (currentJob === job) {
+                        if (currentJob === self) {
                             currentJob = null
                             currentJobProfileId = null
                         }
@@ -235,6 +237,7 @@ object PolyAuthorization {
         val serverId = generateServerId()
         if (PolyPlusConfig.apiUrl != BackendUrl.LOCAL) {
             //? if > 1.8.9 {
+            @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
             val accessToken = user.accessToken.orEmpty()
             //?} else {
             /*val accessToken = localAccessToken().orEmpty()
@@ -261,7 +264,8 @@ object PolyAuthorization {
             var generation = 0
             try {
                 val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(0L)
-                return MinecraftLoginGate.whileNotLoggingIn(remaining) {
+                // the catch blocks below read both values when block() throws
+                return MinecraftLoginGate.whileNotLoggingIn(remaining) @Suppress("ASSIGNED_VALUE_IS_NEVER_READ") {
                     generation = MinecraftLoginGate.failOpenGeneration
                     block { joined = true }
                 }
@@ -353,9 +357,9 @@ object PolyAuthorization {
     private const val LOADER =
         //? if fabric || ornithe {
         "fabric"
-    //?} else {
-    /*"neoforge"
-    *///?}
+        //?} else {
+        /*"neoforge"
+        *///?}
 
     private fun minecraftVersion(): String =
         runCatching { HostWorldManager.clientVersionName }.getOrDefault("unknown")
@@ -368,11 +372,10 @@ object PolyAuthorization {
     private fun authorizeSessionService(serverId: String, profileId: UUID, accessToken: String): Boolean {
         try {
             //? if > 1.8.9 {
-            Minecraft.getInstance().
-                //?if >= 1.21.10 {
-             services().sessionService
+            Minecraft.getInstance().//?if >= 1.21.10 {
+                services().sessionService
             //?} else {
-                /*minecraftSessionService
+            /*minecraftSessionService
             *///?}
                 .joinServer(profileId, accessToken, serverId)
             //?} else {

@@ -54,9 +54,7 @@ object PolyPlusCommands {
     }
 
     //? if fabric || ornithe {
-    private fun buildFabricRoot():
-        LiteralArgumentBuilder
-        <FabricClientCommandSource> {
+    private fun buildFabricRoot(): LiteralArgumentBuilder<FabricClientCommandSource> {
         var root = commands.literal(PolyPlusConstants.ID)
             .then(commands.literal("refresh").executes { ctx ->
                 if (!PrivacyConsent.allowsOnlineServices()) {
