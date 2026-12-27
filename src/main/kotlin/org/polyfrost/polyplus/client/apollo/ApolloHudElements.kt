@@ -295,6 +295,11 @@ private fun ApolloIconNode(icon: ApolloIcon?, bitmap: PolyBitmap?, size: Float, 
             NodeMcItemIcon(stack, size, modifier, decorations = false)
             return
         }
+        val type = ApolloHudRenderer.itemType(icon)
+        if (type != null) {
+            NodeMcItemIcon(type, size, modifier)
+            return
+        }
     }
     if (icon is ApolloIcon.Resource && bitmap != null) {
         NodeCanvas(modifier.size(size, size)) { x, y, w, h ->
