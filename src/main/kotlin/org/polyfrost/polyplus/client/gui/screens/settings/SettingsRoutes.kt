@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.gui.screens.Routed

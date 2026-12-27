@@ -58,8 +58,10 @@ object LobbySodiumUniforms {
     @JvmStatic
     fun patch(source: String?, type: ShaderType): String? = when {
         source == null -> null
+
         type == ShaderType.VERTEX -> LobbySodiumWave.patchVertex(source, LobbySodiumWave.Flavour.PIPELINE)
             ?.replace(CHUNK_FADE, "\$1 = u_PolyLobbyWave.x >= 0.0 ? 1.0 : (\$2);")
+
         else -> LobbySodiumWave.patchFragment(source, LobbySodiumWave.Flavour.PIPELINE)
     }
 

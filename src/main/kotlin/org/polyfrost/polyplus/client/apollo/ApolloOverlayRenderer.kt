@@ -18,7 +18,6 @@ import kotlin.math.tan
 import net.minecraft.client.gui.GuiGraphicsExtractor as Graphics
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics as Graphics
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
 *///?}
 
 /**
@@ -142,8 +141,10 @@ object ApolloOverlayRenderer {
                 *///?}
                 //? if >= 26.1 {
                 val fov = camera.fov.toDouble()
-                //?} else {
-                /*val fov = (mc.gameRenderer as ApolloGameRendererInvoker).`polyplus$getFov`(camera, partialTick, true).toDouble()
+                //?} elif >= 1.21.11 {
+                /*val fov = mc.gameRenderer.getFov(camera, partialTick, true).toDouble()
+                *///?} else {
+                /*val fov = mc.gameRenderer.getFov(camera, partialTick, true)
                 *///?}
                 val window = mc.window
                 return View(position, partialTick, yaw, pitch, fov, window.guiScaledWidth, window.guiScaledHeight)
@@ -154,11 +155,10 @@ object ApolloOverlayRenderer {
 //?} else {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.Camera
+import net.minecraft.client.Camera
 import net.minecraft.client.render.Window
-import net.minecraft.entity.Entity
-import net.minecraft.text.Text
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloGameRendererInvoker
+import net.minecraft.world.entity.Entity
+import net.minecraft.network.chat.Component as Text
 import org.polyfrost.polyplus.server.TextComponents
 import org.polyfrost.polyplus.server.apollo.StaffMod
 import java.util.concurrent.ConcurrentHashMap
@@ -190,7 +190,7 @@ object ApolloOverlayRenderer {
     @JvmStatic
     fun render(tickDelta: Float) {
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return
+        val world = mc.level ?: return
         if (hudHidden(mc)) {
             ApolloMarkerRenderer.clearHover()
             return
@@ -213,10 +213,10 @@ object ApolloOverlayRenderer {
     fun hudHidden(mc: Minecraft): Boolean = mc.options.hideGui
 
     private fun drawLines(mc: Minecraft, lines: List<String>, x: Int, y: Int) {
-        val font = mc.textRenderer
+        val font = mc.font
         var top = y - lines.size * LINE_HEIGHT / 2
         for (line in lines) {
-            val width = font.getWidth(line)
+            val width = font.width(line)
             val left = x - width / 2
             GuiElement.fill(left - 2, top - 1, left + width + 2, top + LINE_HEIGHT - 1, 0x40000000)
             font.drawWithShadow(line, left.toFloat(), top.toFloat(), -1)
@@ -268,19 +268,19 @@ object ApolloOverlayRenderer {
 
         companion object {
             fun capture(mc: Minecraft, tickDelta: Float): View? {
-                val camera: Entity = mc.camera ?: return null
+                val camera: Entity = mc.cameraEntity ?: return null
                 // 1.8.9 keeps the camera's offset from the entity's interpolated feet from the last world frame
                 val offset = Camera.offset()
                 val x = camera.lastX + (camera.x - camera.lastX) * tickDelta + offset.x
                 val y = camera.lastY + (camera.y - camera.lastY) * tickDelta + offset.y
                 val z = camera.lastZ + (camera.z - camera.lastZ) * tickDelta + offset.z
-                var yaw = camera.lastYaw + (camera.yaw - camera.lastYaw) * tickDelta
-                var pitch = camera.lastPitch + (camera.pitch - camera.lastPitch) * tickDelta
+                var yaw = camera.yRotO + (camera.yRot - camera.yRotO) * tickDelta
+                var pitch = camera.xRotO + (camera.xRot - camera.xRotO) * tickDelta
                 if (mc.options.perspective == 2) {
                     yaw += 180f
                     pitch = -pitch
                 }
-                val fov = (mc.gameRenderer as ApolloGameRendererInvoker).`polyplus$getFov`(tickDelta, true).toDouble()
+                val fov = mc.gameRenderer.getFov(tickDelta, true).toDouble()
                 val window = Window(mc)
                 return View(x, y, z, yaw, pitch, fov, window.scaledWidth.toInt(), window.scaledHeight.toInt())
             }

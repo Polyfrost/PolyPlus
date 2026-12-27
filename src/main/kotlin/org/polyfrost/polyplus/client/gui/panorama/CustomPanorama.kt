@@ -269,7 +269,7 @@ object CustomPanorama {
     }
 
     private fun purge(dir: Path) {
-        runCatching {
+        val _ = runCatching {
             Files.deleteIfExists(dir.resolve(COMPLETE_MARKER))
             for (face in 0 until FACES) Files.deleteIfExists(dir.resolve(faceName(face)))
             Files.deleteIfExists(dir.resolve(OVERLAY_FILE))

@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.mixin;
 
-import com.moulberry.mixinconstraints.ConstraintsMixinPlugin;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -9,9 +8,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.polyfrost.mixin.PolyfrostConstraintsPlugin;
 import org.spongepowered.asm.mixin.transformer.ClassInfo;
 
-public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
+public class PolyPlusMixinPlugin extends PolyfrostConstraintsPlugin {
     private static final Logger LOGGER = LogManager.getLogger("PolyPlus/Compat");
     private static final String COMPAT = "org.polyfrost.polyplus.mixin.compat.";
     private static final String SODIUM = "sodium";
@@ -73,8 +73,8 @@ public class PolyPlusMixinPlugin extends ConstraintsMixinPlugin {
                 if (!compatEnabled(mod)) return false;
             }
         }
-        if (!targetsPresent(targetClassName, mixinClassName)) return false;
-        return super.shouldApplyMixin(targetClassName, mixinClassName);
+        // looking up a missing target logs a warning, so super has to rule that out first
+        return super.shouldApplyMixin(targetClassName, mixinClassName) && targetsPresent(targetClassName, mixinClassName);
     }
 
     private static boolean targetsPresent(String targetClassName, String mixinClassName) {

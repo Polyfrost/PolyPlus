@@ -10,8 +10,8 @@ object PolyPlusConstants {
 
     val IS_DEV_ENV: Boolean = FabricLoader.getInstance().isDevelopmentEnvironment
 
-    val IS_TESTER: Boolean = PolyPlusConstants::class.java.getResourceAsStream("/polyplus-tester.properties")
-        ?.use { stream -> Properties().apply { load(stream) }.getProperty("tester")?.trim().toBoolean() }
+    val IS_TESTER: Boolean = PolyPlusConstants::class.java.getResourceAsStream("/$ID-build.properties")
+        ?.use { stream -> Properties().apply { load(stream) }.getProperty("beta").toBoolean() }
         ?: false
 
     init {

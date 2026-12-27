@@ -121,12 +121,14 @@ internal fun RecordingWidget(scope: WidgetScope) {
         null -> WidgetFace(WidgetSize.BLOCK.height) {
             BlockLayout(asset("video-recorder"), false, "Record", "Not available right now")
         }
+
         is IdleView -> StartTool(scope::closeHost, view.starters) { press, choosing ->
             WidgetFace(WidgetSize.BLOCK.height, label = "Start recording", active = choosing, onClick = press) { lit ->
                 val detail = view.starters.singleOrNull()?.let { "Save a replay with ${it.name}" } ?: "Pick what records this session"
                 BlockLayout(asset("video-recorder"), lit, "Record", detail) { StartPill() }
             }
         }
+
         is LiveView -> WidgetFace(WidgetSize.BLOCK.height) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = WIDGET_INSET),
@@ -189,7 +191,7 @@ private fun StartTool(
 ) {
     var choosing by remember { mutableStateOf(false) }
     val start: (ReplayProvider) -> Unit = { provider ->
-        runCatching { provider.start() }
+        val _ = runCatching { provider.start() }
         closeHost()
     }
     Box(Modifier.fillMaxWidth()) {
@@ -234,19 +236,19 @@ private fun LiveControls(closeHost: () -> Unit, live: LiveView, refresh: () -> U
                 if (live.paused) "Resume recording" else "Pause recording",
                 size,
             ) {
-                runCatching { provider.setPaused(!live.paused) }
+                val _ = runCatching { provider.setPaused(!live.paused) }
                 refresh()
             }
         }
         ChipButton(asset("check-circle"), provider.finishLabel, size) {
-            runCatching { provider.finish() }
+            val _ = runCatching { provider.finish() }
             closeHost()
         }
         if (live.canDiscard) {
             ChipButton(asset("trash-01"), if (armed) "Click again to discard" else "Discard recording", size, danger = armed) {
                 if (armed) {
                     armed = false
-                    runCatching { provider.discard() }
+                    val _ = runCatching { provider.discard() }
                     refresh()
                 } else {
                     armed = true

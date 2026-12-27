@@ -223,6 +223,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
         if (view != null || blockedOpen) return
         when (val last = lastChat) {
             OpenChat.Party -> if (PartyRepository.party.value != null) showParty()
+
             is OpenChat.Chat -> {
                 val id = last.conversation.id
                 val group = GroupsRepository.groups.value.firstOrNull { it.id == id }
@@ -231,6 +232,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
                     SocialChatLink.open(last.conversation)
                 }
             }
+
             null -> Unit
         }
     }
@@ -243,22 +245,27 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
                 closeVoice()
                 true
             }
+
             view == WindowView.Party -> {
                 closeParty()
                 true
             }
+
             view == WindowView.World -> {
                 closeWorld()
                 true
             }
+
             blockedOpen -> {
                 blockedOpen = false
                 true
             }
+
             state?.selected != null -> {
                 state.selected = null
                 true
             }
+
             else -> false
         }
     }
@@ -445,8 +452,11 @@ private fun DetailPane(
     val party = current
     when {
         window.view == WindowView.Voice -> VoicePane(window, modifier)
+
         window.view == WindowView.Party && party != null -> PartyPane(window, WindowHost, state, snapshot, party, reconnecting, modifier)
+
         window.view == WindowView.World -> WorldPane(window, state, snapshot, modifier)
+
         window.blockedOpen -> Column(modifier) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
@@ -458,7 +468,9 @@ private fun DetailPane(
             Divider()
             BlockedList(state, snapshot, Modifier.fillMaxWidth().weight(1f))
         }
+
         detail is SocialDetail.Friend -> FriendDetailPanel(state, snapshot, detail.person, modifier)
+
         detail is SocialDetail.Conversation -> ConversationPane(
             state,
             detail.chat,
@@ -471,6 +483,7 @@ private fun DetailPane(
                 if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             },
         )
+
         else -> OverviewPane(WindowHost, state, snapshot, invites, window::showVoice, modifier)
     }
 }

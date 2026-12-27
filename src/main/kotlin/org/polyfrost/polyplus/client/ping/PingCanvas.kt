@@ -12,10 +12,9 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemStack
 *///?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.item.ItemStack
-import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.world.item.ItemStack
 *///?}
 
 //? if >= 26.1 {
@@ -54,7 +53,7 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         //? if > 1.8.9 {
         graphics?.fillGradient(x0, y0, x1, y1, top, bottom)
         //?} else {
-        /*(gradientHost as GuiElementInvoker).`polyplus$fillGradient`(x0, y0, x1, y1, top, bottom)
+        /*gradientHost.fillGradient(x0, y0, x1, y1, top, bottom)
         *///?}
     }
 
@@ -65,7 +64,7 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         /*graphics?.drawString(Minecraft.getInstance().font, value, x, y, color, shadow)
         *///?} else {
         /*GlStateManager.enableBlend()
-        Minecraft.getInstance().textRenderer.draw(value, x.toFloat(), y.toFloat(), color, shadow)
+        Minecraft.getInstance().font.draw(value, x.toFloat(), y.toFloat(), color, shadow)
         *///?}
     }
 
@@ -73,7 +72,7 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         //? if > 1.8.9 {
         return Minecraft.getInstance().font.width(value)
         //?} else {
-        /*return Minecraft.getInstance().textRenderer.getWidth(value)
+        /*return Minecraft.getInstance().font.width(value)
         *///?}
     }
 

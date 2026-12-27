@@ -39,7 +39,7 @@ private const val MAX_NAME = 128
 class EditWorldShell(shell: ScreenShell, private val draft: EditWorldDraft) : WorldShellScreen(shell) {
     private var name by mutableStateOf(draft.name)
 
-    override val title: String get() = "Edit world"
+    override val shellTitle: String get() = "Edit world"
 
     override fun back() = draft.cancel()
 

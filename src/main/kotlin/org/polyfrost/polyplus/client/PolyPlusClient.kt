@@ -297,15 +297,15 @@ object PolyPlusClient {
         SCOPE.launch {
             runSuspendCatching { PolyAuthorization.reset() }
 
-            runCatching {
+            val _ = runCatching {
                 CosmeticCatalog.reset()
                 CosmeticAssetCache.reset()
             }
-            runCatching { DiscoveredBonuses.syncAccount() }
+            val _ = runCatching { DiscoveredBonuses.syncAccount() }
 
-            runCatching { PolyConnection.reconnect() }
-            runCatching { P2PSessionManager.reconnect() }
-            runCatching { FeaturedServers.refresh(force = true) }
+            val _ = runCatching { PolyConnection.reconnect() }
+            val _ = runCatching { P2PSessionManager.reconnect() }
+            val _ = runCatching { FeaturedServers.refresh(force = true) }
 
             refreshCosmeticsInternal()
         }

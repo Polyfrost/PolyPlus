@@ -16,7 +16,7 @@ public class MixinServerFeaturePolicy {
     //? if wwaypoints {
     /*// Hypixel doesn't send wWaypoints' server-side opt-out, so it has to be enforced on the client
     @ModifyReturnValue(method = "disabledMask", at = @At("RETURN"), remap = false)
-    private static int restrictSneakAndSignModificationsOnHypixel(int original) {
+    private static int polyplus$restrictSneakAndSignModificationsOnHypixel(int original) {
         if (!WWaypointsCompat.isOnHypixel()) return original;
         return original | WaypointsFeature.SNEAK_MODIFICATIONS.mask() | WaypointsFeature.SIGN_MODIFICATIONS.mask();
     }

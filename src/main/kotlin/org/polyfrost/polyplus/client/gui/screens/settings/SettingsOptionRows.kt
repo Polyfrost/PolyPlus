@@ -6,8 +6,7 @@ import net.minecraft.client.OptionInstance
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
-import org.polyfrost.polyplus.mixin.client.access.SettingsOptionInstanceAccessor
-import org.polyfrost.polyplus.mixin.client.access.SettingsTooltipAccessor
+import net.minecraft.client.gui.components.Tooltip
 import kotlin.math.roundToInt
 import net.fabricmc.loader.api.FabricLoader
 import java.lang.reflect.Field
@@ -20,6 +19,7 @@ import java.lang.reflect.Modifier
 internal object SettingsOptionRows {
     private val keyLike = Regex("^[a-z0-9_]+(\\.[A-Za-z0-9_]+)+$")
 
+    // option values only come from the same OptionInstance, so Any is safe
     @Suppress("UNCHECKED_CAST")
     fun row(instance: OptionInstance<*>, wide: Boolean = false, enabled: Boolean = true, hint: String? = null): SettingRow? {
         val option = instance as OptionInstance<Any>
@@ -41,7 +41,8 @@ internal object SettingsOptionRows {
     // cycle buttons set options directly on 26.4, without a value setter
     private fun assign(option: OptionInstance<Any>, value: Any) = option.set(value)
     //?} elif >= 26.2 {
-    /*@Suppress("UNCHECKED_CAST")
+    /*// the value comes from this option's own value set
+    @Suppress("UNCHECKED_CAST")
     private fun assign(option: OptionInstance<Any>, value: Any) {
         val values: Any = option.values()
         if (values is OptionInstance.CycleableValueSet<*>) (values as OptionInstance.CycleableValueSet<Any>).valueSetter().set(option, value) else option.set(value)
@@ -63,7 +64,7 @@ internal object SettingsOptionRows {
     }
 
     fun keyOf(option: OptionInstance<*>): String {
-        val component = runCatching { (option as Any as SettingsOptionInstanceAccessor).`polyplus$caption`() }.getOrNull()
+        val component = runCatching { option.caption }.getOrNull()
         return (component?.contents as? TranslatableContents)?.key ?: option.toString()
     }
 
@@ -78,6 +79,7 @@ internal object SettingsOptionRows {
     }
 
     //? if >= 26.2 {
+    // the values come from this option's own value set
     @Suppress("UNCHECKED_CAST")
     private fun kindOf(option: OptionInstance<Any>, caption: String): SettingKind? {
         val values: Any = option.values()
@@ -100,12 +102,13 @@ internal object SettingsOptionRows {
             //~ if >= 26.4 'cycle.valueSetter().set(option, it)' -> 'option.set(it)'
             return choice(option, list, caption) { option.set(it) }
         }
-        if (values is OptionInstance.SliderableEnum<*>) return choice(option, values.values() as List<Any>, caption) { option.set(it) }
+        if (values is OptionInstance.SliderableEnum<*>) return choice(option, values.values(), caption) { option.set(it) }
         if (values is OptionInstance.SliderableValueSet<*>) return slider(option, values as OptionInstance.SliderableValueSet<Any>, caption)
         return null
     }
     //?} else {
-    /*@Suppress("UNCHECKED_CAST")
+    /*// the values come from this option's own value set
+    @Suppress("UNCHECKED_CAST")
     private fun kindOf(option: OptionInstance<Any>, caption: String): SettingKind? {
         val values: Any = LegacyValues.valuesOf(option) ?: return null
         if (LegacyValues.sliderOrCycle(values) && LegacyValues.cycleButton(values) == false) return slider(option, values, caption)
@@ -190,7 +193,7 @@ internal object SettingsOptionRows {
     *///?}
 
     private fun labelComponent(option: OptionInstance<Any>, value: Any): Component? =
-        runCatching { (option as Any as SettingsOptionInstanceAccessor).`polyplus$valueLabel`().apply(value) }.getOrNull()
+        runCatching { option.toString.apply(value) }.getOrNull()
 
     private fun labelOf(option: OptionInstance<Any>, value: Any): String = labelComponent(option, value)?.string ?: value.toString()
 
@@ -220,9 +223,9 @@ internal object SettingsOptionRows {
     private fun trimSeparator(text: String): String = text.trim().trimStart(':', '：', ' ', ' ', ' ').trim()
 
     private fun hint(option: OptionInstance<Any>): String? = runCatching {
-        val tooltip = (option as Any as SettingsOptionInstanceAccessor).`polyplus$tooltip`().apply(option.get()) ?: return null
-        //~ if >= 26.4 '`polyplus$message`().string.takeIf' -> '`polyplus$messages`().firstOrNull()?.string?.takeIf'
-        (tooltip as Any as SettingsTooltipAccessor).`polyplus$messages`().firstOrNull()?.string?.takeIf { it.isNotBlank() }
+        val tooltip = option.tooltip.apply(option.get()) ?: return null
+        //~ if >= 26.4 'message.string.takeIf' -> 'messages.firstOrNull()?.string?.takeIf'
+        tooltip.messages.firstOrNull()?.string?.takeIf { it.isNotBlank() }
     }.getOrNull()
 
     private fun save() = Minecraft.getInstance().options.save()
@@ -270,6 +273,7 @@ internal object SettingsOptionRows {
 
     fun applyImmediately(values: Any): Boolean = call(applyImmediatelyMethod, values) as? Boolean ?: false
 
+    // vanilla only builds these suppliers for the option's own value type
     @Suppress("UNCHECKED_CAST")
     fun selectedList(values: Any): List<Any>? = (call(listSupplierMethod, values) as? CycleButton.ValueListSupplier<Any>)?.selectedList
 
@@ -279,6 +283,7 @@ internal object SettingsOptionRows {
         if (setter == null || call == null || runCatching { call.invoke(setter, option, value) }.isFailure) option.set(value)
     }
 
+    // the reflected method returns the enum's own constants
     @Suppress("UNCHECKED_CAST")
     fun enumValues(values: Any): List<Any>? =
         if (sliderableEnumType?.isInstance(values) == true) call(enumValuesMethod, values) as? List<Any> else null

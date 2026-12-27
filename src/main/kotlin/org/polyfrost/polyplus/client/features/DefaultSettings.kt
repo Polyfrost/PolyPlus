@@ -6,7 +6,7 @@ import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping
 //?} else {
-/*import net.minecraft.client.options.KeyBinding as KeyMapping
+/*import net.minecraft.client.KeyMapping
 import org.lwjgl.opengl.Display
 *///?}
 //? if >= 26.3 {
@@ -346,6 +346,7 @@ object DefaultSettings {
             val task = iterator.next()
             when {
                 task.id in applied -> iterator.remove()
+
                 isPresent(task) -> {
                     if (attempt(task.label, task.apply)) {
                         applied += task.id
@@ -353,6 +354,7 @@ object DefaultSettings {
                     }
                     iterator.remove()
                 }
+
                 !task.retryable || ++task.attempts > RETRY_SCAN_LIMIT -> iterator.remove()
             }
         }
@@ -501,7 +503,7 @@ object DefaultSettings {
         Minecraft.getInstance().options?.keyMappings?.asList().orEmpty()
     //?} else {
     /*private fun keyMappings(): List<KeyMapping> =
-        Minecraft.getInstance().options?.keyBindings?.asList().orEmpty()
+        Minecraft.getInstance().options?.keyMappings?.asList().orEmpty()
 
     private val KeyMapping.isUnbound: Boolean get() = keyCode == 0
     *///?}
@@ -512,7 +514,7 @@ object DefaultSettings {
         //? if > 1.8.9 {
         options.keyMappings.forEach { mapping ->
         //?} else {
-        /*options.keyBindings.forEach { mapping ->
+        /*options.keyMappings.forEach { mapping ->
         *///?}
             if (!matches(mapping) || mapping.isUnbound) return@forEach
             mapping.setKey(InputConstants.UNKNOWN)

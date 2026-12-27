@@ -193,13 +193,18 @@ object DevBundles {
         val attach = manifest?.get("attach")?.takeIf { it.isJsonObject }?.asJsonObject
         return when (kind) {
             "nameplate" -> CosmeticType.Nameplate to BodySlot.Nameplate
+
             "pet" -> CosmeticType.Pet to BodySlot.Pet
+
             "emote" -> CosmeticType.Emote to null
+
             "effect" -> CosmeticType.Effect to (slot?.takeIf { it == BodySlot.EffectA || it == BodySlot.EffectB } ?: effectSlot(manifest))
+
             "item" -> {
                 val worn = slot ?: namedSlot(name) ?: wornSlot(attach?.get("bone")?.asString)
                 worn.cosmeticType() to worn
             }
+
             else -> {
                 if (slot == null && "_emote" in "_${name.lowercase()}") return CosmeticType.Emote to null
                 val worn = slot ?: error("This bundle has no manifest kind. Add a slot after its name.")

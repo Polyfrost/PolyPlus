@@ -20,8 +20,8 @@ public class MixinPolyTimeClockManager {
     @Inject(method = "getTotalTicks", at = @At("HEAD"), cancellable = true)
     private void polyplus$lobbyClock(Holder<WorldClock> definition, CallbackInfoReturnable<Long> cir) {
         if (!LobbyScene.terrainActive()) return;
-        Object clock = this.clocks.get(definition);
-        cir.setReturnValue(clock == null ? 0L : ((PolyTimeClockInstanceAccessor) clock).polyplus$totalTicks());
+        ClientClockManager.ClockInstance clock = (ClientClockManager.ClockInstance) this.clocks.get(definition);
+        cir.setReturnValue(clock == null ? 0L : clock.totalTicks);
     }
 }
 *///?}

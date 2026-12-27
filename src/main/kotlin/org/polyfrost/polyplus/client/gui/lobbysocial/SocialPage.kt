@@ -110,6 +110,7 @@ internal fun BlockedMessage(availability: SocialAvailability, source: SocialSour
     Box(modifier, contentAlignment = Alignment.Center) {
         when (availability) {
             SocialAvailability.Declined -> ConsentStep("Friends, messages and hosted worlds need online services.", Modifier.width(ConsentWidth), onBack) { }
+
             SocialAvailability.SignedOut -> EmptyState(
                 if (signInPaused) I18n.get("polyplus.signIn.limited.title") else "Not signed in",
                 Modifier.width(ConsentWidth).socialSurface(),
@@ -135,6 +136,7 @@ internal fun BlockedMessage(availability: SocialAvailability, source: SocialSour
                     )
                 }
             }
+
             else -> EmptyState("Connecting", Modifier.width(ConsentWidth).socialSurface(), state = LoadState.Loading)
         }
     }

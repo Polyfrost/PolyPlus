@@ -252,6 +252,7 @@ object PlayTogether {
                 current.checkAt = System.currentTimeMillis()
                 current.session = SessionRefresh.prepareForJoin()
             }
+
             else -> checkWorld(current)
         }
     }
@@ -265,7 +266,7 @@ object PlayTogether {
         }
     }
 
-    private val HOST_PORT =Regex("^(\\[[0-9A-Fa-f:.]{2,45}]|[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,252}[A-Za-z0-9_])?)(?::(\\d{1,5}))?$")
+    private val HOST_PORT = Regex("^(\\[[0-9A-Fa-f:.]{2,45}]|[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,252}[A-Za-z0-9_])?)(?::(\\d{1,5}))?$")
 
     fun isSafeServerAddress(address: String?): Boolean {
         if (address.isNullOrEmpty() || address.length > 260) return false
@@ -282,6 +283,7 @@ object PlayTogether {
                 if (!isSafeServerAddress(address)) return null
                 destination.copy(address = address, name = name.ifEmpty { address!! })
             }
+
             else -> destination.copy(name = name)
         }
     }
@@ -293,6 +295,7 @@ object PlayTogether {
                 val address = current.destination.address ?: return false
                 here.kind == LocationKind.Server && here.key == PartyPresence.serverKey(address)
             }
+
             else -> current.sessionId != null && here.key == "session:${current.sessionId}"
         }
     }
@@ -452,7 +455,9 @@ object PlayTogether {
                         ?: "${current.destination.name} needs a different Minecraft version than your ${PartyScene.mcVersion}"
                     incompatible(current, PlayReason.Version, "Can't join ${current.destination.name}")
                 }
+
                 ServerCheck.Result.UNREACHABLE, ServerCheck.Result.OK -> current.check = null
+
                 ServerCheck.Result.PENDING -> if (now - current.checkAt > CHECK_TIMEOUT_MS) {
                     check.close()
                     current.check = null
@@ -546,7 +551,9 @@ object PlayTogether {
             val failure = ended.failure
             when {
                 failure == null -> failed(current, "Couldn't join $where")
+
                 current.retries >= MAX_JOIN_RETRIES -> failed(current, loginFailureText(failure, where))
+
                 else -> {
                     LOGGER.warn("Joining {} failed with {}; retrying", where, failure)
                     current.retries++

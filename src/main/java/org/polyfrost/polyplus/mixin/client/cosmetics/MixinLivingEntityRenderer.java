@@ -5,14 +5,12 @@ package org.polyfrost.polyplus.mixin.client.cosmetics;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;
-import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +44,7 @@ public abstract class MixinLivingEntityRenderer {
     }
 
     @ModifyExpressionValue(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/WalkAnimationState;speed(F)F"))
-    private float polyplus$settleWalk(float original, @Local(argsOnly = true) LivingEntity entity) {
+    private float polyplus$settleWalk(float original, LivingEntity entity) {
         return PauseAvatar.legacyFade(entity, original);
     }
 
@@ -59,8 +57,8 @@ public abstract class MixinLivingEntityRenderer {
         )
     )
     private void polyplus$applyEmoteRoot(LivingEntity entity, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int light, CallbackInfo ci) {
-        if (model instanceof PlayerModel<?>) {
-            ((PlayerModelRootAccess) model).polyplus$root().translateAndRotate(poseStack);
+        if (model instanceof PlayerModel<?> playerModel) {
+            playerModel.polyplus$root().translateAndRotate(poseStack);
         }
     }
 }
@@ -68,11 +66,10 @@ public abstract class MixinLivingEntityRenderer {
 /*import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.render.model.Model;
 import net.minecraft.client.render.model.entity.PlayerModel;
-import net.minecraft.entity.living.LivingEntity;
-import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
+import net.minecraft.world.entity.LivingEntity;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -85,7 +82,7 @@ public abstract class MixinLivingEntityRenderer {
     @Shadow
     protected Model model;
 
-    @WrapMethod(method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V")
+    @WrapMethod(method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V")
     private void polyplus$posePauseAvatar(LivingEntity entity, double x, double y, double z, float yaw, float tickDelta, Operation<Void> original) {
         float[] kept = PauseAvatar.beginLegacy(entity);
         try {
@@ -106,16 +103,16 @@ public abstract class MixinLivingEntityRenderer {
     }
 
     @Inject(
-        method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V",
+        method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/model/Model;setupAnimation(FFFFFFLnet/minecraft/entity/Entity;)V",
+            target = "Lnet/minecraft/client/render/model/Model;setupAnimation(FFFFFFLnet/minecraft/world/entity/Entity;)V",
             shift = At.Shift.AFTER
         )
     )
     private void polyplus$applyEmoteRoot(LivingEntity entity, double x, double y, double z, float yaw, float tickDelta, CallbackInfo ci) {
-        if (model instanceof PlayerModel) {
-            ((PlayerModelRootAccess) model).polyplus$root().transform(0.0625F);
+        if (model instanceof PlayerModel playerModel) {
+            playerModel.polyplus$root().transform(0.0625F);
         }
     }
 }
