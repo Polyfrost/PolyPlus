@@ -5,7 +5,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.client.gui.screens.packs.PackScans
@@ -23,6 +25,16 @@ class PackScansTest {
 
         Files.delete(zip)
         assertEquals(empty, PackScans.stamps(root))
+    }
+
+    @Test
+    fun `a pack written during the scan counts as changed`(@TempDir root: Path) {
+        val zip = Files.writeString(root.resolve("a.zip"), "one")
+        Files.setLastModifiedTime(zip, FileTime.fromMillis(5_000))
+        val stamps = PackScans.stamps(root)
+        assertFalse(PackScans.changed(stamps, stamps, 6_000))
+        assertTrue(PackScans.changed(stamps, stamps, 4_000))
+        assertTrue(PackScans.changed(stamps, emptyMap(), 6_000))
     }
 
     @Test
