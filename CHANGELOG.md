@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Resource Packs page opens without freezing when no pack files changed (not on 1.8.9)
 - Leaving the Resource Packs page no longer freezes the game on Windows
 - The Controls page opens faster with mods that change how key bind conflicts are checked, like MultiKeyBindings
+- The Controls page no longer redraws every key bind twice a second while it is open
 
 ## [2.8.0] - 2026-12-25
 
