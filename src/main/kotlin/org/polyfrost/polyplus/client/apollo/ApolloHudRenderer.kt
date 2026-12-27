@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.CustomModelData
@@ -70,13 +71,16 @@ object ApolloHudRenderer {
     }
 
     /** Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). */
+    internal fun itemType(icon: ApolloIcon.Item): Item? {
+        val name = icon.name.orEmpty()
+        val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
+        return id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }?.takeIf { it != Items.AIR }
+    }
+
     internal fun item(icon: ApolloIcon.Item): ItemStack? {
         if (!LobbyRegistries.componentsBound()) return null
         return items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
-            val name = icon.name.orEmpty()
-            val id = Identifier.tryParse(if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT))
-            val item = id?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
-            if (item == null || item == Items.AIR) return@getOrPut ItemStack.EMPTY
+            val item = itemType(icon) ?: return@getOrPut ItemStack.EMPTY
             ItemStack(item).apply {
                 if (icon.customModelData == 0) return@apply
                 //? if >= 1.21.4 {
@@ -152,14 +156,18 @@ object ApolloHudRenderer {
     // Apollo sends Bukkit material names ("ENDER_PEARL") or namespaced ids ("minecraft:ender_pearl"). Newer servers name
     // flattened items 1.8.9 doesn't have ("minecraft:red_bed"); shorter endings of the name ("bed") find the base item.
     // Servers may send a numeric id instead, and the custom model data is the item's damage here.
-    internal fun item(icon: ApolloIcon.Item): ItemStack? = (items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
+    internal fun itemType(icon: ApolloIcon.Item): Item? {
         val name = icon.name.orEmpty()
         val id = if (':' in name) name.lowercase(Locale.ROOT) else "minecraft:" + name.lowercase(Locale.ROOT)
         val namespace = id.substringBefore(':')
         val parts = id.substringAfter(':').split('_')
-        parts.indices.asSequence()
+        return parts.indices.asSequence()
             .mapNotNull { Item.REGISTRY.get(Identifier.fromNamespaceAndPath(namespace + ":" + parts.drop(it).joinToString("_"))) }
-            .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
+            .firstOrNull() ?: Item.byId(icon.id)
+    }
+
+    internal fun item(icon: ApolloIcon.Item): ItemStack? = (items.also { if (it.size >= MAX_CACHED_ITEMS) it.clear() }.getOrPut(icon) {
+        itemType(icon)?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
     } as? ItemStack)
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {
