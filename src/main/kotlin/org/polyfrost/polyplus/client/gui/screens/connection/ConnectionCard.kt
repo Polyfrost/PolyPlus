@@ -346,7 +346,7 @@ object TerrainCard {
     )
 
     @JvmField
-    val PREPARING: Component = Component.literal("Preparing the world")
+    val PREPARING: Component = Component.translatable("polyplus.connection.preparingWorld")
 
     @Volatile
     private var pendingWorld: Claim? = null
