@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- With no saved worlds or servers, the lobby play button now creates a world or adds a server instead of opening an empty page
 
 ## [2.8.0] - 2026-12-25
 
