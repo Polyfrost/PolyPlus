@@ -27,6 +27,7 @@ import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinLibrary
 import org.polyfrost.polyplus.client.host.HostWorldManager
+import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.network.http.responses.AuthResponse
 import org.polyfrost.polyplus.client.privacy.OnlineServicesDisabledException
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
@@ -112,6 +113,7 @@ object PolyAuthorization {
     }
 
     fun resumeSignIn() {
+        rejectedAccessToken = null
         val backoff = joinBackoff ?: return
         if (backoff.stopped) joinBackoff = JoinBackoff(backoff.accessToken, backoff.failures, 0L, false)
     }
@@ -385,6 +387,7 @@ object PolyAuthorization {
         } catch (_: InvalidCredentialsException) {
             LOGGER.warn("Mojang rejected this session (offline account or expired token); PolyPlus sign-in waits for a new one")
             rejectedAccessToken = accessToken
+            SessionRefresh.refreshAfterSignInRejection()
             throw SessionRejectedException()
         } catch (e: Exception) {
             if (isRateLimited(e)) throw joinRateLimited(accessToken, e)
