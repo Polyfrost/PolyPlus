@@ -303,7 +303,8 @@ object CosmeticSync {
             val removed = ArrayList<String>()
             for (uuid in packet.entries.map { it.profile.id }) {
         *///?}
-                if (!uuid.isRealPlayer()) continue
+                // leaving the player list doesn't mean you left the server
+                if (!uuid.isRealPlayer() || uuid == ClientPlatform.localPlayerUuid()) continue
                 CosmeticCatalog.removeRemote(uuid)
                 CosmeticColors.forget(uuid)
                 BonusState.forget(uuid)

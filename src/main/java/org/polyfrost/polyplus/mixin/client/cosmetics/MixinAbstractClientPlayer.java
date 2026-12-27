@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.mixin.client.cosmetics;
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.authlib.GameProfile;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment;
@@ -21,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Objects;
 import java.util.UUID;
 
 //? if >= 1.21.10 {
@@ -34,7 +36,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 @Mixin(value = AbstractClientPlayer.class, priority = 1500)
 public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, PlayerCosmeticsAccess, PlayerCapeAccess {
     @Shadow
-    private PlayerInfo playerInfo;
+    private @Nullable PlayerInfo playerInfo;
 
     @Unique
     private @Nullable EmoteController polyplus$emoteController;
@@ -79,11 +81,13 @@ public abstract class MixinAbstractClientPlayer implements PlayerEmotesAccess, P
 
     @ModifyReturnValue(method = "getSkin", at = @At("RETURN"))
     private PlayerSkin polyplus$replaceCapeTexture(PlayerSkin original) {
-        if (this.playerInfo == null) {
+        // a server can leave you out of its player list, which would otherwise hide your own cape
+        AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
+        if (this.playerInfo == null && !Objects.equals(self, Minecraft.getInstance().player)) {
             return original;
         }
 
-        GameProfile profile = this.playerInfo.getProfile();
+        GameProfile profile = this.playerInfo != null ? this.playerInfo.getProfile() : self.getGameProfile();
         //~ if >= 1.21.10 'getId' -> 'id'
         UUID player = profile.id();
         return polyplus$skinCache.cape(player, profile, original);
