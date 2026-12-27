@@ -136,20 +136,19 @@ private fun sorted(rows: List<KeyBindRow>, sort: KeyBindSort): List<KeyBindRow> 
 }
 
 @Composable
-private fun rememberKeyBindRows(refresh: Int): List<KeyBindRow> {
+internal fun rememberKeyBindRows(refresh: Int): List<KeyBindRow> {
     val revision = KeyBindCapture.revision
     return remember(refresh, revision) { KeyBindsPlatform.rows() }
 }
 
 @Composable
-internal fun KeyBindsKeymap(state: KeyBindsState, refresh: Int) {
+internal fun KeyBindsKeymap(state: KeyBindsState, rows: List<KeyBindRow>) {
     if (!KeyBindsPlatform.keymap) return
-    val rows = rememberKeyBindRows(refresh)
     Keymap(rows, state.selectedKey, { state.selectedKey = it }, state.showFree, { state.showFree = it })
 }
 
 @Composable
-internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
+internal fun KeyBindsSection(state: KeyBindsState, rows: List<KeyBindRow>, refresh: Int) {
     var query by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(KeyBindSearch.Name) }
     var view by remember { mutableStateOf(KeyBindView.All) }
@@ -178,7 +177,6 @@ internal fun KeyBindsSection(state: KeyBindsState, refresh: Int) {
     val selectedKey = state.selectedKey
     val target = KeyBindCapture.target
     val revision = KeyBindCapture.revision
-    val rows = rememberKeyBindRows(refresh)
     val changed = remember(refresh, revision) { KeyBindsPlatform.anyChanged() }
     DisposableEffect(Unit) { onDispose { KeyBindsPlatform.stop() } }
     val categories = remember(rows) { rows.map { it.category }.distinct() }
