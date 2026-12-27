@@ -230,6 +230,8 @@ val relocateKtor = tasks.register<ShadowJar>("relocateKtor") {
     relocate("kotlinx.coroutines", coroutinesRelocatedPackage)
     relocate("_COROUTINE", "$coroutinesRelocatedPackage._COROUTINE")
     mergeServiceFiles()
+    // Shadow drops duplicates by default, before its transformers can process them
+    filesMatching(listOf("META-INF/services/**", "**/*.kotlin_module")) { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 
     exclude(
         "META-INF/versions/9/module-info.class",
@@ -272,6 +274,7 @@ val relocateSerialization = tasks.register<ShadowJar>("relocateSerialization") {
     from(mainClassesDirs) { include("**/*.class") }
     from(zipTree(relocateKtor.flatMap { it.archiveFile }))
     relocate("kotlinx.serialization", serializationRelocatedPackage)
+    filesMatching("**/*.kotlin_module") { duplicatesStrategy = DuplicatesStrategy.INCLUDE }
 
     exclude(
         "META-INF/MANIFEST.MF",
@@ -368,6 +371,8 @@ dependencies {
 
     compileOnly("com.nikoverflow:exploit-preventer-api:1.0.0")
 
+    modCompileOnly("dev.deftu:bettercloaks-api-${sc.current.project}:${dep("bettercloaks_api")}") { isTransitive = false }
+
     modImplementation("org.polyfrost:polycompose-${sc.current.project}:${dep("polycompose")}") {
         exclude(group = "net.fabricmc", module = "fabric-language-kotlin")
     }
@@ -399,7 +404,8 @@ dependencies {
 abstract class KotlinCompileLimit : BuildService<BuildServiceParameters.None>
 
 val kotlinCompileLimit = gradle.sharedServices.registerIfAbsent("kotlinCompileLimit", KotlinCompileLimit::class) {
-    maxParallelUsages = 3
+    // each compile keeps up to 1.5 GB alive, and three at their peak fill the 5 GB heap when Kotlin runs inside Gradle
+    maxParallelUsages = 2
 }
 
 tasks.withType<KotlinCompile>().configureEach {

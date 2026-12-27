@@ -73,6 +73,7 @@ import org.polyfrost.polyplus.client.pets.PetAsset
 import org.polyfrost.polyplus.client.pets.PetAssets
 import org.polyfrost.polyplus.client.pets.PetPreview
 import org.polyfrost.polyplus.compat.EntityModelFeaturesCompat
+import org.polyfrost.polyplus.compat.bettercloaks.BetterCloaksCompat
 import java.util.UUID
 //?}
 
@@ -639,6 +640,7 @@ object PlayerPreviewRenderer {
         state.boundingBoxHeight = bbH
         state.scale = 1f
         applyTryOn(state)
+        BetterCloaksCompat.dress(state, ClientPlatform.localPlayerUuid())
 
         val pose = previewPose(w, h, modelScale, verticalAnchor, bbH, source)
         setupUiLighting(mc)
@@ -692,6 +694,7 @@ object PlayerPreviewRenderer {
         state.boundingBoxHeight = PLAYER_BB_HEIGHT
         state.scale = 1f
         applyTryOn(state)
+        BetterCloaksCompat.dress(state, ClientPlatform.localPlayerUuid())
         val bbH = PLAYER_BB_HEIGHT
 
         val pose = previewPose(w, h, modelScale, verticalAnchor, bbH, source)

@@ -128,7 +128,6 @@ internal fun buildWardrobeEntries(
     polyPlusAvailable: Boolean,
     emoteKeybindWarning: String? = null,
     discovered: List<DiscoveredBonus> = emptyList(),
-    otherCape: Boolean = false,
 ): List<WardrobeEntry> {
     val needle = query.trim()
     fun matches(name: String) = needle.isEmpty() || name.contains(needle, ignoreCase = true)
@@ -284,7 +283,6 @@ internal fun buildWardrobeEntries(
                     mojangState = mojangState,
                     matches = ::matches,
                     online = polyPlusAvailable,
-                    otherCape = otherCape,
                 )
                 continue
             }
