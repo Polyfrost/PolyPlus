@@ -1,7 +1,8 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if = 1.8.9 {
-/*import net.fabricmc.loader.api.FabricLoader
+/*import androidx.compose.runtime.SnapshotMutationPolicy
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
@@ -18,6 +19,17 @@ internal class ArgentumPageRef(val id: String, val label: String, val icon: Stri
 internal class ArgentumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, val run: (Screen?) -> Unit)
 
 internal class ArgentumGroup(val title: String?, val rows: List<SettingRow>, val actions: List<ArgentumAction>)
+
+internal object ArgentumGroupsPolicy : SnapshotMutationPolicy<List<ArgentumGroup>?> {
+    override fun equivalent(a: List<ArgentumGroup>?, b: List<ArgentumGroup>?): Boolean = if (a == null || b == null) {
+        a === b
+    } else {
+        sameItems(a, b) { x, y -> x.title == y.title && sameRows(x.rows, y.rows) && sameItems(x.actions, y.actions, ::sameAction) }
+    }
+
+    private fun sameAction(a: ArgentumAction, b: ArgentumAction): Boolean =
+        a.key == b.key && a.label == b.label && a.hint == b.hint && a.enabled == b.enabled
+}
 
 internal class ArgentumBridge private constructor() {
     private val createPages: Method = Class.forName(PAGES_CLASS).getMethod("create")

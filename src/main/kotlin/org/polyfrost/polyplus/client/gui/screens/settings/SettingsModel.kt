@@ -51,11 +51,18 @@ internal class SettingReset(val atDefault: Boolean, val apply: () -> Unit)
 internal class SettingSection(val title: String, val rows: List<SettingRow>)
 
 internal object SectionsPolicy : SnapshotMutationPolicy<List<SettingSection>> {
-    override fun equivalent(a: List<SettingSection>, b: List<SettingSection>): Boolean =
-        sameItems(a, b) { x, y -> x.title == y.title && sameItems(x.rows, y.rows, ::sameRow) }
+    override fun equivalent(a: List<SettingSection>, b: List<SettingSection>): Boolean = sameItems(a, b, ::sameSection)
 }
 
-private inline fun <T> sameItems(a: List<T>, b: List<T>, same: (T, T) -> Boolean): Boolean =
+internal object SectionPolicy : SnapshotMutationPolicy<SettingSection> {
+    override fun equivalent(a: SettingSection, b: SettingSection): Boolean = sameSection(a, b)
+}
+
+internal fun sameSection(a: SettingSection, b: SettingSection): Boolean = a.title == b.title && sameRows(a.rows, b.rows)
+
+internal fun sameRows(a: List<SettingRow>, b: List<SettingRow>): Boolean = sameItems(a, b, ::sameRow)
+
+internal inline fun <T> sameItems(a: List<T>, b: List<T>, same: (T, T) -> Boolean): Boolean =
     a.size == b.size && a.indices.all { same(a[it], b[it]) }
 
 private fun sameRow(a: SettingRow, b: SettingRow): Boolean =
