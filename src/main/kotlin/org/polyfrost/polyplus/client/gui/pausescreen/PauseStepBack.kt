@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Divider
@@ -95,6 +97,12 @@ private enum class PauseNavTab { Game, Wardrobe, Social }
 internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
     val reveal = rememberReveal()
     val place = rememberPlace()
+    LaunchedEffect(Unit) {
+        while (true) {
+            PauseWorld.refreshServerCount()
+            delay(PauseServerCount.REFRESH_MILLIS)
+        }
+    }
     val state = rememberPauseState()
     LobbyDarkChrome {
         val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- The pause menu shows the server's own player count instead of only the players in your tab list
+- On 1.8.9, recent servers on the main menu show their player count instead of the address
 
 ## [2.8.0] - 2026-12-25
 

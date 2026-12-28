@@ -571,7 +571,7 @@ private fun serverStatusText(server: ServerData): String {
         else -> server.ip
     }
     //?} else {
-    /*val online = server.onlinePlayers?.replace(Regex("\u00a7."), "")?.substringBefore('/')?.trim()?.toIntOrNull()
+    /*val online = server.status?.replace(Regex("\u00a7."), "")?.substringBefore('/')?.trim()?.toIntOrNull()
     return if (online != null) "%,d players online".format(online) else server.ip
     *///?}
 }
