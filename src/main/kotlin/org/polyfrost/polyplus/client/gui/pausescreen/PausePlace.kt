@@ -80,7 +80,7 @@ internal object PauseWorld {
         //? if > 1.8.9 {
         val server = mc.currentServer?.takeUnless { it.isLan || it.isRealm }
         //?} else {
-        /*val server = mc.getCurrentServerEntry()?.takeUnless { it.isLocal }
+        /*val server = mc.getCurrentServer()?.takeUnless { it.isLocal }
         *///?}
         return server?.ip?.trim()?.takeUnless { it.isEmpty() || it == P2PSessionManager.P2P_PLACEHOLDER_IP }
     }
