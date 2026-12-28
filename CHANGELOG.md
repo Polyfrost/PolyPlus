@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A selected world, server or replay that isn't one of your recent ones now shows last in that row instead of first
+- The current world, server or replay that isn't one of your recent ones now shows last in that row instead of first
 
 ## [2.8.0] - 2026-12-25
 
