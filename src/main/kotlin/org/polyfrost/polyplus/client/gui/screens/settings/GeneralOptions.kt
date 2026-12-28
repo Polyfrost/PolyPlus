@@ -47,10 +47,12 @@ private fun soundTweaksActions(parent: () -> Screen?): List<GeneralAction> {
     )
 }
 
+private const val HIDE_SERVER_ADDRESS_KEY = "polyplus.options.hide_server_address"
+
 private fun hideServerAddressRow(): SettingRow = SettingRow(
-    "polyplus.hideServerAddress",
-    "Hide server address",
-    "Hides server addresses while joining and in server lists.",
+    HIDE_SERVER_ADDRESS_KEY,
+    SettingsLabels.text(HIDE_SERVER_ADDRESS_KEY),
+    SettingsLabels.text("polyplus.options.hide_server_address.tooltip"),
     SettingKind.Toggle(Minecraft.getInstance().options.hideServerAddress) {
         val options = Minecraft.getInstance().options
         options.hideServerAddress = it

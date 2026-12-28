@@ -38,6 +38,8 @@
   "polyplus.controller.toggleDeafen": "Toggle Deafen",
   "polyplus.controller.joinLeaveVoice": "Join or Leave Voice",
   "polyplus.options.oneclient": "OneClient settings",
+  "polyplus.options.hide_server_address": "Hide server address",
+  "polyplus.options.hide_server_address.tooltip": "Hides server addresses while joining and in server lists.",
   "polyplus.pagegroup.oneclient": "OneClient",
   "polyplus.rawInput": "Raw Input",
   "polyplus.apollo.link.title": "Open this link from the server?",
