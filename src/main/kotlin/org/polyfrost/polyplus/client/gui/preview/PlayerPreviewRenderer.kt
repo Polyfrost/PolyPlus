@@ -1486,6 +1486,7 @@ object PlayerPreviewRenderer {
                 equipment,
                 particleColor(source),
                 false,
+                false,
                 cape != null,
                 emptySet(),
                 CosmeticWearers.previewWearer(),

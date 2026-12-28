@@ -78,7 +78,7 @@ class CosmeticScene private constructor(
     private val playOffset: Int
     internal val skin: CosmeticSkin
     private val innerSpread: FloatArray?
-    private val sleeveShift: FloatArray?
+    internal val sleeveShift: FloatArray?
     private val outputStride: Int
     private val colorwayAt: Int
     private val probe: FloatArray
@@ -621,7 +621,7 @@ class CosmeticScene private constructor(
         lightCoords: Int,
         overlayCoords: Int,
         color: Int,
-        chestplate: Boolean = false,
+        sleeves: Boolean = false,
     ) {
         if (row < 0 || frame != batchFrame || row >= rows) return
         if (row >= computed) compute()
@@ -636,7 +636,7 @@ class CosmeticScene private constructor(
         val glow = skin.glow
         val spreadAmount = if (innerSpread != null) spreadAt(row * inputStride) else 0f
         val spread = if (spreadAmount > 0f) innerSpread else null
-        val sleeve = if (chestplate) sleeveShift else null
+        val sleeve = if (sleeves) sleeveShift else null
         val at = row * outputStride
         val offsets = at + skin.boneCount * 12
         var current = -1

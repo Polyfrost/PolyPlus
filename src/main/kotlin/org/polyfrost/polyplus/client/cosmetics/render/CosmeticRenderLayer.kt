@@ -27,6 +27,7 @@ import net.minecraft.client.resources.model.EquipmentAssetManager
 import net.minecraft.client.resources.model.EquipmentClientInfo
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.equipment.Equippable
 //?}
 
 //? if >= 1.21.4 {
@@ -40,7 +41,10 @@ import net.minecraft.client.Minecraft
 //? if = 1.21.1 {
 /*import org.polyfrost.polyplus.client.render.PlayerRenderContext
 import net.minecraft.world.entity.player.PlayerModelPart
+import net.minecraft.world.item.ArmorItem
 import net.minecraft.world.item.Items
+import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
+import org.polyfrost.polyplus.server.apollo.Limb
 *///?}
 
 //? if >= 1.21.10 {
@@ -65,7 +69,7 @@ class CosmeticRenderLayer(
             val wearer = if (preview) CosmeticWearers.previewWearerId(state.id) else if (player != null) CosmeticWearers.wearerId(player.uuid) else return
             if (!preview) CosmeticEquips.seen(wearer)
             if (equipment.equipped().isEmpty() && !BonusEffects.active(player?.uuid, preview)) return
-            CosmeticRenderer.submit(poseStack, submitNodeCollector, lightCoords, state, parentModel, equipment, resolveParticleColor(state.id, preview, player), resolveChestplateEquipped(player), capeShown(state, player), hiddenSlotsFor(player, equipment), wearer, preview)
+            CosmeticRenderer.submit(poseStack, submitNodeCollector, lightCoords, state, parentModel, equipment, resolveParticleColor(state.id, preview, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, state), capeShown(state, player), hiddenSlotsFor(player, equipment), wearer, preview)
         }
     }
 
@@ -75,9 +79,18 @@ class CosmeticRenderLayer(
         return state.showCape && CapeResolver.capeOf(state.skin) != null || player != null && WynntilsCapes.drawsCape(player)
     }
 
-    private fun hasWings(stack: ItemStack): Boolean {
-        val asset = stack.get(DataComponents.EQUIPPABLE)?.assetId()?.orElse(null) ?: return false
-        return equipmentAssets.get(asset).getLayers(EquipmentClientInfo.LayerType.WINGS).isNotEmpty()
+    private fun hasWings(stack: ItemStack): Boolean = hasLayer(stack.get(DataComponents.EQUIPPABLE), EquipmentClientInfo.LayerType.WINGS)
+
+    // mirrors HumanoidArmorLayer, which draws sleeves only for a chest item with a humanoid layer
+    private fun sleevesDrawn(equipment: CosmeticEquipment, state: AvatarRenderState): Boolean {
+        if (equipment.get(BodySlot.Shoulder) == null) return false
+        val equippable = state.chestEquipment.get(DataComponents.EQUIPPABLE)
+        return equippable?.slot() == EquipmentSlot.CHEST && hasLayer(equippable, EquipmentClientInfo.LayerType.HUMANOID)
+    }
+
+    private fun hasLayer(equippable: Equippable?, layer: EquipmentClientInfo.LayerType): Boolean {
+        val asset = equippable?.assetId()?.orElse(null) ?: return false
+        return equipmentAssets.get(asset).getLayers(layer).isNotEmpty()
     }
 }
 //?} else {
@@ -104,7 +117,7 @@ class CosmeticRenderLayer(
             if (!preview) CosmeticEquips.seen(wearer)
             if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, preview)) return
             val renderContext = PlayerRenderContext.from(player, partialTicks, limbSwingAmount, ageInTicks)
-            CosmeticRenderer.render(poseStack, bufferSource, lightCoords, player, renderContext, parentModel, equipment, resolveParticleColor(player.id, preview, player), resolveChestplateEquipped(player), capeShown(player), hiddenSlotsFor(player, equipment), wearer, preview)
+            CosmeticRenderer.render(poseStack, bufferSource, lightCoords, player, renderContext, parentModel, equipment, resolveParticleColor(player.id, preview, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, player), capeShown(player), hiddenSlotsFor(player, equipment), wearer, preview)
         }
     }
 }
@@ -127,6 +140,11 @@ private fun resolveChestplateEquipped(player: AbstractClientPlayer?): Boolean =
 
 private fun resolveChestplateEquipped(player: AbstractClientPlayer): Boolean =
     !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty
+
+private fun sleevesDrawn(equipment: CosmeticEquipment, player: AbstractClientPlayer): Boolean =
+    equipment.get(BodySlot.Shoulder) != null &&
+        (player.getItemBySlot(EquipmentSlot.CHEST).item as? ArmorItem)?.equipmentSlot == EquipmentSlot.CHEST &&
+        !ApolloEntityEffects.isArmorHidden(player.uuid, Limb.Armor.CHESTPLATE)
 
 private fun capeShown(player: AbstractClientPlayer): Boolean =
     !player.getItemBySlot(EquipmentSlot.CHEST).`is`(Items.ELYTRA) &&
@@ -164,7 +182,7 @@ private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.ja
         CosmeticEquips.seen(wearer)
         if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, false)) return
         val renderContext = PlayerRenderContext.from(player, partialTicks, limbSwingAmount, ageInTicks)
-        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), resolveChestplateEquipped(player), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
+        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, player), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
     }
 }
 *///?}
@@ -208,6 +226,9 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import net.minecraft.client.render.model.PlayerModelPart
+import net.minecraft.item.ArmorItem
+import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
+import org.polyfrost.polyplus.server.apollo.Limb
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
@@ -244,6 +265,7 @@ internal fun collectCosmetics(player: AbstractClientPlayer, model: PlayerModel, 
             equipment,
             CosmeticCatalog.getParticleColor(player.uuid),
             player.getArmor(CHEST) != null,
+            sleevesDrawn(equipment, player),
             capeShown(player),
             hiddenSlotsFor(player, equipment),
             wearer,
@@ -287,6 +309,10 @@ private fun slotHidden(player: AbstractClientPlayer, uuid: UUID, slot: BodySlot)
     else -> false
 }
 
+private fun sleevesDrawn(equipment: CosmeticEquipment, player: AbstractClientPlayer): Boolean =
+    equipment.get(BodySlot.Shoulder) != null && player.getArmor(CHEST)?.item is ArmorItem &&
+        !ApolloEntityEffects.isArmorHidden(player.uuid, Limb.Armor.CHESTPLATE)
+
 private fun capeShown(player: AbstractClientPlayer): Boolean =
     player.isModelPartVisible(PlayerModelPart.CAPE) && player.capeTextureLocation != null
 
@@ -328,6 +354,7 @@ class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLa
                 equipment,
                 CosmeticCatalog.getParticleColor(player.uuid),
                 player.getArmor(CHEST) != null,
+                sleevesDrawn(equipment, player),
                 capeShown(player),
                 hiddenSlotsFor(player, equipment),
                 wearer,
