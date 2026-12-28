@@ -31,7 +31,9 @@ internal object SoundboardStream {
     private var sending = false
 
     @Volatile var mix: Map<String, PeerMix> = emptyMap()
+
     @Volatile var deafened = false
+
     @Volatile var outputGain = 1f
 
     @Synchronized

@@ -127,7 +127,7 @@ internal fun BoxScope.EventsPage(onBack: () -> Unit, onWardrobe: () -> Unit, onM
     val selected = if (event != null && slot != null) SlotKey(event.id, slot.slot) else null
     SideEffect {
         LobbyAdvent.selected = selected
-        EventsStage.boardEvent = if (world) event?.id else null
+        EventsStage.boardEvent = if (world) event.id else null
         LobbyAdvent.focused = world
     }
     if (world) {
@@ -192,10 +192,13 @@ private fun EventsHeader(event: PlayerEvent?, events: List<PlayerEvent>, now: In
 private fun EventsStatus(modifier: Modifier) {
     when {
         !EventsRepository.enabled -> EmptyState("Events are off", modifier, "Turn on online features to join events.")
+
         EventsRepository.loading && !EventsRepository.loaded -> EmptyState("Loading events", modifier)
+
         EventsRepository.failed -> EmptyState("Couldn't load events", modifier, "Check your connection and try again.") {
             TextButton("Try again", { EventsRepository.refresh(force = true) }, style = ControlStyle.Primary, size = ControlSize.Large)
         }
+
         else -> EmptyState("No events right now", modifier, "New events show up here when they start.")
     }
 }
@@ -237,6 +240,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
         val grant = slot.granted
         when {
             status == SlotStatus.Claimed && grant != null -> GrantDetails(grant, onWardrobe, onMarketplace)
+
             status == SlotStatus.Claimable -> TextButton(
                 claimButtonText(slot, advent, claiming),
                 { EventsRepository.claim(event, slot) },
@@ -246,6 +250,7 @@ private fun SlotDetail(event: PlayerEvent, slot: EventSlot, theme: EventTheme, o
                 enabled = ready && EventsRepository.claiming == null,
                 fillWidth = true,
             )
+
             else -> Unit
         }
     }
@@ -307,8 +312,11 @@ private fun LinkDiscordAction(onOpenAccounts: () -> Unit) {
     LaunchedEffect(state.link) { if (state.link != null) EventsRepository.refresh(force = true) }
     when {
         state.link != null -> Unit
+
         online && !state.loaded -> Unit
+
         state.waiting -> TextButton("Cancel", DiscordLink::cancelLink, size = ControlSize.Compact)
+
         else -> TextButton(
             "Link Discord",
             { if (online) DiscordLink.startLink() else onOpenAccounts() },

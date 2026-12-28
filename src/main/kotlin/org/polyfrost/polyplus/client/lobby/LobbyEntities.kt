@@ -109,7 +109,7 @@ object LobbyEntities {
         //? if >= 26.1
         if (!renders(entity, 1f)) return
         level.addEntity(entity)
-        if (entity is Display) runCatching { level.tickNonPassenger(entity) }
+        if (entity is Display) { val _ = runCatching { level.tickNonPassenger(entity) } }
     }
 
     private val ticking = ArrayList<Entity>()

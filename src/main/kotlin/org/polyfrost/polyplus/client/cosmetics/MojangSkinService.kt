@@ -25,6 +25,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.PROFILE_URL
 import org.polyfrost.polyplus.client.cosmetics.MojangAuth.accessToken
@@ -74,11 +76,16 @@ object MojangSkinService {
         val uploadedAt: Long = System.currentTimeMillis(),
     ) {
         val stale: Set<String> = stale - setOfNotNull(skin.textureHash)
+
         // Modern versions name downloaded skins "skins/<sha1(hash)>", 1.8.9 uses "skins/<hash>".
         val replaceablePaths: Set<String> = (this.stale + setOfNotNull(skin.textureHash)).flatMapTo(HashSet()) {
-            listOf("minecraft:skins/$it", "minecraft:skins/" + Hashing.sha1().hashUnencodedChars(it).toString())
+            listOf("minecraft:skins/$it", "minecraft:skins/${vanillaSkinHash(it)}")
         }
     }
+
+    // vanilla names skin textures with this deprecated Guava hash, so it must stay to match them
+    @Suppress("DEPRECATION")
+    private fun vanillaSkinHash(hash: String): String = Hashing.sha1().hashUnencodedChars(hash).toString()
 
     // Writes to override and overrideChecks happen under overrideLock; bumping overrideChecks drops in-flight join checks.
     private val overrideLock = Any()
@@ -110,9 +117,12 @@ object MojangSkinService {
         }
         when (response.status) {
             HttpStatusCode.OK -> Unit
+
             HttpStatusCode.NoContent, HttpStatusCode.NotFound -> return@runSuspendCatching null
+
             HttpStatusCode.TooManyRequests ->
                 throw MojangSkinException("Minecraft is limiting lookups right now. Try again in a minute.")
+
             else -> throw MojangSkinException(UNREACHABLE_MESSAGE)
         }
         val texturesValue = response.body<SessionProfile>().properties
@@ -132,9 +142,12 @@ object MojangSkinService {
         }
         when {
             response.status == HttpStatusCode.OK -> parseUndashed(response.body<NameLookup>().id)
+
             response.status == HttpStatusCode.NoContent || response.status == HttpStatusCode.NotFound -> null
+
             response.status == HttpStatusCode.TooManyRequests ->
                 throw MojangSkinException("Minecraft is limiting lookups right now. Try again in a minute.")
+
             else -> throw MojangSkinException(UNREACHABLE_MESSAGE)
         }
     }
@@ -169,9 +182,12 @@ object MojangSkinService {
             val reported = runSuspendCatching { response.body<ServicesProfile>() }.getOrNull()?.let(::activeSkin)
             val skin = reported ?: readBack(token, previous)
             if (skin != null) {
+                val image = PolyBitmap.decode(file)
+                reported?.textureHash?.takeIf { it != previous }?.let { SkinLibrary.cacheUploaded(it, file) }
                 synchronized(overrideLock) {
                     override = SkinOverride(owner, skin, staleHashes(owner) + listOfNotNull(previous))
                     overrideChecks++
+                    if (image != null) McPlayerFaces.updateSkin(owner, skin.url, image)
                 }
                 changedSkinVersion++
             }
@@ -241,9 +257,11 @@ object MojangSkinService {
             if (current != null && active.textureHash == current.skin.textureHash && active.model == current.skin.model) return@launch
             if (current == null && LocalAccountSkin.launchSkin()?.let { active.textureHash == it.textureHash && active.model == it.model } == true) return@launch
             if (!textureLoaded(active)) return@launch
+            val image = active.textureHash?.let { SkinLibrary.textureImage(it) }
             synchronized(overrideLock) {
                 if (check != overrideChecks || owner != ClientPlatform.localPlayerUuid()) return@launch
                 override = SkinOverride(owner, active, staleHashes(owner), uploadedAt = 0L)
+                if (image != null) McPlayerFaces.updateSkin(owner, active.url, image)
             }
             changedSkinVersion++
         }

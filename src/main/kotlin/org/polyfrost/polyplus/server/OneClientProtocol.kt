@@ -66,6 +66,7 @@ object OneClientProtocol {
         val reader = Reader(data)
         return when (reader.varInt()) {
             CLIENTBOUND_WELCOME -> Welcome(reader.varInt(), reader.string(MAX_KEY_BYTES))
+
             CLIENTBOUND_SET_OPTIONS -> {
                 val count = reader.varInt()
                 if (count !in 0..MAX_OPTIONS) throw MalformedPacketException("Bad option count $count")
@@ -76,15 +77,20 @@ object OneClientProtocol {
                 }
                 Command(ServerCommand.SetOptions(values))
             }
+
             CLIENTBOUND_RESET_OPTIONS -> Command(ServerCommand.ResetOptions)
+
             CLIENTBOUND_NOTIFICATION -> RawNotification(
                 titleJson = reader.string(MAX_TEXT_BYTES),
                 descriptionJson = reader.string(MAX_TEXT_BYTES),
                 durationMs = reader.varInt().toLong() and 0xFFFFFFFFL,
                 icon = reader.string(MAX_KEY_BYTES).ifEmpty { null },
             )
+
             CLIENTBOUND_RESET_NOTIFICATIONS -> Command(ServerCommand.ResetNotifications)
+
             CLIENTBOUND_LOBBY_SCENES -> LobbyScenes(ScenePolicy.fromWire(reader.varInt()))
+
             else -> null
         }
     }
@@ -125,19 +131,23 @@ object OneClientProtocol {
         fun value(value: OptionValue?): Writer {
             when (value) {
                 null -> out.write(TAG_RESET)
+
                 is OptionValue.Bool -> {
                     out.write(TAG_BOOL)
                     out.write(if (value.value) 1 else 0)
                 }
+
                 is OptionValue.IntV -> {
                     out.write(TAG_INT)
                     varInt((value.value shl 1) xor (value.value shr 31))
                 }
+
                 is OptionValue.Num -> {
                     out.write(TAG_DOUBLE)
                     val bits = value.value.toRawBits()
                     for (shift in 56 downTo 0 step 8) out.write((bits ushr shift).toInt() and 0xFF)
                 }
+
                 is OptionValue.Str -> {
                     out.write(TAG_STRING)
                     string(value.value)

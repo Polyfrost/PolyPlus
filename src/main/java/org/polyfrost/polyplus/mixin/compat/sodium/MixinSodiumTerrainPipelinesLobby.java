@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.sodium;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -50,7 +51,7 @@ public abstract class MixinSodiumTerrainPipelinesLobby {
     }
 
     @Unique
-    private static RenderPipeline polyplus$program(ShaderCompilationParameters parameters) {
+    private static @Nullable RenderPipeline polyplus$program(ShaderCompilationParameters parameters) {
         try {
             RenderPipeline program = polyplus$programs.get(parameters);
             if (program == null) {

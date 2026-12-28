@@ -23,7 +23,9 @@ class LongObjectMapTest {
                     map[key] = value
                     expected[key] = value
                 }
+
                 1 -> assertEquals(expected.remove(key), map.remove(key))
+
                 else -> assertEquals(expected[key], map[key])
             }
             assertEquals(expected.size, map.size)

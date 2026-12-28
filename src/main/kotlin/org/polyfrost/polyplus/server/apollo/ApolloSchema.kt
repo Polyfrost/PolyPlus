@@ -34,7 +34,7 @@ internal class Field(
     val enumNames: List<String> = emptyList(),
     val maxBytes: Int = MAX_TEXT_BYTES,
 ) {
-    val schema: Schema get() = schemaRef!!()
+    val schema: Schema get() = checkNotNull(schemaRef) { "$name has no message schema" }()
 }
 
 internal fun string(number: Int, name: String, maxBytes: Int = MAX_TEXT_BYTES, repeated: Boolean = false) =
@@ -69,8 +69,12 @@ internal class Msg(private val values: Map<Int, List<Any>>) {
     fun double(number: Int): Double = last(number) as? Double ?: 0.0
     fun long(number: Int): Long = last(number) as? Long ?: 0L
     fun durationMs(number: Int): Long = last(number) as? Long ?: 0L
+
+    // named after the type it reads, like the readers above
+    @Suppress("MemberNameEqualsClassName")
     fun msg(number: Int): Msg? = last(number) as? Msg
 
+    // the schema fixes the type of every field number, and callers ask for that one
     @Suppress("UNCHECKED_CAST")
     fun <T> list(number: Int): List<T> = values[number].orEmpty() as List<T>
     fun strings(number: Int): List<String> = list(number)
@@ -170,17 +174,26 @@ internal object ApolloMessages {
         val content = primitive.content
         return when (field.kind) {
             Kind.STRING -> content.also { require(it.length <= field.maxBytes) { "${field.name} is too long" } }
+
             Kind.BYTES -> Base64.getDecoder().decode(content.replace('-', '+').replace('_', '/'))
                 .also { require(it.size <= field.maxBytes) { "${field.name} is too long" } }
+
             Kind.BOOL -> primitive.booleanOrNull ?: throw IllegalArgumentException("${field.name} is not a boolean")
+
             Kind.INT32, Kind.SINT32 -> jsonLong(primitive, field).also {
                 require(it in Int.MIN_VALUE..Int.MAX_VALUE) { "${field.name} is out of range" }
             }.toInt()
+
             Kind.FIXED64 -> content.toULongOrNull()?.toLong() ?: jsonLong(primitive, field)
+
             Kind.FLOAT -> finite(jsonDouble(primitive, field).toFloat(), field)
+
             Kind.DOUBLE -> finite(jsonDouble(primitive, field), field)
+
             Kind.ENUM -> field.enumNames.indexOf(content).takeIf { it >= 0 } ?: jsonLong(primitive, field).toInt()
+
             Kind.DURATION -> parseDuration(content)
+
             Kind.MESSAGE -> error("unreachable")
         }
     }

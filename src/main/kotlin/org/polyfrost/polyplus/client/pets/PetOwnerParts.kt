@@ -24,6 +24,7 @@ object PetOwnerParts {
     const val HAT = 7
     const val PART_FLOATS = 9
     const val FLOATS = PART_FLOATS * 8
+
     //? if >= 1.21.4 {
     const val HAT_ON_HEAD = true
     //?} else {

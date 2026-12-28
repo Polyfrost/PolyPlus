@@ -12,7 +12,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 //?} else {
 /*import net.minecraft.client.render.ItemInHandRenderer;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 *///?}
 
 //? if >= 26.3 {

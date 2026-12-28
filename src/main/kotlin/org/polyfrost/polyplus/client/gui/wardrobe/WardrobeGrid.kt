@@ -180,9 +180,13 @@ internal fun WardrobeGrid(
                             Divider(Modifier.weight(1f))
                         },
                     )
+
                     is WardrobeEntry.Group -> CapeGroupHeading(entry.title, entry.note)
+
                     is WardrobeEntry.CapeSummary -> CapeSummary(entry.polyPlusCape)
+
                     is WardrobeEntry.CapeGroup -> CapeProviderHeading(entry.provider, entry.hasCape, entry.online, onStatus)
+
                     is WardrobeEntry.ModCape -> {
                         val provider = entry.provider
                         CapeOrder.revision
@@ -196,7 +200,7 @@ internal fun WardrobeGrid(
                         val toggle = { CapeOrder.setEnabled(provider, !shown) }
                         val showLabel = if (shown) "Hide" else "Show"
                         WardrobeCard(
-                            name = rememberModCapeName(provider),
+                            name = modCapeName(provider),
                             detail = { CapeCardNote(modCapeNote(provider, texture)) },
                             action = if (viewOnly) CardAction("View only", "eye", enabled = false) else CardAction(showLabel, if (shown) "eye-off" else "eye"),
                             onAction = toggle,
@@ -210,40 +214,24 @@ internal fun WardrobeGrid(
                                 editAction?.let { MenuAction(it.label, edit) },
                             ),
                         ) { modifier, _ ->
-                            val source = remember(texture) {
+                            val art = modCapeArt(provider, texture)
+                            val source = remember(art) {
                                 texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
                             }
                             CosmeticThumbnail(
                                 source,
                                 CosmeticType.Cape,
-                                "mod-cape-${provider.id}-$texture",
+                                "mod-cape-${provider.id}-$art",
                                 modifier,
                                 checker = false,
                             )
                         }
                     }
-                    is WardrobeEntry.SourceCape -> {
-                        val cape = entry.cape
-                        val toggle = { toggleSourceCape(cape, onStatus) }
-                        WardrobeCard(
-                            name = cape.name,
-                            detail = {},
-                            action = equipAction(cape.equipped),
-                            onAction = toggle,
-                            equipped = cape.equipped,
-                            selected = false,
-                            onClick = {},
-                            onDoubleClick = { if (!cape.equipped) toggle() },
-                            menu = listOf(MenuAction(if (cape.equipped) "Unequip" else "Equip", toggle)),
-                        ) { modifier, _ ->
-                            val source = remember(cape.texture) {
-                                cape.texture?.let { PlayerPreviewSource.Override(CosmeticEquipment(), mojangCape = it, rawCape = true) }
-                            }
-                            CosmeticThumbnail(source, CosmeticType.Cape, "source-cape-${cape.provider.id}-${cape.id}", modifier, checker = false)
-                        }
-                    }
+
                     is WardrobeEntry.Note -> if (entry.id == CONSENT_NOTE_ID) ConsentNote(entry.text, onConsent) else CapeSectionNote(entry.text)
+
                     is WardrobeEntry.Banner -> WardrobeBanner(entry.text, entry.action, onAction = { OneConfigUI.open("oneconfig:keybinds") })
+
                     is WardrobeEntry.Owned -> {
                         val item = entry.item
                         val variantId = selectedVariantId(item, variantPicks)
@@ -291,6 +279,7 @@ internal fun WardrobeGrid(
                             )
                         }
                     }
+
                     is WardrobeEntry.Shop -> {
                         val info = entry.info
                         val variant = selectedStoreVariant(info, storeVariantPicks, ownedIds)
@@ -319,7 +308,7 @@ internal fun WardrobeGrid(
                             },
                             onAction = {
                                 when {
-                                    equippable -> onEquipShop?.invoke(info, variant)
+                                    equippable -> onEquipShop(info, variant)
                                     discord != null -> discord.act()
                                     else -> onAddToCart(info, variant)
                                 }
@@ -340,7 +329,7 @@ internal fun WardrobeGrid(
                             menu = if (equippable) {
                                 listOf(
                                     MenuAction("Preview", { onShop(info) }),
-                                    MenuAction(if (worn) "Unequip" else "Equip", { onEquipShop?.invoke(info, variant) }),
+                                    MenuAction(if (worn) "Unequip" else "Equip", { onEquipShop(info, variant) }),
                                 )
                             } else if (info.unlockedByDiscord) {
                                 listOf(
@@ -368,6 +357,7 @@ internal fun WardrobeGrid(
                             )
                         }
                     }
+
                     is WardrobeEntry.Mojang -> {
                         val cape = entry.cape
                         WardrobeCard(
@@ -399,6 +389,7 @@ internal fun WardrobeGrid(
                             )
                         }
                     }
+
                     is WardrobeEntry.Bundle -> {
                         val bundle = entry.bundle
                         WardrobeCard(
@@ -426,11 +417,13 @@ internal fun WardrobeGrid(
                             CoverThumbnail(bundle.assetId, modifier, checker = false)
                         }
                     }
+
                     is WardrobeEntry.LibraryHeader -> LibraryIntro(
                         note = entry.note,
                         action = entry.action,
                         onAction = { onLibraryAction(entry.section) },
                     )
+
                     is WardrobeEntry.Outfit -> {
                         val outfit = entry.outfit
                         var renaming by remember { mutableStateOf(false) }
@@ -478,6 +471,7 @@ internal fun WardrobeGrid(
                             OutfitThumbnail(outfit, modifier)
                         }
                     }
+
                     is WardrobeEntry.Skin -> {
                         val skin = entry.skin
                         var renaming by remember { mutableStateOf(false) }
@@ -802,11 +796,13 @@ internal fun VariantSwatch(variant: CosmeticVariantUi, artId: Int, selected: Boo
                 filterQuality = FilterQuality.None,
                 modifier = Modifier.fillMaxSize(),
             )
+
             is SwatchArt.Stripes -> Column(Modifier.fillMaxSize()) {
                 for (color in art.colors) {
                     Box(Modifier.fillMaxWidth().weight(1f).background(color))
                 }
             }
+
             null -> Unit
         }
         Box(Modifier.fillMaxSize().border(1.dp, theme.borderColor, shape))
@@ -871,7 +867,7 @@ private fun RenamePopup(current: String, onSave: (String) -> Unit, onDismiss: ()
                 TextButton("Save", "tick", save, style = ControlStyle.Primary, size = ControlSize.Compact, enabled = value.isNotBlank(), sound = null)
             }
         }
-        LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+        LaunchedEffect(Unit) { val _ = runCatching { focusRequester.requestFocus() } }
     }
 }
 

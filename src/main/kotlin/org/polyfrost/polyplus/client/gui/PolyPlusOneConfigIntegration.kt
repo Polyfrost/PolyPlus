@@ -101,7 +101,7 @@ object PolyPlusOneConfigIntegration {
         ChangelogSources.register(ModpackChangelog)
         PolyTheme.overrideLogo(BRAND_LOGO)
         // Newer than the OneConfig we compile against; it brands the HUD editor's centre mark
-        runCatching {
+        val _ = runCatching {
             PolyTheme::class.java.getMethod("overrideBrandIcon", String::class.java).invoke(null, BRAND_ICON)
         }
     }

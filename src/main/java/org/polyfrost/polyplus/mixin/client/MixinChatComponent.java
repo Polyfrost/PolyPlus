@@ -1,8 +1,6 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -29,32 +27,31 @@ public class MixinChatComponent {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapComponents(Lnet/minecraft/network/chat/FormattedText;ILnet/minecraft/client/gui/Font;)Ljava/util/List;"),
         index = 0
     )
-    private FormattedText emojiLines(FormattedText text) {
+    private FormattedText polyplus$emojiLines(FormattedText text) {
         return EmojiRegistry.transformForViewer(text);
     }
     *///?}
 
-    @WrapMethod(
-        //? if >= 26.1 {
-        method = "addClientSystemMessage"
-        //?} else {
-        /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V"
-        *///?}
+    @Inject(
+            //? if >= 26.1 {
+            method = "addClientSystemMessage",
+            //?} else {
+            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
+            *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
-    private void hideBobbyUpgradeMessage(Component message, Operation<Void> original) {
-        if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) {
-            return;
-        }
-        original.call(message);
+    private void polyplus$hideBobbyUpgradeMessage(Component message, CallbackInfo ci) {
+        if (polyplus$isBobbyUpgradeMessage(message) && ServerUtils.isOnHypixel()) ci.cancel();
     }
 
     @Inject(
-        //? if >= 26.1 {
-        method = "addClientSystemMessage",
-        //?} else {
-        /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
-        *///?}
-        at = @At("HEAD")
+            //? if >= 26.1 {
+            method = "addClientSystemMessage",
+            //?} else {
+            /*method = "addMessage(Lnet/minecraft/network/chat/Component;)V",
+            *///?}
+            at = @At("HEAD")
     )
     private void polyplus$observeE4mcLink(Component message, CallbackInfo ci) {
         E4mcCompat.observe(message);
@@ -70,30 +67,31 @@ public class MixinChatComponent {
     }
 }
 //?} else {
-/*import net.minecraft.client.gui.chat.ChatGui;
-import net.minecraft.text.Text;
+/*import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.emoji.EmojiRegistry;
 import org.polyfrost.polyplus.compat.E4mcCompat;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ChatGui.class)
+@Mixin(ChatComponent.class)
 public class MixinChatComponent {
-    @Inject(method = "addMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"))
-    private void polyplus$observeE4mcLink(Text message, CallbackInfo ci) {
+    @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;)V", at = @At("HEAD"))
+    private void polyplus$observeE4mcLink(Component message, CallbackInfo ci) {
         E4mcCompat.observe(message);
     }
 
     // emoji are applied to the display lines only, so the stored message stays comparable for chat compacting mods
     @ModifyArg(
-        method = "addMessage(Lnet/minecraft/text/Text;IIZ)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/TextRenderUtils;wrapText(Lnet/minecraft/text/Text;ILnet/minecraft/client/render/TextRenderer;ZZ)Ljava/util/List;"),
+        method = "addMessage(Lnet/minecraft/network/chat/Component;IIZ)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ComponentRenderUtils;wrapText(Lnet/minecraft/network/chat/Component;ILnet/minecraft/client/gui/Font;ZZ)Ljava/util/List;"),
         index = 0
     )
-    private Text emojiLines(Text text) {
+    private @Nullable Component polyplus$emojiLines(@Nullable Component text) {
         return EmojiRegistry.transformLegacy(text);
     }
 }

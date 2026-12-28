@@ -18,10 +18,12 @@ class PreviewTryOn {
     private val fired = ArrayList<String>()
     private val firing = ArrayList<String>()
     private var serial = 0
+
     @Volatile
     private var equipRequested = false
     private var equipping = false
     private var lobbyEquipFrame = NO_FRAME
+
     @Volatile
     private var equipTargets: Set<Int> = emptySet()
 
@@ -149,23 +151,30 @@ class PreviewTryOn {
         record.set(signal, true)
         when (signal) {
             PlayerSignals.IS_SPRINTING -> moving(SPRINT_SPEED)
+
             PlayerSignals.IS_MOVING -> moving(WALK_SPEED)
+
             PlayerSignals.IS_SWIMMING -> {
                 record.set(PlayerSignals.IS_IN_WATER, true)
                 record.set(PlayerSignals.IS_ON_GROUND, false)
                 moving(SWIM_SPEED)
             }
+
             PlayerSignals.IS_IN_OCEAN -> record.set(PlayerSignals.IS_IN_WATER, true)
+
             PlayerSignals.IS_GLIDING -> {
                 record.set(PlayerSignals.IS_ON_GROUND, false)
                 record.set(PlayerSignals.VERTICAL_SPEED, GLIDE_SINK)
                 moving(GLIDE_SPEED)
             }
+
             PlayerSignals.IS_FLYING -> record.set(PlayerSignals.IS_ON_GROUND, false)
+
             PlayerSignals.IS_FALLING -> {
                 record.set(PlayerSignals.IS_ON_GROUND, false)
                 record.set(PlayerSignals.VERTICAL_SPEED, FALL_SPEED)
             }
+
             PlayerSignals.IS_ON_GROUND -> record.set(PlayerSignals.IS_ON_GROUND, false)
         }
     }

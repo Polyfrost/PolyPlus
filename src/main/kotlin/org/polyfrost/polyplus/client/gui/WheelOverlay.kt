@@ -176,7 +176,7 @@ object WheelOverlay {
 
     @JvmStatic
     fun consumeButton(button: Int, pressed: Boolean): Boolean {
-        val current = session ?: return false
+        if (session == null) return false
         if (button != InputConstants.MOUSE_BUTTON_LEFT && button != InputConstants.MOUSE_BUTTON_RIGHT) return false
         if (!pressed) return false
         finish(isPhysicalLeft(button))
@@ -261,8 +261,9 @@ object WheelOverlay {
             return
         }
         val (x, y, highlighted, closing, picked) = fields.takeLast(5)
-        val current = shown?.takeIf { it.replay == replay && !it.state.closing }
-            ?: WheelSession(held = { true }, onPick = {}, replay = replay, content = content).also { shown = it }
+        if (shown?.let { it.replay == replay && !it.state.closing } != true) {
+            shown = WheelSession(held = { true }, onPick = {}, replay = replay, content = content)
+        }
         pendingAim = ReplayAim(x.toFloat(), y.toFloat(), highlighted.toInt())
         if (closing == "true") pendingPick = picked.toInt()
     }

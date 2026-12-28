@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.model.geom.ModelPart;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.server.apollo.Limb;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,9 +27,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 /*import net.minecraft.world.entity.LivingEntity;
 *///?}
 
-//? if >= 1.21.4
-import org.polyfrost.polyplus.client.apollo.ApolloRenderStateAccess;
-
 /**
  * Apollo limb module: hides the body parts the server picked. Vanilla sets every part's
  * visibility again for each player except the head's, so a head hidden here is shown again for the next player.
@@ -41,12 +39,12 @@ public class MixinApolloPlayerModel {
     //? if >= 1.21.10 {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("RETURN"))
     private void polyplus$apolloHideParts(AvatarRenderState state, CallbackInfo ci) {
-        polyplus$apply(((ApolloRenderStateAccess) state).polyplus$apolloUuid());
+        polyplus$apply(state.polyplus$apolloUuid());
     }
     //?} elif >= 1.21.4 {
     /*@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;)V", at = @At("RETURN"))
     private void polyplus$apolloHideParts(PlayerRenderState state, CallbackInfo ci) {
-        polyplus$apply(((ApolloRenderStateAccess) state).polyplus$apolloUuid());
+        polyplus$apply(state.polyplus$apolloUuid());
     }
     *///?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
@@ -56,7 +54,8 @@ public class MixinApolloPlayerModel {
     *///?}
 
     @Unique
-    private void polyplus$apply(UUID uuid) {
+    private void polyplus$apply(@Nullable UUID uuid) {
+        //~ if < 1.21.4 'PlayerModel model = (PlayerModel)' -> 'PlayerModel<?> model = (PlayerModel<?>)'
         PlayerModel model = (PlayerModel) (Object) this;
         if (polyplus$apolloHidHead) {
             model.head.visible = true;
@@ -73,7 +72,7 @@ public class MixinApolloPlayerModel {
     }
 
     @Unique
-    private void polyplus$part(UUID uuid, Limb.Body part, ModelPart base, ModelPart overlay) {
+    private void polyplus$part(@Nullable UUID uuid, Limb.Body part, ModelPart base, ModelPart overlay) {
         if (!ApolloEntityEffects.isBodyPartHidden(uuid, part)) return;
         base.visible = false;
         overlay.visible = false;

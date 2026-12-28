@@ -17,11 +17,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.PauseScreen
-//?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
-*///?}
 
 object SocialOverlay {
     private val logger = LogManager.getLogger("polyplus/social-overlay")
@@ -78,7 +74,7 @@ object SocialOverlay {
         //? if > 1.8.9 {
         mc.gameMode?.stopDestroyBlock()
         //?} else {
-        /*mc.interactionManager?.stopMiningBlock()
+        /*mc.gameMode?.stopMiningBlock()
         *///?}
         //? if >= 26.2 {
         mc.gui.setScreen(SocialOverlayScreen(from))

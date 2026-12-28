@@ -58,6 +58,7 @@ private val ROW_PADDING = 10.dp
 private val NESTED_INDENT = 14.dp
 private const val STYLE_OPTION = "pauseScreenStyle"
 private const val PREVIEW_OPTION = "flatPausePlayerPreview"
+
 //? if >= 26.3 {
 private val PANEL_EXCLUDED = setOf("replacePauseLanButton")
 //?} else {
@@ -69,7 +70,7 @@ private class OptionSection(val title: String, val options: List<Property<*>>)
 private class Choice(val value: Any, val label: String)
 
 private fun choicesOf(prop: Property<*>): List<Choice>? {
-    val type = prop.type ?: return null
+    val type = prop.type
     val enumType = if (type.isEnum) type else type.superclass?.takeIf { it.isEnum } ?: return null
     val labels = when (val raw = prop.getMetadata<Any>("options")) {
         is Array<*> -> raw.toList()
@@ -119,7 +120,7 @@ internal fun PauseCustomizePanel(screen: OneClientPauseScreen, modifier: Modifie
     var pickedStyle by remember { mutableStateOf<PauseScreenStyle?>(null) }
     var menuChanges by remember { mutableStateOf(0) }
     LiveOptions(sections) { prop, value ->
-        runCatching { PolyPlusPauseConfig.save() }
+        val _ = runCatching { PolyPlusPauseConfig.save() }
         when {
             prop.getID() == STYLE_OPTION -> if (value is PauseScreenStyle) pickedStyle = value
             prop.getID() == PREVIEW_OPTION -> screen.playerPreview = value == true
@@ -175,6 +176,7 @@ private fun LiveOptions(sections: List<OptionSection>, onChange: (Property<*>, A
     DisposableEffect(sections) {
         val hooks = sections.flatMap { it.options }.map { prop ->
             prop.revaluateDisplay()
+            // the hook only sees values the property itself produced
             @Suppress("UNCHECKED_CAST")
             val typed = prop as Property<Any?>
             val hook = Predicate<Any?> { value ->
@@ -204,6 +206,7 @@ private fun rememberDisplay(prop: Property<*>): Property.Display {
 private fun rememberValue(prop: Property<*>): MutableState<Any?> {
     val value = remember(prop) { mutableStateOf(prop.get()) }
     DisposableEffect(prop) {
+        // the hook only sees values the property itself produced
         @Suppress("UNCHECKED_CAST")
         val typed = prop as Property<Any?>
         val hook = Predicate<Any?> {
@@ -218,6 +221,7 @@ private fun rememberValue(prop: Property<*>): MutableState<Any?> {
 }
 
 private fun Property<*>.assign(value: Any?, state: MutableState<Any?>) {
+    // the value comes from this property's own choices
     @Suppress("UNCHECKED_CAST")
     (this as Property<Any?>).set(value)
     state.value = get()
@@ -274,7 +278,9 @@ private fun OptionControl(prop: Property<*>, title: String, enabled: Boolean) {
     val choices = remember(prop) { choicesOf(prop) }
     when {
         choices != null -> ChoicePicker(prop, title, choices, enabled)
+
         isSwitch(prop) -> OptionSwitch(prop, title, enabled)
+
         else -> {
             val disabledAlpha = PolyTheme.current.disabledAlpha
             Text(

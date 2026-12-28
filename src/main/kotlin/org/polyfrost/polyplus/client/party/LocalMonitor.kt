@@ -15,9 +15,13 @@ internal object LocalMonitor {
     private val mixLock = Any()
 
     @Volatile private var stream: VoiceStream? = null
+
     @Volatile private var generation = 0
+
     @Volatile private var idleSince = 0L
+
     @Volatile private var hearSelf = false
+
     @Volatile private var opening = false
 
     fun wake() {

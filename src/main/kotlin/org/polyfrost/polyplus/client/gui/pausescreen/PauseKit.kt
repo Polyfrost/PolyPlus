@@ -372,7 +372,7 @@ internal fun rememberMoreTrigger(open: Boolean): FocusRequester {
         shown = false
         if (!A11y.keyboardMode) return@LaunchedEffect
         withFrameNanos { }
-        runCatching { trigger.requestFocus() }
+        val _ = runCatching { trigger.requestFocus() }
     }
     return trigger
 }

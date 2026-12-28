@@ -64,6 +64,8 @@ object SystemMedia {
 
     fun next() = send(MediaCommand.Next)
 
+    fun seek(info: MediaInfo, positionMs: Long) = safely(Unit) { MediaService.seek(info, positionMs) }
+
     fun pause(): Paused? {
         val info = current()?.takeIf { it.playing && (it.canPause || it.canToggle) } ?: return null
         safely(Unit) { MediaService.send(info, MediaCommand.Pause) }
