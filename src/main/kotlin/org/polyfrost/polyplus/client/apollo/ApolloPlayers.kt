@@ -12,8 +12,8 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 //?} else {
-/*import net.minecraft.entity.living.LivingEntity
-import net.minecraft.entity.living.player.PlayerEntity as Player
+/*import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player as Player
 *///?}
 import java.util.concurrent.ConcurrentHashMap
 

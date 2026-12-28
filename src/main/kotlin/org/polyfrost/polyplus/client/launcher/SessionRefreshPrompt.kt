@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.client.launcher
 //? if > 1.8.9
 import net.minecraft.client.gui.components.Button
 //? if = 1.8.9
-//import net.minecraft.client.gui.widget.ButtonWidget as Button
+//import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.PolyPlusClient

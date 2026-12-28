@@ -4,17 +4,16 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Apollo glow module: outline the entities the server picked. */
 @Mixin(Minecraft.class)
 public class MixinApolloGlowMinecraft {
-    @Inject(method = "shouldEntityAppearGlowing", at = @At("RETURN"), cancellable = true)
-    private void polyplus$apolloGlow(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ() && ApolloEntityEffects.glowColor(entity.getUUID()) != null) cir.setReturnValue(true);
+    @ModifyReturnValue(method = "shouldEntityAppearGlowing", at = @At("RETURN"))
+    private boolean polyplus$apolloGlow(boolean original, Entity entity) {
+        return original || ApolloEntityEffects.glowColor(entity.getUUID()) != null;
     }
 }
 //?}

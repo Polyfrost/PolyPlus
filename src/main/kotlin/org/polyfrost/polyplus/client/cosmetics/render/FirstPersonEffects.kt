@@ -11,8 +11,7 @@ import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.Player
 //?} else {
-/*import net.minecraft.entity.living.player.PlayerEntity
-import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
+/*import net.minecraft.world.entity.player.Player
 *///?}
 
 internal object FirstPersonEffects {
@@ -66,14 +65,14 @@ internal object FirstPersonEffects {
         CosmeticOrigin.fromWorld(out, position.x, position.y, position.z, yaw, PLAYER_SCALE)
     }
     //?} else {
-    /*fun partialTick(mc: Minecraft): Float = (mc as SignalsTimerAccessor).`polyplus$signalTimer`().partialTick
+    /*fun partialTick(mc: Minecraft): Float = mc.timer.partialTick
 
-    private fun entityId(player: PlayerEntity): Int = player.networkId
+    private fun entityId(player: Player): Int = player.id
 
-    fun place(player: PlayerEntity, partialTick: Float, out: FloatArray) {
-        val x = player.prevX + (player.x - player.prevX) * partialTick
-        val y = player.prevY + (player.y - player.prevY) * partialTick
-        val z = player.prevZ + (player.z - player.prevZ) * partialTick
+    fun place(player: Player, partialTick: Float, out: FloatArray) {
+        val x = player.xo + (player.x - player.xo) * partialTick
+        val y = player.yo + (player.y - player.yo) * partialTick
+        val z = player.zo + (player.z - player.zo) * partialTick
         var turn = (player.bodyYaw - player.lastBodyYaw) % 360f
         if (turn >= 180f) turn -= 360f
         if (turn < -180f) turn += 360f

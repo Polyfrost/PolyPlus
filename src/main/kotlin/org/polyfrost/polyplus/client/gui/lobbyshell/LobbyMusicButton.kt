@@ -72,7 +72,7 @@ private fun setAmbience(volume: Float) {
 }
 
 private fun saveAmbience() {
-    runCatching { OneConfigConfig.INSTANCE?.save() }
+    val _ = runCatching { OneConfigConfig.INSTANCE?.save() }
 }
 
 private fun toggleMusic() {

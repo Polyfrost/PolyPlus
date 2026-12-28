@@ -389,6 +389,7 @@ internal fun FeaturedDismissButton(entry: ServerEntry) {
     when {
         entry.kind == ServerKind.FEATURED && FeaturedServers.isMultiplayerDismissible(server.dismissalKey) ->
             IconButton(icon = SOCIAL_ASSETS + "x-close.svg", contentDescription = "Dismiss", onClick = { FeaturedServers.dismissMultiplayer(server.dismissalKey) }, modifier = Modifier.size(28.dp))
+
         entry.kind == ServerKind.SPONSORED && FeaturedServers.isMultiplayerRestorable(server) ->
             TextButton(text = "Restore", onClick = { FeaturedServers.restoreMultiplayer(server.dismissalKey) }, size = ControlSize.Compact, style = ControlStyle.Ghost)
     }
@@ -441,7 +442,9 @@ private fun PlayerSampleBody(title: String?, sample: PlayerSample?) {
         if (title != null) Text("%,d online".format(sample.online), color = theme.mutedText, style = style, maxLines = 1, softWrap = false)
         when {
             sample.names.isEmpty() && sample.online == 0 -> Text("No one online", color = theme.mutedText, style = style, maxLines = 1, softWrap = false)
+
             sample.names.isEmpty() -> Text("No player list shared", color = theme.mutedText, style = style, maxLines = 1, softWrap = false)
+
             else -> {
                 sample.names.forEach { Text(it, color = theme.textColor, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
                 if (sample.more > 0) Text("and %,d more".format(sample.more), color = theme.mutedText, style = style, maxLines = 1, softWrap = false)
@@ -508,6 +511,7 @@ private class SlotDrag(private val scope: CoroutineScope) {
             val slide = slides[key]
             when {
                 slide == null -> slides[key] = Animatable(rect.topLeft, Offset.VectorConverter)
+
                 old?.topLeft != rect.topLeft && key != held -> scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     if (Motion.reduced) slide.snapTo(rect.topLeft) else slide.animateTo(rect.topLeft, spring(stiffness = Spring.StiffnessMediumLow))
                 }
@@ -770,11 +774,14 @@ internal fun DraggableServerSlots(
                             val handle = if (movable) Modifier.slotDragSource(drag, slot.key) else Modifier
                             entry(slot, if (!grid && slot.nested) placed.padding(start = NestedIndent) else placed, handle)
                         }
+
                         is FolderSlot -> {
                             val target = drag.dropFolder == slot.folder
                             FolderHeader(servers, slot, if (target) id.border(2.dp, PolyTheme.accent, PolyTheme.shape(12.dp)) else id)
                         }
+
                         is SectionSlot -> SectionHeader(servers, slot, id)
+
                         is GroupSlot -> GroupHeader(slot, id)
                     }
                 }

@@ -27,7 +27,6 @@ object SessionsApi {
 
     suspend fun close(sessionId: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/sessions/$sessionId")
-        Unit
     }
 
     suspend fun invite(sessionId: String, player: String): Result<SessionInvite> =
@@ -38,11 +37,9 @@ object SessionsApi {
 
     suspend fun acceptInvite(inviteId: Int): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/sessions/invites/$inviteId/accept")
-        Unit
     }
 
     suspend fun declineInvite(inviteId: Int): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/sessions/invites/$inviteId/decline")
-        Unit
     }
 }

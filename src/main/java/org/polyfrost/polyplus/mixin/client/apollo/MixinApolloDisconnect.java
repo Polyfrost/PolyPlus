@@ -9,8 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
 //?} else {
-/*import net.minecraft.client.gui.screen.menu.GameMenuScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+/*import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.components.Button;
 *///?}
 //? if >= 26.4 {
 import java.util.function.Predicate;
@@ -24,7 +24,7 @@ import net.minecraft.client.multiplayer.chat.report.Report;
 //? if > 1.8.9 {
 @Mixin(ReportingContext.class)
 //?} else {
-/*@Mixin(GameMenuScreen.class)
+/*@Mixin(PauseScreen.class)
 *///?}
 public class MixinApolloDisconnect {
     //? if >= 26.4 {
@@ -41,7 +41,7 @@ public class MixinApolloDisconnect {
     }
     *///?} else {
     /*@WrapMethod(method = "buttonClicked")
-    private void polyplus$apolloDisconnect(ButtonWidget button, Operation<Void> original) {
+    private void polyplus$apolloDisconnect(Button button, Operation<Void> original) {
         Runnable click = () -> original.call(button);
         if (button.id != 1 || !ApolloCompetitiveCommands.interceptDisconnect(click)) click.run();
     }

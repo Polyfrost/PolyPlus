@@ -12,7 +12,6 @@ import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -295,7 +294,7 @@ internal object EmoteBundles {
 
     private fun identity(hash: String?, bytes: ByteArray): Long {
         if (hash != null && hash.length == HASH_HEX && HEX.matches(hash)) {
-            return JavaLong.parseUnsignedLong(hash.substring(0, IDENTITY_HEX), 16)
+            return hash.substring(0, IDENTITY_HEX).toULong(16).toLong()
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         var value = 0L

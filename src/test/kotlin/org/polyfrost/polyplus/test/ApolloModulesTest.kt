@@ -119,6 +119,7 @@ import java.util.UUID
 import kotlin.random.Random
 import kotlinx.serialization.json.JsonPrimitive
 
+// older servers still send the deprecated fields
 @Suppress("DEPRECATION")
 class ApolloModulesTest {
     private val messages = listOf<Message>(

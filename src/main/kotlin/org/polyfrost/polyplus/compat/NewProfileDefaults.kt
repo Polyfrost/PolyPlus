@@ -19,5 +19,4 @@ object NewProfileDefaults : ConfigManager.ProfileChangeListener {
             trees[default.file]?.getProp(*default.key.split('.').toTypedArray())?.setAs(default.value)
         }
     }
-
 }

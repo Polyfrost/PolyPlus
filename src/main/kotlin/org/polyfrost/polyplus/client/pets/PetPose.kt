@@ -74,6 +74,7 @@ internal object PetPose {
     private const val ROLE_BLEND_SECONDS = 0.14f
     const val RIGHT_ARM = "rightArm"
     const val LEFT_ARM = "leftArm"
+
     //? if >= 1.21.5 {
     private const val VANILLA_FOLDS_GLIDE = true
     //?} else {
@@ -222,27 +223,33 @@ internal object PetPose {
         val amount = owner.limbAmount
         when (anchor) {
             "body" -> joint(bone, 0f, NECK, 0f, 0f, -CROUCH_BODY_DROP * c, 0f, 0f, CROUCH_BODY_LEAN * c)
+
             "head", "hat" -> joint(
                 bone, 0f, NECK, 0f, 0f, -CROUCH_HEAD_DROP * c, 0f,
                 -Math.toRadians(PetSimulation.wrapDegrees(owner.renderHeadYaw - owner.renderBodyYaw).toDouble()).toFloat(),
                 Math.toRadians(owner.renderPitch.toDouble()).toFloat(),
             )
+
             "rightArm" -> joint(
                 bone, -ARM_SIDE, SHOULDER, 0f, 0f, -CROUCH_BODY_DROP * c, 0f, 0f,
                 cos(swing + PI.toFloat()) * amount + CROUCH_ARM_LEAN * c,
             )
+
             "leftArm" -> joint(
                 bone, ARM_SIDE, SHOULDER, 0f, 0f, -CROUCH_BODY_DROP * c, 0f, 0f,
                 cos(swing) * amount + CROUCH_ARM_LEAN * c,
             )
+
             "rightLeg" -> joint(
                 bone, -LEG_SIDE, HIP, 0f, 0f, -CROUCH_LEG_DROP * c, -CROUCH_LEG_BACK * c, 0f,
                 cos(swing) * LEG_SWING * amount,
             )
+
             "leftLeg" -> joint(
                 bone, LEG_SIDE, HIP, 0f, 0f, -CROUCH_LEG_DROP * c, -CROUCH_LEG_BACK * c, 0f,
                 cos(swing + PI.toFloat()) * LEG_SWING * amount,
             )
+
             else -> identity(bone)
         }
         when (anchor) {
@@ -274,26 +281,32 @@ internal object PetPose {
                 lx = 0f
                 ly = MODEL_TOP
             }
+
             PetOwnerParts.HEAD, PetOwnerParts.HAT -> {
                 lx = 0f
                 ly = -HEAD_TOP
             }
+
             PetOwnerParts.RIGHT_ARM -> {
                 lx = -ARM_OUTER
                 ly = -ARM_TOP
             }
+
             PetOwnerParts.LEFT_ARM -> {
                 lx = ARM_OUTER
                 ly = -ARM_TOP
             }
+
             PetOwnerParts.RIGHT_LEG -> {
                 lx = LEG_SIDE
                 ly = HIP
             }
+
             PetOwnerParts.LEFT_LEG -> {
                 lx = -LEG_SIDE
                 ly = HIP
             }
+
             else -> {
                 lx = 0f
                 ly = 0f
@@ -302,12 +315,14 @@ internal object PetPose {
         part(rootPart, parts, PetOwnerParts.ROOT)
         when {
             index == PetOwnerParts.ROOT -> rootPart.copyInto(modelPart)
+
             index == PetOwnerParts.HAT && PetOwnerParts.HAT_ON_HEAD -> {
                 part(limbPart, parts, PetOwnerParts.HEAD)
                 mul(rootPart, limbPart, scratch)
                 part(limbPart, parts, index)
                 mul(scratch, limbPart, modelPart)
             }
+
             else -> {
                 part(limbPart, parts, index)
                 mul(rootPart, limbPart, modelPart)

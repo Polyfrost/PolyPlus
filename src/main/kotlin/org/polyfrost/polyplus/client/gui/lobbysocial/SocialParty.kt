@@ -458,14 +458,17 @@ internal fun PartyMenu(party: Party, onVoice: (() -> Unit)? = null, onClose: () 
     Column(Modifier.width(if (wide) PanelMenuWidth else MenuWidth).popup().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (page) {
             PartyMenuPage.Main -> Unit
+
             PartyMenuPage.Microphone, PartyMenuPage.Speaker -> {
                 DevicePicker(input = page == PartyMenuPage.Microphone) { page = PartyMenuPage.Main }
                 return@Column
             }
+
             PartyMenuPage.Voice -> {
                 VoiceMenuPage { page = PartyMenuPage.Main }
                 return@Column
             }
+
             PartyMenuPage.Soundboard -> {
                 PartyMenuPanel("Soundboard", { page = PartyMenuPage.Main }) { SoundboardSettings(null) }
                 return@Column

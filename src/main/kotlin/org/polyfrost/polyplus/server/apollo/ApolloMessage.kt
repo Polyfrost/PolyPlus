@@ -196,6 +196,7 @@ object Stopwatch {
 }
 
 /** Options the server sent for an Apollo module (`ConfigurableSettings`), such as `server_rule`. */
+
 /** Markers the server places in the world (Apollo's marker module), drawn where they stand. */
 object Marker {
     enum class Kind { NORMAL, DANGER, INFO, INTEREST }

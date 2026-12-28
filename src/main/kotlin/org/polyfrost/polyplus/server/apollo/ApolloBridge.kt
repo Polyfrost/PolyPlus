@@ -16,9 +16,11 @@ object ApolloBridge {
     private const val MAX_LOGGED_TYPES = 64
     private val loggedTypes: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private var handshakeSent = false
+
     /** Malformed messages are logged up to this many times per session, so a flood can't fill the log. */
     private const val MAX_MALFORMED_LOGS = 8
     private var malformedLogs = 0
+
     /** The mod settings reported to the server this session, sent again when it asks for the mod status. */
     private val reported = ConcurrentHashMap<String, JsonPrimitive>()
 
