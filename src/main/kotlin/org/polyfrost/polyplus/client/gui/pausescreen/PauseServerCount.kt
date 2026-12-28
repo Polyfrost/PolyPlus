@@ -16,8 +16,9 @@ import org.polyfrost.polyplus.client.gui.serveredit.ServerStatusProbe
 internal object PauseServerCount {
     const val REFRESH_MILLIS = 60_000L
     private const val TIMEOUT_MILLIS = 5_000L
+    private const val KEEP_MILLIS = 5 * REFRESH_MILLIS
 
-    class Result(val online: Int?)
+    class Result(val online: Int?, val at: Long)
 
     private var address: String? = null
     private var probe: ServerStatusProbe? = null
@@ -58,6 +59,7 @@ internal object PauseServerCount {
         probe = null
         // some servers hide their count by reporting 0 or -1
         val count = online?.takeIf { it > 0 }
-        if (count != null || result?.online == null) result = Result(count)
+        val known = result?.takeIf { it.online != null && startedAt - it.at < KEEP_MILLIS }
+        if (count != null || known == null) result = Result(count, startedAt)
     }
 }
