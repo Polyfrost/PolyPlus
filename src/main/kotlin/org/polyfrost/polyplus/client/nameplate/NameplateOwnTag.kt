@@ -18,8 +18,8 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.scores.Team
 //?} else {
 /*import net.minecraft.client.gui.screen.game.inventory.PlayerInventoryScreen
-import net.minecraft.client.render.Camera
-import net.minecraft.entity.living.LivingEntity
+import net.minecraft.client.Camera
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.scoreboard.team.AbstractTeam
 *///?}
 
@@ -52,7 +52,7 @@ object NameplateOwnTag {
         }
         //?} else {
         /*if (distanceSq >= if (entity.isSneaking) DISCRETE_DISTANCE_SQ else LEGACY_NAME_DISTANCE_SQ) return false
-        val team = entity.scoreboardTeam ?: return !entity.isInvisibleTo(player) && entity.rider == null
+        val team = entity.team ?: return !entity.isInvisibleTo(player) && entity.rider == null
         return when (team.nameTagVisibility) {
             AbstractTeam.Visibility.ALWAYS, AbstractTeam.Visibility.HIDE_FOR_OTHER_TEAMS -> true
             else -> false
@@ -63,7 +63,7 @@ object NameplateOwnTag {
     //? if = 1.8.9 {
     /*@JvmStatic
     fun cameraDistanceSq(entity: LivingEntity): Double {
-        val camera = Minecraft.getInstance().camera ?: return 0.0
+        val camera = Minecraft.getInstance().cameraEntity ?: return 0.0
         val offset = Camera.offset() ?: return 0.0
         val dx = camera.x + offset.x - entity.x
         val dy = camera.y + offset.y - entity.y

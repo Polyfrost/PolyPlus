@@ -161,9 +161,9 @@ class LobbyAvatar(
     //?} else {
     /*private var moving = false
 
-    override fun mobTick() {
+    override fun aiStep() {
         moving = stepArrival()
-        super.mobTick()
+        super.aiStep()
     }
 
     override fun tick() {

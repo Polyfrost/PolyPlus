@@ -232,11 +232,13 @@ internal class GiftPile(private val variants: Int, private val seed: Long, priva
             val spare = if (door.ready) spares.minByOrNull { it.slot } else spares.maxByOrNull { it.slot }
             val slot = when {
                 free != null && (spare == null || !door.ready || free < spare.slot) -> free
+
                 spare != null -> {
                     held -= spare
                     removed += spare
                     spare.slot
                 }
+
                 else -> continue
             }
             val seat = GiftSeat(slot, variant(door.key.hashCode().toLong() * KEY_SALT), door.key).also { it.ready = door.ready }

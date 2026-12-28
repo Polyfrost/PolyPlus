@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.DeathScreen
 import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
 /*import net.minecraft.client.gui.screen.game.DeathScreen
-import net.minecraft.client.gui.screen.menu.GameMenuScreen as PauseScreen
+import net.minecraft.client.gui.screens.PauseScreen
 *///?}
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
@@ -142,6 +142,7 @@ object LobbyCapture {
         var blockEntities: Iterator<BlockEntity>? = null
         var topSection = minSection
         val entities = ListTag()
+
         //? if > 1.8.9
         var props: ArrayDeque<Entity>? = null
     }
@@ -615,7 +616,9 @@ object LobbyCapture {
         if (progressAction() != null) return
         when (val access = spotAccess()) {
             is LobbySpotAccess.Hidden -> spot = LobbySpotState.Blocked(action, access.reason)
+
             is LobbySpotAccess.Blocked -> spot = LobbySpotState.Blocked(action, access.reason)
+
             LobbySpotAccess.Ready -> {
                 val mc = Minecraft.getInstance()
                 val level = mc.level ?: return
@@ -1172,11 +1175,7 @@ object LobbyCapture {
         }
         val sectionY = job.nextSection
         if (sectionY > level.maxSectionY) {
-            //? if > 1.8.9 {
             job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            //?} else {
-            /*job.blockEntities = chunk.blockEntities.values.toList().iterator()
-            *///?}
             return
         }
         job.nextSection++

@@ -219,7 +219,7 @@ internal object SparkCompat {
         val original = broadcastSetting ?: return
         broadcastSetting = null
         val platform = clientPlatform ?: return
-        runCatching {
+        val _ = runCatching {
             val (manager, field) = broadcastField(platform) ?: return
             field.setBoolean(manager, original)
         }
@@ -243,7 +243,7 @@ internal object SparkCompat {
 
     fun copy(text: String) {
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 //? if > 1.8.9 {
                 Minecraft.getInstance().keyboardHandler.setClipboard(text)
                 //?} else {
@@ -265,15 +265,22 @@ internal object SparkCompat {
             Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
                 when (method.name) {
                     "getName", "toString" -> SENDER_NAME
+
                     "isPlayer" -> false
+
                     "hasPermission" -> true
+
                     "toData" -> data
+
                     "sendMessage" -> {
                         args?.firstOrNull()?.toString()?.let { SPARK_LINK.find(it)?.value }?.let(::senderLink)
                         null
                     }
+
                     "hashCode" -> System.identityHashCode(proxy)
+
                     "equals" -> proxy === args?.firstOrNull()
+
                     else -> null
                 }
             }
@@ -316,7 +323,7 @@ internal object SparkCompat {
             }
             if (healthRunning) {
                 healthRunning = false
-                ClientPlatform.runOnMain { runCatching { SocialErrors.emit("The health report couldn't be uploaded.") } }
+                ClientPlatform.runOnMain { val _ = runCatching { SocialErrors.emit("The health report couldn't be uploaded.") } }
             }
         }
     }
@@ -327,6 +334,7 @@ internal object SparkCompat {
                 watcher?.cancel()
                 finished(url)
             }
+
             healthRunning -> healthFinished(url)
         }
     }
@@ -353,7 +361,7 @@ internal object SparkCompat {
 
     private fun notify(message: String, url: String) {
         ClientPlatform.runOnMain {
-            runCatching {
+            val _ = runCatching {
                 if (ClientPlatform.currentScreen() is OneClientPauseScreen) {
                     SocialNotices.emit(message)
                 } else {
@@ -367,7 +375,7 @@ internal object SparkCompat {
 
     private fun failed(message: String) {
         profile = SparkProfile.Idle
-        ClientPlatform.runOnMain { runCatching { SocialErrors.emit(message) } }
+        ClientPlatform.runOnMain { val _ = runCatching { SocialErrors.emit(message) } }
     }
 
     private sealed interface Result {

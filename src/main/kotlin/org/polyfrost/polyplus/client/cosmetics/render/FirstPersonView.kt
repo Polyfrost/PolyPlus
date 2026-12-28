@@ -10,7 +10,7 @@ internal object FirstPersonView {
         //? if > 1.8.9 {
         return mc.options.cameraType.isFirstPerson && mc.cameraEntity === player
         //?} else {
-        /*return mc.options.perspective == 0 && mc.camera === player
+        /*return mc.options.perspective == 0 && mc.cameraEntity === player
         *///?}
     }
 }

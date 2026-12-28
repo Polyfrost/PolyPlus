@@ -37,37 +37,37 @@ import net.minecraft.client.player.AbstractClientPlayer
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.entity.living.player.PlayerEntity
+import net.minecraft.world.entity.player.Player
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.render.VertexConsumer
-import org.polyfrost.polyplus.mixin.client.signals.SignalsTimerAccessor
 *///?}
 
 object CosmeticRenderer {
     private const val CHESTPLATE_BACK_OFFSET = 1.5f
     private const val CAPE_BACK_OFFSET = 1f
+
     // Vanilla CapeLayer pushes the cape 0.06875 blocks back over chest armor.
     //? if > 1.21.1 {
     private const val ARMORED_CAPE_SHIFT = 1.1f
+
     //?} else
     /*private const val ARMORED_CAPE_SHIFT = 0f*/
     private val root = FloatArray(12)
 
-    private class Draw
-    //? if >= 1.21.10
-    : PooledGeometry
-    {
-        lateinit var texture: Identifier
-        lateinit var scene: CosmeticScene
+    //? if >= 1.21.10 {
+    private class Draw(var texture: Identifier, var scene: CosmeticScene) : PooledGeometry {
+    //?} else
+    /*private class Draw(var texture: Identifier, var scene: CosmeticScene) {*/
         var frame = 0
         var row = 0
         var color = 0
         var translucent = false
         var model = false
+
         //? if >= 1.21.10 {
         var lightCoords = 0
         var overlay = 0
@@ -83,9 +83,12 @@ object CosmeticRenderer {
     private val drawPool = ArrayList<Draw>(8)
     private var drawsUsed = 0
 
-    private fun obtainDraw(): Draw {
-        if (drawsUsed == drawPool.size) drawPool += Draw()
-        return drawPool[drawsUsed++]
+    private fun obtainDraw(texture: Identifier, scene: CosmeticScene): Draw {
+        if (drawsUsed == drawPool.size) drawPool += Draw(texture, scene)
+        val draw = drawPool[drawsUsed++]
+        draw.texture = texture
+        draw.scene = scene
+        return draw
     }
 
     //? if >= 1.21.10 {
@@ -250,11 +253,13 @@ object CosmeticRenderer {
     private val modelView = BufferUtils.createFloatBuffer(16)
 
     private class LegacyEmit : (VertexConsumer) -> Unit {
-        lateinit var draw: Draw
-        lateinit var pose: PoseStack
+        var draw: Draw? = null
+        var pose: PoseStack? = null
         var light = 0
 
         override fun invoke(buffer: VertexConsumer) {
+            val draw = draw ?: return
+            val pose = pose ?: return
             draw.scene.emit(draw.frame, draw.row, pose.last(), buffer, light, 0, draw.color)
         }
     }
@@ -268,15 +273,15 @@ object CosmeticRenderer {
     }
     //?} else {
     /*private fun entityRoot(entityId: Int, preview: Boolean, model: PlayerModel) {
-        val player = if (preview) null else Minecraft.getInstance().world?.getEntity(entityId) as? PlayerEntity
+        val player = if (preview) null else Minecraft.getInstance().level?.getEntity(entityId) as? Player
         if (player == null) {
             if (preview) PreviewTryOn.previewRoot(root) else CosmeticOrigin.still(root)
             return
         }
-        val partialTick = (Minecraft.getInstance() as SignalsTimerAccessor).`polyplus$signalTimer`().partialTick
-        val x = player.prevX + (player.x - player.prevX) * partialTick
-        val y = player.prevY + (player.y - player.prevY) * partialTick
-        val z = player.prevZ + (player.z - player.prevZ) * partialTick
+        val partialTick = Minecraft.getInstance().timer.partialTick
+        val x = player.xo + (player.x - player.xo) * partialTick
+        val y = player.yo + (player.y - player.yo) * partialTick
+        val z = player.zo + (player.z - player.zo) * partialTick
         var turn = (player.bodyYaw - player.lastBodyYaw) % 360f
         if (turn >= 180f) turn -= 360f
         if (turn < -180f) turn += 360f
@@ -331,9 +336,12 @@ object CosmeticRenderer {
             val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
             val backOffset = when {
                 chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
+
                 // only vanilla's cape layer gets the armor shift; engine capes stay put
                 cosmetic.slot == BodySlot.Wings && capeShown -> CAPE_BACK_OFFSET + if (chestplateEquipped) ARMORED_CAPE_SHIFT else 0f
+
                 cosmetic.slot == BodySlot.Wings && wearsCape -> CAPE_BACK_OFFSET
+
                 else -> 0f
             }
             val drawn = draw(wearer, cosmetic, owner, playerModel, renderContext, backOffset, bits, tint, collect, equipped = true)
@@ -370,9 +378,7 @@ object CosmeticRenderer {
         val row = cosmetic.scene.add(wearer, playerModel, renderContext, backOffset, bits, root, collect)
         if (row < 0 || collect) return null
         val texture = texture(wearer, cosmetic, colors)
-        val draw = obtainDraw()
-        draw.texture = texture
-        draw.scene = cosmetic.scene
+        val draw = obtainDraw(texture, cosmetic.scene)
         draw.frame = CosmeticWearers.frame
         draw.row = row
         draw.color = tint ?: -1

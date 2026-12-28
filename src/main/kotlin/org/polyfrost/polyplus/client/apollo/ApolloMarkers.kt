@@ -49,7 +49,7 @@ object ApolloMarkers {
         ApolloFeatures.on<Marker.Display> { display(it, System.currentTimeMillis()) }
         ApolloFeatures.on<Marker.Remove> { markers.remove(it.id) }
         // the marker module's reset leaves Apollo pings, which share this list, to the ping module
-        ApolloFeatures.on<Marker.Reset> { removeWhere { !it.startsWith(ApolloPings.PREFIX) } }
+        ApolloFeatures.on<Marker.Reset> { removeWhere { id -> !id.startsWith(ApolloPings.PREFIX) } }
         ApolloFeatures.onReset { markers.clear() }
     }
 
@@ -79,11 +79,15 @@ object ApolloMarkers {
         // a few blocks from the player toward the marker, so it is heard from its direction
         val toward = if (distance > 0) PI / distance else 0.0
         val pitch = if (marker.kind == Marker.Kind.DANGER) 0.5f else 2f
-        runCatching { sound(viewer.x + dx * toward, viewer.y + dy * toward, viewer.z + dz * toward, pitch) }
+        val _ = runCatching { sound(viewer.x + dx * toward, viewer.y + dy * toward, viewer.z + dz * toward, pitch) }
         val own = viewer.uuid != null && marker.ownerId == viewer.uuid
         val text = notice(marker, own, distance)
-        if (marker.chatNotify) runCatching { chat(text) }
-        if (marker.notify) runCatching { popup(NOTICE_TITLE, text.replace(FORMATTING, "")) }
+        if (marker.chatNotify) {
+            val _ = runCatching { chat(text) }
+        }
+        if (marker.notify) {
+            val _ = runCatching { popup(NOTICE_TITLE, text.replace(FORMATTING, "")) }
+        }
     }
 
     private const val NOTICE_TITLE = "Markers"

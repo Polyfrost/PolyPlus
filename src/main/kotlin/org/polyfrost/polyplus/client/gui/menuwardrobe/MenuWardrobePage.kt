@@ -186,10 +186,12 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
     LaunchedEffect(view) {
         when (view) {
             WardrobeView.Outfits -> OutfitLibrary.refreshIfNeeded(reload = true)
+
             WardrobeView.Skins -> {
                 SkinLibrary.refreshIfNeeded()
                 OutfitLibrary.refreshIfNeeded()
             }
+
             else -> Unit
         }
     }
@@ -242,7 +244,9 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                 status = "Unequipping ${item.name}..."
                 unequip(item, variantId, ::completed)
             }
+
             variantId == null -> status = "${item.name} has no variant to equip."
+
             else -> {
                 status = "Equipping ${item.name}..."
                 equip(item, variantId, ::completed)
@@ -380,6 +384,7 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                     unequip(item, item.equippedVariantId, ::completed)
                 }
             }
+
             else -> null
         }
         return SlotWearing(slot?.name, action)
@@ -473,26 +478,31 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                     top = {
                         when {
                             online -> OutfitPanel(onStatus = { status = it }, modifier = Modifier.fillMaxWidth().height(OutfitRowHeight))
+
                             consentCard -> ConsentStep(
                                 "Cosmetics and outfits need online services.",
                                 Modifier.fillMaxWidth(),
                                 { consentCard = false },
                                 onAccepted,
                             )
+
                             else -> CapesOnlyPanel({ consentCard = true }, Modifier.fillMaxWidth())
                         }
                     },
                     bottom = when {
                         !online -> null
+
                         loadState.ready -> {
                             { SeasonalBundlePanel(items, onMarketplace, Modifier.fillMaxWidth()) }
                         }
+
                         else -> {
                             { Box(Modifier.fillMaxWidth().height(LoadingHeight)) { CosmeticsLoadingScreen(loadState, ::retryLoad) } }
                         }
                     },
                     libraries = online,
                 )
+
                 is DrawerPage.Slot -> if (page.type == CosmeticType.Cape) {
                     CapesPage(
                         items = items,
@@ -518,6 +528,7 @@ private fun WardrobeContent(online: Boolean, onBack: () -> Unit, onMarketplace: 
                 } else {
                     DrawerSlotPage(pickerModel(page.type), wearing(page.type))
                 }
+
                 is DrawerPage.Library -> LibraryPage(
                     view = page.view,
                     selection = selection,

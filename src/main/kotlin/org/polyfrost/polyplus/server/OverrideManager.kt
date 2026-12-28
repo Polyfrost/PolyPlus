@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,12 +17,14 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     private data class Rule(val source: OverrideSource, val key: String)
 
     private val pending = LinkedHashMap<String, JsonElement>()
+
     /** Restores waiting for the game to start, null once it has started. */
     private var startupRestores: LinkedHashMap<String, (JsonElement) -> Unit>? = LinkedHashMap()
     private val originals = LinkedHashMap<String, JsonElement>()
     private val valuesByTarget = LinkedHashMap<String, LinkedHashMap<Rule, Pair<Binding, OptionValue>>>()
     private val heldByTarget = HashMap<String, JsonElement?>()
     private val bindingsByRule = LinkedHashMap<Rule, List<Binding>>()
+
     /** What the server wants while the user's values are in place, null when the overrides are active. */
     private var suspended: LinkedHashMap<Rule, OptionValue>? = null
 
@@ -31,7 +34,7 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
         val entries = runCatching { Json.parseToJsonElement(Files.readString(journalPath)) as JsonObject }
             .onFailure {
                 LOGGER.error("Server override journal {} is unreadable; keeping it aside", journalPath, it)
-                runCatching { Files.move(journalPath, journalPath.resolveSibling("${journalPath.fileName}.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
+                val _ = runCatching { Files.move(journalPath, journalPath.resolveSibling("${journalPath.fileName}.corrupt"), StandardCopyOption.REPLACE_EXISTING) }
             }
             .getOrNull() ?: return
         pending.putAll(entries)
@@ -207,13 +210,13 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     }
 
     private fun unlock(target: String) {
-        valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> runCatching { binding.setLocked(false) } }
+        valuesByTarget[target]?.values?.lastOrNull()?.let { (binding, _) -> val _ = runCatching { binding.setLocked(false) } }
     }
 
     // Only the binding whose value is in place holds the lock
     private fun lock(target: String) {
         val (binding, _) = valuesByTarget[target]?.values?.lastOrNull() ?: return
-        runCatching { binding.setLocked(true) }
+        val _ = runCatching { binding.setLocked(true) }
         heldByTarget[target] = read(binding)
     }
 
@@ -247,6 +250,6 @@ class OverrideManager(private val journalPath: Path, private val bindingsFor: (S
     }.onFailure { LOGGER.error("Could not write the server override journal {}", journalPath, it) }.isSuccess
 
     private companion object {
-        val LOGGER = LogManager.getLogger("PolyPlus/ServerOverrides")
+        val LOGGER: Logger = LogManager.getLogger("PolyPlus/ServerOverrides")
     }
 }

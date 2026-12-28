@@ -122,7 +122,7 @@ internal object LinkedModMenus {
         val tab = config?.let { Reflect.method(it, "setCurrentMultiplayerTab", Integer.TYPE) }
         return open@{
             val parent = ClientPlatform.currentScreen() ?: return@open
-            if (holder != null && tab != null) runCatching { tab.invoke(holder, FRIENDS_TAB) }
+            if (holder != null && tab != null) { val _ = runCatching { tab.invoke(holder, FRIENDS_TAB) } }
             ClientPlatform.setScreen(object : JoinMultiplayerScreen(parent) {})
         }
     }
