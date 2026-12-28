@@ -61,7 +61,6 @@ internal object PauseWorld {
         val ping = connection.getPlayerInfo(ClientPlatform.localPlayerUuid())?.getPing() ?: 0
         *///?}
         val address = statusAddress()
-        address?.let(PauseServerCount::request)
         val status = PauseServerCount.result
         val people = when {
             address == null -> online
@@ -69,6 +68,10 @@ internal object PauseWorld {
             else -> status.online ?: online
         }
         return listOfNotNull(people?.let { "%,d online".format(it) }, if (ping > 0) "$ping ms" else null).joinToString(SEPARATOR)
+    }
+
+    fun refreshServerCount() {
+        statusAddress()?.let(PauseServerCount::request)
     }
 
     private fun statusAddress(): String? {
