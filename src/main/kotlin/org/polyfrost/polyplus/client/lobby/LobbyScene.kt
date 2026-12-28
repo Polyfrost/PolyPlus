@@ -723,6 +723,9 @@ object LobbyScene {
 
     private val embedded: Boolean get() = session?.embedded == true
 
+    private var tm = 0L
+    private fun tt(l: String) { val n = System.nanoTime(); LOBBY_LOGGER.info("Lobby timing: {} {} ms [{}]", l, (n - tm) / 1000000, Thread.currentThread().name); tm = n }
+
     fun start() {
         if (phase != Phase.IDLE) return
         switching = false
@@ -735,6 +738,7 @@ object LobbyScene {
         attempts.clear()
         attempts += LobbySceneStore.queue()
         phase = Phase.LOADING
+        tm = System.nanoTime(); tt("start")
         LobbyFriends.refresh()
         tryNext()
     }
@@ -938,12 +942,15 @@ object LobbyScene {
         val mc = Minecraft.getInstance()
         val generation = loadGeneration
         CompletableFuture.supplyAsync({
-            val root = LobbySceneStore.read(entry)
+            tt("queued"); val root = LobbySceneStore.read(entry); tt("read ${entry.id}")
             check(LobbySnapshot.compatible(root, entry.bundled)) { "Scene ${entry.id} was saved by another game version" }
             val resolved = LobbySnapshot.withDimension(entry, root)
             //? if > 1.8.9 {
             val registries = cachedRegistries ?: LobbyRegistries.load()
-            Loaded(resolved, root, registries, decode(resolved.realm, root, registries.access))
+            tt("registries")
+            val ch = decode(resolved.realm, root, registries.access)
+            tt("decode ${ch.size}")
+            Loaded(resolved, root, registries, ch)
             //?} else {
             /*Loaded(resolved, root)
             *///?}
@@ -987,12 +994,14 @@ object LobbyScene {
         cachedRegistries = loaded.registries
         loaded.registries.bindStaticTags()
         //?}
+        tt("handoff+bindtags")
         building = true
         val created = try {
             build(mc, loaded)
         } finally {
             building = false
         }
+        tt("rest of finishBuild")
         currentId = loaded.entry.id
         currentEntry = loaded.entry
         LobbyReveal.next()
@@ -1168,6 +1177,7 @@ object LobbyScene {
             setReach(mc, 0)
         }
         val center = LobbyCompat.chunkOf(anchor)
+        tt("level+setLevel")
         populate(level, loaded.chunks, center, radius)
         val gameMode = MultiPlayerGameMode(mc, listener)
         //? if >= 26.3 {
@@ -1177,6 +1187,7 @@ object LobbyScene {
         *///?}
         rig.noPhysics = true
         rig.id = FIRST_AVATAR_ID - 1
+        tt("rig")
         return finishBuild(mc, loaded, listener, level, gameMode, rig, anchor)
     }
     //?}
@@ -1187,13 +1198,18 @@ object LobbyScene {
         val stage = root.optCompound("stage")?.let { LobbyStage.restore(level, it) }
             ?: LobbyStage.build(level, anchor)
             ?: error("Scene ${loaded.entry.id} has no place for the party")
+        tt("stage")
         val captured = root.getLongOr("time", 0L)
         val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm)
         applyTime(level, mood)
         LobbySky.mood = mood
+        tt("mood")
         val posts = dress(level, stage, mood)
+        tt("dress")
         val avatars = spawnAvatars(mc, level, listener, stage, driven?.cast ?: LobbyFriends.cast())
+        tt("avatars")
         LobbyEntrance.plan(level, avatars.filterNot { it.spectral }, avatars) { restingView(mc, stage, it) }
+        tt("plan")
         val built = Live(listener, level, gameMode, rig, stage, stage.portraitShot(level), avatars, mood, captured, posts)
         //? if > 1.8.9
         built.props += runCatching { LobbyEntities.load(level, root, stage) }.getOrElse { emptyList() }
@@ -1361,6 +1377,7 @@ object LobbyScene {
                 BlockEntity.loadStatic(blockPos, state, blockEntity, level.registryAccess())?.let(chunk::addAndRegisterBlockEntity)
             }
         }
+        tt("chunks total")
         for (x in center.x - radius - 1..center.x + radius + 1) {
             for (z in center.z - radius - 1..center.z + radius + 1) {
                 val pos = ChunkPos(x, z)
@@ -1382,7 +1399,9 @@ object LobbyScene {
                 }
             }
         }
+        tt("empty+lightqueue")
         LobbyCompat.drainLight(level)
+        tt("drainLight")
     }
 
     private fun load(level: ClientLevel, pos: ChunkPos, sections: Array<LevelChunkSection>): LevelChunk? {
@@ -2320,8 +2339,10 @@ object LobbyScene {
         scene.extracted = true
         scene.published = true
         if (drawn) scene.drawn = true
+        if (scene.frames < 4) tt("frame ${scene.frames}")
         scene.frames++
         if (!scene.started && ((scene.frames > 30 && sectionsSettled(mc)) || (scene.frames > 2 && Util.getNanos() - scene.builtNanos > START_WAIT_NANOS))) {
+            tt("started frames=${scene.frames}")
             scene.started = true
             scene.startNanos = Util.getNanos()
             LobbyCompat.setGameTime(scene.level, 0L)
