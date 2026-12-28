@@ -41,7 +41,7 @@ import net.minecraft.network.chat.Component
 import java.util.function.BooleanSupplier
 *///?}
 
-internal data class KeyBindRow(
+internal class KeyBindRow(
     val id: String,
     val name: String,
     val key: String,
@@ -105,6 +105,8 @@ internal object KeyBindsPlatform {
         byId = ids
         return rows
     }
+
+    fun bindState(): List<Any> = mc.options.keyMappings.flatMap { listOf(it, it.saveString(), chordIds(it)) }
 
     fun keyLabel(keyId: String): String? = runCatching { InputConstants.getKey(keyId).displayName.string }.getOrNull()
 
@@ -477,6 +479,8 @@ internal object KeyBindsPlatform {
         byId = ids
         return rows
     }
+
+    fun bindState(): List<Any> = bindings().flatMap { listOf(it, it.keyCode, chordIds(it)) }
 
     fun keyLabel(keyId: String): String? {
         if (keyId.startsWith(LEGACY_PREFIX)) return keyId.removePrefix(LEGACY_PREFIX).toIntOrNull()?.let { Options.getKeyName(it) }

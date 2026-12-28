@@ -5,6 +5,7 @@ import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
@@ -20,30 +21,50 @@ internal class PackFolders(private val session: PackSession) {
     private val metas = ConcurrentHashMap<String, PackFolderMeta>()
     private val listings = ConcurrentHashMap<String, List<String>>()
 
-    @Volatile
-    private var links: Map<String, String>? = null
+    private var links: Map<String, String> = emptyMap()
+    private var reading: CompletableFuture<Map<String, String>>? = null
 
     fun clear() {
         metas.clear()
         listings.clear()
-        links = null
+        reading = null
     }
 
-    fun linkedFolderOf(id: String): String? = links()[id]
+    fun linkedFolderOf(id: String): String? {
+        val _ = readLinks()
+        return links[id]
+    }
 
-    fun remapLinks(renames: Map<String, String>): Boolean =
-        renames.isEmpty() || PackLinks.remap(session.packDir, MAX_DEPTH, renames)
+    fun linksChanged(): Boolean = reading?.isDone == true && finishLinks()
+
+    fun finishLinks(): Boolean {
+        val read = readLinks().join()
+        if (read == links) return false
+        links = read
+        return true
+    }
+
+    fun remapLinks(renames: Map<String, String>): Boolean {
+        if (renames.isEmpty()) return true
+        val _ = finishLinks()
+        links = links.mapKeys { renames[it.key] ?: it.key }
+        return PackLinks.remap(session.packDir, MAX_DEPTH, renames)
+    }
 
     fun unlink(ids: Collection<String>): Boolean {
-        val current = links()
-        val targets = ids.mapNotNull { id -> current[id]?.let { id to it } }.toMap()
+        val _ = finishLinks()
+        val targets = links.filterKeys { it in ids }
         if (targets.isEmpty()) return true
-        links = null
+        links = links - targets.keys
+        reading = null
         return PackLinks.unlink(session.packDir, MAX_DEPTH, targets)
     }
 
-    private fun links(): Map<String, String> =
-        links ?: (if (PackBridges.packedPacksLinks) PackLinks.read(session.packDir, MAX_DEPTH) else emptyMap()).also { links = it }
+    private fun readLinks(): CompletableFuture<Map<String, String>> = reading ?: run {
+        val dir = session.packDir
+        if (PackBridges.packedPacksLinks) CompletableFuture.supplyAsync { PackLinks.read(dir, MAX_DEPTH) }
+        else CompletableFuture.completedFuture(emptyMap())
+    }.also { reading = it }
 
     fun children(all: List<PackItem>, parent: String): List<PackFolder> {
         val prefix = if (parent.isEmpty()) "" else "$parent/"

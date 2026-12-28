@@ -127,7 +127,8 @@ private fun ControlsPage() {
     val sections = rememberPolled(revision, SectionsPolicy) { InputSettingsPlatform.controlsSections() }
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
-    val rows = rememberPolled(KeyBindCapture.revision) { KeyBindsPlatform.rows() }
+    val bindState = rememberPolled(KeyBindCapture.revision) { KeyBindsPlatform.bindState() }
+    val rows = remember(bindState, KeyBindCapture.revision) { KeyBindsPlatform.rows() }
     InputPageScroll { columns ->
         InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
         KeyBindsKeymap(keys, rows)
