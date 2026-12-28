@@ -7,6 +7,7 @@ import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHosting
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import java.util.Locale
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.resources.language.I18n as Lang
@@ -67,7 +68,7 @@ internal object PauseWorld {
             status == null -> null
             else -> status.online ?: online
         }
-        return listOfNotNull(people?.let { "%,d online".format(it) }, if (ping > 0) "$ping ms" else null).joinToString(SEPARATOR)
+        return listOfNotNull(people?.let { "%,d online".format(Locale.getDefault(), it) }, if (ping > 0) "$ping ms" else null).joinToString(SEPARATOR)
     }
 
     fun refreshServerCount() {
