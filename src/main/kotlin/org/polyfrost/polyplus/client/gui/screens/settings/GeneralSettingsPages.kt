@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
-import kotlinx.coroutines.delay
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SectionHeader
@@ -36,7 +34,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.card
 
 private val GeneralTwoColumnWidth = 620.dp
 private val GeneralSectionGap = 20.dp
-private const val GENERAL_REFRESH_MILLIS = 500L
 
 internal object GeneralSettingsPages : SettingsPageProvider {
     override fun handles(category: SettingsCategory): Boolean = GeneralOptions.supports(category)
@@ -50,16 +47,10 @@ internal object GeneralSettingsPages : SettingsPageProvider {
     @Composable
     override fun Page(category: SettingsCategory, parent: () -> Screen?) {
         var revision by remember { mutableIntStateOf(0) }
-        LaunchedEffect(Unit) {
-            while (true) {
-                delay(GENERAL_REFRESH_MILLIS)
-                revision++
-            }
-        }
         DisposableEffect(Unit) {
             onDispose { GeneralOptions.save() }
         }
-        val sections = remember(revision) { GeneralOptions.sections(category, parent) }
+        val sections = rememberPolled(revision, GeneralSectionsPolicy) { GeneralOptions.sections(category, parent) }
         val changed: () -> Unit = { revision++ }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = if (maxWidth >= GeneralTwoColumnWidth) 2 else 1

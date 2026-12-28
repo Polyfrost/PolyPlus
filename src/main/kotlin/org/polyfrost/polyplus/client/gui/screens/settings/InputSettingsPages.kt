@@ -82,18 +82,6 @@ internal object InputSettingsPages : SettingsPageProvider {
 }
 
 @Composable
-internal fun rememberRefresh(): Int {
-    var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(REFRESH_MILLIS)
-            revision++
-        }
-    }
-    return revision
-}
-
-@Composable
 internal fun <T> rememberPolled(revision: Int, policy: SnapshotMutationPolicy<T> = structuralEqualityPolicy(), read: () -> T): T {
     val state = remember(revision) { mutableStateOf(read(), policy) }
     LaunchedEffect(state) {
@@ -124,9 +112,8 @@ internal fun InputPageScroll(content: @Composable ColumnScope.(columns: Int) -> 
 
 @Composable
 private fun OptionsPage(title: String, subtitle: String, sections: () -> List<SettingSection>) {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val current = remember(refresh, revision) { sections() }
+    val current = rememberPolled(revision, SectionsPolicy, sections)
     val changed: () -> Unit = { revision++ }
     InputPageScroll { columns ->
         InputPageHeader(title, subtitle)
@@ -151,9 +138,8 @@ private fun ControlsPage() {
 
 @Composable
 private fun AccessibilityPage(parent: () -> Screen?) {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val sections = remember(refresh, revision) { InputSettingsPlatform.accessibilitySections() }
+    val sections = rememberPolled(revision, SectionsPolicy) { InputSettingsPlatform.accessibilitySections() }
     val changed: () -> Unit = { revision++ }
     InputPageScroll { columns ->
         InputPageHeader("Accessibility", "Changes apply as you make them.") {
@@ -166,13 +152,12 @@ private fun AccessibilityPage(parent: () -> Screen?) {
 @Composable
 private fun LanguagePage() {
     val theme = PolyTheme.current
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val current = remember(refresh, revision) { InputSettingsPlatform.currentLanguage() }
+    val current = rememberPolled(revision) { InputSettingsPlatform.currentLanguage() }
     var pending by remember { mutableStateOf(InputSettingsPlatform.currentLanguage()) }
     var query by remember { mutableStateOf("") }
     val languages = remember(revision) { InputSettingsPlatform.languages() }
-    val font = remember(refresh, revision) { InputSettingsPlatform.fontSection() }
+    val font = rememberPolled(revision, SectionPolicy) { InputSettingsPlatform.fontSection() }
     val warning = remember(revision) { InputSettingsPlatform.languageWarning() }
     val needle = query.trim().lowercase()
     val shown = if (needle.isEmpty()) languages else languages.filter { needle in it.search }

@@ -93,7 +93,6 @@ private val SectionGap = 20.dp
 private val RowGap = 2.dp
 private val ColumnGap = 8.dp
 private const val SEGMENT_LIMIT = 5
-private const val REFRESH_MILLIS = 500L
 private const val MAX_QUERY = 64
 private const val FOCUS_SETTLE_MILLIS = 150L
 private const val FOCUS_HOLD_MILLIS = 2500L
@@ -334,19 +333,13 @@ private fun ExternalVideo(onOpen: () -> Unit) {
 @Composable
 private fun VideoPage() {
     var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(REFRESH_MILLIS)
-            revision++
-        }
-    }
     DisposableEffect(Unit) {
         val session = SettingsPlatform.beginVideo()
         onDispose { SettingsPlatform.endVideo(session) }
     }
-    val sections = remember(revision) { SettingsPlatform.videoSections() }
-    val restart = remember(revision) { SettingsPlatform.restartRequired() }
-    val warning = remember(revision) { SettingsPlatform.graphicsWarning() }
+    val sections = rememberPolled(revision, SectionsPolicy) { SettingsPlatform.videoSections() }
+    val restart = rememberPolled(revision) { SettingsPlatform.restartRequired() }
+    val warning = rememberPolled(revision) { SettingsPlatform.graphicsWarning() }
     val changed: () -> Unit = { revision++ }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= TwoColumnWidth) 2 else 1

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.design.ui.components.Badge
@@ -46,7 +44,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 //? if > 1.8.9 {
 private val SodiumTwoColumnWidth = 620.dp
 private val SodiumSectionGap = 20.dp
-private const val SODIUM_REFRESH_MILLIS = 500L
 private const val SODIUM_PAGE_PREFIX = "sodium:sodium/"
 private val GENERIC_LABELS = setOf("settings", "options", "config", "configuration", "general", "main", "mod settings")
 
@@ -127,20 +124,14 @@ internal object SodiumSettingsPages : SettingsEntryProvider {
 @Composable
 private fun SodiumPage(ref: SodiumPageRef, title: String, parent: () -> Screen?) {
     var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(SODIUM_REFRESH_MILLIS)
-            revision++
-        }
-    }
-    val groups = remember(revision) {
+    val groups = rememberPolled(revision, SodiumGroupsPolicy) {
         SodiumBridge.guard(null) { it.groups(ref.page, parent) }?.let { if (ref.id == SodiumSettingsPages.firstPageId) listOf(fovGroup()) + it else it }
     }
     if (groups == null) {
         SodiumFallback(parent)
         return
     }
-    val dirty = remember(revision) { SodiumBridge.guard(false) { it.dirty() } }
+    val dirty = rememberPolled(revision) { SodiumBridge.guard(false) { it.dirty() } }
     val changed: () -> Unit = { revision++ }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= SodiumTwoColumnWidth) 2 else 1

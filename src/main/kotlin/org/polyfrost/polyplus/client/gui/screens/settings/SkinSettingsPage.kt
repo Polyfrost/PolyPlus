@@ -31,9 +31,8 @@ private const val SKIN_PREVIEW_SHARE = 0.38f
 
 @Composable
 internal fun SkinSettingsPage(sections: () -> List<SettingSection>) {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val current = remember(refresh, revision) { sections() }
+    val current = rememberPolled(revision, SectionsPolicy, sections)
     val changed: () -> Unit = { revision++ }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsPageHeader(SettingsCategory.Skin.label, "Pick which skin layers others see.")
