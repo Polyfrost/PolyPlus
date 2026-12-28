@@ -427,6 +427,13 @@ internal fun actionFocusKey(key: String): String = ACTION_FOCUS + key
 
 @Composable
 internal fun SettingControl(row: SettingRow, changed: () -> Unit) {
+    val shown = remember { arrayOf(row) }
+    if (!sameRow(shown[0], row)) shown[0] = row
+    SettingRowControl(shown[0], changed)
+}
+
+@Composable
+private fun SettingRowControl(row: SettingRow, changed: () -> Unit) {
     SettingsFocusTarget(row.key) {
         Row(
             Modifier.fillMaxWidth(),
