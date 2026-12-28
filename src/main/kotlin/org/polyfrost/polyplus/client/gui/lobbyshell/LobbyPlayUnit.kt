@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -582,15 +583,23 @@ private fun Footer(lobby: LobbyShell, source: PlaySource, quick: Boolean) {
         } else {
             Text("Recent", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             worlds.forEach { world ->
-                RecentTile(world.name, lobby.isSelected(world), { lobby.select(world) }, { worldMenuItems(lobby, world) }) { WorldIcon(world, TileSize) }
+                key(world.id) {
+                    val onClick = rememberCardClick({ lobby.enter(world) }) { lobby.select(world) }
+                    RecentTile(world.name, lobby.isSelected(world), onClick, { worldMenuItems(lobby, world) }) { WorldIcon(world, TileSize) }
+                }
             }
             rows.forEach { entry ->
-                LaunchedEffect(entry.data) { servers.ping(entry.data) }
-                val onClick = rememberCardClick({ lobby.join(entry.data) }) { lobby.select(entry.data) }
-                RecentTile(entry.data.shownName, lobby.isSelected(entry.data), onClick, { serverMenuItems(lobby, entry) }) { ServerIcon(entry.data, servers.revision, TileSize) }
+                key(entry.data.ip.lowercase()) {
+                    LaunchedEffect(entry.data) { servers.ping(entry.data) }
+                    val onClick = rememberCardClick({ lobby.join(entry.data) }) { lobby.select(entry.data) }
+                    RecentTile(entry.data.shownName, lobby.isSelected(entry.data), onClick, { serverMenuItems(lobby, entry) }) { ServerIcon(entry.data, servers.revision, TileSize) }
+                }
             }
             replays.forEach { entry ->
-                RecentTile(entry.name, lobby.isSelected(entry), { lobby.select(entry) }, { replayMenuItems(entry, lobby::watch) }) { ReplayThumb(entry, TileSize, TileSize) }
+                key(entry.path) {
+                    val onClick = rememberCardClick({ lobby.watch(entry) }) { lobby.select(entry) }
+                    RecentTile(entry.name, lobby.isSelected(entry), onClick, { replayMenuItems(entry, lobby::watch) }) { ReplayThumb(entry, TileSize, TileSize) }
+                }
             }
             Spacer(Modifier.weight(1f))
         }

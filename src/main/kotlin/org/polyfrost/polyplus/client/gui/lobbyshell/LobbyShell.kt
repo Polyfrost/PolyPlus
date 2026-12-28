@@ -256,14 +256,14 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         val rows = worlds.saved.filter { it.playable }.take(LobbyServers.QUICK_ROWS)
         val pinned = activeWorld()?.takeIf { it.playable }
         if (pinned == null || rows.any { it.id == pinned.id }) return rows
-        return (listOf(pinned) + rows).take(LobbyServers.QUICK_ROWS)
+        return withPinnedLast(rows, pinned)
     }
 
     fun quickReplays(): List<ReplayEntry> {
         val rows = ReplayLibrary.entries.take(LobbyServers.QUICK_ROWS)
         val pinned = activeReplay()
         if (pinned == null || rows.any { it.path == pinned.path }) return rows
-        return (listOf(pinned) + rows).take(LobbyServers.QUICK_ROWS)
+        return withPinnedLast(rows, pinned)
     }
 
     fun isSelected(data: ServerData): Boolean = data.ip.equals(activeServer()?.ip, ignoreCase = true)
