@@ -57,11 +57,14 @@ object OneClientApi {
                 LOGGER.info("Server runs the OneClient server API {} (protocol {})", packet.serverApiVersion, packet.protocolVersion)
                 ServerChannels.send(OneClientProtocol.CHANNEL, OneClientProtocol.encodeCapabilities(ServerIntegration.capabilities()))
             }
+
             is OneClientProtocol.Command -> ServerIntegration.dispatch(OverrideSource.ONECLIENT, packet.command)
+
             is OneClientProtocol.LobbyScenes -> {
                 scenePolicy = packet.policy
                 LOGGER.info("Server set lobby scene capture to {}", packet.policy)
             }
+
             is OneClientProtocol.RawNotification -> ServerIntegration.dispatch(
                 OverrideSource.ONECLIENT,
                 ServerCommand.Notify(
@@ -71,6 +74,7 @@ object OneClientApi {
                     packet.icon,
                 ),
             )
+
             null -> Unit
         }
     }

@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 /*import net.minecraft.client.render.entity.layer.SheepFurLayer;
 import net.minecraft.entity.living.mob.passive.animal.SheepEntity;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -24,8 +25,9 @@ public class MixinApolloLegacySheep {
         return polyplus$rainbow(sheep) ? "jeb_" : original.call(sheep);
     }
 
+    @Unique
     private static boolean polyplus$rainbow(SheepEntity sheep) {
-        return ApolloEntityEffects.isRainbowSheep(sheep.getNetworkId(), sheep.getUuid());
+        return ApolloEntityEffects.isRainbowSheep(sheep.getId(), sheep.getUuid());
     }
 }
 *///?}

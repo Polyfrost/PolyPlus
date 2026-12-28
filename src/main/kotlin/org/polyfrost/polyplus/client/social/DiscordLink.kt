@@ -179,11 +179,11 @@ object DiscordLink {
             error is ServerResponseException -> "$fallback. The PolyPlus servers are having trouble."
             else -> "$fallback. Check your connection."
         }
-        runCatching { Notifications.error("PolyPlus", message) }
+        val _ = runCatching { Notifications.error("PolyPlus", message) }
     }
 
     private fun notify(message: String) {
-        runCatching { Notifications.info("PolyPlus", message) }
+        val _ = runCatching { Notifications.info("PolyPlus", message) }
     }
 
     private fun Throwable.signedOut(): Boolean =

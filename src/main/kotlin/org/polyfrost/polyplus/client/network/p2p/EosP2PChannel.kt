@@ -39,8 +39,11 @@ class EosP2PChannel internal constructor(parent: Channel?) : AbstractChannel(par
     private val config = DefaultChannelConfig(this)
 
     @Volatile private var localSocket: EosP2PSocketId? = null
+
     @Volatile private var remoteUser: EosProductUserId? = null
+
     @Volatile private var open = true
+
     @Volatile private var active = false
 
     private var connectionStateHandle: EosNotificationHandle? = null
@@ -125,10 +128,12 @@ class EosP2PChannel internal constructor(parent: Channel?) : AbstractChannel(par
                     )
                     eventLoop().execute { cancelInterruptExpiry() }
                 }
+
                 is EosSdkBridge.ConnectionStateEvent.Interrupted -> {
                     LOGGER.warn("EOS P2P connection on socket {} interrupted, attempting to recover", socket)
                     if (parent() != null) eventLoop().execute { armInterruptExpiry() }
                 }
+
                 is EosSdkBridge.ConnectionStateEvent.Closed -> {
                     LOGGER.info("EOS P2P connection on socket {} closed: {}", socket, event.reason)
                     eventLoop().execute { unsafe().close(unsafe().voidPromise()) }
@@ -157,6 +162,8 @@ class EosP2PChannel internal constructor(parent: Channel?) : AbstractChannel(par
         close()
     }
 
+    // Netty 4.1, which 1.21.x ships, only has this hook
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun doRegister() {
         super.doRegister()
         // inbound packets need an event loop to be handed to, so an accepted channel must not be

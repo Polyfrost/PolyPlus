@@ -9,15 +9,14 @@ import java.lang.ref.WeakReference
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
-import org.polyfrost.polyplus.mixin.client.access.MouseHandlerAccessor
+import net.minecraft.client.MouseHandler
 //? if >= 26.4 {
 import net.minecraft.client.gui.screens.reporting.DraftIconButton
 //?} else
-//import org.polyfrost.polyplus.mixin.client.access.PauseScreenAccessor
+//import net.minecraft.client.gui.screens.PauseScreen
 //?} else {
 /*import kotlin.math.roundToInt
 import org.lwjgl.input.Mouse
-import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 *///?}
 
 //? if >= 26.3 {
@@ -40,14 +39,14 @@ object PauseCursor {
         if (ClientPlatform.currentScreen() !== screen) return
         //? if > 1.8.9 {
         if (!claim(screen)) return
-        //~ if >= 26.4 '(screen as PauseScreenAccessor).`polyplus$disconnectButton`()' -> 'screen.children().firstNotNullOfOrNull { it as? DraftIconButton }'
+        //~ if >= 26.4 '(screen as PauseScreen).disconnectButton' -> 'screen.children().firstNotNullOfOrNull { it as? DraftIconButton }'
         val button = screen.children().firstNotNullOfOrNull { it as? DraftIconButton } ?: return
         //~ if >= 26.4 'button.visible' -> 'button.isVisible'
         if (!button.isVisible) return
         moveToGui(button.x + button.width / 2.0, button.y + button.height / 2.0)
         //?} else {
         /*if (!claim(screen)) return
-        val button = (screen as ScreenAccessor).`polyplus$buttons`().firstOrNull { it.id == LEGACY_QUIT && it.visible } ?: return
+        val button = screen.buttons.firstOrNull { it.id == LEGACY_QUIT && it.visible } ?: return
         moveToGui(button.x + button.getWidth() / 2.0, button.y + LEGACY_BUTTON_HEIGHT / 2.0)
         *///?}
     }
@@ -75,9 +74,9 @@ object PauseCursor {
 
     //? if > 1.8.9 {
     private fun syncMouseHandler(x: Double, y: Double) {
-        val mouse = Minecraft.getInstance().mouseHandler as MouseHandlerAccessor
-        mouse.`polyplus$setXpos`(x)
-        mouse.`polyplus$setYpos`(y)
+        val mouse = Minecraft.getInstance().mouseHandler
+        mouse.xpos = x
+        mouse.ypos = y
     }
     //?}
 

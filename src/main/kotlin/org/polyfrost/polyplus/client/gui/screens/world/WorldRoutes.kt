@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.world
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.AlertScreen
 import net.minecraft.client.gui.screens.ConfirmScreen
@@ -21,10 +17,9 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 //?} else {
 /*import net.minecraft.client.gui.screens.TitleScreen
-import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
@@ -32,7 +27,6 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.WorldLegacyFlatAccessor
 *///?}
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
 import org.polyfrost.polyplus.client.gui.screens.Routed
@@ -83,15 +77,21 @@ object WorldRoutes {
             CreateWorldScreen::class.java -> if (ours) {
                 remember(screen, CreateWorldShell(shell ?: ScreenRouter.fallbackShell(), WorldDraft26(screen as CreateWorldScreen)))
             } else null
+
             EditWorldScreen::class.java -> if (ours) {
                 remember(screen, EditWorldShell(shell ?: ScreenRouter.fallbackShell(), EditWorldDraft26(screen as EditWorldScreen)))
             } else null
+
             CreateFlatWorldScreen::class.java -> if (ours) {
-                nest((screen as WorldFlatScreenAccessor).polyplusParent(), screen) { FlatWorldShell(it, FlatWorldDraft26(screen as CreateFlatWorldScreen)) }
+                nest((screen as CreateFlatWorldScreen).parent, screen) { FlatWorldShell(it, FlatWorldDraft26(screen)) }
             } else null
+
             DirectJoinServerScreen::class.java -> shell?.let { directJoin(screen as DirectJoinServerScreen, it) }
+
             ConfirmScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, confirmSpec(screen as ConfirmScreen))) }
+
             AlertScreen::class.java -> shell?.let { Routed.show(ConfirmDialogShell(it, alertSpec(screen as AlertScreen))) }
+
             else -> null
         }
     }
@@ -142,8 +142,8 @@ object WorldRoutes {
         return when (screen.javaClass) {
             CreateWorldScreen::class.java -> remember(screen, CreateWorldShell(shell, WorldDraft189(screen as CreateWorldScreen)))
             EditWorldScreen::class.java -> remember(screen, EditWorldShell(shell, EditWorldDraft189(screen as EditWorldScreen)))
-            CustomizeFlatWorldScreen::class.java -> nest((screen as WorldLegacyFlatAccessor).polyplusParent(), screen) {
-                FlatWorldShell(it, FlatWorldDraft189(screen as CustomizeFlatWorldScreen))
+            CustomizeFlatWorldScreen::class.java -> nest((screen as CustomizeFlatWorldScreen).parent, screen) {
+                FlatWorldShell(it, FlatWorldDraft189(screen))
             }
             else -> null
         }
@@ -155,7 +155,7 @@ object WorldRoutes {
     }
 
     private fun isExit(screen: Screen): Boolean = screen.javaClass.let {
-        it == TitleScreen::class.java || it == SelectWorldScreen::class.java || it == MultiplayerScreen::class.java
+        it == TitleScreen::class.java || it == SelectWorldScreen::class.java || it == JoinMultiplayerScreen::class.java
     }
 
     private fun clearRoutes() {

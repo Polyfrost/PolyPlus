@@ -141,7 +141,7 @@ private fun LanStatus(flow: HostFlowState, link: E4mcCompat.Link?, modifier: Mod
 }
 
 private fun copyAddress(address: String) {
-    runCatching {
+    val _ = runCatching {
         //? if > 1.8.9 {
         Minecraft.getInstance().keyboardHandler.setClipboard(address)
         //?} else {

@@ -124,18 +124,18 @@ object ApolloHeightLimitRenderer {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.entity.Entity
-import net.minecraft.resource.Identifier
+import net.minecraft.world.entity.Entity
+import net.minecraft.resources.Identifier
 import org.lwjgl.opengl.GL11
 import kotlin.math.floor
 
 // 1.8.9: draws the ApolloHeightLimits limit as a plane of the world border's force-field texture around the player once
 // they're close to it, in the HUD counter's colour, fading out away from them. Called after the world border.
 object ApolloHeightLimitRenderer {
-    private val TEXTURE = Identifier("textures/misc/forcefield.png")
+    private val TEXTURE = Identifier.fromNamespaceAndPath("textures/misc/forcefield.png")
 
     fun initialize() {
     }

@@ -48,8 +48,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleRespawn",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleRespawn",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$respawnMoment(ClientboundRespawnPacket packet, CallbackInfo ci) {
         Moments.onRespawnPacket();
@@ -61,8 +61,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleMovePlayer",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleMovePlayer",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$positionSyncStarts(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         WearerJumps.localSyncStarted();
@@ -74,8 +74,8 @@ public class MixinClientPacketListener {
     }
 
     @Inject(
-        method = "handleTeleportEntity",
-        at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
+            method = "handleTeleportEntity",
+            at = @At(value = "INVOKE", target = POLYPLUS_SAME_THREAD, shift = At.Shift.AFTER)
     )
     private void polyplus$teleportBreaksRings(ClientboundTeleportEntityPacket packet, CallbackInfo ci) {
         WearerJumps.entityTeleported(packet);
@@ -102,8 +102,8 @@ public class MixinClientPacketListener {
     }
 }
 //?} else {
-/*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.Packet;
+/*import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
 import net.minecraft.network.packet.s2c.play.AddPlayerS2CPacket;
 import net.minecraft.network.packet.s2c.play.CustomPayloadS2CPacket;
@@ -127,10 +127,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class MixinClientPacketListener {
     @ModifyVariable(method = "sendPacket", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private Packet polyplus$emojiChat(Packet packet) {
+    private Packet<?> polyplus$emojiChat(Packet<?> packet) {
         if (packet instanceof ChatMessageC2SPacket chat) {
             String message = chat.getMessage();
             String converted = message.startsWith("/") ? EmojiRegistry.commandToShortcodes(message) : EmojiRegistry.toShortcodes(message);
@@ -152,7 +152,7 @@ public class MixinClientPacketListener {
         method = "handleCustomPayload",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -170,7 +170,7 @@ public class MixinClientPacketListener {
         method = "handlePlayerRespawn",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -188,7 +188,7 @@ public class MixinClientPacketListener {
         method = "handlePlayerMove",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )
@@ -205,7 +205,7 @@ public class MixinClientPacketListener {
         method = "handleEntityTeleport",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/BlockableEventLoop;)V",
+            target = "Lnet/minecraft/network/PacketUtils;ensureOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/handler/PacketHandler;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
             shift = At.Shift.AFTER
         )
     )

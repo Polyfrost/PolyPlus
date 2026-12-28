@@ -3,7 +3,6 @@ package org.polyfrost.polyplus.client.apollo
 import net.minecraft.client.Minecraft
 //? if > 1.8.9
 import net.minecraft.network.chat.Component
-import org.polyfrost.polyplus.mixin.client.apollo.ApolloTitleAccessor
 import org.polyfrost.polyplus.server.apollo.Title
 
 /**
@@ -13,7 +12,9 @@ import org.polyfrost.polyplus.server.apollo.Title
  */
 object ApolloTitles {
     @Volatile private var scale = 1f
+
     @Volatile private var interpolationScale = 0f
+
     @Volatile private var rate = 0f
 
     @Volatile
@@ -36,11 +37,11 @@ object ApolloTitles {
     fun tick() {
         if (scale == 1f && interpolationScale == 0f && rate == 0f) return
         //? if > 1.8.9 {
-        val shown = target() as? ApolloTitleAccessor
-        val empty = shown == null || (shown.`polyplus$title`() == null && shown.`polyplus$subtitle`() == null)
+        val shown = target()
+        val empty = shown == null || (shown.title == null && shown.subtitle == null)
         //?} else {
-        /*val shown = Minecraft.getInstance().gui as? ApolloTitleAccessor
-        val empty = shown == null || (shown.`polyplus$title`().isNullOrEmpty() && shown.`polyplus$subtitle`().isNullOrEmpty())
+        /*val shown = Minecraft.getInstance().gui
+        val empty = shown == null || (shown.title.isNullOrEmpty() && shown.subtitle.isNullOrEmpty())
         *///?}
         if (empty) {
             scale = 1f
@@ -62,15 +63,14 @@ object ApolloTitles {
         if (subtitle) target.setSubtitle(text) else target.setTitle(text)
         // vanilla only starts the timer for a title and draws nothing without one, so a subtitle alone needs both
         if (subtitle) {
-            val shown = target as ApolloTitleAccessor
-            if (shown.`polyplus$title`() == null) target.setTitle(Component.empty()) else shown.`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
+            if (target.title == null) target.setTitle(Component.empty()) else target.titleTime = fadeIn + stay + fadeOut
         }
         //?} else {
         /*val gui = Minecraft.getInstance().gui ?: return
         val text = ApolloOverlayRenderer.parse(message.textJson)
         gui.setTitles(null, null, fadeIn, stay, fadeOut)
         if (subtitle) gui.setTitles(null, text, -1, -1, -1) else gui.setTitles(text, null, -1, -1, -1)
-        if (subtitle) (gui as ApolloTitleAccessor).`polyplus$setTitleTime`(fadeIn + stay + fadeOut)
+        if (subtitle) gui.titleTime = fadeIn + stay + fadeOut
         *///?}
         scale = message.scale
         interpolationScale = message.interpolationScale

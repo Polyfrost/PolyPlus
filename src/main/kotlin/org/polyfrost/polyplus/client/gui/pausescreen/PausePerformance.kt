@@ -171,10 +171,12 @@ internal fun PerformanceWidget(scope: WidgetScope) {
                         val seconds = ((System.currentTimeMillis() - profile.startedAt) / 1000L).coerceIn(0L, profile.seconds.toLong())
                         ChipText(clock(seconds), SocialTextPrimary, FontWeight.Medium, size = MAIN_TEXT)
                     }
+
                     SparkProfile.Uploading -> {
                         Box(Modifier.size(GAUGE_SIZE), contentAlignment = Alignment.Center) { ProfilingDot() }
                         StatLines("Uploading", "Sending the profile", Modifier.weight(1f))
                     }
+
                     else -> {
                         Gauge(view.fps, if (lit) SocialTextPrimary else muted)
                         StatLines(fpsText(view), frameText(view), Modifier.weight(1f))

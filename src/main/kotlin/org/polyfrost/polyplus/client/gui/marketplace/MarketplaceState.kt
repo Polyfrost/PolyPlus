@@ -6,12 +6,15 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.cosmetics.BundleCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticStore
+import org.polyfrost.polyplus.client.cosmetics.FeaturedItems
 import org.polyfrost.polyplus.client.gui.preview.PreviewEmote
 import org.polyfrost.polyplus.client.gui.preview.PreviewEmotes
 import org.polyfrost.polyplus.client.gui.wardrobe.CartEntry
@@ -49,6 +52,11 @@ internal class MarketPiece(val info: CosmeticStoreInfo, val variantId: Int)
 
 internal class MarketBundle(val info: BundleInfo, val label: String, val pieces: List<MarketPiece>)
 
+/** One piece per item, since a bundle lists every colour of the items in it. */
+internal fun bundlePieces(items: List<CosmeticStoreInfo>, ids: List<Int>): List<MarketPiece> =
+    ids.mapNotNull { id -> items.firstOrNull { info -> info.variantList.any { it.id == id } }?.let { MarketPiece(it, id) } }
+        .distinctBy { it.info.id }
+
 internal val CosmeticType.pluralName: String
     get() = when (this) {
         CosmeticType.Aura, CosmeticType.Pet, CosmeticType.Emote -> "${displayName}s"
@@ -60,6 +68,8 @@ internal fun String.titled(): String = replaceFirstChar { it.uppercase() }
 private const val MAX_PAGES = 10
 private const val NEW_ROW = 4
 private const val NEW_LABEL = "New"
+private const val FEATURED_LABEL = "Featured"
+private const val MAX_BUNDLES = 8
 
 internal object MarketplaceCart {
     val entries = mutableStateListOf<CartEntry>()
@@ -67,7 +77,8 @@ internal object MarketplaceCart {
 
 private object MarketplaceCatalog {
     var items: List<CosmeticStoreInfo>? = null
-    var bundle: MarketBundle? = null
+    var bundles: List<MarketBundle> = emptyList()
+    var featured: List<CosmeticStoreInfo> = emptyList()
 }
 
 internal class MarketplaceState {
@@ -81,7 +92,9 @@ internal class MarketplaceState {
         private set
     var locker by mutableStateOf(cosmeticItems())
         private set
-    var bundle by mutableStateOf(MarketplaceCatalog.bundle)
+    var bundles by mutableStateOf(MarketplaceCatalog.bundles)
+        private set
+    var featured by mutableStateOf(MarketplaceCatalog.featured)
         private set
     var facing by mutableStateOf<CosmeticType?>(null)
         private set
@@ -116,7 +129,7 @@ internal class MarketplaceState {
         get() = (selection as? WardrobeSelection.Shop)?.let { picked -> items.firstOrNull { it.id == picked.infoId } }
 
     val selectedBundle: MarketBundle?
-        get() = bundle?.takeIf { selection == WardrobeSelection.Bundle(it.info.id) }
+        get() = bundles.firstOrNull { selection == WardrobeSelection.Bundle(it.info.id) }
 
     val narrowed: Boolean
         get() = theme != null || ownership != OwnershipFilter.All || query.isNotBlank()
@@ -126,16 +139,23 @@ internal class MarketplaceState {
         buildList {
             if (!narrowed && items.isNotEmpty()) {
                 addFeaturedRow()
+                addNewRow()
             }
             CosmeticType.entries.forEach { type -> addSection(type.pluralName, shown.filter { it.type == type }, type.serializedName) }
         }
     }
 
     private fun MutableList<WardrobeEntry>.addFeaturedRow() {
-        val current = bundle
+        val picks = featured.filter { !it.fullyOwned(ownedIds) }
+        if (bundles.isEmpty() && picks.isEmpty()) return
+        add(WardrobeEntry.Divider(FEATURED_LABEL, anchor = true))
+        bundles.mapTo(this) { WardrobeEntry.Bundle(it.info) }
+        addAll(shopEntries(picks, "featured"))
+    }
+
+    private fun MutableList<WardrobeEntry>.addNewRow() {
         add(WardrobeEntry.Divider(NEW_LABEL, anchor = true))
-        if (current != null) add(WardrobeEntry.Bundle(current.info))
-        addAll(shopEntries(items.sortedFor(WardrobeSort.Newest).take(if (current != null) NEW_ROW - 1 else NEW_ROW), "new"))
+        addAll(shopEntries(items.sortedFor(WardrobeSort.Newest).take(NEW_ROW), "new"))
     }
 
     private fun MutableList<WardrobeEntry>.addSection(label: String, shown: List<CosmeticStoreInfo>, group: String) {
@@ -157,11 +177,16 @@ internal class MarketplaceState {
             if (!cached) phase = MarketPhase.Failed
             return
         }
-        val live = liveBundle(fetched)
+        coroutineScope {
+            val liveBundles = async { liveBundles(fetched) }
+            val picks = async { FeaturedItems.load() }
+            MarketplaceCatalog.bundles = liveBundles.await()
+            MarketplaceCatalog.featured = picks.await()
+        }
         MarketplaceCatalog.items = fetched
-        MarketplaceCatalog.bundle = live
         items = fetched
-        bundle = live
+        bundles = MarketplaceCatalog.bundles
+        featured = MarketplaceCatalog.featured
         syncPlayer()
         phase = MarketPhase.Ready
     }
@@ -178,13 +203,8 @@ internal class MarketplaceState {
         return results.values.toList()
     }
 
-    private suspend fun liveBundle(items: List<CosmeticStoreInfo>): MarketBundle? {
-        val live = BundleCatalog.featured() ?: return null
-        val pieces = (live.cosmetics + live.emotes).mapNotNull { id ->
-            items.firstOrNull { info -> info.variantList.any { it.id == id } }?.let { MarketPiece(it, id) }
-        }
-        return MarketBundle(live.info, "Bundle", pieces)
-    }
+    private suspend fun liveBundles(items: List<CosmeticStoreInfo>): List<MarketBundle> =
+        BundleCatalog.purchasable(MAX_BUNDLES).map { MarketBundle(it.info, "Bundle", bundlePieces(items, it.cosmetics + it.emotes)) }
 
     fun syncPlayer() {
         val owned = CosmeticCatalog.ownedIds()
@@ -279,7 +299,7 @@ internal class MarketplaceState {
     }
 
     fun selectBundle(target: BundleInfo) {
-        val current = bundle?.takeIf { it.info.id == target.id } ?: return
+        val current = bundles.firstOrNull { it.info.id == target.id } ?: return
         notice = null
         showCart = false
         showRedeem = false

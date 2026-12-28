@@ -1,6 +1,7 @@
 //~ identifier
 package org.polyfrost.polyplus.mixin.compat.waveycapes;
 
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinPlayerWrapper {
     //? if >= 1.21.10 {
     @ModifyReturnValue(method = "getCapeTexture", at = @At("RETURN"), remap = false, require = 0, expect = 0)
-    private Identifier polyplus$previewCapeTexture(Identifier original) {
+    private @Nullable Identifier polyplus$previewCapeTexture(@Nullable Identifier original) {
         if (!PlayerPreviewRenderer.isRenderingPreview()) {
             return original;
         }

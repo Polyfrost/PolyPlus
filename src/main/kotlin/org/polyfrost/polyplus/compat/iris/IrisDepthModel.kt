@@ -71,6 +71,7 @@ object IrisDepthModel {
                 settle(model)
                 LOBBY_LOGGER.info("Iris depth probe: sky {} terrain {} -> {} (api {}, default {})", texels.sky, texels.terrain, model, api(), versionDefault())
             }
+
             frames >= GIVE_UP_FRAMES -> {
                 settle(DepthModel.UNKNOWN)
                 LOBBY_LOGGER.warn("Iris depth probe undecided: sky {} terrain {}, lobby post runs without depth effects", texels.sky, texels.terrain)

@@ -7,6 +7,8 @@ import gg.sona.eos.internal.foreign.MemorySegment;
 import gg.sona.eos.internal.foreign.ValueLayout;
 import java.util.List;
 
+// EOS calls go through gg.sona.eos.internal.Native, which is internal to its Kotlin module, so only Java can reach it
+@SuppressWarnings("PreferKotlin")
 final class EosRenderNative {
     static final long BUFFER_OFFSET = 24L;
     static final long FRAMES_OFFSET = 8L;
@@ -42,10 +44,10 @@ final class EosRenderNative {
             options.set(ValueLayout.Companion.getJAVA_INT(), 24L, 0);
             options.set(ValueLayout.Companion.getJAVA_INT(), 28L, 0);
             Object result = Native.INSTANCE.invoke(
-                "EOS_RTCAudio_AddNotifyAudioBeforeRender",
-                List.of(audio, options, MemorySegment.Companion.getNULL(), MemorySegment.Companion.ofAddress(callback)),
-                List.of(ValueLayout.Companion.getJAVA_LONG(), ValueLayout.Companion.getADDRESS(), ValueLayout.Companion.getADDRESS(), ValueLayout.Companion.getADDRESS()),
-                ValueLayout.Companion.getJAVA_LONG()
+                    "EOS_RTCAudio_AddNotifyAudioBeforeRender",
+                    List.of(audio, options, MemorySegment.Companion.getNULL(), MemorySegment.Companion.ofAddress(callback)),
+                    List.of(ValueLayout.Companion.getJAVA_LONG(), ValueLayout.Companion.getADDRESS(), ValueLayout.Companion.getADDRESS(), ValueLayout.Companion.getADDRESS()),
+                    ValueLayout.Companion.getJAVA_LONG()
             );
             return result instanceof Long value ? value : 0L;
         }
@@ -53,9 +55,9 @@ final class EosRenderNative {
 
     static void unregister(long audio, long notification) {
         Native.INSTANCE.invokeVoid(
-            "EOS_RTCAudio_RemoveNotifyAudioBeforeRender",
-            List.of(audio, notification),
-            List.of(ValueLayout.Companion.getJAVA_LONG(), ValueLayout.Companion.getJAVA_LONG())
+                "EOS_RTCAudio_RemoveNotifyAudioBeforeRender",
+                List.of(audio, notification),
+                List.of(ValueLayout.Companion.getJAVA_LONG(), ValueLayout.Companion.getJAVA_LONG())
         );
     }
 
@@ -65,10 +67,10 @@ final class EosRenderNative {
 
     private static long handle(String function, long owner) {
         Object result = Native.INSTANCE.invoke(
-            function,
-            List.of(owner),
-            List.of(ValueLayout.Companion.getJAVA_LONG()),
-            ValueLayout.Companion.getJAVA_LONG()
+                function,
+                List.of(owner),
+                List.of(ValueLayout.Companion.getJAVA_LONG()),
+                ValueLayout.Companion.getJAVA_LONG()
         );
         return result instanceof Long value ? value : 0L;
     }

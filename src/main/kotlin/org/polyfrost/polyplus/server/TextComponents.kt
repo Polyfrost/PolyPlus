@@ -53,18 +53,24 @@ object TextComponents {
         if (depth > MAX_DEPTH || out.length > MAX_LENGTH) return
         when (element) {
             is JsonPrimitive -> out.append(element.content)
+
             is JsonArray -> element.forEach { append(it, out, depth + 1) }
+
             is JsonObject -> {
                 val text = element.string("text")
                 val key = element.string("translate")
                 when {
                     text != null -> out.append(text)
+
                     key != null -> {
                         val format = language(key, PLACEHOLDERS).takeIf { it != key } ?: element.string("fallback") ?: key
                         appendTranslation(format, element["with"] as? JsonArray, out, depth)
                     }
+
                     element.string("keybind") != null -> out.append(element.string("keybind"))
+
                     element.string("selector") != null -> out.append(element.string("selector"))
+
                     element["score"] is JsonObject -> (element["score"] as JsonObject).string("value")?.let(out::append)
                 }
                 (element["extra"] as? JsonArray)?.forEach { append(it, out, depth + 1) }

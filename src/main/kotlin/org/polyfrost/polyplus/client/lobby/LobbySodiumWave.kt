@@ -1,5 +1,12 @@
 package org.polyfrost.polyplus.client.lobby
 
+import net.fabricmc.loader.api.FabricLoader
+import org.polyfrost.polyplus.client.PolyPlusSentry
+//? if = 1.8.9
+//import org.polyfrost.polyplus.client.nameplate.render.LegacyCeraShaders
+import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.libs.sentry.SentryLevel
+import org.polyfrost.polyplus.mixin.PolyPlusMixinPlugin
 import java.lang.reflect.Method
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
@@ -26,12 +33,22 @@ object LobbySodiumWave {
     private const val IRIS_API = "net.irisshaders.iris.api.v0.IrisApi"
     private const val VITRAIL_PACKS = "dev.vitrail.render.PackChoice"
     private const val SULKAN_RUNTIME = "com.sulkan.shaders.runtime.ShaderRuntime"
+    private const val MAX_UNSENT_NANOS = 10_000_000_000L
+
+    //? if > 1.8.9 {
+    private val RENDERERS = listOf("sodium")
+    //?} else {
+    /*private val RENDERERS = listOf("argentum", "org_embeddedt_celeritas_celeritas-common")
+    *///?}
 
     private val snippets = ConcurrentHashMap<String, String>()
     private val reported = ConcurrentHashMap.newKeySet<String>()
 
     @Volatile
     private var broken = false
+    private var sent = false
+    private var unsentSince = 0L
+    private val rendererHooked by lazy { Mods.loaded(RENDERERS.first()) && PolyPlusMixinPlugin.compatEnabled(RENDERERS.first()) }
 
     private val irisPack: Pair<Any, Method>? by lazy {
         runCatching {
@@ -51,7 +68,11 @@ object LobbySodiumWave {
     @JvmStatic
     fun active(): Boolean = LobbyWaveState.active() && !broken && !packInUse()
 
-    private fun packInUse(): Boolean = irisPackInUse() || vitrailPackInUse() || sulkanPackInUse()
+    private fun packInUse(): Boolean {
+        //? if = 1.8.9
+        //if (LegacyCeraShaders.managed()) return true
+        return irisPackInUse() || vitrailPackInUse() || sulkanPackInUse()
+    }
 
     private fun irisPackInUse(): Boolean {
         val (api, query) = irisPack ?: return false
@@ -77,7 +98,37 @@ object LobbySodiumWave {
     @JvmStatic
     fun fail(what: String, error: Throwable?) {
         broken = true
-        if (reported.add("fail/$what")) LOBBY_LOGGER.warn("Sodium lobby reveal disabled: {}", what, error)
+        if (reported.add("fail/$what")) report("Lobby reveal disabled: $what", error)
+    }
+
+    @JvmStatic
+    fun sent() {
+        sent = true
+    }
+
+    @JvmStatic
+    fun check() {
+        if (sent || !rendererHooked) return
+        if (!LobbyScene.revealStarted() || !active()) {
+            unsentSince = 0L
+            return
+        }
+        val now = System.nanoTime()
+        if (unsentSince == 0L) unsentSince = now
+        if (now - unsentSince > MAX_UNSENT_NANOS) fail("the terrain shader never got the wave's time", null)
+    }
+
+    private fun report(message: String, error: Throwable?) {
+        val versions = RENDERERS.mapNotNull { id ->
+            FabricLoader.getInstance().getModContainer(id).map { "${it.metadata.name} ${it.metadata.version.friendlyString}" }.orElse(null)
+        }.joinToString(", ")
+        LOBBY_LOGGER.warn("{} ({})", message, versions, error)
+        runCatching {
+            PolyPlusSentry.activeHub()?.captureMessage(
+                if (error == null) message else "$message: ${error.javaClass.name}: ${error.message}",
+                SentryLevel.WARNING,
+            ) { it.setTag("terrain_renderer", versions) }
+        }.onFailure { LOBBY_LOGGER.debug("Could not report to Sentry", it) }
     }
 
     @JvmStatic
@@ -131,7 +182,7 @@ object LobbySodiumWave {
 
     private fun miss(flavour: Flavour, what: String): String? {
         broken = true
-        if (reported.add("$flavour/$what")) LOBBY_LOGGER.warn("Sodium {} {} not found, lobby reveal uses Sodium's own program", flavour, what)
+        if (reported.add("$flavour/$what")) report("Lobby reveal disabled: $flavour $what not found", null)
         return null
     }
 }
