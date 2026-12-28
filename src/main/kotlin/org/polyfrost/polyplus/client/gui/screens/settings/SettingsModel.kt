@@ -65,7 +65,7 @@ internal fun sameRows(a: List<SettingRow>, b: List<SettingRow>): Boolean = sameI
 internal inline fun <T> sameItems(a: List<T>, b: List<T>, same: (T, T) -> Boolean): Boolean =
     a.size == b.size && a.indices.all { same(a[it], b[it]) }
 
-private fun sameRow(a: SettingRow, b: SettingRow): Boolean =
+internal fun sameRow(a: SettingRow, b: SettingRow): Boolean =
     a.key == b.key && a.label == b.label && a.hint == b.hint && a.enabled == b.enabled && a.wide == b.wide &&
         a.reset?.atDefault == b.reset?.atDefault && sameKind(a.kind, b.kind)
 
