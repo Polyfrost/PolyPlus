@@ -31,6 +31,7 @@ import org.polyfrost.polyplus.client.emotes.props.EmotePropDraw
 import org.polyfrost.polyplus.client.lobby.LobbyAvatar
 import org.polyfrost.polyplus.client.render.PlayerRenderContext
 import org.polyfrost.polyplus.client.render.PolyPlayerModel as PlayerModel
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicLong
 
 //? if >= 1.21.11 {
@@ -94,7 +95,10 @@ class EmoteController(private val preview: Boolean = false) {
 
     private var lobby = false
 
-    private var owner: AbstractClientPlayer? = null
+    private var ownerRef: WeakReference<AbstractClientPlayer>? = null
+
+    private val owner: AbstractClientPlayer?
+        get() = ownerRef?.get()
 
     private val root = FloatArray(Renderer.ROOT_FLOATS)
 
@@ -163,7 +167,7 @@ class EmoteController(private val preview: Boolean = false) {
 
     fun tick(player: AbstractClientPlayer) {
         lobby = player is LobbyAvatar
-        owner = player
+        if (ownerRef?.get() !== player) ownerRef = WeakReference(player)
         own(player)
         val current = emote
         placed = when {
