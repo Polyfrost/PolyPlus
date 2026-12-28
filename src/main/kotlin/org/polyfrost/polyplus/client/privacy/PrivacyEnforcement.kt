@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.privacy
 
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusSentry
@@ -18,6 +19,21 @@ object PrivacyEnforcement {
 
     private val bootstrapped = AtomicBoolean(false)
 
+    fun initialize() {
+        ConfigManager.addProfileChangeListener(ProfileSwitch)
+        syncConfig()
+    }
+
+    // Consent belongs to the game directory, not to a OneConfig profile
+    private object ProfileSwitch : ConfigManager.ProfileChangeListener {
+        override fun onProfileChanged(newProfile: String) = Unit
+
+        override fun onProfileOperationFinished() {
+            syncConfig()
+            FeaturedServers.applyConsent()
+        }
+    }
+
     fun apply() {
         val allowed = PrivacyConsent.allowsOnlineServices()
         LOGGER.info(
@@ -26,7 +42,7 @@ object PrivacyEnforcement {
             PrivacyConsent.managedByLauncher,
             if (allowed) "enabled" else "disabled",
         )
-        if (allowed) PolyPlusSentry.initialize() else PolyPlusSentry.shutdown()
+        applyCrashReports()
         PolyConnection.applyConsent()
         P2PSessionManager.applyConsent()
         FeaturedServers.applyConsent()
@@ -42,20 +58,32 @@ object PrivacyEnforcement {
         }
     }
 
+    private fun applyCrashReports() {
+        if (PrivacyConsent.allowsCrashReports()) PolyPlusSentry.initialize() else PolyPlusSentry.shutdown()
+    }
+
     fun syncConfig() {
         syncing.set(true)
         try {
             PolyPlusConfig.acceptedLegalTerms = PrivacyConsent.allowsOnlineServices()
+            PolyPlusConfig.crashReports = PrivacyConsent.crashReportsEnabled()
         } finally {
             syncing.set(false)
         }
     }
 
     fun onConfigChanged(accepted: Boolean) {
-        if (syncing.get()) return
+        if (syncing.get() || ConfigManager.isRebindingProfiles()) return
         if (accepted == PrivacyConsent.allowsOnlineServices()) return
         if (accepted) PrivacyConsent.accept() else PrivacyConsent.decline()
         apply()
+    }
+
+    fun onCrashReportsChanged(enabled: Boolean) {
+        if (syncing.get() || ConfigManager.isRebindingProfiles()) return
+        if (enabled == PrivacyConsent.crashReportsEnabled()) return
+        PrivacyConsent.setCrashReportsEnabled(enabled)
+        applyCrashReports()
     }
 
     fun acceptDocuments(terms: Int, privacy: Int) {

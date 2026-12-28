@@ -10,7 +10,6 @@ import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayOutputStream
-import java.lang.Long as JavaLong
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -70,6 +69,7 @@ internal object CosmeticBundles {
         try {
             when (asset.status()) {
                 CosmeticAsset.STATUS_LEGACY -> return Worn.Legacy
+
                 CosmeticAsset.STATUS_SKIPPED -> {
                     LOGGER.warn("Skipping cosmetic {}: it needs a newer PolyPlus ({})", id, asset.issuesJson())
                     return Worn.Rejected
@@ -123,7 +123,7 @@ internal object CosmeticBundles {
 
     private fun identity(hash: String?, bytes: ByteArray): Long {
         if (hash != null && isContentHash(hash)) {
-            return JavaLong.parseUnsignedLong(hash.substring(0, IDENTITY_HEX), 16)
+            return hash.substring(0, IDENTITY_HEX).toULong(16).toLong()
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         var value = 0L

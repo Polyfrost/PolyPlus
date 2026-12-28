@@ -21,10 +21,10 @@ import net.minecraft.client.renderer.culling.Frustum;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Shadow;
 *///?} else {
-/*import net.minecraft.client.render.Culler;
-import net.minecraft.client.render.world.WorldRenderer;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
+/*import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Shadow;
 *///?}
 
@@ -34,11 +34,7 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 /*import net.minecraft.client.renderer.state.LevelRenderState;
 *///?}
 
-//? if > 1.8.9 {
 @Mixin(LevelRenderer.class)
-//?} else {
-/*@Mixin(WorldRenderer.class)
-*///?}
 public class MixinPetRender {
     //? if >= 1.21.10 {
     @Inject(method = "submitEntities", at = @At("TAIL"))
@@ -70,10 +66,10 @@ public class MixinPetRender {
     }
     *///?} else {
     /*@Shadow
-    private ClientWorld world;
+    private ClientLevel world;
 
     @Inject(method = "renderEntities", at = @At("TAIL"))
-    private void polyplus$renderPets(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
+    private void polyplus$renderPets(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
         PetRenderHook.render(this.world, culler, tickDelta);
     }
     *///?}

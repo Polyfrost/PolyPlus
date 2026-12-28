@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.util.CommonLinks
 import net.minecraft.world.level.GameType
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.RealmsVisitUrlAccessor
+import com.mojang.realmsclient.dto.RealmsNotification.VisitUrl
 import java.util.UUID
 import java.util.concurrent.Executor
 //? if >= 26.3 {
@@ -62,7 +62,7 @@ internal object RealmsCompat {
         /*RealmsClient.create()
         *///?}
 
-    fun noticeLink(notice: RealmsNotification.VisitUrl): RealmsLink = (notice as RealmsVisitUrlAccessor).`polyplus$url`()
+    fun noticeLink(notice: RealmsNotification.VisitUrl): RealmsLink = notice.url
 
     fun confirmLink(parent: Screen, link: RealmsLink) = ConfirmLinkScreen.confirmLinkNow(parent, link)
 

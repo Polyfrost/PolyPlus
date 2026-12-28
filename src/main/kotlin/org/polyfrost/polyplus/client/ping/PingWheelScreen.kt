@@ -15,12 +15,14 @@ import org.polyfrost.polyplus.client.gui.isMinecraftTheme
 internal object PingWheel {
     fun open(): Boolean {
         val target = PingTargeting.raycast(1f)
-        val shared = PartyPings.sharesPings()
+        val title = target?.label ?: "Ping"
+        val shared = PartyPings.sharesPings().toString()
         return WheelOverlay.open(
             WheelSession(
                 held = PingInput::isHeld,
                 onPick = { index -> PingInput.sendFromWheel(WHEEL_KINDS[index], target) },
-                content = { session -> PingWheelContent(session, target, shared) },
+                replay = listOf(PING, title, shared),
+                content = { session -> PingWheelContent(session, title, shared.toBoolean()) },
             ),
         )
     }
@@ -29,18 +31,34 @@ internal object PingWheel {
 internal object PingReplyWheel {
     fun open(ping: Ping): Boolean {
         val current = PartyPings.myReply(ping.id)
+        val subtitle = PingTargeting.localLabel(ping.label) ?: ping.kind.title
         return WheelOverlay.open(
             WheelSession(
                 held = PingInput::isHeld,
                 onPick = { index -> PingInput.replyFromWheel(ping, WHEEL_REPLIES[index]) },
-                content = { session -> PingReplyContent(session, ping, current) },
+                replay = listOf(REPLY, subtitle, current?.name.orEmpty()),
+                content = { session -> PingReplyContent(session, subtitle, current) },
             ),
         )
     }
 }
 
+private const val PING = "ping"
+private const val REPLY = "ping_reply"
+
+internal fun replayContent(replay: List<String>): (@Composable (WheelSession) -> Unit)? {
+    if (replay.size != 3) return null
+    val (kind, text, extra) = replay
+    val reply = PingReply.entries.firstOrNull { it.name == extra }
+    return when (kind) {
+        PING -> @Composable { session: WheelSession -> PingWheelContent(session, text, extra.toBoolean()) }
+        REPLY -> @Composable { session: WheelSession -> PingReplyContent(session, text, reply) }
+        else -> null
+    }
+}
+
 @Composable
-private fun PingReplyContent(session: WheelSession, ping: Ping, current: PingReply?) {
+private fun PingReplyContent(session: WheelSession, subtitle: String, current: PingReply?) {
     val pixel = isMinecraftTheme
     val entries = remember(pixel, current) {
         WHEEL_REPLIES.map { reply ->
@@ -56,12 +74,12 @@ private fun PingReplyContent(session: WheelSession, ping: Ping, current: PingRep
         items = entries,
         session = session,
         title = "Reply",
-        subtitle = PingTargeting.localLabel(ping.label) ?: ping.kind.title,
+        subtitle = subtitle,
     )
 }
 
 @Composable
-private fun PingWheelContent(session: WheelSession, target: PingHit?, shared: Boolean) {
+private fun PingWheelContent(session: WheelSession, title: String, shared: Boolean) {
     val pixel = isMinecraftTheme
     val entries = remember(pixel) {
         WHEEL_KINDS.map { kind ->
@@ -76,7 +94,7 @@ private fun PingWheelContent(session: WheelSession, target: PingHit?, shared: Bo
     HudRadialMenu(
         items = entries,
         session = session,
-        title = target?.label ?: "Ping",
+        title = title,
         subtitle = if (shared) "Your party sees this" else "Only you see this",
     )
 }

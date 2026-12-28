@@ -34,9 +34,9 @@ import net.minecraft.client.renderer.entity.state.TextDisplayEntityRenderState
 //?}
 
 interface DisplayTagState {
-    fun `polyplus$displayTag`(): DisplayTagBinding?
+    fun `polyplus$displayTag`(): DisplayTagBinding? = throw AssertionError("implemented by a mixin")
 
-    fun `polyplus$setDisplayTag`(binding: DisplayTagBinding?)
+    fun `polyplus$setDisplayTag`(binding: DisplayTagBinding?): Unit = throw AssertionError("implemented by a mixin")
 }
 
 class DisplayTagBinding(
@@ -190,6 +190,7 @@ object DisplayTags {
         pending.hidden = hides
         when {
             hides -> original.submit(x + dx, y + dy, text, dropShadow, color and RGB, outlineColor and RGB)
+
             moves -> original.submit(
                 x + dx,
                 y + dy,
@@ -198,6 +199,7 @@ object DisplayTags {
                 color,
                 outlineColor,
             )
+
             else -> original.submit(x, y, text, dropShadow, color, outlineColor)
         }
         NameTags.measuredDisplay(pending, collector)
@@ -427,7 +429,7 @@ object DisplayTags {
         tag.align = when (Display.TextDisplay.getAlign(flags)) {
             Display.TextDisplay.Align.LEFT -> Nameplates.ALIGN_LEFT
             Display.TextDisplay.Align.RIGHT -> Nameplates.ALIGN_RIGHT
-            Display.TextDisplay.Align.CENTER -> Nameplates.ALIGN_CENTER
+            Display.TextDisplay.Align.CENTER/*? if < 1.21.11 {*//*, null*//*?}*/ -> Nameplates.ALIGN_CENTER
         }
         var first = name
         var last = name
@@ -582,7 +584,6 @@ object DisplayTags {
 
     private fun boundary(glyphs: CharSequence, at: Int): Boolean =
         at < 0 || at >= glyphs.length || !wordChar(glyphs[at])
-
 
     private fun wordChar(c: Char): Boolean = c == '_' || c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9'
 

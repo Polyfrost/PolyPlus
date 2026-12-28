@@ -74,9 +74,13 @@ object CosmeticLoadProgress {
 
     private fun label(ready: Boolean): String = when {
         ready -> "Ready"
+
         failure != null -> "Couldn't load cosmetics"
+
         !catalogFetched -> "Fetching the cosmetic catalog..."
+
         !metadataComplete -> "Loading your wardrobe..."
+
         !assetsComplete -> {
             val total = assetsTotal.get()
             if (total > 0) {
@@ -85,6 +89,7 @@ object CosmeticLoadProgress {
                 "Downloading your cosmetics..."
             }
         }
+
         else -> "Almost there..."
     }
 

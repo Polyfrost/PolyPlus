@@ -6,7 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.serialization.JsonOps
 //?}
 //? if = 1.8.9 {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 *///?}
 //? if = 1.8.9
 //import org.polyfrost.polyplus.client.render.PoseStack
@@ -15,6 +15,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.resources.Identifier
 import org.joml.Quaternionf
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces
+import org.polyfrost.compose.minecraft.mc.McSkinLayers
+import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
@@ -71,7 +74,7 @@ object ClientPlatform {
         highestAccepted(VANILLA_UNLIMITED_FRAMERATE, MAX_UNLIMITED_FRAMERATE) { codec.parse(JsonOps.INSTANCE, JsonPrimitive(it)).result().isPresent }
         //?} else {
         /*// Mods like Argentum raise the slider's top, and with it the value that means Unlimited, above vanilla's 260
-        maxOf(VANILLA_UNLIMITED_FRAMERATE, GameOptions.Option.FRAMERATE_LIMIT.getMax().toInt())
+        maxOf(VANILLA_UNLIMITED_FRAMERATE, Options.Option.FRAMERATE_LIMIT.getMax().toInt())
         *///?}
     }
 
@@ -118,7 +121,7 @@ object ClientPlatform {
         //? if > 1.8.9 {
         Minecraft.getInstance().level != null
         //?} else {
-        /*Minecraft.getInstance().world != null
+        /*Minecraft.getInstance().level != null
         *///?}
 
     fun runOnMain(action: () -> Unit) {
@@ -237,8 +240,17 @@ object ClientPlatform {
         //? if > 1.8.9 {
         val texture = Identifier.tryParse(location) ?: return null
         //?} else
-        //val texture = Identifier(location)
+        //val texture = Identifier.fromNamespaceAndPath(location)
         return PreviewSkin(texture, player.displaySlimSkin(playerId))
+    }
+
+    /** Head layers for the skin shown in place of [playerId]'s own, or null when they show their own */
+    fun displaySkinLayers(playerId: UUID): McSkinLayers? {
+        displayRevision.intValue
+        val player = Platform.player()
+        if (!player.overridesSkin(playerId)) return null
+        val texture = player.displaySkinTexture(playerId) ?: return McPlayerFaces.defaultLayers(playerId)
+        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(playerId)
     }
 
     fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()
@@ -275,9 +287,7 @@ object ClientPlatform {
 }
 
 //? if = 1.8.9 {
-/*private val Minecraft.isSameThread: Boolean get() = isOnSameThread
-private fun Minecraft.execute(task: () -> Unit) { executeTask(Runnable(task)) }
-private fun Minecraft.setScreen(screen: Screen?) = openScreen(screen)
+/*private fun Minecraft.execute(task: () -> Unit) { submit(Runnable(task)) }
 *///?}
 
 //? if > 1.8.9 {

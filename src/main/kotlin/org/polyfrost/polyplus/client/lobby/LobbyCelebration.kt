@@ -7,7 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 //? if >= 26.4
-//import net.minecraft.core.Holder
+import net.minecraft.core.Holder
 import net.minecraft.world.entity.Pose
 import net.minecraft.world.phys.Vec3
 //? if > 1.8.9 {
@@ -15,7 +15,7 @@ import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.sounds.SoundEvent
 //?}
 //? if = 1.8.9
-/*import net.minecraft.resource.Identifier*/
+/*import net.minecraft.resources.Identifier*/
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
@@ -393,12 +393,15 @@ object LobbyCelebration {
                     Random.nextDouble(-COLUMN_DRIFT, COLUMN_DRIFT), Random.nextDouble(COLUMN_LIFT_MIN, COLUMN_LIFT_MAX), Random.nextDouble(-COLUMN_DRIFT, COLUMN_DRIFT),
                 )
             }
+
             BurstBeat.SHOWER -> shower(level, lid.x, lid.y + SHOWER_LIFT, lid.z, cue.count, Random.nextDouble(SHOWER_SPEED_MIN, SHOWER_SPEED_MAX))
+
             BurstBeat.CONFETTI -> repeat(cue.count) {
                 val angle = Random.nextDouble(0.0, 2.0 * PI)
                 val spread = Random.nextDouble(CONFETTI_SPREAD_MIN, CONFETTI_SPREAD_MAX)
                 spawn(level, CelebrationBeat.TOTEMS, lid.x, lid.y + SHOWER_LIFT, lid.z, cos(angle) * spread, Random.nextDouble(CONFETTI_LIFT_MIN, CONFETTI_LIFT_MAX), sin(angle) * spread)
             }
+
             BurstBeat.GLEAMS -> repeat(cue.count) { index ->
                 val angle = 2.0 * PI * index / cue.count + Random.nextDouble(-0.5, 0.5)
                 gleam(
@@ -406,11 +409,13 @@ object LobbyCelebration {
                     lid.x + cos(angle) * GIFT_GLEAM_RING, lid.y - GIFT_GLEAM_LOW + Random.nextDouble(0.0, GIFT_GLEAM_HIGH), lid.z + sin(angle) * GIFT_GLEAM_RING,
                 )
             }
+
             BurstBeat.CROWN -> {
                 val star = crown ?: return
                 shower(level, star.x, star.y, star.z, cue.count, CROWN_SPEED)
                 repeat(cue.count / 3) { glint(level, star.x + Random.nextDouble(-GLINT_BOX, GLINT_BOX), star.y + Random.nextDouble(-GLINT_BOX, GLINT_BOX), star.z + Random.nextDouble(-GLINT_BOX, GLINT_BOX)) }
             }
+
             BurstBeat.GLINT -> {
                 val star = crown ?: return
                 repeat(cue.count) { glint(level, star.x + Random.nextDouble(-GLINT_BOX, GLINT_BOX), star.y + Random.nextDouble(-GLINT_BOX, GLINT_BOX), star.z + Random.nextDouble(-GLINT_BOX, GLINT_BOX)) }
@@ -443,16 +448,19 @@ object LobbyCelebration {
                         dx * spread, Random.nextDouble(SPARK_LIFT_MIN, SPARK_LIFT_MAX), dz * spread,
                     )
                 }
+
                 CelebrationBeat.TOTEMS -> spawn(
                     level, cue.kind,
                     feet.x + Random.nextDouble(-TOTEM_BOX, TOTEM_BOX), feet.y + TOTEM_HEIGHT, feet.z + Random.nextDouble(-TOTEM_BOX, TOTEM_BOX),
                     dx * TOTEM_SPREAD, Random.nextDouble(TOTEM_LIFT_MIN, TOTEM_LIFT_MAX), dz * TOTEM_SPREAD,
                 )
+
                 CelebrationBeat.GLEAMS -> spawn(
                     level, cue.kind,
                     feet.x + dx * GLEAM_RING, feet.y + Random.nextDouble(GLEAM_LOW, GLEAM_HIGH), feet.z + dz * GLEAM_RING,
                     0.0, 0.0, 0.0,
                 )
+
                 CelebrationBeat.TWINKLE -> Unit
             }
         }
@@ -491,7 +499,7 @@ object LobbyCelebration {
             ChimeSound.TWINKLE -> SoundEvents.FIREWORK_ROCKET_TWINKLE
         }
         //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(event, note.pitch, note.volume))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Holder.direct(event), note.pitch, note.volume))
     }
     //?} else {
     /*private fun spawn(level: ClientLevel, kind: CelebrationBeat, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double) {
@@ -520,7 +528,7 @@ object LobbyCelebration {
             ChimeSound.BLAST -> "fireworks.blast"
             ChimeSound.TWINKLE -> "fireworks.twinkle"
         }
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier(name), note.pitch, note.volume))
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(Identifier.fromNamespaceAndPath(name), note.pitch, note.volume))
     }
     *///?}
 }

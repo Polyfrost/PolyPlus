@@ -25,10 +25,9 @@ import org.polyfrost.polyplus.client.gui.preview.PlayerPreviewSource
 import org.polyfrost.polyplus.client.gui.pausescreen.OneClientPauseScreen
 import org.polyfrost.polyplus.client.social.SocialOverlay
 //? if >= 26.4
-//import org.polyfrost.polyplus.client.lobby.LobbyCompat
+import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import org.polyfrost.polyplus.client.stats.PlaySessions
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
@@ -41,8 +40,8 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
-/*import net.minecraft.client.gui.widget.ButtonWidget
-import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.gui.components.Button
+import net.minecraft.client.resources.language.I18n
 import org.lwjgl.input.Mouse
 *///?}
 
@@ -122,7 +121,7 @@ object PauseMenuPanel {
         //? if > 1.8.9 {
         val singleplayer = Minecraft.getInstance().hasSingleplayerServer()
         //?} else {
-        /*val singleplayer = Minecraft.getInstance().server != null
+        /*val singleplayer = Minecraft.getInstance().singleplayerServer != null
         *///?}
         // Below 26.3 the menu keeps its own world slot (Host World or Open to LAN); 26.3 moved LAN into World Options
         //? if < 26.3 {
@@ -234,10 +233,11 @@ object PauseMenuPanel {
 
     private val layouts = WeakHashMap<Screen, Layout>()
     private val icons = WeakHashMap<Screen, List<ButtonIcon>>()
+
     //? if > 1.8.9 {
     private val playtimeButtons = WeakHashMap<Screen, Button>()
     //?} else {
-    /*private val playtimeButtons = WeakHashMap<Screen, ButtonWidget>()
+    /*private val playtimeButtons = WeakHashMap<Screen, Button>()
     *///?}
 
     private val preview by lazy {
@@ -300,7 +300,7 @@ object PauseMenuPanel {
             val id = runCatching { proxy.javaClass.getMethod("getEssentialId").invoke(proxy) as String }.getOrNull()
             if (id !in ESSENTIAL_LEFT_SIDE_BAR) continue
             //~ if >= 26.4 'visible' -> 'isVisible'
-            proxy.visible = false
+            proxy.isVisible = false
             proxy.active = false
         }
     }
@@ -310,14 +310,12 @@ object PauseMenuPanel {
             if (screen !is PauseScreen || !screen.showsPauseMenu() || !vanillaMenuShown()) return@register
             val (essentialProxies, menuButtons) = screen.children().filterIsInstance<AbstractButton>()
                 //~ if >= 26.4 'visible' -> 'isVisible'
-                .filter { it.visible }
+                .filter { it.isVisible }
                 .partition(::drawnElsewhere)
             val menuLeft = menuButtons.minOfOrNull { it.x } ?: return@register
             val menuRight = menuButtons.maxOf { it.x + it.width }
-            (screen as ScreenAccessor).polyplusAddRenderableWidget(
-                Button.builder(Component.literal(CUSTOMIZE_LABEL)) { openCustomize(screen) }
-                    .bounds(CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT).build(),
-            )
+            screen.addRenderableWidget(Button.builder(Component.literal(CUSTOMIZE_LABEL)) { openCustomize(screen) }
+                .bounds(CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT).build(),)
             // Essential's own bar is on the right, so the player goes in place of Essential's on the left
             val withEssential = essentialProxies.isNotEmpty()
             val layout = layout(screen.width, screen.height, menuLeft, menuRight, menuButtons.map { it.y }, onLeft = withEssential)
@@ -329,13 +327,11 @@ object PauseMenuPanel {
             layouts[screen] = layout
             // compact mode leaves Essential's player alone, since nothing takes its place
             if (layout.onLeft) hideEssentialLeftSideBar(essentialProxies)
-            val access = screen as ScreenAccessor
+            val access = screen as Screen
             val buttonIcons = mutableListOf<ButtonIcon>()
             fun addIconButton(text: String, icon: String, x: Int, y: Int, onPress: () -> Unit) {
                 val label = iconLabel(text)
-                access.polyplusAddRenderableWidget(
-                    Button.builder(Component.literal(label)) { onPress() }.bounds(x, y, layout.width, BUTTON_HEIGHT).build(),
-                )
+                access.addRenderableWidget(Button.builder(Component.literal(label)) { onPress() }.bounds(x, y, layout.width, BUTTON_HEIGHT).build(),)
                 buttonIcons += buttonIcon(icon, x, y, layout.width, label, text)
             }
             layout.socialY?.let { y -> addIconButton("Social", "social", layout.x, y) { openSocial(screen) } }
@@ -352,14 +348,12 @@ object PauseMenuPanel {
             }
             // render-only, so it draws and highlights like the buttons around it but never gets the click or its sound
             //? if >= 26.4 {
-            /*// 26.4 has no render-only add, so the button goes into the screen's renderables directly
+            // 26.4 has no render-only add, so the button goes into the screen's renderables directly
             playtimeButtons[screen] = Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build()
-                .also { access.`polyplus$renderables`().add(it) }
-            *///?} else {
-            playtimeButtons[screen] = access.polyplusAddRenderableOnly(
-                Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build(),
-            )
-            //?}
+                .also { access.renderables.add(it) }
+            //?} else {
+            /*playtimeButtons[screen] = access.addRenderableOnly(Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build(),)
+            *///?}
         }
     }
     //?} else {
@@ -374,11 +368,11 @@ object PauseMenuPanel {
     @JvmStatic
     fun addLegacyButtons(screen: Screen) {
         if (!vanillaMenuShown()) return
-        val buttons = (screen as ScreenAccessor).`polyplus$buttons`()
+        val buttons = screen.buttons
         val menuButtons = buttons.filter { it.visible }
         val menuLeft = menuButtons.minOfOrNull { it.x } ?: return
         val menuRight = menuButtons.maxOf { it.x + it.getWidth() }
-        buttons.add(ButtonWidget(LEGACY_CUSTOMIZE_ID, CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT, CUSTOMIZE_LABEL))
+        buttons.add(Button(LEGACY_CUSTOMIZE_ID, CUSTOMIZE_MARGIN, CUSTOMIZE_MARGIN, customizeWidth(), BUTTON_HEIGHT, CUSTOMIZE_LABEL))
         val layout = layout(screen.width, screen.height, menuLeft, menuRight, menuButtons.map { it.y })
         if (layout == null) {
             layouts.remove(screen)
@@ -389,12 +383,12 @@ object PauseMenuPanel {
         val buttonIcons = mutableListOf<ButtonIcon>()
         fun addIconButton(id: Int, text: String, icon: String, x: Int, y: Int) {
             val label = iconLabel(text)
-            buttons.add(ButtonWidget(id, x, y, layout.width, BUTTON_HEIGHT, label))
+            buttons.add(Button(id, x, y, layout.width, BUTTON_HEIGHT, label))
             buttonIcons += buttonIcon(icon, x, y, layout.width, label, text)
         }
         layout.socialY?.let { y -> addIconButton(LEGACY_SOCIAL_ID, "Social", "social", layout.x, y) }
         addIconButton(LEGACY_WARDROBE_ID, "Wardrobe", "wardrobe", layout.x, layout.wardrobeY)
-        layout.hostWorldY?.let { y -> addIconButton(LEGACY_HOST_WORLD_ID, I18n.translate("polyplus.hostWorld"), "host-world", layout.x, y) }
+        layout.hostWorldY?.let { y -> addIconButton(LEGACY_HOST_WORLD_ID, I18n.get("polyplus.hostWorld"), "host-world", layout.x, y) }
         icons[screen] = buttonIcons
         val leftX = layout.leftX
         if (leftX == null) {
@@ -403,7 +397,7 @@ object PauseMenuPanel {
         }
         addIconButton(LEGACY_SETTINGS_ID, "Settings", "settings", leftX, layout.wardrobeY)
         // kept out of the screen's buttons and drawn in render, so it looks like one but never takes a click or its sound
-        playtimeButtons[screen] = ButtonWidget(0, leftX, layout.playtimeY, layout.width, BUTTON_HEIGHT, playtimeLabel())
+        playtimeButtons[screen] = Button(0, leftX, layout.playtimeY, layout.width, BUTTON_HEIGHT, playtimeLabel())
     }
 
     @JvmStatic
@@ -510,9 +504,9 @@ object PauseMenuPanel {
         val window = mc.window
         return MouseState(
             //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
-            (mc.mouseHandler.xpos() / window.screenWidth.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseX(mc) / window.screenWidth.coerceAtLeast(1)).toFloat(),
             //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
-            (mc.mouseHandler.ypos() / window.screenHeight.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseY(mc) / window.screenHeight.coerceAtLeast(1)).toFloat(),
             leftButtonDown,
         )
         //?} else {
@@ -541,6 +535,7 @@ object PauseMenuPanel {
     private const val ICON_SIZE = 12
     private const val ICON_SOURCE_SIZE = 24
     private const val ICON_GAP = 4
+
     // vanilla's text shadow: one GUI pixel down-right, at a quarter of white
     private const val ICON_SHADOW = 0xFF3F3F3F.toInt()
 
@@ -554,6 +549,7 @@ object PauseMenuPanel {
     }
 
     private val iconPaint by lazy { Paint().apply { filterQuality = FilterQuality.None } }
+
     // vanilla's text shadow is the color scaled down, which a multiply by the shadow's grey matches
     private val iconShadowFilter by lazy {
         val s = (ICON_SHADOW and 0xFF) / 255f
@@ -580,11 +576,7 @@ object PauseMenuPanel {
     }
 
     private fun textWidth(text: String): Int =
-        //? if > 1.8.9 {
         Minecraft.getInstance().font.width(text)
-        //?} else {
-        /*Minecraft.getInstance().textRenderer.getWidth(text)
-        *///?}
 
     private fun drawPreview(canvas: PolyCanvas, screen: Screen, layout: Layout) {
         if (!layout.showsPreview || screen.width <= 0 || screen.height <= 0) return

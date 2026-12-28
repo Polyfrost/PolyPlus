@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.client.ping;
 
 import net.minecraft.client.Minecraft;
+import org.polyfrost.polyplus.client.apollo.ApolloMarkerRenderer;
 import org.polyfrost.polyplus.client.ping.PingInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +17,7 @@ public class MixinPingPick {
     *///?} else {
     /*@Inject(method = "doPick", at = @At("HEAD"), cancellable = true)
     *///?}
-    private void polyplus$yieldToPing(CallbackInfo ci) {
-        if (PingInput.takesPickBlock()) ci.cancel();
+    private void polyplus$yieldToMarkerOrPing(CallbackInfo ci) {
+        if (ApolloMarkerRenderer.removeHovered() || PingInput.takesPickBlock()) ci.cancel();
     }
 }

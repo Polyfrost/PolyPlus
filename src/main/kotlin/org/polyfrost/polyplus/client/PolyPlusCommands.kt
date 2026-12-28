@@ -8,6 +8,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.client.apollo.ApolloCommands
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.resourcepack.HostSharedPack
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -53,9 +54,7 @@ object PolyPlusCommands {
     }
 
     //? if fabric || ornithe {
-    private fun buildFabricRoot():
-        LiteralArgumentBuilder
-        <FabricClientCommandSource> {
+    private fun buildFabricRoot(): LiteralArgumentBuilder<FabricClientCommandSource> {
         var root = commands.literal(PolyPlusConstants.ID)
             .then(commands.literal("refresh").executes { ctx ->
                 if (!PrivacyConsent.allowsOnlineServices()) {
@@ -99,6 +98,7 @@ object PolyPlusCommands {
         //? if >= 1.21.1 || = 1.8.9 {
         root = root.then(CosmeticCommands.build())
         root = root.then(ParticleCommands.build())
+        root = root.then(ApolloCommands.build())
         if (PolyPlusConstants.IS_DEV_ENV) root = root.then(DevBundleCommands.build())
         //?}
 

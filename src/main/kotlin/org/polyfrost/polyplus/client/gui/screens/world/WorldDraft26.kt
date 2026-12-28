@@ -56,14 +56,6 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.apache.commons.io.FileUtils
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-//? if < 1.21.11
-/*import org.polyfrost.polyplus.mixin.client.access.ScreenBindAccessor*/
-import org.polyfrost.polyplus.mixin.client.access.WorldAlertAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldConfirmAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldCreateScreenAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldDirectJoinAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldEditScreenAccessor
-import org.polyfrost.polyplus.mixin.client.access.WorldFlatScreenAccessor
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -74,9 +66,8 @@ private const val VANILLA_PACK = "vanilla"
 internal fun bindVanilla(screen: Screen) {
     //? if < 1.21.11 {
     /*val mc = Minecraft.getInstance()
-    val access = screen as ScreenBindAccessor
-    access.polyplusSetMinecraft(mc)
-    access.polyplusSetFont(mc.font)
+    screen.minecraft = mc
+    screen.font = mc.font
     *///?}
 }
 
@@ -90,7 +81,6 @@ private fun openPath(path: Path) {
 
 internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft {
     private val ui: WorldCreationUiState = screen.uiState
-    private val access = screen as WorldCreateScreenAccessor
     private val tick = mutableIntStateOf(0)
 
     init {
@@ -105,7 +95,7 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
 
     override val sections: Set<WorldSection> = WorldSection.entries.toSet()
 
-    override val recreated: Boolean get() = access.polyplusRecreated()
+    override val recreated: Boolean get() = screen.recreated
 
     override var name: String
         get() = read { ui.name }
@@ -215,11 +205,11 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
     override val experimental: Boolean
         get() = read { FeatureFlags.isExperimental(ui.settings.dataConfiguration().enabledFeatures()) }
 
-    override fun openDataPacks() = access.polyplusOpenDataPacks(ui.settings.dataConfiguration())
+    override fun openDataPacks() = screen.openDataPackSelectionScreen(ui.settings.dataConfiguration())
 
-    override fun openExperiments() = access.polyplusOpenExperiments(ui.settings.dataConfiguration())
+    override fun openExperiments() = screen.openExperimentsScreen(ui.settings.dataConfiguration())
 
-    override fun create() = access.polyplusOnCreate()
+    override fun create() = screen.onCreate()
 
     override fun cancel() = screen.popScreen()
 
@@ -234,6 +224,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
     override val rules: List<WorldRule>
 
     init {
+        // each rule is only read and written with values of its own type
         @Suppress("UNCHECKED_CAST")
         val all = copy.availableRules().toList().map { it as GameRule<Any> }
         rules = all
@@ -331,8 +322,7 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
 
 internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorldDraft {
     private val mc = Minecraft.getInstance()
-    private val access = screen as WorldEditScreenAccessor
-    private val level = access.polyplusLevelAccess()
+    private val level = screen.levelAccess
 
     init {
         bindVanilla(screen)
@@ -344,7 +334,7 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     /*private val summary: LevelSummary? = runCatching { level.getSummary(level.getDataTag()) }.getOrNull()
     *///?}
 
-    override val name: String = summary?.levelName?.takeIf { it.isNotEmpty() } ?: access.polyplusNameEdit().value
+    override val name: String = summary?.levelName?.takeIf { it.isNotEmpty() } ?: screen.nameEdit.value
 
     override val folder: String get() = level.levelId
 
@@ -376,10 +366,10 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
 
     override fun save(name: String) {
         if (name.isBlank()) return
-        access.polyplusOnRename(name)
+        screen.onRename(name)
     }
 
-    override fun cancel() = access.polyplusCallback().accept(false)
+    override fun cancel() = screen.callback.accept(false)
 
     override fun resetIcon() {
         level.iconFile.ifPresent { FileUtils.deleteQuietly(it.toFile()) }
@@ -388,7 +378,7 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     override fun openFolder() = openPath(level.getLevelPath(LevelResource.ROOT))
 
     override fun backup() {
-        val callback = access.polyplusCallback()
+        val callback = screen.callback
         //? if >= 26.1 {
         EditWorldScreen.makeBackupAndShowToast(level).thenAcceptAsync({ callback.accept(!it) }, mc)
         //?} else {
@@ -397,7 +387,7 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     }
 
     override fun delete() {
-        val callback = access.polyplusCallback()
+        val callback = screen.callback
         try {
             level.deleteLevel()
         } catch (error: IOException) {
@@ -418,7 +408,7 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     }
 
     override fun optimize() {
-        val callback = access.polyplusCallback()
+        val callback = screen.callback
         //? if >= 26.1 {
         val listener = BackupConfirmScreen.Listener { backup, eraseCache ->
             EditWorldScreen.conditionallyMakeBackupAndShowToast(backup, level).thenAcceptAsync({
@@ -445,22 +435,21 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     }
 }
 
-internal class DirectJoinDraft26(screen: DirectJoinServerScreen) : DirectJoinDraft {
+internal class DirectJoinDraft26(private val screen: DirectJoinServerScreen) : DirectJoinDraft {
     private val mc = Minecraft.getInstance()
-    private val access = screen as WorldDirectJoinAccessor
 
     override val lastAddress: String get() = mc.options.lastMpIp
 
     override fun isValid(address: String): Boolean = ServerAddress.isValidAddress(address)
 
     override fun join(address: String) {
-        access.polyplusServerData().ip = address
+        screen.serverData.ip = address
         mc.options.lastMpIp = address
         mc.options.save()
-        access.polyplusCallback().accept(true)
+        screen.callback.accept(true)
     }
 
-    override fun cancel() = access.polyplusCallback().accept(false)
+    override fun cancel() = screen.callback.accept(false)
 }
 
 private fun keyId(key: ResourceKey<*>): String {
@@ -480,8 +469,7 @@ private fun keyName(key: ResourceKey<*>, prefix: String): String {
 }
 
 internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : FlatWorldDraft {
-    private val access = screen as WorldFlatScreenAccessor
-    private val parent: CreateWorldScreen = access.polyplusParent()
+    private val parent: CreateWorldScreen = screen.parent
     private val registries = parent.uiState.settings.worldgenLoadContext()
     private val features = parent.uiState.settings.dataConfiguration().enabledFeatures()
     private var settings by mutableStateOf(screen.settings())
@@ -557,7 +545,7 @@ internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : Fla
     }
 
     override fun done() {
-        access.polyplusApplySettings().accept(settings)
+        screen.applySettings.accept(settings)
         ClientPlatform.setScreen(parent)
     }
 
@@ -572,26 +560,28 @@ internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : Fla
 private val DANGER_TITLES = setOf("selectWorld.deleteQuestion", "selectServer.deleteQuestion")
 
 internal fun confirmSpec(screen: ConfirmScreen): DialogSpec {
-    val access = screen as WorldConfirmAccessor
+    val screen = screen
     val key = (screen.title.contents as? TranslatableContents)?.key
-    val callback = access.polyplusCallback()
+    val callback = screen.callback
     return DialogSpec(
         title = screen.title.string,
-        message = access.polyplusMessage().string,
-        confirmLabel = access.polyplusYes().string,
-        dismissLabel = access.polyplusNo().string,
+        message = screen.message.string,
+        //~ if < 1.21.11 'ButtonComponent' -> 'Button'
+        confirmLabel = screen.yesButtonComponent.string,
+        //~ if < 1.21.11 'ButtonComponent' -> 'Button'
+        dismissLabel = screen.noButtonComponent.string,
         danger = key in DANGER_TITLES,
         onResult = { callback.accept(it) },
     )
 }
 
 internal fun alertSpec(screen: AlertScreen): DialogSpec {
-    val access = screen as WorldAlertAccessor
-    val callback = access.polyplusCallback()
+    val screen = screen
+    val callback = screen.callback
     return DialogSpec(
         title = screen.title.string,
-        message = access.polyplusMessage().string,
-        confirmLabel = access.polyplusOk().string,
+        message = screen.messageText.string,
+        confirmLabel = screen.okButton.string,
         dismissLabel = null,
         danger = false,
         onResult = { callback.run() },

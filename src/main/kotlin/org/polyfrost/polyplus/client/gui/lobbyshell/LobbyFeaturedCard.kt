@@ -147,17 +147,21 @@ private fun FeaturedLobbyCard(lobby: LobbyShell, modifier: Modifier) {
 
 @Composable
 private fun CardStatus(data: ServerData, revision: Int) {
+    // the parameter only exists so Compose recomposes this when the server data changes
     @Suppress("UNUSED_EXPRESSION") revision
     ServerRevisions.of(data)
     when {
         LobbyServers.failed(data) -> CardStatusLine(SocialDangerColor, "Offline", SocialDangerText)
+
         data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${Platform.i18n().getUnformattedText(data.version)}")
+
         data.state() == ServerData.State.SUCCESSFUL -> CardStatusLine(
             SocialSuccessColor,
             data.players?.let { "%,d online".format(it.online()) } ?: "Online",
             SocialTextPrimary,
             trailing = "${data.ping} ms",
         )
+
         else -> CardStatusLine(PolyTheme.current.mutedText, "Checking status...")
     }
 }

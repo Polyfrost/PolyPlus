@@ -210,6 +210,7 @@ object CosmeticCommands {
         val owned = CosmeticCatalog.ownedCosmeticIds()
         val target = when (val choice = equipChoice(group, number, variant, owned, equippedIds())) {
             is EquipChoice.Chosen -> choice.chip
+
             is EquipChoice.NotOwned -> {
                 source.sendFeedback(
                     Component.literal("You don't own the ${choice.variant} variant of ${group.name}.")
@@ -217,6 +218,7 @@ object CosmeticCommands {
                 )
                 return Command.SINGLE_SUCCESS
             }
+
             is EquipChoice.NoSuchVariant -> {
                 val options = choice.options.joinToString(", ")
                 source.sendFeedback(
@@ -225,6 +227,7 @@ object CosmeticCommands {
                 )
                 return Command.SINGLE_SUCCESS
             }
+
             EquipChoice.Empty -> {
                 source.sendFeedback(
                     Component.literal("${group.name} has no variant to equip.")

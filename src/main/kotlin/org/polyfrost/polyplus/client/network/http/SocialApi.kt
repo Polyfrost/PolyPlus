@@ -19,7 +19,6 @@ object SocialApi {
 
     suspend fun removeFriend(player: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/social/friends/$player")
-        Unit
     }
 
     suspend fun incomingRequestsPage(cursor: String?): Result<CursorPage<FriendRequest>> =
@@ -33,17 +32,14 @@ object SocialApi {
 
     suspend fun acceptRequest(id: Int): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/social/requests/$id/accept")
-        Unit
     }
 
     suspend fun declineRequest(id: Int): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/social/requests/$id/decline")
-        Unit
     }
 
     suspend fun cancelRequest(id: Int): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/social/requests/$id")
-        Unit
     }
 
     suspend fun blockedPage(cursor: String?): Result<CursorPage<BlockedPlayer>> =
@@ -51,12 +47,10 @@ object SocialApi {
 
     suspend fun block(player: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.postAuthorized("${PolyPlusConfig.apiUrl}/social/blocked/$player")
-        Unit
     }
 
     suspend fun unblock(player: String): Result<Unit> = runSuspendCatching {
         PolyPlusClient.HTTP.deleteAuthorized("${PolyPlusConfig.apiUrl}/social/blocked/$player")
-        Unit
     }
 
     suspend fun referral(): Result<ReferralInfo> =

@@ -1,12 +1,12 @@
 package org.polyfrost.polyplus.client.features
 
 //? if wwaypoints
-import com.wwaypoints.WaypointsClient
+//import com.wwaypoints.WaypointsClient
 import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9 {
 import net.minecraft.client.KeyMapping
 //?} else {
-/*import net.minecraft.client.options.KeyBinding as KeyMapping
+/*import net.minecraft.client.KeyMapping
 import org.lwjgl.opengl.Display
 *///?}
 //? if >= 26.3 {
@@ -69,6 +69,7 @@ object DefaultSettings {
     private const val CBH_ID = "custom-block-highlight"
     private const val ITEM_PHYSIC_ID = "itemphysiclite"
     private const val WWAYPOINTS_ID = "wwaypoints"
+    private const val ARGENTUM_EXTRAS_ID = "argentum-extras"
     private const val LOOT_BEAMS_ID = "lootbeams"
 
     private const val IQ_PHASE_THREE_CONFIG = "net.iqaddons.mod.config.categories.PhaseThreeConfig"
@@ -84,6 +85,7 @@ object DefaultSettings {
     private const val ITEM_PHYSIC_CONFIG = "xyz.tryfle.oitemphysic.config.OSLConfig"
     private const val LOOT_BEAMS_CONFIG = "com.lootbeams.core.ConfigManager"
     private const val LOOT_BEAMS_ONECONFIG = "com.lootbeams.compat.oneconfig.LootBeamsOneConfig"
+    private const val ARGENTUM_EXTRAS = "dev.rdh.argentum.extras.ArgentumExtras"
     private const val OSL_CONFIG = "net.ornithemc.osl.config.api.config.Config"
     private const val OSL_CONFIG_MANAGER = "net.ornithemc.osl.config.api.ConfigManager"
     private const val OSL_CONFIG_MANAGER_IMPL = "net.ornithemc.osl.config.impl.ConfigManagerImpl"
@@ -156,7 +158,7 @@ object DefaultSettings {
         }
         UNBIND_KEYS.forEach { key -> add(unbindTask(key) { it == key }) }
         //? if wwaypoints {
-        add(
+        /*add(
             Task(
                 id = "unbind:wwaypoints-create-waypoint",
                 label = "keybinds",
@@ -174,7 +176,7 @@ object DefaultSettings {
                 coveredByLegacyFlag = false,
             ),
         )
-        //?}
+        *///?}
         add(
             Task(
                 id = "better-screens",
@@ -243,6 +245,15 @@ object DefaultSettings {
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
                 apply = ::disableItemPhysic,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        add(
+            Task(
+                id = "argentum-extras-dynamic-fov",
+                label = "Argentum Extras",
+                isPresent = { !PolyPlusConfig.dynamicFov && modLoaded(ARGENTUM_EXTRAS_ID) },
+                apply = ::moveDynamicFovToArgentumExtras,
                 coveredByLegacyFlag = false,
             ),
         )
@@ -335,6 +346,7 @@ object DefaultSettings {
             val task = iterator.next()
             when {
                 task.id in applied -> iterator.remove()
+
                 isPresent(task) -> {
                     if (attempt(task.label, task.apply)) {
                         applied += task.id
@@ -342,6 +354,7 @@ object DefaultSettings {
                     }
                     iterator.remove()
                 }
+
                 !task.retryable || ++task.attempts > RETRY_SCAN_LIMIT -> iterator.remove()
             }
         }
@@ -490,7 +503,7 @@ object DefaultSettings {
         Minecraft.getInstance().options?.keyMappings?.asList().orEmpty()
     //?} else {
     /*private fun keyMappings(): List<KeyMapping> =
-        Minecraft.getInstance().options?.keyBindings?.asList().orEmpty()
+        Minecraft.getInstance().options?.keyMappings?.asList().orEmpty()
 
     private val KeyMapping.isUnbound: Boolean get() = keyCode == 0
     *///?}
@@ -501,7 +514,7 @@ object DefaultSettings {
         //? if > 1.8.9 {
         options.keyMappings.forEach { mapping ->
         //?} else {
-        /*options.keyBindings.forEach { mapping ->
+        /*options.keyMappings.forEach { mapping ->
         *///?}
             if (!matches(mapping) || mapping.isUnbound) return@forEach
             mapping.setKey(InputConstants.UNKNOWN)
@@ -515,10 +528,16 @@ object DefaultSettings {
     }
 
     //? if wwaypoints {
-    // wWaypoints registers a create key per label preset and only binds the default preset's out of the box
+    /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box
     private fun unbindWWaypointsCreateKeys() {
+        //? if > 1.8.9 {
         val createKeys = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }
         unbindMatching { it in createKeys && it.isDefault }
+        //?} else {
+        /*// 1.8.9: wWaypoints hands out its own key stand-ins, each wrapping the game's binding
+        val defaults = WaypointsClient.getPresetCreateWaypointKeys().map { it.value }.filter { it.isDefault }.map { it.unwrap() }
+        unbindMatching { it in defaults }
+        *///?}
     }
 
     private fun disableWWaypointsSneakAndSignModifications() {
@@ -528,10 +547,13 @@ object DefaultSettings {
         config.sneakKeybindOverrides = false
         config.signGuiPopup = true
         WaypointsClient.saveConfig()
+        //? if > 1.8.9 {
         val popupKey = WaypointsClient.getSignGuiPopupToggleKey()
+        //?} else
+        /*val popupKey = WaypointsClient.getSignGuiPopupToggleKey().unwrap()*/
         unbindMatching { it == popupKey }
     }
-    //?}
+    *///?}
 
     private fun applyBetterScreens() {
         setYaclField(BETTER_SCREENS_CONFIG, "preventClosingScreens", true)
@@ -622,14 +644,27 @@ object DefaultSettings {
         val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val toggled = type.getField("toggled").get(null)
         toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false)
+        saveItemPhysic()
+        logger.info("Disabled ItemPhysicLite")
+    }
 
+    private fun moveDynamicFovToArgentumExtras() {
+        val type = findClass(ARGENTUM_EXTRAS) ?: error("$ARGENTUM_EXTRAS is missing")
+        val storage = type.getDeclaredField("CONFIG_STORAGE").apply { isAccessible = true }.get(null)
+        val config = storage.javaClass.getMethod("getData").invoke(storage)
+        config.javaClass.getField("dynamicFovStrength").setInt(config, 0)
+        storage.javaClass.getMethod("save").invoke(storage)
+        logger.info("Moved the disabled Dynamic FOV setting to Argentum Extras")
+    }
+
+    fun saveItemPhysic() {
+        val type = findClass(ITEM_PHYSIC_CONFIG) ?: error("$ITEM_PHYSIC_CONFIG is missing")
         val managers = findClass(OSL_CONFIG_MANAGER_IMPL)?.getDeclaredField("MANAGERS")
             ?.apply { isAccessible = true }?.get(null) as? Map<*, *> ?: error("$OSL_CONFIG_MANAGER_IMPL is missing")
         val config = managers.values.filterNotNull().firstNotNullOfOrNull { manager ->
             (manager.javaClass.getMethod("getConfigs").invoke(manager) as Collection<*>).firstOrNull(type::isInstance)
         } ?: error("ItemPhysicLite has not registered its config")
         findClass(OSL_CONFIG_MANAGER)!!.getMethod("save", findClass(OSL_CONFIG)).invoke(null, config)
-        logger.info("Disabled ItemPhysicLite")
     }
 
     private fun disableLootBeams() {

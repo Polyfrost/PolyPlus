@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.connection
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screen.Screen
-*///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
@@ -14,8 +10,8 @@ import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen
-import net.minecraft.client.gui.screen.menu.multiplayer.DisconnectedScreen
+import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.client.gui.screens.DisconnectedScreen
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -30,9 +26,12 @@ object ConnectionRoutes {
         val custom: Screen? = when (screen.javaClass) {
             ConnectScreen::class.java ->
                 if (P2PConnectionContext.hasPendingJoin()) null else ConnectingScreen(shell, screen as ConnectScreen)
+
             DisconnectedScreen::class.java -> DisconnectedShellScreen(shell, screen as DisconnectedScreen)
+
             GenericMessageScreen::class.java ->
                 if (startupMessage(screen)) null else StatusMessageScreen(shell, screen as GenericMessageScreen)
+
             else -> null
         }
         return custom?.let { Routed.show(it) }
@@ -40,7 +39,7 @@ object ConnectionRoutes {
         /*val type = screen.javaClass
         if (type != ConnectScreen::class.java && type != DisconnectedScreen::class.java) return null
         val shell = ScreenRouter.contextShell()
-        if (!Minecraft.getInstance().isOnSameThread) {
+        if (!Minecraft.getInstance().isSameThread) {
             ClientPlatform.runOnMain { ClientPlatform.setScreen(screen) }
             return Routed.Consumed
         }

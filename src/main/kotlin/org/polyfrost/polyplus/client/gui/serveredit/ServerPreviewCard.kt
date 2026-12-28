@@ -93,8 +93,11 @@ private fun MetaLine(data: ServerData, status: PreviewStatus) {
     val muted = PolyTheme.current.mutedText
     val text = when (status) {
         PreviewStatus.Idle -> AnnotatedString("Enter an address to check status")
+
         PreviewStatus.Checking -> AnnotatedString("Checking status...")
+
         PreviewStatus.Offline -> AnnotatedString(Platform.i18n().getUnformattedText(data.motd), SpanStyle(color = SocialDangerText))
+
         else -> buildAnnotatedString {
             data.players?.let { append("%,d online · ".format(it.online())) }
             append("${data.ping} ms · ")
