@@ -1239,6 +1239,7 @@ import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.emotes.playback.EmoteController
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.cosmetics.render.ChestWear
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticRenderer
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
 import org.polyfrost.polyplus.client.cosmetics.sets.BonusEffects
@@ -1485,8 +1486,7 @@ object PlayerPreviewRenderer {
                 model,
                 equipment,
                 particleColor(source),
-                false,
-                false,
+                ChestWear.None,
                 cape != null,
                 emptySet(),
                 CosmeticWearers.previewWearer(),

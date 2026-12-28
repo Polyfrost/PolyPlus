@@ -1200,7 +1200,8 @@ class CosmeticScene private constructor(
         var back = Float.MAX_VALUE
         for (i in 0 until vertices) {
             val x = abs(positions[i * 3]) - SLEEVE_X
-            if (x < -SLEEVE_WALL) return null
+            val crossesBody = positions[i * 3] * positions[(i xor 2) * 3] < 0f
+            if (x < -SLEEVE_WALL || crossesBody) return null
             val y = positions[i * 3 + 1] - SLEEVE_Y
             val z = positions[i * 3 + 2]
             if (x >= SLEEVE_WRAP) outer = min(outer, x)
@@ -1274,6 +1275,7 @@ class CosmeticScene private constructor(
 
         //? if > 1.8.9 {
         const val SLEEVE_TOP_CLEARANCE = SLEEVE_CLEARANCE
+
         //?} else
         //const val SLEEVE_TOP_CLEARANCE = SLEEVE_CLEARANCE + 0.5f
         val CLEANER: Cleaner = Cleaner.create()

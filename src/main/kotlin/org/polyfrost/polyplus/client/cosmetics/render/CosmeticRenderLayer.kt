@@ -69,7 +69,7 @@ class CosmeticRenderLayer(
             val wearer = if (preview) CosmeticWearers.previewWearerId(state.id) else if (player != null) CosmeticWearers.wearerId(player.uuid) else return
             if (!preview) CosmeticEquips.seen(wearer)
             if (equipment.equipped().isEmpty() && !BonusEffects.active(player?.uuid, preview)) return
-            CosmeticRenderer.submit(poseStack, submitNodeCollector, lightCoords, state, parentModel, equipment, resolveParticleColor(state.id, preview, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, state), capeShown(state, player), hiddenSlotsFor(player, equipment), wearer, preview)
+            CosmeticRenderer.submit(poseStack, submitNodeCollector, lightCoords, state, parentModel, equipment, resolveParticleColor(state.id, preview, player), ChestWear.of(resolveChestplateEquipped(player), sleevesDrawn(equipment, state)), capeShown(state, player), hiddenSlotsFor(player, equipment), wearer, preview)
         }
     }
 
@@ -117,7 +117,7 @@ class CosmeticRenderLayer(
             if (!preview) CosmeticEquips.seen(wearer)
             if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, preview)) return
             val renderContext = PlayerRenderContext.from(player, partialTicks, limbSwingAmount, ageInTicks)
-            CosmeticRenderer.render(poseStack, bufferSource, lightCoords, player, renderContext, parentModel, equipment, resolveParticleColor(player.id, preview, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, player), capeShown(player), hiddenSlotsFor(player, equipment), wearer, preview)
+            CosmeticRenderer.render(poseStack, bufferSource, lightCoords, player, renderContext, parentModel, equipment, resolveParticleColor(player.id, preview, player), ChestWear.of(resolveChestplateEquipped(player), sleevesDrawn(equipment, player)), capeShown(player), hiddenSlotsFor(player, equipment), wearer, preview)
         }
     }
 }
@@ -182,7 +182,7 @@ private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.ja
         CosmeticEquips.seen(wearer)
         if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, false)) return
         val renderContext = PlayerRenderContext.from(player, partialTicks, limbSwingAmount, ageInTicks)
-        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), resolveChestplateEquipped(player), sleevesDrawn(equipment, player), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
+        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), ChestWear.of(resolveChestplateEquipped(player), sleevesDrawn(equipment, player)), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
     }
 }
 *///?}
@@ -264,8 +264,7 @@ internal fun collectCosmetics(player: AbstractClientPlayer, model: PlayerModel, 
             model,
             equipment,
             CosmeticCatalog.getParticleColor(player.uuid),
-            player.getArmor(CHEST) != null,
-            sleevesDrawn(equipment, player),
+            ChestWear.of(player.getArmor(CHEST) != null, sleevesDrawn(equipment, player)),
             capeShown(player),
             hiddenSlotsFor(player, equipment),
             wearer,
@@ -353,8 +352,7 @@ class CosmeticRenderLayer(private val renderer: PlayerRenderer) : EntityRenderLa
                 renderer.getModel(),
                 equipment,
                 CosmeticCatalog.getParticleColor(player.uuid),
-                player.getArmor(CHEST) != null,
-                sleevesDrawn(equipment, player),
+                ChestWear.of(player.getArmor(CHEST) != null, sleevesDrawn(equipment, player)),
                 capeShown(player),
                 hiddenSlotsFor(player, equipment),
                 wearer,

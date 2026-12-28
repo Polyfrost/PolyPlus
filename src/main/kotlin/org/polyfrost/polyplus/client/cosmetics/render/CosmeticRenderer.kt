@@ -109,8 +109,7 @@ object CosmeticRenderer {
         playerModel: PlayerModel,
         equipment: CosmeticEquipment,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         wearer: Long,
@@ -123,7 +122,7 @@ object CosmeticRenderer {
         layerRoot(poseStack, preview)
         if (preview) PreviewEffects.place(tracked, poseStack.last().pose(), root)
         val overlay = LivingEntityRenderer.getOverlayCoords(state, 0f)
-        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, sleevesDrawn, capeShown, hiddenSlots)
+        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chest, capeShown, hiddenSlots)
         for (at in 0 until draws.size) {
             val draw = draws[at]
             if (!draw.model) continue
@@ -148,8 +147,7 @@ object CosmeticRenderer {
         playerModel: PlayerModel,
         equipment: CosmeticEquipment,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         wearer: Long,
@@ -162,7 +160,7 @@ object CosmeticRenderer {
         layerRoot(poseStack, preview)
         if (preview) PreviewEffects.place(tracked, poseStack.last().pose(), root)
         val overlay = LivingEntityRenderer.getOverlayCoords(player, 0f)
-        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, sleevesDrawn, capeShown, hiddenSlots)
+        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chest, capeShown, hiddenSlots)
         for (at in 0 until draws.size) {
             val draw = draws[at]
             if (!draw.model) continue
@@ -183,8 +181,7 @@ object CosmeticRenderer {
         playerModel: PlayerModel,
         equipment: CosmeticEquipment,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         wearer: Long,
@@ -193,7 +190,7 @@ object CosmeticRenderer {
         val events = renderContext.signals.events(PlayerSignals.READER_COSMETICS)
         if (renderContext.isInvisible) return
         layerRoot(poseStack, false)
-        draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, sleevesDrawn, capeShown, hiddenSlots, collect = true)
+        draws(tracked, events, equipment, renderContext, playerModel, particleColor, chest, capeShown, hiddenSlots, collect = true)
     }
     *///?} else {
     /*fun render(
@@ -203,8 +200,7 @@ object CosmeticRenderer {
         playerModel: PlayerModel,
         equipment: CosmeticEquipment,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         wearer: Long = Renderer.PREVIEW_WEARER,
@@ -221,7 +217,7 @@ object CosmeticRenderer {
             GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, modelView)
             PreviewEffects.place(tracked, Matrix4f(modelView).mul(poseStack.last().pose()), root)
         }
-        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, sleevesDrawn, capeShown, hiddenSlots)
+        val draws = draws(tracked, events, equipment, renderContext, playerModel, particleColor, chest, capeShown, hiddenSlots)
         for (at in 0 until draws.size) {
             val draw = draws[at]
             if (!draw.model) continue
@@ -241,8 +237,7 @@ object CosmeticRenderer {
         playerModel: PlayerModel,
         equipment: CosmeticEquipment,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         wearer: Long,
@@ -253,7 +248,7 @@ object CosmeticRenderer {
         val events = renderContext.signals.events(PlayerSignals.READER_COSMETICS)
         if (renderContext.isInvisible) return
         entityRoot(entityId, false, playerModel)
-        draws(tracked, events, equipment, renderContext, playerModel, particleColor, chestplateEquipped, sleevesDrawn, capeShown, hiddenSlots, collect = true)
+        draws(tracked, events, equipment, renderContext, playerModel, particleColor, chest, capeShown, hiddenSlots, collect = true)
     }
 
     private val modelView = BufferUtils.createFloatBuffer(16)
@@ -324,8 +319,7 @@ object CosmeticRenderer {
         renderContext: PlayerRenderContext,
         playerModel: PlayerModel,
         particleColor: Int?,
-        chestplateEquipped: Boolean,
-        sleevesDrawn: Boolean,
+        chest: ChestWear,
         capeShown: Boolean,
         hiddenSlots: Set<BodySlot>,
         collect: Boolean = false,
@@ -342,10 +336,10 @@ object CosmeticRenderer {
             if (cosmetic.slot in hiddenSlots) continue
             val tint = particleColor?.takeIf { cosmetic.slot == BodySlot.Aura && cosmetic.scene.asset == null }
             val backOffset = when {
-                chestplateEquipped && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
+                chest != ChestWear.None && (cosmetic.slot == BodySlot.Backpack || cosmetic.slot == BodySlot.Tail) -> CHESTPLATE_BACK_OFFSET
 
                 // only vanilla's cape layer gets the armor shift; engine capes stay put
-                cosmetic.slot == BodySlot.Wings && capeShown -> CAPE_BACK_OFFSET + if (chestplateEquipped) ARMORED_CAPE_SHIFT else 0f
+                cosmetic.slot == BodySlot.Wings && capeShown -> CAPE_BACK_OFFSET + if (chest != ChestWear.None) ARMORED_CAPE_SHIFT else 0f
 
                 cosmetic.slot == BodySlot.Wings && wearsCape -> CAPE_BACK_OFFSET
 
@@ -353,7 +347,7 @@ object CosmeticRenderer {
             }
             val drawn = draw(wearer, cosmetic, owner, playerModel, renderContext, backOffset, bits, tint, collect, equipped = true)
             if (drawn != null) {
-                drawn.sleeves = sleevesDrawn
+                drawn.sleeves = chest == ChestWear.Sleeves
                 draws.add(drawn)
             }
         }
