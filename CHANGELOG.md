@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
-- The lobby world and old worlds no longer stay in memory after you join another world
+- The lobby world no longer stays in memory after you join another world
 
 ## [2.8.0] - 2026-12-25
 
