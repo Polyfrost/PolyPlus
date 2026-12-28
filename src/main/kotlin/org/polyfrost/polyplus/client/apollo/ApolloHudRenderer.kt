@@ -164,8 +164,9 @@ object ApolloHudRenderer {
     internal fun displayName(icon: ApolloIcon.Item): String? {
         val stack = item(icon) ?: return null
         val name = icon.name?.lowercase(Locale.ROOT)?.substringAfter(':')
-        if (!name.isNullOrEmpty() && Item.REGISTRY.getKey(stack.item)?.toString()?.substringAfter(':') != name) return null
-        return stack.hoverName
+        val exact = name.isNullOrEmpty() || Item.getId(stack.item) == icon.id ||
+            Item.REGISTRY.getKey(stack.item)?.toString()?.substringAfter(':') == name
+        return if (exact) stack.legacyHoverName else null
     }
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {
