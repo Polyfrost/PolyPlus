@@ -209,7 +209,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     @Text(
         title = "Hidden Cooldowns",
-        description = "Items whose cooldown is not shown, comma separated. Use the item's name or ID, or the server's name for the cooldown.",
+        description = "Items whose cooldown is not shown, comma separated. Use the item's name, its ID like ender_pearl, or the server's name for the cooldown.",
         placeholder = "ender pearl, golden apple",
     )
     var hiddenCooldowns = ""
