@@ -162,5 +162,7 @@ class ApolloHudTest {
         }
         for (filter in listOf("", " , ", "pearl", "shield")) assertFalse(ApolloHud.matchesFilter(filter, *names), filter)
         assertFalse(ApolloHud.matchesFilter("golden apple", "gapple", "minecraft:enchanted_golden_apple", null))
+        assertTrue(ApolloHud.matchesFilter("kit:pearl", "kit:pearl"))
+        assertFalse(ApolloHud.matchesFilter("kit:pearl", "event:pearl"))
     }
 }

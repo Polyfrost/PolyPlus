@@ -196,7 +196,7 @@ object ApolloHud {
     }
 
     private fun filterKey(name: String): String =
-        name.substringAfter(':').replace('_', ' ').replace('-', ' ').trim().lowercase(Locale.ROOT)
+        name.trim().lowercase(Locale.ROOT).removePrefix("minecraft:").replace('_', ' ').replace('-', ' ')
 
     /** Clock text as Lunar Client shows it: h:mm:ss, or the server's DurationFormatUtils pattern. */
     fun format(ms: Long, pattern: String?): String {

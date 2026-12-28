@@ -20,7 +20,6 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.oneconfig.api.config.v1.annotations.RadioButton
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.Hud
@@ -59,8 +58,6 @@ private const val EFFECT_ICONS_BOTTOM = 56f
 private const val EDGE = 4f
 private val TRACK = PolyColor(0x80000000.toInt())
 private const val SAMPLE_MS = 9_000L
-private const val DISPLAY_FULL = 0
-private const val DISPLAY_NUMBER = 2
 private val SAMPLE_PEARL = ApolloIcon.Item("minecraft:ender_pearl", 368, 0)
 
 /** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale and hide. */
@@ -258,14 +255,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     private fun filteredOut(cooldown: ApolloHud.ShownCooldown): Boolean {
         if (hiddenCooldowns.isBlank()) return false
         val item = cooldown.icon as? ApolloIcon.Item
-        val itemName = item?.let(ApolloHudRenderer::item)?.let {
-            //? if > 1.8.9 {
-            it.hoverName.string
-            //?} else {
-            /*it.hoverName
-            *///?}
-        }
-        return ApolloHud.matchesFilter(hiddenCooldowns, cooldown.name, item?.name, itemName)
+        return ApolloHud.matchesFilter(hiddenCooldowns, cooldown.name, item?.name, item?.let(ApolloHudRenderer::displayName))
     }
 
     override fun shouldShow(): Boolean = PolyPlusConfig.apolloCooldowns && rows.value.isNotEmpty()
@@ -407,8 +397,8 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "height", "build limit")
 
-    @RadioButton(title = "Display", options = ["Full Text", "No Label", "Number Only"])
-    var display = 0
+    @Switch(title = "Show Label", description = "Show the limit's name before the blocks left.")
+    var showLabel = true
 
     // read from the Hud constructor, before this class's fields are set
     private var ready = false
@@ -442,9 +432,9 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     }
 
     private fun labelled(nameJson: String, blocks: Int): List<TextRun> {
-        val status = ApolloHeightLimits.status(blocks, numberOnly = display == DISPLAY_NUMBER)
+        val status = ApolloHeightLimits.status(blocks)
         val color = PolyColor(ApolloHeightLimits.argb(blocks))
-        if (display != DISPLAY_FULL) return listOf(TextRun(status, color))
+        if (!showLabel) return listOf(TextRun(status, color))
         val name = nameJson.ifBlank { null }?.let(ApolloHudElements::runs) ?: listOf(TextRun("Height limit"))
         return name + TextRun(": $status", color)
     }
