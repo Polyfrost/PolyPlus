@@ -23,7 +23,7 @@ public class MixinUtilOpenUri {
         at = @At(value = "INVOKE", target = "Ljava/lang/Runtime;exec([Ljava/lang/String;)Ljava/lang/Process;")
     )
     private Process polyplus$discardOpenerOutput(Runtime runtime, String[] command, Operation<Process> original) throws IOException {
-        // Vanilla closes the opener's output right away, and libgamemodeauto prints in every child process, so SIGPIPE kills it
+        // Vanilla closes the opener's output right away, and libgamemodeauto can print in child processes, so SIGPIPE kills it
         if ((Object) this != Util.OS.LINUX) return original.call(runtime, command);
         return new ProcessBuilder(command)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
