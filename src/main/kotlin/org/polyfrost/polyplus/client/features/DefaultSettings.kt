@@ -58,6 +58,12 @@ object DefaultSettings {
         "Reload Mod",
     )
 
+    //? if > 1.8.9 {
+    private const val WAYPOINT_MENU_KEY = "key.wwaypoints.open_menu"
+    private const val MUTE_MICROPHONE_KEY = "key.mute_microphone"
+    private const val DISABLE_VOICE_CHAT_KEY = "key.disable_voice_chat"
+    //?}
+
     private val POST_LEGACY_UNBINDS = setOf("key.debug.noxesium", "Open Mod Configuration", "Reload Mod")
 
     private const val BETTER_SCREENS_ID = "betterscreens"
@@ -157,6 +163,10 @@ object DefaultSettings {
             add(unbindTask(namespace) { key -> namespace in key.split('.') })
         }
         UNBIND_KEYS.forEach { key -> add(unbindTask(key) { it == key }) }
+        //? if > 1.8.9 {
+        add(rebindDefaultTask(WAYPOINT_MENU_KEY, "key.keyboard.u", clashesWith = MUTE_MICROPHONE_KEY))
+        add(rebindDefaultTask(DISABLE_VOICE_CHAT_KEY, null))
+        //?}
         //? if wwaypoints {
         /*add(
             Task(
@@ -284,6 +294,16 @@ object DefaultSettings {
         apply = { unbindMatching { matches(it.name) } },
         coveredByLegacyFlag = id !in POST_LEGACY_UNBINDS,
     )
+
+    //? if > 1.8.9 {
+    private fun rebindDefaultTask(name: String, key: String?, clashesWith: String = name) = Task(
+        id = "rebind:$name",
+        label = "keybinds",
+        isPresent = { keyMappings().mapTo(HashSet()) { it.name }.containsAll(listOf(name, clashesWith)) },
+        apply = { rebindDefault(name, key) },
+        coveredByLegacyFlag = false,
+    )
+    //?}
 
     private val LEGACY_TASKS = TICK_TASKS.filter(Task::coveredByLegacyFlag)
 
@@ -526,6 +546,17 @@ object DefaultSettings {
             options.save()
         }
     }
+
+    //? if > 1.8.9 {
+    private fun rebindDefault(name: String, key: String?) {
+        val options = Minecraft.getInstance().options ?: return
+        val mapping = keyMappings().firstOrNull { it.name == name && it.isDefault } ?: return
+        mapping.setKey(key?.let(InputConstants::getKey) ?: InputConstants.UNKNOWN)
+        KeyMapping.resetMapping()
+        options.save()
+        logger.info("Moved keybind {} to {}", name, mapping.saveString())
+    }
+    //?}
 
     //? if wwaypoints {
     /*// wWaypoints registers a create key per label preset and only binds the default preset's out of the box

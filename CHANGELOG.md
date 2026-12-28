@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- M no longer opens the wWaypoints menu and mutes your Simple Voice Chat microphone at the same time. The waypoint menu is on U now, unless you already changed its key
+- Saying no to a duo emote or a Keyframe highlight with N no longer turns Simple Voice Chat off. Its Disable Voice Chat key is unbound by default now, unless you already changed it
 
 ## [2.8.0] - 2026-12-25
 
