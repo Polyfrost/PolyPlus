@@ -432,6 +432,17 @@ object LobbyCapture {
     }
 
     @JvmStatic
+    fun onQuit() {
+        val mc = Minecraft.getInstance()
+        val level = mc.level ?: return
+        if (level !== trackedLevel || settled < SETTLED_TICKS || LobbyScene.terrainActive()) return
+        settled = 0
+        val source = source(mc) ?: return
+        LobbySceneStore.recordLeave(source.world)
+        LobbySceneStore.flush()
+    }
+
+    @JvmStatic
     fun onLeave() {
         val mc = Minecraft.getInstance()
         val level = mc.level ?: return

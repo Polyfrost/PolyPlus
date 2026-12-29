@@ -25,6 +25,7 @@ import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.deleteIfExists
 import kotlin.math.hypot
 import kotlin.math.pow
@@ -108,6 +109,7 @@ object LobbySceneStore {
     private const val RECENCY_FLOOR = 0.3
     private const val DAY_MILLIS = 86_400_000.0
     private const val NAME_BYTES = 6
+    private const val FLUSH_SECONDS = 2L
 
     //? if > 1.8.9 {
     private val BUNDLED = listOf(
@@ -229,6 +231,11 @@ object LobbySceneStore {
         lastWorld = world
     }
 
+    fun flush() {
+        runCatching { writer.submit {}.get(FLUSH_SECONDS, TimeUnit.SECONDS) }
+            .onFailure { LOBBY_LOGGER.warn("Could not finish saving the scene index", it) }
+    }
+
     fun serverScene(address: String): String? {
         ensureLoaded()
         return state.serverScenes[serverKey(address)]?.takeIf { id -> sceneById(id) != null }
@@ -295,7 +302,7 @@ object LobbySceneStore {
         val pick = pinned?.let { id -> (usable + BUNDLED).firstOrNull { it.id == id } }
         val back = LobbyCapture.returnEntry()?.takeIf { problem(it) == null }
         val choice = when (mode) {
-            SceneMode.AUTOMATIC -> back
+            SceneMode.AUTOMATIC -> back ?: state.lastWorld?.let { w -> usable.firstOrNull { it.world == w } }
 
             SceneMode.PICK -> pick ?: back
 

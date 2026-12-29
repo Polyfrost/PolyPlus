@@ -58,6 +58,7 @@ public class MixinMinecraft {
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
     private void polyplus$captureOnLeave(Screen screen, boolean keepResourcePacks, boolean stopSound, CallbackInfo ci) {
         if (((Minecraft) (Object) this).isRunning()) LobbyCapture.onLeave();
+        else LobbyCapture.onQuit();
     }
 
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("RETURN"))
@@ -68,6 +69,7 @@ public class MixinMinecraft {
     /*@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"))
     private void polyplus$captureOnLeave(Screen screen, boolean keepResourcePacks, CallbackInfo ci) {
         if (((Minecraft) (Object) this).isRunning()) LobbyCapture.onLeave();
+        else LobbyCapture.onQuit();
     }
 
     @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("RETURN"))
@@ -175,7 +177,10 @@ public class MixinMinecraft {
 
     @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("HEAD"))
     private void polyplus$captureOnLeave(ClientLevel world, String message, CallbackInfo ci) {
-        if (world == null && running) LobbyCapture.onLeave();
+        if (world == null) {
+            if (running) LobbyCapture.onLeave();
+            else LobbyCapture.onQuit();
+        }
     }
 
     @Inject(method = "setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V", at = @At("RETURN"))
