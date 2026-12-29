@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
-- The lobby shows the server or world you left last, including after you close the game while on it
+- The lobby no longer goes back to an older server after you switch servers and leave, and Follow server remembers the server you closed the game on
 
 ## [2.8.0] - 2026-12-25
 

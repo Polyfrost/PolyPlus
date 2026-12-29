@@ -428,7 +428,7 @@ object LobbyCapture {
         val back = returning ?: return
         if (!back.pending || busy || copying != null || surveying != null || leaving != null) return
         back.pending = false
-        if (back.entry == null) back.entry = back.fallback
+        if (back.entry == null) back.entry = back.fallback ?: LobbySceneStore.usableScenes.firstOrNull { it.world == back.world }
     }
 
     @JvmStatic
@@ -437,8 +437,7 @@ object LobbyCapture {
         val level = mc.level ?: return
         if (level !== trackedLevel || settled < SETTLED_TICKS || LobbyScene.terrainActive()) return
         settled = 0
-        val source = source(mc) ?: return
-        LobbySceneStore.recordLeave(source.world)
+        LobbySceneStore.recordLeave(world(mc) ?: return)
         LobbySceneStore.flush()
     }
 
@@ -449,13 +448,13 @@ object LobbyCapture {
         val player = mc.player ?: return
         if (level !== trackedLevel || settled < SETTLED_TICKS || LobbyScene.terrainActive()) return
         settled = 0
-        val source = source(mc)
-        if (source == null) {
+        val world = world(mc)
+        if (world == null) {
             returning = null
             return
         }
-        returning = Return(source.world, recent?.takeIf { it.world == source.world })
-        LobbySceneStore.recordLeave(source.world)
+        returning = Return(world, recent?.takeIf { it.world == world })
+        LobbySceneStore.recordLeave(world)
         inFlight?.let {
             it.handOver = true
             it.left = level
@@ -575,25 +574,37 @@ object LobbyCapture {
         report(source, feet, "started")
     }
 
+    private fun world(mc: Minecraft): String? {
+        val server = mc.singleplayerServer
+        //? if > 1.8.9 {
+        if (mc.hasSingleplayerServer() && server != null) {
+            return "world:${server.getWorldPath(LevelResource.ROOT).normalize().fileName?.toString() ?: server.worldData.levelName}"
+        }
+        //?} else {
+        /*if (mc.isIntegratedServerRunning && server != null) return "world:${server.worldSaveName}"
+        *///?}
+        return mc.currentServer?.let { LobbySceneStore.worldKey(it.ip) }
+    }
+
     private fun source(mc: Minecraft, action: LobbySpotAction? = null): Source? {
         if (!LobbySceneStore.captureEnabled || sessionPacked(mc)) return null
+        val world = world(mc) ?: return null
         val connection = session.get()
         val stack = LobbyPacks.activeIds().toSet()
         val server = mc.singleplayerServer
         //? if > 1.8.9 {
         if (mc.hasSingleplayerServer() && server != null) {
-            val folder = server.getWorldPath(LevelResource.ROOT).normalize().fileName?.toString() ?: server.worldData.levelName
-            return Source("world:$folder", server.worldData.levelName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
+            return Source(world, server.worldData.levelName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
         }
         //?} else {
         /*if (mc.isIntegratedServerRunning && server != null) {
-            return Source("world:${server.worldSaveName}", server.worldName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
+            return Source(world, server.worldName, LobbySceneEntry.ORIGIN_WORLD, LobbyPrivacy.OWN_WORLD, connection, stack, action)
         }
         *///?}
         val data = mc.currentServer ?: return null
         val live = if (OneClientApi.isConnected) OneClientApi.scenePolicy else policy
         if (!LobbySceneStore.serverAllows(data.ip, live)) return null
-        return Source(LobbySceneStore.worldKey(data.ip), data.name, LobbySceneEntry.ORIGIN_SERVER, LobbyPrivacy.SERVER, connection, stack, action, data.ip)
+        return Source(world, data.name, LobbySceneEntry.ORIGIN_SERVER, LobbyPrivacy.SERVER, connection, stack, action, data.ip)
     }
 
     fun spotAccess(): LobbySpotAccess {

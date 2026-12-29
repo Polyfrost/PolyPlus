@@ -302,7 +302,7 @@ object LobbySceneStore {
         val pick = pinned?.let { id -> (usable + BUNDLED).firstOrNull { it.id == id } }
         val back = LobbyCapture.returnEntry()?.takeIf { problem(it) == null }
         val choice = when (mode) {
-            SceneMode.AUTOMATIC -> back ?: state.lastWorld?.let { w -> usable.firstOrNull { it.world == w } }
+            SceneMode.AUTOMATIC -> back
 
             SceneMode.PICK -> pick ?: back
 
