@@ -21,24 +21,39 @@ class KeyframeClipsTest {
             val opened = mutableListOf<String>()
 
             @JvmStatic fun isRecording() = false
+
             @JvmStatic fun isPaused() = false
+
             @JvmStatic fun canRecord() = false
+
             @JvmStatic fun recordedTicks() = 0
+
             @JvmStatic fun toggleRecording() = Unit
+
             @JvmStatic fun togglePause() = Unit
+
             @JvmStatic fun cancelRecording() = Unit
+
             @JvmStatic fun recordingsDirectory(): Path = Path.of("recordings")
+
             @JvmStatic fun clipsDirectory(): Path = Path.of("clips")
+
             @JvmStatic fun isReplaying() = false
+
             @JvmStatic fun openEditor() = Unit
+
             @JvmStatic fun openEditor(recording: Path) { opened += "$recording" }
+
             @JvmStatic fun scan(recording: Path, protocol: Int) = Summary("$recording on $protocol", 0)
         }
     }
 
+    // stands in for the same class with the clip methods, so their parameters must match what Api looks up
+    @Suppress("UnusedParameter")
     class NewKeyframe : OldKeyframe() {
         companion object {
             @JvmStatic fun openEditor(recording: Path, startTick: Int) { opened += "$recording from $startTick" }
+
             @JvmStatic fun scanClips(recording: Path, protocol: Int) = listOf(Summary("first on $protocol", 100), Summary("second on $protocol", 1400))
         }
     }
