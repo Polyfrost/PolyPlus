@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- When your Minecraft account is banned from multiplayer, joining a server shows the ban reason and how long it lasts (1.21 and 26.x)
 
 ## [2.8.0] - 2026-12-25
 

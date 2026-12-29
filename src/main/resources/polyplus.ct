@@ -141,6 +141,7 @@ accessible field net/minecraft/client/gui/components/ImageButton sprites Lnet/mi
 accessible field net/minecraft/client/gui/screens/AlertScreen callback Ljava/lang/Runnable;
 accessible field net/minecraft/client/gui/screens/AlertScreen messageText Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/AlertScreen okButton Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/BanNoticeScreens getBannedScreenText (Lcom/mojang/authlib/minecraft/BanDetails;)Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/ConfirmScreen callback Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;
 accessible field net/minecraft/client/gui/screens/ConfirmScreen message Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/ConnectScreen aborted Z

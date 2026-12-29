@@ -7,9 +7,11 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.Screen
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
+import net.minecraft.client.gui.screens.BanNoticeScreens
 import net.minecraft.client.multiplayer.ServerData as ServerData
 import net.minecraft.client.multiplayer.TransferState
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import java.time.Instant
 //?} else {
 /*// the alias keeps the vanilla class, which a plain import maps to LobbyServerData
 // the alias keeps the vanilla class, which a plain import maps to LobbyServerData
@@ -43,6 +45,8 @@ object SessionRefresh {
     private const val LOGIN_FAILED_KEY = "disconnect.loginFailedInfo"
     private const val INVALID_SESSION_KEY = "disconnect.loginFailedInfo.invalidSession"
     private const val SERVERS_UNAVAILABLE_KEY = "disconnect.loginFailedInfo.serversUnavailable"
+    //? if > 1.8.9
+    private const val USER_BANNED_KEY = "disconnect.loginFailedInfo.userBanned"
     private const val REFRESH_TIMEOUT_MS = 30_000L
 
     private const val PREJOIN_WAIT_MS = 8_000L
@@ -286,6 +290,16 @@ object SessionRefresh {
 
     @JvmStatic
     fun isServersUnavailable(reason: Component): Boolean = hasLoginFailure(reason, SERVERS_UNAVAILABLE_KEY)
+
+    @JvmStatic
+    fun withBanDetails(reason: Component): Component {
+        if (!hasLoginFailure(reason, USER_BANNED_KEY)) return reason
+        val mc = Minecraft.getInstance()
+        if (mc.isNameBanned) return reason
+        val ban = mc.multiplayerBan() ?: return reason
+        if (ban.expires()?.isBefore(Instant.now()) == true) return reason
+        return BanNoticeScreens.getBannedScreenText(ban)
+    }
 
     private fun hasLoginFailure(reason: Component, key: String): Boolean {
         val contents = reason.contents as? TranslatableContents ?: return false
