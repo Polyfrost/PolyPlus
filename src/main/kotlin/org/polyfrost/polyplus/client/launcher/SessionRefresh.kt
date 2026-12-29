@@ -49,7 +49,6 @@ object SessionRefresh {
 
     //? if > 1.8.9 {
     private const val USER_BANNED_KEY = "disconnect.loginFailedInfo.userBanned"
-    private const val MULTIPLAYER_SCOPE = "MULTIPLAYER"
     //?}
 
     private const val REFRESH_TIMEOUT_MS = 30_000L
@@ -297,18 +296,21 @@ object SessionRefresh {
     fun isServersUnavailable(reason: Component): Boolean = hasLoginFailure(reason, SERVERS_UNAVAILABLE_KEY)
 
     @JvmStatic
-    fun withBanDetails(reason: Component): Component {
-        if (!hasLoginFailure(reason, USER_BANNED_KEY)) return reason
+    fun withBanDetails(reason: Component): Component = withBanDetails(reason) {
         val mc = Minecraft.getInstance()
-        if (mc.isNameBanned) return reason
-        val ban = multiplayerBan(mc) ?: return reason
+        if (mc.isNameBanned) null else multiplayerBan(mc)
+    }
+
+    internal fun withBanDetails(reason: Component, findBan: () -> BanDetails?): Component {
+        if (!hasLoginFailure(reason, USER_BANNED_KEY)) return reason
+        val ban = findBan() ?: return reason
         if (ban.expires()?.isBefore(Instant.now()) == true) return reason
         return BanNoticeScreens.getBannedScreenText(ban)
     }
 
     private fun multiplayerBan(mc: Minecraft): BanDetails? = runCatching { mc.userApiService.fetchProperties() }
         .onFailure { LOGGER.warn("Could not load the ban details", it) }
-        .fold({ it.bannedScopes()[MULTIPLAYER_SCOPE] }, { mc.multiplayerBan() })
+        .fold({ it.bannedScopes()[BanDetails.MULTIPLAYER_SCOPE] }, { mc.multiplayerBan() })
 
     private fun hasLoginFailure(reason: Component, key: String): Boolean {
         val contents = reason.contents as? TranslatableContents ?: return false
