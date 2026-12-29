@@ -45,6 +45,7 @@ object SessionRefresh {
     private const val LOGIN_FAILED_KEY = "disconnect.loginFailedInfo"
     private const val INVALID_SESSION_KEY = "disconnect.loginFailedInfo.invalidSession"
     private const val SERVERS_UNAVAILABLE_KEY = "disconnect.loginFailedInfo.serversUnavailable"
+
     //? if > 1.8.9
     private const val USER_BANNED_KEY = "disconnect.loginFailedInfo.userBanned"
     private const val REFRESH_TIMEOUT_MS = 30_000L
