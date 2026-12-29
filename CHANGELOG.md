@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - The game no longer stays on a black screen after launch with TxFastLoad installed
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 
 ## [2.8.0] - 2026-12-25
 
