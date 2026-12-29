@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.Screen
 //? if > 1.8.9 {
+import com.mojang.authlib.minecraft.BanDetails
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents
 import net.minecraft.client.gui.screens.BanNoticeScreens
 import net.minecraft.client.multiplayer.ServerData as ServerData
@@ -46,8 +47,10 @@ object SessionRefresh {
     private const val INVALID_SESSION_KEY = "disconnect.loginFailedInfo.invalidSession"
     private const val SERVERS_UNAVAILABLE_KEY = "disconnect.loginFailedInfo.serversUnavailable"
 
-    //? if > 1.8.9
+    //? if > 1.8.9 {
     private const val USER_BANNED_KEY = "disconnect.loginFailedInfo.userBanned"
+    private const val MULTIPLAYER_SCOPE = "MULTIPLAYER"
+    //?}
     private const val REFRESH_TIMEOUT_MS = 30_000L
 
     private const val PREJOIN_WAIT_MS = 8_000L
@@ -297,10 +300,14 @@ object SessionRefresh {
         if (!hasLoginFailure(reason, USER_BANNED_KEY)) return reason
         val mc = Minecraft.getInstance()
         if (mc.isNameBanned) return reason
-        val ban = mc.multiplayerBan() ?: return reason
+        val ban = multiplayerBan(mc) ?: return reason
         if (ban.expires()?.isBefore(Instant.now()) == true) return reason
         return BanNoticeScreens.getBannedScreenText(ban)
     }
+
+    private fun multiplayerBan(mc: Minecraft): BanDetails? = runCatching { mc.userApiService.fetchProperties() }
+        .onFailure { LOGGER.warn("Could not load the ban details", it) }
+        .fold({ it.bannedScopes()[MULTIPLAYER_SCOPE] }, { mc.multiplayerBan() })
 
     private fun hasLoginFailure(reason: Component, key: String): Boolean {
         val contents = reason.contents as? TranslatableContents ?: return false
