@@ -1242,9 +1242,11 @@ object LobbyScene {
 
     private fun rehang(scene: Live, count: Int) {
         val level = scene.level
+        val lit = if (scene.extras.lanterns) count else 0
+        if (scene.posts.isNotEmpty() || lit > 0) LobbyGift.reshow()
         for ((pos, state) in scene.posts.asReversed()) level.setBlock(pos, state, DRESS_FLAGS)
         scene.posts.clear()
-        scene.posts += hang(level, scene.stage, if (scene.extras.lanterns) count else 0)
+        scene.posts += hang(level, scene.stage, lit)
         clearForeground(level, scene.stage)
         relight(level)
     }
