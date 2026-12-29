@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.test
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -54,5 +55,13 @@ class EosTickHealthTest {
                 nowMs = NOW,
             ),
         )
+    }
+
+    @Test
+    fun `ticks only slow down once nothing is connected and calls had time to answer`() {
+        val quiet = NOW - 30_000L
+        val fast = EosTickHealth.maxSleepNanos(connected = true, lastBusyMs = quiet, nowMs = NOW)
+        assertEquals(fast, EosTickHealth.maxSleepNanos(connected = false, lastBusyMs = quiet + 1, nowMs = NOW))
+        assertTrue(EosTickHealth.maxSleepNanos(connected = false, lastBusyMs = quiet, nowMs = NOW) > fast)
     }
 }
