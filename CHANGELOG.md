@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lobby settings and the Customize panel can turn off the lanterns, presents, Christmas tree, Advent calendar and cats in the lobby (no cats on 1.8.9)
 
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
