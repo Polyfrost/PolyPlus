@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
