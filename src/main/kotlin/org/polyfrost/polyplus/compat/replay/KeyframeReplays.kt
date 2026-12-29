@@ -148,6 +148,10 @@ object KeyframeReplays : ReplayProvider {
 
     override val controlKeyPrefixes: List<String> = emptyList()
 
+    override val controlClassPrefixes = listOf("org.polyfrost.keyframe.KeyframeMod$")
+
+    override val controlButtonIds = setOf(0x4B47, 0x4B48, 0x4B49)
+
     override fun start() = ClientPlatform.runOnMain { if (canStart) call { it.toggleRecording.invoke(null) } }
 
     override fun setPaused(paused: Boolean) = ClientPlatform.runOnMain {

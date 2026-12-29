@@ -144,7 +144,10 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         (widget.message.contents as? TranslatableContents)?.key == WORLD_OPTIONS_KEY
 
     private fun shownAsRecording(widget: AbstractWidget): Boolean {
-        val prefixes = ReplayProviders.available.flatMap { runCatching { it.controlKeyPrefixes }.getOrDefault(emptyList()) }
+        val providers = ReplayProviders.available
+        val handler = (widget as? Button)?.onPress?.javaClass?.name
+        if (handler != null && providers.any { p -> p.controlClassPrefixes.any(handler::startsWith) }) return true
+        val prefixes = providers.flatMap { runCatching { it.controlKeyPrefixes }.getOrDefault(emptyList()) }
         if (prefixes.isEmpty()) return false
         val keys = listOfNotNull((widget.message.contents as? TranslatableContents)?.key, tooltipKey(widget))
         return keys.any { key -> prefixes.any(key::startsWith) }
@@ -253,7 +256,8 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //?} else {
     /*private fun read(): List<PauseEntry> {
         uncaptured = 0
-        return vanilla.buttons.filter { it.visible }.map { button ->
+        val recordingIds = ReplayProviders.available.flatMap { it.controlButtonIds }
+        return vanilla.buttons.filter { it.visible && it.id !in recordingIds }.map { button ->
             val slot = when (button.id) {
                 LEGACY_RESUME -> PauseSlot.RESUME
                 LEGACY_OPTIONS -> PauseSlot.OPTIONS
