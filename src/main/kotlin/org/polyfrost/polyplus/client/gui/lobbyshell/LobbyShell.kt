@@ -53,7 +53,6 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import org.polyfrost.polyplus.client.utils.AnimationActivity
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
-import java.nio.file.Path
 
 internal enum class LobbyPage(val frosted: Boolean) {
     Home(false),
@@ -99,7 +98,7 @@ internal class ServerEdit(val server: ServerData?, val index: Int = -1) {
     val address = server?.ip
 }
 
-private class PlayChoice(val source: PlaySource, val server: ServerData?, val worldId: String?, val replay: Path?)
+private class PlayChoice(val source: PlaySource, val server: ServerData?, val worldId: String?, val replay: String?)
 
 internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val inGame: Boolean = false) : SocialHost {
     private val mc = Minecraft.getInstance()
@@ -262,7 +261,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
     fun quickReplays(): List<ReplayEntry> {
         val rows = ReplayLibrary.entries.take(LobbyServers.QUICK_ROWS)
         val pinned = activeReplay()
-        if (pinned == null || rows.any { it.path == pinned.path }) return rows
+        if (pinned == null || rows.any { it.key == pinned.key }) return rows
         return (listOf(pinned) + rows).take(LobbyServers.QUICK_ROWS)
     }
 
@@ -270,9 +269,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
 
     fun isSelected(world: LobbyWorld): Boolean = world.id == activeWorld()?.id
 
-    fun isSelected(entry: ReplayEntry): Boolean = entry.path == activeReplay()?.path
-
-    val selectedReplayPath: Path? get() = selectedReplay
+    fun isSelected(entry: ReplayEntry): Boolean = entry.key == activeReplay()?.key
 
     fun select(data: ServerData) {
         selectedServer = data
@@ -287,7 +284,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
 
     fun select(entry: ReplayEntry) {
         if (!ReplayLibrary.enabled) return
-        selectedReplay = entry.path
+        selectedReplay = entry.key
         source = PlaySource.Replays
     }
 

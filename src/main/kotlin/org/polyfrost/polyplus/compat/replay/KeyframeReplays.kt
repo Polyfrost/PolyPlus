@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
+import org.polyfrost.polyplus.compat.Reflect
 import org.polyfrost.polyplus.compat.ReflectiveHook
 //? if = 1.8.9
 //import java.awt.Desktop
@@ -26,9 +27,9 @@ object KeyframeReplays : ReplayProvider {
 
     private val logger = LogManager.getLogger("PolyPlus/KeyframeReplays")
     private val failures = ReflectiveHook(logger)
-    private val cache = ConcurrentHashMap<Path, ReplayEntry>()
+    private val cache = ConcurrentHashMap<Path, List<ReplayEntry>>()
 
-    private class Api(type: Class<*>) {
+    internal class Api(type: Class<*>) {
         val isRecording: Method = type.getMethod("isRecording")
         val isPaused: Method = type.getMethod("isPaused")
         val canRecord: Method = type.getMethod("canRecord")
@@ -42,6 +43,10 @@ object KeyframeReplays : ReplayProvider {
         val openEditorOn: Method = type.getMethod("openEditor", Path::class.java)
         val openEditor: Method = type.getMethod("openEditor")
         val scan: Method = type.getMethod("scan", Path::class.java, Int::class.javaPrimitiveType)
+
+        // Keyframe 1.0.2 and older only open whole files
+        val scanClips: Method? = Reflect.method(type, "scanClips", Path::class.java, Int::class.java)
+        val openEditorOnClip: Method? = Reflect.method(type, "openEditor", Path::class.java, Int::class.java)
     }
 
     private val api: Api? by lazy {
@@ -70,17 +75,22 @@ object KeyframeReplays : ReplayProvider {
         }
         cache.keys.retainAll(files.toSet())
         val protocol = runCatching { LobbyCompat.protocolVersion() }.getOrDefault(0)
-        return files.mapNotNull { path ->
+        return files.flatMap { path ->
             runCatching {
                 val modified = Files.getLastModifiedTime(path).toMillis()
                 val size = Files.size(path)
-                cache[path]?.takeIf { it.sameFile(modified, size) } ?: read(api, path, modified, size, protocol).also { cache[path] = it }
-            }.onFailure { logFailure(it) }.getOrNull()
+                cache[path]?.takeIf { it.first().sameFile(modified, size) } ?: read(api, path, modified, size, protocol).also { cache[path] = it }
+            }.onFailure { logFailure(it) }.getOrDefault(emptyList())
         }.sortedByDescending { it.modified }
     }
 
-    private fun read(api: Api, path: Path, modified: Long, size: Long, protocol: Int): ReplayEntry {
-        val summary = api.scan.invoke(null, path, protocol)
+    internal fun read(api: Api, path: Path, modified: Long, size: Long, protocol: Int): List<ReplayEntry> {
+        val scanClips = api.scanClips ?: return listOf(entry(api.scan.invoke(null, path, protocol), path, modified, size, clips = false))
+        // the clips share the file's date, so put the newest first here
+        return (scanClips.invoke(null, path, protocol) as List<*>).filterNotNull().asReversed().map { entry(it, path, modified, size, clips = true) }
+    }
+
+    private fun entry(summary: Any, path: Path, modified: Long, size: Long, clips: Boolean): ReplayEntry {
         fun <T> get(getter: String): T {
             // each caller names the getter whose return type it asks for
             @Suppress("UNCHECKED_CAST")
@@ -99,12 +109,18 @@ object KeyframeReplays : ReplayProvider {
             iconSource = { jpeg },
             playable = playable,
             warning = if (playable) null else INCOMPATIBLE,
+            clipStart = if (clips) get<Int>("getStartTick") else null,
         )
     }
 
     override fun watch(entry: ReplayEntry) {
         if (!entry.playable) return
-        ClientPlatform.runOnMain { call { it.openEditorOn.invoke(null, entry.path) } }
+        ClientPlatform.runOnMain { call { open(it, entry) } }
+    }
+
+    internal fun open(api: Api, entry: ReplayEntry) {
+        val openClip = api.openEditorOnClip
+        val _ = if (entry.clipStart != null && openClip != null) openClip.invoke(null, entry.path, entry.clipStart) else api.openEditorOn.invoke(null, entry.path)
     }
 
     override fun openFolder() {

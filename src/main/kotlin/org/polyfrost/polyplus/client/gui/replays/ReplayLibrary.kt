@@ -18,7 +18,6 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.replay.ReplayEntry
 import org.polyfrost.polyplus.compat.replay.ReplayProvider
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
-import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -112,15 +111,15 @@ internal object ReplayLibrary {
         }
     }
 
-    fun find(path: Path?): ReplayEntry? = path?.let { wanted -> entries.firstOrNull { it.path == wanted } }
+    fun find(key: String?): ReplayEntry? = key?.let { wanted -> entries.firstOrNull { it.key == wanted } }
 
-    private fun keyOf(entry: ReplayEntry): String = "${entry.path}|${entry.modified}"
+    private fun keyOf(entry: ReplayEntry): String = "${entry.key}|${entry.modified}"
 }
 
 @Composable
 internal fun rememberReplayIcon(entry: ReplayEntry): ImageBitmap? {
     val icon = ReplayLibrary.icon(entry)
-    LaunchedEffect(entry.path, entry.modified, icon == null) {
+    LaunchedEffect(entry.key, entry.modified, icon == null) {
         if (icon == null) ReplayLibrary.requestIcon(entry)
     }
     return icon
