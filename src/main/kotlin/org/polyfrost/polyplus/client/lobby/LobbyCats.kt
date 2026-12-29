@@ -224,7 +224,7 @@ object LobbyCats {
     }
 
     fun show(level: ClientLevel, shown: Boolean) {
-        cats.forEach { runCatching { LobbyCompat.removeEntity(level, it.body) } }
+        cats.forEach { val _ = runCatching { LobbyCompat.removeEntity(level, it.body) } }
         cats.clear()
         ground = null
         pending = plan.takeIf { shown }
