@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Picking the lobby camera spot in your world is over twice as fast and uses much less memory, so weak CPUs work less when the lobby scene is captured
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list

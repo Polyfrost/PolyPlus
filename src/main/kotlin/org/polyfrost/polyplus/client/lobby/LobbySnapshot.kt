@@ -77,7 +77,11 @@ class LobbyChunkCopy(val x: Int, val z: Int) {
 }
 
 class LobbyCopyView(chunks: Collection<LobbyChunkCopy>, private val minY: Int, private val height: Int) : BlockGetter {
-    private val sections = HashMap<Long, Array<LevelChunkSection?>>()
+    private val minX = chunks.minOfOrNull { it.x } ?: 0
+    private val minZ = chunks.minOfOrNull { it.z } ?: 0
+    private val width = if (chunks.isEmpty()) 0 else chunks.maxOf { it.x } - minX + 1
+    private val depth = if (chunks.isEmpty()) 0 else chunks.maxOf { it.z } - minZ + 1
+    private val columns = arrayOfNulls<Array<LevelChunkSection?>>(width * depth)
 
     init {
         val minSection = SectionPos.blockToSectionCoord(minY)
@@ -85,8 +89,14 @@ class LobbyCopyView(chunks: Collection<LobbyChunkCopy>, private val minY: Int, p
         for (chunk in chunks) {
             val column = arrayOfNulls<LevelChunkSection>(count)
             for (section in chunk.sections) column[section.y - minSection] = section.section
-            sections[LobbyCompat.chunkKey(chunk.x, chunk.z)] = column
+            columns[(chunk.x - minX) * depth + (chunk.z - minZ)] = column
         }
+    }
+
+    private fun column(chunkX: Int, chunkZ: Int): Array<LevelChunkSection?>? {
+        val x = chunkX - minX
+        val z = chunkZ - minZ
+        return if (x in 0 until width && z in 0 until depth) columns[x * depth + z] else null
     }
 
     override fun getBlockEntity(pos: BlockPos): BlockEntity? = null
@@ -107,7 +117,7 @@ class LobbyCopyView(chunks: Collection<LobbyChunkCopy>, private val minY: Int, p
     *///?}
     override fun getBlockState(pos: BlockPos): BlockState {
         val index = (pos.y - minY) shr SectionPos.SECTION_BITS
-        val column = sections[LobbyCompat.chunkKey(SectionPos.blockToSectionCoord(pos.x), SectionPos.blockToSectionCoord(pos.z))]
+        val column = column(SectionPos.blockToSectionCoord(pos.x), SectionPos.blockToSectionCoord(pos.z))
         val section = column?.getOrNull(index) ?: return Blocks.AIR.defaultBlockState()
         return section.getBlockState(pos.x and SECTION_MASK, pos.y and SECTION_MASK, pos.z and SECTION_MASK)
     }

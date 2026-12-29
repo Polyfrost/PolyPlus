@@ -188,7 +188,7 @@ object LobbyCompat {
             for (z in centerZ - radius..centerZ + radius) {
                 val chunk = cache.getChunk(x, z, ChunkStatus.FULL, false) ?: continue
                 //? if >= 26.2 {
-                cache.addedLoadedChunks().add(chunkKey(x, z))
+                cache.addedLoadedChunks().add(ChunkPos.pack(x, z))
                 chunk.sections.forEachIndexed { index, section ->
                     cache.onSectionEmptinessChanged(x, level.getSectionYFromSectionIndex(index), z, section.hasOnlyAir())
                 }
@@ -266,12 +266,8 @@ object LobbyCompat {
 
     //? if >= 26.1 {
     fun chunkOf(pos: BlockPos): ChunkPos = ChunkPos.containing(pos)
-
-    fun chunkKey(x: Int, z: Int): Long = ChunkPos.pack(x, z)
     //?} else {
     /*fun chunkOf(pos: BlockPos): ChunkPos = ChunkPos(pos)
-
-    fun chunkKey(x: Int, z: Int): Long = ChunkPos.asLong(x, z)
     *///?}
 
     //? if >= 1.21.5 {
