@@ -206,6 +206,7 @@ object ApolloBorderRenderer {
     fun initialize() {
     }
 
+    // No apolloEnabled check: these borders still block movement when it is off, so hiding them would leave invisible walls.
     @JvmStatic
     fun render(camera: Entity, tickDelta: Float) {
         val borders = ApolloBorders.shown()
