@@ -37,6 +37,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
@@ -346,13 +347,17 @@ object PauseMenuPanel {
                 playtimeButtons.remove(screen)
                 return@register
             }
+            val playtimeButton = Button.builder(Component.literal(playtimeLabel())) {}
+                .bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build()
+            playtimeButtons[screen] = playtimeButton
             // render-only, so it draws and highlights like the buttons around it but never gets the click or its sound
             //? if >= 26.4 {
             // 26.4 has no render-only add, so the button goes into the screen's renderables directly
-            playtimeButtons[screen] = Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build()
-                .also { access.renderables.add(it) }
-            //?} else {
-            /*playtimeButtons[screen] = access.addRenderableOnly(Button.builder(Component.literal(playtimeLabel())) {}.bounds(playtimeX, layout.playtimeY, layout.width, BUTTON_HEIGHT).build(),)
+            access.renderables.add(Renderable(playtimeButton::extractRenderState))
+            //?} elif >= 26.1 {
+            /*access.addRenderableOnly(Renderable(playtimeButton::extractRenderState))
+            *///?} else {
+            /*access.addRenderableOnly(Renderable(playtimeButton::render))
             *///?}
         }
     }
