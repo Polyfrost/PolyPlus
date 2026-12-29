@@ -4,7 +4,7 @@ package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.layout.Arrangement
@@ -177,7 +177,7 @@ internal fun PlayTogetherBanner(modifier: Modifier) {
     LaunchedEffect(current.stage) { A11y.announce(bannerTitle(current, seconds, where)) }
     Column((if (framed) shell.card() else shell.panel()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PlayerHead(playerId = seedOf(current.leader), size = 36.dp, modifier = Modifier, shape = headShape(36.dp))
+            PlayerFace(playerId = seedOf(current.leader), size = 36.dp, modifier = Modifier, shape = headShape(36.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(bannerTitle(current, seconds, where), style = PolyTheme.current.typography.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                 bannerDetail(current)?.let { Text(it, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
@@ -229,7 +229,7 @@ private fun LeaderStatus(play: PlayTogether.Active) {
                 val reason = if (status == null && response != null) PlayReason.Version else status?.second
                 val label = PlayTogether.versionStatus(member.player, reason).takeIf { response == PlayResponse.Incompatible } ?: statusText(response, reason)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PlayerHead(playerId = seedOf(member.player), size = 22.dp, modifier = Modifier, shape = headShape(22.dp))
+                    PlayerFace(playerId = seedOf(member.player), size = 22.dp, modifier = Modifier, shape = headShape(22.dp))
                     Column {
                         Text(names[member.player] ?: PlayerNamesRepository.nameOr(member.player), style = PolyTheme.current.typography.small.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
                         Text(label, color = statusColor(response), style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)

@@ -1,10 +1,6 @@
 package org.polyfrost.polyplus.client.ping
 
 import net.minecraft.client.Minecraft
-//? if = 1.8.9 {
-/*import org.polyfrost.polyplus.client.lobby.currentServer
-import org.polyfrost.polyplus.client.lobby.level
-*///?}
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,8 +50,11 @@ object PartyPings {
     private val replies = HashMap<String, MutableList<PingResponse>>()
 
     @Volatile private var lastPingPacketAt = 0L
+
     @Volatile private var currentKey: String? = null
+
     @Volatile private var currentDim: String? = null
+
     @Volatile private var currentLocal: String? = null
     private var currentPartyId: String? = null
 
@@ -89,7 +88,7 @@ object PartyPings {
         val ping = Ping(id, PartyRepository.localId(), true, kind, dimension, x, y, z, cleanTarget, cleanLabel, now, now + LIFETIME_MS)
         synchronized(lock) {
             sendTimes.addLast(now)
-            add(Entry(ping, if (shared) key!! else local, shared))
+            add(Entry(ping, if (shared) key else local, shared))
         }
         publish(now)
         return true

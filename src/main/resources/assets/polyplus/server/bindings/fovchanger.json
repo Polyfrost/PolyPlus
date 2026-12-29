@@ -1,0 +1,8 @@
+{
+  "mod": "fovchanger",
+  "config": "fovchanger.json",
+  "options": {
+    "fov.enabled":         { "path": "enabled" },
+    "fov.aiming-modifier": { "path": "aiming", "scale": 100 }
+  }
+}

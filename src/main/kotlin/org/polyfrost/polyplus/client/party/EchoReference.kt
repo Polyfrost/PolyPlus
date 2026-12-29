@@ -13,8 +13,11 @@ internal object EchoReference {
         private set
 
     @Volatile private var tapLive = 0
+
     @Volatile private var tapCount = 0
+
     @Volatile private var lastEosAudio = 0L
+
     @Volatile private var waitingSince = 0L
 
     val enabled: Boolean get() = canceller != null

@@ -70,7 +70,7 @@ class CreateWorldShell(shell: ScreenShell, private val draft: WorldDraft) : Worl
     private val step = mutableIntStateOf(0)
     private val invalidRules = mutableStateMapOf<String, String>()
 
-    override val title: String get() = if (draft.recreated) "Recreate world" else "Create world"
+    override val shellTitle: String get() = if (draft.recreated) "Recreate world" else "Create world"
 
     override fun back() = draft.cancel()
 

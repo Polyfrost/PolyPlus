@@ -5,7 +5,6 @@ import org.polyfrost.polyplus.client.cosmetics.BillingService
 import org.polyfrost.polyplus.client.cosmetics.CosmeticService
 import org.polyfrost.polyplus.client.cosmetics.MojangCape
 import org.polyfrost.polyplus.client.cosmetics.capes.CapeProvider
-import org.polyfrost.polyplus.client.cosmetics.capes.OwnedCape
 import org.polyfrost.polyplus.client.cosmetics.colors.ColorSaveException
 import org.polyfrost.polyplus.client.cosmetics.outfits.OutfitInfo
 import org.polyfrost.polyplus.client.cosmetics.outfits.PlayerSkinInfo
@@ -65,7 +64,7 @@ internal fun CosmeticStoreInfo.uiVariants(): List<CosmeticVariantUi> {
     val byLabel = LinkedHashMap<String, CosmeticVariantUi>()
     for (variant in variantList.sortedBy { it.variantOrder }) {
         val label = variant.variantName ?: name
-        byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
+        val _ = byLabel.getOrPut(label) { CosmeticVariantUi(variant.id, label) }
     }
     return byLabel.values.toList()
 }
@@ -196,10 +195,6 @@ internal sealed interface WardrobeEntry {
 
     data class ModCape(val provider: CapeProvider) : WardrobeEntry {
         override val key: String get() = "cape-mod-${provider.id}"
-    }
-
-    data class SourceCape(val cape: OwnedCape) : WardrobeEntry {
-        override val key: String get() = "cape-${cape.provider.id}-${cape.id}"
     }
 
     data class Bundle(val bundle: BundleInfo) : WardrobeEntry {

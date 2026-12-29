@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.features.AfkProfiler
@@ -28,5 +30,15 @@ class AfkProfilerTest {
     fun `scrub refuses when vm args are missing`() {
         val input = "-Xmx4G -Dtoken=s3cr3t".toByteArray()
         assertNull(AfkProfiler.scrub(input, "/home/alice", "-Xmx4G -Dtoken=other"))
+    }
+
+    @Test
+    fun `pose comparison tolerates float jitter but not movement`() {
+        val base = doubleArrayOf(100.5, 64.0, -20.25, 90.0, 10.0)
+        assertTrue(AfkProfiler.samePose(base, doubleArrayOf(100.5004, 63.9996, -20.2504, 90.05, 9.95)))
+        assertFalse(AfkProfiler.samePose(base, doubleArrayOf(100.51, 64.0, -20.25, 90.0, 10.0)))
+        assertFalse(AfkProfiler.samePose(base, doubleArrayOf(100.5, 64.002, -20.25, 90.0, 10.0)))
+        assertFalse(AfkProfiler.samePose(base, doubleArrayOf(100.5, 64.0, -20.25, 90.2, 10.0)))
+        assertFalse(AfkProfiler.samePose(base, doubleArrayOf(100.5, 64.0, -20.25, 90.0, 10.2)))
     }
 }

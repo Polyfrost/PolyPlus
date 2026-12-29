@@ -3,15 +3,13 @@ package org.polyfrost.polyplus.client.pets
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.PolyPlusConstants
-import java.util.concurrent.ConcurrentHashMap
-
 //? if > 1.8.9 {
-import net.minecraft.client.renderer.texture.DynamicTexture
 import org.polyfrost.polyplus.client.render.NativeImage
-//?} else {
-/*import net.minecraft.client.render.texture.DynamicTexture
-import java.awt.image.BufferedImage
-*///?}
+//?} else
+//import java.awt.image.BufferedImage
+//$ dynamic_texture
+import org.polyfrost.polyplus.client.utils.DynamicTexture; import org.polyfrost.polyplus.client.utils.register
+import java.util.concurrent.ConcurrentHashMap
 
 internal object PetTextures {
     private var uploads = 0
@@ -58,11 +56,7 @@ internal object PetTextures {
 
     fun release(location: Identifier) {
         translucent.remove(location)
-        //? if > 1.8.9 {
         Minecraft.getInstance().textureManager.release(location)
-        //?} else {
-        /*Minecraft.getInstance().textureManager.close(location)
-        *///?}
     }
 
     private fun partialAlpha(rgba: ByteArray): Boolean {

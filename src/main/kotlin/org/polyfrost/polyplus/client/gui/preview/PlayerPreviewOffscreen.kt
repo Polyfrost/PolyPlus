@@ -2,11 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.preview
 
-//? if > 1.8.9 {
 import com.mojang.blaze3d.pipeline.RenderTarget
-//?} else {
-/*import net.minecraft.client.render.pipeline.RenderTarget
-*///?}
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -31,6 +27,7 @@ object PlayerPreviewOffscreen {
         var source: PlayerPreviewSource = PlayerPreviewSource.LocalLive
         var modelScale = 0.5f
         var verticalAnchor = 0.5f
+        var bottomFade = 0f
         var autoSpin = false
         var maxTextureSize = MAX_DIM
         var cameraTiltDeg = 0f
@@ -40,6 +37,7 @@ object PlayerPreviewOffscreen {
         var dragYaw = 0f
         var dragPitch = 0f
         var dragging = false
+
         // drawn by a vanilla screen through an inline canvas rather than by a Compose screen
         var vanillaHost = false
         var spinAccum = 0f
@@ -136,11 +134,11 @@ object PlayerPreviewOffscreen {
             e.tryOn?.beginFrame()
             runCatching {
                 //? if >= 1.21.8 {
-                val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, e.dragPitch, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights)
+                val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, e.dragPitch, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights, e.bottomFade)
                 //?} elif > 1.8.9 {
-                /*val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights)
+                /*val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor, e.cameraTiltDeg, e.lights, e.bottomFade)
                 *///?} else
-                //val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor)
+                //val drawn = PlayerPreviewRenderer.renderInto(target, e.source, yaw, w, h, e.modelScale, e.verticalAnchor, e.bottomFade)
                 if (!drawn) {
                     e.hasContent = false
                     return@runCatching
@@ -169,6 +167,7 @@ object PlayerPreviewOffscreen {
     /** [draw] with the same edge and bottom fades PlayerPreview applies, for screens that aren't Compose. */
     fun drawFaded(entry: Entry, canvas: PolyCanvas, x: Float, y: Float, width: Float, height: Float, bottomFadeFraction: Float) {
         if (width <= 0f || height <= 0f) return
+        entry.bottomFade = bottomFadeFraction
         // the fades only mask what's under them through a recording, which turns them into fade layers on replay
         val recording = RecordingCanvas()
         fadeScope.draw(Density(1f), LayoutDirection.Ltr, recording, Size(width, height)) {

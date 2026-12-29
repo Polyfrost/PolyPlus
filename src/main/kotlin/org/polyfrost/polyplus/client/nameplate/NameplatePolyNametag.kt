@@ -6,7 +6,7 @@ import org.polyfrost.polynametag.api.PolyNametagApi
 import org.polyfrost.polyplus.client.nameplate.render.NameplateDrawTag
 import kotlin.math.roundToInt
 //? if = 1.8.9 {
-/*import net.minecraft.entity.Entity
+/*import net.minecraft.world.entity.Entity
 *///?}
 
 object NameplatePolyNametag {

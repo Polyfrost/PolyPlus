@@ -7,7 +7,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 //? if > 1.8.9 {
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,10 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,7 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.Text
@@ -104,7 +103,9 @@ internal fun RealmsBody(screen: RealmsShellScreen) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(PageGrid.Gap)) {
         when {
             availability == null -> StateBlock("Checking Realms", loading = true)
+
             availability.type() != RealmsAvailability.Type.SUCCESS -> Unavailable(screen, availability)
+
             else -> {
                 Toolbar(screen)
                 screen.notices.forEach { key(it.id) { NoticeCard(screen, it) } }
@@ -153,14 +154,17 @@ private fun ColumnScope.Unavailable(screen: RealmsShellScreen, result: RealmsAva
             "Realms doesn't support this version",
             "Realms only works on the latest release of Minecraft.",
         ) { TextButton("More info", onClick = screen::openAvailabilityDetails, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         RealmsAvailability.Type.NEEDS_PARENTAL_CONSENT -> StateBlock(
             "A parent needs to allow Realms",
             "This account needs permission from a parent or guardian before it can use Realms.",
         ) { TextButton("Learn more", onClick = screen::openAvailabilityDetails, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         RealmsAvailability.Type.AUTHENTICATION_ERROR -> StateBlock(
             "Realms couldn't verify your account",
             "Sign in again, then reopen Realms.",
         )
+
         else -> StateBlock(
             "Couldn't reach Realms",
             result.exception()?.realmsError?.errorMessage()?.string ?: "Check your connection and try again.",
@@ -228,11 +232,14 @@ private fun ColumnScope.RealmList(screen: RealmsShellScreen) {
             "Check your connection, then try again.",
             OFFLINE_ICON,
         ) { TextButton("Try again", icon = LobbyIcons.REFRESH, onClick = screen::refresh, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         servers == null -> StateBlock("Loading realms", loading = true)
+
         servers.isEmpty() -> StateBlock(
             "You're not in any realms yet",
             emptyRealmsText(screen.trialAvailable),
         ) { BuyButton(screen) }
+
         else -> ScrollContainer(modifier = Modifier.fillMaxWidth().weight(1f)) {
             RealmGrid(screen, servers)
         }
@@ -242,6 +249,7 @@ private fun ColumnScope.RealmList(screen: RealmsShellScreen) {
 @Composable
 private fun RealmGrid(screen: RealmsShellScreen, servers: List<RealmsServer>) {
     val friends by FriendsRepository.friends.collectAsState()
+    // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") friends
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = PageGrid.Gap
@@ -325,13 +333,7 @@ private fun Banner(server: RealmsServer, entry: RealmEntry) {
             }
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, CardSurface))))
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 14.dp, bottom = 6.dp)
-                .clip(headShape(OwnerHead))
-                .border(1.dp, SocialBorderColor, headShape(OwnerHead)),
-        ) { RealmHead(entry, OwnerHead) }
+        RealmHead(entry, OwnerHead, Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 6.dp), ring = SocialBorderColor.compositeOver(CardSurface))
     }
 }
 
@@ -348,8 +350,8 @@ private fun PeopleLine(online: Int, friends: List<UUID>) {
         )
         if (friends.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                friends.take(MAX_FRIEND_HEADS).forEach { PlayerHead(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                friends.take(MAX_FRIEND_HEADS).forEach { PlayerFace(playerId = it, size = FriendHead, shape = headShape(FriendHead)) }
             }
             Text(
                 if (friends.size == 1) "1 friend" else "${friends.size} friends",
@@ -368,7 +370,9 @@ private fun RealmActions(screen: RealmsShellScreen, server: RealmsServer, mine: 
         val primary = Modifier.weight(1f)
         when {
             setup -> TextButton("Set up", onClick = { screen.setUp(server) }, modifier = primary, size = ControlSize.Large, style = ControlStyle.Primary, fillWidth = true)
+
             server.expired && mine -> TextButton("Renew", onClick = { screen.renew(server) }, modifier = primary, size = ControlSize.Large, style = ControlStyle.Primary, fillWidth = true)
+
             else -> TextButton(
                 if (mine) "Play" else "Join",
                 onClick = { screen.play(server) },
@@ -384,6 +388,7 @@ private fun RealmActions(screen: RealmsShellScreen, server: RealmsServer, mine: 
                 if (!server.expired) IconButton(INVITE_ICON, "Invite players", { screen.invite(server) }, size = ControlSize.Large)
                 IconButton(CONFIGURE_ICON, "Configure", { screen.configure(server) }, size = ControlSize.Large)
             }
+
             !mine -> TextButton("Leave", onClick = { screen.leaving = server }, size = ControlSize.Large, style = ControlStyle.Ghost)
         }
     }
@@ -431,6 +436,8 @@ private fun realmEntry(server: RealmsServer, mine: Boolean, online: Int): RealmE
         RealmsServer.Compatibility.INCOMPATIBLE, RealmsServer.Compatibility.RELEASE_TYPE_INCOMPATIBLE -> version?.let { "Incompatible, $it" } ?: "Incompatible"
         else -> null
     }.takeIf { server.state != RealmsServer.State.UNINITIALIZED }
+
+    @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val motd = if (server.isMinigameActive) server.minigameName?.let { "Minigame: $it" }.orEmpty() else server.motd.orEmpty()
     return RealmEntry(
         id = server.id,
@@ -455,17 +462,20 @@ private fun ColumnScope.InviteList(screen: RealmsShellScreen) {
     }
     when {
         invites == null -> StateBlock("Loading invites", loading = true)
+
         screen.invitesFailed -> StateBlock(
             "Couldn't load invites",
             "Check your connection and try again.",
             OFFLINE_ICON,
         ) { TextButton("Try again", icon = LobbyIcons.REFRESH, onClick = screen::loadInvites, size = ControlSize.Large, style = ControlStyle.Primary) }
+
         invites.isEmpty() -> StateBlock(
             "No invites right now",
             "When a friend invites you to their realm, it shows up here.",
             INVITES_ICON,
             action = if (RealmsCompat.JOIN_WITH_CODE) ({ TextButton("Join with code", onClick = screen::joinWithCode, size = ControlSize.Large, style = ControlStyle.Primary) }) else null,
         )
+
         else -> ScrollContainer(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 invites.forEach { invite -> key(invite.inviteId) { InviteRow(screen, invite) } }
@@ -515,6 +525,6 @@ private fun InviteRow(screen: RealmsShellScreen, invite: PendingInvite) {
 
 @Composable
 private fun InviteHead(invite: PendingInvite, size: Dp) {
-    PlayerHead(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
+    PlayerFace(playerId = invite.inviteOwnerId, size = size, name = invite.inviteOwner.ifBlank { null }, shape = headShape(size))
 }
 //?}

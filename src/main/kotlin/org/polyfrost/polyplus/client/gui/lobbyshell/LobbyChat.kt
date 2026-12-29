@@ -5,7 +5,7 @@ package org.polyfrost.polyplus.client.gui.lobbyshell
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.design.ui.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ControlSize
@@ -97,18 +97,18 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
 
 @Composable
 private fun SoloRoster() {
-    BarEntry(ClientPlatform.localPlayerName(), "You") { PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
+    BarEntry(ClientPlatform.localPlayerDisplayName(), ClientPlatform.localPlayerName(), "You") { PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = BarHeadSize, modifier = Modifier.centerVerticallyExact(), shape = headShape(BarHeadSize)) }
 }
 
 @Composable
-private fun BarEntry(name: String, detail: String, head: @Composable () -> Unit) {
+private fun BarEntry(name: String, focusName: String, detail: String, head: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         head()
-        Column(lobbyHover(name).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(lobbyHover(focusName).weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             Text(detail, color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         }

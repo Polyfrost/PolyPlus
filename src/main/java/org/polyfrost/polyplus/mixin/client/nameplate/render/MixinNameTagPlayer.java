@@ -21,12 +21,11 @@ import net.minecraft.world.entity.Entity;
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.render.entity.PlayerRenderer;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 *///?}
 //? if >= 1.21.10 && < 26.1 {
 /*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.CameraRenderState;
@@ -42,8 +41,8 @@ import net.minecraft.world.phys.Vec3;
 public class MixinNameTagPlayer {
     //? if >= 1.21.10 {
     @Inject(
-        method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
-        at = @At("RETURN")
+            method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
+            at = @At("RETURN")
     )
     private void polyplus$bindNameTag(Avatar entity, AvatarRenderState state, float partialTicks, CallbackInfo ci) {
         NameTags.bind(entity, state);
@@ -69,7 +68,7 @@ public class MixinNameTagPlayer {
         double distanceToCameraSq,
         CameraRenderState camera,
         Operation<Void> original,
-        @Local(argsOnly = true) AvatarRenderState state
+        AvatarRenderState state
     ) {
         Object handle = NameTags.beginName(state, collector);
         boolean completed = false;
@@ -130,10 +129,10 @@ public class MixinNameTagPlayer {
     }
     *///?} else {
     /*@WrapOperation(
-        method = "renderNameTag(Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;DDDLjava/lang/String;FD)V",
+        method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;DDDLjava/lang/String;FD)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/entity/Entity;DDDLjava/lang/String;FD)V"
+            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;renderNameTag(Lnet/minecraft/world/entity/Entity;DDDLjava/lang/String;FD)V"
         )
     )
     private void polyplus$wrapNameLine(

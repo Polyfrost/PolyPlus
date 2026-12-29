@@ -93,7 +93,7 @@ private class LiveConversation(override val id: Int, override val title: String)
         LaunchedEffect(messages) { PlayerNamesRepository.resolve(messages.map { it.sender }.distinct()) }
         val local = ChatIdentity.localId()
         return messages.takeLast(CHAT_LINES).map { message ->
-            val fallback = if (message.sender == local) ClientPlatform.localPlayerName() else PlayerNamesRepository.nameOr(message.sender)
+            val fallback = if (message.sender == local) ClientPlatform.localPlayerDisplayName() else PlayerNamesRepository.nameOr(message.sender)
             ChatLine(names[message.sender] ?: fallback, message.content)
         }
     }
@@ -238,6 +238,7 @@ internal class LiveSocialSource : SocialSource {
         val friends by FriendsRepository.friends.collectAsState()
         when (dialog) {
             SocialDialog.AddFriend -> AddFriendDialog(onDismiss)
+
             SocialDialog.NewGroup -> CreateGroupDialog(
                 friends = friends,
                 onCreate = { name, members ->
@@ -248,6 +249,7 @@ internal class LiveSocialSource : SocialSource {
                 },
                 onDismiss = onDismiss,
             )
+
             is SocialDialog.InviteToGroup -> {
                 val groups by GroupsRepository.groups.collectAsState()
                 val group = groups.firstOrNull { it.id == dialog.groupId }

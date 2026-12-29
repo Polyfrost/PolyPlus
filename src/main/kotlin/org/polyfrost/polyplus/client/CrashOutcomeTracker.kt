@@ -46,7 +46,7 @@ object CrashOutcomeTracker {
         private val resolved = AtomicBoolean(false)
 
         fun complete(kind: CrashKind) {
-            if (resolved.compareAndSet(false, true)) runCatching { resolve(kind) }
+            if (resolved.compareAndSet(false, true)) { val _ = runCatching { resolve(kind) } }
         }
     }
 
@@ -63,7 +63,7 @@ object CrashOutcomeTracker {
     fun track(resolve: (CrashKind) -> Unit) {
         installShutdownHook()
         if (shuttingDown.get()) {
-            runCatching { resolve(CrashKind.HARD_CRASH) }
+            val _ = runCatching { resolve(CrashKind.HARD_CRASH) }
             return
         }
         pending += Pending(ticks.get(), System.currentTimeMillis() + RESOLVE_TIMEOUT_MS, resolve)
@@ -93,7 +93,7 @@ object CrashOutcomeTracker {
 
     private fun installShutdownHook() {
         if (!shutdownHookInstalled.compareAndSet(false, true)) return
-        runCatching {
+        val _ = runCatching {
             Runtime.getRuntime().addShutdownHook(
                 Thread({
                     shuttingDown.set(true)

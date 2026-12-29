@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.multiplayer.ServerData
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -222,6 +223,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
         if (view != null || blockedOpen) return
         when (val last = lastChat) {
             OpenChat.Party -> if (PartyRepository.party.value != null) showParty()
+
             is OpenChat.Chat -> {
                 val id = last.conversation.id
                 val group = GroupsRepository.groups.value.firstOrNull { it.id == id }
@@ -230,6 +232,7 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
                     SocialChatLink.open(last.conversation)
                 }
             }
+
             null -> Unit
         }
     }
@@ -242,22 +245,27 @@ internal class SocialWindowState(val screen: Screen, openWorld: Boolean) {
                 closeVoice()
                 true
             }
+
             view == WindowView.Party -> {
                 closeParty()
                 true
             }
+
             view == WindowView.World -> {
                 closeWorld()
                 true
             }
+
             blockedOpen -> {
                 blockedOpen = false
                 true
             }
+
             state?.selected != null -> {
                 state.selected = null
                 true
             }
+
             else -> false
         }
     }
@@ -312,7 +320,7 @@ internal fun SocialWindow(window: SocialWindowState, visible: Boolean, onClose: 
         val widthPx = if (measured.width > 0) measured.width.toFloat() else maxWidth.value * outer.density
         val heightPx = if (measured.height > 0) measured.height.toFloat() else maxHeight.value * outer.density
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
-        val fit = min(widthPx / DESIGN_WIDTH, heightPx / DESIGN_HEIGHT)
+        val fit = minOf(widthPx / DESIGN_WIDTH, heightPx / DESIGN_HEIGHT, LocalMaxDensity.current)
         val factor = PolyPlusPartyConfig.socialMenuSize.factor
         val scale = max(fit * factor, MIN_SCALE * factor)
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
@@ -444,8 +452,11 @@ private fun DetailPane(
     val party = current
     when {
         window.view == WindowView.Voice -> VoicePane(window, modifier)
+
         window.view == WindowView.Party && party != null -> PartyPane(window, WindowHost, state, snapshot, party, reconnecting, modifier)
+
         window.view == WindowView.World -> WorldPane(window, state, snapshot, modifier)
+
         window.blockedOpen -> Column(modifier) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
@@ -457,7 +468,9 @@ private fun DetailPane(
             Divider()
             BlockedList(state, snapshot, Modifier.fillMaxWidth().weight(1f))
         }
+
         detail is SocialDetail.Friend -> FriendDetailPanel(state, snapshot, detail.person, modifier)
+
         detail is SocialDetail.Conversation -> ConversationPane(
             state,
             detail.chat,
@@ -470,6 +483,7 @@ private fun DetailPane(
                 if (!layout.singlePane) IconButton(icon = LobbyIcons.CLOSE, contentDescription = "Close chat", onClick = { SocialChatLink.close() }, modifier = Modifier.size(34.dp), tint = PolyTheme.current.textColor, tooltipPlacement = TooltipPlacement.BelowStart)
             },
         )
+
         else -> OverviewPane(WindowHost, state, snapshot, invites, window::showVoice, modifier)
     }
 }

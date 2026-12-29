@@ -1,5 +1,7 @@
 package org.polyfrost.polyplus.test
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.features.PerfTelemetry
@@ -34,5 +36,45 @@ class PerfTelemetryTest {
     fun `pack hash matches the backend`() {
         val hash = PerfTelemetry.packHash(mapOf("a-b" to "1", "a" to "2.0+mc1.21"))
         assertTrue(hash == "fcf4abafd64ad5196c140f3f56261f73d1c4f3eea0e259c46ab5841f42d0374d", hash)
+    }
+
+    @Test
+    fun `frames above 1000 fps are not biased low`() {
+        val frames = LongArray(1000) { 730_000L }
+        val histogram = histogramOf(*frames)
+        near(730_000L, PerfTelemetry.quantileNanos(histogram, frames.size, 0.5), 5_000L)
+        near(730_000L, PerfTelemetry.quantileNanos(histogram, frames.size, 0.999), 5_000L)
+    }
+
+    @Test
+    fun `quantiles return the bucket midpoint`() {
+        near(6_925_000L, PerfTelemetry.quantileNanos(histogramOf(6_900_000L), 1, 0.5), 0L)
+        near(500_500_000L, PerfTelemetry.quantileNanos(histogramOf(500_000_000L), 1, 0.5), 0L)
+        near(5_000L, PerfTelemetry.quantileNanos(histogramOf(1L), 1, 0.5), 0L)
+    }
+
+    @Test
+    fun `server addresses normalize to the registrable domain`() {
+        assertEquals("hypixel.net", PerfTelemetry.normalizeServer("mc.hypixel.net"))
+        assertEquals("hypixel.net", PerfTelemetry.normalizeServer("MC.Hypixel.NET:25565"))
+        assertEquals("hypixel.net", PerfTelemetry.normalizeServer(" mc.hypixel.net. "))
+        assertEquals("hypixel.net", PerfTelemetry.normalizeServer("hypixel.net"))
+        assertEquals("x.co.uk", PerfTelemetry.normalizeServer("play.x.co.uk"))
+        assertEquals("x.co.uk", PerfTelemetry.normalizeServer("x.co.uk"))
+        assertEquals("example.notatld", PerfTelemetry.normalizeServer("mc.example.notatld"))
+        assertEquals("ex_ample.net", PerfTelemetry.normalizeServer("mc.ex_ample.net"))
+        assertEquals("ip", PerfTelemetry.normalizeServer("192.168.1.20:25566"))
+        assertEquals("ip", PerfTelemetry.normalizeServer("[2001:db8::1]:25565"))
+        assertEquals("ip", PerfTelemetry.normalizeServer("2001:db8::1"))
+        assertEquals("ip", PerfTelemetry.normalizeServer("localhost:25565"))
+        assertEquals("ip", PerfTelemetry.normalizeServer("myserver"))
+        assertNull(PerfTelemetry.normalizeServer("  "))
+    }
+
+    @Test
+    fun `registry output yields the processor name`() {
+        val output = "\r\nHKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0\r\n    ProcessorNameString    REG_SZ    AMD Ryzen 7 5800X3D 8-Core Processor            \r\n\r\n"
+        assertEquals("AMD Ryzen 7 5800X3D 8-Core Processor", PerfTelemetry.registryString(output))
+        assertNull(PerfTelemetry.registryString("ERROR: The system was unable to find the specified registry key or value."))
     }
 }

@@ -108,6 +108,7 @@ import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.features.DefaultSettings
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.features.OnboardingFeatures.ModCard
+import org.polyfrost.polyplus.client.features.OnboardingFeatures.answered
 import org.polyfrost.polyplus.client.gui.preview.BlockHighlightRenderer
 import org.polyfrost.polyplus.client.gui.preview.UnityMotionBlur
 import org.polyfrost.polyplus.client.gui.preview.VanillaTextures
@@ -199,7 +200,7 @@ class PolyPlusOnboardingScreen :
 
     override fun renderBackground(ctx: GuiGraphics, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
     *///?} else {
-    override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         if (MenuPanorama.panoramaReady()) {
             Minecraft.getInstance().gameRenderer
                 //? if >= 26.2 {
@@ -212,11 +213,11 @@ class PolyPlusOnboardingScreen :
         }
         ctx.blurBeforeThisStratum()
         MenuBackgroundPass.renderInline(ctx)
-        super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
+        super.extractRenderState(ctx)
         StartupAccessibility.frame()
     }
 
-    override fun extractBackground(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) = Unit
+    override fun extractBackground(ctx: GuiGraphicsExtractor) = Unit
     //?}
 
     @Composable
@@ -246,7 +247,7 @@ internal fun OnboardingFlow(
     }
     val modReads = remember { ModReads.read(showsModSettings) }
     val offeredCards = remember {
-        OnboardingFeatures.newModCards(PolyPlusConfig.onboardingModSettingsVersion, modReads.cards)
+        OnboardingFeatures.newModCards(modReads.cards)
     }
     val sprintStep = needsSettings && OnboardingFeatures.polySprintAvailable
     val watermarkStep = remember { !PolyPlusConfig.watermarkAsked }
@@ -295,13 +296,15 @@ internal fun OnboardingFlow(
     var waveyCapes by remember { mutableStateOf(false) }
     var skinLayers by remember { mutableStateOf(false) }
     var dynamicLights by remember { mutableIntStateOf(PolyPlusConfig.onboardingDynamicLightsMode) }
-    var gamma by remember {
-        mutableStateOf((modReads.gamma ?: PolyPlusConfig.onboardingGamma).clampGamma())
+    var fullbright by remember {
+        mutableStateOf(
+            modReads.fullbright ?: OnboardingFeatures.Fullbright(
+                PolyPlusConfig.onboardingGammaEnabled,
+                PolyPlusConfig.onboardingGamma,
+                PolyPlusConfig.onboardingGammaSmooth,
+            ),
+        )
     }
-    var gammaToggled by remember {
-        mutableStateOf((modReads.gammaToggled ?: PolyPlusConfig.onboardingGammaToggled).clampGamma())
-    }
-    var gammaSmooth by remember { mutableStateOf(modReads.gammaSmooth ?: PolyPlusConfig.onboardingGammaSmooth) }
     val blockHighlightPresets = remember {
         if (modReads.blockHighlight != null) BlockHighlightPresets.presetJsons() else emptyMap()
     }
@@ -329,7 +332,7 @@ internal fun OnboardingFlow(
     var blurPickedManually by remember { mutableStateOf(false) }
     var maxGuiScale by remember { mutableIntStateOf(OnboardingFeatures.maxGuiScale()) }
     val chosenGuiScale = remember {
-        if (needsSettings && !Mods.guiSlider) runCatching(DefaultSettings::applyMonitorGuiScale)
+        if (needsSettings && !Mods.guiSlider) { val _ = runCatching(DefaultSettings::applyMonitorGuiScale) }
         //? if > 1.8.9 {
         if (Mods.guiSlider) mcGuiScale() else Minecraft.getInstance().options.guiScale().get().coerceAtLeast(0)
         //?} else {
@@ -361,7 +364,6 @@ internal fun OnboardingFlow(
             if (alphabeticalMods != DefaultModOrder.alphabetical()) DefaultModOrder.select(alphabeticalMods)
         }
         if (showsModSettings) {
-            val startedAtVersion = PolyPlusConfig.onboardingModSettingsVersion
             fun <T> chosen(card: ModCard, value: T, stored: T): T = if (card in offeredCards) value else stored
             PolyPlusConfig.onboardingBetterGrassMode =
                 chosen(ModCard.GRASS, grassMode, PolyPlusConfig.onboardingBetterGrassMode)
@@ -380,12 +382,12 @@ internal fun OnboardingFlow(
             if (grassMode != modReads.grass) touched += ModCard.GRASS
             if (waveyCapes != modReads.capes) touched += ModCard.CAPES
             if (skinLayers != modReads.layers) touched += ModCard.SKIN_LAYERS
+            PolyPlusConfig.onboardingGammaEnabled =
+                chosen(ModCard.GAMMA, fullbright.enabled, PolyPlusConfig.onboardingGammaEnabled)
             PolyPlusConfig.onboardingGamma =
-                chosen(ModCard.GAMMA, gamma, PolyPlusConfig.onboardingGamma)
-            PolyPlusConfig.onboardingGammaToggled =
-                chosen(ModCard.GAMMA, gammaToggled, PolyPlusConfig.onboardingGammaToggled)
+                chosen(ModCard.GAMMA, fullbright.brightness, PolyPlusConfig.onboardingGamma)
             PolyPlusConfig.onboardingGammaSmooth =
-                chosen(ModCard.GAMMA, gammaSmooth, PolyPlusConfig.onboardingGammaSmooth)
+                chosen(ModCard.GAMMA, fullbright.smooth, PolyPlusConfig.onboardingGammaSmooth)
             PolyPlusConfig.onboardingDynamicLightsMode =
                 chosen(ModCard.DYNAMIC_LIGHTS, dynamicLights, PolyPlusConfig.onboardingDynamicLightsMode)
             if (dynamicLights != modReads.dynamicLights) touched += ModCard.DYNAMIC_LIGHTS
@@ -393,7 +395,7 @@ internal fun OnboardingFlow(
             val available = OnboardingFeatures.availableCards
             fun settled(card: ModCard, current: Boolean) =
                 OnboardingFeatures.settledAfterRun(
-                    card, offeredCards, available, touched, current, startedAtVersion,
+                    card, offeredCards, available, touched, current, card.answered,
                 )
             PolyPlusConfig.onboardingBetterGrassSettled =
                 settled(ModCard.GRASS, PolyPlusConfig.onboardingBetterGrassSettled)
@@ -413,8 +415,7 @@ internal fun OnboardingFlow(
                 settled(ModCard.BLOCK_HIGHLIGHT, PolyPlusConfig.onboardingBlockHighlightSettled)
             PolyPlusConfig.onboardingDynamicLightsSettled =
                 settled(ModCard.DYNAMIC_LIGHTS, PolyPlusConfig.onboardingDynamicLightsSettled)
-            PolyPlusConfig.onboardingModSettingsVersion =
-                OnboardingFeatures.completedModSettingsVersion(startedAtVersion, available)
+            OnboardingFeatures.markAnswered(available)
         }
         if (needsBlurChoice && blurMode != OnboardingFeatures.MOTION_BLUR_UNSET) {
             PolyPlusConfig.onboardingMotionBlurMode = blurMode
@@ -436,7 +437,8 @@ internal fun OnboardingFlow(
             PolyPlusScreensConfig.save()
             PolyPlusPauseConfig.save()
         }
-        OnboardingFeatures.markGuidesShown(guides.map { it.card })
+        // Finishing settles guides for every card offered in this run, so none reopens setup later.
+        OnboardingFeatures.markGuidesShown(guides.map { it.card } + offeredCards)
         PolyPlusConfig.onboardingCompleted = true
         PolyPlusConfig.save()
         if (needsSettings) {
@@ -450,7 +452,7 @@ internal fun OnboardingFlow(
 
     val skipSetup = {
         if (needsBlurChoice && blurMode == OnboardingFeatures.MOTION_BLUR_UNSET) {
-            blurMode = OnboardingFeatures.MOTION_BLUR_KEEP
+            blurMode = OnboardingFeatures.MOTION_BLUR_DISABLED
         }
         finish()
     }
@@ -511,20 +513,26 @@ internal fun OnboardingFlow(
     val pageContent: @Composable () -> Unit = {
         when (val step = pages[page]) {
             OnboardingStep.Accessibility -> AccessibilityPage(leaveAccessibility)
+
             OnboardingStep.Terms ->
                 TermsPage(
                     legalDocument,
                     { legalDocument = it },
                     if (lobbyHost) LOBBY_TERMS_TOP else TERMS_CONTENT_TOP,
                 )
+
             OnboardingStep.LookAndFeel ->
                 LookAndFeelPage(
                     lightTheme, { lightTheme = it },
                     uiStyle, { uiStyle = it },
                 )
+
             OnboardingStep.Screens -> ScreensPage(screens) { screens = it }
+
             OnboardingStep.ModOrder -> ModOrderPage(alphabeticalMods) { alphabeticalMods = it }
+
             OnboardingStep.Sprint -> SprintPage(toggleSprint) { toggleSprint = it }
+
             is OnboardingStep.Mods -> {
                 Header("Continuing with", "Mods")
                 ModCardRow(step.cards.size) {
@@ -535,6 +543,7 @@ internal fun OnboardingFlow(
                                     touch(ModCard.GRASS, grassMode, it)
                                     grassMode = it
                                 }
+
                             ModCard.FIRE_OVERLAY ->
                                 FireOverlayCard(
                                     fireHeight,
@@ -545,52 +554,53 @@ internal fun OnboardingFlow(
                                         fireOpacity = it
                                     },
                                 )
+
                             ModCard.SHIELD_HEIGHT ->
                                 ShieldHeightCard(shieldHeight) {
                                     touch(ModCard.SHIELD_HEIGHT, shieldHeight, it)
                                     shieldHeight = it
                                 }
+
                             ModCard.MOUNT ->
                                 MountOpacityCard(horseOpacity) {
                                     touch(ModCard.MOUNT, horseOpacity, it)
                                     horseOpacity = it
                                 }
+
                             ModCard.CAPES ->
                                 WaveyCapesCard(waveyCapes) {
                                     touch(ModCard.CAPES, waveyCapes, it)
                                     waveyCapes = it
                                 }
+
                             ModCard.SKIN_LAYERS ->
                                 SkinLayersCard(skinLayers) {
                                     touch(ModCard.SKIN_LAYERS, skinLayers, it)
                                     skinLayers = it
                                 }
+
                             ModCard.GAMMA ->
-                                FullbrightCard(
-                                    gamma, { touch(ModCard.GAMMA, gamma, it); gamma = it },
-                                    gammaToggled,
-                                    {
-                                        touch(ModCard.GAMMA, gammaToggled, it)
-                                        gammaToggled = it
-                                    },
-                                    gammaSmooth,
-                                    {
-                                        touch(ModCard.GAMMA, gammaSmooth, it)
-                                        gammaSmooth = it
-                                    },
-                                )
+                                FullbrightCard(fullbright) {
+                                    touch(ModCard.GAMMA, fullbright, it)
+                                    fullbright = it
+                                }
+
                             ModCard.DYNAMIC_LIGHTS ->
                                 DynamicLightsCard(dynamicLights) {
                                     touch(ModCard.DYNAMIC_LIGHTS, dynamicLights, it)
                                     dynamicLights = it
                                 }
+
                             ModCard.BLOCK_HIGHLIGHT -> Unit
                         }
                     }
                 }
             }
+
             OnboardingStep.Watermark -> WatermarkPage(watermark) { watermark = it }
+
             OnboardingStep.HudFirst -> HudFirstPage(hudFirst) { hudFirst = it }
+
             OnboardingStep.MotionBlur ->
                 if (waitingForOptimization) {
                     OptimizingPage(blurSampleTimedOut) { blurPickedManually = true }
@@ -603,6 +613,7 @@ internal fun OnboardingFlow(
                         showRecommendation = !blurPickedManually,
                     )
                 }
+
             OnboardingStep.BlockHighlight ->
                 BlockHighlightPage(
                     blockHighlight,
@@ -614,7 +625,9 @@ internal fun OnboardingFlow(
                     },
                     onBase = { blockHighlightBase = it },
                 )
+
             is OnboardingStep.Guide -> GuidePage(step.guide)
+
             OnboardingStep.Done -> DonePage()
         }
     }
@@ -1023,7 +1036,7 @@ private object HudFirst {
 
     fun set(value: Boolean) {
         val field = field ?: return
-        runCatching {
+        val _ = runCatching {
             loaded()
             field.setBoolean(null, value)
             OneConfigConfig.INSTANCE?.save()
@@ -1058,9 +1071,13 @@ private enum class ScreenPart(val title: String, val description: String) {
     fun write(ours: Boolean) {
         when (this) {
             SETTINGS -> PolyPlusScreensConfig.customSettings = ours
+
             WORLDS -> PolyPlusScreensConfig.customWorlds = ours
+
             CONNECTING -> PolyPlusScreensConfig.customConnecting = ours
+
             REALMS -> PolyPlusScreensConfig.customRealms = ours
+
             PAUSE -> {
                 val style = PolyPlusPauseConfig.pauseScreenStyle
                 PolyPlusPauseConfig.pauseScreenStyle = when {
@@ -1069,6 +1086,7 @@ private enum class ScreenPart(val title: String, val description: String) {
                     else -> style
                 }
             }
+
             LOADING -> PolyPlusConfig.brandedStartup = ours
         }
     }
@@ -1346,28 +1364,21 @@ private fun DynamicLightsCard(mode: Int, onMode: (Int) -> Unit) {
 }
 
 @Composable
-private fun FullbrightCard(
-    gamma: Float,
-    onGamma: (Float) -> Unit,
-    toggled: Float,
-    onToggled: (Float) -> Unit,
-    smooth: Boolean,
-    onSmooth: (Boolean) -> Unit,
-) {
+private fun FullbrightCard(fullbright: OnboardingFeatures.Fullbright, onChange: (OnboardingFeatures.Fullbright) -> Unit) {
     ModCardFrame(
         modCardTitle(ModCard.GAMMA),
         "assets/polyplus/ico/stars.svg",
         "Raise the brightness past vanilla's limit so caves and night stop hiding what is in front of you.",
-        { GammaPreview(gamma) },
+        { GammaPreview(if (fullbright.enabled) fullbright.brightness else 0f) },
     ) {
-        val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
-        CardSlider("Brightness", (gamma - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
-            onGamma(OnboardingFeatures.GAMMA_MIN + it * span)
+        val max = OnboardingFeatures.FULLBRIGHT_MAX
+        val step = OnboardingFeatures.FULLBRIGHT_STEP
+        CardToggle("Enabled", fullbright.enabled) { onChange(fullbright.copy(enabled = it)) }
+        fun snapped(progress: Float) = (progress * max / step).roundToInt() * step
+        CardSlider("Brightness", fullbright.brightness / max, { "%.0f%%".fmt(snapped(it)) }) {
+            onChange(fullbright.copy(brightness = snapped(it)))
         }
-        CardSlider("Toggles to", (toggled - OnboardingFeatures.GAMMA_MIN) / span, { "%.0f%%".fmt(OnboardingFeatures.GAMMA_MIN + it * span) }) {
-            onToggled(OnboardingFeatures.GAMMA_MIN + it * span)
-        }
-        CardToggle("Smooth", smooth, onEnabled = onSmooth)
+        CardToggle("Smooth fade", fullbright.smooth) { onChange(fullbright.copy(smooth = it)) }
         Row(Modifier.height(CARD_ROW_HEIGHT.dp), verticalAlignment = Alignment.CenterVertically) {
             CardLabel("Toggle key")
             Spacer(Modifier.width(CARD_ROW_GUTTER.dp))
@@ -1502,7 +1513,7 @@ private fun colourName(rgb: Int): String = when (rgb and 0xFFFFFF) {
 @Composable
 private fun ToggleKeyButton() {
     var capturing by remember { mutableStateOf(false) }
-    var label by remember { mutableStateOf(OnboardingFeatures.gammaToggleKeyLabel() ?: "Unbound") }
+    var label by remember { mutableStateOf(OnboardingFeatures.fullbrightKeyLabel() ?: "Unbound") }
     DisposableEffect(Unit) {
         onDispose { OnboardingKeyCapture.pending = null }
     }
@@ -1516,8 +1527,8 @@ private fun ToggleKeyButton() {
                 OnboardingKeyCapture.pending = { key ->
                     capturing = false
                     OnboardingKeyCapture.pending = null
-                    if (key != null && OnboardingFeatures.bindGammaToggleKey(key)) {
-                        label = OnboardingFeatures.gammaToggleKeyLabel() ?: "Unbound"
+                    if (key != null && OnboardingFeatures.bindFullbrightKey(key)) {
+                        label = OnboardingFeatures.fullbrightKeyLabel() ?: "Unbound"
                     }
                     A11y.say("Toggle key: $label", true)
                 }
@@ -1530,9 +1541,6 @@ private fun ToggleKeyButton() {
 }
 
 private fun String.fmt(vararg args: Any?): String = String.format(Locale.ROOT, this, *args)
-
-private fun Float.clampGamma(): Float =
-    coerceIn(OnboardingFeatures.GAMMA_MIN, OnboardingFeatures.GAMMA_MAX)
 
 private fun fireHeightLabel(height: Float): String =
     if (height >= -0.001f) "Vanilla" else "%.2f".fmt(height)
@@ -2239,12 +2247,11 @@ private val PREVIEW_FPS = listOf(400 to 0, 300 to 1, 200 to 2, 100 to 3)
 private val TOGGLE_ON_FPS = 200 to 3
 
 @Composable
-private fun GammaPreview(gamma: Float) {
+private fun GammaPreview(brightness: Float) {
     val (darkPath, brightPath) = gammaPreviewPaths
     val dark = remember { loadOnboardingImage(darkPath) }
     val bright = remember { loadOnboardingImage(brightPath) }
-    val span = OnboardingFeatures.GAMMA_MAX - OnboardingFeatures.GAMMA_MIN
-    val fade by animateFloatAsState((gamma - OnboardingFeatures.GAMMA_MIN) / span, tween(Motion.standard))
+    val fade by animateFloatAsState(brightness / OnboardingFeatures.FULLBRIGHT_MAX, tween(Motion.standard))
     PreviewFrame {
         dark?.let { drawCover(it, size.width, size.height) }
         bright?.let { drawCover(it, size.width, size.height, fade) }
@@ -2490,6 +2497,7 @@ internal object OnboardingKeys {
         if (OnboardingKeyCapture.pending != null) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> if (!BackStack.dispatch()) (back ?: return false)()
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
                 if (LobbyA11y.keyboardFocused() || Controllers.isDispatching) return false
                 if (System.currentTimeMillis() - pageAt < PAGE_SETTLE_MS) return true
@@ -2500,6 +2508,7 @@ internal object OnboardingKeys {
                     else -> return false
                 }
             }
+
             else -> return false
         }
         return true
@@ -2521,25 +2530,37 @@ private fun modCardTitle(card: ModCard): String = when (card) {
 private fun pageSpeech(step: OnboardingStep, page: Int, waiting: Boolean): String {
     val body = when (step) {
         OnboardingStep.Accessibility -> ""
+
         OnboardingStep.Terms ->
             "Welcome to OneClient. Agree to the Terms of Service and Privacy Policy to use online features. $TERMS_NOTE"
+
         OnboardingStep.LookAndFeel -> "Look and Feel. Choose the UI colors and UI style."
+
         OnboardingStep.Screens ->
             "Screens. " + ScreenPart.shown.joinToString(", ") { it.title } + "."
+
         OnboardingStep.ModOrder -> "Mod Sorting. $MOD_ORDER_TEXT"
+
         OnboardingStep.Sprint -> "Toggle Sprint. $SPRINT_TEXT"
+
         is OnboardingStep.Mods -> "Mods: " + step.cards.joinToString(" and ") { modCardTitle(it) } + "."
+
         OnboardingStep.Watermark -> "Watermark. $WATERMARK_TEXT"
+
         OnboardingStep.HudFirst -> "OneConfig Keybind. $HUD_FIRST_TEXT Choose Mods Menu or HUD Editor."
+
         OnboardingStep.BlockHighlight -> "Block Highlight. Pick a preset to start from, then adjust the outline and fill."
+
         OnboardingStep.MotionBlur ->
             if (waiting) {
                 "Motion Blur. Checking your frame rate, about 6 seconds."
             } else {
                 "Motion Blur. Choose Disabled, Performance or Quality, then set the blur strength."
             }
+
         is OnboardingStep.Guide ->
             "Where to change this later: ${step.guide.feature}. ${step.guide.route.replace(" → ", ", then ")}. ${step.guide.options}."
+
         OnboardingStep.Done -> "All Done! $DONE_TEXT"
     }
     return "Step ${page + 1}. $body"
@@ -2625,9 +2646,7 @@ private class ModReads(
     val horse: Float?,
     val capes: Boolean?,
     val layers: Boolean?,
-    val gamma: Float?,
-    val gammaToggled: Float?,
-    val gammaSmooth: Boolean?,
+    val fullbright: OnboardingFeatures.Fullbright?,
     val blockHighlight: String?,
     val dynamicLights: Int?,
 ) {
@@ -2640,7 +2659,7 @@ private class ModReads(
         if (horse != null) add(ModCard.MOUNT)
         if (capes != null) add(ModCard.CAPES)
         if (layers != null) add(ModCard.SKIN_LAYERS)
-        if (gamma != null) add(ModCard.GAMMA)
+        if (fullbright != null) add(ModCard.GAMMA)
         if (blockHighlight != null) add(ModCard.BLOCK_HIGHLIGHT)
         if (dynamicLights != null) add(ModCard.DYNAMIC_LIGHTS)
     }
@@ -2671,14 +2690,8 @@ private class ModReads(
                 layers = ifAvailable(OnboardingFeatures.skinLayersAvailable) {
                     OnboardingFeatures.currentSkinLayers()
                 },
-                gamma = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
-                    OnboardingFeatures.currentGamma()
-                },
-                gammaToggled = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
-                    OnboardingFeatures.currentGammaToggled()
-                },
-                gammaSmooth = ifAvailable(OnboardingFeatures.gammaUtilsAvailable) {
-                    OnboardingFeatures.currentGammaSmooth()
+                fullbright = ifAvailable(OnboardingFeatures.betterGammaAvailable) {
+                    OnboardingFeatures.currentFullbright()
                 },
                 // Always open on the vanilla preset; an existing CBH config is only replaced if the page is edited
                 blockHighlight = ifAvailable(BlockHighlightPresets.available) {
@@ -2778,6 +2791,7 @@ private val SceneShade = Color(0x59000000)
 private const val MODE_CARD_WIDTH = 240f
 private const val MODE_CARD_HEIGHT = 212f
 private const val MODE_CARD_FOOTER = 38f
+
 // Three lines of the 12sp description font whose line height is 1.5em
 private const val MODE_CARD_DESC_HEIGHT = 3f * 12f * 1.5f
 private const val BLUR_CARDS_X = (PANEL_WIDTH - (MODE_CARD_WIDTH * 3f + 36f)) / 2f
@@ -2869,4 +2883,3 @@ private const val GUIDE_MARGIN = CARD_MARGIN
 private const val HUD_TEXT_SIZE = 21f
 private const val HUD_PADDING = HUD_TEXT_SIZE * (4f / 9f)
 private const val HUD_RADIUS = HUD_TEXT_SIZE * (4f / 9f)
-
