@@ -6,7 +6,7 @@ object EosTickHealth {
 
     const val OBSERVER_GAP_TOLERANCE_MS = 2_000L
 
-    // longer than any EOS call may take to answer
+    // as long as an EOS call may take to answer
     private const val QUIET_AFTER_MS = 30_000L
     private const val MAX_SLEEP_NANOS = 8_000_000L
     private const val QUIET_SLEEP_NANOS = 50_000_000L
