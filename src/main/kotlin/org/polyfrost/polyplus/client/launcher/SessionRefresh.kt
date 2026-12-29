@@ -51,6 +51,7 @@ object SessionRefresh {
     private const val USER_BANNED_KEY = "disconnect.loginFailedInfo.userBanned"
     private const val MULTIPLAYER_SCOPE = "MULTIPLAYER"
     //?}
+
     private const val REFRESH_TIMEOUT_MS = 30_000L
 
     private const val PREJOIN_WAIT_MS = 8_000L
