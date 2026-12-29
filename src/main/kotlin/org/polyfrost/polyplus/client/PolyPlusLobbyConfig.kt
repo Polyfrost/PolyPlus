@@ -68,7 +68,11 @@ object PolyPlusLobbyConfig : Config(
     @JvmStatic
     @Switch(
         title = "Scene Extras",
+        //? if > 1.8.9 {
         description = "Add lanterns, holiday decorations and cats to the lobby scene.",
+        //?} else {
+        /*description = "Add lanterns and holiday decorations to the lobby scene.",
+        *///?}
         subcategory = "Scene Extras",
     )
     var sceneExtras = true
@@ -106,11 +110,15 @@ object PolyPlusLobbyConfig : Config(
     var sceneAdventCalendar = true
 
     @JvmStatic
+    //? if > 1.8.9 {
     @Checkbox(
         title = "Cats",
         description = "Cats that sometimes play in village scenes.",
         subcategory = "Scene Extras",
     )
+    //?} else {
+    /*@Include
+    *///?}
     var sceneCats = true
 
     @JvmStatic
@@ -242,7 +250,9 @@ object PolyPlusLobbyConfig : Config(
         hideIf("muteLobbyMusicUnfocused") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
         hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
-        for (extra in listOf("sceneLanterns", "scenePresents", "sceneTree", "sceneAdventCalendar", "sceneCats")) hideIf(extra) { !sceneExtras }
+        for (extra in listOf("sceneLanterns", "scenePresents", "sceneTree", "sceneAdventCalendar")) hideIf(extra) { !sceneExtras }
+        //? if > 1.8.9
+        hideIf("sceneCats") { !sceneExtras }
         inheritMusicVolume()
     }
 

@@ -279,13 +279,18 @@ private fun ExtrasSection() {
                 PolyPlusLobbyConfig.save()
                 extras = sceneExtras()
             },
+            //? if > 1.8.9 {
             description = "Lanterns, holiday decorations and cats",
+            //?} else {
+            /*description = "Lanterns and holiday decorations",
+            *///?}
         )
         if (extras.master) {
             ExtraToggle("Lanterns", extras.lanterns) { PolyPlusLobbyConfig.sceneLanterns = it }
             ExtraToggle("Presents", extras.presents) { PolyPlusLobbyConfig.scenePresents = it }
             ExtraToggle("Christmas tree", extras.tree) { PolyPlusLobbyConfig.sceneTree = it }
             ExtraToggle("Advent calendar", extras.calendar) { PolyPlusLobbyConfig.sceneAdventCalendar = it }
+            //? if > 1.8.9
             ExtraToggle("Cats", extras.cats) { PolyPlusLobbyConfig.sceneCats = it }
         }
     }

@@ -402,6 +402,7 @@ object LobbyGift {
         val pile: GiftPile,
         val seed: Long,
         val festive: Boolean,
+        val pill: Boolean,
     ) {
         var tree: Prop? = null
         val gifts = ArrayList<Prop>()
@@ -595,7 +596,7 @@ object LobbyGift {
         LobbyAdvent.sight(projector, eye, look)
         val spot = placed
         framed = false
-        if (spot == null || spot.tree == null && spot.piece.offsets.isEmpty() || !clear || !ready() || LobbyScene.unrevealed(spot.pos.x, spot.pos.z)) {
+        if (spot == null || !spot.pill || !clear || !ready() || LobbyScene.unrevealed(spot.pos.x, spot.pos.z)) {
             hide()
             return
         }
@@ -875,7 +876,7 @@ object LobbyGift {
         val floor = cell.floor
         val x = cell.x + 0.5
         val z = cell.z + 0.5
-        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive)
+        val spot = Placed(level, pos, x, floor, z, view, camera.x, camera.z, piece, GiftPile(models.size, seed, piece.offsets.size), seed, festive, extras.tree || extras.presents)
         if (piece.tree != null && model != null) {
             val yaw = facing(x, z, camera.x, camera.z)
             spot.tree = Prop(null, model, spawn(level, model, x, floor, z, yaw), x, floor, z, yaw, null, model.shape.half)
