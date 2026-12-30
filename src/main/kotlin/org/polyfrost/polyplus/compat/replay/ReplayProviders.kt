@@ -50,6 +50,8 @@ interface ReplayProvider {
     fun discard()
 
     fun detachPauseOverlay(screen: Any) = Unit
+
+    fun legacyControlTooltip(buttonId: Int): String? = null
 }
 
 object ReplayProviders {

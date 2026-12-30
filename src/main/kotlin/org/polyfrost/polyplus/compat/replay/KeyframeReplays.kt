@@ -22,6 +22,9 @@ import java.util.stream.Collectors
 object KeyframeReplays : ReplayProvider {
     private const val EXTENSION = ".pbrm"
     private const val MILLIS_PER_TICK = 50L
+    private const val RECORD_BUTTON = 0x4B47
+    private const val PAUSE_BUTTON = 0x4B48
+    private const val CANCEL_BUTTON = 0x4B49
     private const val INCOMPATIBLE = "Recorded on a different game version, can't be played on this one"
 
     private val logger = LogManager.getLogger("PolyPlus/KeyframeReplays")
@@ -147,6 +150,13 @@ object KeyframeReplays : ReplayProvider {
     override val finishLabel = "Stop recording (saves when you leave)"
 
     override val controlKeyPrefixes: List<String> = emptyList()
+
+    override fun legacyControlTooltip(buttonId: Int): String? = when (buttonId) {
+        RECORD_BUTTON -> if (inReplay || recording != null) "Stop Recording" else "Start Recording"
+        PAUSE_BUTTON -> if (recording?.paused == true) "Resume Recording" else "Pause Recording"
+        CANCEL_BUTTON -> "Cancel Recording"
+        else -> null
+    }
 
     override fun start() = ClientPlatform.runOnMain { if (canStart) call { it.toggleRecording.invoke(null) } }
 
