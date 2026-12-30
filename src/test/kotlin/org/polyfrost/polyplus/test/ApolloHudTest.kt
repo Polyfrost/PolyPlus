@@ -23,7 +23,6 @@ class ApolloHudTest {
     companion object {
         init {
             TestBootstrap.run()
-            // item stacks need bound components, which the game only binds when a world loads
             //? if >= 26.1 {
             BuiltInRegistries.ITEM.listElements()
                 .filter { it.value() == Items.ENDER_PEARL || it.value() == Items.GOLDEN_APPLE }

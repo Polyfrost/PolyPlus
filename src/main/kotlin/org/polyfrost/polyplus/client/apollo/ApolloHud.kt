@@ -27,7 +27,6 @@ object ApolloHud {
     @JvmStatic
     var clock: () -> Long = System::currentTimeMillis
 
-    /** [itemId] is the registry id of the item shown, or null for a resource icon. */
     class ShownCooldown(
         val name: String,
         val icon: ApolloIcon?,
