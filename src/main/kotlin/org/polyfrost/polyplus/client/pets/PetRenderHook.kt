@@ -228,7 +228,7 @@ object PetRenderHook {
                     root[7].toDouble(),
                     root[11].toDouble(),
                     PetSimulation.bodyHalfWidth(asset),
-                    PetSimulation.bodyHeight(asset),
+                    PetSimulation.height(asset),
                 )
             ) {
                 continue

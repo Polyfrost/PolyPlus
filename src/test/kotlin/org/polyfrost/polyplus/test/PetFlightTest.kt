@@ -72,6 +72,11 @@ class PetFlightTest {
     }
 
     @Test
+    fun `a pet as tall as the room is recalled at the owner's feet`() {
+        assertEquals(64.0, recall({ _, y, _ -> y >= 64.0 && y + 1.8 <= 65.8 + 1.0e-7 })[1], 1.0e-9)
+    }
+
+    @Test
     fun `a recall in the open keeps the usual height`() {
         assertEquals(65.4, recall({ _, _, _ -> true })[1], 1.0e-9)
     }

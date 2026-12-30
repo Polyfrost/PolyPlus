@@ -8,7 +8,7 @@ import kotlin.math.sin
 
 internal object PetFlight {
     const val HEIGHT = 1.4
-    private val LOW_LIFTS = doubleArrayOf(HEIGHT, 1.0, 0.6, 0.2, 0.1)
+    private val LOW_LIFTS = doubleArrayOf(HEIGHT, 1.0, 0.6, 0.2, 0.1, 0.0)
     private val HIGH_LIFTS = doubleArrayOf(HEIGHT + 1.0, HEIGHT + 2.0)
     val RINGS = doubleArrayOf(1.6, 2.6)
     const val TRIES = 8

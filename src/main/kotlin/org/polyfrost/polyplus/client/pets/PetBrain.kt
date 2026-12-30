@@ -140,15 +140,17 @@ internal class PetMind(val seed: Long) {
     val stall = PetStall()
 
     private val flyUp = 1.85 + unit(seed, 6) * 0.5
-    var hover = flyUp
-        private set
+    private var room = Double.POSITIVE_INFINITY
+    private var height = 0.0
+    val hover: Double get() = lift(flyUp)
+
+    fun lift(up: Double): Double = PetFlight.hover(up, room, height)
 
     fun checkRoom(asset: PetAsset, owner: PetOwner, level: ClientLevel) {
-        val height = PetSimulation.height(asset)
-        val from = owner.y + ROOM_FROM
+        height = PetSimulation.height(asset)
         val reach = flyUp + height - ROOM_FROM
-        val blocked = PetCollision.ray(level, owner.x, from, owner.z, owner.x, from + reach, owner.z, roomRay)
-        hover = if (blocked) PetFlight.hover(flyUp, ROOM_FROM + reach * roomRay.fraction, height) else flyUp
+        val free = PetCollision.headroom(level, owner.x, owner.y + ROOM_FROM, owner.z, PetMarkClearance.OWNER_HALF_WIDTH, reach)
+        room = if (free < reach) ROOM_FROM + free else Double.POSITIVE_INFINITY
     }
 
     fun random(salt: Long, time: Long): Double = unit(seed xor (salt * SALT_MIX), floor(time / DECISION_TICKS.toDouble()).toLong())
@@ -158,7 +160,7 @@ internal class PetMind(val seed: Long) {
     fun forget() {
         goal = PetGoal.Rest
         nextThink = thinkOffset
-        hover = flyUp
+        room = Double.POSITIVE_INFINITY
         nextScan = scanOffset
         leisureUntil = 0.0
         lookReadyAt = 0.0
@@ -213,7 +215,6 @@ internal class PetMind(val seed: Long) {
         const val MAX_SIGHTS = 8
         private const val DECISION_TICKS = 20
         private const val ROOM_FROM = 0.1
-        private val roomRay = PetCollision.Ray()
         private const val SALT_MIX = -0x61c8864680b583ebL
 
         fun mix(value: Long): Long {
@@ -709,7 +710,7 @@ internal object PetBrain {
             gliding -> if (flying) {
                 steer.go(
                     owner.x + sin(yaw) * SLIPSTREAM_BEHIND,
-                    owner.y + SLIPSTREAM_HEIGHT,
+                    owner.y + mind.lift(SLIPSTREAM_HEIGHT),
                     owner.z - cos(yaw) * SLIPSTREAM_BEHIND,
                     SPRINT * 1.5,
                     0.2,
@@ -726,7 +727,7 @@ internal object PetBrain {
             owner.flag(PlayerSignals.IS_SLEEPING) -> {
                 val x = owner.x + leftX * SLEEP_SIDE
                 val z = owner.z + leftZ * SLEEP_SIDE
-                steer.go(x, owner.y + if (flying) 0.3 else 0.0, z, WALK, 0.3, true)
+                steer.go(x, owner.y + if (flying) mind.lift(0.3) else 0.0, z, WALK, 0.3, true)
                 steer.faceYaw = owner.bodyYaw
             }
 
@@ -750,7 +751,7 @@ internal object PetBrain {
             mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
             mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
         }
-        val y = if (flying) owner.y + mind.hover + bob(body) else owner.y
+        val y = if (flying) owner.y + mind.lift(mind.hover + bob(body)) else owner.y
         if (inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now)) {
             mind.closing = false
             if (!mind.escapeOffset.isNaN()) {

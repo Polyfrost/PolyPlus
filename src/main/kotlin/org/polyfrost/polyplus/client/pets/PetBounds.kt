@@ -2,7 +2,7 @@ package org.polyfrost.polyplus.client.pets
 
 import org.polyfrost.plusrenderer.CosmeticAsset
 import org.polyfrost.plusrenderer.Renderer
-import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignalRecord
+import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
 
 internal object PetBounds {
     private const val SLOT = 0
@@ -25,7 +25,7 @@ internal object PetBounds {
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             val row = FloatArray(layout[Renderer.INPUT_STRIDE])
-            val signals = PlayerSignalRecord()
+            val signals = PlayerSignals.NEUTRAL
             signals.copyInto(row, layout[Renderer.INPUT_SIGNALS_AT])
             row[layout[Renderer.INPUT_DETAIL_AT]] = Renderer.DETAIL_FULL.toFloat()
             val root = layout[Renderer.INPUT_ROOT_AT]

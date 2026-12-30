@@ -222,6 +222,15 @@ internal object PetCollision {
         var normalZ = 0
     }
 
+    fun headroom(level: ClientLevel, x: Double, y: Double, z: Double, halfWidth: Double, reach: Double): Double {
+        val minX = x - halfWidth
+        val minZ = z - halfWidth
+        val maxX = x + halfWidth
+        val maxZ = z + halfWidth
+        if (!gather(level, minX, y, minZ, maxX, y + reach, maxZ)) return reach
+        return clipY(minX, y, minZ, maxX, y, maxZ, reach)
+    }
+
     fun ray(level: ClientLevel, x0: Double, y0: Double, z0: Double, x1: Double, y1: Double, z1: Double, out: Ray): Boolean {
         if (!gather(level, min(x0, x1), min(y0, y1), min(z0, z1), max(x0, x1), max(y0, y1), max(z0, z1))) return false
         val dx = x1 - x0
