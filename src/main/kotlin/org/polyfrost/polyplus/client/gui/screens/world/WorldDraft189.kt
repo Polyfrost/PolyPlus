@@ -310,8 +310,6 @@ private fun itemId(item: Item?): String = item?.let { Item.REGISTRY.getKey(it)?.
 
 private fun biomeName(id: Int): String = Biome.byId(id)?.name ?: "Unknown"
 
-private fun voidCode(biome: Int): String = "3;minecraft:air;$biome;"
-
 internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) : FlatWorldDraft {
     private val parent = screen.parent
     private val tick = mutableIntStateOf(0)
@@ -333,7 +331,7 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
             val preset = entry as FlatWorldPresetsScreen.FlatWorldPreset
             val parsed = FlatWorldGeneratorSettings.of(preset.presetLayers)
             FlatPreset(preset.presetName, itemId(preset.presetItem), biomeName(parsed.getBiome()), parsed.toString())
-        } + FlatPreset("The Void", "minecraft:barrier", biomeName(Biome.PLAINS.id), voidCode(Biome.PLAINS.id))
+        }
     }
 
     private fun layer(layer: FlatWorldLayer): FlatLayer {
@@ -360,7 +358,7 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
         if (at !in list.indices) return
         list.removeAt(at)
         if (list.isEmpty()) {
-            settings = FlatWorldGeneratorSettings.of(voidCode(settings.getBiome()))
+            settings = FlatWorldGeneratorSettings.of("3;minecraft:air;${settings.getBiome()};")
         } else {
             settings.processLayers()
         }
