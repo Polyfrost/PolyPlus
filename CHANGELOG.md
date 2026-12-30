@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pause screen buttons no longer show boxes when a resource pack replaces their text with its own icons
+- The lobby, world lists, world options, game rules and Realms no longer show boxes with those resource packs
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed
@@ -16,8 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
-- Pause screen buttons no longer show boxes when a resource pack replaces their text with its own icons
-- The lobby, world lists, world options, game rules and Realms no longer show boxes with those resource packs
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 - The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
