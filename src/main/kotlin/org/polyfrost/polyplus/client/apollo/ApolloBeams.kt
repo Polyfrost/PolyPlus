@@ -52,7 +52,7 @@ object ApolloBeams {
 
     fun tick() {
         val unseen = runCatching {
-            waypoints().filter { it.showBeam && !waypointVisible(it.name) }.mapTo(HashSet()) { it.name }
+            waypoints().filterNot { waypointVisible(it.name) }.mapTo(HashSet()) { it.name }
         }.getOrDefault(emptySet())
         goneWaypoints = unseen intersect unseenLastTick
         unseenLastTick = unseen
