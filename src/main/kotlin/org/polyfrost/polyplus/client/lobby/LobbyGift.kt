@@ -317,6 +317,7 @@ object LobbyGift {
     private const val CLOSE_TICKS = 10
     private const val CHEER_TICKS = 30
     private const val STEADY_TICKS = 3
+    private const val SIGNATURE_GRAIN = 400f
     private const val LEAVE_PAUSE = 4
     private const val PEEK_GAP_NANOS = 600_000_000L
     private const val OPEN_PITCH = 1.1f
@@ -587,7 +588,7 @@ object LobbyGift {
         } else if (current != null && inputs != partialInputs) {
             partialInputs = inputs
             val plan = plan(level, stage, avatars, local)
-            if (plan != null && GiftStage.improves(current.piece, plan.scene.piece, plan.board)) {
+            if (plan != null && (plan.board || current.piece.tree == null && plan.scene.piece.tree != null)) {
                 restore(current)
                 place(level, stage, local, plan)
                 partialInputs = inputs.takeIf { boardMissing() }
@@ -720,7 +721,7 @@ object LobbyGift {
             steady = 0
             return
         }
-        val mark = GiftStage.signature(shown)
+        val mark = signature(shown)
         if (mark != lastShown) {
             lastShown = mark
             steady = 0
@@ -742,6 +743,9 @@ object LobbyGift {
     private fun inputs(avatars: List<LobbyAvatar>): List<Any> = listOf(homeMark, festive, window, avatars.map { LobbyCompat.blockAt(it.rest.pos) })
 
     private fun covers(panels: List<GiftBox>): Boolean = placed?.screen?.any { box -> panels.any(box::overlaps) } == true
+
+    private fun signature(panels: List<LobbyGlass.Panel>): Set<List<Int>> =
+        panels.mapTo(HashSet()) { panel -> listOf(panel.centerX, panel.centerY, panel.halfWidth, panel.halfHeight).map { (it * SIGNATURE_GRAIN).roundToInt() } }
 
     internal fun cheer() {
         val spot = placed ?: return

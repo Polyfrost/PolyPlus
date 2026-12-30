@@ -405,7 +405,6 @@ internal object GiftStage {
     private val BOARD_SIGHT_SPREAD = doubleArrayOf(-0.8, 0.0, 0.8)
     private const val BOARD_TOWARD = -1.5
     private const val BOARD_MIN_TOWARD = -5.0
-    private const val SIGNATURE_GRAIN = 400f
 
     val PLAY = GiftBox().apply {
         include(-PLAY_HALF, -1.0)
@@ -444,11 +443,6 @@ internal object GiftStage {
             ?: return null
         return GiftScene(cell, GiftPiece(null, listOf(GiftOffset(0.0, 0.0, 0.0)), last.radius, last.height, 1))
     }
-
-    fun signature(panels: List<LobbyGlass.Panel>): Set<List<Int>> =
-        panels.mapTo(HashSet()) { panel -> listOf(panel.centerX, panel.centerY, panel.halfWidth, panel.halfHeight).map { (it * SIGNATURE_GRAIN).roundToInt() } }
-
-    fun improves(current: GiftPiece, next: GiftPiece, board: Boolean): Boolean = board || current.tree == null && next.tree != null
 
     fun key(x: Int, z: Int): Long = (x.toLong() shl 32) or (z.toLong() and 0xFFFFFFFFL)
 
