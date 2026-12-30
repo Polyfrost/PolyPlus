@@ -50,7 +50,7 @@ class PetFlightTest {
         }
     }
 
-    private fun corridor(half: Double, height: Double, roof: Double = 1.0) = PetFlight.Space { x, y, z ->
+    private fun corridor(half: Double, height: Double, roof: Double = 1.0) = PetFlight.Space { _, y, z ->
         val below = y >= 64.0 && y + height <= 66.0 + 1.0e-7 && z - half >= 0.0 && z + half <= 1.0
         below || y >= 66.0 + roof
     }
@@ -78,7 +78,7 @@ class PetFlightTest {
 
     @Test
     fun `a wide pet lands at the block centre instead of on the roof`() {
-        val spot = recall(corridor(0.45, 1.25), z = 0.6)
+        val spot = recall(corridor(0.3, 1.25), z = 0.8)
         assertEquals(0.5, spot[2], 1.0e-9)
         assertTrue(spot[1] + 1.25 <= 66.0 + 1.0e-7, "${spot[1]}")
     }

@@ -297,6 +297,8 @@ internal object PetSimulation {
     private const val GAIT_OFF = 0.12f
     private const val BODY_WIDTH = 0.5
     private const val BODY_HEIGHT = 0.6
+    private const val MODEL_HALF_WIDTH = 0.3
+    private const val MAX_HEIGHT = 1.8
     private const val PITCH_EASE = 0.2f
     private const val MAX_PITCH_DEGREES = 35.0
     private const val PITCH_FLOOR = 0.15
@@ -371,9 +373,9 @@ internal object PetSimulation {
 
     fun bodyHeight(asset: PetAsset): Double = BODY_HEIGHT * asset.scale
 
-    fun halfWidth(asset: PetAsset): Double = asset.bounds.halfWidth(bodyHalfWidth(asset), asset.scale)
+    fun halfWidth(asset: PetAsset): Double = max(bodyHalfWidth(asset), MODEL_HALF_WIDTH * min(asset.scale, 1f))
 
-    fun height(asset: PetAsset): Double = asset.bounds.height(bodyHeight(asset), asset.scale)
+    fun height(asset: PetAsset): Double = max(bodyHeight(asset), min(asset.top.toDouble() * asset.scale, MAX_HEIGHT))
 
     fun gather(pets: List<PetManager.Pet>) {
         crowd = pets

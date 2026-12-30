@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.polyplus.client.cosmetics.CosmeticRevision
@@ -16,14 +17,14 @@ class PetBoundsTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun pet(archetype: String, height: Int, roll: Int = 0, scale: Float = 1f): PetAsset {
+    private fun pet(archetype: String, height: Int, roll: Int = 0, scale: Float = 1f, width: Int = 4): PetAsset {
         dir.resolve("pet.json").writeText("""{"archetype": "$archetype", "scale": $scale}""")
         dir.resolve("model.geo.json").writeText(
             """
             {"format_version": "1.12.0", "minecraft:geometry": [{
               "description": {"identifier": "geometry.test", "texture_width": 64, "texture_height": 64},
               "bones": [{"name": "body", "pivot": [0, 0, 0], "rotation": [0, 0, $roll],
-                "cubes": [{"origin": [-2, 0, -2], "size": [4, $height, 4], "uv": [0, 0]}]}]
+                "cubes": [{"origin": [${-width / 2}, 0, -2], "size": [$width, $height, 4], "uv": [0, 0]}]}]
             }]}
             """.trimIndent(),
         )
@@ -35,7 +36,6 @@ class PetBoundsTest {
     fun `a tall flying pet collides with its whole height`() {
         val asset = pet("flying", 20)
         assertEquals(1.25, PetSimulation.height(asset), 0.01)
-        assertEquals(0.25, PetSimulation.halfWidth(asset), 0.01)
     }
 
     @Test
@@ -45,9 +45,22 @@ class PetBoundsTest {
 
     @Test
     fun `a tilted bone counts as it is posed`() {
-        val asset = pet("flying", 20, roll = 90)
-        assertEquals(0.6, PetSimulation.height(asset), 0.01)
-        assertEquals(0.45, PetSimulation.halfWidth(asset), 0.01)
+        assertEquals(0.6, PetSimulation.height(pet("flying", 20, roll = 90)), 0.01)
+    }
+
+    @Test
+    fun `a wide pet fits past an open door`() {
+        for (archetype in listOf("flying", "walking")) {
+            val asset = pet(archetype, 20, width = 40)
+            assertEquals(0.3, PetSimulation.halfWidth(asset), 1.0e-6)
+            assertTrue(0.5 - PetSimulation.halfWidth(asset) >= 3.0 / 16.0)
+        }
+    }
+
+    @Test
+    fun `the width follows the pet scale`() {
+        assertEquals(0.15, PetSimulation.halfWidth(pet("flying", 20, scale = 0.5f)), 1.0e-6)
+        assertEquals(0.5, PetSimulation.halfWidth(pet("flying", 20, scale = 2f)), 1.0e-6)
     }
 
     @Test

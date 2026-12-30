@@ -163,7 +163,7 @@ object PetAssets {
                 colorway = colorways.indexOf(CosmeticPalettes.designedColorway(id, dir, variantKey)),
                 paintable = indexed && slots.isNotEmpty(),
                 glowPixels = glowLayer(files, width, height, skin),
-                bounds = bounds(id, cosmetic, archetype),
+                top = top(id, cosmetic, archetype),
             )
             kept = true
             return asset
@@ -175,13 +175,13 @@ object PetAssets {
         }
     }
 
-    private fun bounds(id: Int, cosmetic: CosmeticAsset, archetype: PetArchetype): PetBounds {
-        if (archetype == PetArchetype.Shoulder) return PetBounds.NONE
+    private fun top(id: Int, cosmetic: CosmeticAsset, archetype: PetArchetype): Float {
+        if (archetype == PetArchetype.Shoulder) return 0f
         return try {
-            PetBounds.measure(cosmetic, archetype)
+            PetBounds.top(cosmetic, archetype)
         } catch (ex: RuntimeException) {
             LOGGER.warn("Could not measure pet cosmetic {}", id, ex)
-            PetBounds.NONE
+            0f
         }
     }
 
