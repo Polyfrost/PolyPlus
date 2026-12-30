@@ -391,7 +391,7 @@ private fun WorldConfigurationModal(
             }
             //?}
         } else {
-            FormRow("Private Relay") {
+            FormRow("Private Relay", description = "Hides your IP from friends who join. Can add lag.") {
                 Box(Modifier.width(220.dp)) {
                     ToggleRow(label = "Private Relay", checked = state.privateRelay, onCheckedChange = { state.privateRelay = it }, modifier = Modifier)
                 }
@@ -459,9 +459,14 @@ private fun socialHostModeLabel(mode: HostMode): String = when (mode) {
 }
 
 @Composable
-private fun FormRow(label: String, content: @Composable () -> Unit) {
+private fun FormRow(label: String, description: String? = null, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), style = PolyTheme.current.typography.body)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = PolyTheme.current.typography.body)
+            if (description != null) {
+                Text(description, color = SocialTextSecondary, style = PolyTheme.current.typography.small)
+            }
+        }
         content()
     }
 }
