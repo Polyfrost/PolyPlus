@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.cosmetics.CosmeticSync
 import org.polyfrost.polyplus.client.network.websocket.ServerboundPacket
+import java.time.Duration
 import java.util.UUID
 
 class PlayerSubscriptionsTest {
@@ -53,14 +54,32 @@ class PlayerSubscriptionsTest {
     }
 
     @Test
-    fun `a removed friend is watched again`() = runBlocking {
-        val (friend) = subscribed(1)
-        CosmeticSync.watchedFriends.add(friend)
-        CosmeticSync.unsubscribePlayers(listOf(friend))
+    fun `friends removed one by one are watched again with one packet`() = runBlocking {
+        val friends = subscribed(40)
+        CosmeticSync.watchedFriends.addAll(friends)
+        for (friend in friends) CosmeticSync.unsubscribePlayers(listOf(friend))
 
-        assertEquals(listOf(friend), unsubscribed(next()))
-        assertEquals(listOf(friend), subscribed(next()))
+        assertEquals(friends.toSet(), unsubscribed(withTimeout(5_000) { sent.receive() }).toSet())
+        assertEquals(friends.toSet(), subscribed(withTimeout(5_000) { sent.receive() }).toSet())
         assertNothingMore()
+    }
+
+    @Test
+    fun `nonstop removes and adds send at most two packets per batch`() = runBlocking {
+        val players = subscribed(20)
+        CosmeticSync.watchedFriends.addAll(players.take(10))
+        val start = System.nanoTime()
+        repeat(100) {
+            CosmeticSync.unsubscribePlayers(players)
+            delay(5)
+            players.forEach(CosmeticSync.BATCHER::add)
+            delay(5)
+        }
+        delay(500)
+
+        val batches = Duration.ofNanos(System.nanoTime() - start).toMillis() / 200 + 1
+        val packets = generateSequence { sent.tryReceive().getOrNull() }.count()
+        assertTrue(packets <= batches * 2, "$packets packets in $batches batches")
     }
 
     private fun subscribed(count: Int): List<String> {

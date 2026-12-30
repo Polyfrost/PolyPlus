@@ -71,13 +71,13 @@ import kotlin.math.abs
 
 object CosmeticSync {
     private val LOGGER = LogManager.getLogger()
-    private val BATCHER = Batcher(Duration.ofMillis(200)) { players ->
+    internal val BATCHER = Batcher(Duration.ofMillis(200)) { players ->
         subscribeVisible(players.toList())
+        flushUnsubscribes()
     }
     private val subscriptionLock = ReentrantLock()
-    private val UNSUBSCRIBES = Batcher(Duration.ofMillis(200), subscriptionLock) { players ->
-        val _ = subscriptionSender(ServerboundPacket.UnsubscribePlayers(players.toList()))
-    }
+    private val pendingUnsubscribes = LinkedHashSet<String>()
+    private val pendingRewatches = LinkedHashSet<String>()
     internal var subscriptionSender: (ServerboundPacket) -> Result<Unit> = { PolyConnection.sendPacket(it) }
     private val subscribedPlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
     internal val watchedFriends: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -434,7 +434,10 @@ object CosmeticSync {
         if (overflow > 0) {
             unsubscribePlayers(subscribedPlayers.filter { it !in visiblePlayers }.take(overflow), rewatchFriends = false)
         }
-        return subscribePlayers(incoming)
+        val rewatched = subscriptionLock.withLock {
+            pendingRewatches.filter(watchedFriends::contains).also { pendingRewatches.clear() }
+        }
+        return subscribePlayers(incoming + rewatched)
     }
 
     fun syncPetPreferences(play: PetPlay = PolyPlusCosmeticsConfig.petPlay): Result<Unit> =
@@ -1063,7 +1066,7 @@ object CosmeticSync {
             return Result.success(Unit)
         }
 
-        UNSUBSCRIBES.flush()
+        flushUnsubscribes()
         for (chunk in added.chunked(MAX_PLAYERS_PER_REQUEST)) {
             val requestId = nextRequestId.incrementAndGet()
             pendingSubscriptions[requestId] = PendingSubscription(chunk, System.currentTimeMillis())
@@ -1102,7 +1105,10 @@ object CosmeticSync {
             players
                 .mapNotNull(::normalizePlayerUuid)
                 .filter(subscribedPlayers::remove)
-                .also(UNSUBSCRIBES::addAll)
+                .also {
+                    pendingUnsubscribes.addAll(it)
+                    if (rewatchFriends) pendingRewatches.addAll(it)
+                }
         }
         if (removed.isEmpty()) return
         for (uuidString in removed) {
@@ -1111,12 +1117,21 @@ object CosmeticSync {
         PetInteractions.forgetPetPlay(parseUuids(removed))
         //? if >= 1.21.1 || = 1.8.9
         forgetEmotes(removed)
-        if (rewatchFriends) subscribePlayers(removed.filter(watchedFriends::contains))
+        BATCHER.schedule()
+    }
+
+    private fun flushUnsubscribes() = subscriptionLock.withLock {
+        if (pendingUnsubscribes.isEmpty()) return@withLock
+        val players = pendingUnsubscribes.toList()
+        pendingUnsubscribes.clear()
+        val _ = subscriptionSender(ServerboundPacket.UnsubscribePlayers(players))
     }
 
     private fun unsubscribeAllPlayers() {
-        val players = subscribedPlayers.toList()
-        subscribedPlayers.clear()
+        subscriptionLock.withLock {
+            pendingUnsubscribes.addAll(subscribedPlayers)
+            subscribedPlayers.clear()
+        }
         visiblePlayers.clear()
         pendingSubscriptions.clear()
         //? if >= 1.21.1 || = 1.8.9 {
@@ -1129,9 +1144,7 @@ object CosmeticSync {
         DuoEmoteState.leaveServer()
         PetInteractions.clearPetPlay()
         capWarned = false
-        if (players.isNotEmpty()) {
-            val _ = subscriptionSender(ServerboundPacket.UnsubscribePlayers(players))
-        }
+        flushUnsubscribes()
         subscribePlayers(watchedFriends.toList())
         subscribeLocalAccount()
     }
