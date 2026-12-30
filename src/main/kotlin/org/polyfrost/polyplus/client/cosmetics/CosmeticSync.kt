@@ -76,7 +76,7 @@ object CosmeticSync {
     }
     private val subscriptionLock = ReentrantLock()
     private val UNSUBSCRIBES = Batcher(Duration.ofMillis(200), subscriptionLock) { players ->
-        subscriptionSender(ServerboundPacket.UnsubscribePlayers(players.toList()))
+        val _ = subscriptionSender(ServerboundPacket.UnsubscribePlayers(players.toList()))
     }
     internal var subscriptionSender: (ServerboundPacket) -> Result<Unit> = { PolyConnection.sendPacket(it) }
     private val subscribedPlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -1130,7 +1130,7 @@ object CosmeticSync {
         PetInteractions.clearPetPlay()
         capWarned = false
         if (players.isNotEmpty()) {
-            subscriptionSender(ServerboundPacket.UnsubscribePlayers(players))
+            val _ = subscriptionSender(ServerboundPacket.UnsubscribePlayers(players))
         }
         subscribePlayers(watchedFriends.toList())
         subscribeLocalAccount()

@@ -20,7 +20,7 @@ class PlayerSubscriptionsTest {
     @BeforeEach
     fun capture() {
         CosmeticSync.subscriptionSender = { packet ->
-            sent.trySend(packet)
+            sent.trySend(packet).getOrThrow()
             Result.success(Unit)
         }
     }

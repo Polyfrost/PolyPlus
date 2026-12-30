@@ -14,7 +14,7 @@ class BatcherTest {
         val batches = Channel<Set<String>>(Channel.UNLIMITED)
         var failNext = true
         val batcher = Batcher(Duration.ofMillis(10)) { batch ->
-            batches.trySend(batch)
+            batches.trySend(batch).getOrThrow()
             if (failNext) {
                 failNext = false
                 throw IllegalStateException("simulated batch failure")
