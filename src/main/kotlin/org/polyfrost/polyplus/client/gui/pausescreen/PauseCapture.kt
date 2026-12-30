@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.gui.PauseMenuPanel
 //? if > 1.8.9
 import org.polyfrost.polyplus.client.gui.WidgetPress
+import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
+import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
+import org.polyfrost.polyplus.client.gui.widgets.WidgetSurface
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.replay.ReplayProviders
 
@@ -124,10 +127,13 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
 
     private fun section(mod: String?, group: String): String = mod ?: group
 
+    private fun hasRecordingTile(): Boolean = ShellWidgetRegistry.contains(WidgetSurface.PAUSE, WidgetMigration.RECORDING)
+
     //? if > 1.8.9 {
     private fun read(): List<PauseEntry> {
+        val hasTile = hasRecordingTile()
         //~ if >= 26.4 'it.visible' -> 'it.isVisible'
-        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.isVisible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it) && !isWorldOptions(it) }
+        val shown = vanilla.children().filterIsInstance<AbstractWidget>().filter { it.isVisible && !PauseMenuPanel.drawnElsewhere(it) && !shownAsRecording(it, hasTile) && !isWorldOptions(it) }
         val mirrored = shown.filter(::mirrorable).distinctBy(::stackKey)
         uncaptured = shown.count { !mirrorable(it) && it !is AbstractStringWidget }
         val resolved = mirrored.map { it to slotOf(it) }.toMutableList()
@@ -143,10 +149,10 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     private fun isWorldOptions(widget: AbstractWidget): Boolean =
         (widget.message.contents as? TranslatableContents)?.key == WORLD_OPTIONS_KEY
 
-    private fun shownAsRecording(widget: AbstractWidget): Boolean {
+    private fun shownAsRecording(widget: AbstractWidget, hasTile: Boolean): Boolean {
         val providers = ReplayProviders.available
         val handler = (widget as? Button)?.onPress?.javaClass?.name
-        if (handler != null && providers.any { p -> p.controlClassPrefixes.any(handler::startsWith) }) return true
+        if (hasTile && handler != null && providers.any { p -> p.controlClassPrefixes.any(handler::startsWith) }) return true
         val prefixes = providers.flatMap { runCatching { it.controlKeyPrefixes }.getOrDefault(emptyList()) }
         if (prefixes.isEmpty()) return false
         val keys = listOfNotNull((widget.message.contents as? TranslatableContents)?.key, tooltipKey(widget))
@@ -256,7 +262,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     //?} else {
     /*private fun read(): List<PauseEntry> {
         uncaptured = 0
-        val recordingIds = ReplayProviders.available.flatMap { it.controlButtonIds }
+        val recordingIds = if (hasRecordingTile()) ReplayProviders.available.flatMap { it.controlButtonIds } else emptyList()
         return vanilla.buttons.filter { it.visible && it.id !in recordingIds }.map { button ->
             val slot = when (button.id) {
                 LEGACY_RESUME -> PauseSlot.RESUME
