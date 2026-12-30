@@ -72,6 +72,9 @@ object CosmeticSync {
     private val BATCHER = Batcher(Duration.ofMillis(200)) { players ->
         subscribeVisible(players.toList())
     }
+    private val UNSUBSCRIBES = UnsubscribeQueue(Duration.ofMillis(200)) { players ->
+        PolyConnection.sendPacket(ServerboundPacket.UnsubscribePlayers(players))
+    }
     private val subscribedPlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val watchedFriends: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val visiblePlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -1031,7 +1034,13 @@ object CosmeticSync {
     }
     //?}
 
-    private fun subscribePlayers(players: Iterable<String>): Result<Unit> {
+    private fun subscribePlayers(players: Iterable<String>): Result<Unit> = synchronized(UNSUBSCRIBES) {
+        // a queued unsubscribe sent after this would undo it
+        UNSUBSCRIBES.flush()
+        sendSubscriptions(players)
+    }
+
+    private fun sendSubscriptions(players: Iterable<String>): Result<Unit> {
         val added = ArrayList<String>()
         var dropped = 0
         for (player in players.mapNotNull(::normalizePlayerUuid)) {
@@ -1089,22 +1098,21 @@ object CosmeticSync {
         )
     }
 
-    private fun unsubscribePlayers(players: Iterable<String>, rewatchFriends: Boolean = true): Result<Unit> {
-        val removed = players
-            .mapNotNull(::normalizePlayerUuid)
-            .filter(subscribedPlayers::remove)
-        if (removed.isEmpty()) {
-            return Result.success(Unit)
+    private fun unsubscribePlayers(players: Iterable<String>, rewatchFriends: Boolean = true) {
+        val removed = synchronized(UNSUBSCRIBES) {
+            players
+                .mapNotNull(::normalizePlayerUuid)
+                .filter(subscribedPlayers::remove)
+                .also(UNSUBSCRIBES::add)
         }
+        if (removed.isEmpty()) return
         for (uuidString in removed) {
             CosmeticCatalog.clearPolyPlusUser(UUID.fromString(uuidString))
         }
         PetInteractions.forgetPetPlay(parseUuids(removed))
         //? if >= 1.21.1 || = 1.8.9
         forgetEmotes(removed)
-        val result = PolyConnection.sendPacket(ServerboundPacket.UnsubscribePlayers(removed))
         if (rewatchFriends) subscribePlayers(removed.filter(watchedFriends::contains))
-        return result
     }
 
     private fun unsubscribeAllPlayers() {
