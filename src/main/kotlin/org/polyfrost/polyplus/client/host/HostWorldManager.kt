@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 //? if fabric {
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.network.http.responses.SessionResponse
 import org.polyfrost.polyplus.client.network.p2p.P2PListenContext
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
@@ -140,7 +141,7 @@ object HostWorldManager {
                     gameMode = summary.gameMode,
                     lastPlayed = summary.lastPlayed,
                     requiresConversion = summary.requiresManualConversion(),
-                    versionName = summary.worldVersionName.string,
+                    versionName = PauseText.of(summary.worldVersionName),
                     compat = compat,
                 )
             }

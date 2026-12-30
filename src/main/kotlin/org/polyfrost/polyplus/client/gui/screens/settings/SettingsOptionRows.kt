@@ -7,6 +7,7 @@ import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.client.gui.components.Tooltip
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import kotlin.math.roundToInt
 import net.fabricmc.loader.api.FabricLoader
 import java.lang.reflect.Field
@@ -68,11 +69,13 @@ internal object SettingsOptionRows {
         return (component?.contents as? TranslatableContents)?.key ?: option.toString()
     }
 
+    private fun captionText(option: OptionInstance<*>): String = runCatching { PauseText.of(option.caption) }.getOrDefault(option.toString())
+
     private fun caption(option: OptionInstance<Any>): String {
         val plain = option.toString()
         val key = keyOf(option)
         val missing = if (key != plain) !Language.getInstance().has(key) else keyLike.matches(plain)
-        if (!missing) return plain
+        if (!missing) return captionText(option)
         val sample = labelOf(option, option.get())
         val prefix = sample.substringBefore(':', "").trim()
         return prefix.ifEmpty { plain }
@@ -195,13 +198,13 @@ internal object SettingsOptionRows {
     private fun labelComponent(option: OptionInstance<Any>, value: Any): Component? =
         runCatching { option.toString.apply(value) }.getOrNull()
 
-    private fun labelOf(option: OptionInstance<Any>, value: Any): String = labelComponent(option, value)?.string ?: value.toString()
+    private fun labelOf(option: OptionInstance<Any>, value: Any): String = labelComponent(option, value)?.let(PauseText::of) ?: value.toString()
 
     private fun valueText(option: OptionInstance<Any>, value: Any, caption: String): String {
         val component = labelComponent(option, value) ?: return value.toString()
         captionless(component, option)?.let { return it }
-        val full = component.string
-        for (prefix in listOf(caption, option.toString())) {
+        val full = PauseText.of(component)
+        for (prefix in listOf(caption, captionText(option))) {
             if (prefix.isNotEmpty() && full.startsWith(prefix)) return trimSeparator(full.substring(prefix.length)).ifEmpty { full }
         }
         return full
@@ -216,7 +219,7 @@ internal object SettingsOptionRows {
         val matches = (first as? Component)?.let { (it.contents as? TranslatableContents)?.key == captionKey || it.string == option.toString() } ?: false
         if (!matches) return null
         val rest = args.copyOfRange(1, args.size)
-        val text = Component.translatable(contents.key, "", *rest).string
+        val text = PauseText.translate(contents.key, "", *rest)
         return trimSeparator(text).ifEmpty { null }
     }
 
@@ -224,8 +227,8 @@ internal object SettingsOptionRows {
 
     private fun hint(option: OptionInstance<Any>): String? = runCatching {
         val tooltip = option.tooltip.apply(option.get()) ?: return null
-        //~ if >= 26.4 'message.string.takeIf' -> 'messages.firstOrNull()?.string?.takeIf'
-        tooltip.messages.firstOrNull()?.string?.takeIf { it.isNotBlank() }
+        //~ if >= 26.4 'message.let(PauseText::of).takeIf' -> 'messages.firstOrNull()?.let(PauseText::of)?.takeIf'
+        tooltip.messages.firstOrNull()?.let(PauseText::of)?.takeIf { it.isNotBlank() }
     }.getOrNull()
 
     private fun save() = Minecraft.getInstance().options.save()

@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client.ping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
 import net.minecraft.world.entity.Entity
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import kotlin.math.max
 
 //? if >= 1.21.11 {
@@ -69,6 +70,12 @@ internal object PingTargeting {
     private val ORE_BLOCKS = setOf("ancient_debris")
     private val LEGACY_KEY = Regex("(?:entity|item|tile)\\.(?:[A-Za-z0-9_]+\\.)*?([A-Za-z0-9_]+)\\.name")
     private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|_")
+
+    fun wheelLabel(label: String?): String? {
+        val text = localLabel(label)
+        if (label == null || text == null || !PauseText.hasPackGlyphs(text)) return text
+        return (if (LEGACY_KEY.matches(label)) PauseText.translate(label) else PauseText.withoutPackGlyphs(text)).ifEmpty { null }
+    }
 
     fun localLabel(label: String?): String? {
         val match = label?.let { LEGACY_KEY.matchEntire(it) } ?: return label

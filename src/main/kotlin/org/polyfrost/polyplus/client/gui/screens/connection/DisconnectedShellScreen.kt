@@ -24,7 +24,7 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.resolver.ServerAddress
-import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
@@ -50,7 +50,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
         syncPrompt()
     }
 
-    override val shellTitle: String get() = vanilla.title.string
+    override val shellTitle: String get() = PauseText.of(vanilla.title)
 
     override val closeOnEscape: Boolean get() = false
 
@@ -92,7 +92,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
 
     private fun syncPrompt() {
         val button = promptButton ?: return
-        refreshLabel = button.message.string
+        refreshLabel = PauseText.of(button.message)
         refreshEnabled = button.active
     }
 
@@ -110,8 +110,8 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
     }
 
     private fun leaveLabel(): String =
-        if (Minecraft.getInstance().allowsMultiplayer()) vanilla.buttonText.string
-        else Component.translatable("gui.toTitle").string
+        if (Minecraft.getInstance().allowsMultiplayer()) PauseText.of(vanilla.buttonText)
+        else PauseText.translate("gui.toTitle")
 
     @Composable
     override fun Content() {
@@ -125,15 +125,15 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
             shellTitle,
             server,
             serverName,
-            content = { ConnectionMessage(details.reason().string) },
+            content = { ConnectionMessage(PauseText.of(details.reason())) },
         ) {
             details.bugReportLink().orElse(null)?.let { uri ->
-                ConnectionAction(Component.translatable("gui.report_to_server").string) {
+                ConnectionAction(PauseText.translate("gui.report_to_server")) {
                     ConfirmLinkScreen.confirmLinkNow(this@DisconnectedShellScreen, uri, false)
                 }
             }
             details.report().orElse(null)?.let { report ->
-                ConnectionAction(Component.translatable("gui.open_report_dir").string) {
+                ConnectionAction(PauseText.translate("gui.open_report_dir")) {
                     //? if >= 26.3 {
                     Blaze3D.openPath(report.parent)
                     //?} else {
@@ -145,7 +145,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
                 ConnectionAction(label, enabled = refreshEnabled) { prompt?.onPress() }
             }
             if (canRejoin) ConnectionAction("Rejoin world", primary = true) { P2PSessionManager.rejoin() }
-            if (server != null) ConnectionAction(Component.translatable("polyplus.reconnect").string, onClick = ::reconnect)
+            if (server != null) ConnectionAction(PauseText.translate("polyplus.reconnect"), onClick = ::reconnect)
             ConnectionAction(leaveLabel(), primary = !canRejoin, onClick = ::leave)
         }
     }
@@ -159,6 +159,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.components.Button
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
@@ -169,8 +170,8 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
     ShellScreen(shell, vanilla.parent) {
-    private val heading = vanilla.title
-    private val reason = vanilla.reason.formattedString
+    private val heading = PauseText.of(vanilla.title, TITLE_KEYS.firstOrNull { LobbyI18n.get(it) == vanilla.title })
+    private val reason = PauseText.of(vanilla.reason)
     private val prompt = SessionRefresh.createPrompt()
     private val promptButton: Button? = prompt?.let { p -> Button(0, 0, 0, p.label().string) }
     private val hold = SceneHold(this)
@@ -219,7 +220,7 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
 
     private fun syncPrompt() {
         val button = promptButton ?: return
-        refreshLabel = button.message
+        refreshLabel = PauseText.of(button.message, null)
         refreshEnabled = button.active
     }
 
@@ -251,9 +252,13 @@ class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScree
                 ConnectionAction(label, enabled = refreshEnabled) { prompt?.onPress() }
             }
             if (canRejoin) ConnectionAction("Rejoin world", primary = true) { P2PSessionManager.rejoin() }
-            if (server != null) ConnectionAction(LobbyI18n.get("polyplus.reconnect"), onClick = ::reconnect)
-            ConnectionAction(LobbyI18n.get("gui.toMenu"), primary = !canRejoin, onClick = ::leave)
+            if (server != null) ConnectionAction(PauseText.translate("polyplus.reconnect"), onClick = ::reconnect)
+            ConnectionAction(PauseText.translate("gui.toMenu"), primary = !canRejoin, onClick = ::leave)
         }
+    }
+
+    private companion object {
+        val TITLE_KEYS = listOf("disconnect.lost", "connect.failed")
     }
 }
 *///?}

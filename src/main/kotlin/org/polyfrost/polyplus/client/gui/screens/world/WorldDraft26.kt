@@ -55,6 +55,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.apache.commons.io.FileUtils
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.io.IOException
 import java.nio.file.Files
@@ -163,7 +164,7 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
         //?} else {
         /*val id = entry.preset()?.unwrapKey()?.map { it.location().toString() }?.orElse(null) ?: "custom"
         *///?}
-        return WorldTypeOption(id, entry.describePreset().string)
+        return WorldTypeOption(id, PauseText.of(entry.describePreset()))
     }
 
     private fun entries(): List<WorldCreationUiState.WorldTypeEntry> {
@@ -228,15 +229,15 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
         @Suppress("UNCHECKED_CAST")
         val all = copy.availableRules().toList().map { it as GameRule<Any> }
         rules = all
-            .sortedWith(compareBy({ it.category().descriptionId.toString() }, { Component.translatable(it.descriptionId).string }))
+            .sortedWith(compareBy({ it.category().descriptionId.toString() }, { PauseText.translate(it.descriptionId) }))
             .map { rule ->
                 byId[rule.id()] = rule
                 val description = Component.translatable(rule.descriptionId + ".description")
                 WorldRule(
                     id = rule.id(),
-                    label = Component.translatable(rule.descriptionId).string,
-                    description = if (ComponentUtils.isTranslationResolvable(description)) description.string else null,
-                    category = rule.category().label().string,
+                    label = PauseText.translate(rule.descriptionId),
+                    description = if (ComponentUtils.isTranslationResolvable(description)) PauseText.of(description) else null,
+                    category = PauseText.of(rule.category().label()),
                     kind = if (rule.gameRuleType() == GameRuleType.BOOL) WorldRuleKind.Toggle else WorldRuleKind.Number,
                     defaultValue = rule.serialize(rule.defaultValue()),
                 )
@@ -271,9 +272,9 @@ private class WorldRules26(private val ui: WorldCreationUiState) : WorldRules {
             val description = Component.translatable(key.descriptionId + ".description")
             found += WorldRule(
                 id = key.id,
-                label = Component.translatable(key.descriptionId).string,
-                description = if (ComponentUtils.isTranslationResolvable(description)) description.string else null,
-                category = Component.translatable(key.category.descriptionId).string,
+                label = PauseText.translate(key.descriptionId),
+                description = if (ComponentUtils.isTranslationResolvable(description)) PauseText.of(description) else null,
+                category = PauseText.translate(key.category.descriptionId),
                 kind = kind,
                 defaultValue = defaultValue,
             )
@@ -356,11 +357,11 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
 
     override val mode: String?
         get() = summary?.let {
-            if (it.isHardcore) Component.translatable("selectWorld.gameMode.hardcore").string
-            else Component.translatable("selectWorld.gameMode.${it.gameMode.getName()}").string
+            if (it.isHardcore) PauseText.translate("selectWorld.gameMode.hardcore")
+            else PauseText.translate("selectWorld.gameMode.${it.gameMode.getName()}")
         }
 
-    override val version: String? get() = summary?.worldVersionName?.string?.takeIf { it.isNotBlank() }
+    override val version: String? get() = summary?.worldVersionName?.let(PauseText::of)?.takeIf { it.isNotBlank() }
 
     override val commands: Boolean get() = summary?.hasCommands() == true
 
@@ -462,9 +463,9 @@ private fun keyId(key: ResourceKey<*>): String {
 
 private fun keyName(key: ResourceKey<*>, prefix: String): String {
     //? if >= 1.21.11 {
-    return Component.translatable(key.identifier().toLanguageKey(prefix)).string
+    return PauseText.translate(key.identifier().toLanguageKey(prefix))
     //?} else {
-    /*return Component.translatable(key.location().toLanguageKey(prefix)).string
+    /*return PauseText.translate(key.location().toLanguageKey(prefix))
     *///?}
 }
 
@@ -491,7 +492,7 @@ internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : Fla
         visible.map { holder ->
             val preset = holder.value()
             FlatPreset(
-                name = holder.unwrapKey().map { keyName(it, "flat_world_preset") }.orElse(PresetFlatWorldScreen.UNKNOWN_PRESET.string),
+                name = holder.unwrapKey().map { keyName(it, "flat_world_preset") }.orElse(PauseText.of(PresetFlatWorldScreen.UNKNOWN_PRESET)),
                 item = BuiltInRegistries.ITEM.getKey(preset.displayItem().value()).toString(),
                 biome = biomeName(preset.settings()),
                 code = encode(preset.settings()),
@@ -512,7 +513,7 @@ internal class FlatWorldDraft26(private val screen: CreateFlatWorldScreen) : Fla
             state.`is`(Blocks.LAVA) -> Items.LAVA_BUCKET
             else -> Items.AIR
         }
-        return FlatLayer(BuiltInRegistries.ITEM.getKey(item).toString(), state.block.name.string, height)
+        return FlatLayer(BuiltInRegistries.ITEM.getKey(item).toString(), PauseText.of(state.block.name), height)
     }
 
     private fun biomeName(source: FlatLevelGeneratorSettings): String =
@@ -564,12 +565,12 @@ internal fun confirmSpec(screen: ConfirmScreen): DialogSpec {
     val key = (screen.title.contents as? TranslatableContents)?.key
     val callback = screen.callback
     return DialogSpec(
-        title = screen.title.string,
-        message = screen.message.string,
+        title = PauseText.of(screen.title),
+        message = PauseText.of(screen.message),
         //~ if < 1.21.11 'ButtonComponent' -> 'Button'
-        confirmLabel = screen.yesButtonComponent.string,
+        confirmLabel = PauseText.of(screen.yesButtonComponent),
         //~ if < 1.21.11 'ButtonComponent' -> 'Button'
-        dismissLabel = screen.noButtonComponent.string,
+        dismissLabel = PauseText.of(screen.noButtonComponent),
         danger = key in DANGER_TITLES,
         onResult = { callback.accept(it) },
     )
@@ -579,9 +580,9 @@ internal fun alertSpec(screen: AlertScreen): DialogSpec {
     val screen = screen
     val callback = screen.callback
     return DialogSpec(
-        title = screen.title.string,
-        message = screen.messageText.string,
-        confirmLabel = screen.okButton.string,
+        title = PauseText.of(screen.title),
+        message = PauseText.of(screen.messageText),
+        confirmLabel = PauseText.of(screen.okButton),
         dismissLabel = null,
         danger = false,
         onResult = { callback.run() },

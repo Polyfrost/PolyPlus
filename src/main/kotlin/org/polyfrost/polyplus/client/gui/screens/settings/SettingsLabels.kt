@@ -1,12 +1,10 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import java.util.Locale
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
-import net.minecraft.network.chat.Component
-//?} elif = 1.8.9 {
-/*import net.minecraft.client.resources.language.I18n
-*///?}
+//?}
 
 internal object SettingsLabels {
     private val english = mapOf(
@@ -61,7 +59,7 @@ internal object SettingsLabels {
         if (isEnglish()) return category.english
         val keys = categoryKeys[category] ?: return category.english
         for (key in keys) {
-            val translated = runCatching { translate(key) }.getOrNull() ?: continue
+            val translated = runCatching { PauseText.translate(key) }.getOrNull() ?: continue
             if (translated == key) continue
             val cleaned = translated.trim().removeSuffix("...").removeSuffix("…").trim()
             if (cleaned.isNotEmpty()) return cleaned
@@ -71,18 +69,12 @@ internal object SettingsLabels {
 
     fun label(key: String, fallback: String): String = if (isEnglish()) english[key] ?: fallback else fallback
 
+    fun text(key: String): String = label(key, PauseText.translate(key))
+
     //? if > 1.8.9 {
-    fun text(key: String): String = label(key, translate(key))
-
-    private fun translate(key: String): String = Component.translatable(key).string
-
     private fun isEnglish(): Boolean = isEnglishCode(runCatching { Minecraft.getInstance().languageManager.selected }.getOrNull())
     //?} elif = 1.8.9 {
-    /*fun text(key: String): String = label(key, translate(key))
-
-    private fun translate(key: String): String = I18n.get(key)
-
-    private fun isEnglish(): Boolean = SettingsLegacyOptions.isEnglish()
+    /*private fun isEnglish(): Boolean = SettingsLegacyOptions.isEnglish()
     *///?}
 
     private fun isEnglishCode(code: String?): Boolean = code != null && code.lowercase(Locale.ROOT).startsWith("en_")

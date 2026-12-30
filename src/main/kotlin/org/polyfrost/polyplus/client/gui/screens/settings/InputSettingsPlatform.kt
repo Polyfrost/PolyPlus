@@ -6,9 +6,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.OptionInstance
 import net.minecraft.client.Options
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
-import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonLinks
 import net.minecraft.world.entity.player.PlayerModelPart
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen
 import net.minecraft.client.gui.screens.options.FontOptionsScreen
@@ -30,7 +30,7 @@ internal object InputSettingsPlatform {
 
     const val available: Boolean = true
 
-    fun text(key: String): String = Component.translatable(key).string
+    fun text(key: String): String = PauseText.translate(key)
 
     fun save() = options.save()
 
@@ -49,7 +49,7 @@ internal object InputSettingsPlatform {
                 *///?}
                 o.save()
             }
-            SettingRow("part-" + part.id, part.getName().string, null, SettingKind.Toggle(enabled, set), reset = SettingReset(enabled) { set(true) })
+            SettingRow("part-" + part.id, PauseText.of(part.getName()), null, SettingKind.Toggle(enabled, set), reset = SettingReset(enabled) { set(true) })
         }
         return listOf(
             SettingSection(text("options.skinCustomisation.title"), parts),
@@ -94,7 +94,7 @@ internal object InputSettingsPlatform {
     fun currentLanguage(): String = mc.languageManager.selected
 
     fun languages(): List<LanguageEntry> = mc.languageManager.languages.map { (code, info) ->
-        LanguageEntry(code, info.toComponent().string, (info.name() + " " + info.region()).lowercase(Locale.ROOT))
+        LanguageEntry(code, PauseText.of(info.toComponent()), (info.name() + " " + info.region()).lowercase(Locale.ROOT))
     }
 
     fun applyLanguage(code: String) {

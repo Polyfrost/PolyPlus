@@ -26,6 +26,7 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeStyle
 import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.nio.file.Files
 import java.util.function.Function
@@ -92,7 +93,7 @@ internal object MenuIntegrations {
 
         val button get() = ModIntegrationButton(
             icon = spec.icon,
-            tooltip = Component.translatableWithFallback(spec.tooltip, spec.tooltip).string,
+            tooltip = PauseText.of(Component.translatableWithFallback(spec.tooltip, spec.tooltip)),
             isPresent = { !broken },
             onClick = ::open,
             painter = { painter },

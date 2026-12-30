@@ -50,6 +50,7 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -455,7 +456,7 @@ internal fun TerrainBody(claim: TerrainCard.Claim, label: String, progress: Floa
     ) {
         if (claim.joining) {
             Box(Modifier.fillMaxWidth().graphicsLayer { alpha = 0f }) {
-                ConnectionAction(CommonComponents.GUI_CANCEL.string, enabled = false) {}
+                ConnectionAction(PauseText.of(CommonComponents.GUI_CANCEL), enabled = false) {}
             }
         }
     }

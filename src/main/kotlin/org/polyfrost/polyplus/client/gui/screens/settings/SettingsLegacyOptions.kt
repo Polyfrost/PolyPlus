@@ -6,9 +6,9 @@ import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.Options
 import net.minecraft.client.render.Window
 import net.minecraft.client.render.model.PlayerModelPart
-import net.minecraft.client.resources.language.I18n
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.player.ChatVisiblity
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -23,7 +23,7 @@ internal object SettingsLegacyOptions {
         Options.Option.MIPMAP_LEVELS to 1f,
     )
 
-    fun text(key: String): String = I18n.get(key)
+    fun text(key: String): String = PauseText.translate(key)
 
     fun save() = options.save()
 
@@ -53,7 +53,7 @@ internal object SettingsLegacyOptions {
     }
 
     fun skinRows(): List<SettingRow> = PlayerModelPart.values().map { part ->
-        SettingRow("part-" + part.getKey(), part.getName().getString(), null, SettingKind.Toggle(part in options.getPlayerModelParts()) {
+        SettingRow("part-" + part.getKey(), PauseText.of(part.getName()), null, SettingKind.Toggle(part in options.getPlayerModelParts()) {
             options.setPlayerModelPart(part, it)
             options.save()
         })
@@ -62,7 +62,7 @@ internal object SettingsLegacyOptions {
     fun currentLanguage(): String = mc.getLanguageManager().getLanguage().getCode()
 
     fun languages(): List<LanguageEntry> = mc.getLanguageManager().getLanguages().map { language ->
-        val label = language.toString()
+        val label = PauseText.of(language.toString(), null)
         LanguageEntry(language.getCode(), label, label.lowercase(Locale.ROOT))
     }
 

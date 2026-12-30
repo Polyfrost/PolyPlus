@@ -8,11 +8,12 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.gamerules.GameRule
 import net.minecraft.world.level.gamerules.GameRuleType
 import net.minecraft.world.level.gamerules.GameRules
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.locale.Language
-import net.minecraft.network.chat.Component
 import net.minecraft.world.level.GameRules
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 *///?} else {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket
@@ -59,7 +60,7 @@ internal object GameRulesPlatform {
         return RuleEntry(
             rule.id(),
             labelOf(rule.descriptionId, rule.id()),
-            rule.category().label().string,
+            PauseText.of(rule.category().label()),
             categoryOrder.indexOf(rule.category().id().path).let { if (it < 0) categoryOrder.size else it },
             rule.gameRuleType() == GameRuleType.BOOL,
             rules.get(rule),
@@ -75,7 +76,7 @@ internal object GameRulesPlatform {
     }
 
     private fun labelOf(key: String, fallback: String): String =
-        if (Language.getInstance().has(key)) Language.getInstance().getOrDefault(key) else fallback
+        if (Language.getInstance().has(key)) PauseText.translate(key).ifBlank { fallback } else fallback
     //?} elif > 1.8.9 {
     /*fun read(): List<RuleEntry> {
         val server = Minecraft.getInstance().singleplayerServer ?: return emptyList()
@@ -115,7 +116,7 @@ internal object GameRulesPlatform {
         RuleEntry(
             id,
             labelOf(descriptionId, id),
-            Component.translatable(category.descriptionId).string,
+            PauseText.translate(category.descriptionId),
             category.ordinal,
             bool,
             value,
@@ -124,7 +125,7 @@ internal object GameRulesPlatform {
         )
 
     private fun labelOf(key: String, fallback: String): String =
-        if (Language.getInstance().has(key)) Language.getInstance().getOrDefault(key) else fallback
+        if (Language.getInstance().has(key)) PauseText.translate(key).ifBlank { fallback } else fallback
     *///?} else {
     /*fun read(): List<RuleEntry> {
         val server = Minecraft.getInstance().singleplayerServer ?: return emptyList()

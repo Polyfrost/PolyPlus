@@ -4,6 +4,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import net.minecraft.network.chat.contents.TranslatableContents
 import java.lang.reflect.Constructor
 import java.lang.reflect.Field
@@ -88,7 +89,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
 
     private fun call(method: Method, target: Any?, vararg args: Any?): Any? = method.invoke(target, *args)
 
-    private fun text(component: Any?): String = (component as? Component)?.string.orEmpty()
+    private fun text(component: Any?): String = (component as? Component)?.let(PauseText::of).orEmpty()
 
     private fun session(): List<Any> = session ?: load().also { session = it }
 
@@ -119,7 +120,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
         return session().mapIndexedNotNull { index, page ->
             if ((call(pageGroups, page) as List<*>).isEmpty()) return@mapIndexedNotNull null
             val name = call(pageName, page) as? Component
-            if (shaders != null && name?.string == shaders.label) return@mapIndexedNotNull null
+            if (shaders != null && text(name) == shaders.label) return@mapIndexedNotNull null
             val id = PAGE_PREFIX + index
             SodiumPageRef(id, text(name).ifBlank { owner.name }, iconFor(name), owner, id, null)
         } + listOfNotNull(shaders)
@@ -133,7 +134,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
     private fun shaderPacks(): SodiumPageRef? {
         val screen = shaderPackScreen ?: return null
         val open = Consumer<Screen> { parent -> (screen.newInstance(parent) as? Screen)?.let(SettingsRoutes::pass) }
-        return SodiumPageRef(IRIS_PAGE, Component.translatable(IRIS_TITLE_KEY).string, "paintbrush", SettingsOwner.mod(IRIS_ID), IRIS_PAGE, open)
+        return SodiumPageRef(IRIS_PAGE, PauseText.translate(IRIS_TITLE_KEY), "paintbrush", SettingsOwner.mod(IRIS_ID), IRIS_PAGE, open)
     }
 
     override fun groups(page: Any, parent: () -> Screen?): List<SodiumGroup> {
@@ -268,7 +269,7 @@ internal class SodiumLegacyBridge : SodiumBackend {
         val parts = mutableListOf<String>()
         text(call(optionTooltip, option)).takeIf { it.isNotBlank() }?.let { parts += it }
         call(optionImpact, option)?.let { impact ->
-            parts += Component.translatable(IMPACT_KEY, call(impactName, impact) as Component).string
+            parts += PauseText.translate(IMPACT_KEY, call(impactName, impact) as Component)
         }
         if (restarts(option)) parts += "Needs a game restart to take effect."
         return parts.joinToString("\n\n").ifBlank { null }

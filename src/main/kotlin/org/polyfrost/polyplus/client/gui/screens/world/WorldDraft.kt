@@ -1,8 +1,7 @@
 package org.polyfrost.polyplus.client.gui.screens.world
 
 import androidx.compose.ui.graphics.ImageBitmap
-import net.minecraft.network.chat.Component
-import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 
 enum class WorldSection {
     Name,
@@ -46,7 +45,7 @@ enum class WorldDifficulty(val label: String) {
     *///?}
 }
 
-private fun tr(key: String): String = Platform.i18n().getUnformattedText(Component.translatable(key))
+private fun tr(key: String): String = PauseText.translate(key)
 
 data class WorldTypeOption(val id: String, val label: String)
 

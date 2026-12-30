@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import java.io.File
 import kotlinx.serialization.Serializable
 
@@ -199,7 +200,8 @@ object PolyPlusRecentServers {
 
     @JvmStatic
     fun listLabel(name: String?, ip: String?): String {
-        if (name != null && !isDefaultName(name) && !isRawIp(name)) return name.trim()
+        val shown = name?.let { PauseText.withoutPackGlyphs(PauseText.plain(it)).trim() }
+        if (!shown.isNullOrEmpty() && !isDefaultName(shown) && !isRawIp(shown)) return shown
         val address = ip?.trim().orEmpty()
         val hide = runCatching { Minecraft.getInstance().options.hideServerAddress }.getOrDefault(false)
         if (address.isNotEmpty() && !hide && !isRawIp(address)) return address

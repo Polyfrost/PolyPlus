@@ -2,8 +2,8 @@
 
 package org.polyfrost.polyplus.client.gui.singleplayer
 
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.KitDangerColor
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ControlDefaults
 import org.polyfrost.design.ui.components.ControlSize
@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import net.minecraft.network.chat.Component
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.CardSurface
@@ -183,7 +182,7 @@ private fun ActionButton(label: String, icon: String, enabled: Boolean, tooltip:
 }
 
 private fun fixingTooltip(world: SingleplayerWorld, key: String): String? =
-    if (world.needsFileFixing) Platform.i18n().getUnformattedText(Component.translatable("selectWorld.requiresFileFixingTooltip.$key")) else null
+    if (world.needsFileFixing) PauseText.translate("selectWorld.requiresFileFixingTooltip.$key") else null
 
 @Composable
 internal fun WorldDetailsPanel(state: SingleplayerState, onHost: (String) -> Unit, modifier: Modifier) {

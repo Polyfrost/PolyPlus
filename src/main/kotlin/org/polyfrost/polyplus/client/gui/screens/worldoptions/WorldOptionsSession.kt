@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingKind
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingRow
-import org.polyfrost.polyplus.client.gui.screens.settings.SettingsLabels
 
 internal enum class OptionsPage { Main, Rules }
 
@@ -334,10 +334,10 @@ internal class WorldOptionsSession(private val start: WorldOptionsSnapshot, priv
     private fun choice(names: List<String>, selected: Int, set: (Int) -> Unit) = SettingKind.Choice(names, selected, set)
 
     private fun difficultyNames(): List<String> =
-        listOf("peaceful", "easy", "normal", "hard").map { SettingsLabels.text("options.difficulty.$it") }
+        listOf("peaceful", "easy", "normal", "hard").map { PauseText.translate("options.difficulty.$it") }
 
     private fun modeNames(): List<String> =
-        listOf("survival", "creative", "adventure", "spectator").map { SettingsLabels.text("selectWorld.gameMode.$it") }
+        listOf("survival", "creative", "adventure", "spectator").map { PauseText.translate("selectWorld.gameMode.$it") }
 
     private companion object {
         const val PORT_DIGITS = 5

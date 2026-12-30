@@ -35,6 +35,8 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 
 #? if = 1.8.9 {
 #accessible field net/minecraft/client/gui/Gui title Ljava/lang/String;
+#accessible field net/minecraft/client/resources/language/I18n locale Lnet/minecraft/client/resource/language/Locale;
+#inject-interface net/minecraft/client/resource/language/Locale org/polyfrost/polyplus/client/gui/pausescreen/ClientTranslationsAccess
 #accessible field net/minecraft/client/gui/Gui subtitle Ljava/lang/String;
 #accessible field net/minecraft/client/gui/Gui titleTime I
 #accessible method net/minecraft/world/item/Item getUseTarget (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Z)Lnet/minecraft/world/phys/HitResult;

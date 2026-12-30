@@ -8,10 +8,17 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.network.chat.contents.TranslatableFormatException
 import java.util.Optional
-//?}
+//?} else {
+/*import net.minecraft.client.resources.language.I18n
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Component as Text
+import net.minecraft.network.chat.contents.TranslatableContents
+import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
+import java.util.IllegalFormatException
+*///?}
 
-// resolves widget text the way it reads without server resource packs or a pack's own glyphs; the vanilla pause screen
-// still shows the pack's version, since only it draws with the pack's fonts
+// resolves text the way it reads without a pack's own glyphs, and for the pause menu also without server resource packs;
+// the vanilla screens still show the pack's version, since only they draw with the pack's fonts
 internal object PauseText {
     private val FORMATTING = Regex("§.?")
 
@@ -20,7 +27,7 @@ internal object PauseText {
     @JvmStatic
     fun hasPackGlyphs(text: String): Boolean = text.codePoints().anyMatch(::isPackGlyph)
 
-    private fun withoutPackGlyphs(text: String): String =
+    fun withoutPackGlyphs(text: String): String =
         if (hasPackGlyphs(text)) buildString { text.codePoints().filter { !isPackGlyph(it) }.forEach(::appendCodePoint) }.trim() else text
 
     private fun isPackGlyph(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
@@ -29,11 +36,18 @@ internal object PauseText {
     }
 
     //? if > 1.8.9 {
-    fun of(component: Component): String = withoutPackGlyphs(plain(buildString { flatten(component, this) }))
+    fun translate(key: String, vararg args: Any): String = of(Component.translatable(key, *args))
 
-    private fun flatten(component: Component, out: StringBuilder) {
+    fun of(component: Component): String = resolve(component, serverText = true)
+
+    fun withoutServerPacks(component: Component): String = resolve(component, serverText = false)
+
+    private fun resolve(component: Component, serverText: Boolean): String =
+        withoutPackGlyphs(plain(buildString { flatten(component, serverText, this) }))
+
+    private fun flatten(component: Component, serverText: Boolean, out: StringBuilder) {
         when (val contents = component.contents) {
-            is TranslatableContents -> out.append(translate(contents))
+            is TranslatableContents -> out.append(translate(contents, serverText))
 
             //~ if >= 26.4 'contents.visit(' -> 'contents.visitUnbounded('
             else -> contents.visitUnbounded(FormattedText.ContentConsumer<Unit> { text ->
@@ -41,13 +55,15 @@ internal object PauseText {
                 Optional.empty()
             })
         }
-        component.siblings.forEach { flatten(it, out) }
+        component.siblings.forEach { flatten(it, serverText, out) }
     }
 
-    private fun translate(contents: TranslatableContents): String {
-        val template = (Language.getInstance() as? ClientTranslationsAccess)?.`polyplus$clientTranslation`(contents.key)
+    private fun translate(contents: TranslatableContents, serverText: Boolean): String {
+        val language = Language.getInstance()
+        val client = (language as? ClientTranslationsAccess)?.`polyplus$clientTranslation`(contents.key)
             ?: return MutableComponent.create(contents).string
-        val args = contents.args.map { if (it is Component) Component.literal(of(it)) else it }.toTypedArray()
+        val template = if (serverText) language.getOrDefault(contents.key).takeUnless(::hasPackGlyphs) ?: client else client
+        val args = contents.args.map { if (it is Component) Component.literal(resolve(it, serverText)) else it }.toTypedArray()
         val out = StringBuilder()
         return try {
             TranslatableContents(contents.key, contents.fallback, args)
@@ -59,9 +75,29 @@ internal object PauseText {
         }
     }
     //?} else {
-    /*fun of(text: String, vanilla: String?): String {
+    /*fun translate(key: String, vararg args: Any): String = of(I18n.get(key, *args), key, *args)
+
+    fun of(component: Text): String {
+        val text = component.string
+        return when {
+            component.siblings.isNotEmpty() -> of(text, null)
+            component is TranslatableText -> of(text, component.key, *component.args.map { if (it is Text) of(it) else it }.toTypedArray())
+            component is Component -> of(text, (component.contents as? TranslatableContents)?.key)
+            else -> of(text, null)
+        }
+    }
+
+    fun of(text: String, key: String?, vararg args: Any?): String {
         val plain = plain(text)
-        return if (vanilla != null && hasPackGlyphs(plain)) vanilla else withoutPackGlyphs(plain)
+        if (!hasPackGlyphs(plain)) return plain
+        val client = key?.let { I18n.locale?.`polyplus$clientTranslation`(it) }?.let { format(it, args) }
+        return withoutPackGlyphs(client?.let(::plain) ?: plain)
+    }
+
+    private fun format(template: String, args: Array<out Any?>): String? = try {
+        String.format(template, *args)
+    } catch (_: IllegalFormatException) {
+        null
     }
     *///?}
 }

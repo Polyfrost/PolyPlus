@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 
 // packs can relabel pause menu buttons with glyphs from their own font, which only the vanilla screen can draw, so the
-// client's own pause menu reads translations as they'd be without the server's packs or glyphs from the player's packs
+// client's own pause menu reads translations as they'd be without the server's packs or glyphs from any other pack
 @Mixin(ClientLanguage.class)
 public class MixinClientLanguageServerPacks implements ClientTranslationsAccess {
     @Unique
@@ -61,11 +61,11 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
             original.call(stream, output);
             return;
         }
-        BiConsumer<String, String> tracked = polyplus$fromPlayer(source)
-                ? (key, value) -> {
+        BiConsumer<String, String> tracked = polyplus$fromVanilla(source)
+                ? client::put
+                : (key, value) -> {
                     if (!PauseText.hasPackGlyphs(value)) client.put(key, value);
-                }
-                : client::put;
+                };
         original.call(stream, output.andThen(tracked));
     }
 
@@ -76,9 +76,10 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         return source == PackSource.SERVER || source == PackSource.WORLD;
     }
 
+    @SuppressWarnings("ReferenceEquality")
     @Unique
-    private static boolean polyplus$fromPlayer(PackSource source) {
-        return PackSource.DEFAULT.equals(source);
+    private static boolean polyplus$fromVanilla(PackSource source) {
+        return source == PackSource.BUILT_IN;
     }
 }
 //?}

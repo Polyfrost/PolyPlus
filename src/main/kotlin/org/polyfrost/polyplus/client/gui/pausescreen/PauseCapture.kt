@@ -202,7 +202,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         val handler = (widget as? Button)?.let { it.onPress }
         val mod = if (slotted.group == GROUP_OTHER) PauseModSource.of(widget.javaClass, handler?.javaClass) else null
         val group = if (slotted.group == GROUP_OTHER && widget.message.contents is TranslatableContents) GROUP_GAME else slotted.group
-        val text = PauseText.of(widget.message).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
+        val text = PauseText.withoutServerPacks(widget.message).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
         return PauseEntry(
             System.identityHashCode(widget),
             slotted.slot,
@@ -267,7 +267,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             PauseEntry(
                 System.identityHashCode(button),
                 slot,
-                PauseText.of(button.message, vanillaText(button.id)).ifBlank { UNNAMED },
+                PauseText.of(button.message, vanillaKey(button.id)).ifBlank { UNNAMED },
                 section(mod, GROUP_OTHER),
                 button.active,
                 null,
@@ -285,13 +285,13 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         }
     }
 
-    private fun vanillaText(id: Int): String? = when (id) {
-        LEGACY_RESUME -> "Back to Game"
-        LEGACY_OPTIONS -> "Options..."
-        LEGACY_LAN -> "Open to LAN"
-        LEGACY_ACHIEVEMENTS -> "Achievements"
-        LEGACY_STATS -> "Statistics"
-        LEGACY_QUIT -> if (Minecraft.getInstance().isIntegratedServerRunning) "Save and Quit to Title" else "Disconnect"
+    private fun vanillaKey(id: Int): String? = when (id) {
+        LEGACY_RESUME -> "menu.returnToGame"
+        LEGACY_OPTIONS -> "menu.options"
+        LEGACY_LAN -> "menu.shareToLan"
+        LEGACY_ACHIEVEMENTS -> "gui.achievements"
+        LEGACY_STATS -> "gui.stats"
+        LEGACY_QUIT -> if (Minecraft.getInstance().isIntegratedServerRunning) "menu.returnToMenu" else "menu.disconnect"
         else -> null
     }
 

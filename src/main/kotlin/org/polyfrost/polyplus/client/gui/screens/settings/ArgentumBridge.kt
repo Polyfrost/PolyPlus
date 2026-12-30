@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.compat.CeraCompat
 import org.slf4j.LoggerFactory
@@ -113,7 +114,7 @@ internal class ArgentumBridge private constructor() {
 
     private fun shaderPacks(): ArgentumPageRef? {
         if (!CeraCompat.hasShaderPacks()) return null
-        return ArgentumPageRef(SHADER_PACKS_PAGE, I18n.get(SHADER_PACKS_KEY), "paintbrush", SettingsOwner.mod(CERA_ID)) { parent ->
+        return ArgentumPageRef(SHADER_PACKS_PAGE, PauseText.translate(SHADER_PACKS_KEY), "paintbrush", SettingsOwner.mod(CERA_ID)) { parent ->
             CeraCompat.shaderPacksScreen(parent)?.let(SettingsRoutes::pass)
         }
     }
@@ -232,7 +233,7 @@ internal class ArgentumBridge private constructor() {
         text(call(optionTooltip, option), strict = true).takeIf { it.isNotBlank() }?.let { parts += it }
         call(optionImpact, option)?.let { impact ->
             val name = text(call(impactName, impact))
-            val line = I18n.get(IMPACT_KEY, name)
+            val line = PauseText.translate(IMPACT_KEY, name)
             parts += if (line == IMPACT_KEY) "Performance impact: $name" else line
         }
         if ((call(optionFlags, option) as? Collection<*>).orEmpty().any { it.toString() == GAME_RESTART }) parts += "Needs a game restart to take effect."
@@ -251,7 +252,7 @@ internal class ArgentumBridge private constructor() {
         val keys = (call(translatableKeys, component) as List<*>).filterIsInstance<String>()
         val args = (call(translatableArgs, component) as List<*>).map { if (textClass.isInstance(it)) text(it) else it }.toTypedArray()
         val key = keys.firstOrNull { I18n.get(it) != it } ?: if (strict) return "" else keys.firstOrNull() ?: return ""
-        return I18n.get(key, *args)
+        return PauseText.of(I18n.get(key, *args), key, *args)
     }
 
     private fun owner(modId: String): SettingsOwner =

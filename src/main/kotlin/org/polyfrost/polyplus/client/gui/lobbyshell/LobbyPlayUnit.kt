@@ -3,7 +3,6 @@
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
 import org.polyfrost.design.ui.components.rememberHoverState
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -85,6 +84,7 @@ import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.rememberFavicon
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.fadeSpec
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.replays.ReplayLibrary
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerFlows
 import org.polyfrost.polyplus.client.gui.replays.ReplayThumb
@@ -372,7 +372,7 @@ private fun ServerStatus(data: ServerData, revision: Int) {
     when {
         LobbyServers.failed(data) -> StatusLine(SocialDangerColor, "Offline", SocialDangerText)
 
-        data.state() == ServerData.State.INCOMPATIBLE -> StatusLine(SocialDangerColor, "Incompatible, ${Platform.i18n().getUnformattedText(data.version)}")
+        data.state() == ServerData.State.INCOMPATIBLE -> StatusLine(SocialDangerColor, "Incompatible, ${PauseText.of(data.version)}")
 
         data.state() == ServerData.State.SUCCESSFUL -> StatusLine(
             SocialSuccessColor,
