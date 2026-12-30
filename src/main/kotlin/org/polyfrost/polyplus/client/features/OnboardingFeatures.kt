@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -19,6 +20,7 @@ import org.polyfrost.polyplus.client.gui.familyVariant
 import org.polyfrost.polyplus.client.gui.isGlassStyle
 import org.polyfrost.polyplus.client.gui.isLightTheme
 import org.polyfrost.polyplus.client.gui.isMinecraftStyle
+import org.polyfrost.polyplus.client.isExactly
 import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
 import net.minecraft.client.OptionInstance
@@ -767,6 +769,16 @@ object OnboardingFeatures {
         logModApplyFailure("bettergamma-key", "Could not rebind the BetterGamma toggle key", it)
     }.getOrDefault(false)
 
+    fun unbindDefaultFullbrightKey() {
+        if (unbindDefaultFullbrightKey(fullbrightKey())) betterGamma().call("save")
+    }
+
+    internal fun unbindDefaultFullbrightKey(bind: OneConfigKeybind): Boolean {
+        if (!bind.isExactly(InputConstants.KEY_G, KeyModifiers.NONE)) return false
+        KeybindManager.rebindFromMinecraft(bind, null)
+        return true
+    }
+
     fun applyBlockHighlight(json: String): Boolean = runCatching {
         if (json.isNotBlank()) BlockHighlightPresets.applyJson(json)
         true
@@ -947,9 +959,9 @@ object OnboardingFeatures {
     const val FULLBRIGHT_STEP = 5f
 
     //? if = 1.8.9
-    /*private const val VERSION_SUFFIX = ":1.8.9"*/
+    /*internal const val VERSION_SUFFIX = ":1.8.9"*/
     //? if > 1.8.9
-    private const val VERSION_SUFFIX = ""
+    internal const val VERSION_SUFFIX = ""
 
     private const val LDL_MOD = "dev.lambdaurora.lambdynlights.LambDynLights"
     private const val LDL_MODE = "dev.lambdaurora.lambdynlights.DynamicLightsMode"

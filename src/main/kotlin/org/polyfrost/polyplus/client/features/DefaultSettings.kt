@@ -268,6 +268,15 @@ object DefaultSettings {
         )
         add(
             Task(
+                id = "unbind:bettergamma-toggle" + OnboardingFeatures.VERSION_SUFFIX,
+                label = "keybinds",
+                isPresent = { OnboardingFeatures.betterGammaAvailable },
+                apply = OnboardingFeatures::unbindDefaultFullbrightKey,
+                coveredByLegacyFlag = false,
+            ),
+        )
+        add(
+            Task(
                 id = "custom-block-highlight-stale-onboarding",
                 label = "Custom Block Highlight",
                 isPresent = { modLoaded(CBH_ID) && BlockHighlightPresets.available },
