@@ -2,6 +2,7 @@ package org.polyfrost.polyplus.client
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
@@ -13,6 +14,7 @@ import org.polyfrost.polyplus.client.gui.widgets.WidgetMigration
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureFrequency
 import org.polyfrost.polyplus.client.lobby.LobbyCaptureView
 import org.polyfrost.polyplus.client.lobby.LobbyEffects
+import org.polyfrost.polyplus.client.lobby.LobbyExtras
 import org.polyfrost.polyplus.client.lobby.LobbyMusic
 import org.polyfrost.polyplus.client.lobby.LobbyReveal
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
@@ -62,6 +64,62 @@ object PolyPlusLobbyConfig : Config(
         description = "Darken the edges of the lobby background.",
     )
     var lobbyVignette = true
+
+    @JvmStatic
+    @Switch(
+        title = "Scene Extras",
+        //? if > 1.8.9 {
+        description = "Add lanterns, holiday decorations and cats to the lobby scene.",
+        //?} else {
+        /*description = "Add lanterns and holiday decorations to the lobby scene.",
+        *///?}
+        subcategory = "Scene Extras",
+    )
+    var sceneExtras = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Lanterns",
+        description = "Lantern posts that light up outdoor scenes at night.",
+        subcategory = "Scene Extras",
+    )
+    var sceneLanterns = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Presents",
+        description = "Presents next to you while an event is running. You can still claim rewards from the Events page.",
+        subcategory = "Scene Extras",
+    )
+    var scenePresents = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Christmas Tree",
+        description = "The Christmas tree during the Advent event.",
+        subcategory = "Scene Extras",
+    )
+    var sceneTree = true
+
+    @JvmStatic
+    @Checkbox(
+        title = "Advent Calendar",
+        description = "The calendar in the scene during the Advent event. You can still open doors from the Events page.",
+        subcategory = "Scene Extras",
+    )
+    var sceneAdventCalendar = true
+
+    @JvmStatic
+    //? if > 1.8.9 {
+    @Checkbox(
+        title = "Cats",
+        description = "Cats that sometimes play in village scenes.",
+        subcategory = "Scene Extras",
+    )
+    //?} else {
+    /*@Include
+    *///?}
+    var sceneCats = true
 
     @JvmStatic
     @Dropdown(
@@ -184,8 +242,13 @@ object PolyPlusLobbyConfig : Config(
         hideIf("lobbyMusicVolume") { lobbyMusic == LobbyMusic.OFF || lobbyMusic == LobbyMusic.MINECRAFT }
         hideIf("quitClickTwice") { quitWithoutConfirmation }
         hideIf("muteAmbienceDuringMedia") { !SystemMedia.supported() }
+        for (extra in listOf("sceneLanterns", "scenePresents", "sceneTree", "sceneAdventCalendar")) hideIf(extra) { !sceneExtras }
+        //? if > 1.8.9
+        hideIf("sceneCats") { !sceneExtras }
         inheritMusicVolume()
     }
+
+    fun extras(): LobbyExtras = if (!sceneExtras) LobbyExtras.NONE else LobbyExtras(sceneLanterns, scenePresents, sceneTree, sceneAdventCalendar, sceneCats)
 
     fun inheritMusicVolume() {
         if (lobbyMusicVolumeInherited || OneConfigConfig.INSTANCE?.getTree() == null) return
