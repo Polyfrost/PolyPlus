@@ -76,10 +76,9 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         return source == PackSource.SERVER || source == PackSource.WORLD;
     }
 
-    @SuppressWarnings("ReferenceEquality")
     @Unique
     private static boolean polyplus$fromPlayer(PackSource source) {
-        return source == PackSource.DEFAULT;
+        return PackSource.DEFAULT.equals(source);
     }
 }
 //?}
