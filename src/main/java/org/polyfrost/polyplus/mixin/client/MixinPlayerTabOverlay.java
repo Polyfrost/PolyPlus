@@ -125,7 +125,7 @@ public class MixinPlayerTabOverlay {
     )
     private int polyplus$tabBadgeWidth(Font font, FormattedText text, Operation<Integer> original, @Local PlayerInfo info) {
         int width = original.call(font, text);
-        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs && info != null) polyplus$foundGlyphs = PolyPlusBadge.hasServerGlyphs(info);
         if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
         return width;
     }
@@ -220,7 +220,7 @@ public class MixinPlayerTabOverlay {
         int width = original.call(font, text);
         // every online player is measured, but only the first 80 are drawn
         if (polyplus$measuredRows++ >= 80) return width;
-        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs) polyplus$foundGlyphs = PolyPlusBadge.usesServerGlyphs(text);
+        if (PolyPlusBadge.tabLayoutDirty && !polyplus$foundGlyphs && info != null) polyplus$foundGlyphs = PolyPlusBadge.hasServerGlyphs(info);
         if (polyplus$badged(info)) polyplus$badgedNameWidth = Math.max(polyplus$badgedNameWidth, width + PolyPlusBadge.BADGE_ADVANCE);
         return width;
     }
