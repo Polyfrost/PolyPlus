@@ -8,11 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
 - "Hide server address" toggle in OneClient's Online > Servers settings. It sets Minecraft's own hideServerAddress option, which had no button.
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
 
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 
 ## [2.8.0] - 2026-12-25
 
