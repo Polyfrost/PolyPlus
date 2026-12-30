@@ -17,6 +17,9 @@ internal object PauseText {
 
     fun plain(text: String): String = text.replace(FORMATTING, "")
 
+    fun label(text: String, tooltip: String?): String =
+        if (tooltip.isNullOrBlank() || text.any(Char::isLetterOrDigit)) text else tooltip
+
     //? if > 1.8.9 {
     fun of(component: Component): String = plain(buildString { flatten(component, this) })
 

@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
-- Keyframe's own recording buttons no longer show a second time as unnamed buttons on the pause screen
+- Keyframe's recording buttons show their names on the pause screen instead of only a dot or a square
 
 ## [2.8.0] - 2026-12-25
 

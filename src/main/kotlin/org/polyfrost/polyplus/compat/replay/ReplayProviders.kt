@@ -42,8 +42,6 @@ interface ReplayProvider {
     val canPause: Boolean
     val canDiscard: Boolean
     val controlKeyPrefixes: List<String>
-    val controlClassPrefixes: List<String> get() = emptyList()
-    val controlButtonIds: Set<Int> get() = emptySet()
     val finishLabel: String get() = "Finish and save"
 
     fun start()
@@ -52,6 +50,8 @@ interface ReplayProvider {
     fun discard()
 
     fun detachPauseOverlay(screen: Any) = Unit
+
+    fun legacyControlTooltip(buttonId: Int): String? = null
 }
 
 object ReplayProviders {
