@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.pets.PetCollision
@@ -51,42 +50,42 @@ class PetFlightTest {
         }
     }
 
-    private fun tunnel(floor: Int, ceiling: Int, half: Double, height: Double) = PetFlight.Space { x, y, z ->
-        y >= floor && y + height <= ceiling + 1.0e-7 && z - half >= 0.0 && z + half <= 1.0
+    private fun corridor(half: Double, height: Double, roof: Double = 1.0) = PetFlight.Space { x, y, z ->
+        val below = y >= 64.0 && y + height <= 66.0 + 1.0e-7 && z - half >= 0.0 && z + half <= 1.0
+        below || y >= 66.0 + roof
+    }
+
+    private fun recall(space: PetFlight.Space, z: Double = 0.5): DoubleArray {
+        val spot = DoubleArray(3)
+        assertTrue(PetFlight.recall(0.5, 64.0, z, Math.toRadians(90.0), space, spot))
+        return spot
     }
 
     @Test
     fun `a tall flying pet is recalled into a two block high tunnel`() {
-        val spot = DoubleArray(3)
-        for (height in listOf(0.6, 1.25, 1.8)) {
-            assertTrue(PetFlight.place(3.5, 64.0, 0.5, tunnel(64, 66, 0.25, height), spot), "$height")
-            assertTrue(spot[1] >= 64.0 && spot[1] + height <= 66.0 + 1.0e-7, "$height at ${spot[1]}")
-        }
-    }
-
-    @Test
-    fun `a recall under a thin roof stays below it`() {
-        val spot = DoubleArray(3)
-        for (height in listOf(0.6, 1.25, 1.8)) {
-            val space = PetFlight.Space { _, y, _ -> y + height <= 66.0 + 1.0e-7 || y >= 67.0 }
-            assertTrue(PetFlight.place(3.5, 64.0, 0.5, space, spot), "$height")
-            assertTrue(spot[1] + height <= 66.0 + 1.0e-7, "$height at ${spot[1]}")
+        for (roof in listOf(1.0, 100.0)) {
+            for (height in listOf(0.6, 1.25, 1.8)) {
+                val spot = recall(corridor(0.25, height, roof))
+                assertTrue(spot[1] >= 64.0 && spot[1] + height <= 66.0 + 1.0e-7, "$height at ${spot[1]}")
+            }
         }
     }
 
     @Test
     fun `a recall in the open keeps the usual height`() {
-        val spot = DoubleArray(3)
-        assertTrue(PetFlight.place(3.5, 64.0, 0.5, tunnel(64, 90, 0.25, 1.8), spot))
-        assertEquals(65.4, spot[1], 1.0e-9)
+        assertEquals(65.4, recall({ _, _, _ -> true })[1], 1.0e-9)
     }
 
     @Test
-    fun `a wide pet fits a one block wide tunnel at the block centre`() {
-        val spot = DoubleArray(3)
-        val space = tunnel(64, 66, 0.45, 0.6)
-        assertFalse(PetFlight.place(3.2, 64.0, 0.3, space, spot))
-        assertTrue(PetFlight.place(PetFlight.centre(3.2), 64.0, PetFlight.centre(0.3), space, spot))
+    fun `a wide pet lands at the block centre instead of on the roof`() {
+        val spot = recall(corridor(0.45, 1.25), z = 0.6)
+        assertEquals(0.5, spot[2], 1.0e-9)
+        assertTrue(spot[1] + 1.25 <= 66.0 + 1.0e-7, "${spot[1]}")
+    }
+
+    @Test
+    fun `the higher spots are used when nothing lower fits`() {
+        assertEquals(67.4, recall({ _, y, _ -> y >= 67.0 })[1], 1.0e-9)
     }
 
     @Test
