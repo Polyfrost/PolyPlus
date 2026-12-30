@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
-- OneClient badges and cosmetics are less likely to go missing on servers that often change their player list
+- Servers that often change their player list no longer make PolyPlus send a message for every player that leaves it, which could go over the limit of our servers
 
 ## [2.8.0] - 2026-12-25
 

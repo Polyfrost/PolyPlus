@@ -14,7 +14,7 @@ class BatcherTest {
         val batches = Channel<Set<String>>(Channel.UNLIMITED)
         var failNext = true
         val batcher = Batcher(Duration.ofMillis(10)) { batch ->
-            batches.send(batch)
+            batches.trySend(batch)
             if (failNext) {
                 failNext = false
                 throw IllegalStateException("simulated batch failure")
@@ -26,5 +26,19 @@ class BatcherTest {
 
         batcher.add("b")
         assertEquals(setOf("b"), withTimeout(5_000) { batches.receive() })
+    }
+
+    @Test
+    fun `a flush sends queued items right away and only once`() {
+        val batches = ArrayList<Set<String>>()
+        val batcher = Batcher(Duration.ofHours(1)) { batches.add(it) }
+
+        batcher.add("a")
+        batcher.addAll(listOf("b", "a"))
+        assertEquals(emptyList<Set<String>>(), batches)
+
+        batcher.flush()
+        batcher.flush()
+        assertEquals(listOf(setOf("a", "b")), batches)
     }
 }

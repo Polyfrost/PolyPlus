@@ -63,8 +63,10 @@ import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.concurrent.withLock
 import kotlin.math.abs
 
 object CosmeticSync {
@@ -72,9 +74,11 @@ object CosmeticSync {
     private val BATCHER = Batcher(Duration.ofMillis(200)) { players ->
         subscribeVisible(players.toList())
     }
-    private val UNSUBSCRIBES = UnsubscribeQueue(Duration.ofMillis(200)) { players ->
-        PolyConnection.sendPacket(ServerboundPacket.UnsubscribePlayers(players))
+    private val subscriptionLock = ReentrantLock()
+    private val UNSUBSCRIBES = Batcher(Duration.ofMillis(200), subscriptionLock) { players ->
+        subscriptionSender(ServerboundPacket.UnsubscribePlayers(players.toList()))
     }
+    internal var subscriptionSender: (ServerboundPacket) -> Result<Unit> = { PolyConnection.sendPacket(it) }
     private val subscribedPlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val watchedFriends: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val visiblePlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -1034,13 +1038,7 @@ object CosmeticSync {
     }
     //?}
 
-    private fun subscribePlayers(players: Iterable<String>): Result<Unit> = synchronized(UNSUBSCRIBES) {
-        // a queued unsubscribe sent after this would undo it
-        UNSUBSCRIBES.flush()
-        sendSubscriptions(players)
-    }
-
-    private fun sendSubscriptions(players: Iterable<String>): Result<Unit> {
+    internal fun subscribePlayers(players: Iterable<String>): Result<Unit> = subscriptionLock.withLock {
         val added = ArrayList<String>()
         var dropped = 0
         for (player in players.mapNotNull(::normalizePlayerUuid)) {
@@ -1065,17 +1063,18 @@ object CosmeticSync {
             return Result.success(Unit)
         }
 
+        UNSUBSCRIBES.flush()
         for (chunk in added.chunked(MAX_PLAYERS_PER_REQUEST)) {
             val requestId = nextRequestId.incrementAndGet()
             pendingSubscriptions[requestId] = PendingSubscription(chunk, System.currentTimeMillis())
-            val result = PolyConnection.sendPacket(ServerboundPacket.SubscribePlayers(chunk, requestId))
+            val result = subscriptionSender(ServerboundPacket.SubscribePlayers(chunk, requestId))
             if (result.isFailure) {
                 pendingSubscriptions.remove(requestId)
                 subscribedPlayers.removeAll(added.toSet())
                 return result
             }
         }
-        return Result.success(Unit)
+        Result.success(Unit)
     }
 
     private fun rollBackSubscriptions(players: Collection<String>) {
@@ -1098,12 +1097,12 @@ object CosmeticSync {
         )
     }
 
-    private fun unsubscribePlayers(players: Iterable<String>, rewatchFriends: Boolean = true) {
-        val removed = synchronized(UNSUBSCRIBES) {
+    internal fun unsubscribePlayers(players: Iterable<String>, rewatchFriends: Boolean = true) {
+        val removed = subscriptionLock.withLock {
             players
                 .mapNotNull(::normalizePlayerUuid)
                 .filter(subscribedPlayers::remove)
-                .also(UNSUBSCRIBES::add)
+                .also(UNSUBSCRIBES::addAll)
         }
         if (removed.isEmpty()) return
         for (uuidString in removed) {
@@ -1131,7 +1130,7 @@ object CosmeticSync {
         PetInteractions.clearPetPlay()
         capWarned = false
         if (players.isNotEmpty()) {
-            PolyConnection.sendPacket(ServerboundPacket.UnsubscribePlayers(players))
+            subscriptionSender(ServerboundPacket.UnsubscribePlayers(players))
         }
         subscribePlayers(watchedFriends.toList())
         subscribeLocalAccount()
