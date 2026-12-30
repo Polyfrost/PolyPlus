@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- PolyPlus sends fewer messages to our servers when many players leave the Tab list one by one, which could go over their limit
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed

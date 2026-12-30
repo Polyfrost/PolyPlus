@@ -11,9 +11,11 @@ class Batcher(val delay: Duration, val onBatch: suspend (Set<String>) -> Unit) {
     private val pending = HashSet<String>()
     private var scheduled = false
 
-    fun add(item: String) {
+    fun add(item: String) = schedule(listOf(item))
+
+    fun schedule(items: Collection<String> = emptyList()) {
         lock.withLock {
-            pending.add(item)
+            pending.addAll(items)
             if (scheduled) return
             scheduled = true
         }
