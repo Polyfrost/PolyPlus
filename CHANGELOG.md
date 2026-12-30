@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An All Cosmetics option that sets whose cosmetics you see for every type at once
+
 ### Changed
 
 - OneClient's settings are sorted by what they do in OneConfig's new Settings, and the wardrobe opens from your player head

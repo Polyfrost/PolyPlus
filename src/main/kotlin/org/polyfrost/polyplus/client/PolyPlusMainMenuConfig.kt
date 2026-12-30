@@ -204,7 +204,7 @@ object PolyPlusMainMenuConfig : Config(
             if (mainMenu != MainMenuChoice.LOBBY) LobbyScene.stop()
         }
 
-        addDependency("customPanorama", "Custom Panorama is unavailable") {
+        addDependency("customPanorama", "OneClient's Panorama is unavailable") {
             if (!customPanoramaSupported()) Display.HIDDEN
             else if (MenuPanorama.vanillaPanorama()) Display.DISABLED
             else Display.SHOWN

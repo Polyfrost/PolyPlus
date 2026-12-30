@@ -99,7 +99,7 @@ internal fun checkoutFailureMessage(error: Throwable): String =
 internal fun wardrobeFailure(error: Throwable, action: String): String {
     LOGGER.warn("Couldn't {}: {}: {}", action, error.javaClass.simpleName, error.message?.replace(URL_QUERY, ""))
     return when (error) {
-        is OnlineServicesDisabledException -> "Accept the Terms of Service and Privacy Policy under Privacy in the PolyPlus settings."
+        is OnlineServicesDisabledException -> "Accept the Terms of Service and Privacy Policy under Privacy in Settings."
         is CosmeticService.SkinModelUnknown -> "Your skin is still loading. Try again in a moment."
         is ColorSaveException -> error.message ?: "Couldn't $action. Try again later."
         else -> "Couldn't $action. Try again later."

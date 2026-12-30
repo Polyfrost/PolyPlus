@@ -17,7 +17,7 @@ import org.polyfrost.polyplus.privacy.PrivacyConsent
 
 internal object OutfitApi {
     const val PRIVACY_MESSAGE =
-        "Outfits need the Terms of Service and Privacy Policy. Accept them under Privacy in the PolyPlus settings."
+        "Outfits need the Terms of Service and Privacy Policy. Accept them under Privacy in Settings."
     private const val OFFLINE_MESSAGE = "Couldn't reach the PolyPlus servers."
 
     fun url(path: String): String = "${PolyPlusConfig.apiUrl}$path"

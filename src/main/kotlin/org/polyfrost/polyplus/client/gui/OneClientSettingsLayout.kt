@@ -7,9 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.CosmeticVisibility
@@ -198,11 +196,10 @@ internal object OneClientSettingsLayout {
     /** Lets search open every option on its page of Settings, also after a profile switch, which rebuilds the options */
     fun initialize() {
         mark()
-        // after ConfigRegistry's own listener, which mark() has set up and which queues its reload the same way
-        ConfigManager.addProfileChangeListener { Platform.screen().runOnUiThread(::mark) }
+        ConfigManager.addProfileChangeListener { mark() }
     }
 
-    private fun mark() = pages.keys.forEach { tree(it) }
+    fun mark() = pages.keys.forEach { tree(it) }
 
     fun options(slug: String): List<Node> =
         tree(slug)?.getMetadata<Map<String, List<Node>>>(SECTIONS).orEmpty().values.flatten()
@@ -214,7 +211,9 @@ internal object OneClientSettingsLayout {
 
     /** The options on the page [slug], or null until the configs are loaded */
     fun tree(slug: String): Tree? {
-        val trees = configs.associateWith { ConfigRegistry.findTree(configId(it)) ?: return null }
+        // not from ConfigRegistry, which is still empty when the game starts
+        val active = ConfigManager.active()
+        val trees = configs.associateWith { active.get(configId(it)) ?: return null }
         val sections = pages.getValue(slug)
         val shown = LinkedHashMap<String, List<Node>>()
         for (section in sections) {
