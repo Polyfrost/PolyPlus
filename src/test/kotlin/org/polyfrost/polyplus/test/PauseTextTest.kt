@@ -105,6 +105,13 @@ class PauseTextTest {
     }
 
     @Test
+    fun `glyphs are removed when only the player's pack has the text`() {
+        withPacks(pack("user", PackSource.DEFAULT, "\uE001 Store")) {
+            assertEquals("Store", PauseText.translate(KEY))
+        }
+    }
+
+    @Test
     fun `glyphs from a pack bundled with a mod don't replace the vanilla text`() {
         val bundled = PackSource.create({ it }, false)
         assertEquals("Back to Game", clientTranslation(pack("vanilla", PackSource.BUILT_IN, "Back to Game"), pack("mod", bundled, "\uE001")))

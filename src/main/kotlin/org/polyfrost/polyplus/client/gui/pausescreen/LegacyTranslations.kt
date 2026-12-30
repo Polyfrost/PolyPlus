@@ -8,7 +8,7 @@ class LegacyTranslations : HashMap<String, String>() {
     fun client(key: String): String? = client[key]
 
     override fun put(key: String, value: String): String? {
-        if (!PauseText.hasPackGlyphs(value)) client[key] = value
+        if (key !in client || !PauseText.hasPackGlyphs(value)) client[key] = value
         return super.put(key, value)
     }
 

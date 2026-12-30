@@ -61,7 +61,8 @@ internal object StartupAccessibility {
         private set
     var reducedMotion by mutableStateOf(ThemeConfig.reducedMotion)
         private set
-    private var languageStamp by mutableStateOf("")
+    private var languageStamp by mutableStateOf<Any?>(null)
+    private val labels = HashMap<String, String>()
 
     private var leave: (() -> Unit)? = null
     private var attachedOnce = false
@@ -131,25 +132,25 @@ internal object StartupAccessibility {
         *///?}
 
     fun promptText(): String {
-        if (languageStamp.isEmpty() || !narratorSupported()) return ""
-        return PauseText.translate("accessibility.onboarding.screen.title").substringAfterLast(PARAGRAPH)
+        if (languageStamp == null || !narratorSupported()) return ""
+        return text("accessibility.onboarding.screen.title").substringAfterLast(PARAGRAPH)
     }
 
     fun continueLabel(): String = label(Control.Continue)
 
     private fun continueText(): String =
         //? if > 1.8.9 {
-        PauseText.translate("gui.continue")
+        text("gui.continue")
         //?} else {
-        /*PauseText.translate("gui.done")
+        /*text("gui.done")
         *///?}
 
-    fun label(control: Control): String = if (languageStamp.isEmpty()) "" else when (control) {
+    fun label(control: Control): String = if (languageStamp == null) "" else when (control) {
         Control.Narrator -> narratorLabel
-        Control.Sounds -> PauseText.translate("options.sounds")
-        Control.Accessibility -> PauseText.translate("options.accessibility")
-        Control.Language -> PauseText.translate("options.language")
-        Control.ReducedMotion -> "Reduced motion: " + PauseText.translate(if (reducedMotion) "options.on" else "options.off")
+        Control.Sounds -> text("options.sounds")
+        Control.Accessibility -> text("options.accessibility")
+        Control.Language -> text("options.language")
+        Control.ReducedMotion -> "Reduced motion: " + text(if (reducedMotion) "options.on" else "options.off")
         Control.Standard -> "Use Minecraft's standard startup"
         Control.Skip -> "Skip"
         Control.Continue -> continueText()
@@ -202,9 +203,17 @@ internal object StartupAccessibility {
     }
 
     private fun refreshLanguage() {
-        val stamp = I18n.get("options.language")
-        if (stamp != languageStamp) languageStamp = stamp
+        //? if > 1.8.9 {
+        val stamp = Language.getInstance()
+        //?} else {
+        /*val stamp = Minecraft.getInstance().options.language
+        *///?}
+        if (stamp == languageStamp) return
+        labels.clear()
+        languageStamp = stamp
     }
+
+    private fun text(key: String): String = labels.getOrPut(key) { PauseText.translate(key) }
 
     private fun move(by: Int) {
         val shown = controls().filter { it != Control.Narrator || narratorAvailable() }

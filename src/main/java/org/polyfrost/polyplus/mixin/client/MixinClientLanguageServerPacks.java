@@ -64,7 +64,7 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         BiConsumer<String, String> tracked = polyplus$fromVanilla(source)
                 ? client::put
                 : (key, value) -> {
-                    if (!PauseText.hasPackGlyphs(value)) client.put(key, value);
+                    if (!client.containsKey(key) || !PauseText.hasPackGlyphs(value)) client.put(key, value);
                 };
         original.call(stream, output.andThen(tracked));
     }
