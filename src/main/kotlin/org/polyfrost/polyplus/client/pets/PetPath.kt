@@ -1,10 +1,10 @@
 package org.polyfrost.polyplus.client.pets
 
-import net.minecraft.client.multiplayer.ClientLevel
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 internal class PetStall {
@@ -36,6 +36,16 @@ internal class PetStall {
     }
 }
 
+internal interface PetSpace {
+    fun loaded(x: Double, y: Double, z: Double): Boolean
+
+    fun overlaps(x: Double, y: Double, z: Double, halfWidth: Double, height: Double): Boolean
+
+    fun surface(x: Double, z: Double, halfWidth: Double, height: Double, top: Double, bottom: Double): Double
+
+    fun hazard(x: Double, y: Double, z: Double, halfWidth: Double, height: Double): Int
+}
+
 internal class PetPath {
     enum class State { Idle, Searching, Found, Failed }
 
@@ -55,7 +65,7 @@ internal class PetPath {
     val work: Int get() = credit.work
 
     private var points = DoubleArray(3 * 64)
-    private var level: ClientLevel? = null
+    private var space: PetSpace? = null
     private var flying = false
     private var swimmer = false
     private var halfWidth = 0.3
@@ -95,12 +105,12 @@ internal class PetPath {
         count = 0
         index = 0
         reached = false
-        level = null
+        space = null
         credit.reset()
     }
 
     fun start(
-        level: ClientLevel,
+        space: PetSpace,
         fromX: Double,
         fromY: Double,
         fromZ: Double,
@@ -112,12 +122,12 @@ internal class PetPath {
         halfWidth: Double,
         height: Double,
     ) {
-        this.level = level
+        this.space = space
         this.flying = flying
         this.swimmer = swimmer
         this.halfWidth = halfWidth
-        this.height = height
-        nodeCost = probeCost(halfWidth, height)
+        this.height = if (flying) height + FLY_CLEARANCE else height
+        nodeCost = probeCost(halfWidth, this.height)
         goalX = toX
         goalY = toY
         goalZ = toZ
@@ -134,7 +144,8 @@ internal class PetPath {
         index = 0
         credit.reset()
         state = State.Searching
-        val startY = if (flying) floor(fromY) else fromY
+        val rest = if (flying) rest(space, originX, originZ, floor(fromY + EPS)) else Double.NaN
+        val startY = if (rest.isNaN()) fromY else rest
         startH = heuristic(originX + 0.5, startY, originZ + 0.5)
         open(originX, startY, originZ, 0.0, -1)
     }
@@ -142,7 +153,7 @@ internal class PetPath {
     fun step(budget: Int, headroom: Int = Int.MAX_VALUE): Int {
         credit.begin(nodeCost, budget, headroom)
         if (state != State.Searching) return credit.end(false)
-        val level = level ?: run {
+        val space = space ?: run {
             state = State.Failed
             return credit.end(false)
         }
@@ -168,7 +179,7 @@ internal class PetPath {
                 finish(true)
                 break
             }
-            if (flying) expandFlying(level, current, cx, cy, cz) else expandWalking(level, current, cx, cy, cz)
+            if (flying) expandFlying(space, current, cx, cy, cz) else expandWalking(space, current, cx, cy, cz)
         }
         return credit.end(state == State.Searching)
     }
@@ -180,26 +191,26 @@ internal class PetPath {
         return dx * dx + dz * dz <= ARRIVE_BLOCKS * ARRIVE_BLOCKS && abs(dy) <= if (flying) ARRIVE_BLOCKS else ARRIVE_HEIGHT
     }
 
-    private fun expandWalking(level: ClientLevel, current: Int, cx: Int, cy: Double, cz: Int) {
-        val inWater = PetCollision.hazard(level, cx + 0.5, cy, cz + 0.5, halfWidth, height) == PetCollision.WATER
+    private fun expandWalking(space: PetSpace, current: Int, cx: Int, cy: Double, cz: Int) {
+        val inWater = space.hazard(cx + 0.5, cy, cz + 0.5, halfWidth, height) == PetCollision.WATER
         for (d in 0 until 8) {
             val dx = DX[d]
             val dz = DZ[d]
             val nx = cx + dx
             val nz = cz + dz
             if (outside(nx, nz)) continue
-            val ny = stand(level, nx, nz, cy)
+            val ny = stand(space, nx, nz, cy)
             if (ny.isNaN()) continue
             if (d >= 4) {
-                val ax = stand(level, cx + dx, cz, cy)
+                val ax = stand(space, cx + dx, cz, cy)
                 if (ax.isNaN()) continue
-                val az = stand(level, cx, cz + dz, cy)
+                val az = stand(space, cx, cz + dz, cy)
                 if (az.isNaN()) continue
                 if (abs(ax - cy) > STEP || abs(az - cy) > STEP || abs(ax - ny) > STEP || abs(az - ny) > STEP) continue
             }
             val rise = ny - cy
-            if (rise > STEP && !PetCollision.surface(level, cx + 0.5, cz + 0.5, halfWidth, height + rise, cy + EPS, cy - EPS).isFinite()) continue
-            val hazard = PetCollision.hazard(level, nx + 0.5, ny, nz + 0.5, halfWidth, height)
+            if (rise > STEP && !space.surface(cx + 0.5, cz + 0.5, halfWidth, height + rise, cy + EPS, cy - EPS).isFinite()) continue
+            val hazard = space.hazard(nx + 0.5, ny, nz + 0.5, halfWidth, height)
             if (hazard == PetCollision.DANGER) continue
             if (hazard == PetCollision.WATER && !swimmer && !inWater) continue
             var cost = if (d >= 4) DIAGONAL else 1.0
@@ -210,37 +221,46 @@ internal class PetPath {
         }
     }
 
-    private fun expandFlying(level: ClientLevel, current: Int, cx: Int, cy: Double, cz: Int) {
+    private fun expandFlying(space: PetSpace, current: Int, cx: Int, cy: Double, cz: Int) {
+        val cell = floor(cy + EPS)
         for (d in 0 until 10) {
             val dx = if (d < 8) DX[d] else 0
             val dz = if (d < 8) DZ[d] else 0
             val dy = when (d) {
-                8 -> 1
-                9 -> -1
-                else -> 0
+                8 -> 1.0
+                9 -> -1.0
+                else -> 0.0
             }
             val nx = cx + dx
             val nz = cz + dz
-            val ny = cy + dy
-            if (outside(nx, nz) || abs(ny - originY) > MAX_RISE) continue
-            if (!air(level, nx, ny, nz)) continue
-            if (d in 4..7 && (!air(level, cx + dx, cy, cz) || !air(level, cx, cy, cz + dz))) continue
-            if (PetCollision.hazard(level, nx + 0.5, ny + EPS, nz + 0.5, halfWidth, height + AIR_LIFT) == PetCollision.DANGER) continue
-            if (d in 4..7 && (danger(level, cx + dx, cy, cz) || danger(level, cx, cy, cz + dz))) continue
+            if (outside(nx, nz) || abs(cell + dy - originY) > MAX_RISE) continue
+            val ny = rest(space, nx, nz, cell + dy)
+            if (ny.isNaN()) continue
+            val low = min(cy, ny)
+            val rise = abs(ny - cy)
+            if (rise > 0.0 && !clear(space, if (ny > cy) cx else nx, low, if (ny > cy) cz else nz, rise)) continue
+            if (d in 4..7 && (!clear(space, cx + dx, low, cz, rise) || !clear(space, cx, low, cz + dz, rise))) continue
+            if (danger(space, nx, ny, nz)) continue
+            if (d in 4..7 && (danger(space, cx + dx, cy, cz) || danger(space, cx, cy, cz + dz))) continue
             open(nx, ny, nz, nodeG[current] + if (d in 4..7) DIAGONAL else 1.0, current)
         }
     }
 
-    private fun danger(level: ClientLevel, x: Int, y: Double, z: Int): Boolean =
-        PetCollision.hazard(level, x + 0.5, y + EPS, z + 0.5, halfWidth, height + AIR_LIFT) == PetCollision.DANGER
+    private fun danger(space: PetSpace, x: Int, y: Double, z: Int): Boolean =
+        space.hazard(x + 0.5, y + EPS, z + 0.5, halfWidth, height) == PetCollision.DANGER
 
-    private fun air(level: ClientLevel, x: Int, y: Double, z: Int): Boolean =
-        PetCollision.loaded(level, x + 0.5, y, z + 0.5) &&
-            !PetCollision.overlaps(level, x + 0.5, y + AIR_LIFT, z + 0.5, halfWidth, height)
+    private fun clear(space: PetSpace, x: Int, y: Double, z: Int, rise: Double): Boolean =
+        space.loaded(x + 0.5, y, z + 0.5) && !space.overlaps(x + 0.5, y, z + 0.5, halfWidth, height + rise)
 
-    private fun stand(level: ClientLevel, x: Int, z: Int, fromY: Double): Double {
-        if (!PetCollision.loaded(level, x + 0.5, fromY, z + 0.5)) return Double.NaN
-        return PetCollision.surface(level, x + 0.5, z + 0.5, halfWidth, height, fromY + JUMP, fromY - MAX_DROP)
+    private fun rest(space: PetSpace, x: Int, z: Int, cell: Double): Double = when {
+        !space.loaded(x + 0.5, cell, z + 0.5) -> Double.NaN
+        clear(space, x, cell, z, 0.0) -> cell
+        else -> space.surface(x + 0.5, z + 0.5, halfWidth, height, cell + 1.0 - EPS, cell)
+    }
+
+    private fun stand(space: PetSpace, x: Int, z: Int, fromY: Double): Double {
+        if (!space.loaded(x + 0.5, fromY, z + 0.5)) return Double.NaN
+        return space.surface(x + 0.5, z + 0.5, halfWidth, height, fromY + JUMP, fromY - MAX_DROP)
     }
 
     private fun outside(x: Int, z: Int): Boolean = abs(x - originX) > MAX_REACH || abs(z - originZ) > MAX_REACH
@@ -325,7 +345,7 @@ internal class PetPath {
     }
 
     private fun finish(found: Boolean) {
-        level = null
+        space = null
         val end = best
         if (end < 0 || (!found && bestH > startH - PROGRESS_BLOCKS * GREED)) {
             state = State.Failed
@@ -359,6 +379,10 @@ internal class PetPath {
         const val MAX_DROP = 3.0
         const val STEP = 0.6
         const val JUMP = 1.1
+        const val FLY_LIFT = 0.1
+
+        // room for the waypoint lift plus some slack, so a flying pet settles low enough to pass
+        private const val FLY_CLEARANCE = FLY_LIFT + 0.03
         private const val MAX_RISE = 24
         private const val HEAP_FACTOR = 4
         private const val BASE_PROBE_BLOCKS = 12
@@ -371,7 +395,6 @@ internal class PetPath {
         private const val GREED = 1.3
         private const val PROGRESS_BLOCKS = 1.0
         private const val EPS = 1.0e-3
-        private const val AIR_LIFT = 0.05
         private const val TABLE_BITS = 11
         private const val TABLE = 1 shl TABLE_BITS
         private const val HASH_MIX = -0x61c88647

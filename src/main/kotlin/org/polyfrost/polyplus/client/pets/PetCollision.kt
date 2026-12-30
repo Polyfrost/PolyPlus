@@ -55,6 +55,19 @@ internal object PetCollision {
         var blocked = false
     }
 
+    fun space(level: ClientLevel): PetSpace = object : PetSpace {
+        override fun loaded(x: Double, y: Double, z: Double): Boolean = loaded(level, x, y, z)
+
+        override fun overlaps(x: Double, y: Double, z: Double, halfWidth: Double, height: Double): Boolean =
+            overlaps(level, x, y, z, halfWidth, height)
+
+        override fun surface(x: Double, z: Double, halfWidth: Double, height: Double, top: Double, bottom: Double): Double =
+            surface(level, x, z, halfWidth, height, top, bottom)
+
+        override fun hazard(x: Double, y: Double, z: Double, halfWidth: Double, height: Double): Int =
+            hazard(level, x, y, z, halfWidth, height)
+    }
+
     fun move(
         level: ClientLevel,
         x: Double,

@@ -141,16 +141,20 @@ internal class PetMind(val seed: Long) {
 
     private val flyUp = 1.85 + unit(seed, 6) * 0.5
     private var room = Double.POSITIVE_INFINITY
-    private var height = 0.0
+    private var modelHeight = 0.0
+    var height = 0.0
+    var fitted = 0.0
+        private set
     val hover: Double get() = lift(flyUp)
 
-    fun lift(up: Double): Double = PetFlight.hover(up, room, height)
+    fun lift(up: Double): Double = PetFlight.hover(up, room, modelHeight)
 
     fun checkRoom(asset: PetAsset, owner: PetOwner, level: ClientLevel) {
-        height = PetSimulation.height(asset)
-        val reach = flyUp + height - ROOM_FROM
+        modelHeight = PetSimulation.height(asset)
+        val reach = flyUp + modelHeight - ROOM_FROM
         val free = PetCollision.headroom(level, owner.x, owner.y + ROOM_FROM, owner.z, PetMarkClearance.OWNER_HALF_WIDTH, reach)
         room = if (free < reach) ROOM_FROM + free else Double.POSITIVE_INFINITY
+        fitted = PetBounds.fit(room, PetSimulation.bodyHeight(asset), modelHeight)
     }
 
     fun random(salt: Long, time: Long): Double = unit(seed xor (salt * SALT_MIX), floor(time / DECISION_TICKS.toDouble()).toLong())
@@ -294,7 +298,7 @@ internal object PetBrain {
         val keep = canContinue(pet, asset, owner, now, full)
         if (body.ticks >= mind.nextThink || !keep) {
             mind.nextThink = body.ticks + THINK_TICKS
-            if (asset.archetype == PetArchetype.Flying) mind.checkRoom(asset, owner, level)
+            if (asset.archetype != PetArchetype.Shoulder) resize(body, asset, owner, level)
             choose(pet, asset, owner, level, now, time, full, keep)
         }
         if (!mind.goal.leisure || mind.calmSince.isNaN()) mind.calmSince = now
@@ -311,6 +315,18 @@ internal object PetBrain {
             PetGoal.Rest -> {}
         }
         if (!steer.looking && steer.glanceYaw.isNaN()) glance(body, mind, now, time, steer)
+    }
+
+    private fun resize(body: PetBody, asset: PetAsset, owner: PetOwner, level: ClientLevel) {
+        val mind = body.mind
+        mind.checkRoom(asset, owner, level)
+        val fitted = mind.fitted
+        // the owner may already be past a low gap the pet still has to cross, so it only grows back beside them
+        if (fitted < mind.height || fitted > mind.height && followGap(body, asset, owner) <= FOLLOW_STOP &&
+            !PetCollision.overlaps(level, body.x, body.y, body.z, PetSimulation.halfWidth(asset), fitted)
+        ) {
+            mind.height = fitted
+        }
     }
 
     fun mode(pet: PetManager.Pet, asset: PetAsset, owner: PetOwner): Float = mode(pet.body, asset.archetype, owner)
@@ -628,7 +644,7 @@ internal object PetBrain {
         val mind = body.mind
         val reach = followStart(asset, mind, now) - WANDER_MARGIN
         val halfWidth = PetSimulation.halfWidth(asset)
-        val height = PetSimulation.height(asset)
+        val height = mind.height
         val flying = asset.archetype == PetArchetype.Flying
         val perch = flying && mind.random(41, time) < PERCH_CHANCE
         for (attempt in 0 until WANDER_TRIES) {
@@ -666,7 +682,7 @@ internal object PetBrain {
     private fun groundBelow(body: PetBody, asset: PetAsset, level: ClientLevel) {
         val mind = body.mind
         val halfWidth = PetSimulation.halfWidth(asset)
-        val height = PetSimulation.height(asset)
+        val height = mind.height
         val ground = PetCollision.surface(
             level,
             body.x,
@@ -748,8 +764,8 @@ internal object PetBrain {
         if (PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS)) {
             mind.clearAt = body.ticks
             val reach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
-            mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
-            mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
+            mind.escapeOffset = clearOffset(level, asset, mind.height, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
+            mind.clearOffset = clearOffset(level, asset, mind.height, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
         }
         val y = if (flying) owner.y + mind.lift(mind.hover + bob(body)) else owner.y
         if (inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now)) {
@@ -802,6 +818,7 @@ internal object PetBrain {
     private fun clearOffset(
         level: ClientLevel,
         asset: PetAsset,
+        height: Double,
         owner: PetOwner,
         yaw: Float,
         side: Double,
@@ -813,14 +830,13 @@ internal object PetBrain {
         for (attempt in 0 until CLEAR_TRIES) {
             val offset = (if (attempt % 2 == 0) near else wide) * if (attempt < 2) side else -side
             val angle = Math.toRadians(yaw + offset)
-            if (standable(level, asset, owner.x - sin(angle) * radius, owner.y, owner.z + cos(angle) * radius)) return offset
+            if (standable(level, asset, height, owner.x - sin(angle) * radius, owner.y, owner.z + cos(angle) * radius)) return offset
         }
         return Double.NaN
     }
 
-    private fun standable(level: ClientLevel, asset: PetAsset, x: Double, y: Double, z: Double): Boolean {
+    private fun standable(level: ClientLevel, asset: PetAsset, height: Double, x: Double, y: Double, z: Double): Boolean {
         val halfWidth = PetSimulation.halfWidth(asset)
-        val height = PetSimulation.height(asset)
         val ground = PetCollision.surface(level, x, z, halfWidth, height, y + PetPath.JUMP, y - PetPath.MAX_DROP)
         return !ground.isNaN() && PetCollision.hazard(level, x, ground, z, halfWidth, height) != PetCollision.DANGER
     }

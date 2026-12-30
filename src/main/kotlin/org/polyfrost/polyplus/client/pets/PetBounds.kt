@@ -3,11 +3,18 @@ package org.polyfrost.polyplus.client.pets
 import org.polyfrost.plusrenderer.CosmeticAsset
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
+import kotlin.math.max
+import kotlin.math.min
 
 internal object PetBounds {
     private const val SLOT = 0
     private const val WEARER = 1L
     private const val BLOCKS_PER_PIXEL = 1f / 16f
+
+    // also leaves a pet room to pass a carpet its owner isn't standing on
+    private const val ROOM_SLACK = 0.2
+
+    fun fit(room: Double, bodyHeight: Double, height: Double): Double = max(bodyHeight, min(height, room - ROOM_SLACK))
 
     fun top(cosmetic: CosmeticAsset, archetype: PetArchetype): Float {
         val renderer = Renderer()

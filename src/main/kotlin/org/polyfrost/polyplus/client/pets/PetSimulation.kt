@@ -322,7 +322,6 @@ internal object PetSimulation {
     private const val STAGE_PULL = 0.25
     private const val SNAP_LIFTS = 2
     private const val SNAP_RETRY_SECONDS = 1.0
-    private const val FLY_WAYPOINT_LIFT = 0.1
     private const val FLY_WAYPOINT_REACH = 0.5
     private const val FOOTING_AHEAD = 2.5
     private const val FOOTING_STEP = 0.5
@@ -491,6 +490,9 @@ internal object PetSimulation {
         body.mood = 0f
         body.arrived = false
         body.mind.forget()
+        body.mind.checkRoom(asset, owner, level)
+        val height = body.mind.fitted
+        body.mind.height = height
         body.mind.wasHurt = owner.flag(PlayerSignals.IS_HURT)
         if (previousLevel != null && previousLevel !== level) owner.combatUntil = Double.NEGATIVE_INFINITY
         val yaw = Math.toRadians(owner.bodyYaw.toDouble())
@@ -498,8 +500,8 @@ internal object PetSimulation {
         val z = owner.z - cos(yaw) * SPAWN_BEHIND
         val y = owner.y + if (asset.archetype == PetArchetype.Flying) PetFlight.HEIGHT else 0.0
         body.place(x, y, z, owner.bodyYaw)
-        if (asset.archetype != PetArchetype.Shoulder && !fits(asset, level, x, y, z)) {
-            if (findSpot(asset, owner, level)) {
+        if (asset.archetype != PetArchetype.Shoulder && !fits(asset, height, level, x, y, z)) {
+            if (findSpot(asset, height, owner, level)) {
                 body.place(spot[0], spot[1], spot[2], owner.bodyYaw)
             } else {
                 body.place(owner.x, owner.y, owner.z, owner.bodyYaw)
@@ -605,7 +607,7 @@ internal object PetSimulation {
     ) {
         val body = pet.body
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
+        val height = body.mind.height
         var ax = 0.0
         var az = 0.0
         var dirX = 0.0
@@ -767,14 +769,13 @@ internal object PetSimulation {
     private fun held(start: Double, now: Double, seconds: Double): Boolean = !start.isNaN() && now - start >= seconds
 
     private fun embedded(body: PetBody, asset: PetAsset, level: ClientLevel): Boolean {
-        val height = height(asset)
+        val height = body.mind.height
         return PetCollision.loaded(level, body.x, body.y, body.z) &&
             PetCollision.overlaps(level, body.x, body.y + height * EMBED_LIFT, body.z, halfWidth(asset) * EMBED_INSET, height * EMBED_INSET)
     }
 
-    private fun fits(asset: PetAsset, level: ClientLevel, x: Double, y: Double, z: Double): Boolean {
+    private fun fits(asset: PetAsset, height: Double, level: ClientLevel, x: Double, y: Double, z: Double): Boolean {
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
         if (PetCollision.overlaps(level, x, y, z, halfWidth, height)) return false
         return asset.archetype == PetArchetype.Flying ||
             !PetCollision.surface(level, x, z, halfWidth, height, y + STEP_HEIGHT, y - PetPath.MAX_DROP).isNaN()
@@ -799,7 +800,7 @@ internal object PetSimulation {
     ) {
         val body = pet.body
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
+        val height = body.mind.height
         var wantX = 0.0
         var wantY = 0.0
         var wantZ = 0.0
@@ -925,13 +926,25 @@ internal object PetSimulation {
             mind.nextPathAt = now + if (cheap) FAR_REPATH_SECONDS else REPATH_SECONDS
             mind.stall.reset()
             val swimmer = body.inWater
-            path.start(level, body.x, body.y, body.z, steer.x, steer.y, steer.z, flying, swimmer, halfWidth(asset), height(asset))
+            path.start(
+                PetCollision.space(level),
+                body.x,
+                body.y,
+                body.z,
+                steer.x,
+                steer.y,
+                steer.z,
+                flying,
+                swimmer,
+                halfWidth(asset),
+                mind.height,
+            )
         }
         if (!path.active) return
         while (path.index < path.count) {
             val px = path.x(path.index) - body.x
             val pz = path.z(path.index) - body.z
-            val nodeY = path.y(path.index) + if (flying) FLY_WAYPOINT_LIFT else 0.0
+            val nodeY = path.y(path.index) + if (flying) PetPath.FLY_LIFT else 0.0
             val near = px * px + pz * pz < WAYPOINT_REACH * WAYPOINT_REACH &&
                 abs(nodeY - body.y) < if (flying) FLY_WAYPOINT_REACH else 1.1
             if (!near) break
@@ -939,7 +952,7 @@ internal object PetSimulation {
         }
         if (path.index >= path.count) return
         waypoint[0] = path.x(path.index)
-        waypoint[1] = path.y(path.index) + if (flying) FLY_WAYPOINT_LIFT else 0.0
+        waypoint[1] = path.y(path.index) + if (flying) PetPath.FLY_LIFT else 0.0
         waypoint[2] = path.z(path.index)
         direct = false
     }
@@ -949,7 +962,7 @@ internal object PetSimulation {
         if (now < mind.lineCheckAt) return mind.lineClear
         mind.lineCheckAt = now + LINE_CHECK_SECONDS
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
+        val height = mind.height
         val dx = steer.x - body.x
         val dz = steer.z - body.z
         val length = sqrt(dx * dx + dz * dz)
@@ -1012,7 +1025,7 @@ internal object PetSimulation {
         val reach = min(length, FOOTING_AHEAD)
         val steps = ceil(reach / FOOTING_STEP).toInt().coerceAtLeast(1)
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
+        val height = body.mind.height
         val swimmer = body.inWater
         var y = body.y
         for (i in 1..steps) {
@@ -1162,10 +1175,12 @@ internal object PetSimulation {
         val fromX = body.x
         val fromY = body.y
         val fromZ = body.z
-        if (!findSpot(asset, owner, level)) {
+        body.mind.checkRoom(asset, owner, level)
+        if (!findSpot(asset, body.mind.fitted, owner, level)) {
             body.mind.snapRetryAt = now + SNAP_RETRY_SECONDS
             return false
         }
+        body.mind.height = body.mind.fitted
         body.mind.ownerJumped = false
         body.mind.clearRecall()
         body.place(spot[0], spot[1], spot[2], owner.bodyYaw)
@@ -1182,25 +1197,23 @@ internal object PetSimulation {
         return true
     }
 
-    private fun findSpot(asset: PetAsset, owner: PetOwner, level: ClientLevel): Boolean {
+    private fun findSpot(asset: PetAsset, height: Double, owner: PetOwner, level: ClientLevel): Boolean {
         val yaw = Math.toRadians(owner.headYaw.toDouble())
         if (asset.archetype == PetArchetype.Flying) {
             val halfWidth = halfWidth(asset)
-            val height = height(asset)
             return PetFlight.recall(owner.x, owner.y, owner.z, yaw, { x, y, z ->
                 !PetCollision.overlaps(level, x, y, z, halfWidth, height) &&
                     PetCollision.hazard(level, x, y, z, halfWidth, height) != PetCollision.DANGER
             }, spot)
         }
         for (drop in SNAP_DROPS) {
-            if (PetFlight.around(owner.x, owner.z, yaw) { x, z -> groundAt(asset, owner, level, x, z, drop) }) return true
+            if (PetFlight.around(owner.x, owner.z, yaw) { x, z -> groundAt(asset, height, owner, level, x, z, drop) }) return true
         }
         return false
     }
 
-    private fun groundAt(asset: PetAsset, owner: PetOwner, level: ClientLevel, x: Double, z: Double, drop: Double): Boolean {
+    private fun groundAt(asset: PetAsset, height: Double, owner: PetOwner, level: ClientLevel, x: Double, z: Double, drop: Double): Boolean {
         val halfWidth = halfWidth(asset)
-        val height = height(asset)
         val ground = PetCollision.surface(level, x, z, halfWidth, height, owner.y + SNAP_LIFTS, owner.y - drop)
         if (ground.isNaN() || PetCollision.hazard(level, x, ground, z, halfWidth, height) != PetCollision.SAFE) return false
         spot[0] = x
