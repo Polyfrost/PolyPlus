@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+- The media card on the lobby and pause screen only shows the players set in Sources on EvergreenHUD's Media Player HUD
 
 ### Fixed
 

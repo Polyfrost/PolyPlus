@@ -22,7 +22,7 @@ object AmbienceQuiet {
         val watch = PolyPlusLobbyConfig.muteAmbienceDuringMedia && SystemMedia.supported() && menusOpen()
         if (watch != watching) {
             watching = watch
-            if (watch) SystemMedia.acquire() else SystemMedia.release()
+            if (watch) SystemMedia.acquireComputer() else SystemMedia.releaseComputer()
         }
         val now = PolyPlusLobbyConfig.lobbyMusicMuted || watching && SystemMedia.playing()
         if (now == quiet) return
