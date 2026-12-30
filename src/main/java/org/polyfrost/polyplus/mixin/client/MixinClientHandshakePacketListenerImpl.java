@@ -61,7 +61,7 @@ public class MixinClientHandshakePacketListenerImpl {
                         return error;
                     }
                 } else {
-                    return error;
+                    return SessionRefresh.withBanDetails(error);
                 }
                 error = original.call(digest);
             }
