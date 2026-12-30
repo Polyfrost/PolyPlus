@@ -61,7 +61,7 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
             original.call(stream, output);
             return;
         }
-        BiConsumer<String, String> tracked = polyplus$fromVanilla(source)
+        BiConsumer<String, String> tracked = PackSource.BUILT_IN.equals(source)
                 ? client::put
                 : (key, value) -> {
                     if (!client.containsKey(key) || !PauseText.hasPackGlyphs(value)) client.put(key, value);
@@ -74,12 +74,6 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
     @Unique
     private static boolean polyplus$fromServer(PackSource source) {
         return source == PackSource.SERVER || source == PackSource.WORLD;
-    }
-
-    @SuppressWarnings("ReferenceEquality")
-    @Unique
-    private static boolean polyplus$fromVanilla(PackSource source) {
-        return source == PackSource.BUILT_IN;
     }
 }
 //?}

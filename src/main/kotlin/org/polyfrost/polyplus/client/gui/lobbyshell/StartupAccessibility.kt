@@ -70,6 +70,7 @@ internal object StartupAccessibility {
     private var promptFrames = 0
     private var promptSpoken = false
     private var narrating = false
+
     //? if > 1.8.9 {
     private var narratorState: List<Any>? = null
     //?}

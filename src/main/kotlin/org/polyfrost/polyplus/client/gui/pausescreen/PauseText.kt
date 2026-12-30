@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component as Text
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
 import java.util.IllegalFormatException
+import java.util.Locale
 *///?}
 
 // resolves text the way it reads without a pack's own glyphs, and for the pause menu also without server resource packs;
@@ -95,7 +96,7 @@ internal object PauseText {
     }
 
     private fun format(template: String, args: Array<out Any?>): String? = try {
-        String.format(template, *args)
+        String.format(Locale.getDefault(), template, *args)
     } catch (_: IllegalFormatException) {
         null
     }
