@@ -1,12 +1,13 @@
 package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+/*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.render.entity.PlayerRenderer;
 import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.model.entity.PlayerModel;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
 import org.polyfrost.polyplus.server.apollo.Limb;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,7 +20,7 @@ import java.util.UUID;
 @Mixin(PlayerRenderer.class)
 public class MixinApolloLegacyPlayerParts {
     @Inject(method = "setModelStatus", at = @At("TAIL"))
-    private void polyplus$apolloHideParts(ClientPlayerEntity player, CallbackInfo ci) {
+    private void polyplus$apolloHideParts(AbstractClientPlayer player, CallbackInfo ci) {
         UUID uuid = player.getUuid();
         if (!ApolloEntityEffects.hasHiddenBodyParts(uuid)) return;
         PlayerModel model = ((PlayerRenderer) (Object) this).getModel();
@@ -31,6 +32,7 @@ public class MixinApolloLegacyPlayerParts {
         polyplus$hide(uuid, Limb.Body.RIGHT_LEG, model.rightLeg, model.rightPants);
     }
 
+    @Unique
     private static void polyplus$hide(UUID uuid, Limb.Body part, ModelPart inner, ModelPart outer) {
         if (!ApolloEntityEffects.isBodyPartHidden(uuid, part)) return;
         inner.visible = false;

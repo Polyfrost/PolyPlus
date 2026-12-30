@@ -2,7 +2,6 @@ package org.polyfrost.polyplus.mixin.compat.argentum;
 
 //? if = 1.8.9 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import org.polyfrost.polyplus.client.PolyPlusBadge;
 import org.polyfrost.polyplus.client.emoji.EmojiFont;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,7 +36,7 @@ public abstract class MixinTextBatcher {
         at = @At(value = "INVOKE", target = "Ldev/rdh/argentum/impl/render/gui/font/Glyph;visible()Z"),
         require = 0
     )
-    private boolean polyplus$skipShadow(boolean visible, @Local(argsOnly = true, ordinal = 0) boolean shadow) {
+    private boolean polyplus$skipShadow(boolean visible, String unusedText, boolean shadow) {
         if (!polyplus$colorGlyph) return visible;
         polyplus$untint = !shadow;
         return visible && !shadow;
@@ -49,17 +48,17 @@ public abstract class MixinTextBatcher {
         return x;
     }
 
-    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/BufferBuilder;color(FFFF)Lnet/minecraft/client/render/vertex/BufferBuilder;", remap = true), index = 0, require = 0)
+    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;color(FFFF)Lcom/mojang/blaze3d/vertex/BufferBuilder;", remap = true), index = 0, require = 0)
     private float polyplus$red(float red) {
         return polyplus$untint ? 1.0F : red;
     }
 
-    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/BufferBuilder;color(FFFF)Lnet/minecraft/client/render/vertex/BufferBuilder;", remap = true), index = 1, require = 0)
+    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;color(FFFF)Lcom/mojang/blaze3d/vertex/BufferBuilder;", remap = true), index = 1, require = 0)
     private float polyplus$green(float green) {
         return polyplus$untint ? 1.0F : green;
     }
 
-    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/BufferBuilder;color(FFFF)Lnet/minecraft/client/render/vertex/BufferBuilder;", remap = true), index = 2, require = 0)
+    @ModifyArg(method = "vertex", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;color(FFFF)Lcom/mojang/blaze3d/vertex/BufferBuilder;", remap = true), index = 2, require = 0)
     private float polyplus$blue(float blue) {
         return polyplus$untint ? 1.0F : blue;
     }

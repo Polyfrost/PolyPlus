@@ -17,7 +17,7 @@ import kotlin.math.sin
 import org.polyfrost.polyplus.client.emotes.EmoteServerClock
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.render.platform.GlStateManager
+/*import com.mojang.blaze3d.platform.GlStateManager
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import org.lwjgl.opengl.GL11
@@ -269,7 +269,9 @@ object DuoEmoteHud {
         GlStateManager.enableTexture()
         GlStateManager.disableBlend()
         *///?} elif = 1.21.1 {
-        /*graphics?.drawManaged { runs.forEach { x0, y0, x1, y1 -> canvas.fill(x0, y0, x1, y1, color) } }
+        /*// 1.21.1 flushes after every fill unless it runs inside drawManaged
+        @Suppress("DEPRECATION")
+        graphics?.drawManaged { runs.forEach { x0, y0, x1, y1 -> canvas.fill(x0, y0, x1, y1, color) } }
         *///?} else {
         runs.forEach { x0, y0, x1, y1 -> canvas.fill(x0, y0, x1, y1, color) }
         //?}

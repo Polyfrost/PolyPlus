@@ -9,11 +9,8 @@ import org.polyfrost.polyplus.client.cosmetics.CapeResolver
 object CapeOrder {
     private val DEFAULT_ORDER = listOf(
         CapeProvider.POLYPLUS,
-        CapeProvider.OPTIFINE,
-        CapeProvider.MINECRAFT_CAPES,
-        CapeProvider.COSMETICA,
+        CapeProvider.BETTER_CLOAKS,
         CapeProvider.WYNNTILS,
-        CapeProvider.OTHER,
         CapeProvider.MOJANG,
     )
 
@@ -62,24 +59,23 @@ object CapeOrder {
         save()
     }
 
-    fun changed() {
-        revision++
-    }
-
     internal fun resolved(): Array<CapeProvider> = order ?: load()
 
     @Synchronized
     private fun load(): Array<CapeProvider> {
         order?.let { return it }
-        val saved = PolyPlusCosmeticsConfig.capeOrder.split(',').mapNotNull { CapeProvider.of(it.trim()) }
-        val merged = LinkedHashSet<CapeProvider>()
-        merged += CapeProvider.POLYPLUS
-        merged += saved
-        merged += DEFAULT_ORDER
-        merged += CapeProvider.entries
+        val merged = merge(PolyPlusCosmeticsConfig.capeOrder)
         val off = PolyPlusCosmeticsConfig.disabledCapeProviders.split(',').mapNotNull { CapeProvider.of(it.trim()) }.toSet()
         enabled = BooleanArray(CapeProvider.entries.size) { CapeProvider.entries[it] !in off }
         return merged.toTypedArray().also { order = it }
+    }
+
+    /** The [saved] order with every provider in it. Better Cloaks goes above Minecraft in an order from before it was added. */
+    internal fun merge(saved: String): List<CapeProvider> {
+        val known = saved.split(',').mapNotNullTo(ArrayList()) { CapeProvider.of(it.trim()) }
+        val mojang = known.indexOf(CapeProvider.MOJANG)
+        if (mojang >= 0 && CapeProvider.BETTER_CLOAKS !in known) known.add(mojang, CapeProvider.BETTER_CLOAKS)
+        return (listOf(CapeProvider.POLYPLUS) + known + DEFAULT_ORDER + CapeProvider.entries).distinct()
     }
 
     private fun save() {

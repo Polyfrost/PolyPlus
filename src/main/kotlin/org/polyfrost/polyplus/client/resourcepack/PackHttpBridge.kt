@@ -129,7 +129,7 @@ object PackHttpBridge {
     }
 
     private fun HttpExchange.respondEmpty(status: Int) {
-        runCatching {
+        val _ = runCatching {
             sendResponseHeaders(status, -1)
             responseBody.close()
         }

@@ -90,6 +90,7 @@ import org.polyfrost.polyplus.client.gui.screens.settings.ArgentumSettingsPages
 import org.polyfrost.polyplus.client.gui.screens.settings.SodiumSettingsPages
 import org.polyfrost.polyplus.client.gui.widgets.ShellWidgetRegistry
 import org.polyfrost.polyplus.compat.GenderModCompat
+import org.polyfrost.polyplus.compat.NewProfileDefaults
 
 //? if wwaypoints
 //import org.polyfrost.polyplus.compat.WWaypointsCompat
@@ -202,6 +203,7 @@ object PolyPlusClient {
         }
         step("rich text privacy") { RichTextPrivacy.warmUp() }
         step("default settings") { DefaultSettings.initialize() }
+        step("new profile defaults") { NewProfileDefaults.initialize() }
         step("pixel icons") { registerPolyPlusPixelIcons() }
         step("oneconfig ui") { PolyPlusOneConfigIntegration.register() }
         step("sodium settings") { SodiumSettingsPages.register() }
@@ -295,15 +297,15 @@ object PolyPlusClient {
         SCOPE.launch {
             runSuspendCatching { PolyAuthorization.reset() }
 
-            runCatching {
+            val _ = runCatching {
                 CosmeticCatalog.reset()
                 CosmeticAssetCache.reset()
             }
-            runCatching { DiscoveredBonuses.syncAccount() }
+            val _ = runCatching { DiscoveredBonuses.syncAccount() }
 
-            runCatching { PolyConnection.reconnect() }
-            runCatching { P2PSessionManager.reconnect() }
-            runCatching { FeaturedServers.refresh(force = true) }
+            val _ = runCatching { PolyConnection.reconnect() }
+            val _ = runCatching { P2PSessionManager.reconnect() }
+            val _ = runCatching { FeaturedServers.refresh(force = true) }
 
             refreshCosmeticsInternal()
         }

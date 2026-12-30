@@ -54,7 +54,7 @@ object JvmAdvisor {
     private const val SPIKE_FACTOR = 2.0
     private const val ADVICE_INTERVAL_MS = 2L * 24L * 60L * 60L * 1000L
     private const val NOTIFICATION_TITLE = "OneClient RAM Analysis"
-    private const val NOTIFICATION_DURATION_MS = 60_000f
+    private const val NOTIFICATION_DURATION_MS = 60_000L
 
     enum class Kind { RAISE_HEAP, LOWER_HEAP, FREE_SYSTEM_MEMORY, SWITCH_TO_G1 }
 
@@ -316,7 +316,9 @@ object JvmAdvisor {
         return runCatching {
             when {
                 os.startsWith("Mac") -> SysctlUtil.sysctl(MAC_PRESSURE_SYSCTL, PRESSURE_UNKNOWN)
+
                 os.startsWith("Linux") -> linuxPressure(Files.readString(Paths.get(LINUX_PSI_PATH)))
+
                 os.startsWith("Windows") -> {
                     val mb = 1024L * 1024L
                     val swap = runCatching {
@@ -324,6 +326,7 @@ object JvmAdvisor {
                     }.getOrDefault(0L to 0L)
                     loadPressure(totalMb, availableMb, swap.first, swap.second)
                 }
+
                 else -> PRESSURE_UNKNOWN
             }
         }.getOrDefault(PRESSURE_UNKNOWN)

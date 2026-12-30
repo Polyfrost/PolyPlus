@@ -3,7 +3,7 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.options.GameOptions
+/*import net.minecraft.client.Options
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -96,7 +96,7 @@ private fun argentumGroups(id: String): List<ArgentumGroup>? = ArgentumBridge.gu
 }
 
 private fun fovGroup(): ArgentumGroup =
-    ArgentumGroup(null, listOfNotNull(SettingsLegacyOptions.row(GameOptions.Option.FOV, wide = true)), emptyList())
+    ArgentumGroup(null, listOfNotNull(SettingsLegacyOptions.row(Options.Option.FOV, wide = true)), emptyList())
 
 @Composable
 private fun ArgentumPage(entry: SettingsEntry, parent: () -> Screen?) {

@@ -17,10 +17,8 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.WidgetPress
-import org.polyfrost.polyplus.mixin.client.access.ButtonAccessor
 //?} else {
 /*import org.lwjgl.input.Keyboard
-import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 *///?}
 
 internal class ServerListModButton(val label: String, val mod: String?, val enabled: Boolean, val press: () -> Unit)
@@ -58,7 +56,7 @@ internal object ServerListModButtons {
             logger.warn("Couldn't read other mods' server list buttons", error)
             emptyList()
         } finally {
-            runCatching { hidden.removed() }
+            val _ = runCatching { hidden.removed() }
         }
     }
 
@@ -120,7 +118,7 @@ internal object ServerListModButtons {
             //~ if >= 26.4 'it.visible' -> 'it.isVisible'
             .filter { it.isVisible && (it.message.contents as? TranslatableContents)?.key !in VANILLA_KEYS }
             .mapNotNull { button ->
-                val handler = (button as? Button)?.let { (it as ButtonAccessor).`polyplus$onPress`() }
+                val handler = (button as? Button)?.let { it.onPress }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)
                 if (isOwn(button, own, mod)) return@mapNotNull null
                 val text = Platform.i18n().getUnformattedText(button.message).ifBlank { WidgetPress.tooltip(button).orEmpty() }
@@ -141,13 +139,13 @@ internal object ServerListModButtons {
     }
 
     private fun read(screen: JoinMultiplayerScreen): List<Found> {
-        val access = screen as ScreenAccessor
+        val access = screen as Screen
         val own = ownWidgets(screen)
-        return access.`polyplus$buttons`().filter { it.visible && it.id !in VANILLA_IDS }.mapNotNull { button ->
+        return access.buttons.filter { it.visible && it.id !in VANILLA_IDS }.mapNotNull { button ->
             val mod = PauseModSource.of(button.javaClass, null)
             if (isOwn(button, own, mod)) return@mapNotNull null
             Found(button.javaClass, "${button.id}:${button.message}", named(button.message, mod), mod, button.active) {
-                if (button.active) access.`polyplus$buttonClicked`(button)
+                if (button.active) access.buttonClicked(button)
             }
         }
     }

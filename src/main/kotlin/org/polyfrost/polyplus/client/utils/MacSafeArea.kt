@@ -13,16 +13,22 @@ object MacSafeArea {
     @Structure.FieldOrder("top", "left", "bottom", "right")
     class Insets : Structure(), Structure.ByValue {
         @JvmField var top = 0.0
+
         @JvmField var left = 0.0
+
         @JvmField var bottom = 0.0
+
         @JvmField var right = 0.0
     }
 
     @Structure.FieldOrder("x", "y", "width", "height")
     class Rect : Structure(), Structure.ByValue {
         @JvmField var x = 0.0
+
         @JvmField var y = 0.0
+
         @JvmField var width = 0.0
+
         @JvmField var height = 0.0
     }
 

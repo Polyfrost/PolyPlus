@@ -8,7 +8,7 @@ class HashManager(private val file: File) {
     // loaded on first use, which always happens off the main thread
     private val hashes: ConcurrentHashMap<String, String> by lazy {
         ConcurrentHashMap<String, String>().apply {
-            runCatching {
+            val _ = runCatching {
                 val json = file.takeIf { it.exists() }?.readText().orEmpty()
                 if (json.isNotBlank()) {
                     putAll(PolyPlusClient.JSON.decodeFromString<HashMap<String, String>>(json))
