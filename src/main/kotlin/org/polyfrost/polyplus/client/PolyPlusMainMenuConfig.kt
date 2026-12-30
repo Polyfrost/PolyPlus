@@ -23,6 +23,11 @@ private const val FALLBACK_MONITOR_REFRESH_RATE = 60
 private const val VANILLA_MAIN_MENU_FPS_LIMIT = 60
 private const val MAX_CUSTOM_MAIN_MENU_FPS_LIMIT = 260f
 
+private val SHOWN_AS_OPPOSITE = listOf(
+    "hideMainMenuQuickplay", "hideMainMenuAltManager", "hideMainMenuSocial", "hideMainMenuCosmetics", "hideMainMenuRealms",
+    "hideMainMenuHostWorld", "hideMainMenuModButtons", "hideMainMenuFooter",
+)
+
 object PolyPlusMainMenuConfig : Config(
     "${PolyPlusConstants.ID}-mainmenu.json",
     "Main Menu (OneClient)",
@@ -39,7 +44,7 @@ object PolyPlusMainMenuConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Main Menu",
+        title = "Main Menu Style",
         description = "Choose which main menu the game starts on.",
         options = ["Lobby", "OneClient v1", "Vanilla"],
     )
@@ -47,8 +52,8 @@ object PolyPlusMainMenuConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Hide Quickplay",
-        description = "Hide the Quickplay recent servers panel in the lobby.",
+        title = "Show Quickplay",
+        description = "Show the Quickplay recent servers panel in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuQuickplay = false
@@ -63,56 +68,56 @@ object PolyPlusMainMenuConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Hide Alt Manager",
-        description = "Hide the account/alt manager in the lobby.",
+        title = "Show Alt Manager",
+        description = "Show the account/alt manager in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuAltManager = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Social Button",
-        description = "Hide the Social tab in the lobby.",
+        title = "Show Social Button",
+        description = "Show the Social tab in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuSocial = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Wardrobe Button",
-        description = "Hide the Wardrobe tab in the lobby.",
+        title = "Show Wardrobe Button",
+        description = "Show the Wardrobe tab in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuCosmetics = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Realms Button",
-        description = "Hide the Realms button in the lobby.",
+        title = "Show Realms Button",
+        description = "Show the Realms button in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuRealms = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Host World Button",
-        description = "Hide the Host World button in the lobby.",
+        title = "Show Host World Button",
+        description = "Show the Host World button in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuHostWorld = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Mod Buttons",
-        description = "Hide the buttons for supported mods in the lobby.",
+        title = "Show Mod Buttons",
+        description = "Show the buttons for supported mods in the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuModButtons = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Footer",
-        description = "Hide the footer row at the bottom of the lobby.",
+        title = "Show Footer",
+        description = "Show the footer row at the bottom of the lobby.",
         subcategory = "Elements",
     )
     var hideMainMenuFooter = false
@@ -148,7 +153,7 @@ object PolyPlusMainMenuConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Custom Panorama",
+        title = "Use OneClient's Panorama",
         description = "Use the PolyPlus panorama instead of the vanilla Minecraft one.",
         subcategory = "Background",
     )
@@ -173,7 +178,7 @@ object PolyPlusMainMenuConfig : Config(
     //? if = 1.8.9 {
     /*@JvmStatic
     @Switch(
-        title = "Modern In-Game Menus",
+        title = "Flat In-Game Menu Background",
         description = "Use a flat darkened background behind in-game menus instead of the dark gradient and dirt.",
         subcategory = "Background",
     )
@@ -186,11 +191,14 @@ object PolyPlusMainMenuConfig : Config(
         preload()
         migrateFromLegacyConfig()
 
+        // saved as "hide" since before they were shown as "show"
+        for (option in SHOWN_AS_OPPOSITE) getProperty(option).addMetadata("inverted", true)
+
         addDependency("mainMenuFpsLimit", "Main Menu FPS Limit") {
             if (mainMenuFpsLimitMode == MainMenuFpsLimitMode.CUSTOM) Display.SHOWN else Display.DISABLED
         }
 
-        addDependency("mainMenuBackground", "Main Menu") {
+        addDependency("mainMenuBackground", "Main Menu Style") {
             if (mainMenu == MainMenuChoice.POLYPLUS) Display.SHOWN else Display.DISABLED
         }
 

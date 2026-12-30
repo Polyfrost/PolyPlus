@@ -142,13 +142,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     )
     var packVersionWarnings = true
 
-    @JvmStatic
-    @Switch(
-        title = "OneClient Section in OneConfig",
-        description = "Show the OneClient pages in the OneConfig sidebar. These settings stay available from the Mods tab and Minecraft's options.",
-    )
-    var oneConfigSection = true
-
     @JvmStatic @Include
     var vanillaOfferDismissed = false
 
@@ -397,7 +390,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "PolyPlus User Indicators",
+        title = "OneClient User Badges",
         description = "Show a badge on the nametag and tab list of players who are using PolyPlus.",
     )
     var showPolyPlusIndicator = true
@@ -633,7 +626,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var voiceSoundboardOthers = 100f
 
     @Keybind(
-        title = "Soundboard",
+        title = "Open Soundboard",
         description = "Hold to open the soundboard wheel, then let go to play the sound you picked.",
         category = "Multiplayer",
         subcategory = "Soundboard",
@@ -804,7 +797,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Ping",
+        title = "Ping Key",
         subcategory = "Keybinds",
         description = "Tap to ping what you're looking at. Hold to choose a ping.",
     )
@@ -848,11 +841,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
         addCallback("crashReports") { PrivacyEnforcement.onCrashReportsChanged(crashReports) }
 
         addCallback("sponsoredServers") { FeaturedServers.applyConsent() }
-
-        addCallback<Boolean>("oneConfigSection") { shown ->
-            PolyPlusOneConfigIntegration.showSection(shown)
-            false
-        }
 
         hideIf("voiceLinuxRtc") { !EosRtcSupport.isLinux }
         hideIf("voiceAnnounceJoins") { !VoiceAnnouncer.SUPPORTED }

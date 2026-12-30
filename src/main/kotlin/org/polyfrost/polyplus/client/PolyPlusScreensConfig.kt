@@ -12,7 +12,7 @@ object PolyPlusScreensConfig : Config(
 ) {
     @JvmStatic
     @Switch(
-        title = "Settings",
+        title = "Options Screens",
         description = "Uses OneClient's settings, controls and resource packs pages.",
         subcategory = "Screens",
     )

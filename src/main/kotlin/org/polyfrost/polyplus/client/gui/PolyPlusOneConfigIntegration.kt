@@ -3,7 +3,8 @@
 package org.polyfrost.polyplus.client.gui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import net.minecraft.client.gui.screens.TitleScreen
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSources
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -17,9 +18,8 @@ import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
-import org.polyfrost.polyplus.PolyPlusConstants
-import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
+import org.polyfrost.oneconfig.internal.ui.screens.ConfigScreen
 import org.polyfrost.polyplus.client.features.DefaultModOrder
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsMemory
@@ -30,7 +30,8 @@ object PolyPlusOneConfigIntegration {
     private const val BRAND_LOGO = "assets/polyplus/brand/oneclient.svg"
     private const val BRAND_ICON = "/assets/polyplus/mainmenu/logo.svg"
     private const val MOD_ICONS = "assets/polyplus/modicons/"
-    private const val ONECLIENT_GROUP_ORDER = 150
+    private const val SETTINGS_GROUP_ORDER = 400
+    private const val ACCOUNT_GROUP_ORDER = 500
 
     private val modIcons = setOf(
         "betterhurtcam", "betternightvision", "betterscreens", "blur", "confirmdisconnect", "countdown", "crosshairtweaks",
@@ -40,62 +41,67 @@ object PolyPlusOneConfigIntegration {
         "tooltipscroll", "waveycapes", "zoomify",
     )
 
+    // Groups are matched by id. These two are newer than the OneConfig we compile against, so an older one shows them as
+    // sections of the sidebar. They are PageGroup.ACCOUNT, opened from the player head, and PageGroup.SETTINGS.
+    private val accountGroup = PageGroup.create(
+        "oneconfig:account",
+        PageText.translatable("polyplus.pagegroup.oneclient", "OneClient"),
+        ACCOUNT_GROUP_ORDER,
+    )
+
+    private val settingsGroup = PageGroup.create(
+        "oneconfig:settings",
+        PageText.translatable("polyplus.pagegroup.oneclient", "OneClient"),
+        SETTINGS_GROUP_ORDER,
+    )
+
     private val wardrobePage = object : OneConfigPage(
         "polyplus:wardrobe",
         PageText.translatable("polyplus.page.wardrobe", "Wardrobe"),
-        "assets/polyplus/ico/stars.svg",
-        PageGroup.PERSONALIZATION,
+        "assets/polyplus/ico/hanger.svg",
+        accountGroup,
     ) {
-        override val order: Int get() = 150
-
         @Composable
         override fun Content() = ProvidePopupSounds(false) { PolyPlusCosmeticsScreen() }
     }
 
-    private val oneClientGroup = PageGroup.create(
-        "polyplus:oneclient",
-        PageText.translatable("polyplus.pagegroup.oneclient", "OneClient"),
-        ONECLIENT_GROUP_ORDER,
-    )
-
-    private val sectionShown by lazy { mutableStateOf(PolyPlusConfig.oneConfigSection) }
-
-    fun showSection(shown: Boolean) {
-        sectionShown.value = shown
-    }
-
-    private class OneClientPageSpec(val slug: String, val file: String, val title: String, val icon: String)
-
-    private class OneClientConfigPage(spec: OneClientPageSpec, override val order: Int, group: PageGroup) : OneConfigPage(
-        "polyplus:oneclient/${spec.slug}",
-        PageText.translatable("polyplus.page.oneclient.${spec.slug}", spec.title),
-        spec.icon,
-        group,
-    ) {
-        private val configId = "${PolyPlusConstants.ID}${spec.file}.json"
-
-        override val showInSidebar: Boolean get() = sectionShown.value
+    private class SettingsPage(private val slug: String, title: String, icon: String, override val order: Int, private val shows: String = slug) :
+        OneConfigPage(settingsPageId(slug), PageText.translatable("polyplus.page.oneclient.$slug", title), icon, settingsGroup) {
+        // a page that was merged into another keeps opening, for anything that still opens it by id
+        override val showInSidebar: Boolean get() = shows == slug
 
         @Composable
-        override fun Content() = ModConfig(configId)
+        override fun Content() {
+            val revision = ConfigRegistry.revision
+            val tree = remember(revision) { OneClientSettingsLayout.tree(shows) }
+            if (tree != null) key(tree) { ConfigScreen(tree, pageKey = settingsPageId(shows)) }
+        }
     }
 
-    private val oneClientPages: List<OneConfigPage> = listOf(
-        OneClientPageSpec("general", "", "General", "settings"),
-        OneClientPageSpec("cosmetics", "-cosmetics", "Cosmetics", "assets/polyplus/ico/stars.svg"),
-        OneClientPageSpec("lobby", "-lobby", "Lobby", SOCIAL_ASSETS + "minecraft-block.svg"),
-        OneClientPageSpec("mainmenu", "-mainmenu", "Main menu", "layers"),
-        OneClientPageSpec("party", "-party", "Party", SOCIAL_ASSETS + "users-01.svg"),
-        OneClientPageSpec("pause", "-pause", "Pause screen", SOCIAL_ASSETS + "pause-circle.svg"),
-        OneClientPageSpec("screens", "-screens", "Screens", "cog"),
-    ).mapIndexed { index, spec -> OneClientConfigPage(spec, index, oneClientGroup) }
+    internal fun settingsPageId(slug: String) = "polyplus:oneclient/$slug"
 
-    private val generalPage = oneClientPages.first()
-    private val screensPage = oneClientPages.last()
+    // OneConfig's own pages of Settings sit at 200 and 250
+    private val generalPage = SettingsPage("general", "General", "settings", 100)
+
+    private val mainMenuPage = SettingsPage("mainmenu", "Main Menu", "layers", 300)
+
+    private val settingsPages: List<OneConfigPage> = listOf(
+        generalPage,
+        mainMenuPage,
+        SettingsPage("pause", "Pause Screen", SOCIAL_ASSETS + "pause-circle.svg", 400),
+        SettingsPage("servers", "Servers", SOCIAL_ASSETS + "globe-01.svg", 450),
+        SettingsPage("party", "Party", SOCIAL_ASSETS + "users-01.svg", 500),
+        SettingsPage("voice", "Voice", SOCIAL_ASSETS + "microphone-01.svg", 600),
+        SettingsPage("cosmetics", "Cosmetics", "assets/polyplus/ico/hanger.svg", 700),
+        SettingsPage("privacy", "Privacy", "lock", 800),
+        SettingsPage("lobby", "Lobby", SOCIAL_ASSETS + "minecraft-block.svg", 900, shows = "mainmenu"),
+        SettingsPage("screens", "Screens", "cog", 900, shows = "mainmenu"),
+    )
 
     fun register() {
         if (OneConfigPages.byId(wardrobePage.id) == null) OneConfigPages.register(wardrobePage)
-        oneClientPages.forEach { OneConfigPages.registerIfAbsent(it) }
+        settingsPages.forEach { OneConfigPages.registerIfAbsent(it) }
+        OneClientSettingsLayout.mark()
         ModCardIcons.register { modId, defaultIcon -> modCardIcon(modId, defaultIcon) }
         ModSortModes.register(DefaultModOrder.recommendedMode)
         ChangelogSources.register(ModpackChangelog)
@@ -128,7 +134,7 @@ object PolyPlusOneConfigIntegration {
     fun openOneClientSettings() = openReturning { OneConfigUI.open(generalPage) }
 
     @JvmStatic
-    fun openScreensSettings() = openReturning { OneConfigUI.open(screensPage) }
+    fun openScreensSettings() = openReturning { OneConfigUI.open(mainMenuPage) }
 
     fun openSettingsReturning() = openReturning { OneConfigUI.open() }
 

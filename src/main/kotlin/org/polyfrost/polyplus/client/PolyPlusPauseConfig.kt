@@ -34,7 +34,7 @@ object PolyPlusPauseConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Style",
+        title = "Pause Screen Style",
         description = "Picks how the pause screen looks.",
         options = ["Full", "Spotlight", "Compact", "Classic", "Vanilla"],
         subcategory = "Style",
@@ -43,7 +43,7 @@ object PolyPlusPauseConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Unfocused",
+        title = "Style When Unfocused",
         description = "Picks how the pause screen looks when the game pauses because you clicked out of the window.",
         options = ["Same as above", "Full", "Spotlight", "Compact", "Classic", "Vanilla"],
         subcategory = "Style",
