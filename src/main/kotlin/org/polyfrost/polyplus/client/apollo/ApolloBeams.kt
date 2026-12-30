@@ -31,6 +31,7 @@ object ApolloBeams {
 
     @Volatile
     private var goneWaypoints = emptySet<String>()
+    private var unseenLastTick = emptySet<String>()
 
     /** Whether server waypoints get their beams; a server can switch them off with Lunar's `waypoint-beams` setting. */
     @Volatile
@@ -50,9 +51,11 @@ object ApolloBeams {
     }
 
     fun tick() {
-        goneWaypoints = runCatching {
+        val unseen = runCatching {
             waypoints().filter { it.showBeam && !waypointVisible(it.name) }.mapTo(HashSet()) { it.name }
         }.getOrDefault(emptySet())
+        goneWaypoints = unseen intersect unseenLastTick
+        unseenLastTick = unseen
     }
 
     /** Every beam to draw in the player's world right now. */
