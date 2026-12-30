@@ -937,8 +937,8 @@ object PetInteractions {
         val seed: Long,
         val needed: Double,
     ) {
-        val aReach = PetSimulation.halfWidth(aAsset) + GAP / 2.0
-        val bReach = PetSimulation.halfWidth(bAsset) + GAP / 2.0
+        val aReach = PetSimulation.bodyHalfWidth(aAsset) + GAP / 2.0
+        val bReach = PetSimulation.bodyHalfWidth(bAsset) + GAP / 2.0
         val toward = PetSimulation.headingOf(axisX, axisZ) ?: 0f
         val away = PetSimulation.headingOf(-axisX, -axisZ) ?: 0f
         val aside = PetSimulation.headingOf(-axisZ, axisX) ?: 0f
@@ -1011,7 +1011,7 @@ object PetInteractions {
             }
 
             PetInteraction.Follow -> {
-                val least = PetSimulation.halfWidth(aAsset) + PetSimulation.halfWidth(bAsset) + CIRCLE_GAP
+                val least = PetSimulation.bodyHalfWidth(aAsset) + PetSimulation.bodyHalfWidth(bAsset) + CIRCLE_GAP
                 if (!authored(aDirective, aAsset, bDirective, bAsset, interaction, midX, midY, midZ, toward)) {
                     mark(aDirective, aAsset, midX - axisX * least, midY, midZ - axisZ * least, toward, false)
                     mark(bDirective, bAsset, midX, midY, midZ, layout.away, false)
@@ -1108,9 +1108,9 @@ object PetInteractions {
         val bottom = directive.anchorY + shared.offsetY
         discs[at] = directive.anchorX + shared.offsetX * c - shared.offsetZ * s
         discs[at + 1] = directive.anchorZ + shared.offsetX * s + shared.offsetZ * c
-        discs[at + 2] = PetSimulation.halfWidth(asset)
+        discs[at + 2] = PetSimulation.bodyHalfWidth(asset)
         discs[at + 3] = bottom
-        discs[at + 4] = bottom + PetSimulation.height(asset)
+        discs[at + 4] = bottom + PetSimulation.bodyHeight(asset)
         return count + 1
     }
 
