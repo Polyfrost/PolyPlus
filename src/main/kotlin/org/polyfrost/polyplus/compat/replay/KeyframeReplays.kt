@@ -152,7 +152,7 @@ object KeyframeReplays : ReplayProvider {
     override val controlKeyPrefixes: List<String> = emptyList()
 
     override fun legacyControlTooltip(buttonId: Int): String? = when (buttonId) {
-        RECORD_BUTTON -> if (recording != null) "Stop Recording" else "Start Recording"
+        RECORD_BUTTON -> if (inReplay || recording != null) "Stop Recording" else "Start Recording"
         PAUSE_BUTTON -> if (recording?.paused == true) "Resume Recording" else "Pause Recording"
         CANCEL_BUTTON -> "Cancel Recording"
         else -> null
