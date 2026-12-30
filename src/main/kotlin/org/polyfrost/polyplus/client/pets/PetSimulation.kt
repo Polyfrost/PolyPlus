@@ -297,7 +297,6 @@ internal object PetSimulation {
     private const val GAIT_OFF = 0.12f
     private const val BODY_WIDTH = 0.5
     private const val BODY_HEIGHT = 0.6
-    private const val MODEL_HALF_WIDTH = 0.3
     private const val MAX_HEIGHT = 1.8
     private const val PITCH_EASE = 0.2f
     private const val MAX_PITCH_DEGREES = 35.0
@@ -369,11 +368,9 @@ internal object PetSimulation {
     private var crowd: List<PetManager.Pet> = emptyList()
     private var widest = 0.0
 
-    fun bodyHalfWidth(asset: PetAsset): Double = BODY_WIDTH * asset.scale / 2.0
+    fun halfWidth(asset: PetAsset): Double = BODY_WIDTH * asset.scale / 2.0
 
     fun bodyHeight(asset: PetAsset): Double = BODY_HEIGHT * asset.scale
-
-    fun halfWidth(asset: PetAsset): Double = max(bodyHalfWidth(asset), MODEL_HALF_WIDTH * min(asset.scale, 1f))
 
     fun height(asset: PetAsset): Double = max(bodyHeight(asset), min(asset.top.toDouble() * asset.scale, MAX_HEIGHT))
 
@@ -390,7 +387,7 @@ internal object PetSimulation {
             val asset = pet.asset ?: continue
             if (asset.archetype == PetArchetype.Shoulder) continue
             bodies.add(i, pet.body.x, pet.body.z)
-            widest = max(widest, bodyHalfWidth(asset))
+            widest = max(widest, halfWidth(asset))
         }
     }
 
@@ -1037,7 +1034,7 @@ internal object PetSimulation {
         separation[0] = 0.0
         separation[1] = 0.0
         val body = pet.body
-        val mine = bodyHalfWidth(asset)
+        val mine = halfWidth(asset)
         val top = body.y + bodyHeight(asset)
         bodies.near(body.x, body.z, mine + widest, nearby)
         for (n in 0 until nearby.size) {
@@ -1047,7 +1044,7 @@ internal object PetSimulation {
             if (otherAsset.archetype == PetArchetype.Shoulder) continue
             val o = other.body
             if (o.y > top || o.y + bodyHeight(otherAsset) < body.y) continue
-            push(body, o.x, o.z, mine + bodyHalfWidth(otherAsset), pet.body.mind.seed xor other.body.mind.seed)
+            push(body, o.x, o.z, mine + halfWidth(otherAsset), pet.body.mind.seed xor other.body.mind.seed)
         }
         owners.near(body.x, body.z, mine + OWNER_HALF_WIDTH, nearby)
         for (n in 0 until nearby.size) {

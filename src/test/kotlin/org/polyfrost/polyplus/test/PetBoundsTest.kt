@@ -52,14 +52,14 @@ class PetBoundsTest {
     fun `a wide pet fits past an open door`() {
         for (archetype in listOf("flying", "walking")) {
             val asset = pet(archetype, 20, width = 40)
-            assertEquals(0.3, PetSimulation.halfWidth(asset), 1.0e-6)
+            assertEquals(0.25, PetSimulation.halfWidth(asset), 1.0e-6)
             assertTrue(0.5 - PetSimulation.halfWidth(asset) >= 3.0 / 16.0)
         }
     }
 
     @Test
     fun `the width follows the pet scale`() {
-        assertEquals(0.15, PetSimulation.halfWidth(pet("flying", 20, scale = 0.5f)), 1.0e-6)
+        assertEquals(0.125, PetSimulation.halfWidth(pet("flying", 20, scale = 0.5f)), 1.0e-6)
         assertEquals(0.5, PetSimulation.halfWidth(pet("flying", 20, scale = 2f)), 1.0e-6)
     }
 
