@@ -112,8 +112,6 @@ internal object KeyBindsPlatform {
 
     fun text(key: String): String = Component.translatable(key).string
 
-    fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault }
-
     fun reset(id: String) {
         val key = find(id) ?: return
         key.setKey(key.defaultKey)
@@ -493,8 +491,6 @@ internal object KeyBindsPlatform {
         val text = I18n.get(key)
         return if (text != key) text else fallbackText[key] ?: key
     }
-
-    fun anyChanged(): Boolean = bindings().any { !isDefault(it) }
 
     fun reset(id: String) {
         val key = find(id) ?: return
