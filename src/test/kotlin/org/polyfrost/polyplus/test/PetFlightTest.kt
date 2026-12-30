@@ -65,6 +65,16 @@ class PetFlightTest {
     }
 
     @Test
+    fun `a recall under a thin roof stays below it`() {
+        val spot = DoubleArray(3)
+        for (height in listOf(0.6, 1.25, 1.8)) {
+            val space = PetFlight.Space { _, y, _ -> y + height <= 66.0 + 1.0e-7 || y >= 67.0 }
+            assertTrue(PetFlight.place(3.5, 64.0, 0.5, space, spot), "$height")
+            assertTrue(spot[1] + height <= 66.0 + 1.0e-7, "$height at ${spot[1]}")
+        }
+    }
+
+    @Test
     fun `a recall in the open keeps the usual height`() {
         val spot = DoubleArray(3)
         assertTrue(PetFlight.place(3.5, 64.0, 0.5, tunnel(64, 90, 0.25, 1.8), spot))

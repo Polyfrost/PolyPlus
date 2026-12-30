@@ -6,7 +6,7 @@ import kotlin.math.min
 
 internal object PetFlight {
     const val HEIGHT = 1.4
-    private val LIFTS = doubleArrayOf(HEIGHT, HEIGHT + 1.0, HEIGHT + 2.0, 1.0, 0.6, 0.2, 0.1)
+    private val LIFTS = doubleArrayOf(HEIGHT, 1.0, 0.6, 0.2, 0.1, HEIGHT + 1.0, HEIGHT + 2.0)
 
     fun interface Space {
         fun free(x: Double, y: Double, z: Double): Boolean
