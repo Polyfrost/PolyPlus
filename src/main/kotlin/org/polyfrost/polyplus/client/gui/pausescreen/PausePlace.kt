@@ -9,7 +9,6 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.resources.language.I18n as Lang
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 *///?}
 
 internal class PausePlace(val eyebrow: String, val title: String, val detail: String)
@@ -45,7 +44,7 @@ internal object PauseWorld {
         //? if > 1.8.9 {
         mc.level?.difficulty?.displayName?.let(PauseText::of)
         //?} else {
-        /*mc.level?.difficulty?.getKey()?.let { Platform.i18n().getUnformattedText(Lang.get(it)) }
+        /*mc.level?.difficulty?.let { PauseText.of(Lang.get(it.getKey()), it.name.lowercase().replaceFirstChar(Char::uppercase)) }
         *///?}
     }.getOrNull().orEmpty()
 

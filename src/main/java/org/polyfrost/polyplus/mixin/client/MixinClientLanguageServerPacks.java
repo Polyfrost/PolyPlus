@@ -76,7 +76,6 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
         return source == PackSource.SERVER || source == PackSource.WORLD;
     }
 
-    // the resource packs folder is the only vanilla source that uses the default
     @SuppressWarnings("ReferenceEquality")
     @Unique
     private static boolean polyplus$fromPlayer(PackSource source) {
