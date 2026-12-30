@@ -297,7 +297,6 @@ internal object PetSimulation {
     private const val GAIT_OFF = 0.12f
     private const val BODY_WIDTH = 0.5
     private const val BODY_HEIGHT = 0.6
-    private const val FLY_HEIGHT = 1.4
     private const val PITCH_EASE = 0.2f
     private const val MAX_PITCH_DEGREES = 35.0
     private const val PITCH_FLOOR = 0.15
@@ -500,7 +499,7 @@ internal object PetSimulation {
         val yaw = Math.toRadians(owner.bodyYaw.toDouble())
         val x = owner.x + sin(yaw) * SPAWN_BEHIND
         val z = owner.z - cos(yaw) * SPAWN_BEHIND
-        val y = owner.y + if (asset.archetype == PetArchetype.Flying) FLY_HEIGHT else 0.0
+        val y = owner.y + if (asset.archetype == PetArchetype.Flying) PetFlight.HEIGHT else 0.0
         body.place(x, y, z, owner.bodyYaw)
         if (asset.archetype != PetArchetype.Shoulder && !fits(asset, level, x, y, z)) {
             if (findSpot(asset, owner, level)) {
@@ -1195,7 +1194,10 @@ internal object PetSimulation {
                 val side = if (i % 2 == 1) 1.0 else -1.0
                 val angle = yaw + side * turns * Math.PI * 2.0 / SNAP_TRIES
                 for (ring in SNAP_RINGS) {
-                    if (spotAt(asset, owner, level, owner.x + sin(angle) * ring, owner.z - cos(angle) * ring, drop)) return true
+                    val x = owner.x + sin(angle) * ring
+                    val z = owner.z - cos(angle) * ring
+                    if (spotAt(asset, owner, level, x, z, drop)) return true
+                    if (spotAt(asset, owner, level, PetFlight.centre(x), PetFlight.centre(z), drop)) return true
                 }
             }
             if (flying) return false
@@ -1207,16 +1209,11 @@ internal object PetSimulation {
         val halfWidth = halfWidth(asset)
         val height = height(asset)
         if (asset.archetype == PetArchetype.Flying) {
-            for (lift in 0..SNAP_LIFTS) {
-                val y = owner.y + FLY_HEIGHT + lift
-                if (PetCollision.overlaps(level, x, y, z, halfWidth, height)) continue
-                if (PetCollision.hazard(level, x, y, z, halfWidth, height) == PetCollision.DANGER) continue
-                spot[0] = x
-                spot[1] = y
-                spot[2] = z
-                return true
+            val space = PetFlight.Space { px, py, pz ->
+                !PetCollision.overlaps(level, px, py, pz, halfWidth, height) &&
+                    PetCollision.hazard(level, px, py, pz, halfWidth, height) != PetCollision.DANGER
             }
-            return false
+            return PetFlight.place(x, owner.y, z, space, spot)
         }
         val ground = PetCollision.surface(level, x, z, halfWidth, height, owner.y + SNAP_LIFTS, owner.y - drop)
         if (ground.isNaN() || PetCollision.hazard(level, x, ground, z, halfWidth, height) != PetCollision.SAFE) return false

@@ -139,7 +139,17 @@ internal class PetMind(val seed: Long) {
     val path = PetPath()
     val stall = PetStall()
 
-    val flyUp = 1.85 + unit(seed, 6) * 0.5
+    private val flyUp = 1.85 + unit(seed, 6) * 0.5
+    var hover = flyUp
+        private set
+
+    fun checkRoom(asset: PetAsset, owner: PetOwner, level: ClientLevel) {
+        val height = PetSimulation.height(asset)
+        val from = owner.y + ROOM_FROM
+        val reach = flyUp + height - ROOM_FROM
+        val blocked = PetCollision.ray(level, owner.x, from, owner.z, owner.x, from + reach, owner.z, roomRay)
+        hover = if (blocked) PetFlight.hover(flyUp, ROOM_FROM + reach * roomRay.fraction, height) else flyUp
+    }
 
     fun random(salt: Long, time: Long): Double = unit(seed xor (salt * SALT_MIX), floor(time / DECISION_TICKS.toDouble()).toLong())
 
@@ -148,6 +158,7 @@ internal class PetMind(val seed: Long) {
     fun forget() {
         goal = PetGoal.Rest
         nextThink = thinkOffset
+        hover = flyUp
         nextScan = scanOffset
         leisureUntil = 0.0
         lookReadyAt = 0.0
@@ -201,6 +212,8 @@ internal class PetMind(val seed: Long) {
     companion object {
         const val MAX_SIGHTS = 8
         private const val DECISION_TICKS = 20
+        private const val ROOM_FROM = 0.1
+        private val roomRay = PetCollision.Ray()
         private const val SALT_MIX = -0x61c8864680b583ebL
 
         fun mix(value: Long): Long {
@@ -280,6 +293,7 @@ internal object PetBrain {
         val keep = canContinue(pet, asset, owner, now, full)
         if (body.ticks >= mind.nextThink || !keep) {
             mind.nextThink = body.ticks + THINK_TICKS
+            if (asset.archetype == PetArchetype.Flying) mind.checkRoom(asset, owner, level)
             choose(pet, asset, owner, level, now, time, full, keep)
         }
         if (!mind.goal.leisure || mind.calmSince.isNaN()) mind.calmSince = now
@@ -520,7 +534,7 @@ internal object PetBrain {
     private fun followStop(mind: PetMind, now: Double): Double = FOLLOW_STOP * closer(mind, now)
 
     private fun followY(flying: Boolean, owner: PetOwner, mind: PetMind): Double =
-        if (flying) owner.y + mind.flyUp else owner.y
+        if (flying) owner.y + mind.hover else owner.y
 
     private fun followGap(body: PetBody, asset: PetAsset, owner: PetOwner): Double {
         val dx = owner.x - body.x
@@ -736,7 +750,7 @@ internal object PetBrain {
             mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, reach, WAY_ESCAPE, WAY_ESCAPE_WIDE)
             mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE)
         }
-        val y = if (flying) owner.y + mind.flyUp + bob(body) else owner.y
+        val y = if (flying) owner.y + mind.hover + bob(body) else owner.y
         if (inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now)) {
             mind.closing = false
             if (!mind.escapeOffset.isNaN()) {
