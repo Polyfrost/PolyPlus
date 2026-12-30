@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
-- BetterGamma's fullbright toggle no longer uses the G key by default. If yours is still on G it gets unbound once, and you can set a key again in its settings or in the setup screen
+- BetterGamma's fullbright toggle is unbound once if it is still on G. You can set a key again in its settings or in the setup screen, or use `/bettergamma toggle`
 
 ### Fixed
 
