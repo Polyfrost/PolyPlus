@@ -35,6 +35,7 @@ import org.polyfrost.polyplus.client.cosmetics.render.CosmeticView;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticPrepass;
+import org.polyfrost.polyplus.client.render.LegacySeeThrough;
 *///?}
 
 @Mixin(LevelRenderer.class)
@@ -69,6 +70,13 @@ public class MixinCosmeticEffectsRender {
     )
     private void polyplus$collectCosmetics(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
         CosmeticPrepass.collect(camera, culler, tickDelta);
+        LegacySeeThrough.beginEntities();
+    }
+
+    // before Cera switches the shader pack to its block entity program
+    @Inject(method = "renderEntities", at = @At(value = "CONSTANT", args = "stringValue=blockentities"))
+    private void polyplus$drawSeeThroughCosmetics(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
+        LegacySeeThrough.endEntities(tickDelta);
     }
     *///?}
 

@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Pause screen buttons no longer show boxes when a resource pack replaces their text with its own icons
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 
 ## [2.8.0] - 2026-12-25
 

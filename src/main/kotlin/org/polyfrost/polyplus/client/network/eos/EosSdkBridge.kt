@@ -20,6 +20,7 @@ import gg.sona.eos.p2p.EosPacketReliability
 import gg.sona.eos.p2p.EosRelayControl
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.network.p2p.P2PChannelRegistry
+import org.polyfrost.polyplus.client.party.RtcVoice
 import java.nio.ByteBuffer
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -90,6 +91,8 @@ class EosSdkBridge {
 
     private var lastBacklogLogMs = 0L
 
+    private var lastBusyMs = 0L
+
     val isLoggedIn: Boolean get() = localUser != null
 
     fun isStalled(): Boolean =
@@ -119,7 +122,6 @@ class EosSdkBridge {
         private const val SHUTDOWN_TIMEOUT_MS = 2_000L
 
         private const val MIN_TICK_SLEEP_NANOS = 1_000_000L
-        private const val MAX_TICK_SLEEP_NANOS = 8_000_000L
 
         private const val MAX_PACKETS_PER_TICK = 4096
         private const val CONGESTION_CHECK_EVERY_TICKS = 64
@@ -350,6 +352,7 @@ class EosSdkBridge {
     private fun tickLoop() {
         var idleTicks = 0
         var tick = 0L
+        lastBusyMs = EosTickHealth.monotonicMs()
 
         while (running) {
             lastTickMs = EosTickHealth.monotonicMs()
@@ -366,6 +369,7 @@ class EosSdkBridge {
             val hadWork = runCatching { drainInboundPackets() }
                 .onFailure { logger.error("Draining inbound EOS packets failed", it) }
                 .getOrDefault(false)
+            if (hadWork) lastBusyMs = lastTickMs
             idleTicks = if (hadWork) 0 else idleTicks + 1
 
             park(idleTicks)
@@ -378,6 +382,7 @@ class EosSdkBridge {
     private fun pump() {
         var call = pendingCalls.poll()
         while (call != null) {
+            lastBusyMs = lastTickMs
             runCatching(call.run).onFailure { logger.warn("A queued EOS call failed", it) }
             call = pendingCalls.poll()
         }
@@ -439,9 +444,12 @@ class EosSdkBridge {
             Thread.onSpinWait()
             return
         }
-        val nanos = (MIN_TICK_SLEEP_NANOS shl (idleTicks - 1).coerceAtMost(3)).coerceAtMost(MAX_TICK_SLEEP_NANOS)
-        LockSupport.parkNanos(nanos)
+        val longest = EosTickHealth.maxSleepNanos(isConnected(), lastBusyMs, lastTickMs)
+        LockSupport.parkNanos((MIN_TICK_SLEEP_NANOS shl (idleTicks - 1).coerceAtMost(6)).coerceAtMost(longest))
     }
+
+    private fun isConnected(): Boolean =
+        sessionRequestHandlers.isNotEmpty() || stateHandlers.isNotEmpty() || RtcVoice.running
 
     private fun detachHandlers() {
         inboundHandler = null
