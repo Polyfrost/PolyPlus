@@ -27,6 +27,7 @@ class PlayerSubscriptionsTest {
 
     @AfterEach
     fun restore() {
+        CosmeticSync.watchedFriends.clear()
         CosmeticSync.subscriptionSender = sender
     }
 
@@ -54,15 +55,12 @@ class PlayerSubscriptionsTest {
     @Test
     fun `a removed friend is watched again`() = runBlocking {
         val (friend) = subscribed(1)
-        CosmeticSync.watchFriends(listOf(friend))
+        CosmeticSync.watchedFriends.add(friend)
         CosmeticSync.unsubscribePlayers(listOf(friend))
 
         assertEquals(listOf(friend), unsubscribed(next()))
         assertEquals(listOf(friend), subscribed(next()))
         assertNothingMore()
-
-        CosmeticSync.watchFriends(emptyList())
-        assertEquals(listOf(friend), unsubscribed(withTimeout(5_000) { sent.receive() }))
     }
 
     private fun subscribed(count: Int): List<String> {

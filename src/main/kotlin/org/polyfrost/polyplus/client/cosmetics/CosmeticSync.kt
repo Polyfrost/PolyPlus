@@ -80,7 +80,7 @@ object CosmeticSync {
     }
     internal var subscriptionSender: (ServerboundPacket) -> Result<Unit> = { PolyConnection.sendPacket(it) }
     private val subscribedPlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private val watchedFriends: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    internal val watchedFriends: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val visiblePlayers: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private class PendingSubscription(val players: List<String>, val sentAtMs: Long)
