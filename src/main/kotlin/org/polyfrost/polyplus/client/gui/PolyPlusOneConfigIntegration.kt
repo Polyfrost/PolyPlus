@@ -41,8 +41,8 @@ object PolyPlusOneConfigIntegration {
         "tooltipscroll", "waveycapes", "zoomify",
     )
 
-    // Groups are matched by id. These two are newer than the OneConfig we compile against, so an older one shows them as
-    // sections of the sidebar. They are PageGroup.ACCOUNT, opened from the player head, and PageGroup.SETTINGS.
+    // Groups are matched by id. These two are newer than the OneConfig we compile against. They are PageGroup.ACCOUNT,
+    // opened from the player head, and PageGroup.SETTINGS.
     private val accountGroup = PageGroup.create(
         "oneconfig:account",
         PageText.translatable("polyplus.pagegroup.oneclient", "OneClient"),
@@ -65,8 +65,8 @@ object PolyPlusOneConfigIntegration {
         override fun Content() = ProvidePopupSounds(false) { PolyPlusCosmeticsScreen() }
     }
 
-    private class SettingsPage(private val slug: String, title: String, icon: String, override val order: Int, private val shows: String = slug) :
-        OneConfigPage(settingsPageId(slug), PageText.translatable("polyplus.page.oneclient.$slug", title), icon, settingsGroup) {
+    internal class SettingsPage(val slug: String, val name: String, icon: String, override val order: Int, private val shows: String = slug) :
+        OneConfigPage(settingsPageId(slug), PageText.translatable("polyplus.page.oneclient.$slug", name), icon, settingsGroup) {
         // a page that was merged into another keeps opening, for anything that still opens it by id
         override val showInSidebar: Boolean get() = shows == slug
 
@@ -85,7 +85,7 @@ object PolyPlusOneConfigIntegration {
 
     private val mainMenuPage = SettingsPage("mainmenu", "Main Menu", "layers", 300)
 
-    private val settingsPages: List<OneConfigPage> = listOf(
+    private val settingsPages = listOf(
         generalPage,
         mainMenuPage,
         SettingsPage("pause", "Pause Screen", SOCIAL_ASSETS + "pause-circle.svg", 400),
@@ -98,10 +98,13 @@ object PolyPlusOneConfigIntegration {
         SettingsPage("screens", "Screens", "cog", 900, shows = "mainmenu"),
     )
 
+    /** The pages of OneClient's settings, which its own options screen lists too */
+    internal fun shownSettingsPages(): List<SettingsPage> = settingsPages.filter { it.showInSidebar }
+
     fun register() {
         if (OneConfigPages.byId(wardrobePage.id) == null) OneConfigPages.register(wardrobePage)
         settingsPages.forEach { OneConfigPages.registerIfAbsent(it) }
-        OneClientSettingsLayout.mark()
+        OneClientSettingsLayout.initialize()
         ModCardIcons.register { modId, defaultIcon -> modCardIcon(modId, defaultIcon) }
         ModSortModes.register(DefaultModOrder.recommendedMode)
         ChangelogSources.register(ModpackChangelog)

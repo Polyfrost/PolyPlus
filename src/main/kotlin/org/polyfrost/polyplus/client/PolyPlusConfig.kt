@@ -391,7 +391,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     @JvmStatic
     @Switch(
         title = "OneClient User Badges",
-        description = "Show a badge on the nametag and tab list of players who are using PolyPlus.",
+        description = "Show a badge on the nametag and tab list of players who are using OneClient.",
     )
     var showPolyPlusIndicator = true
 

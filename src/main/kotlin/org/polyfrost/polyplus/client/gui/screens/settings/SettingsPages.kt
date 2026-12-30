@@ -3,14 +3,6 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 import androidx.compose.runtime.Composable
 import net.minecraft.client.gui.screens.Screen
 import net.fabricmc.loader.api.FabricLoader
-import org.polyfrost.oneconfig.api.config.v1.ConfigManager
-import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination
-import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
-import org.polyfrost.polyplus.PolyPlusConstants
-import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.screens.packs.PackSettingsPages
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -150,57 +142,5 @@ internal object SettingsPages {
             val count = seen.merge(label.lowercase(), 1, Int::plus)!!
             SettingsTab(entry, provider, if (count > 1) "$label $count" else label)
         }
-    }
-}
-
-@OptIn(ExperimentalOneConfigUiApi::class)
-internal object OneClientConfigs {
-    private const val MAIN = PolyPlusConstants.ID + ".json"
-    private const val PREFIX = PolyPlusConstants.ID + "-"
-    private val suffix = Regex("""\s*\([^)]*\)\s*$""")
-
-    fun entries(): List<SettingsEntry> {
-        val trees = runCatching { ConfigManager.active().trees().toList() }.getOrDefault(emptyList())
-        return trees
-            .filter { owned(it) }
-            .sortedWith(compareBy<Tree>({ it.id != MAIN }, { label(it) }))
-            .map { tree ->
-                val id = tree.id!!
-                SettingsEntry(
-                    "oneclient:config:$id",
-                    label(tree),
-                    icon(id),
-                    SettingsOwner.OneClient,
-                    SettingsGroup.OneClient,
-                    external = { host -> SettingsMemory.returnOnClose(host) { open(id) } },
-                )
-            }
-    }
-
-    private fun owned(tree: Tree): Boolean {
-        val id = tree.id ?: return false
-        if (id != MAIN && !id.startsWith(PREFIX)) return false
-        if (tree.title == null) return false
-        return tree.getMetadata<Any?>("hidden").let { it == null || it == false }
-    }
-
-    private fun open(id: String) = OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(id)))
-
-    private fun label(tree: Tree): String {
-        if (tree.id == MAIN) return "General"
-        val title = tree.title.toString().replace(suffix, "").trim()
-        val words = title.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return tree.id!!.removePrefix(PREFIX).removeSuffix(".json").replaceFirstChar { it.uppercase() }
-        return (listOf(words.first()) + words.drop(1).map { word -> if (word.drop(1).any { it.isUpperCase() }) word else word.lowercase() }).joinToString(" ")
-    }
-
-    private fun icon(id: String): String = when (id.removePrefix(PREFIX).removeSuffix(".json")) {
-        MAIN.removeSuffix(".json") -> "settings"
-        "cosmetics" -> "assets/polyplus/ico/stars.svg"
-        "lobby" -> SOCIAL_ASSETS + "minecraft-block.svg"
-        "mainmenu" -> "layers"
-        "party" -> SOCIAL_ASSETS + "users-01.svg"
-        "pause" -> SOCIAL_ASSETS + "pause-circle.svg"
-        else -> "cog"
     }
 }

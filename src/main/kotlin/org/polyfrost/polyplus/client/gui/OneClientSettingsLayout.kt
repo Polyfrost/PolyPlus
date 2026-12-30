@@ -2,10 +2,12 @@
 
 package org.polyfrost.polyplus.client.gui
 
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
@@ -193,8 +195,22 @@ internal object OneClientSettingsLayout {
 
     private var everyCosmetic: Pair<Tree, Property<*>>? = null
 
-    /** Lets search open every option on its page of Settings, called again whenever the configs reload */
-    fun mark() = pages.keys.forEach { tree(it) }
+    /** Lets search open every option on its page of Settings, also after a profile switch, which rebuilds the options */
+    fun initialize() {
+        mark()
+        // after ConfigRegistry's own listener, which mark() has set up and which queues its reload the same way
+        ConfigManager.addProfileChangeListener { Platform.screen().runOnUiThread(::mark) }
+    }
+
+    private fun mark() = pages.keys.forEach { tree(it) }
+
+    fun options(slug: String): List<Node> =
+        tree(slug)?.getMetadata<Map<String, List<Node>>>(SECTIONS).orEmpty().values.flatten()
+
+    /** The ids of the configs that save the options on the page [slug] */
+    fun configIds(slug: String): Set<String> =
+        if (slug == "general") configs.mapTo(LinkedHashSet(), ::configId)
+        else pages.getValue(slug).flatMap { it.options }.mapTo(LinkedHashSet()) { configId(it.first) }
 
     /** The options on the page [slug], or null until the configs are loaded */
     fun tree(slug: String): Tree? {

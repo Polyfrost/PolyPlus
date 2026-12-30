@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.client
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Property.Display
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
@@ -154,7 +155,7 @@ object PolyPlusMainMenuConfig : Config(
     @JvmStatic
     @Switch(
         title = "Use OneClient's Panorama",
-        description = "Use the PolyPlus panorama instead of the vanilla Minecraft one.",
+        description = "Use OneClient's panorama instead of the vanilla Minecraft one.",
         subcategory = "Background",
     )
     var customPanorama = true
@@ -191,9 +192,6 @@ object PolyPlusMainMenuConfig : Config(
         preload()
         migrateFromLegacyConfig()
 
-        // saved as "hide" since before they were shown as "show"
-        for (option in SHOWN_AS_OPPOSITE) getProperty(option).addMetadata("inverted", true)
-
         addDependency("mainMenuFpsLimit", "Main Menu FPS Limit") {
             if (mainMenuFpsLimitMode == MainMenuFpsLimitMode.CUSTOM) Display.SHOWN else Display.DISABLED
         }
@@ -220,6 +218,12 @@ object PolyPlusMainMenuConfig : Config(
         addDependency("hideMainMenuRealms", "Realms is unavailable") {
             if (realmsSupported()) Display.SHOWN else Display.HIDDEN
         }
+    }
+
+    // runs again when a profile switch rebuilds the options
+    override fun onInitialized(tree: Tree) {
+        // saved as "hide" since before they were shown as "show"
+        for (option in SHOWN_AS_OPPOSITE) tree.getProp(option)?.addMetadata("inverted", true)
     }
 
     private fun migrateFromLegacyConfig() {
