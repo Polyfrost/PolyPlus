@@ -23,10 +23,9 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
-import org.polyfrost.polyplus.mixin.client.access.ScreenAccessor
 import java.util.WeakHashMap
 //?} else
-//import net.minecraft.client.gui.widget.ButtonWidget
+//import net.minecraft.client.gui.components.Button
 
 object VanillaMenuButton {
     private const val SIZE = 20
@@ -55,7 +54,7 @@ object VanillaMenuButton {
                 vanillaTitle -> lobbyButton(screen.width)
                 else -> return@register
             }
-            (screen as ScreenAccessor).polyplusAddRenderableWidget(button)
+            screen.addRenderableWidget(button)
             added[screen] = button
             if (vanillaTitle) addMenuIntegrations(screen, button.x)
         }
@@ -68,7 +67,7 @@ object VanillaMenuButton {
                 .tooltip(Tooltip.create(Component.literal(entry.tooltip)))
                 .bounds(right - (index + 1) * (SIZE + GAP), MARGIN, SIZE, SIZE)
                 .build()
-            (screen as ScreenAccessor).polyplusAddRenderableWidget(button)
+            screen.addRenderableWidget(button)
             entry to button
         }
         if (placed.isEmpty()) return
@@ -127,9 +126,9 @@ object VanillaMenuButton {
     fun register() {}
 
     @JvmStatic
-    fun legacyButtons(screenWidth: Int): List<ButtonWidget> =
+    fun legacyButtons(screenWidth: Int): List<Button> =
         if (MainMenuReplacement.replacesTitleScreen()) emptyList()
-        else listOf(ButtonWidget(LEGACY_BUTTON_ID, screenWidth - SIZE - MARGIN, MARGIN, SIZE, SIZE, "OC").also { it.active = !MainMenuReplacement.lobbyUnavailable() })
+        else listOf(Button(LEGACY_BUTTON_ID, screenWidth - SIZE - MARGIN, MARGIN, SIZE, SIZE, "OC").also { it.active = !MainMenuReplacement.lobbyUnavailable() })
 
     @JvmStatic
     fun onLegacyButton(id: Int): Boolean {
@@ -141,8 +140,8 @@ object VanillaMenuButton {
     const val LEGACY_OPTIONS_BUTTON_ID = 0x504C5554
 
     @JvmStatic
-    fun legacyOptionsButton(screenWidth: Int): ButtonWidget =
-        ButtonWidget(LEGACY_OPTIONS_BUTTON_ID, screenWidth - SIZE - MARGIN, MARGIN, SIZE, SIZE, "OC")
+    fun legacyOptionsButton(screenWidth: Int): Button =
+        Button(LEGACY_OPTIONS_BUTTON_ID, screenWidth - SIZE - MARGIN, MARGIN, SIZE, SIZE, "OC")
 
     @JvmStatic
     fun onLegacyOptionsButton(id: Int): Boolean {

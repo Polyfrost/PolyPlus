@@ -10,6 +10,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.polyfrost.polyplus.client.privacy.RichTextPrivacy;
 import org.polyfrost.polyplus.client.privacy.UnblockedTranslationsAccess;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +30,7 @@ public class MixinClientLanguage implements UnblockedTranslationsAccess {
     private Map<String, String> polyplus$unblockedTranslations = Map.of();
 
     @Override
-    public String polyplus$unblockedTranslation(String key) {
+    public @Nullable String polyplus$unblockedTranslation(String key) {
         return polyplus$unblockedTranslations.get(key);
     }
 

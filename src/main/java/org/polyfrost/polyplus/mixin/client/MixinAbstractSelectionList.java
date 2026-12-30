@@ -1,11 +1,12 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import org.polyfrost.polyplus.client.gui.MenuPanorama;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,27 +18,28 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 @Mixin(AbstractSelectionList.class)
 public class MixinAbstractSelectionList {
-    @WrapMethod(
-        //? if >= 26.1 {
-        method = "extractListBackground"
-        //?} else {
-        /*method = "renderListBackground"
-        *///?}
+    @Inject(
+            //? if >= 26.1 {
+            method = "extractListBackground",
+            //?} else {
+            /*method = "renderListBackground",
+            *///?}
+            at = @At("HEAD"),
+            cancellable = true
     )
     private void polyplus$keepPanoramaListBackground(
-        //? if >= 26.1 {
-        GuiGraphicsExtractor graphics,
-        //?} else {
-        /*GuiGraphics graphics,
-        *///?}
-        Operation<Void> original
+            //? if >= 26.1 {
+            GuiGraphicsExtractor graphics,
+            //?} else {
+            /*GuiGraphics graphics,
+            *///?}
+            CallbackInfo ci
     ) {
         if (MenuPanorama.backdropDrawn()) {
             AbstractSelectionList<?> list = (AbstractSelectionList<?>) (Object) this;
             graphics.fill(list.getX(), list.getY(), list.getRight(), list.getBottom(), MenuPanorama.LIST_TINT);
-            return;
+            ci.cancel();
         }
-        original.call(graphics);
     }
 }
 //?} else {
@@ -68,7 +70,7 @@ public abstract class MixinAbstractSelectionList {
 
     @Unique
     private boolean polyplus$modern() {
-        return MenuPanorama.backdropDrawn() || (minecraft.world != null && PolyPlusMainMenuConfig.getModernInGameMenus());
+        return MenuPanorama.backdropDrawn() || (minecraft.level != null && PolyPlusMainMenuConfig.getModernInGameMenus());
     }
 
     @WrapOperation(

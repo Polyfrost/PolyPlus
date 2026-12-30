@@ -9,6 +9,7 @@ import org.polyfrost.polyplus.server.apollo.Cooldown
 import org.polyfrost.polyplus.server.apollo.ModuleOptions
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 import org.polyfrost.polyplus.server.apollo.Title
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -18,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 object ApolloHud {
     private const val MAX_ITEMS = 64
     private const val LEGACY_STOPWATCH = "STOPWATCH_APOLLO"
+
     // Lunar Client drops a cooldown whose resource location does not parse as an identifier
     private val LOCATION = Regex("([a-z0-9_.-]+:)?[a-z0-9_./-]*")
 
@@ -63,6 +65,7 @@ object ApolloHud {
     }
 
     private val cooldowns = ConcurrentHashMap<String, ShownCooldown>()
+
     // a stopwatch and a timer may share an id
     private val clocks = ConcurrentHashMap<Pair<Boolean, String>, Clock>()
 
@@ -128,14 +131,17 @@ object ApolloHud {
                 target.running = true
                 target.startedAt = now
             }
+
             Stopwatch.Op.STOP -> if (target.running) {
                 target.accumulated = target.elapsed(now)
                 target.running = false
             }
+
             Stopwatch.Op.RESET -> {
                 target.accumulated = 0
                 target.running = false
             }
+
             Stopwatch.Op.REMOVE -> clocks.remove(timer to target.id)
         }
     }
@@ -185,10 +191,10 @@ object ApolloHud {
     /** Clock text as Lunar Client shows it: h:mm:ss, or the server's DurationFormatUtils pattern. */
     fun format(ms: Long, pattern: String?): String {
         val total = maxOf(0L, ms)
-        if (pattern.isNullOrEmpty()) return "%d:%02d:%02d".format(total / 3_600_000 % 24, total / 60_000 % 60, total / 1000 % 60)
+        if (pattern.isNullOrEmpty()) return "%d:%02d:%02d".format(Locale.ROOT, total / 3_600_000 % 24, total / 60_000 % 60, total / 1000 % 60)
         return try {
             DurationFormatUtils.formatDuration(total, pattern)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             "Format Error"
         }
     }

@@ -5,10 +5,10 @@ package org.polyfrost.polyplus.client.gui.singleplayer
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
-import net.minecraft.client.gui.screen.ConfirmScreen
+import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.EditWorldScreen
-import net.minecraft.client.resource.language.I18n
+import net.minecraft.client.resources.language.I18n
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -72,10 +72,10 @@ internal class SingleplayerFlows {
                     }
                     ClientPlatform.setScreen(host)
                 },
-                I18n.translate("selectWorld.deleteQuestion"),
-                I18n.translate("selectWorld.deleteWarning", world.name),
-                I18n.translate("selectWorld.deleteButton"),
-                I18n.translate("gui.cancel"),
+                I18n.get("selectWorld.deleteQuestion"),
+                I18n.get("selectWorld.deleteWarning", world.name),
+                I18n.get("selectWorld.deleteButton"),
+                I18n.get("gui.cancel"),
                 0,
             ),
         )

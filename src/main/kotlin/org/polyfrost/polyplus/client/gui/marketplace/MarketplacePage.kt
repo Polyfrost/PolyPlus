@@ -53,6 +53,7 @@ internal fun BoxScope.MarketplacePage(onBack: () -> Unit, onWardrobe: () -> Unit
         !consent -> Box(centerColumn(), contentAlignment = Alignment.Center) {
             ConsentStep("The Marketplace needs online services.", Modifier.width(ConsentWidth), onBack) { consent = true }
         }
+
         state.phase == MarketPhase.Failed ->
             EmptyState(
                 "Couldn't reach the store",
@@ -65,7 +66,9 @@ internal fun BoxScope.MarketplacePage(onBack: () -> Unit, onWardrobe: () -> Unit
                     }
                 },
             )
+
         state.phase == MarketPhase.Loading -> EmptyState("Loading the store", centerColumn().panel())
+
         else -> MarketplaceLayout(state, onBack, onWardrobe)
     }
 }

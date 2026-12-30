@@ -111,6 +111,7 @@ internal class SodiumBridge private constructor() : SodiumBackend {
             (call(modPages, mod) as List<*>).filterNotNull().forEachIndexed { index, page ->
                 val name = call(pageName, page) as? Component
                 val external = if (externalPageClass.isInstance(page)) {
+                    // Sodium declares this consumer as Consumer<Screen>
                     @Suppress("UNCHECKED_CAST")
                     call(externalPageConsumer, page) as? Consumer<Screen>
                 } else {
@@ -234,6 +235,7 @@ internal class SodiumBridge private constructor() : SodiumBackend {
         val enabled = runCatching { call(optionEnabled, option) as Boolean }.getOrDefault(true)
         val hint = runCatching { hint(option) }.getOrNull()
         if (buttonClass.isInstance(option)) {
+            // Sodium declares this consumer as Consumer<Screen>
             @Suppress("UNCHECKED_CAST")
             val consumer = call(buttonConsumer, option) as? Consumer<Screen>
             if (consumer != null) return SodiumAction(key, label, hint, enabled) { host -> host?.let(consumer::accept) }

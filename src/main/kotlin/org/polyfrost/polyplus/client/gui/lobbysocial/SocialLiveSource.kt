@@ -238,6 +238,7 @@ internal class LiveSocialSource : SocialSource {
         val friends by FriendsRepository.friends.collectAsState()
         when (dialog) {
             SocialDialog.AddFriend -> AddFriendDialog(onDismiss)
+
             SocialDialog.NewGroup -> CreateGroupDialog(
                 friends = friends,
                 onCreate = { name, members ->
@@ -248,6 +249,7 @@ internal class LiveSocialSource : SocialSource {
                 },
                 onDismiss = onDismiss,
             )
+
             is SocialDialog.InviteToGroup -> {
                 val groups by GroupsRepository.groups.collectAsState()
                 val group = groups.firstOrNull { it.id == dialog.groupId }

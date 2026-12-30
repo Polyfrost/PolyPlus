@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -204,21 +203,28 @@ private fun TrackProgress(info: MediaInfo, accent: Color, modifier: Modifier) {
             TabularLabel(length, 10.sp, muted, FontWeight.Normal, Modifier.alpha(0f).clearAndSetSemantics {})
             TabularLabel(if (info.positionKnown) mediaClock(seconds * 1000L) else UNKNOWN_TIME, 10.sp, muted, FontWeight.Normal)
         }
-        SeekBar(info, position, accent, Modifier.weight(1f).padding(horizontal = PROGRESS_GAP), { dragged = it }) {
-            if (dragged != null) {
-                val target = position.value
-                SystemMedia.seek(info, target)
-                pending = PendingSeek(target, System.currentTimeMillis())
-            }
-            dragged = null
-        }
+        SeekBar(
+            info,
+            position = { position.value },
+            accent,
+            onDrag = { dragged = it },
+            onSeek = {
+                if (dragged != null) {
+                    val target = position.value
+                    SystemMedia.seek(info, target)
+                    pending = PendingSeek(target, System.currentTimeMillis())
+                }
+                dragged = null
+            },
+            Modifier.weight(1f).padding(horizontal = PROGRESS_GAP),
+        )
         TabularLabel(length, 10.sp, muted, FontWeight.Normal)
     }
 }
 
 @Composable
-private fun SeekBar(info: MediaInfo, position: State<Long>, accent: Color, modifier: Modifier, onDrag: (Float) -> Unit, onSeek: () -> Unit) {
-    val fraction = if (info.lengthMs > 0) (position.value.toFloat() / info.lengthMs).coerceIn(0f, 1f) else 0f
+private fun SeekBar(info: MediaInfo, position: () -> Long, accent: Color, onDrag: (Float) -> Unit, onSeek: () -> Unit, modifier: Modifier) {
+    val fraction = if (info.lengthMs > 0) (position().toFloat() / info.lengthMs).coerceIn(0f, 1f) else 0f
     if (!info.seekable) {
         ProgressBar(fraction, modifier, tint = accent, thickness = PROGRESS)
         return

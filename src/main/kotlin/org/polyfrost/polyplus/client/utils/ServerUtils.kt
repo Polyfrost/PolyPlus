@@ -13,7 +13,7 @@ object ServerUtils {
         val host = minecraft.currentServer?.ip?.substringBefore(':') ?: return false
         //?} else {
         /*// 1.8.9 keeps no server brand; OneConfig's check and the address cover it
-        val host = minecraft.getCurrentServerEntry()?.ip?.substringBefore(':') ?: return false
+        val host = minecraft.getCurrentServer()?.ip?.substringBefore(':') ?: return false
         *///?}
         return host.equals("hypixel.net", ignoreCase = true) || host.endsWith(".hypixel.net", ignoreCase = true)
     }

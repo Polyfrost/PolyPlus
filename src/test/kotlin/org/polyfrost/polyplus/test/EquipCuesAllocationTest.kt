@@ -11,7 +11,7 @@ class EquipCuesAllocationTest {
     fun `drawing many wearers allocates nothing once warm`() {
         val cues = EquipCues(4)
         val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val id = Thread.currentThread().id
+        val id = Thread.currentThread().threadId()
         repeat(WARMUP) { frame -> sweep(cues, frame) }
         val before = threads.getThreadAllocatedBytes(id)
         repeat(ROUNDS) { frame -> sweep(cues, WARMUP + frame) }

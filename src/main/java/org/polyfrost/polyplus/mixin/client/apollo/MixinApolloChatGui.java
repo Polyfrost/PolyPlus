@@ -2,9 +2,9 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.chat.ChatGui;
+import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.render.Window;
-import net.minecraft.client.render.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // 1.8.9 draws the chat lower than newer versions, so it moves up (with its clicks) while the Apollo chat buttons show.
-@Mixin(ChatGui.class)
+@Mixin(ChatComponent.class)
 public class MixinApolloChatGui {
     @Inject(method = "render", at = @At("HEAD"))
     private void polyplus$raiseChat(int ticks, CallbackInfo ci) {

@@ -75,6 +75,7 @@ object LobbyRevealGlsl {
                 }
                 when (name) {
                     "if", "ifdef", "ifndef" -> depth++
+
                     "endif" -> {
                         if (depth > 0) depth--
                         if (depth == 0 && pending) {
@@ -82,6 +83,7 @@ object LobbyRevealGlsl {
                             pending = false
                         }
                     }
+
                     "version", "extension" -> if (depth == 0) after = end else pending = true
                 }
             }

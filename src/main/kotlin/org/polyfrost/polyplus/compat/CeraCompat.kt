@@ -3,7 +3,7 @@ package org.polyfrost.polyplus.compat
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.world.World
+import net.minecraft.world.level.Level
 import org.apache.logging.log4j.LogManager
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
@@ -37,13 +37,13 @@ object CeraCompat {
         hook.attempt("Cera has no lightmap hook; the lobby will ignore resource pack lightmaps", null) {
             val getter = Minecraft::class.java.getMethod("cera\$getLightMaps")
             getter to getter.returnType.getMethod(
-                "apply", IntArray::class.java, World::class.java, Float::class.java, Float::class.java, Boolean::class.java, Float::class.java,
+                "apply", IntArray::class.java, Level::class.java, Float::class.java, Float::class.java, Boolean::class.java, Float::class.java,
             )
         }
     }
 
     @JvmStatic
-    fun applyLightmap(level: World, pixels: IntArray, flicker: Float, tickDelta: Float, gamma: Float) {
+    fun applyLightmap(level: Level, pixels: IntArray, flicker: Float, tickDelta: Float, gamma: Float) {
         val (getter, apply) = lightMaps ?: return
         if (hook.broken) return
         val nightVision = false

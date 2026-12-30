@@ -102,12 +102,12 @@ object ApolloBeamRenderer {
 }
 //?} else {
 /*import net.minecraft.client.Minecraft
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.vertex.BufferBuilder
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.vertex.BufferBuilder
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
-import net.minecraft.entity.Entity
-import net.minecraft.resource.Identifier
+import net.minecraft.world.entity.Entity
+import net.minecraft.resources.Identifier
 import org.lwjgl.opengl.GL11
 import kotlin.math.abs
 import kotlin.math.cos
@@ -117,7 +117,7 @@ import kotlin.math.sin
 // 1.8.9: draws ApolloBeams like vanilla 1.8.9 beacon beams (a turning inner beam and a faint outer glow, with the beacon
 // texture scrolling up), from the block to the top of the world. Called after the world border, like Apollo borders.
 object ApolloBeamRenderer {
-    private val BEAM = Identifier("textures/entity/beacon_beam.png")
+    private val BEAM = Identifier.fromNamespaceAndPath("textures/entity/beacon_beam.png")
     /** Matches Lunar Client. */
     private const val TOP = 255
 
@@ -129,10 +129,10 @@ object ApolloBeamRenderer {
         val beams = ApolloBeams.shown()
         if (beams.isEmpty()) return
         val mc = Minecraft.getInstance()
-        val world = mc.world ?: return
+        val world = mc.level ?: return
         val dispatcher = mc.entityRenderDispatcher
         val range = mc.options.viewDistance * 16.0
-        val time = world.time + tickDelta.toDouble()
+        val time = world.gameTime + tickDelta.toDouble()
         val scroll = -time * 0.2 - floor(-time * 0.1)
         mc.textureManager.bind(BEAM)
         GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT.toFloat())

@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?} else {
-/*import com.llamalad7.mixinextras.injector.WrapWithCondition;
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 *///?}
 
 //? if >= 1.21.9 {
@@ -58,8 +58,8 @@ public class MixinPingWheelMouse {
         if (WheelOverlay.consumeButton(button, action == 1)) ci.cancel();
     }
     *///?} else {
-    /*@WrapWithCondition(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;updateLocalPlayerCamera(FF)V"))
-    private boolean polyplus$steerWheel(LocalClientPlayerEntity player, float yaw, float pitch) {
+    /*@WrapWithCondition(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;updateLocalPlayerCamera(FF)V"))
+    private boolean polyplus$steerWheel(LocalPlayer player, float yaw, float pitch) {
         Minecraft mc = Minecraft.getInstance();
         return !WheelOverlay.consumeLook(mc.mouse.x, -mc.mouse.y);
     }

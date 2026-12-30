@@ -27,11 +27,8 @@ import com.mojang.realmsclient.dto.RealmsServer
 import com.mojang.realmsclient.exception.RealmsServiceException
 import com.mojang.realmsclient.gui.RealmsDataFetcher
 import net.minecraft.client.Minecraft
-import org.polyfrost.polyplus.mixin.client.access.MinecraftRealmsAccessor
-import org.polyfrost.polyplus.mixin.client.access.RealmsAvailabilityAccessor
+import com.mojang.realmsclient.RealmsAvailability
 //?}
-//? if >= 1.21.5
-import org.polyfrost.polyplus.mixin.client.access.RealmsClientAccessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -214,10 +211,12 @@ internal object LobbyRealms {
                     problem = "Realms didn't accept this account"
                     LOBBY_LOGGER.info("Realms refused the current account ({})", status)
                 }
+
                 BUSY -> {
                     retryAt = now + BUSY_BACKOFF_MILLIS
                     problem = "Realms is busy, try again soon"
                 }
+
                 else -> {
                     retryAt = now + FAILURE_BACKOFF_MILLIS
                     problem = "Couldn't load realms"
@@ -255,6 +254,8 @@ private fun realmsClient(): RealmsClient = RealmsClient.getOrCreate()
 //? if > 1.8.9 {
 private fun fetchRealms(me: UUID): RealmsFetch {
     val client = realmsClient()
+
+    @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val servers = try {
         client.listRealms().servers.orEmpty()
     } catch (error: RealmsServiceException) {
@@ -284,6 +285,8 @@ private fun realmEntry(server: RealmsServer, me: UUID): RealmEntry {
         RealmsServer.Compatibility.INCOMPATIBLE, RealmsServer.Compatibility.RELEASE_TYPE_INCOMPATIBLE -> version?.let { "Incompatible, $it" } ?: "Incompatible"
         else -> null
     }
+
+    @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val motd = if (server.isMinigameActive) server.minigameName?.let { "Minigame: $it" }.orEmpty() else server.motd.orEmpty()
     return RealmEntry(
         id = server.id,
@@ -308,9 +311,9 @@ private fun playRealm(handle: Any, parent: Screen) {
 private fun resetVanillaRealms() {
     runCatching {
         //? if >= 1.21.5
-        RealmsClientAccessor.`polyplus$setInstance`(null)
-        RealmsAvailabilityAccessor.`polyplus$setFuture`(null)
-        (Minecraft.getInstance() as MinecraftRealmsAccessor).`polyplus$setRealmsDataFetcher`(RealmsDataFetcher(realmsClient()))
+        RealmsClient.realmsClientInstance = null
+        RealmsAvailability.future = null
+        Minecraft.getInstance().realmsDataFetcher = RealmsDataFetcher(realmsClient())
     }.onFailure { LOBBY_LOGGER.warn("Unable to reset Realms for the new account", it) }
 }
 //?} else {
@@ -386,6 +389,7 @@ internal fun RealmsGroupBody(lobby: LobbyShell, modifier: Modifier = Modifier) {
                 TextButton(text = "Try again", onClick = { LobbyRealms.refresh(force = true) }, size = ControlSize.Large, style = ControlStyle.Secondary)
                 TextButton(text = "Open Realms", onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Secondary)
             }
+
             !busy -> {
                 TextButton(text = "Manage realms", onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Secondary)
                 TextButton(text = "Create a realm", icon = LobbyIcons.PLUS, onClick = lobby::openRealms, size = ControlSize.Large, style = ControlStyle.Primary)
