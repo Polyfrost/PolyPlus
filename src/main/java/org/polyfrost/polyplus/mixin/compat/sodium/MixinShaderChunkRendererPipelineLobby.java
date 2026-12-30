@@ -18,12 +18,14 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.minecraft.resources.Identifier;
 import org.polyfrost.polyplus.client.lobby.LobbySodiumUniforms;
 import org.polyfrost.polyplus.client.lobby.LobbySodiumWave;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -60,27 +62,55 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     private static final String polyplus$CREATE = "createShader(Ljava/lang/String;" + polyplus$PASS + ")" + polyplus$PIPELINE;
     @Unique
     private static final String polyplus$CREATE_OIT = "createOITShader(Ljava/lang/String;" + polyplus$PASS + polyplus$OIT_STAGE + ")Lnet/minecraft/client/renderer/oit/OitPipelineSet;";
+    @Unique
+    private static final String polyplus$PARAMETERS = "Lnet/caffeinemc/mods/sodium/client/render/chunk/ShaderChunkRenderer$ShaderCompilationParameters;";
+    @Unique
+    private static final String polyplus$CREATE_PARAMETERS = "createShader(" + polyplus$PASS + polyplus$PARAMETERS + ")" + polyplus$PIPELINE;
+    @Unique
+    private static final String polyplus$CREATE_OIT_PARAMETERS = "createOITShader(" + polyplus$PASS + polyplus$PARAMETERS + ")Lnet/minecraft/client/renderer/oit/OitPipelineSet;";
 
     @Unique
     private static final Map<TerrainRenderPass, RenderPipeline> polyplus$programs = new HashMap<>();
     //? if >= 26.3
     @Unique private static final Map<TerrainRenderPass, OitPipelineSet> polyplus$oitPrograms = new HashMap<>();
     @Unique
+    private static @Nullable Object polyplus$parameters;
+    @Unique
     private static boolean polyplus$building;
 
     //? if >= 26.3 {
     @Inject(method = "compileProgram(" + polyplus$PASS + polyplus$OIT_STAGE + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void polyplus$lobbyProgram(TerrainRenderPass pass, OitStage stage, CallbackInfoReturnable<RenderPipeline> cir) {
+        this.polyplus$useLobbyProgram(pass, stage, null, cir);
+    }
+
+    @Inject(method = "compileProgram(" + polyplus$PASS + polyplus$OIT_STAGE + polyplus$PARAMETERS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void polyplus$lobbyProgramWithParameters(TerrainRenderPass pass, OitStage stage, @Coerce Object parameters, CallbackInfoReturnable<RenderPipeline> cir) {
+        this.polyplus$useLobbyProgram(pass, stage, parameters, cir);
+    }
+
+    @Unique
+    private void polyplus$useLobbyProgram(TerrainRenderPass pass, @Nullable OitStage stage, @Nullable Object parameters, CallbackInfoReturnable<RenderPipeline> cir) {
         if (!LobbySodiumWave.active()) return;
-        RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass, stage) : null;
+        RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass, stage, parameters) : null;
         LobbySodiumUniforms.bound = program != null;
         if (program != null) cir.setReturnValue(program);
     }
     //?} else {
     /^@Inject(method = "compileProgram(" + polyplus$PASS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void polyplus$lobbyProgram(TerrainRenderPass pass, CallbackInfoReturnable<RenderPipeline> cir) {
+        this.polyplus$useLobbyProgram(pass, null, cir);
+    }
+
+    @Inject(method = "compileProgram(" + polyplus$PASS + polyplus$PARAMETERS + ")" + polyplus$PIPELINE, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void polyplus$lobbyProgramWithParameters(TerrainRenderPass pass, @Coerce Object parameters, CallbackInfoReturnable<RenderPipeline> cir) {
+        this.polyplus$useLobbyProgram(pass, parameters, cir);
+    }
+
+    @Unique
+    private void polyplus$useLobbyProgram(TerrainRenderPass pass, @Nullable Object parameters, CallbackInfoReturnable<RenderPipeline> cir) {
         if (!LobbySodiumWave.active()) return;
-        RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass) : null;
+        RenderPipeline program = LobbySodiumUniforms.ready() ? this.polyplus$program(pass, parameters) : null;
         LobbySodiumUniforms.bound = program != null;
         if (program != null) cir.setReturnValue(program);
     }
@@ -88,20 +118,29 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
 
     //? if >= 26.3 {
     @Unique
-    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass, OitStage stage) {
+    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass, @Nullable OitStage stage, @Nullable Object parameters) {
+        if (!Objects.equals(parameters, polyplus$parameters)) {
+            polyplus$programs.clear();
+            polyplus$oitPrograms.clear();
+            polyplus$parameters = parameters;
+        }
         try {
             RenderPipeline program;
             if (stage == null) {
                 program = polyplus$programs.get(pass);
                 if (program == null) {
-                    program = (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{String.class, TerrainRenderPass.class}, polyplus$SHADER, pass);
+                    program = parameters == null
+                            ? (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{String.class, TerrainRenderPass.class}, polyplus$SHADER, pass)
+                            : (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{TerrainRenderPass.class, parameters.getClass()}, pass, parameters);
                     polyplus$programs.put(pass, program);
                     LobbySodiumUniforms.built(program.getLocation());
                 }
             } else {
                 OitPipelineSet set = polyplus$oitPrograms.get(pass);
                 if (set == null) {
-                    set = (OitPipelineSet) this.polyplus$build("createOITShader", new Class<?>[]{String.class, TerrainRenderPass.class, OitStage.class}, polyplus$SHADER, pass, stage);
+                    set = parameters == null
+                            ? (OitPipelineSet) this.polyplus$build("createOITShader", new Class<?>[]{String.class, TerrainRenderPass.class, OitStage.class}, polyplus$SHADER, pass, stage)
+                            : (OitPipelineSet) this.polyplus$build("createOITShader", new Class<?>[]{TerrainRenderPass.class, parameters.getClass()}, pass, parameters);
                     polyplus$oitPrograms.put(pass, set);
                     LobbySodiumUniforms.built(set.accumulatePipeline().getLocation());
                 }
@@ -116,11 +155,17 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
     //?} else {
     /^@Unique
-    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass) {
+    private @Nullable RenderPipeline polyplus$program(TerrainRenderPass pass, @Nullable Object parameters) {
+        if (!Objects.equals(parameters, polyplus$parameters)) {
+            polyplus$programs.clear();
+            polyplus$parameters = parameters;
+        }
         try {
             RenderPipeline program = polyplus$programs.get(pass);
             if (program == null) {
-                program = (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{String.class, TerrainRenderPass.class}, polyplus$SHADER, pass);
+                program = parameters == null
+                        ? (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{String.class, TerrainRenderPass.class}, polyplus$SHADER, pass)
+                        : (RenderPipeline) this.polyplus$build("createShader", new Class<?>[]{TerrainRenderPass.class, parameters.getClass()}, pass, parameters);
                 polyplus$programs.put(pass, program);
                 LobbySodiumUniforms.built(program.getLocation());
             }
@@ -146,7 +191,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
 
     @ModifyExpressionValue(
-            method = {polyplus$CREATE, polyplus$CREATE_OIT},
+            method = {polyplus$CREATE, polyplus$CREATE_OIT, polyplus$CREATE_PARAMETERS, polyplus$CREATE_OIT_PARAMETERS},
             at = @At(value = "INVOKE", target = polyplus$PIPELINE + "builder(" + polyplus$SNIPPETS + ")" + polyplus$BUILDER),
             remap = false,
             require = 0
@@ -156,7 +201,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
 
     @ModifyArg(
-            method = {polyplus$CREATE, polyplus$CREATE_OIT},
+            method = {polyplus$CREATE, polyplus$CREATE_OIT, polyplus$CREATE_PARAMETERS, polyplus$CREATE_OIT_PARAMETERS},
             at = @At(value = "INVOKE", target = polyplus$BUILDER + "withLocation(" + polyplus$IDENTIFIER + ")" + polyplus$BUILDER),
             remap = false,
             require = 0
@@ -166,7 +211,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
 
     @ModifyArg(
-            method = {polyplus$CREATE, polyplus$CREATE_OIT},
+            method = {polyplus$CREATE, polyplus$CREATE_OIT, polyplus$CREATE_PARAMETERS, polyplus$CREATE_OIT_PARAMETERS},
             at = @At(value = "INVOKE", target = polyplus$BUILDER + "withVertexShader(" + polyplus$IDENTIFIER + ")" + polyplus$BUILDER),
             remap = false,
             require = 0
@@ -176,7 +221,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
     }
 
     @ModifyArg(
-            method = {polyplus$CREATE, polyplus$CREATE_OIT},
+            method = {polyplus$CREATE, polyplus$CREATE_OIT, polyplus$CREATE_PARAMETERS, polyplus$CREATE_OIT_PARAMETERS},
             at = @At(value = "INVOKE", target = polyplus$BUILDER + "withFragmentShader(" + polyplus$IDENTIFIER + ")" + polyplus$BUILDER),
             remap = false,
             require = 0
@@ -187,7 +232,7 @@ public abstract class MixinShaderChunkRendererPipelineLobby {
 
     //? if >= 26.3 {
     @ModifyArg(
-            method = polyplus$CREATE_OIT,
+            method = {polyplus$CREATE_OIT, polyplus$CREATE_OIT_PARAMETERS},
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/oit/OitPipelineSet;builder(Ljava/lang/String;" + polyplus$BUILDER + ")Lnet/minecraft/client/renderer/oit/OitPipelineSet$Builder;"
