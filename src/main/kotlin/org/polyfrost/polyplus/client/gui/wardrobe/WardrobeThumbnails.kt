@@ -148,7 +148,7 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
     // a trim can evict a preview's assets while the screen is closed, so it reloads them when shown again
     val slim = rememberLocalSkinSlim()
     LaunchedEffect(cosmeticId, loaded, slim, CosmeticCatalog.version) {
-        val id = CosmeticCatalog.resolveVariantForSkin(cosmeticId, slim)
+        val id = CosmeticCatalog.wornVariant(cosmeticId, slim)
         previewId = id
         if (!isPreviewAssetLoaded(id, isCape, isPet)) CosmeticAssetCache.ensureCosmeticLoaded(id)
     }

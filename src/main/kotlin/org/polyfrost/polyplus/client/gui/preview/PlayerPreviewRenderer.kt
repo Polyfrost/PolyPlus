@@ -19,7 +19,6 @@ import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.cosmetics.CosmeticEquipment
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
 import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
-import org.polyfrost.polyplus.client.cosmetics.access.PlayerCosmeticsAccess
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.Easing
 import org.polyfrost.polyplus.client.utils.rotateBy
@@ -226,6 +225,11 @@ object PlayerPreviewRenderer {
     private fun bindTint(entityId: Int, source: PlayerPreviewSource) {
         val tint = (source as? PlayerPreviewSource.Override)?.tint
         if (tint != null) tintByEntityId[entityId] = tint else tintByEntityId.remove(entityId)
+    }
+
+    private fun equipmentFor(source: PlayerPreviewSource, slim: Boolean): CosmeticEquipment = when (source) {
+        is PlayerPreviewSource.Override -> source.equipment
+        PlayerPreviewSource.LocalLive -> localEquipment.get(slim)
     }
 
     private fun previewSkin(source: PlayerPreviewSource): PreviewSkin? =
@@ -602,8 +606,6 @@ object PlayerPreviewRenderer {
             LOG.debug("[preview] skipping frame: preview avatar not built yet")
             return
         }
-        bindEquipment(player, source)
-        bindTint(player.id, source)
         player.setYRot(0f); player.yRotO = 0f
         player.yBodyRot = 0f; player.yBodyRotO = 0f
         player.yHeadRot = 0f; player.yHeadRotO = 0f
@@ -626,6 +628,8 @@ object PlayerPreviewRenderer {
         state.skin = withPreviewCape(state.skin, source)
         previewCape = CapeResolver.capeOf(state.skin)?.texturePath()
         state.showCape = CapeResolver.capeOf(state.skin) != null
+        equipmentByEntityId[player.id] = equipmentFor(source, state.skin.model() == PlayerModelType.SLIM)
+        bindTint(player.id, source)
         applyLocalSkinOptions(mc, state, source)
         state.bodyRot = yawDeg
         state.yRot = 0f
@@ -670,11 +674,7 @@ object PlayerPreviewRenderer {
         val accountSkin = localSkin(mc) ?: return
         val baseSkin = previewSkin(source)?.let { LocalSkinOverride.withSkin(accountSkin, it) } ?: accountSkin
         val skin = withPreviewCape(baseSkin, source)
-        val equipment = when (source) {
-            is PlayerPreviewSource.Override -> source.equipment
-            PlayerPreviewSource.LocalLive -> localEquipment.get(skin.model() == PlayerModelType.SLIM)
-        }
-        equipmentByEntityId[PREVIEW_ENTITY_ID] = equipment
+        equipmentByEntityId[PREVIEW_ENTITY_ID] = equipmentFor(source, skin.model() == PlayerModelType.SLIM)
         bindTint(PREVIEW_ENTITY_ID, source)
 
         val state = directState(skin, source)
@@ -744,16 +744,6 @@ object PlayerPreviewRenderer {
             dummy = it
             dummyProfileId = profile.id
         }
-    }
-
-    private fun bindEquipment(player: AbstractClientPlayer, source: PlayerPreviewSource) {
-        val equipment = when (source) {
-            is PlayerPreviewSource.Override -> source.equipment
-
-            PlayerPreviewSource.LocalLive ->
-                (Minecraft.getInstance().player as? PlayerCosmeticsAccess)?.`polyplus$cosmeticEquipment`()
-        } ?: return
-        equipmentByEntityId[player.id] = equipment
     }
 
     private fun readback(colorTex: GpuTexture, w: Int, h: Int, key: Any) {
@@ -1024,18 +1014,6 @@ object PlayerPreviewRenderer {
         f.get(null) as Unsafe
     }
 
-    private fun bindLegacyEquipment(player: AbstractClientPlayer, source: PlayerPreviewSource) {
-        val equipment = when (source) {
-            is PlayerPreviewSource.Override -> source.equipment
-            // Off-world mc.player is null so fall back to the catalog's locally equipped set
-            PlayerPreviewSource.LocalLive ->
-                (Minecraft.getInstance().player as? PlayerCosmeticsAccess)?.`polyplus$cosmeticEquipment`()
-                    ?: localEquipment.get(ClientPlatform.hasSlimArms(player))
-        } ?: return
-        equipmentByEntityId[player.id] = equipment
-        bindTint(player.id, source)
-    }
-
     fun renderInto(fbo: RenderTarget, source: PlayerPreviewSource, yawDeg: Float, w: Int, h: Int, modelScale: Float, verticalAnchor: Float, cameraTiltDeg: Float = 0f, lights: PreviewLights? = null, bottomFade: Float = 0f): Boolean {
         val mc = Minecraft.getInstance()
 
@@ -1047,7 +1025,8 @@ object PlayerPreviewRenderer {
         player.skinOverride = withPreviewCape(skin, source)
         player.localOptions = source == PlayerPreviewSource.LocalLive
         player.emote = PreviewEmotes.controllerFor(source)
-        bindLegacyEquipment(player, source)
+        equipmentByEntityId[player.id] = equipmentFor(source, ClientPlatform.hasSlimArms(player))
+        bindTint(player.id, source)
         player.setYRot(0f); player.yRotO = 0f
         player.yBodyRot = yawDeg; player.yBodyRotO = yawDeg
         player.yHeadRot = yawDeg; player.yHeadRotO = yawDeg

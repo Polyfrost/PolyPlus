@@ -41,6 +41,7 @@ internal class LocalPreviewEquipment {
     }
 
     fun clear() {
+        requested.clear()
         fit = null
         loaded = emptyList()
         equipment = null

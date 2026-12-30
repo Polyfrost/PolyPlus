@@ -25,6 +25,7 @@ import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.polyplus.client.cosmetics.LocalAccountSkin
+import org.polyfrost.polyplus.client.cosmetics.LocalSkinOverride
 import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinModel
 import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
@@ -254,7 +255,14 @@ object ClientPlatform {
         return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(playerId)
     }
 
-    fun localDisplaySkinSlim(): Boolean = displaySkin(localPlayerUuid())?.slim ?: localSkinSlim()
+    fun previewSkinSlim(): Boolean {
+        val id = localPlayerUuid()
+        (displaySkin(id) ?: LocalSkinOverride.forPlayer(id))?.let { return it.slim }
+        //? if > 1.8.9 && < 1.21.8 {
+        /*return LocalAccountSkin.slim()
+        *///?} else
+        return Minecraft.getInstance().player?.let(::hasSlimArms) ?: LocalAccountSkin.slim()
+    }
 
     fun localSkinSlim(): Boolean = knownLocalSkinSlim() ?: LocalAccountSkin.slim()
 
