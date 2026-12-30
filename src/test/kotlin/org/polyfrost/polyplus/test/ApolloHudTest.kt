@@ -1,10 +1,9 @@
 package org.polyfrost.polyplus.test
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.polyplus.client.apollo.ApolloHud
 import org.polyfrost.polyplus.client.apollo.ApolloHudElements
@@ -13,10 +12,23 @@ import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Cooldown
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 
+//? if >= 26.1 {
+import net.minecraft.core.component.DataComponentMap
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.item.Items
+//?}
+
 @OptIn(ExperimentalOneConfigUiApi::class)
 class ApolloHudTest {
     companion object {
         init {
+            TestBootstrap.run()
+            // item stacks need bound components, which the game only binds when a world loads
+            //? if >= 26.1 {
+            BuiltInRegistries.ITEM.listElements()
+                .filter { it.value() == Items.ENDER_PEARL || it.value() == Items.GOLDEN_APPLE }
+                .forEach { it.bindComponents(DataComponentMap.EMPTY) }
+            //?}
             ApolloHud.initialize()
         }
     }
@@ -155,14 +167,14 @@ class ApolloHudTest {
     }
 
     @Test
-    fun `hidden cooldowns match item names, ids and cooldown names`() {
-        val names = arrayOf("combat-pearl", "ENDER_PEARL", "Enderperle")
-        for (filter in listOf("Ender Pearl", "minecraft:ender_pearl", "shield, COMBAT PEARL ,", "enderperle")) {
-            assertTrue(ApolloHud.matchesFilter(filter, *names), filter)
-        }
-        for (filter in listOf("", " , ", "pearl", "shield")) assertFalse(ApolloHud.matchesFilter(filter, *names), filter)
-        assertFalse(ApolloHud.matchesFilter("golden apple", "gapple", "minecraft:enchanted_golden_apple", null))
-        assertTrue(ApolloHud.matchesFilter("kit:pearl", "kit:pearl"))
-        assertFalse(ApolloHud.matchesFilter("kit:pearl", "event:pearl"))
+    fun `cooldowns keep the registry id of their item`() {
+        ApolloFeatures.handle(Cooldown.Display("material", 5000, ApolloIcon.Item("ENDER_PEARL", 0, 0), null))
+        ApolloFeatures.handle(Cooldown.Display("id", 5000, ApolloIcon.Item("minecraft:golden_apple", 0, 0), null))
+        ApolloFeatures.handle(Cooldown.Display("texture", 5000, ApolloIcon.Resource("lunar:icons/pearl.png", 0f, 0f), null))
+        ApolloFeatures.handle(Cooldown.Display("unknown", 5000, ApolloIcon.Item("minecraft:not_an_item", 0, 0), null))
+        assertEquals(
+            mapOf("material" to "minecraft:ender_pearl", "id" to "minecraft:golden_apple", "texture" to null),
+            ApolloHud.cooldowns().associate { it.name to it.itemId },
+        )
     }
 }

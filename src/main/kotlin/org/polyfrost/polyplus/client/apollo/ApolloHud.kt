@@ -27,7 +27,15 @@ object ApolloHud {
     @JvmStatic
     var clock: () -> Long = System::currentTimeMillis
 
-    class ShownCooldown(val name: String, val icon: ApolloIcon?, val style: Cooldown.Style?, val startMs: Long, val durationMs: Long)
+    /** [itemId] is the registry id of the item shown, or null for a resource icon. */
+    class ShownCooldown(
+        val name: String,
+        val icon: ApolloIcon?,
+        val itemId: String?,
+        val style: Cooldown.Style?,
+        val startMs: Long,
+        val durationMs: Long,
+    )
 
     /** The opaque bar colour with [left] (1 to 0) of the cooldown to go: the start colour fading to the end colour. */
     fun barColor(style: Cooldown.Style?, left: Float): Int {
@@ -79,9 +87,9 @@ object ApolloHud {
             val icon = it.icon ?: return@on
             if (icon is ApolloIcon.Resource && !LOCATION.matches(icon.location)) return@on
             // Lunar Client drops a cooldown whose item does not exist, and keeps the one it would have replaced
-            if (icon is ApolloIcon.Item && ApolloHudRenderer.item(icon) == null) return@on
+            val itemId = (icon as? ApolloIcon.Item)?.let { item -> ApolloHudRenderer.itemId(item) ?: return@on }
             if (cooldowns.size >= MAX_ITEMS && !cooldowns.containsKey(it.name)) return@on
-            cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceAtLeast(0))
+            cooldowns[it.name] = ShownCooldown(it.name, icon, itemId, it.style, clock(), it.durationMs.coerceAtLeast(0))
         }
         ApolloFeatures.on<Cooldown.Remove> { cooldowns.remove(it.name) }
         ApolloFeatures.on<Cooldown.Reset> { cooldowns.clear() }
@@ -189,14 +197,6 @@ object ApolloHud {
             else -> "${minutes}m${s % 60}s"
         }
     }
-
-    fun matchesFilter(filter: String, vararg names: String?): Boolean {
-        val entries = filter.split(',').map(::filterKey).filter { it.isNotEmpty() }
-        return names.any { it != null && filterKey(it) in entries }
-    }
-
-    private fun filterKey(name: String): String =
-        name.trim().lowercase(Locale.ROOT).removePrefix("minecraft:").replace('_', ' ').replace('-', ' ')
 
     /** Clock text as Lunar Client shows it: h:mm:ss, or the server's DurationFormatUtils pattern. */
     fun format(ms: Long, pattern: String?): String {

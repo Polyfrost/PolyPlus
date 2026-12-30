@@ -20,8 +20,8 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.annotations.ItemList
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
-import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
@@ -207,12 +207,8 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     @Switch(title = "Time in Ticks", description = "Show the time left in ticks instead of seconds. 20 ticks are one second.")
     var ticks = false
 
-    @Text(
-        title = "Hidden Cooldowns",
-        description = "Items whose cooldown is not shown, comma separated. Use the item's name, its ID like ender_pearl, or the server's name for the cooldown.",
-        placeholder = "ender pearl, golden apple",
-    )
-    var hiddenCooldowns = ""
+    @ItemList(title = "Hidden Items", description = "Items whose cooldown is not shown.", reorderable = false)
+    var hiddenItems = emptyArray<String>()
 
     // read from the Hud constructor, before this class's fields are set
     private var ready = false
@@ -237,7 +233,7 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
 
     override fun update(): Boolean {
         val now = ApolloHud.clock()
-        val live = ApolloHud.cooldowns().filterNot(::filteredOut).sortedBy { it.name }.map { cooldown ->
+        val live = ApolloHud.cooldowns().filterNot { it.itemId in hiddenItems }.sortedBy { it.name }.map { cooldown ->
             val left = (cooldown.durationMs - (now - cooldown.startMs)).coerceAtLeast(0)
             val fraction = if (cooldown.durationMs <= 0) 0f else left.toFloat() / cooldown.durationMs
             val icon = cooldown.icon.takeIf { showIcon }
@@ -250,12 +246,6 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
         if (next == rows.value) return false
         rows.value = next
         return true
-    }
-
-    private fun filteredOut(cooldown: ApolloHud.ShownCooldown): Boolean {
-        if (hiddenCooldowns.isBlank()) return false
-        val item = cooldown.icon as? ApolloIcon.Item
-        return ApolloHud.matchesFilter(hiddenCooldowns, cooldown.name, item?.name, item?.let(ApolloHudRenderer::displayName))
     }
 
     override fun shouldShow(): Boolean = PolyPlusConfig.apolloCooldowns && rows.value.isNotEmpty()

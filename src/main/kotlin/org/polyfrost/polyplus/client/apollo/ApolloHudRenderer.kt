@@ -84,7 +84,7 @@ object ApolloHudRenderer {
         }
     }.takeIf { !it.isEmpty }
 
-    internal fun displayName(icon: ApolloIcon.Item): String? = item(icon)?.hoverName?.string
+    internal fun itemId(icon: ApolloIcon.Item): String? = item(icon)?.let { BuiltInRegistries.ITEM.getKey(it.item).toString() }
 
     internal fun text(graphics: Graphics, mc: Minecraft, text: Component, x: Int, y: Int, color: Int) {
         //? if >= 26.1 {
@@ -160,13 +160,7 @@ object ApolloHudRenderer {
             .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
     } as? ItemStack)
 
-    /** Null when the item is only a stand-in for a name 1.8.9 doesn't have, like the golden apple for an enchanted one. */
-    internal fun displayName(icon: ApolloIcon.Item): String? {
-        val stack = item(icon) ?: return null
-        val name = icon.name?.lowercase(Locale.ROOT)?.substringAfter(':')
-        val exact = name.isNullOrEmpty() || Item.REGISTRY.getKey(stack.item)?.toString()?.substringAfter(':') == name
-        return if (exact) stack.legacyHoverName else null
-    }
+    internal fun itemId(icon: ApolloIcon.Item): String? = item(icon)?.let { Item.REGISTRY.getKey(it.item).toString() }
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {
         mc.font.drawWithShadow(text, x.toFloat(), y.toFloat(), color or 0xFF000000.toInt())
