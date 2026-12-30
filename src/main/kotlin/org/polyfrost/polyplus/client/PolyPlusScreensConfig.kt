@@ -12,34 +12,34 @@ object PolyPlusScreensConfig : Config(
 ) {
     @JvmStatic
     @Switch(
-        title = "Settings",
-        description = "Uses OneClient's settings, controls and resource packs pages.",
-        subcategory = "Screens",
+        title = "polyplus.config.screens.customSettings",
+        description = "polyplus.config.screens.customSettings.description",
+        subcategory = "polyplus.config.subcategory.screens",
     )
     var customSettings = false
 
     @JvmStatic
     @Switch(
-        title = "Create and edit world",
-        description = "Uses OneClient's screens for making and editing worlds.",
-        subcategory = "Screens",
+        title = "polyplus.config.screens.customWorlds",
+        description = "polyplus.config.screens.customWorlds.description",
+        subcategory = "polyplus.config.subcategory.screens",
     )
     var customWorlds = true
 
     @JvmStatic
     @Switch(
-        title = "Connecting",
-        description = "Uses OneClient's screens while joining and leaving servers and worlds.",
-        subcategory = "Screens",
+        title = "polyplus.config.screens.customConnecting",
+        description = "polyplus.config.screens.customConnecting.description",
+        subcategory = "polyplus.config.subcategory.screens",
     )
     var customConnecting = true
 
     @JvmStatic
     //? if > 1.8.9 {
     @Switch(
-        title = "Realms",
-        description = "Uses OneClient's Realms screens.",
-        subcategory = "Screens",
+        title = "polyplus.config.screens.customRealms",
+        description = "polyplus.config.screens.customRealms.description",
+        subcategory = "polyplus.config.subcategory.screens",
     )
     //?} else {
     /*@Include
@@ -49,9 +49,9 @@ object PolyPlusScreensConfig : Config(
     @JvmStatic
     //? if = 1.8.9 {
     /*@Switch(
-        title = "Modern Options layout",
-        description = "Lays out the vanilla Options screen like newer versions do. Turn it off to keep it centered like 1.8.9.",
-        subcategory = "Screens",
+        title = "polyplus.config.screens.modernOptionsLayout",
+        description = "polyplus.config.screens.modernOptionsLayout.description",
+        subcategory = "polyplus.config.subcategory.screens",
     )
     *///?} else {
     @Include

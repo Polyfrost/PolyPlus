@@ -59,7 +59,7 @@ object PolyPlusCommands {
             .then(commands.literal("refresh").executes { ctx ->
                 if (!PrivacyConsent.allowsOnlineServices()) {
                     ctx.source.sendFeedback(
-                        Component.literal("Online features are off, so there's nothing to refresh.")
+                        Component.translatable("polyplus.command.refreshOff")
                             .withStyle(ChatFormatting.RED),
                     )
                     return@executes Command.SINGLE_SUCCESS
@@ -67,14 +67,14 @@ object PolyPlusCommands {
                 PolyPlusClient.refresh()
                 LOGGER.info("PolyPlus Client refresh triggered via command.")
                 ctx.source.sendFeedback(
-                    Component.literal("PolyPlus will refresh in the background.")
+                    Component.translatable("polyplus.command.refreshing")
                         .withStyle(ChatFormatting.GREEN),
                 )
                 Command.SINGLE_SUCCESS
             })
             .then(commands.literal("version").executes { ctx ->
                 ctx.source.sendFeedback(
-                    Component.literal("PolyPlus Client version: ${PolyPlusConstants.VERSION}")
+                    Component.translatable("polyplus.command.version", PolyPlusConstants.VERSION)
                         .withStyle(ChatFormatting.AQUA),
                 )
                 Command.SINGLE_SUCCESS
@@ -82,13 +82,13 @@ object PolyPlusCommands {
             .then(commands.literal("sharepack").executes { ctx ->
                 if (P2PSessionManager.currentSessionId == null) {
                     ctx.source.sendFeedback(
-                        Component.literal("You're not hosting a Poly+ world, so there's nobody to share a pack with.")
+                        Component.translatable("polyplus.command.notHosting")
                             .withStyle(ChatFormatting.RED),
                     )
                 } else {
                     HostSharedPack.enable()
                     ctx.source.sendFeedback(
-                        Component.literal("Your equipped resource pack will be offered to everyone who joins.")
+                        Component.translatable("polyplus.command.sharePackOffer")
                             .withStyle(ChatFormatting.GREEN),
                     )
                 }

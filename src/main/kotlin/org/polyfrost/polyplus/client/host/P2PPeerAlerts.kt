@@ -34,7 +34,7 @@ object P2PPeerAlerts {
 
         LOGGER.warn("P2P guest {} timed out", playerName)
         val minecraft = Minecraft.getInstance()
-        val message = Component.literal("$playerName timed out, they lost their connection to your world.")
+        val message = Component.translatable("polyplus.host.peerTimeout", playerName)
             .withStyle(ChatFormatting.YELLOW)
         minecraft.execute {
             val player = minecraft.player ?: return@execute

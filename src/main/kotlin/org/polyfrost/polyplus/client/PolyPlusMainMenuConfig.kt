@@ -39,143 +39,143 @@ object PolyPlusMainMenuConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Main Menu",
-        description = "Choose which main menu the game starts on.",
-        options = ["Lobby", "OneClient v1", "Vanilla"],
+        title = "polyplus.config.mainMenu.mainMenu",
+        description = "polyplus.config.mainMenu.mainMenu.description",
+        options = ["polyplus.config.option.lobby", "polyplus.config.option.oneClientV1", "polyplus.config.option.vanilla"],
     )
     var mainMenu: MainMenuChoice = MainMenuChoice.LOBBY
 
     @JvmStatic
     @Switch(
-        title = "Hide Quickplay",
-        description = "Hide the Quickplay recent servers panel in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuQuickplay",
+        description = "polyplus.config.mainMenu.hideMainMenuQuickplay.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuQuickplay = false
 
     @JvmStatic
     @Switch(
-        title = "Swap Quickplay and Player Preview",
-        description = "Show Quickplay on the right and your player preview on the left in the OneClient v1 main menu.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.swapMainMenuSideColumns",
+        description = "polyplus.config.mainMenu.swapMainMenuSideColumns.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var swapMainMenuSideColumns = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Alt Manager",
-        description = "Hide the account/alt manager in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuAltManager",
+        description = "polyplus.config.mainMenu.hideMainMenuAltManager.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuAltManager = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Social Button",
-        description = "Hide the Social tab in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuSocial",
+        description = "polyplus.config.mainMenu.hideMainMenuSocial.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuSocial = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Wardrobe Button",
-        description = "Hide the Wardrobe tab in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuCosmetics",
+        description = "polyplus.config.mainMenu.hideMainMenuCosmetics.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuCosmetics = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Realms Button",
-        description = "Hide the Realms button in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuRealms",
+        description = "polyplus.config.mainMenu.hideMainMenuRealms.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuRealms = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Host World Button",
-        description = "Hide the Host World button in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuHostWorld",
+        description = "polyplus.config.mainMenu.hideMainMenuHostWorld.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuHostWorld = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Mod Buttons",
-        description = "Hide the buttons for supported mods in the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuModButtons",
+        description = "polyplus.config.mainMenu.hideMainMenuModButtons.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuModButtons = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Footer",
-        description = "Hide the footer row at the bottom of the lobby.",
-        subcategory = "Elements",
+        title = "polyplus.config.mainMenu.hideMainMenuFooter",
+        description = "polyplus.config.mainMenu.hideMainMenuFooter.description",
+        subcategory = "polyplus.config.subcategory.elements",
     )
     var hideMainMenuFooter = false
 
     @JvmStatic
     @Dropdown(
-        title = "Main Menu FPS Limit",
-        description = "Choose how the lobby frame cap is selected.",
-        options = ["Vanilla (60 FPS limit)", "Smart (monitor refresh rate + 60)", "Custom (15-260 value)"],
-        subcategory = "Performance",
+        title = "polyplus.config.mainMenu.mainMenuFpsLimitMode",
+        description = "polyplus.config.mainMenu.mainMenuFpsLimitMode.description",
+        options = ["polyplus.config.option.vanilla60FpsLimit", "polyplus.config.option.smartMonitorRefreshRate60", "polyplus.config.option.custom15260Value"],
+        subcategory = "polyplus.config.subcategory.performance",
     )
     var mainMenuFpsLimitMode: MainMenuFpsLimitMode = MainMenuFpsLimitMode.SMART
 
     @JvmStatic
     @Slider(
-        title = "Custom Main Menu FPS Limit",
-        description = "Frame cap used when Main Menu FPS Limit is set to Custom.",
+        title = "polyplus.config.mainMenu.mainMenuFpsLimit",
+        description = "polyplus.config.mainMenu.mainMenuFpsLimit.description",
         min = 15f,
         max = MAX_CUSTOM_MAIN_MENU_FPS_LIMIT,
         step = 5f,
-        subcategory = "Performance",
+        subcategory = "polyplus.config.subcategory.performance",
     )
     var mainMenuFpsLimit = 260
 
     @JvmStatic
     @Dropdown(
-        title = "Menu Backdrop",
-        description = "Choose what appears behind the OneClient v1 main menu.",
-        options = ["PolyPlus", "Minecraft Panorama", "Vanilla Panorama"],
-        subcategory = "Background",
+        title = "polyplus.config.mainMenu.mainMenuBackground",
+        description = "polyplus.config.mainMenu.mainMenuBackground.description",
+        options = ["polyplus.config.option.polyPlus", "polyplus.config.option.minecraftPanorama", "polyplus.config.option.vanillaPanorama"],
+        subcategory = "polyplus.config.subcategory.background",
     )
     var mainMenuBackground: MainMenuBackground = MainMenuBackground.PANORAMA
 
     @JvmStatic
     @Switch(
-        title = "Custom Panorama",
-        description = "Use the PolyPlus panorama instead of the vanilla Minecraft one.",
-        subcategory = "Background",
+        title = "polyplus.config.mainMenu.customPanorama",
+        description = "polyplus.config.mainMenu.customPanorama.description",
+        subcategory = "polyplus.config.subcategory.background",
     )
     var customPanorama = true
 
     @JvmStatic
     @Switch(
-        title = "Hide Panorama Overlay",
-        description = "Remove the blue glow and darkening drawn on top of the panorama.",
-        subcategory = "Background",
+        title = "polyplus.config.mainMenu.hidePanoramaOverlay",
+        description = "polyplus.config.mainMenu.hidePanoramaOverlay.description",
+        subcategory = "polyplus.config.subcategory.background",
     )
     var hidePanoramaOverlay = false
 
     @JvmStatic
     @Switch(
-        title = "Panorama In All Menus",
-        description = "Keep the panorama behind every menu (settings, multiplayer, singleplayer, etc.) instead of the dirt background.",
-        subcategory = "Background",
+        title = "polyplus.config.mainMenu.panoramaInAllMenus",
+        description = "polyplus.config.mainMenu.panoramaInAllMenus.description",
+        subcategory = "polyplus.config.subcategory.background",
     )
     var panoramaInAllMenus = true
 
     //? if = 1.8.9 {
     /*@JvmStatic
     @Switch(
-        title = "Modern In-Game Menus",
-        description = "Use a flat darkened background behind in-game menus instead of the dark gradient and dirt.",
-        subcategory = "Background",
+        title = "polyplus.config.mainMenu.modernInGameMenus",
+        description = "polyplus.config.mainMenu.modernInGameMenus.description",
+        subcategory = "polyplus.config.subcategory.background",
     )
     var modernInGameMenus = true
     *///?}

@@ -31,15 +31,15 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Hide Head Cosmetics With Helmet",
-        description = "Automatically hide hat cosmetics when a helmet is equipped to avoid clipping.",
+        title = "polyplus.config.cosmetics.hideHeadCosmeticsWithHelmet",
+        description = "polyplus.config.cosmetics.hideHeadCosmeticsWithHelmet.description",
     )
     var hideHeadCosmeticsWithHelmet = false
 
     @JvmStatic
     @Switch(
-        title = "Hide Feet Cosmetics With Boots",
-        description = "Automatically hide boots cosmetics when boots are equipped to avoid clipping.",
+        title = "polyplus.config.cosmetics.hideFeetCosmeticsWithBoots",
+        description = "polyplus.config.cosmetics.hideFeetCosmeticsWithBoots.description",
     )
     var hideFeetCosmeticsWithBoots = true
 
@@ -51,33 +51,33 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Dropdown(
-        title = "Cosmetic Motion",
-        description = "How much cosmetics move. Reduced turns off particles, trails and flashing. Off keeps every cosmetic still.",
-        options = ["Full", "Reduced", "Off"],
+        title = "polyplus.config.cosmetics.cosmeticMotion",
+        description = "polyplus.config.cosmetics.cosmeticMotion.description",
+        options = ["polyplus.config.option.full", "polyplus.config.option.reduced", "polyplus.config.option.off"],
     )
     var cosmeticMotion: CosmeticMotion = CosmeticMotion.FULL
 
     @JvmStatic
     @Dropdown(
-        title = "Cosmetic Sounds",
-        description = "Whose cosmetics can play sounds. Own means only yours.",
-        options = ["Off", "Own", "Everyone"],
+        title = "polyplus.config.cosmetics.cosmeticSounds",
+        description = "polyplus.config.cosmetics.cosmeticSounds.description",
+        options = ["polyplus.config.option.off", "polyplus.config.option.own", "polyplus.config.option.everyone"],
     )
     var cosmeticSounds: CosmeticSounds = CosmeticSounds.OWN
 
     @JvmStatic
     @Dropdown(
-        title = "Cosmetic Physics",
-        description = "Lets tails, ears and ribbons swing as players move. Own Only keeps it to your own cosmetics.",
-        options = ["On", "Own Only", "Off"],
+        title = "polyplus.config.cosmetics.cosmeticPhysics",
+        description = "polyplus.config.cosmetics.cosmeticPhysics.description",
+        options = ["polyplus.config.option.on", "polyplus.config.option.ownOnly", "polyplus.config.option.off"],
     )
     var cosmeticPhysics: CosmeticPhysics = CosmeticPhysics.ON
 
     @JvmStatic
     @Dropdown(
-        title = "Pet Interactions",
-        description = "Choose whose pets yours can greet, nap and play with when you stand near each other.",
-        options = ["Everyone", "Friends Only", "Off"],
+        title = "polyplus.config.cosmetics.petPlay",
+        description = "polyplus.config.cosmetics.petPlay.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.off"],
     )
     var petPlay: PetPlay = PetPlay.EVERYONE
 
@@ -89,157 +89,157 @@ object PolyPlusCosmeticsConfig : Config(
 
     @JvmStatic
     @Slider(
-        title = "Detail Distance",
-        description = "Players within this many blocks show every cosmetic detail. Further away, particles, trails and swinging parts are left out.",
+        title = "polyplus.config.cosmetics.cosmeticDetailDistance",
+        description = "polyplus.config.cosmetics.cosmeticDetailDistance.description",
         min = 0f,
         max = 64f,
         step = 1f,
-        subcategory = "Detail",
+        subcategory = "polyplus.config.subcategory.detail",
     )
     var cosmeticDetailDistance = 24f
 
     @JvmStatic
     @Slider(
-        title = "Full Detail Players",
-        description = "How many nearby players show every cosmetic detail at once. Lower it if busy places feel slow.",
+        title = "polyplus.config.cosmetics.cosmeticFullDetailPlayers",
+        description = "polyplus.config.cosmetics.cosmeticFullDetailPlayers.description",
         min = 0f,
         max = 128f,
         step = 1f,
-        subcategory = "Detail",
+        subcategory = "polyplus.config.subcategory.detail",
     )
     var cosmeticFullDetailPlayers = 32f
 
     @JvmStatic
     @Dropdown(
-        title = "Capes",
-        description = "Choose whose capes you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.capesVisibility",
+        description = "polyplus.config.cosmetics.capesVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var capesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Wings",
-        description = "Choose whose wings you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.wingsVisibility",
+        description = "polyplus.config.cosmetics.wingsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var wingsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Gloves",
-        description = "Choose whose glove cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.glovesVisibility",
+        description = "polyplus.config.cosmetics.glovesVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var glovesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Head",
-        description = "Choose whose head cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.hatsVisibility",
+        description = "polyplus.config.cosmetics.hatsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var hatsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Feet",
-        description = "Choose whose feet cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.bootsVisibility",
+        description = "polyplus.config.cosmetics.bootsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var bootsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Back",
-        description = "Choose whose back cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.backsVisibility",
+        description = "polyplus.config.cosmetics.backsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var backsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Tails",
-        description = "Choose whose tails you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.tailsVisibility",
+        description = "polyplus.config.cosmetics.tailsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var tailsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Shoulders",
-        description = "Choose whose shoulder cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.shouldersVisibility",
+        description = "polyplus.config.cosmetics.shouldersVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var shouldersVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Auras",
-        description = "Choose whose auras you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.aurasVisibility",
+        description = "polyplus.config.cosmetics.aurasVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var aurasVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Nameplates",
-        description = "Choose whose nameplates you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.nameplatesVisibility",
+        description = "polyplus.config.cosmetics.nameplatesVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var nameplatesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Effects",
-        description = "Choose whose effects you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.effectsVisibility",
+        description = "polyplus.config.cosmetics.effectsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var effectsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Event Effects",
-        description = "Choose whose event effects you can see. These play when something happens to a player.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
-        subcategory = "Visibility",
+        title = "polyplus.config.cosmetics.eventEffectsVisibility",
+        description = "polyplus.config.cosmetics.eventEffectsVisibility.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.option.self", "polyplus.config.option.noOne"],
+        subcategory = "polyplus.config.subcategory.visibility",
     )
     var eventEffectsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
 
     @JvmStatic
     @Dropdown(
-        title = "Nameplate Effects",
-        description = "How nameplate effects are drawn. Try CPU if they look wrong with your graphics card or shaders. Off hides them.",
-        options = ["GPU", "CPU", "Off"],
-        subcategory = "Nameplates",
+        title = "polyplus.config.cosmetics.nameplateEffects",
+        description = "polyplus.config.cosmetics.nameplateEffects.description",
+        options = ["polyplus.config.option.gpu", "polyplus.config.option.cpu", "polyplus.config.option.off"],
+        subcategory = "polyplus.config.subcategory.nameplates",
     )
     var nameplateEffects: NameplateEffects = NameplateEffects.GPU
 
     @JvmStatic
     @Switch(
-        title = "Animated Names",
-        description = "Let nameplates move and restyle the letters of player names. Off keeps names as plain text.",
-        subcategory = "Nameplates",
+        title = "polyplus.config.cosmetics.nameplateAnimatedNames",
+        description = "polyplus.config.cosmetics.nameplateAnimatedNames.description",
+        subcategory = "polyplus.config.subcategory.nameplates",
     )
     var nameplateAnimatedNames = true
 
     @JvmStatic
     @Dropdown(
-        title = "Duo Emote Requests",
-        description = "Choose who can ask you to do a duo emote. Requests from players you blocked are always turned down.",
-        options = ["Everyone", "Friends Only", "No One"],
-        subcategory = "Emotes",
+        title = "polyplus.config.cosmetics.duoEmoteRequests",
+        description = "polyplus.config.cosmetics.duoEmoteRequests.description",
+        options = ["polyplus.config.option.everyone", "polyplus.config.option.friendsOnly", "polyplus.config.cosmetics.duoEmoteRequests.option.noOne"],
+        subcategory = "polyplus.config.subcategory.emotes",
     )
     var duoEmoteRequests: DuoEmoteRequests = DuoEmoteRequests.EVERYONE
 

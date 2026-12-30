@@ -94,58 +94,58 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "RAM Analysis Notifications",
-        description = "Check how much memory this pack actually needs and suggest a change when the current allocation is hurting performance. Shown at most once every two days.",
+        title = "polyplus.config.main.ramAdviceNotifications",
+        description = "polyplus.config.main.ramAdviceNotifications.description",
     )
     var ramAdviceNotifications = true
 
     @JvmStatic
     @Switch(
-        title = "Share Performance Stats",
-        description = "Send your in-game FPS stats, the server you play on, basic hardware info (CPU, GPU, RAM), screen resolution, video settings, installed mods and, while you are AFK, a short spark profile to OneClient so performance regressions get caught and fixed.",
+        title = "polyplus.config.main.performanceTelemetry",
+        description = "polyplus.config.main.performanceTelemetry.description",
     )
     var performanceTelemetry = true
 
     @JvmStatic
     @Switch(
-        title = "Problematic Mod Warnings",
-        description = "Warn on startup when an installed mod is on OneClient's list of mods known to cause crashes or conflicts.",
+        title = "polyplus.config.main.badModWarnings",
+        description = "polyplus.config.main.badModWarnings.description",
     )
     var badModWarnings = true
 
     @JvmStatic
     @Switch(
-        title = "OneClient Startup Screen",
-        description = "Show OneClient's loading screen and first launch card when the game starts. Turn this off to use Minecraft's own loading and accessibility screens.",
+        title = "polyplus.config.main.brandedStartup",
+        description = "polyplus.config.main.brandedStartup.description",
     )
     var brandedStartup = true
 
     @JvmStatic
     @Switch(
-        title = "Startup Time Notification",
-        description = "Show how long the game took to load once it finishes starting.",
+        title = "polyplus.config.main.startupTimeNotification",
+        description = "polyplus.config.main.startupTimeNotification.description",
     )
     var startupTimeNotification = false
 
     @JvmStatic
     @Switch(
-        title = "Connection Notifications",
-        description = "Show a notification when the connection to PolyPlus drops or comes back.",
+        title = "polyplus.config.main.connectionNotifications",
+        description = "polyplus.config.main.connectionNotifications.description",
     )
     @Volatile
     var connectionNotifications = true
 
     @JvmStatic
     @Switch(
-        title = "Resource Pack Version Warnings",
-        description = "Ask for confirmation before enabling a resource pack made for a different Minecraft version. Turn this off to enable such packs right away.",
+        title = "polyplus.config.main.packVersionWarnings",
+        description = "polyplus.config.main.packVersionWarnings.description",
     )
     var packVersionWarnings = true
 
     @JvmStatic
     @Switch(
-        title = "OneClient Section in OneConfig",
-        description = "Show the OneClient pages in the OneConfig sidebar. These settings stay available from the Mods tab and Minecraft's options.",
+        title = "polyplus.config.main.oneConfigSection",
+        description = "polyplus.config.main.oneConfigSection.description",
     )
     var oneConfigSection = true
 
@@ -160,78 +160,78 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "OneClient Watermark",
-        description = "Show the OneClient logo in inventories and options screens.",
-        subcategory = "Watermark",
+        title = "polyplus.config.main.watermarkEnabled",
+        description = "polyplus.config.main.watermarkEnabled.description",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkEnabled = false
 
     @JvmStatic
     @Switch(
-        title = "OneClient Window Title",
-        description = "Show OneClient and your Minecraft version in the game window's title.",
-        subcategory = "Watermark",
+        title = "polyplus.config.main.oneClientWindowTitle",
+        description = "polyplus.config.main.oneClientWindowTitle.description",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var oneClientWindowTitle = true
 
     @JvmStatic
     @Dropdown(
-        title = "Position",
-        description = "Where the watermark sits on your screen.",
+        title = "polyplus.config.main.watermarkPosition",
+        description = "polyplus.config.main.watermarkPosition.description",
         options = [
-            "Top Left", "Top Right", "Bottom Left", "Bottom Right",
-            "Top Center", "Bottom Center", "Left Center", "Right Center",
+            "polyplus.config.option.topLeft", "polyplus.config.option.topRight", "polyplus.config.option.bottomLeft", "polyplus.config.option.bottomRight",
+            "polyplus.config.option.topCenter", "polyplus.config.option.bottomCenter", "polyplus.config.option.leftCenter", "polyplus.config.option.rightCenter",
         ],
-        subcategory = "Watermark",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkPosition = ClientWatermark.POSITION_BOTTOM_RIGHT
 
     @JvmStatic
     @Slider(
-        title = "Scale",
-        description = "Watermark size, as a percentage of normal.",
+        title = "polyplus.config.main.watermarkScale",
+        description = "polyplus.config.main.watermarkScale.description",
         min = 50f,
         max = 400f,
         step = 5f,
-        subcategory = "Watermark",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkScale = 100f
 
     @JvmStatic
     @Slider(
-        title = "Horizontal Offset",
-        description = "How far the watermark sits from the left or right edge of the screen.",
+        title = "polyplus.config.main.watermarkOffsetX",
+        description = "polyplus.config.main.watermarkOffsetX.description",
         min = 0f,
         max = 200f,
         step = 1f,
-        subcategory = "Watermark",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkOffsetX = 6f
 
     @JvmStatic
     @Slider(
-        title = "Vertical Offset",
-        description = "How far the watermark sits from the top or bottom edge of the screen.",
+        title = "polyplus.config.main.watermarkOffsetY",
+        description = "polyplus.config.main.watermarkOffsetY.description",
         min = 0f,
         max = 200f,
         step = 1f,
-        subcategory = "Watermark",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkOffsetY = 6f
 
     @JvmStatic
     @Switch(
-        title = "Use Accent Color",
-        description = "Draw the watermark in your OneConfig accent color.",
-        subcategory = "Watermark",
+        title = "polyplus.config.main.watermarkAccentColor",
+        description = "polyplus.config.main.watermarkAccentColor.description",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkAccentColor = true
 
     @JvmStatic
     @Color(
-        title = "Color",
-        description = "Color of the watermark logo and text.",
-        subcategory = "Watermark",
+        title = "polyplus.config.main.watermarkColor",
+        description = "polyplus.config.main.watermarkColor.description",
+        subcategory = "polyplus.config.subcategory.watermark",
     )
     var watermarkColor: PolyColor = PolyColor.WHITE
 
@@ -324,138 +324,138 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "Notify on Server Setting Changes",
-        description = "Show a notification whenever a server changes or resets one of your mod settings. Useful for debugging server integrations.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.notifyServerSettingChanges",
+        description = "polyplus.config.main.notifyServerSettingChanges.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var notifyServerSettingChanges = false
 
     @JvmStatic
     @Switch(
-        title = "Sponsored Servers",
-        description = "Show sponsored servers on the main menu and in the server list.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.sponsoredServers",
+        description = "polyplus.config.main.sponsoredServers.description",
+        category = "polyplus.config.category.multiplayer",
     )
     @Volatile
     var sponsoredServers = true
 
     @JvmStatic
     @Switch(
-        title = "Lunar Client Server Features",
-        description = "Let servers that support Lunar Client (Apollo) show their holograms, waypoints, cooldowns, team markers and other extras.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloEnabled",
+        description = "polyplus.config.main.apolloEnabled.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloEnabled = true
 
     @JvmStatic
     @Switch(
-        title = "Server Holograms",
-        description = "Show floating text that servers place in the world through Lunar Client support.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloHolograms",
+        description = "polyplus.config.main.apolloHolograms.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloHolograms = true
 
     @JvmStatic
     @Switch(
-        title = "Server Cooldowns",
-        description = "Show item cooldowns that servers send, such as shield or ender pearl cooldowns.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloCooldowns",
+        description = "polyplus.config.main.apolloCooldowns.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloCooldowns = true
 
     @JvmStatic
     @Switch(
-        title = "Server Timers",
-        description = "Show stopwatches and timers that servers send.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloTimers",
+        description = "polyplus.config.main.apolloTimers.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloTimers = true
 
     @JvmStatic
     @Switch(
-        title = "Team Markers",
-        description = "Show a marker above teammates when a server shares your team.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloTeamMarkers",
+        description = "polyplus.config.main.apolloTeamMarkers.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloTeamMarkers = true
 
     @JvmStatic
     @Switch(
-        title = "Server Markers",
-        description = "Show map markers and pings that servers place.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloMarkers",
+        description = "polyplus.config.main.apolloMarkers.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloMarkers = true
 
     @JvmStatic
     @Switch(
-        title = "Build Height Limit",
-        description = "Show the build height limit when a server sends it.",
-        category = "Multiplayer",
+        title = "polyplus.config.main.apolloHeightLimit",
+        description = "polyplus.config.main.apolloHeightLimit.description",
+        category = "polyplus.config.category.multiplayer",
     )
     var apolloHeightLimit = true
 
     @JvmStatic
     @Switch(
-        title = "PolyPlus User Indicators",
-        description = "Show a badge on the nametag and tab list of players who are using PolyPlus.",
+        title = "polyplus.config.main.showPolyPlusIndicator",
+        description = "polyplus.config.main.showPolyPlusIndicator.description",
     )
     var showPolyPlusIndicator = true
 
     @JvmStatic
     @Switch(
-        title = "Chat Emoji",
-        description = "Render :shortcode: and unicode emoji (e.g. :sob:) as Twemoji images in chat, and suggest them as you type.",
+        title = "polyplus.config.main.showChatEmoji",
+        description = "polyplus.config.main.showChatEmoji.description",
     )
     var showChatEmoji = true
 
     @JvmStatic
     @Switch(
-        title = "Disable Narrator While Muted",
-        description = "Skip the narrator entirely while Master or Voice/Speech volume is 0% to prevent lagspikes.",
+        title = "polyplus.config.main.disableNarratorWhileMuted",
+        description = "polyplus.config.main.disableNarratorWhileMuted.description",
     )
     var disableNarratorWhileMuted = true
 
     @JvmStatic
     @Switch(
-        title = "Automatically Refresh Session",
-        description = "Automatically refresh your Microsoft account session when it expires.",
+        title = "polyplus.config.main.autoRefreshSession",
+        description = "polyplus.config.main.autoRefreshSession.description",
     )
     var autoRefreshSession = true
 
     @JvmStatic
     @Switch(
-        title = "Enable Party Voice",
-        description = "Talk with your party. Changing this needs a restart.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceEnabled",
+        description = "polyplus.config.main.voiceEnabled.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceEnabled = true
 
     @JvmStatic
     @Switch(
-        title = "Join Party Voice Automatically",
-        description = "Join voice as soon as you join a party.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceAutoJoin",
+        description = "polyplus.config.main.voiceAutoJoin.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceAutoJoin = false
 
     @JvmStatic
     @Dropdown(
-        title = "Input Mode",
-        description = "Send your voice when you speak, only while you hold a key, or whenever you speak except while you hold a key.",
-        options = ["Voice activity", "Push to talk", "Push to mute"],
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceInputMode",
+        description = "polyplus.config.main.voiceInputMode.description",
+        options = ["polyplus.config.option.voiceActivity", "polyplus.config.option.pushToTalk", "polyplus.config.option.pushToMute"],
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceInputMode: VoiceInputMode = VoiceInputMode.VOICE_ACTIVITY
 
     @Keybind(
-        title = "Push to Talk",
-        description = "Hold to talk when Input Mode is Push to talk.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voicePushToTalkKeybind",
+        description = "polyplus.config.main.voicePushToTalkKeybind.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voicePushToTalkKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_V), null, KeyModifiers.NONE, 0L) { state ->
         PartyVoice.onPushToTalk(state)
@@ -463,10 +463,10 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Push to Mute",
-        description = "Hold to mute yourself when Input Mode is Push to mute.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voicePushToMuteKeybind",
+        description = "polyplus.config.main.voicePushToMuteKeybind.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voicePushToMuteKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         PartyVoice.onPushToMute(state)
@@ -475,168 +475,168 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "Automatic Sensitivity",
-        description = "Let noise suppression tell your voice apart from other sounds instead of using a fixed threshold.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceAutoSensitivity",
+        description = "polyplus.config.main.voiceAutoSensitivity.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceAutoSensitivity = true
 
     @JvmStatic
     @Slider(
-        title = "Voice Activity Threshold",
-        description = "How loud you need to be before your voice is sent.",
+        title = "polyplus.config.main.voiceActivityThreshold",
+        description = "polyplus.config.main.voiceActivityThreshold.description",
         min = 0f,
         max = 100f,
         step = 1f,
-        category = "Multiplayer",
-        subcategory = "Voice",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceActivityThreshold = 50f
 
     @JvmStatic
     @Slider(
-        title = "Input Volume",
-        description = "Microphone volume, in percent.",
+        title = "polyplus.config.main.voiceInputVolume",
+        description = "polyplus.config.main.voiceInputVolume.description",
         min = 0f,
         max = 200f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Voice",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceInputVolume = 100f
 
     @JvmStatic
     @Slider(
-        title = "Output Volume",
-        description = "Party voice volume, in percent.",
+        title = "polyplus.config.main.voiceOutputVolume",
+        description = "polyplus.config.main.voiceOutputVolume.description",
         min = 0f,
         max = 200f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Voice",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceOutputVolume = 100f
 
     @JvmStatic
     @Slider(
-        title = "Proximity Range",
-        description = "In proximity mode, how far away in blocks you can still hear a party member.",
+        title = "polyplus.config.main.voiceProximityRange",
+        description = "polyplus.config.main.voiceProximityRange.description",
         min = 16f,
         max = 128f,
         step = 1f,
-        category = "Multiplayer",
-        subcategory = "Voice",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceProximityRange = 48f
 
     @JvmStatic
     @Switch(
-        title = "Use Java Sound for Voice",
-        description = "Use Java's own audio for peer-to-peer voice instead of OpenAL. Try this if your microphone or speaker doesn't work.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceJavaSound",
+        description = "polyplus.config.main.voiceJavaSound.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceJavaSound = false
 
     @JvmStatic
     @Switch(
-        title = "Try EOS Voice on Linux (Experimental)",
-        description = "Try Epic's voice rooms on Linux. If they fail, voice falls back to peer-to-peer. Changing this needs a restart.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceLinuxRtc",
+        description = "polyplus.config.main.voiceLinuxRtc.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceLinuxRtc = false
 
     @JvmStatic
     @Switch(
-        title = "Hide My IP in Voice",
-        description = "Send peer-to-peer voice through Epic relays so party members never see your IP.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceHideIp",
+        description = "polyplus.config.main.voiceHideIp.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceHideIp = true
 
     @JvmStatic
     @Switch(
-        title = "Noise Suppression",
-        description = "Filter out fans, typing and other background noise before your party hears you.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceNoiseSuppression",
+        description = "polyplus.config.main.voiceNoiseSuppression.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceNoiseSuppression = true
 
     @JvmStatic
     @Slider(
-        title = "Noise Suppression Strength",
-        description = "How much background noise to remove, in percent. Lower it if your voice sounds robotic.",
+        title = "polyplus.config.main.voiceNoiseStrength",
+        description = "polyplus.config.main.voiceNoiseStrength.description",
         min = 0f,
         max = 100f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Voice",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceNoiseStrength = 100f
 
     @JvmStatic
     @Switch(
-        title = "Echo Cancellation",
-        description = "Stop your party from hearing themselves through your speakers.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceEchoCancellation",
+        description = "polyplus.config.main.voiceEchoCancellation.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceEchoCancellation = false
 
     @JvmStatic
     @Switch(
-        title = "Read Out Voice Joins",
-        description = "Say out loud when someone joins or leaves party voice.",
-        category = "Multiplayer",
-        subcategory = "Voice",
+        title = "polyplus.config.main.voiceAnnounceJoins",
+        description = "polyplus.config.main.voiceAnnounceJoins.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.voice",
     )
     var voiceAnnounceJoins = false
 
     @JvmStatic
     @Slider(
-        title = "Soundboard Volume",
-        description = "How loud your soundboard sounds are for your party, in percent.",
+        title = "polyplus.config.main.voiceSoundboardVolume",
+        description = "polyplus.config.main.voiceSoundboardVolume.description",
         min = 0f,
         max = 200f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Soundboard",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.soundboard",
     )
     var voiceSoundboardVolume = 100f
 
     @JvmStatic
     @Slider(
-        title = "Hear My Sounds",
-        description = "How loud you hear your own soundboard sounds, in percent. Set it to 0 to stay silent on your end.",
+        title = "polyplus.config.main.voiceSoundboardMonitor",
+        description = "polyplus.config.main.voiceSoundboardMonitor.description",
         min = 0f,
         max = 100f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Soundboard",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.soundboard",
     )
     var voiceSoundboardMonitor = 60f
 
     @JvmStatic
     @Slider(
-        title = "Other People's Sounds",
-        description = "How loud your party's soundboard sounds are for you, in percent.",
+        title = "polyplus.config.main.voiceSoundboardOthers",
+        description = "polyplus.config.main.voiceSoundboardOthers.description",
         min = 0f,
         max = 200f,
         step = 5f,
-        category = "Multiplayer",
-        subcategory = "Soundboard",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.soundboard",
     )
     var voiceSoundboardOthers = 100f
 
     @Keybind(
-        title = "Soundboard",
-        description = "Hold to open the soundboard wheel, then let go to play the sound you picked.",
-        category = "Multiplayer",
-        subcategory = "Soundboard",
+        title = "polyplus.config.main.soundboardWheelKeybind",
+        description = "polyplus.config.main.soundboardWheelKeybind.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.soundboard",
     )
     var soundboardWheelKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         SoundboardKeybind.onKeybindState(state)
@@ -644,10 +644,10 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Stop Sounds",
-        description = "Stop every soundboard sound you're playing.",
-        category = "Multiplayer",
-        subcategory = "Soundboard",
+        title = "polyplus.config.main.stopSoundsKeybind",
+        description = "polyplus.config.main.stopSoundsKeybind.description",
+        category = "polyplus.config.category.multiplayer",
+        subcategory = "polyplus.config.subcategory.soundboard",
     )
     var stopSoundsKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         if (state) Soundboard.stopAll()
@@ -689,24 +689,24 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic
     @Switch(
-        title = "Accept Terms of Service & Privacy Policy",
-        description = "Required for crash reports and Polyfrost's online features, like cosmetics and the client indicator. Minecraft multiplayer still works without it.",
-        category = "Privacy",
+        title = "polyplus.config.main.acceptedLegalTerms",
+        description = "polyplus.config.main.acceptedLegalTerms.description",
+        category = "polyplus.config.category.privacy",
     )
     var acceptedLegalTerms = true
 
     @JvmStatic
     @Switch(
-        title = "Send Crash Reports",
-        description = "Send crashes and errors, with your installed mods and basic system info, to Polyfrost through Sentry so they can be fixed.",
-        category = "Privacy",
+        title = "polyplus.config.main.crashReports",
+        description = "polyplus.config.main.crashReports.description",
+        category = "polyplus.config.category.privacy",
     )
     var crashReports = true
 
     @Keybind(
-        title = "Socials Menu",
-        subcategory = "Keybinds",
-        description = "Open the PolyPlus Socials menu",
+        title = "polyplus.config.main.socialsMenuKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.socialsMenuKeybind.description",
     )
     var socialsMenuKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_K), null, KeyModifiers.SHIFT, 0L) { state ->
         if (state) {
@@ -716,9 +716,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Emote Wheel",
-        subcategory = "Keybinds",
-        description = "Open the PolyPlus Emote Wheel",
+        title = "polyplus.config.main.emoteWheelKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.emoteWheelKeybind.description",
     )
     var emoteWheelKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         EmoteWheelKeybind.onKeybindState(state)
@@ -726,9 +726,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Stop Emote",
-        subcategory = "Keybinds",
-        description = "Stop the emote you're doing, or cancel a duo emote request",
+        title = "polyplus.config.main.stopEmoteKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.stopEmoteKeybind.description",
     )
     var stopEmoteKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         DuoEmotes.onStopKey(state)
@@ -736,9 +736,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Accept Duo Emote",
-        subcategory = "Keybinds",
-        description = "Join a duo emote someone asked you to do",
+        title = "polyplus.config.main.acceptDuoEmoteKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.acceptDuoEmoteKeybind.description",
     )
     var acceptDuoEmoteKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_Y), null, KeyModifiers.NONE, 0L) { state ->
         DuoEmotes.onAcceptKey(state)
@@ -746,9 +746,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Decline Duo Emote",
-        subcategory = "Keybinds",
-        description = "Say no to a duo emote someone asked you to do",
+        title = "polyplus.config.main.declineDuoEmoteKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.declineDuoEmoteKeybind.description",
     )
     var declineDuoEmoteKeybind = OneConfigKeybind(intArrayOf(InputConstants.KEY_N), null, KeyModifiers.NONE, 0L) { state ->
         DuoEmotes.onDeclineKey(state)
@@ -756,9 +756,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Open Wardrobe",
-        subcategory = "Keybinds",
-        description = "Open the PolyPlus wardrobe",
+        title = "polyplus.config.main.wardrobeKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.wardrobeKeybind.description",
     )
     var wardrobeKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         if (state) {
@@ -768,9 +768,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Toggle Mute",
-        subcategory = "Keybinds",
-        description = "Mute or unmute your microphone in party voice",
+        title = "polyplus.config.main.toggleMuteKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.toggleMuteKeybind.description",
     )
     var toggleMuteKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         if (state) {
@@ -780,9 +780,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Toggle Deafen",
-        subcategory = "Keybinds",
-        description = "Deafen or undeafen yourself in party voice",
+        title = "polyplus.config.main.toggleDeafenKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.toggleDeafenKeybind.description",
     )
     var toggleDeafenKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         if (state) {
@@ -792,9 +792,9 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Join/Leave Voice",
-        subcategory = "Keybinds",
-        description = "Join or leave party voice",
+        title = "polyplus.config.main.joinLeaveVoiceKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.joinLeaveVoiceKeybind.description",
     )
     var joinLeaveVoiceKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { state ->
         if (state) {
@@ -804,16 +804,16 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     }
 
     @Keybind(
-        title = "Ping",
-        subcategory = "Keybinds",
-        description = "Tap to ping what you're looking at. Hold to choose a ping.",
+        title = "polyplus.config.main.pingKeybind",
+        subcategory = "polyplus.config.subcategory.keybinds",
+        description = "polyplus.config.main.pingKeybind.description",
     )
     var pingKeybind = OneConfigKeybind(null, intArrayOf(InputConstants.MOUSE_BUTTON_MIDDLE), KeyModifiers.NONE, 0L) { state ->
         PingInput.onKeybindState(state)
         true
     }
 
-    @Dropdown(title = "API URL", description = "The URL used for the PolyPlus API. Only change if you know what you're doing.")
+    @Dropdown(title = "polyplus.config.main.apiUrl", description = "polyplus.config.main.apiUrl.description")
     var apiUrl: BackendUrl = BackendUrl.PRODUCTION
         get() = when {
             PolyPlusConstants.IS_DEV_ENV -> field

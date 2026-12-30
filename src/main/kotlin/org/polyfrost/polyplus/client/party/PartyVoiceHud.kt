@@ -81,40 +81,40 @@ class PartyVoiceHud : Hud(id = "party_voice.json", title = "Party Voice", catego
     override val searchTags: List<String>
         get() = listOf("voice", "party", "microphone", "mute", "deafen", "speaking")
 
-    @RadioButton(title = "Layout", options = ["Vertical", "Horizontal"], subcategory = "Layout")
+    @RadioButton(title = "polyplus.config.voiceHud.layoutMode", options = ["polyplus.config.option.vertical", "polyplus.config.option.horizontal"], subcategory = "polyplus.config.subcategory.layout")
     var layoutMode = 0
 
-    @Slider(title = "Spacing", min = 0F, max = 10F, step = 1F, subcategory = "Layout")
+    @Slider(title = "polyplus.config.voiceHud.spacing", min = 0F, max = 10F, step = 1F, subcategory = "polyplus.config.subcategory.layout")
     var spacing = 2f
 
-    @Slider(title = "Head Size", min = 6F, max = 32F, step = 1F, subcategory = "Layout")
+    @Slider(title = "polyplus.config.voiceHud.headSize", min = 6F, max = 32F, step = 1F, subcategory = "polyplus.config.subcategory.layout")
     var headSize = 12f
 
-    @RadioButton(title = "Members", options = ["Everyone", "Only Speaking"], subcategory = "Members")
+    @RadioButton(title = "polyplus.config.voiceHud.membersMode", options = ["polyplus.config.option.everyone", "polyplus.config.option.onlySpeaking"], subcategory = "polyplus.config.subcategory.members")
     var membersMode = 0
 
-    @Switch(title = "Show Yourself", subcategory = "Members")
+    @Switch(title = "polyplus.config.voiceHud.showSelf", subcategory = "polyplus.config.subcategory.members")
     var showSelf = true
 
-    @Switch(title = "Hide When Alone", description = "Hide this HUD when nobody else is in voice.", subcategory = "Members")
+    @Switch(title = "polyplus.config.voiceHud.hideWhenAlone", description = "polyplus.config.voiceHud.hideWhenAlone.description", subcategory = "polyplus.config.subcategory.members")
     var hideWhenAlone = false
 
-    @Switch(title = "Show Heads", subcategory = "Display")
+    @Switch(title = "polyplus.config.voiceHud.showHeads", subcategory = "polyplus.config.subcategory.display")
     var showHeads = true
 
-    @Switch(title = "Show Names", subcategory = "Display")
+    @Switch(title = "polyplus.config.voiceHud.showNames", subcategory = "polyplus.config.subcategory.display")
     var showNames = true
 
-    @Switch(title = "Show Muted Icon", subcategory = "Display")
+    @Switch(title = "polyplus.config.voiceHud.showMutedIcon", subcategory = "polyplus.config.subcategory.display")
     var showMutedIcon = true
 
-    @Switch(title = "Show Deafened Icon", subcategory = "Display")
+    @Switch(title = "polyplus.config.voiceHud.showDeafenedIcon", subcategory = "polyplus.config.subcategory.display")
     var showDeafenedIcon = true
 
-    @Color(title = "Speaking Ring Color", subcategory = "Display")
+    @Color(title = "polyplus.config.voiceHud.speakingColor", subcategory = "polyplus.config.subcategory.display")
     var speakingColor = PolyColor(0xFF239A60.toInt())
 
-    @Color(title = "Icon Color", subcategory = "Display")
+    @Color(title = "polyplus.config.voiceHud.iconColor", subcategory = "polyplus.config.subcategory.display")
     var iconColor = PolyColor(0xFFFF5A5A.toInt())
 
     @Include

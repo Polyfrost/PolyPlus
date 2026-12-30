@@ -54,13 +54,14 @@ public abstract class MixinDisconnectedScreen extends Screen {
         if (!P2PSessionManager.canRejoin()) {
             return;
         }
-        this.layout.addChild(Button.builder(Component.literal("Rejoin world"), pressed -> {
+        this.layout.addChild(Button.builder(Component.translatable("polyplus.rejoinWorld"), pressed -> {
             P2PSessionManager.rejoin();
         }).width(200).build());
     }
 }
 //?} else {
 /*import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
@@ -114,7 +115,7 @@ public abstract class MixinDisconnectedScreen extends Screen {
         }
         int rows = this.polyplus$prompt == null ? 1 : 2;
         int y = this.height / 2 + this.textHeight / 2 + this.font.lineHeight + 24 * rows;
-        this.buttons.add(new Button(POLYPLUS_REJOIN_BUTTON_ID, this.width / 2 - 100, y, "Rejoin world"));
+        this.buttons.add(new Button(POLYPLUS_REJOIN_BUTTON_ID, this.width / 2 - 100, y, Component.translatable("polyplus.rejoinWorld").getString()));
     }
 
     @Inject(method = "buttonClicked", at = @At("HEAD"), cancellable = true)
