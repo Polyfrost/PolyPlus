@@ -12,7 +12,6 @@ import org.polyfrost.polyplus.client.pets.PetSpace
 import kotlin.math.floor
 
 class PetPathTest {
-    /** A corridor along x that is one block wide, with the floor and ceiling given per block. */
     private class Corridor(private val floorAt: (Int) -> Double, private val ceilingAt: (Int) -> Double) : PetSpace {
         override fun loaded(x: Double, y: Double, z: Double): Boolean = true
 

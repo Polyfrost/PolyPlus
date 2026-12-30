@@ -321,7 +321,6 @@ internal object PetBrain {
         val mind = body.mind
         mind.checkRoom(asset, owner, level)
         val fitted = mind.fitted
-        // the owner may already be past a low gap the pet still has to cross, so it only grows back beside them
         if (fitted < mind.height || fitted > mind.height && followGap(body, asset, owner) <= FOLLOW_STOP &&
             !PetCollision.overlaps(level, body.x, body.y, body.z, PetSimulation.halfWidth(asset), fitted)
         ) {

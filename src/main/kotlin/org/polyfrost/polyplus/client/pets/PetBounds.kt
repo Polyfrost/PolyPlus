@@ -11,7 +11,6 @@ internal object PetBounds {
     private const val WEARER = 1L
     private const val BLOCKS_PER_PIXEL = 1f / 16f
 
-    // also leaves a pet room to pass a carpet its owner isn't standing on
     private const val ROOM_SLACK = 0.2
 
     fun fit(room: Double, bodyHeight: Double, height: Double): Double = max(bodyHeight, min(height, room - ROOM_SLACK))

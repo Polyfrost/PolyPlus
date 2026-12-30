@@ -381,7 +381,6 @@ internal class PetPath {
         const val JUMP = 1.1
         const val FLY_LIFT = 0.1
 
-        // room for the waypoint lift plus some slack, so a flying pet settles low enough to pass
         private const val FLY_CLEARANCE = FLY_LIFT + 0.03
         private const val MAX_RISE = 24
         private const val HEAP_FACTOR = 4
