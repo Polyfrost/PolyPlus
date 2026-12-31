@@ -151,19 +151,12 @@ internal object AttachedCosmeticParser {
                 bundleFailure()
                 return null
             }
-            val info = intArrayOf(1, 1, 0)
-            val rgba = if (asset.textureCount() == 0) {
-                ByteArray(4)
-            } else {
-                ByteArray(asset.textureInfo(0, info)).also {
-                    asset.resolveTexture(0, CosmeticAsset.NO_COLORWAY, null, null, null, it)
-                }
-            }
+            val base = baseTexture(asset) ?: BaseTexture(1, 1, ByteArray(4))
             val texture = RemoteTextures.stagePixels(
                 Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$revision/texture"),
-                info[CosmeticAsset.TEXTURE_WIDTH],
-                info[CosmeticAsset.TEXTURE_HEIGHT],
-                rgba,
+                base.width,
+                base.height,
+                base.rgba,
             )
             staged += texture
             for (index in 0 until asset.effectTextureCount()) {
@@ -198,6 +191,26 @@ internal object AttachedCosmeticParser {
             scene.close()
             null
         }
+    }
+
+    internal class BaseTexture(val width: Int, val height: Int, val rgba: ByteArray)
+
+    internal fun baseTexture(asset: CosmeticAsset, colorway: Int = CosmeticAsset.NO_COLORWAY): BaseTexture? {
+        if (asset.textureCount() == 0) return null
+        val info = intArrayOf(1, 1, 0)
+        val rgba = ByteArray(asset.textureInfo(0, info))
+        asset.resolveTexture(0, colorway, null, null, null, rgba)
+        return BaseTexture(info[CosmeticAsset.TEXTURE_WIDTH], info[CosmeticAsset.TEXTURE_HEIGHT], rgba)
+    }
+
+    internal fun firstEffectTexture(asset: CosmeticAsset): BaseTexture? {
+        if (asset.effectTextureCount() == 0) return null
+        val info = IntArray(CosmeticAsset.TEXTURE_INFO_INTS)
+        val rgba = ByteArray(asset.effectTextureInfo(0, info))
+        asset.effectTexture(0, rgba)
+        val width = info[CosmeticAsset.TEXTURE_WIDTH]
+        val height = info[CosmeticAsset.TEXTURE_HEIGHT]
+        return BaseTexture(width, height, rgba).takeIf { width > 0 && height > 0 && rgba.size == width * height * 4 }
     }
 
     fun attachedCosmeticId(cosmeticId: Int): Identifier = attachedId("cosmetics/$cosmeticId")
