@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import org.polyfrost.compose.minecraft.mc.McPlayerFaces
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.polyplus.client.gui.lobbysocial.seedOf
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 internal object PingFaces {
     const val SIDE = 8
@@ -16,7 +17,8 @@ internal object PingFaces {
     private val sampled = HashMap<String, Sampled>()
 
     fun pixels(player: String): IntArray? {
-        val face = McPlayerFaces.face(seedOf(player)) ?: return null
+        val id = seedOf(player)
+        val face = ClientPlatform.displaySkinLayers(id)?.flattened ?: McPlayerFaces.face(id) ?: return null
         sampled[player]?.takeIf { it.source === face }?.let { return it.pixels }
         val width = face.width
         val height = face.height

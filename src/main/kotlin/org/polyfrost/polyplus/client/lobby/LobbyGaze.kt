@@ -102,7 +102,7 @@ class LobbyGaze(private val seed: Int) {
 
     private fun restart(anchor: Double) {
         random = Random(seed)
-        random.nextDouble(0.0, Math.PI * 2.0)
+        val _ = random.nextDouble(0.0, Math.PI * 2.0)
         shiftAt = anchor + random.nextDouble(FIRST_HOLD_MIN, FIRST_HOLD_MAX)
         holdYaw = 0f
         holdPitch = 0f

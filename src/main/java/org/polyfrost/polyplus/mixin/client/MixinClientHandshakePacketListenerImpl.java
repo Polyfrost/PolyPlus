@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.client;
 
 //? if > 1.8.9 {
+import org.polyfrost.lint.annotations.AllowInjector;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
@@ -10,8 +11,14 @@ import net.minecraft.network.chat.Component;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+//? if >= 26.4 {
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import org.polyfrost.polyplus.client.network.ProtocolSpoof;
+import org.spongepowered.asm.mixin.injection.At;
+//?}
 
 @Mixin(ClientHandshakePacketListenerImpl.class)
 public class MixinClientHandshakePacketListenerImpl {
@@ -19,12 +26,21 @@ public class MixinClientHandshakePacketListenerImpl {
     @Final
     private ServerData serverData;
 
+    //? if >= 26.4 {
+    // the key exchange signs the protocol version, so it has to match the one in the handshake
+    @ModifyExpressionValue(method = "handleKey", at = @At(value = "INVOKE", target = "Lnet/minecraft/WorldVersion;protocolVersion()I"))
+    private int polyplus$spoofProtocol(int protocol) {
+        return ProtocolSpoof.protocolFor(this.serverData, protocol);
+    }
+    //?}
+
     @Shadow
     @Final
     private Connection connection;
 
     @WrapMethod(method = "authenticateServer")
-    private Component polyplus$refreshExpiredSession(String digest, Operation<Component> original) {
+    @AllowInjector.OriginalCall(reason = "Joining the session again after a token refresh needs the call again")
+    private @Nullable Component polyplus$refreshExpiredSession(String digest, Operation<Component> original) {
         SessionRefresh.beforeAuthenticate();
         boolean held = MinecraftLoginGate.begin(this.connection);
         try {
@@ -66,11 +82,12 @@ import com.mojang.authlib.minecraft.MinecraftSessionService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Session;
 import net.minecraft.client.network.handler.ClientLoginNetworkHandler;
-import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.Connection;
 import net.minecraft.network.packet.s2c.login.HelloS2CPacket;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.http.MinecraftLoginGate;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -99,6 +116,7 @@ public class MixinClientHandshakePacketListenerImpl {
         }
     }
 
+    @AllowInjector.OriginalCall(reason = "Joining the session again after a token refresh needs the call again")
     @WrapOperation(
         method = "handleHello",
         at = @At(
@@ -114,7 +132,7 @@ public class MixinClientHandshakePacketListenerImpl {
         String serverId,
         Operation<Void> original
     ) {
-        ServerListEntry server = this.minecraft.getCurrentServerEntry();
+        ServerData server = this.minecraft.getCurrentServer();
         if (server != null && server.isLocal()) {
             original.call(service, profile, accessToken, serverId);
             return;

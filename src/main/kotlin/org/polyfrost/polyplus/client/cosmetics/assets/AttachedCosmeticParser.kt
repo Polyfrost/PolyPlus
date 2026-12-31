@@ -50,10 +50,12 @@ internal object AttachedCosmeticParser {
         val prefix = "$name/${revision.tag}"
         when (val worn = CosmeticBundles.parseWorn(cosmeticId, hash, root)) {
             is CosmeticBundles.Worn.Loaded -> return parseAsset(cosmeticId, name, prefix, root, worn.parsed, slot, scale, variantKey, bundleFailure)
+
             CosmeticBundles.Worn.Rejected -> {
                 bundleFailure()
                 return null
             }
+
             CosmeticBundles.Worn.Legacy -> Unit
         }
         val geometryAsset = DiskAssetReader.findFirst(root) { path ->
@@ -91,11 +93,7 @@ internal object AttachedCosmeticParser {
             }
             findAnimation(root)?.let { animate(scene, it, cosmeticId) }
 
-            val texture = RemoteTextures.stagePng(
-                Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"),
-                textureFile,
-                checkColor = slot == BodySlot.Aura,
-            )
+            val texture = RemoteTextures.stagePng(Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "$prefix/texture"), textureFile)
             ParsedAttachedCosmetic(
                 AttachedCosmetic(
                     id = attachedId(name),

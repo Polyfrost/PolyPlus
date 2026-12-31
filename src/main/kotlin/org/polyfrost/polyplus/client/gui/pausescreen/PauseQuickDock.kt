@@ -7,7 +7,7 @@ import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.polyplus.client.gui.PlayerFace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +77,7 @@ private val CUSTOMIZE_DROP = 46.dp
 
 private fun guiScale(): Int {
     //? if > 1.8.9 {
-    return Minecraft.getInstance().window.guiScale.toInt()
+    return Minecraft.getInstance().window.guiScale/*? if < 1.21.11 {*//*.toInt()*//*?}*/
     //?} else {
     /*return Window(Minecraft.getInstance()).scale
     *///?}
@@ -129,7 +129,7 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
             if (current != null || screen.online) {
                 Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (current != null) {
-                        PlayerHead(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
+                        PlayerFace(playerId = ClientPlatform.localPlayerUuid(), size = 30.dp, modifier = Modifier, shape = headShape(30.dp))
                         VoiceButtons(current)
                     }
                     if (screen.online) {
@@ -282,7 +282,7 @@ private fun DockTile(
             .rowFrame(false, hovered && live, PolyTheme.shape(12.dp))
             .graphicsLayer { alpha = if (enabled) 1f else disabledAlpha }
             .hoverable(interaction)
-            .then(if (live && onClick != null) Modifier.control(label, onClick, indication = false, interactionSource = interaction) else Modifier),
+            .then(if (live) Modifier.control(label, onClick, indication = false, interactionSource = interaction) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content(hovered)

@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens.connection
 
+import org.polyfrost.compose.host.LocalMaxDensity
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
@@ -85,7 +86,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.LevelLoadingScreen
 //?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.gui.screen.menu.multiplayer.DownloadingTerrainScreen
+import net.minecraft.client.gui.screens.ReceivingLevelScreen
 *///?}
 //? if < 1.21.10 && > 1.8.9
 /*import net.minecraft.client.gui.screens.ReceivingLevelScreen*/
@@ -201,7 +202,7 @@ internal fun HeldSceneFrame(hold: SceneHold, cover: Boolean = false, content: @C
         val heightPx = constraints.maxHeight.toFloat()
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
         val outer = LocalDensity.current
-        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+        val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         val ink = PolyTheme.current.pageBackground.copy(alpha = 1f)
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
@@ -323,6 +324,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
     val shape = PolyTheme.shape(CardRadius)
     return when (shell) {
         ScreenShell.Lobby -> panel(CardRadius)
+
         ScreenShell.Menu -> {
             val surface = PanelSurface
             sceneFrost(shape)
@@ -330,6 +332,7 @@ private fun Modifier.connectionSurface(shell: ScreenShell): Modifier {
                 .background(if (polyGlassTheme) surface else surface.copy(alpha = max(surface.alpha, OPAQUE_FLOOR)), shape)
                 .border(1.dp, SocialBorderColor, shape)
         }
+
         ScreenShell.InGame -> pauseGlass(CardRadius).clip(shape)
     }
 }
@@ -408,7 +411,7 @@ object TerrainCard {
         val closing = layer ?: return
         layer = null
         Snapshot.sendApplyNotifications()
-        runCatching { closing.close() }
+        val _ = runCatching { closing.close() }
     }
 
     @JvmStatic
@@ -418,7 +421,7 @@ object TerrainCard {
         //?} elif > 1.8.9 {
         /*if (layer != null && screen !is LevelLoadingScreen && screen !is ReceivingLevelScreen) release()
         *///?} else {
-        /*if (layer != null && screen !is DownloadingTerrainScreen) release()
+        /*if (layer != null && screen !is ReceivingLevelScreen) release()
         *///?}
     }
 
@@ -468,7 +471,7 @@ private fun CardViewport(shell: ScreenShell, content: @Composable () -> Unit) {
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
         val outer = LocalDensity.current
         val density = if (shell == ScreenShell.Lobby) {
-            val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT))
+            val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
             remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         } else {
             scaledDensity(ShellModal.UI_SCALE)

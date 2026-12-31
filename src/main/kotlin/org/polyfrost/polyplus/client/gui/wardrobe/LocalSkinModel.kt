@@ -16,11 +16,12 @@ internal object LocalSkinModel {
 
     private var current by mutableStateOf<Boolean?>(null)
     private var watchers = 0
+
     @Volatile
     private var poller: Job? = null
 
     val slim: Boolean
-        get() = current ?: ClientPlatform.runOnMainSync { ClientPlatform.localSkinSlim() }
+        get() = current ?: ClientPlatform.runOnMainSync { ClientPlatform.localDisplaySkinSlim() }
 
     @Synchronized
     fun watch() {
@@ -28,7 +29,7 @@ internal object LocalSkinModel {
         if (poller != null) return
         poller = PolyPlusClient.SCOPE.launch {
             while (true) {
-                runCatching { ClientPlatform.runOnMainSync(::refresh) }
+                val _ = runCatching { ClientPlatform.runOnMainSync(::refresh) }
                 delay(POLL_MS)
             }
         }
@@ -45,7 +46,7 @@ internal object LocalSkinModel {
 
     private fun refresh() {
         if (poller == null) return
-        val slim = ClientPlatform.localSkinSlim()
+        val slim = ClientPlatform.localDisplaySkinSlim()
         if (current != slim) current = slim
     }
 }

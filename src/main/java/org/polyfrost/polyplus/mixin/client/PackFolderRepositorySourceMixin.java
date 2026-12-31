@@ -24,11 +24,12 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.validation.DirectoryValidator;
 //? if >= 26.4 {
-/*import net.minecraft.world.level.validation.ContentValidationException;
-*///?} else
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import net.minecraft.world.level.validation.ContentValidationException;
+//?} else
+//import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
 import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -42,12 +43,20 @@ public abstract class PackFolderRepositorySourceMixin {
     private static final PackSelectionConfig POLYPLUS$CONFIG = new PackSelectionConfig(false, Pack.Position.TOP, false);
 
     @Unique
-    private static Boolean polyplus$deferred;
+    private static @Nullable Boolean polyplus$deferred;
 
-    @Shadow @Final private Path folder;
-    @Shadow @Final private PackType packType;
-    @Shadow @Final private PackSource packSource;
-    @Shadow @Final private DirectoryValidator validator;
+    @Shadow
+    @Final
+    private Path folder;
+    @Shadow
+    @Final
+    private PackType packType;
+    @Shadow
+    @Final
+    private PackSource packSource;
+    @Shadow
+    @Final
+    private DirectoryValidator validator;
 
     @Inject(method = "loadPacks", at = @At("TAIL"))
     private void polyplus$loadNestedPacks(Consumer<Pack> result, CallbackInfo ci) {
@@ -55,6 +64,8 @@ public abstract class PackFolderRepositorySourceMixin {
         polyplus$walk(this.folder, 0, result, new HashSet<>());
     }
 
+    // a folder that stops listing keeps the packs and groups read before it
+    @SuppressWarnings("EmptyCatch")
     @Unique
     private void polyplus$walk(Path dir, int depth, Consumer<Pack> result, Set<Path> ancestors) {
         if (depth > PackFolders.MAX_DEPTH) return;
@@ -75,11 +86,12 @@ public abstract class PackFolderRepositorySourceMixin {
                     PackLocationInfo info = new PackLocationInfo(id, Component.literal(child.getFileName().toString()), this.packSource, Optional.empty());
                     Pack pack = Pack.readMetaAndCreate(info, resources, this.packType, POLYPLUS$CONFIG);
                     if (pack != null) result.accept(pack);
-                } else if (Files.isDirectory(child)
-                    && !child.getFileName().toString().startsWith(".")
-                    && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
-                    groups.add(child);
-                }
+                } else
+                    if (Files.isDirectory(child)
+                            && !child.getFileName().toString().startsWith(".")
+                            && !Files.isRegularFile(child.resolve("pack.mcmeta"))) {
+                                groups.add(child);
+                            }
             }
         } catch (IOException ignored) {
         }
@@ -88,28 +100,29 @@ public abstract class PackFolderRepositorySourceMixin {
     }
 
     @Unique
-    private Pack.ResourcesSupplier polyplus$detect(Path entry) {
+    private Pack.@Nullable ResourcesSupplier polyplus$detect(Path entry) {
         try {
             BasicFileAttributes attributes = Files.readAttributes(entry, BasicFileAttributes.class);
             if (attributes.isDirectory()) {
                 if (!Files.isRegularFile(entry.resolve("pack.mcmeta"))) return null;
                 //? if >= 26.4 {
-                /*try {
+                try {
                     this.validator.validateKnownDirectory(entry.toRealPath());
                 } catch (ContentValidationException e) {
                     return null;
                 }
                 return new PathPackResources.PathResourcesSupplier(entry);
-                *///?} else {
-                List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+                //?} else {
+                /*List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
                 this.validator.validateKnownDirectory(entry.toRealPath(), issues);
                 return issues.isEmpty() ? new PathPackResources.PathResourcesSupplier(entry) : null;
-                //?}
+                *///?}
             }
             if (attributes.isRegularFile() && entry.getFileName().toString().endsWith(".zip")) {
                 return new FilePackResources.FileResourcesSupplier(entry);
             }
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            return null;
         }
         return null;
     }
@@ -118,25 +131,25 @@ public abstract class PackFolderRepositorySourceMixin {
     private boolean polyplus$forbidden(Path entry) {
         try {
             //? if < 26.4
-            List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
+            //List<ForbiddenSymlinkInfo> issues = new ArrayList<>();
             Path link = entry;
             for (int hops = 0; Files.isSymbolicLink(link); hops++) {
                 if (hops >= PackFolders.MAX_LINK_HOPS) return true;
                 //? if >= 26.4 {
-                /*this.validator.validateAndResolveLink(link);
-                *///?} else {
-                this.validator.validateSymlink(link, issues);
+                this.validator.validateAndResolveLink(link);
+                //?} else {
+                /*this.validator.validateSymlink(link, issues);
                 if (!issues.isEmpty()) return true;
-                //?}
+                *///?}
                 link = link.resolveSibling(Files.readSymbolicLink(link));
             }
             return false;
         } catch (IOException e) {
             return true;
         //? if >= 26.4 {
-        /*} catch (ContentValidationException e) {
+        } catch (ContentValidationException e) {
             return true;
-        *///?}
+        //?}
         }
     }
 
@@ -150,7 +163,8 @@ public abstract class PackFolderRepositorySourceMixin {
             try {
                 Class.forName("dev.microcontrollers.packmanager.gui.FolderedPackSelectionScreen", false, FolderRepositorySource.class.getClassLoader());
                 deferred = true;
-            } catch (ClassNotFoundException | LinkageError ignored) {
+            } catch (ClassNotFoundException | LinkageError e) {
+                deferred = false;
             }
         }
         polyplus$deferred = deferred;

@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.serveredit.ServerStatusProbe
 import org.polyfrost.polyplus.client.network.http.PartyApi
 import org.polyfrost.polyplus.client.network.http.SessionsApi
@@ -187,8 +188,11 @@ object LeaderFollow {
                 current.requested = true
                 current.requestUntil = System.currentTimeMillis() + REQUEST_MS + REQUEST_GRACE_MS
             }
+
             "already_invited_to_session" -> acceptInvite(current) { it.sessionId == current.sessionId }
+
             "blocked" -> SocialErrors.emit("You can't join ${current.name}'s world")
+
             else -> SocialErrors.emit(PartyErrors.message(error, "Couldn't ask to join ${current.name}'s world"))
         }
     }
@@ -209,11 +213,17 @@ object LeaderFollow {
                 val id = packet.inviteId
                 if (id == null) acceptInvite(current) { it.sessionId == current.sessionId } else acceptInvite(current) { it.id == id }
             }
+
             HostedJoinResult.Denied -> SocialErrors.emit("${current.name} didn't let you join their world")
+
             HostedJoinResult.Expired -> SocialErrors.emit("${current.name} didn't answer your request to join")
+
             else -> SocialErrors.emit("Your request to join ${current.name}'s world was cancelled")
         }
     }
+
+    private fun shouldNotifyMove(): Boolean =
+        PolyPlusPartyConfig.partyLeaderMoveNotices && PartyPresence.local.location.kind != LocationKind.Menu
 
     private fun trackHosted(party: Party?) {
         val leader = party?.takeUnless { PartyRepository.isLeader(it) }?.let { it.member(it.leader) }
@@ -223,7 +233,7 @@ object LeaderFollow {
         val session = key?.removePrefix(SESSION_PREFIX)
         val here = key != null && key == PartyPresence.local.location.key
         val current = hosted
-        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader?.player.orEmpty())) {
+        if (current != null && current.sessionId == session && PartyRepository.samePlayer(current.leader, leader.player)) {
             current.here = here
             if (current.requested && System.currentTimeMillis() > current.requestUntil) {
                 current.requested = false
@@ -234,13 +244,13 @@ object LeaderFollow {
         }
         hostedNotice?.let(PartyNotices::retire)
         hostedNotice = null
-        if (session == null || leader == null) {
+        if (session == null) {
             hosted = null
             return
         }
         val next = Hosted(leader.player, session).also { it.here = here }
         hosted = next
-        if (!here && PartyPresence.local.location.kind != LocationKind.Menu) {
+        if (!here && shouldNotifyMove()) {
             hostedNotice = PartyNotices.send("${next.name} is playing in a hosted world", PartyNotices.MOVE_MS, "Join", { joinHostedFromNotice(session) })
         }
     }
@@ -303,10 +313,10 @@ object LeaderFollow {
             lastKey = key
             dismiss()
             val address = location?.display
-            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key && leader != null) {
+            if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key) {
                 val name = PlayerNamesRepository.nameOr(leader.player)
                 card = Card(leader.player, name, address, key, System.currentTimeMillis())
-                if (PartyPresence.local.location.kind != LocationKind.Menu) {
+                if (shouldNotifyMove()) {
                     notice = PartyNotices.send("$name is playing on $address", PartyNotices.MOVE_MS, "Join", { joinFromNotice(key) })
                 }
             }

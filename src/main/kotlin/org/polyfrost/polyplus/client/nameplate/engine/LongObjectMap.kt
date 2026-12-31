@@ -12,6 +12,7 @@ class LongObjectMap<V : Any>(initialCapacity: Int = 16) {
         get() = keys.size
 
     init {
+        @Suppress("CAN_BE_VAL") // KT-90674: false positive for a local written in a loop inside init
         var cap = 8
         while (cap < initialCapacity * 2) cap = cap shl 1
         keys = LongArray(cap)
@@ -24,6 +25,7 @@ class LongObjectMap<V : Any>(initialCapacity: Int = 16) {
         while (true) {
             val value = values[i] ?: return null
             if (keys[i] == key) {
+                // put only stores values of type V
                 @Suppress("UNCHECKED_CAST")
                 return value as V
             }
@@ -54,6 +56,7 @@ class LongObjectMap<V : Any>(initialCapacity: Int = 16) {
             if (keys[i] == key) break
             i = (i + 1) and mask
         }
+        // put only stores values of type V
         @Suppress("UNCHECKED_CAST")
         val removed = values[i] as V
         var hole = i
@@ -81,6 +84,7 @@ class LongObjectMap<V : Any>(initialCapacity: Int = 16) {
     fun keyAt(index: Int): Long = keys[index]
 
     fun valueAt(index: Int): V? {
+        // put only stores values of type V
         @Suppress("UNCHECKED_CAST")
         return values[index] as V?
     }

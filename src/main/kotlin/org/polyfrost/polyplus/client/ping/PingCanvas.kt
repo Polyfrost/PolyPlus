@@ -1,6 +1,8 @@
 package org.polyfrost.polyplus.client.ping
 
 import net.minecraft.client.Minecraft
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -10,10 +12,9 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemStack
 *///?} else {
 /*import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
-import net.minecraft.item.ItemStack
-import org.polyfrost.polyplus.mixin.client.access.GuiElementInvoker
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
+import net.minecraft.world.item.ItemStack
 *///?}
 
 //? if >= 26.1 {
@@ -39,22 +40,31 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         *///?}
     }
 
+    fun disc(x0: Int, y0: Int, diameter: Int, color: Int) {
+        val radius = diameter / 2.0
+        for (row in 0 until diameter) {
+            val dy = row + 0.5 - radius
+            val inset = (radius - sqrt(radius * radius - dy * dy)).roundToInt()
+            fill(x0 + inset, y0 + row, x0 + diameter - inset, y0 + row + 1, color)
+        }
+    }
+
     fun gradient(x0: Int, y0: Int, x1: Int, y1: Int, top: Int, bottom: Int) {
         //? if > 1.8.9 {
         graphics?.fillGradient(x0, y0, x1, y1, top, bottom)
         //?} else {
-        /*(gradientHost as GuiElementInvoker).`polyplus$fillGradient`(x0, y0, x1, y1, top, bottom)
+        /*gradientHost.fillGradient(x0, y0, x1, y1, top, bottom)
         *///?}
     }
 
-    fun text(value: String, x: Int, y: Int, color: Int) {
+    fun text(value: String, x: Int, y: Int, color: Int, shadow: Boolean = true) {
         //? if >= 26.1 {
-        graphics?.text(Minecraft.getInstance().font, value, x, y, color)
+        graphics?.text(Minecraft.getInstance().font, value, x, y, color, shadow)
         //?} elif > 1.8.9 {
-        /*graphics?.drawString(Minecraft.getInstance().font, value, x, y, color)
+        /*graphics?.drawString(Minecraft.getInstance().font, value, x, y, color, shadow)
         *///?} else {
         /*GlStateManager.enableBlend()
-        Minecraft.getInstance().textRenderer.drawWithShadow(value, x.toFloat(), y.toFloat(), color)
+        Minecraft.getInstance().font.draw(value, x.toFloat(), y.toFloat(), color, shadow)
         *///?}
     }
 
@@ -62,7 +72,7 @@ internal class PingCanvas(private val graphics: PingGraphics?) {
         //? if > 1.8.9 {
         return Minecraft.getInstance().font.width(value)
         //?} else {
-        /*return Minecraft.getInstance().textRenderer.getWidth(value)
+        /*return Minecraft.getInstance().font.width(value)
         *///?}
     }
 

@@ -15,14 +15,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
 import org.polyfrost.design.ui.theme.PolyTheme
 import java.util.UUID
 
 @Composable
 internal fun SocialAvatar(playerId: String, size: Dp, modifier: Modifier = Modifier) {
     val uuid = remember(playerId) { parsePlayerUuid(playerId) }
-    PlayerHead(
+    PlayerFace(
         playerId = uuid,
         size = size,
         modifier = modifier,
@@ -65,6 +64,7 @@ internal fun SocialGroupAvatar(memberIds: List<String>, size: Dp, modifier: Modi
                 SocialAvatar(shown[0], size * 0.62f, Modifier.align(Alignment.TopStart).padding(top = gap, start = gap))
                 SocialAvatar(shown[1], size * 0.62f, Modifier.align(Alignment.BottomEnd).padding(bottom = gap, end = gap))
             }
+
             3 -> if (grid) {
                 SocialAvatar(shown[0], size * 0.46f, Modifier.align(Alignment.TopStart).padding(top = gap, start = gap))
                 SocialAvatar(shown[1], size * 0.46f, Modifier.align(Alignment.TopEnd).padding(top = gap, end = gap))
@@ -74,6 +74,7 @@ internal fun SocialGroupAvatar(memberIds: List<String>, size: Dp, modifier: Modi
                 SocialAvatar(shown[1], size * 0.5f, Modifier.align(Alignment.BottomStart).padding(bottom = gap, start = gap))
                 SocialAvatar(shown[2], size * 0.5f, Modifier.align(Alignment.BottomEnd).padding(bottom = gap, end = gap))
             }
+
             else -> {
                 SocialAvatar(shown[0], size * 0.46f, Modifier.align(Alignment.TopStart).padding(top = gap, start = gap))
                 SocialAvatar(shown[1], size * 0.46f, Modifier.align(Alignment.TopEnd).padding(top = gap, end = gap))

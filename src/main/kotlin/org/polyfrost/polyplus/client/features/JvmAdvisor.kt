@@ -11,10 +11,10 @@ import org.polyfrost.polyplus.client.gui.RamGuideScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if > 1.8.9 {
 //~ if >= 26.4 'oshi.SystemInfo' -> 'oshi.spi.SystemInfoFactory'
-import oshi.SystemInfo
+import oshi.spi.SystemInfoFactory
 import oshi.hardware.GlobalMemory
 //~ if >= 26.4 'oshi.util.platform.mac.SysctlUtil' -> 'oshi.ffm.util.platform.mac.SysctlUtilFFM as SysctlUtil'
-import oshi.util.platform.mac.SysctlUtil
+import oshi.ffm.util.platform.mac.SysctlUtilFFM as SysctlUtil
 //?} else {
 /*import com.sun.management.OperatingSystemMXBean
 *///?}
@@ -54,7 +54,7 @@ object JvmAdvisor {
     private const val SPIKE_FACTOR = 2.0
     private const val ADVICE_INTERVAL_MS = 2L * 24L * 60L * 60L * 1000L
     private const val NOTIFICATION_TITLE = "OneClient RAM Analysis"
-    private const val NOTIFICATION_DURATION_MS = 60_000f
+    private const val NOTIFICATION_DURATION_MS = 60_000L
 
     enum class Kind { RAISE_HEAP, LOWER_HEAP, FREE_SYSTEM_MEMORY, SWITCH_TO_G1 }
 
@@ -301,7 +301,7 @@ object JvmAdvisor {
     private fun hostMemory(): HostMemory? = runCatching {
         val mb = 1024L * 1024L
         //~ if >= 26.4 'SystemInfo()' -> 'SystemInfoFactory.create()'
-        val memory = SystemInfo().hardware.memory
+        val memory = SystemInfoFactory.create().hardware.memory
         val totalMb = memory.total / mb
         val availableMb = memory.available / mb
         HostMemory(
@@ -316,7 +316,9 @@ object JvmAdvisor {
         return runCatching {
             when {
                 os.startsWith("Mac") -> SysctlUtil.sysctl(MAC_PRESSURE_SYSCTL, PRESSURE_UNKNOWN)
+
                 os.startsWith("Linux") -> linuxPressure(Files.readString(Paths.get(LINUX_PSI_PATH)))
+
                 os.startsWith("Windows") -> {
                     val mb = 1024L * 1024L
                     val swap = runCatching {
@@ -324,6 +326,7 @@ object JvmAdvisor {
                     }.getOrDefault(0L to 0L)
                     loadPressure(totalMb, availableMb, swap.first, swap.second)
                 }
+
                 else -> PRESSURE_UNKNOWN
             }
         }.getOrDefault(PRESSURE_UNKNOWN)

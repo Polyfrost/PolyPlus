@@ -57,7 +57,6 @@ internal object SocialChatLink {
     fun close() {
         active = null
     }
-
 }
 
 @Composable

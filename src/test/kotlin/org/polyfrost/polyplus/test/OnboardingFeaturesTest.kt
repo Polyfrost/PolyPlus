@@ -8,25 +8,24 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.features.OnboardingFeatures.id
 import org.polyfrost.polyplus.client.gui.betterGrassPreviewPath
 import org.polyfrost.polyplus.client.gui.gammaPreviewPaths
 import org.polyfrost.polyplus.client.gui.modGuidePaths
 
 class OnboardingFeaturesTest {
     private val everyCard = OnboardingFeatures.ModCard.entries.toList()
-    private val newestCards = listOf(
-        OnboardingFeatures.ModCard.GRASS,
-        OnboardingFeatures.ModCard.CAPES,
-        OnboardingFeatures.ModCard.SKIN_LAYERS,
-    )
+
+    private fun ids(cards: Collection<OnboardingFeatures.ModCard>) = cards.map { it.id }.toSet()
+
+    private fun newModCards(available: List<OnboardingFeatures.ModCard>, answered: Set<String>) =
+        OnboardingFeatures.newModCards(available, answered)
+
+    private fun afterRun(available: List<OnboardingFeatures.ModCard>, before: Set<String> = emptySet()) =
+        OnboardingFeatures.answeredAfterRun(before, available)
 
     @Test
-    fun `a first run is offered every card its mods support`() {
-        assertEquals(everyCard, OnboardingFeatures.newModCards(completedVersion = 0, available = everyCard))
-    }
-
-    @Test
-    fun `a returning user only walks the cards added since they last finished`() {
+    fun `an existing user keeps exactly the cards they were still owed`() {
         assertEquals(
             listOf(
                 OnboardingFeatures.ModCard.GRASS,
@@ -36,75 +35,47 @@ class OnboardingFeaturesTest {
                 OnboardingFeatures.ModCard.BLOCK_HIGHLIGHT,
                 OnboardingFeatures.ModCard.DYNAMIC_LIGHTS,
             ),
-            OnboardingFeatures.newModCards(completedVersion = 1, available = everyCard),
+            newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 1)),
         )
-    }
-
-    @Test
-    fun `reviewed or unavailable mod settings do not reopen onboarding`() {
-        assertTrue(
-            OnboardingFeatures.newModCards(
-                completedVersion = OnboardingFeatures.MOD_SETTINGS_VERSION,
-                available = everyCard,
-            ).isEmpty(),
-        )
-        assertTrue(OnboardingFeatures.newModCards(completedVersion = 0, available = emptyList()).isEmpty())
-    }
-
-    @Test
-    fun `every card is tagged with a version that has actually shipped`() {
-        everyCard.forEach { card ->
-            assertTrue(
-                card.introducedIn in 1..OnboardingFeatures.MOD_SETTINGS_VERSION,
-                "${card.name} claims version ${card.introducedIn}",
-            )
-        }
-    }
-
-    @Test
-    fun `a cardless mods page does not bury the cards of mods installed later`() {
-        val completed = OnboardingFeatures.completedModSettingsVersion(completedVersion = 0, available = emptyList())
-
-        assertEquals(0, completed)
-        assertEquals(everyCard, OnboardingFeatures.newModCards(completed, available = everyCard))
         assertEquals(
-            OnboardingFeatures.MOD_SETTINGS_VERSION,
-            OnboardingFeatures.completedModSettingsVersion(completedVersion = 0, available = everyCard),
+            listOf(OnboardingFeatures.ModCard.GAMMA),
+            newModCards(everyCard, OnboardingFeatures.answered(emptyList(), legacyVersion = 6)),
         )
     }
 
     @Test
-    fun `a run that never offered the newest card still offers it later`() {
-        val olderCards = everyCard.filter { it.introducedIn < OnboardingFeatures.MOD_SETTINGS_VERSION }
+    fun `a new user has answered nothing`() {
+        assertTrue(OnboardingFeatures.answered(emptyList(), legacyVersion = 0).isEmpty())
+    }
 
-        val completed = OnboardingFeatures.completedModSettingsVersion(completedVersion = 0, available = olderCards)
-
-        assertEquals(OnboardingFeatures.MOD_SETTINGS_VERSION - 1, completed)
+    @Test
+    fun `saved answers add to the legacy ones`() {
         assertEquals(
-            newestCards,
-            OnboardingFeatures.newModCards(completed, available = everyCard),
+            listOf(OnboardingFeatures.ModCard.GAMMA),
+            newModCards(everyCard, OnboardingFeatures.answered(ids(everyCard - OnboardingFeatures.ModCard.GAMMA), legacyVersion = 0)),
         )
-    }
-
-    @Test
-    fun `a card that was available but unreadable still counts as walked`() {
-        val completed = OnboardingFeatures.completedModSettingsVersion(completedVersion = 0, available = everyCard)
-
-        assertEquals(OnboardingFeatures.MOD_SETTINGS_VERSION, completed)
-        assertTrue(OnboardingFeatures.newModCards(completed, available = everyCard).isEmpty())
-    }
-
-    @Test
-    fun `a newest card that is unavailable does not count as walked`() {
-        val withoutNewest = everyCard - newestCards.toSet()
-
-        val completed = OnboardingFeatures.completedModSettingsVersion(completedVersion = 0, available = withoutNewest)
-
-        assertEquals(OnboardingFeatures.MOD_SETTINGS_VERSION - 1, completed)
         assertEquals(
-            newestCards,
-            OnboardingFeatures.newModCards(completed, available = everyCard),
+            emptyList<OnboardingFeatures.ModCard>(),
+            newModCards(everyCard, OnboardingFeatures.answered(listOf(OnboardingFeatures.ModCard.GAMMA.id), legacyVersion = 6)),
         )
+    }
+
+    @Test
+    fun `a run only answers the cards whose mods were there`() {
+        val missing = listOf(OnboardingFeatures.ModCard.MOUNT, OnboardingFeatures.ModCard.GAMMA)
+
+        val answered = afterRun(available = everyCard - missing.toSet())
+
+        assertEquals(missing, newModCards(everyCard, answered))
+        assertTrue(newModCards(everyCard, afterRun(everyCard, answered)).isEmpty())
+    }
+
+    @Test
+    fun `a card answered at an older revision is offered again`() {
+        val card = OnboardingFeatures.ModCard.BLOCK_HIGHLIGHT
+        val answered = ids(everyCard - card) + "${card.name}@${card.introducedIn - 1}"
+
+        assertEquals(listOf(card), newModCards(everyCard, answered))
     }
 
     @Test
@@ -145,7 +116,7 @@ class OnboardingFeaturesTest {
                 offered = everyCard - card,
                 available = everyCard,
                 current = false,
-                completedVersion = card.introducedIn - 1,
+                answered = false,
             ),
         )
     }
@@ -156,8 +127,8 @@ class OnboardingFeaturesTest {
         available: List<OnboardingFeatures.ModCard>,
         touched: Set<OnboardingFeatures.ModCard> = emptySet(),
         current: Boolean = false,
-        completedVersion: Int = OnboardingFeatures.MOD_SETTINGS_VERSION,
-    ) = OnboardingFeatures.settledAfterRun(card, offered, available, touched, current, completedVersion)
+        answered: Boolean = true,
+    ) = OnboardingFeatures.settledAfterRun(card, offered, available, touched, current, answered)
 
     @Test
     fun `every better grass preview path resolves`() {
@@ -182,7 +153,7 @@ class OnboardingFeaturesTest {
         assertFalse(guideNeeded(card, movedFromDefault = false), "nothing was changed")
         assertFalse(guideNeeded(card, shown = OnboardingFeatures.guideFlag(card)), "shown twice")
         assertFalse(guideNeeded(card, available = false), "the mod is gone")
-        assertFalse(guideNeeded(card, completedVersion = 0), "the card is still ahead of them")
+        assertFalse(guideNeeded(card, answered = false), "the card is still ahead of them")
     }
 
     @Test
@@ -199,10 +170,10 @@ class OnboardingFeaturesTest {
     private fun guideNeeded(
         card: OnboardingFeatures.ModCard,
         shown: Int = 0,
-        completedVersion: Int = OnboardingFeatures.MOD_SETTINGS_VERSION,
+        answered: Boolean = true,
         available: Boolean = true,
         movedFromDefault: Boolean = true,
-    ) = OnboardingFeatures.guideNeeded(card, shown, completedVersion, available, movedFromDefault)
+    ) = OnboardingFeatures.guideNeeded(card, shown, answered, available, movedFromDefault)
 
     @Test
     fun `both fullbright preview frames resolve`() {
@@ -234,7 +205,7 @@ class OnboardingFeaturesTest {
     fun `overlay tweaks legacy config handler remains supported`() {
         LegacyOverlayHandler.saved = false
 
-        val (instance, save) = OnboardingFeatures.overlayTweaksAccess(LegacyOverlayConfig::class.java)
+        val (instance, save) = OnboardingFeatures.configAccess(LegacyOverlayConfig::class.java)
 
         assertSame(LegacyOverlayHandler.instance, instance)
         save()
@@ -246,7 +217,7 @@ class OnboardingFeaturesTest {
         ModernOverlayConfig.saved = false
         ModernOverlayConfig.fireOverlayHeight = 0f
 
-        val (instance, save) = OnboardingFeatures.overlayTweaksAccess(ModernOverlayConfig::class.java)
+        val (instance, save) = OnboardingFeatures.configAccess(ModernOverlayConfig::class.java)
         OnboardingFeatures.writeFloatingField(instance, "fireOverlayHeight", -0.25)
 
         assertSame(ModernOverlayConfig.INSTANCE, instance)

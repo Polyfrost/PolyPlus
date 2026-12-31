@@ -31,7 +31,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 //? if >= 26.4
-//import org.polyfrost.polyplus.client.lobby.LobbyCompat
+import org.polyfrost.polyplus.client.lobby.LobbyCompat
 import kotlin.math.abs
 
 //? if > 1.8.9 {
@@ -40,11 +40,11 @@ import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screens.options.OptionsSubScreen
 import org.polyfrost.polyplus.client.ping.PingGraphics
 //?} else {
-/*import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen
+/*import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screen.menu.options.ChatOptionsScreen
-import net.minecraft.client.gui.screen.menu.options.ControlsOptionsScreen
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen
 import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
-import net.minecraft.client.gui.screen.menu.options.OptionsScreen
+import net.minecraft.client.gui.screens.options.OptionsScreen
 import net.minecraft.client.gui.screen.menu.options.SkinCustomizationScreen
 import net.minecraft.client.gui.screen.menu.options.SoundsScreen
 import net.minecraft.client.gui.screen.menu.options.VideoOptionsScreen
@@ -105,9 +105,9 @@ object ClientWatermark {
         val window = mc.window
         return Pair(
             //~ if >= 26.4 'mc.mouseHandler.xpos()' -> 'LobbyCompat.mouseX(mc)'
-            (mc.mouseHandler.xpos() * screen.width / window.screenWidth.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseX(mc) * screen.width / window.screenWidth.coerceAtLeast(1)).toFloat(),
             //~ if >= 26.4 'mc.mouseHandler.ypos()' -> 'LobbyCompat.mouseY(mc)'
-            (mc.mouseHandler.ypos() * screen.height / window.screenHeight.coerceAtLeast(1)).toFloat(),
+            (LobbyCompat.mouseY(mc) * screen.height / window.screenHeight.coerceAtLeast(1)).toFloat(),
         )
     }
 
@@ -120,11 +120,11 @@ object ClientWatermark {
     }
     //?} else {
     /*private fun shownOn(screen: Screen): Boolean =
-        screen is InventoryMenuScreen || screen is OptionsScreen || screen is VideoOptionsScreen ||
-            screen is ControlsOptionsScreen || screen is LanguageOptionsScreen || screen is SoundsScreen ||
+        screen is AbstractContainerScreen || screen is OptionsScreen || screen is VideoOptionsScreen ||
+            screen is KeyBindsScreen || screen is LanguageOptionsScreen || screen is SoundsScreen ||
             screen is ChatOptionsScreen || screen is SkinCustomizationScreen
 
-    private fun draggableOn(screen: Screen): Boolean = screen is InventoryMenuScreen
+    private fun draggableOn(screen: Screen): Boolean = screen is AbstractContainerScreen
 
     private fun mouse(screen: Screen): Pair<Float, Float> {
         val window = Minecraft.getInstance().window

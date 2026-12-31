@@ -26,6 +26,7 @@ internal class DetailBudget(
                     if (pressure < MAX_PRESSURE) pressure++
                 }
             }
+
             averageNanos < budgetNanos * RECOVER_FRACTION -> {
                 over = 0
                 if (++under >= recoverFrames) {
@@ -33,6 +34,7 @@ internal class DetailBudget(
                     if (pressure > 0) pressure--
                 }
             }
+
             else -> {
                 over = 0
                 under = 0

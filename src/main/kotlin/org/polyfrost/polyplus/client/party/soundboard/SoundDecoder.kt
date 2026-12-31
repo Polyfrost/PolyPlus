@@ -391,7 +391,9 @@ internal object SoundDecoder {
         val right = channels[1]
         when (assignment) {
             8 -> for (i in 0 until size) right[i] = left[i] - right[i]
+
             9 -> for (i in 0 until size) left[i] += right[i]
+
             10 -> for (i in 0 until size) {
                 val side = right[i]
                 val mid = (left[i] shl 1) or (side and 1)
@@ -414,7 +416,9 @@ internal object SoundDecoder {
         val width = depth - wasted
         when {
             type == 0 -> samples.fill(bits.signed(width), 0, size)
+
             type == 1 -> for (i in 0 until size) samples[i] = bits.signed(width)
+
             type in 8..12 -> {
                 val order = type - 8
                 if (order > size) return false
@@ -431,6 +435,7 @@ internal object SoundDecoder {
                     samples[i] = (samples[i] + prediction).toInt()
                 }
             }
+
             type >= 32 -> {
                 val order = type - 31
                 if (order > size) return false
@@ -447,6 +452,7 @@ internal object SoundDecoder {
                     samples[i] = (samples[i] + (sum shr shift)).toInt()
                 }
             }
+
             else -> return false
         }
         if (wasted > 0) for (i in 0 until size) samples[i] = samples[i] shl wasted

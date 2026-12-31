@@ -27,6 +27,8 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.events.CouponCode
+import org.polyfrost.polyplus.client.gui.events.rememberNow
+import org.polyfrost.polyplus.client.gui.events.span
 import org.polyfrost.polyplus.client.network.http.PlayersApi
 import org.polyfrost.polyplus.client.network.http.SocialApi
 import org.polyfrost.polyplus.client.network.http.responses.ReferralInfo
@@ -35,20 +37,27 @@ import org.polyfrost.polyplus.client.social.SocialErrors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.OffsetDateTime
 
 @Composable
 internal fun AddFriendDialog(onDismiss: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var referral by remember { mutableStateOf<ReferralInfo?>(null) }
+    var missedCode by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        referral = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
+    }
 
     fun submit() {
         val name = username.trim()
         if (name.isEmpty() || sending) return
         sending = true
         error = null
+        missedCode = null
         scope.launch {
             val id = withContext(Dispatchers.IO) { PlayersApi.lookupByUsername(name) }
                 .getOrElse {
@@ -57,7 +66,7 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
                     return@launch
                 }
             if (id == null) {
-                error = "No player found with that username"
+                if (looksLikeReferralCode(name)) missedCode = name else error = "No player found with that username"
                 sending = false
                 return@launch
             }
@@ -104,21 +113,17 @@ internal fun AddFriendDialog(onDismiss: () -> Unit) {
             fontSize = 14.sp,
             onSubmit = { submit() },
         )
-        error?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
-        ReferralSection(onDismiss)
+        val shownError = error ?: missedCode?.takeIf { it == username.trim() }?.let { referralCodeError(referral) }
+        shownError?.let { Text(it, color = SocialDangerText, style = PolyTheme.current.typography.small) }
+        referral?.let { ReferralSection(it, onDismiss) }
     }
 }
 
 @Composable
-private fun ReferralSection(onDismiss: () -> Unit) {
-    var info by remember { mutableStateOf<ReferralInfo?>(null) }
+private fun ReferralSection(referral: ReferralInfo, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var redeeming by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
-        info = withContext(Dispatchers.IO) { SocialApi.referral() }.getOrNull()
-    }
-    val referral = info ?: return
 
     fun redeem() {
         val entered = code.trim()
@@ -137,15 +142,9 @@ private fun ReferralSection(onDismiss: () -> Unit) {
     }
 
     val label = PolyTheme.current.typography.label.copy(fontWeight = FontWeight.Normal)
-    Text("Your referral code", color = SocialTextSecondary, style = label)
-    CouponCode(referral.code)
-    Text(
-        "Give this to a friend who just got OneClient. They can enter it here for a few days after they first join.",
-        color = SocialTextSecondary,
-        style = PolyTheme.current.typography.small,
-    )
-    if (referral.canRedeem()) {
-        Text("Got a friend's referral code?", color = SocialTextSecondary, style = label)
+    val now = rememberNow(1_000L)
+    if (referral.canRedeem(now)) {
+        Text("Got a friend's referral code? Enter it here", color = SocialTextSecondary, style = label)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextField(
                 value = code,
@@ -165,11 +164,42 @@ private fun ReferralSection(onDismiss: () -> Unit) {
                 size = ControlSize.Large,
             )
         }
+        referral.redeemUntil()?.let {
+            Text("You have ${span(now, it)} left to use one.", color = SocialTextSecondary, style = PolyTheme.current.typography.small)
+        }
+    }
+    Text("Your referral code", color = SocialTextSecondary, style = label)
+    CouponCode(referral.code)
+    Text(
+        "Give this to a friend who is new to OneClient. They enter it here or under Redeem code in the Marketplace, in the first few days after they join.",
+        color = SocialTextSecondary,
+        style = PolyTheme.current.typography.small,
+    )
+    if (!referral.canRedeem(now)) {
+        Text(
+            if (referral.referredBy != null) "You already used a friend's referral code."
+            else "You can only use a friend's referral code in the first few days after you join.",
+            color = SocialTextSecondary,
+            style = PolyTheme.current.typography.small,
+        )
     }
 }
 
-private fun ReferralInfo.canRedeem(): Boolean {
-    if (referredBy != null) return false
-    val until = redeemableUntil?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() } ?: return false
-    return OffsetDateTime.now().isBefore(until)
+internal val REFERRAL_CODE = Regex("[A-HJ-NP-Z2-9]{8}")
+
+/** Lowercase needs a digit too, as plain eight letter words are more likely usernames. */
+internal fun looksLikeReferralCode(name: String): Boolean =
+    REFERRAL_CODE.matches(name) || (name.any(Char::isDigit) && REFERRAL_CODE.matches(name.uppercase()))
+
+private fun referralCodeError(referral: ReferralInfo?): String = when {
+    referral == null -> "No player found. That looks like a referral code, not a username"
+    referral.canRedeem() -> "No player found. That looks like a referral code: enter it in the referral code field below"
+    referral.referredBy != null -> "No player found. That looks like a referral code, but you already used one"
+    else -> "No player found. That looks like a referral code, but you can only use one in the first few days after you join"
 }
+
+private fun ReferralInfo.redeemUntil(): Instant? =
+    redeemableUntil?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+
+internal fun ReferralInfo.canRedeem(now: Instant = Instant.now()): Boolean =
+    referredBy == null && redeemUntil()?.isAfter(now) == true

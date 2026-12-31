@@ -1,7 +1,10 @@
 package org.polyfrost.polyplus.client.gui
 
+import androidx.compose.ui.graphics.painter.Painter
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.polyplus.client.gui.replays.openBrowserSafely
+import org.polyfrost.polyplus.compat.replay.ReplayProviders
 
 //? if fabric || ornithe {
 import net.fabricmc.loader.api.FabricLoader
@@ -19,8 +22,12 @@ internal class ModIntegrationButton(
     val isPresent: () -> Boolean,
     val onClick: (Screen) -> Unit,
     logo: () -> ByteArray? = { null },
+    painter: () -> Painter? = { null },
+    val badge: () -> Int = { 0 },
 ) {
     val logo: ByteArray? by lazy(logo)
+
+    val painter: Painter? by lazy(painter)
 }
 
 internal object ModIntegrationButtons {
@@ -63,6 +70,15 @@ internal object ModIntegrationButtons {
     fun available(): List<ModIntegrationButton> = all.filter(::isAvailable)
 
     fun availableModMenu(): ModIntegrationButton? = modMenuButton.takeIf(::isAvailable)
+
+    fun replays(): List<ModIntegrationButton> = ReplayProviders.available.map { provider ->
+        ModIntegrationButton(
+            icon = ASSETS + "video-recorder.svg",
+            tooltip = "${provider.name} replays",
+            isPresent = { true },
+            onClick = { provider.openBrowserSafely() },
+        )
+    }
 
     fun withoutModMenu(): List<ModIntegrationButton> = available() - modMenuButton
 
@@ -144,7 +160,7 @@ private class ParentScreenFactory(private vararg val classNames: String) {
         //?} elif > 1.8.9 {
         /*mc.setScreen(screen)
         *///?} else {
-        /*mc.openScreen(screen)
+        /*mc.setScreen(screen)
         *///?}
     }
 }
