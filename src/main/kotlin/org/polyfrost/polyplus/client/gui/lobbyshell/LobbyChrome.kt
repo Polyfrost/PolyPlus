@@ -298,6 +298,7 @@ private fun AccountsDock(lobby: LobbyShell) {
         lobby::closeAccounts,
         if (page != AccountsPage.Home) ({ state.back() }) else null,
         lobby::escapeAccounts,
+        if (state.closesOnOutsideClick) lobby::closeAccounts else null,
     ) { AccountsPanelContent(state) }
 }
 

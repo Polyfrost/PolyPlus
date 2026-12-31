@@ -8,6 +8,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -51,6 +53,7 @@ import org.polyfrost.compose.host.controller.controllerFocusScope
 import org.polyfrost.compose.host.controller.focusEntry
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.notFocusable
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EscapeCloses
@@ -94,6 +97,7 @@ internal fun DockedPanel(
     onClose: () -> Unit,
     onBack: (() -> Unit)? = null,
     onEscape: () -> Unit = onClose,
+    onOutsideClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val progress by animateFloatAsState(if (open) 1f else 0f, fadeSpec(tween(PANEL_MILLIS, easing = FastOutSlowInEasing)))
@@ -104,6 +108,14 @@ internal fun DockedPanel(
     val root = LocalRootSize.current
     val marginPx = with(LocalDensity.current) { LobbyLayout.Margin.toPx() }
     Box(Modifier.fillMaxSize()) {
+        if (open && onOutsideClick != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .notFocusable()
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onOutsideClick),
+            )
+        }
         Column(
             Modifier
                 .align(Alignment.TopEnd)

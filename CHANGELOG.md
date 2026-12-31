@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Leaving a server or world that has its own resource pack shows the lobby without a loading bar over it
+- Clicking outside the lobby's Accounts panel closes it, unless you are signing in or typing an offline name
 
 ## [2.8.1] - 2026-12-31
 
