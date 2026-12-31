@@ -36,6 +36,7 @@ import org.polyfrost.polyplus.client.events.EventsRepository
 import org.polyfrost.polyplus.client.featured.FeaturedServers
 import org.polyfrost.polyplus.client.featured.ServerFolders
 import org.polyfrost.polyplus.client.featured.normalizeServerAddress
+import org.polyfrost.polyplus.client.features.BadMods
 import org.polyfrost.polyplus.client.gui.AccountsPanelState
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialChatLink
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialEscape
@@ -190,6 +191,8 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         PolyPlusLobbyConfig.tourSeen = true
         PolyPlusLobbyConfig.save()
     }
+
+    fun warningShown(): Boolean = !feed.starting.value && BadMods.warnings.isNotEmpty()
 
     fun skipIntro(): Boolean = (!setup || LobbyScene.overlayAlpha <= 0f) && !LobbyWardrobe.open && LobbyScene.skipIntro()
 

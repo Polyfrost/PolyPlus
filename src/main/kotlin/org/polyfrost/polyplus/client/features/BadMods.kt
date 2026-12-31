@@ -180,7 +180,8 @@ object BadMods {
     private fun showWhenReady(): Boolean {
         if (warnings.isEmpty()) return true
         return when (val screen = ClientPlatform.currentScreen()) {
-            is PolyPlusLobbyScreen -> true
+            // A lobby that fails to load is replaced by the vanilla title screen, which needs its own dialog
+            is PolyPlusLobbyScreen -> false
 
             is PolyPlusMainMenuScreen -> true
 
