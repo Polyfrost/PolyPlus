@@ -35,7 +35,7 @@ object LobbyGrab {
     private const val FOLLOW_RATE = 16.0
     private const val MAX_REACH = 10.0
     private const val MIN_LIFT = 0.45
-    private const val MAX_LIFT = 3.5
+    private const val MAX_LIFT = 5.0
     private const val MIN_SCALE = 1.0e-4
     private const val DROP_GRAVITY = 32.0
     private const val MIN_DROP_TICKS = 5

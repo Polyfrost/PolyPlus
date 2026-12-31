@@ -1009,7 +1009,7 @@ private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize
                     layout(0, 0) {
                         spot.at.longValue
                         val live = spot.label ?: label
-                        placeable.placeWithLayer(live.pixelX(root.width) - placeable.width / 2, live.pixelY(root.height) - placeable.height - notch)
+                        placeable.placeWithLayer(live.pixelX(root.width) - placeable.width / 2, (live.pixelY(root.height) - placeable.height - notch).coerceAtLeast(LobbyLayout.Top.roundToPx()))
                     }
                 },
             )
