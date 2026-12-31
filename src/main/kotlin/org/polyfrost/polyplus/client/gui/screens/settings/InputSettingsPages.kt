@@ -3,6 +3,7 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,20 +14,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
@@ -127,11 +137,53 @@ private fun ControlsPage() {
     val sections = remember(refresh, revision) { InputSettingsPlatform.controlsSections() }
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
-    InputPageScroll { columns ->
-        InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.")
-        KeyBindsKeymap(keys, refresh)
-        sections.forEach { SectionBlock(it, columns, changed) }
-        KeyBindsSection(keys, refresh)
+    val rows = rememberKeyBindRows(refresh)
+    val blocks = remember(sections) { sections.filter { it.rows.isNotEmpty() } }
+    val firstBlock = if (KeyBindsPlatform.keymap) 2 else 1
+    val list = rememberLazyListState()
+    RevealFocusedBlock(list, blocks, firstBlock)
+    KeyBindsSession(keys) { list.scrollToItem(firstBlock + blocks.size) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = if (maxWidth >= TwoColumnWidth) 2 else 1
+        ScrollContainer(list, Modifier.fillMaxSize(), fadingEdges = true, reserveGutter = true) {
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 8.dp)) {
+                item(key = "header", contentType = "header") { InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.") }
+                if (KeyBindsPlatform.keymap) {
+                    item(key = "keymap", contentType = "keymap") {
+                        KeepItemBuilt()
+                        Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) }
+                    }
+                }
+                itemsIndexed(blocks, key = { index, _ -> "section:$index" }, contentType = { _, _ -> "section" }) { _, section ->
+                    Box(Modifier.padding(top = SectionGap)) { SectionBlock(section, columns, changed) }
+                }
+                keyBindItems(keys, rows, SectionGap)
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeepItemBuilt() {
+    val container = LocalPinnableContainer.current
+    DisposableEffect(container) {
+        val pinned = container?.pin()
+        onDispose { pinned?.release() }
+    }
+}
+
+@Composable
+private fun RevealFocusedBlock(list: LazyListState, blocks: List<SettingSection>, firstBlock: Int) {
+    val focus = LocalSettingsFocus.current
+    val current by rememberUpdatedState(blocks)
+    LaunchedEffect(focus, list) {
+        snapshotFlow { focus.key }.collectLatest { key ->
+            val index = current.indexOfFirst { block -> block.rows.any { it.key == key } }
+            if (index < 0) return@collectLatest
+            list.scrollToItem(firstBlock + index)
+            delay(FOCUS_SETTLE_MILLIS + FOCUS_HOLD_MILLIS)
+            if (focus.key == key) focus.key = null
+        }
     }
 }
 

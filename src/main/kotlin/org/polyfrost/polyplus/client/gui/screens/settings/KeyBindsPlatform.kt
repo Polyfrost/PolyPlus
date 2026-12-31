@@ -95,21 +95,22 @@ internal object KeyBindsPlatform {
 
     fun rows(): List<KeyBindRow> {
         val all = mc.options.keyMappings
+        val conflicts = conflicts(all)
         val ids = HashMap<String, KeyMapping>()
         val rows = all.sorted().mapIndexed { index, key ->
             val id = if (key.name in ids) key.name + "#" + index else key.name
             ids[id] = key
-            row(key, id, all, index)
+            row(key, id, conflicts[key].orEmpty(), index)
         }
         byId = ids
         return rows
     }
 
+    fun bindState(): List<Any> = mc.options.keyMappings.flatMap { listOf(it, it.saveString(), chordIds(it)) }
+
     fun keyLabel(keyId: String): String? = runCatching { InputConstants.getKey(keyId).displayName.string }.getOrNull()
 
     fun text(key: String): String = Component.translatable(key).string
-
-    fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault }
 
     fun reset(id: String) {
         val key = find(id) ?: return
@@ -288,17 +289,27 @@ internal object KeyBindsPlatform {
         KeyBindCapture.revision++
     }
 
-    private fun row(key: KeyMapping, id: String, all: Array<KeyMapping>, order: Int): KeyBindRow {
-        val conflicts = if (key.isUnbound) {
-            emptyList()
-        } else {
-            //? if >= 1.21.10 {
-            all.filter { other -> other !== key && key.same(other) && (!other.isDefault || !key.isDefault) }
-            //?} else {
-            /*all.filter { other -> other !== key && key.same(other) }
-            *///?}
-                .map { Component.translatable(it.name).string }
+    private fun conflicts(all: Array<KeyMapping>): Map<KeyMapping, List<KeyMapping>> {
+        val conflicts = HashMap<KeyMapping, MutableList<KeyMapping>>()
+        val bound = BooleanArray(all.size) { !all[it].isUnbound }
+        //? if >= 1.21.10
+        val default = BooleanArray(all.size) { all[it].isDefault }
+        for (i in all.indices) {
+            for (j in i + 1 until all.size) {
+                if (!bound[i] && !bound[j]) continue
+                //? if >= 1.21.10
+                if (default[i] && default[j]) continue
+                // key bind mods hook same(), so it goes last and runs once per pair
+                if (all[i] === all[j] || !all[i].same(all[j])) continue
+                if (bound[i]) conflicts.getOrPut(all[i], ::ArrayList).add(all[j])
+                if (bound[j]) conflicts.getOrPut(all[j], ::ArrayList).add(all[i])
+            }
         }
+        return conflicts
+    }
+
+    private fun row(key: KeyMapping, id: String, clashing: List<KeyMapping>, order: Int): KeyBindRow {
+        val conflicts = clashing.map { Component.translatable(it.name).string }
         val text = if (conflicts.isEmpty()) null else Component.translatable("controls.keybinds.duplicateKeybinds", conflicts.joinToString(", ")).string
         return KeyBindRow(
             id,
@@ -469,6 +480,8 @@ internal object KeyBindsPlatform {
         return rows
     }
 
+    fun bindState(): List<Any> = bindings().flatMap { listOf(it, it.keyCode, chordIds(it)) }
+
     fun keyLabel(keyId: String): String? {
         if (keyId.startsWith(LEGACY_PREFIX)) return keyId.removePrefix(LEGACY_PREFIX).toIntOrNull()?.let { Options.getKeyName(it) }
         return runCatching { label(InputConstants.getKey(keyId)) }.getOrNull()
@@ -478,8 +491,6 @@ internal object KeyBindsPlatform {
         val text = I18n.get(key)
         return if (text != key) text else fallbackText[key] ?: key
     }
-
-    fun anyChanged(): Boolean = bindings().any { !isDefault(it) }
 
     fun reset(id: String) {
         val key = find(id) ?: return
