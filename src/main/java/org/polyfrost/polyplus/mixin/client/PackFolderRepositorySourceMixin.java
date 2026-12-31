@@ -27,9 +27,7 @@ import net.minecraft.world.level.validation.DirectoryValidator;
 import net.minecraft.world.level.validation.ContentValidationException;
 //?} else
 //import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
-import net.minecraft.server.packs.repository.RepositorySource;
 import org.polyfrost.polyplus.client.gui.screens.packs.PackFolders;
-import org.polyfrost.polyplus.client.gui.screens.packs.PackScans;
 import org.spongepowered.asm.mixin.Final;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -59,12 +57,6 @@ public abstract class PackFolderRepositorySourceMixin {
     @Shadow
     @Final
     private DirectoryValidator validator;
-
-    // before the scan, so a file that changes while it runs counts as a change
-    @Inject(method = "loadPacks", at = @At("HEAD"))
-    private void polyplus$recordScan(Consumer<Pack> result, CallbackInfo ci) {
-        if (this.packType == PackType.CLIENT_RESOURCES) PackScans.record((RepositorySource) this, this.folder);
-    }
 
     @Inject(method = "loadPacks", at = @At("TAIL"))
     private void polyplus$loadNestedPacks(Consumer<Pack> result, CallbackInfo ci) {
