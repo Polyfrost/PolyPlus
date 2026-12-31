@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
 import org.polyfrost.polyplus.PolyPlusConstants
@@ -197,7 +198,8 @@ internal object OneClientSettingsLayout {
     /** Lets search open every option on its page of Settings, also after a profile switch, which rebuilds the options */
     fun initialize() {
         mark()
-        ConfigManager.addProfileChangeListener { mark() }
+        // a switch can run on another thread, while the configs reload on the UI thread
+        ConfigManager.addProfileChangeListener { Platform.screen().runOnUiThread(::mark) }
     }
 
     fun mark() = pages.keys.forEach { tree(it) }
