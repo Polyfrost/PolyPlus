@@ -71,10 +71,33 @@ internal object PingTargeting {
     private val LEGACY_KEY = Regex("(?:entity|item|tile)\\.(?:[A-Za-z0-9_]+\\.)*?([A-Za-z0-9_]+)\\.name")
     private val WORD_BREAK = Regex("(?<=[a-z0-9])(?=[A-Z])|_")
 
-    fun wheelLabel(label: String?): String? {
+    fun wheelLabel(label: String?, target: PingTarget?): String? {
         val text = localLabel(label)
         if (label == null || text == null || !PauseText.hasPackGlyphs(text)) return text
-        return (if (LEGACY_KEY.matches(label)) PauseText.translate(label) else PauseText.withoutPackGlyphs(text)).ifEmpty { null }
+        val shown = if (LEGACY_KEY.matches(label)) PauseText.translate(label) else PauseText.withoutPackGlyphs(text)
+        return shown.ifEmpty {
+            targetKeys(target).firstNotNullOfOrNull { key -> PauseText.translate(key).takeUnless { it.isEmpty() || it == key } }
+        }
+    }
+
+    private fun targetKeys(target: PingTarget?): List<String> {
+        //? if > 1.8.9 {
+        val id = target?.id?.replace(':', '.')?.replace('/', '.') ?: return emptyList()
+        return when (target.type) {
+            PingTargetType.BLOCK -> listOf("block.$id")
+            PingTargetType.ITEM -> listOf("item.$id", "block.$id")
+            PingTargetType.ENTITY -> listOf("entity.$id")
+            else -> emptyList()
+        }
+        //?} else {
+        /*val key = when (target?.type) {
+            PingTargetType.BLOCK -> target.id?.let(Block::byKey)?.translationKey
+            PingTargetType.ITEM -> PingMarkers.itemOf(target.entityId?.let { Minecraft.getInstance().level?.getEntity(it) })?.translationKey
+            PingTargetType.ENTITY -> target.id?.let { "entity.$it" }
+            else -> null
+        }
+        return listOfNotNull(key?.let { "$it.name" })
+        *///?}
     }
 
     fun localLabel(label: String?): String? {

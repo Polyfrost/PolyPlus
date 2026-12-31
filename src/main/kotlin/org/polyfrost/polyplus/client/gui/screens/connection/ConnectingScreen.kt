@@ -49,7 +49,7 @@ object ConnectionTarget {
         val hide = Minecraft.getInstance().options.hideServerAddress
         val data = server ?: return if (hide) address?.let { HIDDEN } else address
         val name = PauseText.withoutPackGlyphs(PauseText.plain(data.name)).trim()
-        if (name.isEmpty() || name == I18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
+        if (name.isEmpty() || data.name.trim() == I18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
             return if (hide) HIDDEN else data.ip
         }
         return name
@@ -230,7 +230,7 @@ object ConnectionTarget {
         val hide = Minecraft.getInstance().options.hideServerAddress
         val data = server ?: return if (hide) address?.let { HIDDEN } else address
         val name = PauseText.withoutPackGlyphs(PauseText.plain(data.name)).trim()
-        if (name.isEmpty() || name == LobbyI18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
+        if (name.isEmpty() || data.name.trim() == LobbyI18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
             return if (hide) HIDDEN else data.ip
         }
         return name

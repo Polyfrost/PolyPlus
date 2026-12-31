@@ -18,6 +18,9 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.polyplus.client.gui.pausescreen.ClientTranslationsAccess
+import org.polyfrost.polyplus.client.ping.PingTarget
+import org.polyfrost.polyplus.client.ping.PingTargetType
+import org.polyfrost.polyplus.client.ping.PingTargeting
 import java.nio.file.Path
 import java.util.Optional
 import kotlin.io.path.createDirectories
@@ -58,9 +61,9 @@ class PauseTextTest {
     @TempDir
     lateinit var packs: Path
 
-    private fun pack(id: String, source: PackSource, label: String): PathPackResources {
+    private fun pack(id: String, source: PackSource, label: String, key: String = KEY): PathPackResources {
         val root = packs.resolve(id)
-        root.resolve("assets/minecraft/lang").createDirectories().resolve("en_us.json").writeText("""{"$KEY": "$label"}""")
+        root.resolve("assets/minecraft/lang").createDirectories().resolve("en_us.json").writeText("""{"$key": "$label"}""")
         return PathPackResources(PackLocationInfo(id, Component.literal(id), source, Optional.empty()), root)
     }
 
@@ -102,6 +105,14 @@ class PauseTextTest {
     @Test
     fun `glyphs from the player's pack don't replace the vanilla text`() {
         assertEquals("Back to Game", clientTranslation(pack("vanilla", PackSource.BUILT_IN, "Back to Game"), pack("user", PackSource.DEFAULT, "\uE001")))
+    }
+
+    @Test
+    fun `the ping wheel names a block whose pack name is only a glyph`() {
+        withPacks(pack("vanilla", PackSource.BUILT_IN, "Stone", "block.minecraft.stone"), pack("user", PackSource.DEFAULT, "\uE001", "block.minecraft.stone")) {
+            assertEquals("Stone", PingTargeting.wheelLabel("\uE001", PingTarget(PingTargetType.BLOCK, "minecraft:stone")))
+            assertEquals("Bob", PingTargeting.wheelLabel("\uE001 Bob", PingTarget(PingTargetType.ENTITY, "minecraft:zombie")))
+        }
     }
 
     @Test
