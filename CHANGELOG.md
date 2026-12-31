@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
 ### Fixed
 
 - The Resource Packs page opens faster when no pack files changed (not on 1.8.9)
