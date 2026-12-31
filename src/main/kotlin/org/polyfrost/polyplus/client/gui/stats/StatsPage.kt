@@ -274,7 +274,7 @@ private fun ServerRows(lobby: LobbyShell, servers: List<RankedPlace>) {
         servers.take(MAX_ROWS).forEachIndexed { index, place ->
             val data = entries.firstOrNull { it.data.ip.equals(place.id, ignoreCase = true) }?.data
                 ?: remember(place.id) { ServerData(place.name, place.id, ServerData.Type.OTHER) }
-            val shown = PauseText.withoutPackGlyphs(PauseText.plain(place.name))
+            val shown = PauseText.withoutPackGlyphs(place.name)
             val name = when {
                 !hideAddress && (place.name == unnamed || shown.isEmpty()) -> place.id
                 else -> shown.ifEmpty { PauseText.translate("selectServer.defaultName") }

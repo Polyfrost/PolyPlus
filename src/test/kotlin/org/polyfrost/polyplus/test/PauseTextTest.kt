@@ -46,6 +46,12 @@ class PauseTextTest {
     }
 
     @Test
+    fun `a world name made of glyphs shows its folder`() {
+        assertEquals("New World", PauseText.worldName("\uE001", "New World"))
+        assertEquals("§aBase", PauseText.worldName("§aBase", "base"))
+    }
+
+    @Test
     fun `text in any language is kept`() {
         for (text in listOf("Back to Game", "Zurück zum Spiel", "ゲームに戻る", "العودة إلى اللعبة", "Quit \uD83D\uDE00")) {
             assertFalse(PauseText.hasPackGlyphs(text), text)
@@ -140,7 +146,9 @@ class PauseTextTest {
 
     @Test
     fun `pack glyphs are removed from literal labels`() {
-        assertEquals("Store", PauseText.of(Component.literal("§a\uE001 Store")))
+        assertEquals("Store", PauseText.of(Component.literal("\uE001 Store")))
+        assertEquals("", PauseText.of(Component.literal("§a\uE001")))
+        assertEquals("§aName", PauseText.of(Component.literal("§aName")))
         assertEquals("", PauseText.of(Component.literal("\uE001\uE002")))
     }
 
@@ -209,15 +217,15 @@ class PauseTextTest {
     @Test
     fun `plain text from a pack is used`() {
         withLanguages("lang/en_US.lang" to listOf("$KEY=Back to Game", "$KEY=§aResume")) {
-            assertEquals("Resume", PauseText.translate(KEY))
+            assertEquals("§aResume", PauseText.translate(KEY))
             assertEquals("Host World", PauseText.of("Host World", KEY))
         }
     }
 
     @Test
     fun `pack glyphs are removed from other buttons`() {
-        assertEquals("Store", PauseText.of("§a\uE001 Store", null))
-        assertEquals("Store", PauseText.of(LiteralText("§a\uE001 Store")))
+        assertEquals("Store", PauseText.of("\uE001 Store", null))
+        assertEquals("Store", PauseText.of(LiteralText("\uE001 Store")))
         assertEquals("", PauseText.of("\uE001\uE002", null))
     }
 

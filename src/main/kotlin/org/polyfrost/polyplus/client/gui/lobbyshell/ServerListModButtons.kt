@@ -121,7 +121,7 @@ internal object ServerListModButtons {
                 val handler = (button as? Button)?.let { it.onPress }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)
                 if (isOwn(button, own, mod)) return@mapNotNull null
-                val text = PauseText.of(button.message).ifBlank { WidgetPress.tooltip(button).orEmpty() }
+                val text = PauseText.plain(PauseText.of(button.message)).ifBlank { WidgetPress.tooltip(button).orEmpty() }
                 val key = (button.message.contents as? TranslatableContents)?.key ?: text
                 Found(button.javaClass, key, named(text, mod), mod, button.isActive) { WidgetPress.press(button) }
             }

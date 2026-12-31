@@ -1534,7 +1534,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         return PackItem(
             id = id,
             title = file.fileName.toString(),
-            description = PauseText.of(runCatching { pack.getDescription() }.getOrNull().orEmpty(), null),
+            description = PauseText.plain(PauseText.of(runCatching { pack.getDescription() }.getOrNull().orEmpty(), null)),
             compatible = compatible,
             warning = if (compatible) "" else PauseText.translate(if (format < LEGACY_FORMAT) "resourcePack.incompatible.old" else "resourcePack.incompatible.new"),
             confirm = if (compatible) "" else PauseText.translate(if (format > LEGACY_FORMAT) "resourcePack.incompatible.confirm.new" else "resourcePack.incompatible.confirm.old"),

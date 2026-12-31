@@ -171,7 +171,7 @@ import org.polyfrost.polyplus.client.utils.ClientPlatform
 class DisconnectedShellScreen(shell: ScreenShell, val vanilla: DisconnectedScreen) :
     ShellScreen(shell, vanilla.parent) {
     private val heading = PauseText.of(vanilla.title, TITLE_KEYS.firstOrNull { LobbyI18n.get(it) == vanilla.title })
-    private val reason = PauseText.of(vanilla.reason)
+    private val reason = vanilla.reason.formattedString.let { if (PauseText.hasPackGlyphs(it)) PauseText.of(vanilla.reason) else it }
     private val prompt = SessionRefresh.createPrompt()
     private val promptButton: Button? = prompt?.let { p -> Button(0, 0, 0, p.label().string) }
     private val hold = SceneHold(this)

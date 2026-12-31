@@ -28,8 +28,14 @@ internal object PauseText {
     @JvmStatic
     fun hasPackGlyphs(text: String): Boolean = text.codePoints().anyMatch(::isPackGlyph)
 
-    fun withoutPackGlyphs(text: String): String =
-        if (hasPackGlyphs(text)) buildString { text.codePoints().filter { !isPackGlyph(it) }.forEach(::appendCodePoint) }.trim() else text
+    fun withoutPackGlyphs(text: String): String {
+        if (!hasPackGlyphs(text)) return text
+        val kept = buildString { text.codePoints().filter { !isPackGlyph(it) }.forEach(::appendCodePoint) }.trim()
+        return if (plain(kept).isBlank()) "" else kept
+    }
+
+    fun worldName(name: String, folder: String): String =
+        if (hasPackGlyphs(name)) withoutPackGlyphs(name).ifEmpty { withoutPackGlyphs(folder) }.ifEmpty { "World" } else name
 
     private fun isPackGlyph(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
         Character.PRIVATE_USE, Character.UNASSIGNED -> true
@@ -39,12 +45,12 @@ internal object PauseText {
     //? if > 1.8.9 {
     fun translate(key: String, vararg args: Any): String = of(Component.translatable(key, *args))
 
-    fun of(component: Component): String = resolve(component, serverText = true)
+    fun of(component: Component): String = withoutPackGlyphs(resolve(component, serverText = true))
 
-    fun withoutServerPacks(component: Component): String = resolve(component, serverText = false)
+    fun withoutServerPacks(component: Component): String = withoutPackGlyphs(resolve(component, serverText = false))
 
     private fun resolve(component: Component, serverText: Boolean): String =
-        withoutPackGlyphs(plain(buildString { flatten(component, serverText, this) }))
+        buildString { flatten(component, serverText, this) }
 
     private fun flatten(component: Component, serverText: Boolean, out: StringBuilder) {
         when (val contents = component.contents) {
@@ -86,7 +92,7 @@ internal object PauseText {
             when (component) {
                 is TranslatableText -> resolve(text, component.key, component.args.map { if (it is Text) of(it) else it }.toTypedArray())
                 is Component -> resolve(text, (component.contents as? TranslatableContents)?.key, emptyArray())
-                else -> plain(text)
+                else -> text
             },
         )
         component.siblings.forEach { flatten(it, out) }
@@ -95,9 +101,8 @@ internal object PauseText {
     fun of(text: String, key: String?, vararg args: Any?): String = withoutPackGlyphs(resolve(text, key, args))
 
     private fun resolve(text: String, key: String?, args: Array<out Any?>): String {
-        val plain = plain(text)
-        if (key == null || !hasPackGlyphs(plain)) return plain
-        return I18n.locale?.`polyplus$clientTranslation`(key)?.let { format(it, args) }?.let(::plain) ?: plain
+        if (key == null || !hasPackGlyphs(text)) return text
+        return I18n.locale?.`polyplus$clientTranslation`(key)?.let { format(it, args) } ?: text
     }
 
     private fun format(template: String, args: Array<out Any?>): String? = try {

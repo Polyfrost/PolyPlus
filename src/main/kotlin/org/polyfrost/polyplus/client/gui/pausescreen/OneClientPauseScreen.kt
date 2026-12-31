@@ -38,7 +38,6 @@ import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 //?} else {
 /*import net.minecraft.client.gui.screens.PauseScreen
-import net.minecraft.client.resources.language.I18n
 *///?}
 
 //? if >= 26.1 {
@@ -403,8 +402,8 @@ internal object PauseWorldAccess {
 
     val hostLabel: String
         //? if > 1.8.9 {
-        get() = Component.translatable("polyplus.hostWorld").string
+        get() = PauseText.withoutServerPacks(Component.translatable("polyplus.hostWorld"))
         //?} else {
-        /*get() = I18n.get("polyplus.hostWorld")
+        /*get() = PauseText.translate("polyplus.hostWorld")
         *///?}
 }

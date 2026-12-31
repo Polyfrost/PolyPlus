@@ -202,7 +202,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
         val handler = (widget as? Button)?.let { it.onPress }
         val mod = if (slotted.group == GROUP_OTHER) PauseModSource.of(widget.javaClass, handler?.javaClass) else null
         val group = if (slotted.group == GROUP_OTHER && widget.message.contents is TranslatableContents) GROUP_GAME else slotted.group
-        val text = PauseText.withoutServerPacks(widget.message).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
+        val text = PauseText.plain(PauseText.withoutServerPacks(widget.message)).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
         return PauseEntry(
             System.identityHashCode(widget),
             slotted.slot,
@@ -267,7 +267,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             PauseEntry(
                 System.identityHashCode(button),
                 slot,
-                PauseText.of(button.message, vanillaKey(button.id)).ifBlank { UNNAMED },
+                PauseText.plain(PauseText.of(button.message, vanillaKey(button.id))).ifBlank { UNNAMED },
                 section(mod, GROUP_OTHER),
                 button.active,
                 null,

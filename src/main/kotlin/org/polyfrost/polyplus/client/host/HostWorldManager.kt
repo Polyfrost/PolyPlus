@@ -96,7 +96,7 @@ object HostWorldManager {
         saves.map { save ->
             HostWorldEntry(
                 id = save.saveName,
-                name = save.name,
+                name = PauseText.worldName(save.name, save.saveName),
                 iconBytes = null,
                 gameMode = save.gameMode,
                 lastPlayed = save.lastPlayed,
@@ -136,7 +136,7 @@ object HostWorldManager {
                 }
                 HostWorldEntry(
                     id = summary.levelId,
-                    name = summary.levelName,
+                    name = PauseText.worldName(summary.levelName, summary.levelId),
                     iconBytes = readIcon(summary.icon),
                     gameMode = summary.gameMode,
                     lastPlayed = summary.lastPlayed,

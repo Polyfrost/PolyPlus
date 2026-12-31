@@ -83,7 +83,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
 
     override val recreated: Boolean = screen.seed.isNotEmpty()
 
-    override var name: String by mutableStateOf(screen.worldName)
+    override var name: String by mutableStateOf(readableDefaultName(screen.worldName))
 
     override val folder: String
         get() {
@@ -98,7 +98,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
     private fun saveName(display: String): String {
         var folder = display.trim()
         for (c in SharedConstants.INVALID_FILE_CHARS) folder = folder.replace(c, '_')
-        if (StringUtils.isEmpty(folder)) folder = I18n.get("selectWorld.newWorld")
+        if (StringUtils.isEmpty(folder)) folder = readableDefaultName(I18n.get("selectWorld.newWorld"))
         return CreateWorldScreen.getWorldSaveName(mc.getWorldStorageSource(), folder)
     }
 

@@ -182,7 +182,7 @@ private fun ActionButton(label: String, icon: String, enabled: Boolean, tooltip:
 }
 
 private fun fixingTooltip(world: SingleplayerWorld, key: String): String? =
-    if (world.needsFileFixing) PauseText.translate("selectWorld.requiresFileFixingTooltip.$key") else null
+    if (world.needsFileFixing) PauseText.plain(PauseText.translate("selectWorld.requiresFileFixingTooltip.$key")) else null
 
 @Composable
 internal fun WorldDetailsPanel(state: SingleplayerState, onHost: (String) -> Unit, modifier: Modifier) {

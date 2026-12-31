@@ -45,8 +45,8 @@ internal object WidgetPress {
 
     fun tooltip(widget: AbstractWidget, text: (Component) -> String = PauseText::of): String? {
         val tooltip = widget.tooltip.get() ?: return null
-        //~ if >= 26.4 'text(tooltip.message)' -> 'tooltip.messages.firstOrNull()?.let(text)'
-        return tooltip.messages.firstOrNull()?.let(text)
+        //~ if >= 26.4 'text(tooltip.message).let(' -> 'tooltip.messages.firstOrNull()?.let(text)?.let('
+        return tooltip.messages.firstOrNull()?.let(text)?.let(PauseText::plain)
     }
 }
 //?}

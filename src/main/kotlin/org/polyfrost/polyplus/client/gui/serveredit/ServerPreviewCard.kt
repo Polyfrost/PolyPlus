@@ -97,13 +97,13 @@ private fun MetaLine(data: ServerData, status: PreviewStatus) {
         PreviewStatus.Checking -> AnnotatedString("Checking status...")
 
         //~ if = 1.8.9 'data.motd?.let(PauseText::of).orEmpty()' -> 'PauseText.of(data.motd)'
-        PreviewStatus.Offline -> AnnotatedString(data.motd?.let(PauseText::of).orEmpty(), SpanStyle(color = SocialDangerText))
+        PreviewStatus.Offline -> AnnotatedString(PauseText.plain(data.motd?.let(PauseText::of).orEmpty()), SpanStyle(color = SocialDangerText))
 
         else -> buildAnnotatedString {
             data.players?.let { append("%,d online · ".format(it.online())) }
             append("${data.ping} ms · ")
             withStyle(SpanStyle(color = if (status == PreviewStatus.Incompatible) SocialDangerText else muted)) {
-                append(PauseText.of(data.version))
+                append(PauseText.plain(PauseText.of(data.version)))
             }
         }
     }

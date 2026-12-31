@@ -372,7 +372,7 @@ private fun ServerStatus(data: ServerData, revision: Int) {
     when {
         LobbyServers.failed(data) -> StatusLine(SocialDangerColor, "Offline", SocialDangerText)
 
-        data.state() == ServerData.State.INCOMPATIBLE -> StatusLine(SocialDangerColor, "Incompatible, ${PauseText.of(data.version)}")
+        data.state() == ServerData.State.INCOMPATIBLE -> StatusLine(SocialDangerColor, "Incompatible, ${PauseText.plain(PauseText.of(data.version))}")
 
         data.state() == ServerData.State.SUCCESSFUL -> StatusLine(
             SocialSuccessColor,

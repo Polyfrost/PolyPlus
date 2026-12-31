@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.client.gui.screens.world
 
 import androidx.compose.ui.graphics.ImageBitmap
+import net.minecraft.client.resources.language.I18n
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 
 enum class WorldSection {
@@ -45,7 +46,12 @@ enum class WorldDifficulty(val label: String) {
     *///?}
 }
 
-private fun tr(key: String): String = PauseText.translate(key)
+private fun tr(key: String): String = PauseText.plain(PauseText.translate(key))
+
+private const val DEFAULT_NAME_KEY = "selectWorld.newWorld"
+
+internal fun readableDefaultName(name: String): String =
+    if (PauseText.hasPackGlyphs(name) && name == I18n.get(DEFAULT_NAME_KEY)) tr(DEFAULT_NAME_KEY).ifEmpty { name } else name
 
 data class WorldTypeOption(val id: String, val label: String)
 

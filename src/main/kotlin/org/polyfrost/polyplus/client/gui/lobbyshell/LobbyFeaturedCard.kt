@@ -153,7 +153,7 @@ private fun CardStatus(data: ServerData, revision: Int) {
     when {
         LobbyServers.failed(data) -> CardStatusLine(SocialDangerColor, "Offline", SocialDangerText)
 
-        data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${PauseText.of(data.version)}")
+        data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${PauseText.plain(PauseText.of(data.version))}")
 
         data.state() == ServerData.State.SUCCESSFUL -> CardStatusLine(
             SocialSuccessColor,

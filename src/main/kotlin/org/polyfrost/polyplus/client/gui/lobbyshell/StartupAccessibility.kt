@@ -214,7 +214,7 @@ internal object StartupAccessibility {
         languageStamp = stamp
     }
 
-    private fun text(key: String): String = labels.getOrPut(key) { PauseText.translate(key) }
+    private fun text(key: String): String = labels.getOrPut(key) { PauseText.plain(PauseText.translate(key)) }
 
     private fun move(by: Int) {
         val shown = controls().filter { it != Control.Narrator || narratorAvailable() }

@@ -86,6 +86,8 @@ internal class WorldDraft26(private val screen: CreateWorldScreen) : WorldDraft 
 
     init {
         bindVanilla(screen)
+        val name = readableDefaultName(ui.name)
+        if (name != ui.name) ui.setName(name)
         ui.addListener { tick.intValue++ }
     }
 

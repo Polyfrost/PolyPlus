@@ -58,13 +58,13 @@ internal enum class WorldFilter(val label: String) {
 
 internal enum class WorldListPhase { Loading, Ready, Failed }
 
-private fun tr(key: String): String = PauseText.translate(key)
+private fun tr(key: String): String = PauseText.plain(PauseText.translate(key))
 
 internal fun playedText(lastPlayed: Long): String = relativeDayText(lastPlayed)?.let { "played $it" } ?: "not played yet"
 
 internal class SingleplayerWorld(val summary: LevelSummary) {
     val id: String = summary.levelId
-    val name: String = summary.levelName
+    val name: String = PauseText.worldName(summary.levelName, id)
     val lastPlayed: Long = summary.lastPlayed
     val iconPath: Path? = summary.icon
 
@@ -99,7 +99,7 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     *///?}
 
     //? if > 1.8.9 {
-    val primaryLabel: String = summary.primaryActionMessage().let { if (it === LevelSummary.PLAY_WORLD) "Play" else PauseText.of(it) }
+    val primaryLabel: String = summary.primaryActionMessage().let { if (it === LevelSummary.PLAY_WORLD) "Play" else PauseText.plain(PauseText.of(it)) }
     //?} else {
     /*val primaryLabel: String = "Play"
     *///?}
@@ -115,7 +115,7 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
         /*else -> tr("selectWorld.gameMode.${summary.gameMode.key}")
         *///?}
     }
-    val version: String = if (broken) "" else PauseText.of(summary.worldVersionName)
+    val version: String = if (broken) "" else PauseText.plain(PauseText.of(summary.worldVersionName))
     val commands: Boolean = !broken && summary.hasCommands()
 
     val meta: String = if (broken) playedText(lastPlayed) else listOf(gameMode, playedText(lastPlayed), version).joinToString(META_SEPARATOR)
@@ -131,10 +131,10 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     }
 
     val status: String? = when {
-        broken -> PauseText.of(summary.info)
+        broken -> PauseText.plain(PauseText.of(summary.info))
         summary.isLocked -> tr("selectWorld.locked")
         summary.requiresManualConversion() -> tr("selectWorld.conversion")
-        !summary.isCompatible -> PauseText.of(summary.info)
+        !summary.isCompatible -> PauseText.plain(PauseText.of(summary.info))
         summary.isDowngrade -> "${tr("selectWorld.tooltip.fromNewerVersion1")} ${tr("selectWorld.tooltip.fromNewerVersion2")}"
         needsFileFixing -> tr("selectWorld.requiresFileFixingTooltip.play")
         summary.shouldBackup() -> "${tr("selectWorld.tooltip.snapshot1")} ${tr("selectWorld.tooltip.snapshot2")}"
@@ -238,7 +238,7 @@ internal class SingleplayerState {
             levelSource.findLevelCandidates()
         } catch (error: LevelStorageException) {
             LOGGER.error("Couldn't load level list", error)
-            fail(PauseText.of(error.messageComponent))
+            fail(PauseText.plain(PauseText.of(error.messageComponent)))
             return
         }
         levelSource.loadLevelSummaries(candidates).whenCompleteAsync({ summaries, error ->

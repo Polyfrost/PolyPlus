@@ -44,9 +44,9 @@ internal class LobbyWorlds {
 
     private fun detail(summary: LevelSummary): String {
         //? if > 1.8.9 {
-        val mode = if (summary.isHardcore) PauseText.translate("gameMode.hardcore") else PauseText.of(summary.gameMode.shortDisplayName)
+        val mode = PauseText.plain(if (summary.isHardcore) PauseText.translate("gameMode.hardcore") else PauseText.of(summary.gameMode.shortDisplayName))
         //?} else {
-        /*val mode = PauseText.translate(if (summary.isHardcore) "gameMode.hardcore" else "gameMode.${summary.gameMode.key}")
+        /*val mode = PauseText.plain(PauseText.translate(if (summary.isHardcore) "gameMode.hardcore" else "gameMode.${summary.gameMode.key}"))
         *///?}
         return "$mode, ${playedText(summary.lastPlayed)}"
     }

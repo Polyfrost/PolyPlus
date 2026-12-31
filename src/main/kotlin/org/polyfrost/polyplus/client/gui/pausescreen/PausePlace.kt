@@ -99,7 +99,7 @@ internal object PauseWorld {
 
     fun place(): PausePlace {
         if (!singleplayer) return PausePlace("MULTIPLAYER", PauseText.withoutPackGlyphs(PauseText.plain(serverName())).ifBlank { GENERIC_SERVER }, serverDetail())
-        val name = SocialHosting.worldName?.let(PauseText::plain)?.takeIf { it.isNotBlank() } ?: "World"
+        val name = SocialHosting.worldName?.let { PauseText.withoutPackGlyphs(PauseText.plain(it)) }?.takeIf { it.isNotBlank() } ?: "World"
         val detail = listOf(gameMode(), difficulty()).map(PauseText::plain).filter { it.isNotBlank() }.joinToString(SEPARATOR)
         return when {
             hosted -> PausePlace("HOSTED WORLD", name, serverDetail())
