@@ -47,6 +47,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
     private val glow: ByteArray
     private val bones: IntArray
     private val runs: IntArray
+    private val skinQuads: BooleanArray
     private val effects: HostEffects
 
     val isEmpty: Boolean
@@ -105,6 +106,9 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
             glow = renderer.skinGlow()
             bones = renderer.skinBones()
             runs = renderer.skinRuns()
+            skinQuads = BooleanArray(bones.size / 4) { quad ->
+                asset.ownerSkin && (0 until 4).sumOf { uvs[(quad * 4 + it) * 2 + 1].toDouble() } < SKIN_V_SUM
+            }
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             boneCount = output[Renderer.LAYOUT_BONES]
@@ -206,15 +210,15 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         return out[row * outStride + colorwayAt].toInt()
     }
 
-    fun emit(row: Int, pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int) {
+    fun emit(row: Int, pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int, skin: Boolean = false) {
         if (!ready(row)) return
         SHIFT.translation(shiftX, shiftY, shiftZ)
-        draw(out, row * outStride, computedClock, pose, buffer, light, overlay, SHIFT)
+        draw(out, row * outStride, computedClock, pose, buffer, light, overlay, SHIFT, skin)
     }
 
-    fun emitPlaced(row: Int, placement: Matrix4f, pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int) {
+    fun emitPlaced(row: Int, placement: Matrix4f, pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int, skin: Boolean = false) {
         if (!ready(row)) return
-        draw(out, row * outStride, computedClock, pose, buffer, light, overlay, placement)
+        draw(out, row * outStride, computedClock, pose, buffer, light, overlay, placement, skin)
     }
 
     fun rootOf(row: Int, target: FloatArray): Boolean {
@@ -247,9 +251,9 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
             return out[colorwayAt].toInt()
         }
 
-        fun emit(pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int) {
+        fun emit(pose: Pose, buffer: VertexConsumer, light: Int, overlay: Int, skin: Boolean = false) {
             if (failed || !ready) return
-            draw(out, 0, clock, pose, buffer, light, overlay, UNPLACED)
+            draw(out, 0, clock, pose, buffer, light, overlay, UNPLACED, skin)
         }
     }
 
@@ -261,11 +265,13 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         combat: Boolean,
         colors: Map<String, Int>?,
         eye: Matrix4f?,
+        slim: Boolean = false,
     ): Preview? {
         if (failed || isEmpty) return null
         val wearer = previewWearer()
         val preview = previews.getOrPut(wearer) { Preview(wearer) }
         PetPreviewVariables.fill(PREVIEW_VARIABLES, archetype, signals)
+        PREVIEW_VARIABLES[PetVariables.OWNER_SLIM] = if (slim) 1f else 0f
         fillRow(preview.input, 0, root, PREVIEW_VARIABLES, signals, events, Renderer.DETAIL_FULL)
         preview.input[signalsAt + PlayerSignals.IS_IN_COMBAT] = if (combat) 1f else 0f
         val clock = CosmeticClock.seconds()
@@ -416,6 +422,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         light: Int,
         overlay: Int,
         base: Matrix4f,
+        skin: Boolean,
     ) {
         val frames = asset.frames
         val vScale = 1f / frames
@@ -428,6 +435,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
             val start = runs[run * 4 + 1] * 4
             val end = start + runs[run * 4 + 2] * 4
             for (i in start until end) {
+                if (skinQuads[i shr 2] != skin) continue
                 if (bones[i] != current) {
                     current = bones[i]
                     val b = at + current * 12
@@ -447,7 +455,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
                 pose.transformNormal(DIRECTION.x * inverse, DIRECTION.y * inverse, DIRECTION.z * inverse, NORMAL)
                 buffer.addVertex(
                     POSITION.x, POSITION.y, POSITION.z, WHITE,
-                    uvs[i * 2], uvs[i * 2 + 1] * vScale + vOffset,
+                    uvs[i * 2], if (skin) uvs[i * 2 + 1] * SKIN_V_SCALE else uvs[i * 2 + 1] * vScale + vOffset,
                     overlay, emissive(light, glow[i].toInt()), NORMAL.x, NORMAL.y, NORMAL.z,
                 )
             }
@@ -514,6 +522,8 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
         private const val INITIAL_ROWS = 4
         private const val STRIP_FRAME_SECONDS = 0.1
         private const val WHITE = -1
+        private const val SKIN_V_SCALE = 2f
+        private const val SKIN_V_SUM = 4 / SKIN_V_SCALE
         private const val PREVIEW_BODY_BLOCKS = 0.5f
         private val PREVIEW_WEARERS = HashMap<Long, Long>()
         private val PREVIEW_VARIABLES = FloatArray(PetVariables.NAMES.size)
@@ -567,6 +577,7 @@ internal object PetVariables {
         "pet_action",
         "pet_look_yaw",
         "pet_look_pitch",
+        "pet_owner_slim",
     )
     const val MODE = 0
     const val SPEED = 1
@@ -580,6 +591,7 @@ internal object PetVariables {
     const val ACTION = 9
     const val LOOK_YAW = 10
     const val LOOK_PITCH = 11
+    const val OWNER_SLIM = 12
 
     const val IDLE = 0f
     const val FOLLOWING = 1f

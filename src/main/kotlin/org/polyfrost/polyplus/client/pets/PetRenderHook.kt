@@ -101,6 +101,7 @@ object PetRenderHook {
         var scale = 1f
         var texture: Identifier? = null
         var glow: Identifier? = null
+        var skin: Identifier? = null
         val root = FloatArray(PetScene.ROOT_FLOATS)
         val placement = Matrix4f()
     }
@@ -120,6 +121,7 @@ object PetRenderHook {
         armPet.scene = null
         armPet.texture = null
         armPet.glow = null
+        armPet.skin = null
         //? if >= 1.21.10 {
         releaseDraws()
         //?}
@@ -248,6 +250,9 @@ object PetRenderHook {
             variables[PetVariables.ACTION] = pet.body.action
             variables[PetVariables.LOOK_YAW] = pet.body.lookYaw(alpha)
             variables[PetVariables.LOOK_PITCH] = pet.body.lookPitch(alpha)
+            val skin = if (asset.ownerSkin) PetOwnerSkin.of(player) else null
+            pet.skin = skin?.texture
+            variables[PetVariables.OWNER_SLIM] = if (skin?.slim == true) 1f else 0f
             if (shared != null) {
                 PetPose.roleAnchor(
                     anchor,
@@ -312,6 +317,7 @@ object PetRenderHook {
         if (armed != null) {
             armPet.texture = armed.asset?.let { paint(armed, it, paintedAt) }
             armPet.glow = armed.asset?.glowTexture
+            armPet.skin = armed.skin
         }
     }
 
@@ -556,6 +562,13 @@ object PetRenderHook {
         *///?}
     }
 
+    internal fun skinType(texture: Identifier): RenderType =
+        //? if >= 1.21.11 {
+        RenderTypes.entityTranslucent(texture)
+        //?} else {
+        /*RenderType.entityTranslucent(texture)
+        *///?}
+
     internal fun glowType(texture: Identifier): RenderType = AdditiveEffectTypes.get(texture)
     //?} else {
     /*private fun findOwner(level: ClientLevel, uuid: UUID): Player? = level.getPlayer(uuid)
@@ -634,15 +647,17 @@ object PetRenderHook {
     //? if >= 1.21.10 {
     private val armDraw = ArmDraw()
     private val armGlowDraw = ArmDraw()
+    private val armSkinDraw = ArmDraw()
 
     private class ArmDraw : PooledGeometry {
         var scene: PetScene? = null
         var row = -1
         var light = 0
+        var skin = false
         val placement = Matrix4f()
 
         override fun render(pose: Pose, buffer: VertexConsumer) {
-            scene?.emitPlaced(row, placement, pose, buffer, light, OverlayTexture.NO_OVERLAY)
+            scene?.emitPlaced(row, placement, pose, buffer, light, OverlayTexture.NO_OVERLAY, skin)
         }
     }
 
@@ -655,6 +670,14 @@ object PetRenderHook {
         armDraw.light = light
         armDraw.placement.set(armPet.placement)
         collector.submitCustomGeometry(poseStack, renderType(texture), armDraw)
+        armPet.skin?.let { skin ->
+            armSkinDraw.scene = scene
+            armSkinDraw.row = armPet.row
+            armSkinDraw.light = light
+            armSkinDraw.skin = true
+            armSkinDraw.placement.set(armPet.placement)
+            collector.submitCustomGeometry(poseStack, skinType(skin), armSkinDraw)
+        }
         val glow = armPet.glow ?: return
         armGlowDraw.scene = scene
         armGlowDraw.row = armPet.row
@@ -665,21 +688,25 @@ object PetRenderHook {
 
     private val draws = ArrayList<PetDraw>()
     private val glowDraws = ArrayList<PetDraw>()
+    private val skinDraws = ArrayList<PetDraw>()
 
     private fun releaseDraws() {
         for (draw in draws) draw.scene = null
         for (draw in glowDraws) draw.scene = null
+        for (draw in skinDraws) draw.scene = null
         armDraw.scene = null
         armGlowDraw.scene = null
+        armSkinDraw.scene = null
     }
 
     private class PetDraw : PooledGeometry {
         var scene: PetScene? = null
         var row = -1
         var light = 0
+        var skin = false
 
         override fun render(pose: Pose, buffer: VertexConsumer) {
-            scene?.emit(row, pose, buffer, light, OverlayTexture.NO_OVERLAY)
+            scene?.emit(row, pose, buffer, light, OverlayTexture.NO_OVERLAY, skin)
         }
     }
 
@@ -706,6 +733,14 @@ object PetRenderHook {
             draw.row = pet.row
             draw.light = pet.light
             collector.submitCustomGeometry(poseStack, renderType(textures[i]), draw)
+            pet.skin?.let { skin ->
+                while (skinDraws.size <= i) skinDraws += PetDraw().also { it.skin = true }
+                val worn = skinDraws[i]
+                worn.scene = pet.scene
+                worn.row = pet.row
+                worn.light = pet.light
+                collector.submitCustomGeometry(poseStack, skinType(skin), worn)
+            }
             val glow = glows[i] ?: continue
             while (glowDraws.size <= i) glowDraws += PetDraw()
             val lit = glowDraws[i]
@@ -725,6 +760,9 @@ object PetRenderHook {
         val texture = armPet.texture ?: return
         val pose = poseStack.last()
         scene.emitPlaced(armPet.row, armPet.placement, pose, buffers.getBuffer(renderType(texture)), light, OverlayTexture.NO_OVERLAY)
+        armPet.skin?.let { skin ->
+            scene.emitPlaced(armPet.row, armPet.placement, pose, buffers.getBuffer(skinType(skin)), light, OverlayTexture.NO_OVERLAY, skin = true)
+        }
         val glow = armPet.glow ?: return
         scene.emitPlaced(armPet.row, armPet.placement, pose, buffers.getBuffer(glowType(glow)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
     }
@@ -744,6 +782,9 @@ object PetRenderHook {
         for (i in drawn.indices) {
             val pet = drawn[i]
             pet.scene?.emit(pet.row, pose, buffers.getBuffer(renderType(textures[i])), pet.light, OverlayTexture.NO_OVERLAY)
+            pet.skin?.let { skin ->
+                pet.scene?.emit(pet.row, pose, buffers.getBuffer(skinType(skin)), pet.light, OverlayTexture.NO_OVERLAY, skin = true)
+            }
             val glow = glows[i] ?: continue
             pet.scene?.emit(pet.row, pose, buffers.getBuffer(glowType(glow)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY)
         }
@@ -763,6 +804,9 @@ object PetRenderHook {
         val light = if (player.isOnFire) FULL_BRIGHT else player.getLightLevel(partialTick)
         val pose = identity.last()
         VertexConsumer.draw(texture, PetTextures.isTranslucent(texture)) { buffer -> scene.emitPlaced(armPet.row, armPet.placement, pose, buffer, light, 0) }
+        armPet.skin?.let { skin ->
+            VertexConsumer.draw(skin, true) { buffer -> scene.emitPlaced(armPet.row, armPet.placement, pose, buffer, light, 0, skin = true) }
+        }
         val glow = armPet.glow ?: return
         VertexConsumer.draw(glow, true, additive = true) { buffer -> scene.emitPlaced(armPet.row, armPet.placement, pose, buffer, FULL_BRIGHT, 0) }
     }
@@ -793,6 +837,9 @@ object PetRenderHook {
             val pet = drawn[i]
             val scene = pet.scene ?: continue
             VertexConsumer.draw(textures[i], PetTextures.isTranslucent(textures[i])) { buffer -> scene.emit(pet.row, pose, buffer, pet.light, 0) }
+            pet.skin?.let { skin ->
+                VertexConsumer.draw(skin, true) { buffer -> scene.emit(pet.row, pose, buffer, pet.light, 0, skin = true) }
+            }
             val glow = glows[i] ?: continue
             VertexConsumer.draw(glow, true, additive = true) { buffer -> scene.emit(pet.row, pose, buffer, FULL_BRIGHT, 0) }
         }
