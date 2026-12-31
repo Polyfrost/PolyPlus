@@ -36,6 +36,7 @@ internal object OneClientSettingsLayout {
     private const val SETTINGS_PAGE = "settingsPage"
 
     private const val EVERY_COSMETIC = "allCosmetics"
+    private const val ALL_COSMETICS = "All Cosmetics"
 
     private class Section(val title: String, val options: List<Pair<String, String>>, val folded: Boolean, val paired: Boolean)
 
@@ -213,13 +214,14 @@ internal object OneClientSettingsLayout {
     fun tree(slug: String): Tree? {
         // not from ConfigRegistry, which is still empty when the game starts
         val active = ConfigManager.active()
-        val trees = configs.associateWith { active.get(configId(it)) ?: return null }
+        val trees = configs.mapNotNull { config -> active.get(configId(config))?.let { config to it } }.toMap()
+        if (trees.isEmpty()) return null
         val sections = pages.getValue(slug)
         val shown = LinkedHashMap<String, List<Node>>()
         for (section in sections) {
             shown[section.title] = section.options.mapNotNull { (config, id) ->
-                val tree = trees.getValue(config)
-                if (id == EVERY_COSMETIC) everyCosmetic(tree) else tree.get(id)
+                val tree = trees[config]
+                if (id == EVERY_COSMETIC) tree?.let(::everyCosmetic) else tree?.get(id)
             }
         }
         if (slug == "general") {
@@ -245,12 +247,14 @@ internal object OneClientSettingsLayout {
             { types.map { it.get() }.distinct().singleOrNull() },
             { value -> types.forEach { it.setAsReferential(value) } },
             EVERY_COSMETIC,
-            "All Cosmetics",
+            ALL_COSMETICS,
             "Choose whose cosmetics you can see, or choose for each type below.",
             CosmeticVisibility::class.java,
         )
         first.metadata.orEmpty().filterKeys { it in setOf("visualizer", "options", "default") }.forEach(option::addMetadata)
         types.forEach { type ->
+            // the option itself is in no config, which is what search looks through
+            type.addMetadata("searchTags", listOf(ALL_COSMETICS))
             type.addCallback {
                 bumpResetEpoch(option)
                 false

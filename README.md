@@ -69,7 +69,7 @@ Type a shortcode like `:sob:` and it turns into an emoji. You get suggestions wh
 
 ## Terms of Service
 
-The online features need you to accept the Polyfrost [Terms of Service](https://polyfrost.org/legal/terms) and [Privacy Policy](https://polyfrost.org/legal/privacy). If you decline, parties, voice, hosting, friends, chat and cosmetics stay off. You can change your answer under Privacy in the PolyPlus settings.
+The online features need you to accept the Polyfrost [Terms of Service](https://polyfrost.org/legal/terms) and [Privacy Policy](https://polyfrost.org/legal/privacy). If you decline, parties, voice, hosting, friends, chat and cosmetics stay off. You can change your answer under Privacy in Settings.
 
 ## Compatibility
 

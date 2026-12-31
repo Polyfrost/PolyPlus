@@ -138,7 +138,7 @@ object DuoEmoteHud {
             val accept = PolyPlusConfig.acceptDuoEmoteKeybind
             val decline = PolyPlusConfig.declineDuoEmoteKeybind
             val keys = when {
-                !accept.isBound -> "Set a key for Accept Duo Emote in the PolyPlus settings to join"
+                !accept.isBound -> "Set a key for Accept Duo Emote in Settings to join"
                 decline.isBound -> "Press ${key(accept)} to join or ${key(decline)} to say no"
                 else -> "Press ${key(accept)} to join"
             }
