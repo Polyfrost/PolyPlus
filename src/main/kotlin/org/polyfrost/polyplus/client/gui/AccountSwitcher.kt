@@ -388,8 +388,8 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
             }
 
             else -> {
-                if (account.signedOut && account.refreshable) {
-                    TextButton(text = "Sign in again", onClick = { state.refresh(account) }, size = ControlSize.Compact, enabled = idle)
+                if (account.signedOut) {
+                    TextButton(text = "Sign in again", onClick = { state.open(AccountsPage.AddMicrosoft) }, size = ControlSize.Compact, enabled = idle)
                 } else if (revealed && account.refreshable) {
                     RowIcon("refresh-cw-01", "Refresh ${account.username}", theme.textColorSecondary, idle) { state.refresh(account) }
                 }
