@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.minecraft.client.Minecraft
 import org.polyfrost.polyplus.client.gui.SocialNotices
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.network.http.responses.GroupSummary
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.social.SessionsRepository
@@ -26,9 +27,11 @@ internal object SocialHosting {
 
     val worldName: String?
         //? if > 1.8.9 {
-        get() = Minecraft.getInstance().singleplayerServer?.worldData?.levelName ?: hostedName
+        get() = readable(Minecraft.getInstance().singleplayerServer?.worldData?.levelName) ?: hostedName
         //?} else
-        //get() = Minecraft.getInstance().singleplayerServer?.worldName ?: hostedName
+        //get() = readable(Minecraft.getInstance().singleplayerServer?.worldName) ?: hostedName
+
+    private fun readable(name: String?): String? = name?.let(PauseText::withoutPackGlyphs)?.takeIf { it.isNotBlank() }
 
     fun starting(name: String?) {
         hostedName = name

@@ -337,7 +337,7 @@ internal class EditWorldDraft26(private val screen: EditWorldScreen) : EditWorld
     /*private val summary: LevelSummary? = runCatching { level.getSummary(level.getDataTag()) }.getOrNull()
     *///?}
 
-    override val name: String = summary?.levelName?.takeIf { it.isNotEmpty() } ?: screen.nameEdit.value
+    override val name: String = PauseText.worldName(summary?.levelName?.takeIf { it.isNotEmpty() } ?: screen.nameEdit.value, level.levelId)
 
     override val folder: String get() = level.levelId
 

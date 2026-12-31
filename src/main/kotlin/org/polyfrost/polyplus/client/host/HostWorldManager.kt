@@ -33,6 +33,7 @@ import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 //? if ornithe {
 /*import net.minecraft.world.level.GameType
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.network.http.responses.SessionResponse
 import org.polyfrost.polyplus.client.network.p2p.P2PListenContext
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager

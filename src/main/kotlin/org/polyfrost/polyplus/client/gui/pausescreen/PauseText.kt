@@ -37,10 +37,7 @@ internal object PauseText {
     fun worldName(name: String, folder: String): String =
         if (hasPackGlyphs(name)) withoutPackGlyphs(name).ifEmpty { withoutPackGlyphs(folder) }.ifEmpty { "World" } else name
 
-    private fun isPackGlyph(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
-        Character.PRIVATE_USE, Character.UNASSIGNED -> true
-        else -> false
-    }
+    private fun isPackGlyph(codePoint: Int): Boolean = Character.getType(codePoint).toByte() == Character.PRIVATE_USE
 
     //? if > 1.8.9 {
     fun translate(key: String, vararg args: Any): String = of(Component.translatable(key, *args))

@@ -1,12 +1,13 @@
 package org.polyfrost.polyplus.compat.replay
 
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import java.nio.file.Path
 
 class ReplayEntry(
     val provider: ReplayProvider,
     val path: Path,
     val name: String,
-    val world: String?,
+    world: String?,
     val durationMillis: Long?,
     val modified: Long,
     val size: Long,
@@ -14,6 +15,8 @@ class ReplayEntry(
     val playable: Boolean,
     val warning: String?,
 ) {
+    val world: String? = world?.let(PauseText::withoutPackGlyphs)?.takeIf { it.isNotBlank() }
+
     val icon: ByteArray? by lazy { readIcon() }
 
     fun readIcon(): ByteArray? = runCatching(iconSource).getOrNull()?.takeIf { it.isNotEmpty() }

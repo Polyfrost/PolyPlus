@@ -53,7 +53,7 @@ class PauseTextTest {
 
     @Test
     fun `text in any language is kept`() {
-        for (text in listOf("Back to Game", "Zurück zum Spiel", "ゲームに戻る", "العودة إلى اللعبة", "Quit \uD83D\uDE00")) {
+        for (text in listOf("Back to Game", "Zurück zum Spiel", "ゲームに戻る", "العودة إلى اللعبة", "Quit \uD83D\uDE00", "Quit \uD83E\uDEEA")) {
             assertFalse(PauseText.hasPackGlyphs(text), text)
             //? if > 1.8.9 {
             assertEquals(text, PauseText.of(Component.literal(text)))

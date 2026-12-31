@@ -253,7 +253,7 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     private val data: LevelData? = runCatching { storage.getData(folder) }.getOrNull()
 
-    override val name: String = data?.getName() ?: folder
+    override val name: String = PauseText.worldName(data?.getName() ?: folder, folder)
 
     override val hasIcon: Boolean get() = false
 
