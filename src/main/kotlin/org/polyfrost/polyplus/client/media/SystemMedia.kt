@@ -2,13 +2,13 @@ package org.polyfrost.polyplus.client.media
 
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.mediasession.MediaCommand
-import org.polyfrost.mediasession.MediaFilter
 import org.polyfrost.mediasession.MediaInfo
 import org.polyfrost.mediasession.MediaService
 import org.polyfrost.mediasession.MediaWatcher
 import org.polyfrost.mediasession.averageColor
 import org.polyfrost.mediasession.vividColor
 import org.polyfrost.polyplus.PolyPlusConstants
+import org.polyfrost.polyplus.compat.EvergreenMediaCompat
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -41,13 +41,17 @@ object SystemMedia {
 
     fun supported(): Boolean = safely(false) { MediaService.isSupported() }
 
-    fun acquire() = safely(Unit) { card.acquire() }
+    fun acquire() = safely(Unit) {
+        card.filter = EvergreenMediaCompat.cardFilter()
+        card.acquire()
+    }
 
     fun release() = safely(Unit) { card.release() }
 
-    fun current(): MediaInfo? = safely(null) { card.current }
-
-    fun filterCard(filter: MediaFilter) = safely(Unit) { card.filter = filter }
+    fun current(): MediaInfo? = safely(null) {
+        card.filter = EvergreenMediaCompat.cardFilter()
+        card.current
+    }
 
     fun acquireComputer() = safely(Unit) { computer.acquire() }
 

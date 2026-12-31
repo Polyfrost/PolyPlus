@@ -1,19 +1,23 @@
 package org.polyfrost.polyplus.compat
 
+import org.apache.logging.log4j.LogManager
 import org.polyfrost.mediasession.MediaFilter
-import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.polyplus.client.media.SystemMedia
+import java.lang.reflect.Method
 
 object EvergreenMediaCompat {
-    private const val MEDIA_HUD = "org.polyfrost.evergreenhud.client.hud.media.MediaHud"
+    private const val API = "org.polyfrost.evergreenhud.client.api.MediaHudApi"
 
-    @JvmStatic
-    fun filterChanged(filter: MediaFilter) = SystemMedia.filterCard(cardFilter(filter))
+    private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/EvergreenMediaCompat"))
 
-    @JvmStatic
-    fun hudRemoved() {
-        if (HudManager.activeInstances.none { it.javaClass.name == MEDIA_HUD }) SystemMedia.filterCard(MediaFilter())
+    // null on EvergreenHUD versions without this API
+    private val getFilter: Method? by lazy {
+        if (Mods.evergreenHud) Reflect.find(API)?.let { Reflect.method(it, "getFilter") } else null
     }
 
-    internal fun cardFilter(filter: MediaFilter): MediaFilter = if (filter.sources.isEmpty()) MediaFilter() else filter
+    /** The Media Player HUD's filter when it names any sources, otherwise the default one. */
+    fun cardFilter(): MediaFilter {
+        val getter = getFilter ?: return MediaFilter()
+        val filter = hook.attempt("Could not read EvergreenHUD's media sources", null) { getter.invoke(null) as MediaFilter? }
+        return filter?.takeIf { it.sources.isNotEmpty() } ?: MediaFilter()
+    }
 }
