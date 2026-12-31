@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
@@ -150,7 +148,6 @@ private fun ControlsPage() {
                 item(key = "header", contentType = "header") { InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.") }
                 if (KeyBindsPlatform.keymap) {
                     item(key = "keymap", contentType = "keymap") {
-                        KeepItemBuilt()
                         Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) }
                     }
                 }
@@ -160,15 +157,6 @@ private fun ControlsPage() {
                 keyBindItems(keys, rows, SectionGap)
             }
         }
-    }
-}
-
-@Composable
-private fun KeepItemBuilt() {
-    val container = LocalPinnableContainer.current
-    DisposableEffect(container) {
-        val pinned = container?.pin()
-        onDispose { pinned?.release() }
     }
 }
 
