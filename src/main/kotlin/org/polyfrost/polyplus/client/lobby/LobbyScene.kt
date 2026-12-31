@@ -1970,7 +1970,7 @@ object LobbyScene {
         val avatar = selected
         val leaving = departNanos != 0L
         val shot = (avatar?.takeIf { finite(it.position()) }
-            ?.let { LobbyFraming.shot(restingView(mc, stage, CRANE_SECONDS), it.position(), it.bbHeight.toDouble(), leaving) }
+            ?.let { LobbyFraming.shot(restingView(mc, stage, CRANE_SECONDS), it.position(), it.bbHeight.toDouble(), leaving, stage.interior) }
             ?: if (avatar == null && !leaving) LobbyAdvent.shot(restingView(mc, stage, CRANE_SECONDS)) else null)
             ?.takeIf { finite(it.aim) && finite(it.subject) && it.distance.isFinite() }
         val framing = avatar != null || shot != null
@@ -2763,6 +2763,7 @@ object LobbyFraming {
     private const val MIN_SHOT_DEPTH = 0.5
     private const val FOCUS_CENTER_PULL = 0.2
     private const val FOCUS_SUBJECT_SHARE = 0.6
+    private const val FOCUS_FLOOR_CLEARANCE = 0.1
     private const val FOCUS_BODY_HALF = 0.45
     private const val FOCUS_TAG_LIFT = 0.42
     private const val FOCUS_TAG_HEIGHT = 34.0
@@ -2846,7 +2847,7 @@ object LobbyFraming {
         return if (turn.isFinite()) turn else 0.0
     }
 
-    fun shot(view: LobbyEntrance.View, feet: Vec3, height: Double, diving: Boolean): Shot? {
+    fun shot(view: LobbyEntrance.View, feet: Vec3, height: Double, diving: Boolean, interior: Boolean): Shot? {
         val raise = height * FOCUS_SUBJECT_SHARE
         val subject = feet.add(0.0, raise, 0.0)
         val offset = subject.subtract(view.camera)
@@ -2865,7 +2866,8 @@ object LobbyFraming {
         val bottom = LobbyLayout.PageBottom.value * unitY + below - 1.0
         val x = fit(offset.dot(view.right) / (depth * view.tanHalf * view.aspect) * (1.0 - FOCUS_CENTER_PULL) * (1.0 - inset), -side, side)
         val y = fit(offset.dot(view.up) / (depth * view.tanHalf) * (1.0 - FOCUS_CENTER_PULL), bottom, top)
-        return Shot(subject.subtract(view.right.scale(x * span * view.aspect)).subtract(view.up.scale(y * span)), reach, subject)
+        val aim = subject.subtract(view.right.scale(x * span * view.aspect)).subtract(view.up.scale(y * span))
+        return Shot(if (interior) Vec3(aim.x, maxOf(aim.y, feet.y + FOCUS_FLOOR_CLEARANCE), aim.z) else aim, reach, subject)
     }
 
     private fun fit(value: Double, low: Double, high: Double): Double = if (low > high) (low + high) / 2.0 else value.coerceIn(low, high)
