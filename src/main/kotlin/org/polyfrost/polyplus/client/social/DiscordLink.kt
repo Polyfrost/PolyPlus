@@ -173,7 +173,7 @@ object DiscordLink {
         LOGGER.warn(fallback, error)
         if (error.signedOut()) _state.update { it.copy(unavailable = Unavailable.SignedOut) }
         val message = when {
-            error is OnlineServicesDisabledException -> "Online features are off. Turn them on under Privacy in the PolyPlus settings."
+            error is OnlineServicesDisabledException -> "Online features are off. Turn them on under Privacy in Settings."
             error.signedOut() -> "$fallback. Couldn't sign in to PolyPlus."
             error is ClientRequestException && error.response.status == HttpStatusCode.TooManyRequests -> "$fallback. Try again in a moment."
             error is ServerResponseException -> "$fallback. The PolyPlus servers are having trouble."

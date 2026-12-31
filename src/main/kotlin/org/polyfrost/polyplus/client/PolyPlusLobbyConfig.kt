@@ -94,7 +94,7 @@ object PolyPlusLobbyConfig : Config(
 
     @JvmStatic
     @Switch(
-        title = "Mute Lobby Music",
+        title = "Mute Lobby Music and Ambience",
         description = "Silence the lobby music and OneConfig's ambience without changing your track or volume.",
     )
     var lobbyMusicMuted = false

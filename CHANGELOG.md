@@ -9,8 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An All Cosmetics option that sets whose cosmetics you see for every type at once
 - Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
 - A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+### Changed
+
+- OneClient's settings are sorted by what they do in OneConfig's new Settings, and the wardrobe opens from your player head
+- Clearer names for a few settings, and the main menu button options now say "Show" instead of "Hide". Your choices stay the same
+
+### Removed
+
+- The OneClient Section in OneConfig option, as there is no longer a section to hide
 
 ## [2.8.1] - 2026-12-31
 

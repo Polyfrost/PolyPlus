@@ -113,7 +113,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Capes",
         description = "Choose whose capes you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var capesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -122,7 +122,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Wings",
         description = "Choose whose wings you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var wingsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -131,7 +131,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Gloves",
         description = "Choose whose glove cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var glovesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -140,7 +140,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Head",
         description = "Choose whose head cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var hatsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -149,7 +149,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Feet",
         description = "Choose whose feet cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var bootsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -158,7 +158,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Back",
         description = "Choose whose back cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var backsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -167,7 +167,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Tails",
         description = "Choose whose tails you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var tailsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -176,7 +176,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Shoulders",
         description = "Choose whose shoulder cosmetics you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var shouldersVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -185,7 +185,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Auras",
         description = "Choose whose auras you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var aurasVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -194,7 +194,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Nameplates",
         description = "Choose whose nameplates you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var nameplatesVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -203,7 +203,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Effects",
         description = "Choose whose effects you can see.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var effectsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
@@ -212,7 +212,7 @@ object PolyPlusCosmeticsConfig : Config(
     @Dropdown(
         title = "Event Effects",
         description = "Choose whose event effects you can see. These play when something happens to a player.",
-        options = ["Everyone", "Friends Only", "Self", "No One"],
+        options = ["Everyone", "Friends Only", "Only Me", "No One"],
         subcategory = "Visibility",
     )
     var eventEffectsVisibility: CosmeticVisibility = CosmeticVisibility.EVERYONE
