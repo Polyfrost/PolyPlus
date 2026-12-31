@@ -207,4 +207,6 @@ object PolyPlusRecentServers {
         if (address.isNotEmpty() && !hide && !isRawIp(address)) return address
         return GENERIC_NAME
     }
+
+    fun readableName(name: String, ip: String): String = if (PauseText.hasPackGlyphs(name)) listLabel(name, ip) else name
 }

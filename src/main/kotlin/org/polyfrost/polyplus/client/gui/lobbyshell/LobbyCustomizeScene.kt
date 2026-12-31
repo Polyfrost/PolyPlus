@@ -121,7 +121,7 @@ private fun modeHint(mode: SceneMode, pinned: String?, following: Boolean): Stri
 }
 
 private fun sceneLabel(id: String?): String? =
-    id?.let { want -> (LobbySceneStore.captures + LobbySceneStore.bundledScenes).firstOrNull { it.id == want }?.label }
+    id?.let { want -> (LobbySceneStore.captures + LobbySceneStore.bundledScenes).firstOrNull { it.id == want }?.shownLabel }
 
 private fun worldLabel(world: String): String {
     PolyPlusRecentServers.recent().firstOrNull { LobbySceneStore.worldKey(it.ip) == world }
@@ -195,7 +195,7 @@ internal fun SceneTile(
             .height(TileHeight)
             .alpha(if (enabled) 1f else PolyTheme.current.disabledAlpha)
             .clip(shape)
-            .control("${entry.label}, $line", onClick, A11yRole.RadioButton, enabled = enabled, selected = selected, shape = shape, interactionSource = hover.interactionSource),
+            .control("${entry.shownLabel}, $line", onClick, A11yRole.RadioButton, enabled = enabled, selected = selected, shape = shape, interactionSource = hover.interactionSource),
     ) {
         SceneMoodBackdrop(entry, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(TileScrim))
@@ -214,7 +214,7 @@ internal fun SceneTile(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                entry.label,
+                entry.shownLabel,
                 color = TileText,
                 style = typography.label.copy(fontWeight = FontWeight.SemiBold, shadow = TileTextShadow),
                 maxLines = 1,

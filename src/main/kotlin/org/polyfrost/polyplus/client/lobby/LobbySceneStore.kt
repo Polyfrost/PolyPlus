@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import net.minecraft.client.Minecraft
 import net.minecraft.nbt.CompoundTag
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.party.SceneTransfer
@@ -67,6 +68,14 @@ data class LobbySceneEntry(
 
     val setting: LobbySceneScore.Profile
         get() = LobbySceneScore.Profile.of(profile)
+
+    val shownLabel: String
+        get() = readable(label)
+
+    fun readable(name: String): String {
+        val place = world.substringAfter(':')
+        return if (world.startsWith("server:")) PolyPlusRecentServers.readableName(name, place) else PauseText.worldName(name, place)
+    }
 
     companion object {
         const val ORIGIN_WORLD = "world"
@@ -262,9 +271,9 @@ object LobbySceneStore {
     fun usable(entry: LobbySceneEntry): Boolean = !outdated(entry) && problem(entry) == null
 
     fun worldName(entry: LobbySceneEntry): String = when {
-        entry.worldName.isNotBlank() -> entry.worldName
+        entry.worldName.isNotBlank() -> entry.readable(entry.worldName)
         entry.bundled -> "Polyfrost"
-        !entry.renamed && entry.label.isNotBlank() -> entry.label
+        !entry.renamed && entry.label.isNotBlank() -> entry.shownLabel
         else -> entry.world.substringAfter(':')
     }
 
@@ -372,13 +381,13 @@ object LobbySceneStore {
             total -= dropped.bytes
         }
         if (total > MAX_TOTAL_BYTES) return false
-        val entry = readable(named(candidate).copy(
+        val entry = named(candidate).copy(
             bytes = data.size.toLong(),
             label = custom?.label ?: candidate.label,
             renamed = custom != null,
             favourite = candidate.favourite || sameFile.any { it.favourite },
             worldName = candidate.worldName.ifBlank { candidate.label },
-        ))
+        )
         val name = entry.file
         val stale = replaced.filter { it.file != name }
         state = state.copy(scenes = kept + entry, pinned = state.pinned?.takeUnless { id -> stale.any { it.id == id } })
@@ -480,11 +489,6 @@ object LobbySceneStore {
         return entry.copy(id = name.removeSuffix(".nbt.gz"), file = name)
     }
 
-    private fun readable(entry: LobbySceneEntry): LobbySceneEntry {
-        val place = entry.world.substringAfter(':')
-        return entry.copy(label = PauseText.worldName(entry.label, place), worldName = PauseText.worldName(entry.worldName, place))
-    }
-
     private fun key(address: String): String = address.trim().lowercase(Locale.ROOT)
 
     private fun serverKey(address: String): String = worldKey(address.trim().removePrefix(SERVER_PREFIX))
@@ -523,8 +527,7 @@ object LobbySceneStore {
         runCatching {
             val root = PolyPlusClient.JSON.parseToJsonElement(text ?: error("unreadable")).jsonObject
             val decoded = PolyPlusClient.JSON.decodeFromJsonElement(State.serializer(), root)
-            val readable = decoded.copy(scenes = decoded.scenes.map(::readable))
-            state = if (root["mode"] == null && readable.pinned != null) readable.copy(mode = SceneMode.PICK.name) else readable
+            state = if (root["mode"] == null && decoded.pinned != null) decoded.copy(mode = SceneMode.PICK.name) else decoded
         }.onFailure { error ->
             LOBBY_LOGGER.warn("Could not read the scene index", error)
             state = salvage(text)

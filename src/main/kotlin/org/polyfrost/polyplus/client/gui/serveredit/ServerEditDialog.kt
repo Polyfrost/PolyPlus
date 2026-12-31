@@ -94,7 +94,7 @@ private val CaptureRowSpace = 54.dp
 private class ServerEditForm(server: ServerData?) {
     val initialAddress = server?.ip.orEmpty()
     val isNew = server == null
-    var name by mutableStateOf(fieldValue(server?.name.orEmpty().take(NAME_MAX_LENGTH)))
+    var name by mutableStateOf(fieldValue(PauseText.withoutPackGlyphs(server?.name.orEmpty()).take(NAME_MAX_LENGTH)))
     var address by mutableStateOf(fieldValue(initialAddress.take(ADDRESS_MAX_LENGTH)))
     var packStatus by mutableStateOf(server?.resourcePackStatus ?: ServerData.ServerPackStatus.PROMPT)
     var confirmingDelete by mutableStateOf(false)

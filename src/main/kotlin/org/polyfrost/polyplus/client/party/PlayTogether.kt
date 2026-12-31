@@ -12,6 +12,8 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusPartyConfig
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.launcher.SessionRefresh
 import org.polyfrost.polyplus.client.network.http.PartyApi
@@ -104,7 +106,7 @@ object PlayTogether {
     }
 
     fun serverDestination(address: String, name: String) =
-        PlayDestination(PlayDestinationKind.Server, address.trim(), name.ifBlank { address }.take(MAX_NAME))
+        PlayDestination(PlayDestinationKind.Server, address.trim(), PolyPlusRecentServers.readableName(name, address).ifBlank { address }.take(MAX_NAME))
 
     fun worldDestination(name: String) =
         PlayDestination(PlayDestinationKind.World, null, name.take(MAX_NAME), PartyScene.mcVersion, loader(), localMods())
@@ -281,10 +283,10 @@ object PlayTogether {
             PlayDestinationKind.Server -> {
                 val address = destination.address?.trim()
                 if (!isSafeServerAddress(address)) return null
-                destination.copy(address = address, name = name.ifEmpty { address!! })
+                destination.copy(address = address, name = PolyPlusRecentServers.readableName(name, address!!).ifEmpty { address })
             }
 
-            else -> destination.copy(name = name)
+            else -> destination.copy(name = PauseText.worldName(name, ""))
         }
     }
 

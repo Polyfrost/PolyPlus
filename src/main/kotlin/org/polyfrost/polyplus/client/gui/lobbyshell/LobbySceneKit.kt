@@ -61,7 +61,7 @@ internal fun DeletionConfirm(deletion: SceneDeletion, onDeleted: () -> Unit, onD
 }
 
 internal fun singleDeletion(entry: LobbySceneEntry): SceneDeletion =
-    SceneDeletion("Delete ${entry.label}?", "This scene will be deleted from your computer.", listOf(entry))
+    SceneDeletion("Delete ${entry.shownLabel}?", "This scene will be deleted from your computer.", listOf(entry))
 
 internal fun removeScenes(entries: List<LobbySceneEntry>): Int {
     val showing = entries.any { it.id == LobbyScene.currentId }
@@ -90,7 +90,7 @@ private fun moodBrush(mood: SceneMood): Brush =
 internal fun sceneTileLine(entry: LobbySceneEntry): String {
     if (entry.bundled) return "Polyfrost"
     val world = LobbySceneStore.worldName(entry).trim()
-    val sameName = world.isBlank() || world.equals(entry.label.trim(), ignoreCase = true)
+    val sameName = world.isBlank() || world.equals(entry.shownLabel.trim(), ignoreCase = true)
     val where = if (sameName) scenePlace(entry).ifBlank { world } else world
     return listOfNotNull(where.takeIf { it.isNotBlank() }, shortAge(entry.capturedAt)).joinToString(" · ")
 }

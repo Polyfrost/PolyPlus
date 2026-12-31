@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
+import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
 //? if > 1.8.9 {
 import net.minecraft.client.resources.language.ClientLanguage
 import net.minecraft.locale.Language
@@ -49,6 +50,16 @@ class PauseTextTest {
     fun `a world name made of glyphs shows its folder`() {
         assertEquals("New World", PauseText.worldName("\uE001", "New World"))
         assertEquals("§aBase", PauseText.worldName("§aBase", "base"))
+    }
+
+    @Test
+    fun `a scene named with glyphs shows its world or server but keeps the stored name`() {
+        fun scene(world: String, label: String) = LobbySceneEntry("id", "file", world, label, "", 0L, 0.0, 0L, 0L, 0, 0, 0, "")
+        val scene = scene("world:New World", "\uE001")
+        assertEquals("New World", scene.shownLabel)
+        assertEquals("\uE001", scene.label)
+        assertEquals("Base", scene("world:New World", "Base").shownLabel)
+        assertEquals("Multiplayer server", scene("server:203.0.113.5", "\uE001").shownLabel)
     }
 
     @Test
