@@ -50,7 +50,7 @@ internal object PauseMediaHold {
     private fun start() {
         inMenu = true
         if (!ClientPlatform.windowFocused()) return
-        val info = SystemMedia.current()
+        val info = SystemMedia.onComputer()
         paused = SystemMedia.pause()
         track = info.takeIf { paused != null }
     }
@@ -82,6 +82,6 @@ internal object PauseMediaHold {
     private fun setWarm(wanted: Boolean) {
         if (wanted == warm) return
         warm = wanted
-        if (wanted) SystemMedia.acquire() else SystemMedia.release()
+        if (wanted) SystemMedia.acquireComputer() else SystemMedia.releaseComputer()
     }
 }
