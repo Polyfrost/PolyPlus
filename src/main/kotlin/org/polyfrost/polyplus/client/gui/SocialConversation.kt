@@ -421,8 +421,9 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
         }
         enter
     }
+    val focus = LocalComposerFocus.current ?: remember { FocusRequester() }
     val emoji: @Composable () -> Unit = {
-        EmojiPickerButton { alias ->
+        EmojiPickerButton(returnFocus = focus, onSubmit = trySend) { alias ->
             if (!disabled) {
                 val insert = ":$alias:"
                 val text = value.text + insert
@@ -430,7 +431,6 @@ internal fun MessageComposer(placeholder: String, disabledReason: String? = null
             }
         }
     }
-    val focus = LocalComposerFocus.current ?: remember { FocusRequester() }
     val fieldPlaceholder = if (disabled) "Message unavailable" else placeholder
     Column(Modifier.fillMaxWidth()) {
         if (disabledReason != null) {
