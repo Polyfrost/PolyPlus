@@ -18,7 +18,6 @@ object SystemMedia {
 
     private val card by lazy { MediaWatcher() }
 
-    // Pause media and Mute During Media are about what plays on the computer, not what the card shows
     private val computer by lazy { MediaWatcher() }
 
     private val decoder: ExecutorService by lazy {

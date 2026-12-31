@@ -10,7 +10,6 @@ object EvergreenMediaCompat {
     @JvmStatic
     fun filterChanged(filter: MediaFilter) = SystemMedia.filterCard(cardFilter(filter))
 
-    // EvergreenHUD keeps its last filter after the Media Player HUD is gone
     @JvmStatic
     fun hudRemoved() {
         if (HudManager.activeInstances.none { it.javaClass.name == MEDIA_HUD }) SystemMedia.filterCard(MediaFilter())

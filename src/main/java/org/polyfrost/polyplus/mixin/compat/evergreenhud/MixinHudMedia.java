@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// HudMedia exists since EvergreenHUD 3.10.5
 @Pseudo
 @Mixin(targets = "org.polyfrost.evergreenhud.client.utils.media.HudMedia", remap = false)
 public class MixinHudMedia {
