@@ -15,11 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - OneClient's settings are sorted by what they do in OneConfig's new Settings, and the wardrobe opens from your player head
 - Clearer names for a few settings, and the main menu button options now say "Show" instead of "Hide". Your choices stay the same
-- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
 
 ### Removed
 
 - The OneClient Section in OneConfig option, as there is no longer a section to hide
+
+## [2.8.1] - 2026-12-31
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
 
 ### Fixed
 
