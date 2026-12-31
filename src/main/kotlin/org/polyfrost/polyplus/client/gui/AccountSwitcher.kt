@@ -102,6 +102,13 @@ internal enum class AccountsPage(val title: String) {
     AddMicrosoft("Add Microsoft account"),
     AddOffline("Add offline account"),
     OnlineServices("Online services"),
+    ;
+
+    fun closesOnOutsideClick(idle: Boolean, offlineName: String): Boolean = when (this) {
+        AddMicrosoft -> idle
+        AddOffline -> idle && offlineName.isBlank()
+        Home, OnlineServices -> true
+    }
 }
 
 internal class AccountsPanelState(val actions: AccountActions) {
@@ -113,7 +120,10 @@ internal class AccountsPanelState(val actions: AccountActions) {
         private set
     var pendingId by mutableStateOf<UUID?>(null)
         private set
+    var offlineName by mutableStateOf("")
     private var loginSeen = false
+
+    val closesOnOutsideClick: Boolean get() = page.closesOnOutsideClick(actions.idle, offlineName)
 
     fun open(target: AccountsPage) {
         if (target == page) return
@@ -123,7 +133,12 @@ internal class AccountsPanelState(val actions: AccountActions) {
         page = target
         when (target) {
             AccountsPage.AddMicrosoft -> startLogin()
-            AccountsPage.AddOffline -> actions.openOfflineEntry()
+
+            AccountsPage.AddOffline -> {
+                offlineName = ""
+                actions.openOfflineEntry()
+            }
+
             else -> actions.clearError()
         }
     }
@@ -571,7 +586,7 @@ private fun MicrosoftPage(state: AccountsPanelState) {
 @Composable
 private fun OfflinePage(state: AccountsPanelState) {
     val actions = state.actions
-    var username by remember { mutableStateOf("") }
+    val username = state.offlineName
     var submitted by remember { mutableStateOf<String?>(null) }
     val trimmed = username.trim()
     val validChars = trimmed.all { it.isLetterOrDigit() && it.code < 128 || it == '_' }
@@ -587,7 +602,7 @@ private fun OfflinePage(state: AccountsPanelState) {
         PanelHint("Offline accounts can join singleplayer worlds and offline servers.")
         TextField(
             value = username,
-            onValueChange = { username = it },
+            onValueChange = { state.offlineName = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = "Username",
             leadingIcon = ASSETS + "user-01.svg",
