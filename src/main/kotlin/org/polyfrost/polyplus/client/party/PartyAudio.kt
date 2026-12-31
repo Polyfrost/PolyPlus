@@ -160,7 +160,7 @@ internal class MicCapture(
 
     override fun stop() {
         running = false
-        line?.let { runCatching { it.stop() }; runCatching { it.close() } }
+        val _ = line?.let { val _ = runCatching { it.stop() }; runCatching { it.close() } }
         line = null
         thread = null
     }
@@ -206,7 +206,7 @@ internal class SpeakerOutput(private val device: String, private val next: (Shor
 
     override fun stop() {
         running = false
-        line?.let { runCatching { it.stop() }; runCatching { it.close() } }
+        val _ = line?.let { val _ = runCatching { it.stop() }; runCatching { it.close() } }
         line = null
     }
 }

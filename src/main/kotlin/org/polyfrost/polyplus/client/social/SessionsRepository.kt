@@ -33,9 +33,11 @@ object SessionsRepository {
                     refreshIncoming()
                     notifyInviteReceived(packet.inviteId, packet.sender)
                 }
+
                 is ClientboundPacket.SessionInviteUpdated -> {
                     refreshIncoming()
                 }
+
                 else -> {}
             }
             Unit

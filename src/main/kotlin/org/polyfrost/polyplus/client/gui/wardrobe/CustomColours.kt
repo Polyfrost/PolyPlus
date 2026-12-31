@@ -600,7 +600,9 @@ internal fun applyOutfitAura(aura: Int, color: Int?, before: SavedColors?): Job 
             OutfitAuraStep.Settled -> {
                 if (color != null || CosmeticColors.remembered(aura) != null) CustomPaletteOrder.mark(account, listOf(aura))
             }
+
             OutfitAuraStep.Clear -> CosmeticColors.set(aura, null, account, look)
+
             is OutfitAuraStep.Write -> CosmeticColors.propagate(aura, account, look) {
                 (step(waited) as? OutfitAuraStep.Write)?.colors ?: auraPalette(CosmeticColors.remembered(aura), color)
             }.onSuccess { wrote -> if (wrote) CustomPaletteOrder.mark(account, listOf(aura)) }

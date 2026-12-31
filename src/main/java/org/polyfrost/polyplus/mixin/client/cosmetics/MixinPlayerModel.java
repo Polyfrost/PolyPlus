@@ -30,7 +30,6 @@ import org.polyfrost.polyplus.client.cosmetics.access.AvatarEmoteRenderAccess;
 /*import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.spongepowered.asm.mixin.Unique;
 *///?}
@@ -43,6 +42,8 @@ public class MixinPlayerModel
 
     //? if < 1.21.4 {
     /*@Unique
+    // the constructor injector below always sets it
+    @SuppressWarnings("NullAway")
     private ModelPart polyplus$root;
 
     @Inject(method = "<init>", at = @At("RETURN"))
@@ -65,7 +66,7 @@ public class MixinPlayerModel
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$tiltHerobrine(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PlayerModel model = (PlayerModel) (Object) this;
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
         float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !polyplus$tilted) return;
         polyplus$tilted = tilt != 0f;
@@ -88,23 +89,21 @@ public class MixinPlayerModel
     //?} else {
     /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("RETURN"))
     private void polyplus$applyEmote(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float yRot, float xRot, CallbackInfo ci) {
-        PauseAvatar.breathe((PlayerModel) (Object) this, entity);
-        if (!(entity instanceof AbstractClientPlayer player) || !(player instanceof PlayerEmotesAccess playerAccess))
-            return;
+    PauseAvatar.breathe((PlayerModel) (Object) this, entity);
+    if (!(entity instanceof AbstractClientPlayer player))
+    return;
 
-        EmoteController controller = playerAccess.polyplus$emoteController();
-        if (!controller.isActive())
-            return;
+    EmoteController controller = player.polyplus$emoteController();
+    if (!controller.isActive())
+    return;
 
-        PlayerModel model = (PlayerModel) (Object) this;
-        controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
-        return;
+    // the player check above pins the model's entity type
+    @SuppressWarnings("unchecked")
+    PlayerModel<AbstractClientPlayer> model = (PlayerModel<AbstractClientPlayer>) (Object) this;
+    controller.applyToModel(model, PlayerRenderContext.Companion.from(player, 0f, limbSwingAmount, ageInTicks));
     *///?}
         //? if >= 1.21.4 {
-        if (!(state instanceof AvatarEmoteRenderAccess renderAccess))
-            return;
-
-        EmoteController controller = renderAccess.polyplus$boundEmoteController();
+        EmoteController controller = state.polyplus$boundEmoteController();
         if (!controller.isActive())
             return;
 
@@ -116,12 +115,13 @@ public class MixinPlayerModel
 //?} else {
 /*import net.minecraft.client.render.model.ModelPart;
 import net.minecraft.client.render.model.entity.HumanoidModel;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess;
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess;
 import org.polyfrost.polyplus.client.emotes.playback.EmotePoser;
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseAvatar;
 import org.polyfrost.polyplus.client.lobby.LobbyHerobrine;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -140,10 +140,10 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     @Shadow public ModelPart leftLeg;
 
     @Unique
-    private ModelPart polyplus$root;
+    private @Nullable ModelPart polyplus$root;
 
     @Unique
-    private float[] polyplus$pivots;
+    private float @Nullable [] polyplus$pivots;
 
     @Unique
     private boolean polyplus$posed;
@@ -158,22 +158,28 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Override
     public ModelPart polyplus$root() {
-        if (polyplus$root == null) {
+        ModelPart root = polyplus$root;
+        if (root == null) {
             HumanoidModel model = (HumanoidModel) (Object) this;
-            polyplus$root = new ModelPart(model);
-            model.parts.remove(polyplus$root);
+            root = new ModelPart(model);
+            model.parts.remove(root);
+            polyplus$root = root;
         }
-        return polyplus$root;
+        return root;
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void polyplus$resetPart(ModelPart part) {
+        float[] pivots = polyplus$pivots;
+        if (pivots == null) return;
         ModelPart[] parts = polyplus$parts();
         for (int i = 0; i < parts.length; i++) {
             if (parts[i] == part) {
-                part.x = polyplus$pivots[i * 3];
-                part.y = polyplus$pivots[i * 3 + 1];
-                part.z = polyplus$pivots[i * 3 + 2];
+                part.x = pivots[i * 3];
+                part.y = pivots[i * 3 + 1];
+                part.z = pivots[i * 3 + 2];
                 part.rotationX = part.rotationY = part.rotationZ = 0f;
                 ((ModelPartScaleAccess) part).polyplus$setScale(1f, 1f, 1f);
                 return;
@@ -187,6 +193,8 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
     }
 
     @Override
+    // model parts are matched by identity
+    @SuppressWarnings("ReferenceEquality")
     public void polyplus$copyRest(ModelPart part, float[] out) {
         ModelPart[] parts = polyplus$parts();
         for (int i = 0; i < parts.length; i++) {
@@ -238,7 +246,7 @@ public abstract class MixinPlayerModel implements PlayerModelRootAccess {
 
     @Inject(method = "setupAnimation", at = @At("RETURN"))
     private void polyplus$tiltHerobrine(float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Entity entity, CallbackInfo ci) {
-        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getNetworkId());
+        float tilt = entity == null ? 0f : LobbyHerobrine.tilt(entity.getId());
         if (tilt == 0f && !polyplus$tilted) return;
         polyplus$tilted = tilt != 0f;
         head.rotationZ = tilt;

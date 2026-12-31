@@ -22,7 +22,9 @@ public abstract class MixinUnopenedPack {
     @Shadow @Final private File file;
     @Shadow @Final ResourcePacks loader;
 
-    @ModifyArg(method = "bindIcon", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/texture/DynamicTexture;<init>(Ljava/awt/image/BufferedImage;)V"))
+    @ModifyArg(method = "bindIcon", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;<init>(Ljava/awt/image/BufferedImage;)V"))
+    // a pack without a readable icon falls through to the default one
+    @SuppressWarnings("EmptyCatch")
     private BufferedImage polyplus$defaultIconWhenMissing(BufferedImage icon) {
         if (icon != null) return icon;
         ResourcePack pack = this.file.isDirectory() ? new DirectoryResourcePack(this.file) : new ZippedResourcePack(this.file);
@@ -30,7 +32,7 @@ public abstract class MixinUnopenedPack {
             icon = pack.getIcon();
         } catch (IOException ignored) {
         } finally {
-            if (pack instanceof Closeable) IOUtils.closeQuietly((Closeable) pack);
+            if (pack instanceof Closeable closeable) IOUtils.closeQuietly(closeable);
         }
         if (icon != null) return icon;
         try {

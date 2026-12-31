@@ -20,11 +20,8 @@ import java.util.UUID
 
 //? if > 1.8.9 {
 import com.mojang.authlib.GameProfile
-import org.polyfrost.polyplus.client.gui.preview.PreviewSkin
 //?}
-//? if < 1.21.10 {
-/*import net.minecraft.resources.Identifier
-*///?}
+import net.minecraft.resources.Identifier
 //? if >= 1.21.10 {
 import net.minecraft.core.ClientAsset
 import net.minecraft.world.entity.player.PlayerSkin
@@ -58,10 +55,7 @@ object CapeResolver {
     fun providerOf(namespace: String?): CapeProvider? = when (namespace) {
         null -> null
         "minecraft" -> CapeProvider.MOJANG
-        "minecraftcapes" -> CapeProvider.MINECRAFT_CAPES
-        "cera" -> CapeProvider.OPTIFINE
-        "cosmetica-core" -> CapeProvider.COSMETICA
-        "capes", "cape-provider" -> CapeProvider.OTHER
+        "bettercloaks" -> CapeProvider.BETTER_CLOAKS
         else -> null
     }
 
@@ -74,7 +68,7 @@ object CapeResolver {
             val look = source.capeFor(target)
             if (look === CapeLook.None) continue
             if (look === CapeLook.Vanilla && vanilla.`polyplus$vanillaCape`() == null) continue
-            cache.settle(provider, look)
+            cache.settle(provider.takeUnless { look === CapeLook.Bare }, look)
             return
         }
         val below = target.below?.let(CapeSources::of)
@@ -93,7 +87,8 @@ object CapeResolver {
 
     fun localShowing(): CapeProvider? {
         if (runCatching { WynntilsCapes.localCape() }.getOrNull() != null) return CapeProvider.WYNNTILS
-        val rendered = runCatching { localWinner() }.getOrNull()
+        val worn = runCatching { localCapes() }.getOrNull()
+        val rendered = worn?.winner
         val target = CapeTarget().apply {
             id = ClientPlatform.localPlayerUuid()
             name = ClientPlatform.localPlayerName()
@@ -104,13 +99,23 @@ object CapeResolver {
             val source = CapeSources.of(provider)?.takeIf { it.available() } ?: continue
             val shows = when (provider) {
                 CapeProvider.POLYPLUS -> localPolyPlusCape(target.id)
-                CapeProvider.MOJANG -> localMojangCape() ?: (rendered == provider)
+
+                CapeProvider.MOJANG -> worn?.fromAnotherMod != true && localMojangCape() ?: (rendered == provider)
+
+                // Its answer depends on the cape your skin already has, which only the cape on you knows.
+                CapeProvider.BETTER_CLOAKS -> {
+                    if (worn?.look === CapeLook.Bare) return null
+                    rendered == provider
+                }
+
                 else -> rendered == provider || runCatching { source.capeFor(target) }.getOrNull().let { it is CapeLook.Texture || it === CapeLook.Drawn }
             }
             if (shows) return provider
         }
         return null
     }
+
+    fun localFromAnotherMod(): Boolean = runCatching { localCapes().fromAnotherMod }.getOrDefault(false)
 
     private fun localPolyPlusCape(playerId: UUID): Boolean =
         CosmeticCatalog.localEquipped().cape != null && PolyPlusCosmeticsConfig.isVisible(BodySlot.Cape, playerId)
@@ -127,14 +132,14 @@ object CapeResolver {
     private var previewWorn: PlayerSkin? = null
     private var previewResult: PlayerSkin? = null
 
-    fun localWinner(): CapeProvider? {
+    private fun localCapes(): CapeCache {
         val player = Minecraft.getInstance().player?.takeUnless { LobbyScene.terrainActive() }
         if (player == null) {
-            runCatching { accountSkins.cape(ClientPlatform.localPlayerUuid(), LocalAccountSkin.profile(), LocalAccountSkin.skin()) }
-            return accountSkins.capes.winner
+            val _ = runCatching { accountSkins.cape(ClientPlatform.localPlayerUuid(), LocalAccountSkin.profile(), LocalAccountSkin.skin()) }
+            return accountSkins.capes
         }
         player.skin
-        return (player as PlayerCapeAccess).`polyplus$capeCache`().winner
+        return (player as PlayerCapeAccess).`polyplus$capeCache`()
     }
 
     fun localPreviewSkin(base: PlayerSkin): PlayerSkin {
@@ -152,7 +157,7 @@ object CapeResolver {
     }
 
     internal fun build(original: PlayerSkin, look: CapeLook, vanilla: PlayerSkin?): PlayerSkin = when (look) {
-        is CapeLook.Texture -> asset(look).let { rebuilt(original, it, it) }
+        is CapeLook.Texture -> asset(look).let { rebuilt(original, it, if (look.elytra) it else elytraOf(original) ?: DEFAULT_ELYTRA) }
         CapeLook.Vanilla -> rebuilt(original, vanilla?.let(::capeOf), vanilla?.let(::elytraOf))
         else -> rebuilt(original, null, null)
     }
@@ -165,7 +170,10 @@ object CapeResolver {
         *///?}
     }.getOrNull()
 
+    // A skin without an elytra texture draws the elytra from its cape, so keeping the usual look needs this one named.
     //? if >= 1.21.10 {
+    private val DEFAULT_ELYTRA = Identifier.withDefaultNamespace("textures/entity/equipment/wings/elytra.png").let { ClientAsset.ResourceTexture(it, it) }
+
     fun capeOf(skin: PlayerSkin): ClientAsset.Texture? = skin.cape()
 
     fun elytraOf(skin: PlayerSkin): ClientAsset.Texture? = skin.elytra()
@@ -180,7 +188,9 @@ object CapeResolver {
     fun rebuilt(original: PlayerSkin, cape: ClientAsset.Texture?, elytra: ClientAsset.Texture?): PlayerSkin =
         PlayerSkin(original.body(), cape, elytra, original.model(), original.secure())
     //?} else {
-    /*fun capeOf(skin: PlayerSkin): Identifier? = skin.capeTexture()
+    /*private val DEFAULT_ELYTRA = Identifier.withDefaultNamespace("textures/entity/elytra.png")
+
+    fun capeOf(skin: PlayerSkin): Identifier? = skin.capeTexture()
 
     fun elytraOf(skin: PlayerSkin): Identifier? = skin.elytraTexture()
 
@@ -205,13 +215,13 @@ object CapeResolver {
         else -> null
     }
 
-    fun localWinner(): CapeProvider? {
+    private fun localCapes(): CapeCache {
         val player = Minecraft.getInstance().player?.takeUnless { LobbyScene.terrainActive() } ?: run {
             resolveAccountCape()
-            return previewCapes.winner
+            return previewCapes
         }
         player.capeTextureLocation
-        return (player as PlayerCapeAccess).`polyplus$capeCache`().winner
+        return (player as PlayerCapeAccess).`polyplus$capeCache`()
     }
 
     fun localPreviewCape(): Identifier? {
@@ -231,22 +241,10 @@ object CapeResolver {
 class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private class Built(val look: CapeLook, val original: PlayerSkin, val body: Any, val vanilla: PlayerSkin?, val result: PlayerSkin)
 
-    private class Entry(val caped: PlayerSkin, val skin: PreviewSkin, val result: PlayerSkin)
-
     private var profile: GameProfile? = null
     private var original: PlayerSkin? = null
     private var vanilla: PlayerSkin? = null
     private var built: Built? = null
-    private var last: Entry? = null
-
-    fun apply(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
-        val caped = cape(playerId, profile, original)
-        val skin = LocalSkinOverride.forPlayer(playerId)?.takeIf { MojangSkinService.isStaleLocalSkin(playerId, bodyId(original)) }
-            ?: return caped
-        val hit = last
-        if (hit != null && hit.caped === caped && hit.skin == skin) return hit.result
-        return LocalSkinOverride.withSkin(caped, skin).also { last = Entry(caped, skin, it) }
-    }
 
     fun cape(playerId: UUID, profile: GameProfile, original: PlayerSkin): PlayerSkin {
         this.profile = profile
@@ -271,12 +269,5 @@ class PlayerSkinCache(val capes: CapeCache = CapeCache()) : VanillaCapeLookup {
     private fun sameBase(hit: Built, original: PlayerSkin): Boolean =
         hit.original === original ||
             hit.body == CapeResolver.bodyOf(original) && hit.original.model() == original.model() && hit.original.secure() == original.secure()
-
-    private fun bodyId(skin: PlayerSkin): String =
-        //? if >= 1.21.10 {
-        skin.body().texturePath().toString()
-        //?} else {
-        /*skin.texture().toString()
-        *///?}
 }
 //?}

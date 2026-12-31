@@ -31,7 +31,7 @@ import net.minecraft.client.renderer.RenderPassLayouts
 import org.polyfrost.polyplus.client.render.PipelineSnippets
 import org.polyfrost.polyplus.client.render.toBuilder
 //?} else
-//import org.polyfrost.polyplus.mixin.client.access.RenderPipelinesAccessor
+//import net.minecraft.client.renderer.RenderPipelines
 import java.util.concurrent.ConcurrentHashMap
 
 object LobbyPipelines {
@@ -87,9 +87,9 @@ object LobbyPipelines {
     //?} else {
     /*private fun pipeline(name: String, multiDraw: Boolean, cutout: Float?, translucent: Boolean): RenderPipeline {
         //? if >= 26.3 {
-        val snippet = if (multiDraw) RenderPipelinesAccessor.`polyplus$multidrawTerrainSnippet`() else RenderPipelinesAccessor.`polyplus$terrainSnippet`()
+        val snippet = if (multiDraw) RenderPipelines.MULTIDRAW_TERRAIN_SNIPPET else RenderPipelines.TERRAIN_SNIPPET
         //?} else {
-        /*val snippet = RenderPipelinesAccessor.`polyplus$terrainSnippet`()
+        /*val snippet = RenderPipelines.TERRAIN_SNIPPET
         *///?}
         val builder = RenderPipeline.builder(snippet)
             .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_$name"))
@@ -125,7 +125,7 @@ object LobbyPipelines {
     *///?}
 
     private val hologram by lazy {
-        //~ if >= 26.4 'RenderPipelinesAccessor.`polyplus$entitySnippet`()' -> 'PipelineSnippets.entity'
+        //~ if >= 26.4 'RenderPipelines.ENTITY_SNIPPET' -> 'PipelineSnippets.entity'
         val builder = RenderPipeline.builder(PipelineSnippets.entity)
             .withLocation(Identifier.fromNamespaceAndPath("polyplus", "pipeline/lobby_hologram"))
             .withVertexShader(HOLOGRAM)

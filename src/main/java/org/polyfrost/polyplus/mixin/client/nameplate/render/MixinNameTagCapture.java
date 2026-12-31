@@ -37,12 +37,12 @@ import net.minecraft.client.renderer.feature.NameTagFeatureRenderer;
 public class MixinNameTagCapture {
     //? if >= 26.3 {
     @ModifyExpressionValue(
-        method = "submitNameTag",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/SubmitNodeCollection;nameTag(Lorg/joml/Matrix4f;FFLnet/minecraft/util/FormattedCharSequence;IIILnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$Submit;"
-        ),
-        require = 3
+            method = "submitNameTag",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/SubmitNodeCollection;nameTag(Lorg/joml/Matrix4f;FFLnet/minecraft/util/FormattedCharSequence;IIILnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$Submit;"
+            ),
+            require = 3
     )
     private TextFeatureRenderer.Submit polyplus$observeNameTag(TextFeatureRenderer.Submit submit) {
         return NameTagCapture.observe(submit);

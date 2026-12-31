@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.mojang.blaze3d.platform.FramerateLimitTracker;
 //?}
 
-
 //? if = 1.21.1 || = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
 *///?}
@@ -23,11 +22,7 @@ import com.mojang.blaze3d.platform.FramerateLimitTracker;
 /*@Mixin(Minecraft.class)
 *///?}
 public class MixinFramerateLimitTracker {
-    //? if > 1.8.9 {
     @ModifyReturnValue(method = "getFramerateLimit", at = @At("RETURN"))
-    //?} else {
-    /*@ModifyReturnValue(method = "getMaxFramerate", at = @At("RETURN"))
-    *///?}
     private int polyplus$mainMenuFpsLimit(int original) {
         if (AdaptiveBlurDefaults.isSampling()) {
             return ClientPlatform.INSTANCE.getUnlimitedFramerate();

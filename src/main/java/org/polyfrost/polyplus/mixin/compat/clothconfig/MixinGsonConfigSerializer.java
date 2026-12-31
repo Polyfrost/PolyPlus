@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.clothconfig;
 
+//? if > 1.8.9 {
 import com.google.gson.Gson;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -32,3 +33,4 @@ public class MixinGsonConfigSerializer {
         return gson.fromJson("{}", type);
     }
 }
+//?}

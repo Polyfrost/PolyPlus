@@ -12,12 +12,12 @@ import net.minecraft.world.entity.monster.Enemy
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.AABB
 //?} else {
-/*import net.minecraft.entity.ItemEntity
-import net.minecraft.entity.living.mob.MobEntity as Mob
-import net.minecraft.entity.living.mob.monster.Monster as Enemy
-import net.minecraft.entity.living.player.PlayerEntity as Player
+/*import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.monster.Enemy
+import net.minecraft.world.entity.player.Player
 import net.minecraft.entity.particle.ParticleType
-import net.minecraft.util.math.Box as AABB
+import net.minecraft.world.phys.AABB
 *///?}
 
 internal class PetSight {

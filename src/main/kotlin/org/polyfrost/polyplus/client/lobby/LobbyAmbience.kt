@@ -14,10 +14,9 @@ import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.client.resources.sounds.TickableSoundInstance
 import net.minecraft.sounds.SoundSource
 //?} else {
-/*import net.minecraft.client.sound.SoundCategory
-import net.minecraft.client.sound.instance.AbstractTickableSoundInstance
-import net.minecraft.client.sound.instance.SoundInstance
-import org.lwjgl.opengl.Display
+/*import net.minecraft.sounds.SoundSource
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance
+import net.minecraft.client.resources.sounds.SoundInstance
 *///?}
 
 private const val SILENT_FLOOR = 1.0e-4f
@@ -117,6 +116,7 @@ object LobbyAmbience {
     private var scenePlace: Layer? = null
     private var silenced = false
     private var unavailable = false
+
     //? if > 1.8.9 {
     private var introGate: LobbySoundGate.Group? = null
     private var introDelay = 0L
@@ -163,7 +163,7 @@ object LobbyAmbience {
         if (introClaimed) return
         introClaimed = true
         val mc = Minecraft.getInstance()
-        if (!loops() || !audible(mc) || !lobbyUp(mc)) return
+        if (!loops() || !audible(mc) || !lobbyUp(mc) || !ClientPlatform.windowFocused()) return
         val seconds = read(mc, file(STARTUP))?.let(::oggSeconds) ?: return
         halt(mc)
         mc.musicManager.stopPlaying()
@@ -220,7 +220,7 @@ object LobbyAmbience {
         }
         silenced = quiet
         if (departing && !playing() && !lobbyUp(mc)) departing = false
-        val wanted = lobbyUp(mc) && audible(mc) && !mutedUnfocused(mc) && !AmbienceQuiet.quiet && !departing && !(StartupOverlay.active && !introClaimed)
+        val wanted = lobbyUp(mc) && audible(mc) && ClientPlatform.windowFocused() && !AmbienceQuiet.quiet && !departing && !(StartupOverlay.active && !introClaimed)
         if (!playing()) {
             if (!wanted || !loops() || LobbyScene.phase != LobbyScene.Phase.READY || --retry > 0) return
             if (!begin(mc, false)) retry = RETRY_TICKS
@@ -413,29 +413,17 @@ object LobbyAmbience {
         return AMBIENCE_GAIN * (PolyPlusLobbyConfig.lobbyMusicVolume / 100f).coerceIn(0f, 1f)
     }
 
-    private fun mutedUnfocused(mc: Minecraft): Boolean =
-        PolyPlusLobbyConfig.muteLobbyMusicUnfocused &&
-            //? if > 1.8.9 {
-            !mc.isWindowActive
-            //?} else {
-            /*!Display.isActive()
-            *///?}
-
     private fun audible(mc: Minecraft): Boolean =
         !PolyPlusLobbyConfig.lobbyMusicMuted &&
             volume() > 0f &&
             //? if > 1.8.9 {
             mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0f
             //?} else {
-            /*mc.options.getSoundCategoryVolume(SoundCategory.MASTER) > 0f
+            /*mc.options.getSoundCategoryVolume(SoundSource.MASTER) > 0f
             *///?}
 
     private fun active(mc: Minecraft, sound: AmbienceSound): Boolean =
-        //? if > 1.8.9 {
         mc.soundManager.isActive(sound)
-        //?} else {
-        /*mc.soundManager.isPlaying(sound)
-        *///?}
 
     private fun event(name: String): Identifier = Identifier.fromNamespaceAndPath(NAMESPACE, "lobby/$name")
 
@@ -457,7 +445,6 @@ object LobbyAmbience {
         /*mc.resourceManager.getResource(id).asStream().use { it.readAllBytes() }
         *///?}
     }.getOrNull()
-
 
     private fun oggSeconds(bytes: ByteArray): Double? {
         val header = indexOf(bytes, VORBIS)

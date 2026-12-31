@@ -63,4 +63,3 @@ private const val TICK_MILLIS = 50L
 internal fun PackHeader(title: String, subtitle: String) {
     SettingsPageHeader(title, subtitle)
 }
-

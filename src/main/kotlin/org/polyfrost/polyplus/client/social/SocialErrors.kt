@@ -2,6 +2,10 @@ package org.polyfrost.polyplus.client.social
 
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.util.concurrent.atomic.AtomicInteger
@@ -25,7 +29,7 @@ object SocialErrors {
         if (hostOnScreen()) {
             _events.tryEmit(message)
         } else {
-            runCatching { Notifications.error("PolyPlus", message) }
+            val _ = runCatching { Notifications.error("PolyPlus", message) }
         }
     }
 
@@ -38,5 +42,7 @@ private val SERVER_TEXT = Regex("Text: \"(.*)\"$", RegexOption.DOT_MATCHES_ALL)
 
 fun Throwable.toUserMessage(fallback: String): String {
     val extracted = message?.let { SERVER_TEXT.find(it)?.groupValues?.get(1)?.trim() }
-    return if (!extracted.isNullOrBlank()) extracted else fallback
+    if (extracted.isNullOrBlank()) return fallback
+    if (!extracted.startsWith("{")) return extracted
+    return runCatching { Json.parseToJsonElement(extracted).jsonObject["message"]?.jsonPrimitive?.contentOrNull }.getOrNull() ?: fallback
 }

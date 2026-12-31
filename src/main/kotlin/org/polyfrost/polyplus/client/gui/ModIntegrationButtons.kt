@@ -160,7 +160,7 @@ private class ParentScreenFactory(private vararg val classNames: String) {
         //?} elif > 1.8.9 {
         /*mc.setScreen(screen)
         *///?} else {
-        /*mc.openScreen(screen)
+        /*mc.setScreen(screen)
         *///?}
     }
 }

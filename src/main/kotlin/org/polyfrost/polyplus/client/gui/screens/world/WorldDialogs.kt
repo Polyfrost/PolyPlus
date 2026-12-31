@@ -33,7 +33,7 @@ abstract class WorldDialogShell(shell: ScreenShell) : WorldShellScreen(shell) {
 class ConfirmDialogShell(shell: ScreenShell, private val spec: DialogSpec) : WorldDialogShell(shell) {
     private var answered = false
 
-    override val title: String get() = spec.title
+    override val shellTitle: String get() = spec.title
 
     override fun back() = answer(false)
 
@@ -50,7 +50,7 @@ class ConfirmDialogShell(shell: ScreenShell, private val spec: DialogSpec) : Wor
 }
 
 class DirectJoinShell(shell: ScreenShell, private val draft: DirectJoinDraft) : WorldDialogShell(shell) {
-    override val title: String get() = "Direct connect"
+    override val shellTitle: String get() = "Direct connect"
 
     override fun back() = draft.cancel()
 
