@@ -22,6 +22,10 @@ object EmojiRegistry {
     private const val SHORTCODE = ":[a-z0-9_+\\-]+:"
     private const val PUA_START = 0xF0000
     private const val PUA_END = 0xFFFFD
+
+    const val ATLAS_CELL = 40
+    const val ATLAS_COLUMNS = 51
+    const val ATLAS_ROWS = 38
     private val JSON = Json { ignoreUnknownKeys = true }
 
     private val shortcodes: Map<String, String> by lazy { loadMap("shortcodes.json") }
@@ -359,17 +363,21 @@ object EmojiRegistry {
 
     /** [always] converts even when Chat Emoji is off, for surfaces that can never draw raw emoji. */
     @JvmStatic @JvmOverloads
-    fun toShortcodes(text: String, always: Boolean = false): String {
+    fun toShortcodes(text: String, always: Boolean = false, limit: Int = Int.MAX_VALUE): String {
         if (!(always || enabled()) || text.isEmpty()) return text
         val pattern = UNICODE_SEQ ?: return text
         val matcher = pattern.matcher(text)
         if (!matcher.find()) return text
         val sb = StringBuilder(text.length)
         var last = 0
+        var length = text.length
         do {
-            sb.append(text, last, matcher.start())
-            sb.append(unicodeToShortcode[matcher.group()])
+            val code = unicodeToShortcode[matcher.group()] ?: continue
+            val grown = length + code.length - (matcher.end() - matcher.start())
+            if (grown > limit) continue
+            sb.append(text, last, matcher.start()).append(code)
             last = matcher.end()
+            length = grown
         } while (matcher.find())
         sb.append(text, last, text.length)
         return sb.toString()
@@ -382,8 +390,8 @@ object EmojiRegistry {
     )
 
     @JvmStatic
-    fun commandToShortcodes(command: String): String {
+    fun commandToShortcodes(command: String, limit: Int): String {
         val root = command.removePrefix("/").substringBefore(' ').substringAfter(':').lowercase()
-        return if (root in TEXT_DATA_COMMANDS) command else toShortcodes(command)
+        return if (root in TEXT_DATA_COMMANDS) command else toShortcodes(command, limit = limit)
     }
 }
