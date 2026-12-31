@@ -76,6 +76,7 @@ object MojangSkinService {
         val uploadedAt: Long = System.currentTimeMillis(),
     ) {
         val stale: Set<String> = stale - setOfNotNull(skin.textureHash)
+        var preview: PreviewSkin? = null
 
         // Modern versions name downloaded skins "skins/<sha1(hash)>", 1.8.9 uses "skins/<hash>".
         val replaceablePaths: Set<String> = (this.stale + setOfNotNull(skin.textureHash)).flatMapTo(HashSet()) {
@@ -222,10 +223,11 @@ object MojangSkinService {
     fun localPreviewSkin(playerId: UUID): PreviewSkin? {
         val current = override ?: return null
         if (playerId != current.owner || playerId != ClientPlatform.localPlayerUuid()) return null
+        current.preview?.let { return it }
         val skin = current.skin
         val hash = skin.textureHash ?: return null
         val texture = SkinLibrary.texture(hash, skin.url) ?: return null
-        return PreviewSkin(texture, skin.model == SkinModel.Slim)
+        return PreviewSkin(texture, skin.model == SkinModel.Slim).also { current.preview = it }
     }
 
     @JvmStatic

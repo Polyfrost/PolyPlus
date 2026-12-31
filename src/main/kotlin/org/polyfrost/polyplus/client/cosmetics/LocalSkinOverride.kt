@@ -14,13 +14,20 @@ import net.minecraft.world.entity.player.PlayerSkin
 *///?}
 
 object LocalSkinOverride {
+    private class Checked(val shown: Identifier, val skin: PreviewSkin, val stale: Boolean)
+
+    private var checked: Checked? = null
+
     @JvmStatic
     fun forPlayer(playerId: UUID): PreviewSkin? = MojangSkinService.localPreviewSkin(playerId)
 
     /** The skin to show in place of [shown], or null when it's already right or another mod hides the player's skin */
     @JvmStatic
-    fun replacementFor(playerId: UUID, shown: Identifier): PreviewSkin? = forPlayer(playerId)?.takeIf {
-        MojangSkinService.isStaleLocalSkin(playerId, shown.toString()) && !Platform.player().overridesSkin(playerId)
+    fun replacementFor(playerId: UUID, shown: Identifier): PreviewSkin? {
+        val skin = forPlayer(playerId) ?: return null
+        val check = checked?.takeIf { it.skin === skin && it.shown == shown }
+            ?: Checked(shown, skin, MojangSkinService.isStaleLocalSkin(playerId, shown.toString())).also { checked = it }
+        return skin.takeIf { check.stale && !Platform.player().overridesSkin(playerId) }
     }
 
     //? if > 1.8.9 {
