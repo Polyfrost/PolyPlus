@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
 
+### Fixed
+
+- Settings pages freeze the game for less time the first time you open them
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed

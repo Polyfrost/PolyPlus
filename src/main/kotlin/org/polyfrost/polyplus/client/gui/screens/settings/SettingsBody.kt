@@ -140,6 +140,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
             focus.key = hit.item?.focus
         }
     }
+    LaunchedEffect(Unit) { SettingsClasses.loadOnce() }
     val searching = query.isNotBlank()
     if (searching) EscapeCloses { query = "" }
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
