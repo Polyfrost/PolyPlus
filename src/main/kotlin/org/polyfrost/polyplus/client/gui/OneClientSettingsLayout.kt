@@ -131,7 +131,7 @@ internal object OneClientSettingsLayout {
             )
         },
         "party" to page {
-            section("Joining", *of(PARTY, "partyShareServer", "partyPlayTogetherJoin", "partyHostJoin"))
+            section("Joining", *of(PARTY, "partyShareServer", "partyPlayTogetherJoin", "partyLeaderMoveNotices", "partyHostJoin"))
             section(
                 "Pings",
                 *of(PARTY, "pingsEnabled"),
