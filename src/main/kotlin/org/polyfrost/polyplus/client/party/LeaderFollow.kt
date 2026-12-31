@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusPartyConfig
 import org.polyfrost.polyplus.client.gui.serveredit.ServerStatusProbe
 import org.polyfrost.polyplus.client.network.http.PartyApi
 import org.polyfrost.polyplus.client.network.http.SessionsApi
@@ -221,6 +222,9 @@ object LeaderFollow {
         }
     }
 
+    private fun shouldNotifyMove(): Boolean =
+        PolyPlusPartyConfig.partyLeaderMoveNotices && PartyPresence.local.location.kind != LocationKind.Menu
+
     private fun trackHosted(party: Party?) {
         val leader = party?.takeUnless { PartyRepository.isLeader(it) }?.let { it.member(it.leader) }
         val key = leader?.takeIf { it.online }?.state?.location
@@ -246,7 +250,7 @@ object LeaderFollow {
         }
         val next = Hosted(leader.player, session).also { it.here = here }
         hosted = next
-        if (!here && PartyPresence.local.location.kind != LocationKind.Menu) {
+        if (!here && shouldNotifyMove()) {
             hostedNotice = PartyNotices.send("${next.name} is playing in a hosted world", PartyNotices.MOVE_MS, "Join", { joinHostedFromNotice(session) })
         }
     }
@@ -312,7 +316,7 @@ object LeaderFollow {
             if (key != null && PlayTogether.isSafeServerAddress(address) && address != null && key != PartyPresence.local.location.key) {
                 val name = PlayerNamesRepository.nameOr(leader.player)
                 card = Card(leader.player, name, address, key, System.currentTimeMillis())
-                if (PartyPresence.local.location.kind != LocationKind.Menu) {
+                if (shouldNotifyMove()) {
                     notice = PartyNotices.send("$name is playing on $address", PartyNotices.MOVE_MS, "Join", { joinFromNotice(key) })
                 }
             }
