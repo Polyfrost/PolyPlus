@@ -71,6 +71,7 @@ import org.polyfrost.polyplus.client.PolyPlusSentry
 import org.polyfrost.polyplus.client.network.http.responses.BodySlot
 import org.polyfrost.polyplus.client.pets.PetAsset
 import org.polyfrost.polyplus.client.pets.PetAssets
+import org.polyfrost.polyplus.client.pets.PetOwnerSkin
 import org.polyfrost.polyplus.client.pets.PetPreview
 import org.polyfrost.polyplus.compat.EntityModelFeaturesCompat
 import org.polyfrost.polyplus.compat.bettercloaks.BetterCloaksCompat
@@ -128,6 +129,7 @@ import com.mojang.blaze3d.textures.GpuTexture
 
 //? if < 1.21.8 {
 /*import net.minecraft.world.entity.HumanoidArm
+import org.polyfrost.polyplus.client.pets.PetOwnerSkin
 import org.polyfrost.polyplus.client.pets.PetPreview
 *///?}
 
@@ -585,18 +587,18 @@ object PlayerPreviewRenderer {
         //? if >= 26.3 {
         val submitStorage = SubmitNodeStorage()
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, submitStorage)
-        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed, PetOwnerSkin.of(state.skin)) }
         renderFeatures(mc, submitStorage)
         //?} elif >= 26.2 {
         /*val features = mc.gameRenderer.featureRenderDispatcher()
         val submitStorage = SubmitNodeStorage()
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, submitStorage)
-        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, submitStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed, PetOwnerSkin.of(state.skin)) }
         features.renderAllFeatures(submitStorage)
         *///?} else {
         /*val features = mc.gameRenderer.featureRenderDispatcher
         mc.entityRenderDispatcher.submit(state, camera, 0.0, 0.0, 0.0, pose, features.submitNodeStorage)
-        previewPet(source)?.let { PetPreview.submit(it, pose, features.submitNodeStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed) }
+        previewPet(source)?.let { PetPreview.submit(it, pose, features.submitNodeStorage, state.lightCoords, yawDeg, state.mainArm == HumanoidArm.LEFT, state.walkAnimationPos, state.walkAnimationSpeed, PetOwnerSkin.of(state.skin)) }
         features.renderAllFeatures()
         mc.renderBuffers().bufferSource().endBatch()
         *///?}
@@ -1156,7 +1158,7 @@ object PlayerPreviewRenderer {
             dispatcher.camera = PreviewWorld.camera()
             dispatcher.overrideCameraOrientation(Quaternionf().rotateY(Math.PI.toFloat()))
             dispatcher.getRenderer(player)?.render(player, 0f, 1f, pose, bufferSource, 0xF000F0)
-            PetPreview.renderEquipped(source, pose, bufferSource, yawDeg)
+            PetPreview.renderEquipped(source, pose, bufferSource, yawDeg, PetOwnerSkin.of(skin))
             fbo.bindWrite(true)
             bufferSource.endBatch()
         } finally {
@@ -1424,7 +1426,7 @@ object PlayerPreviewRenderer {
         GlStateManager.enableRescaleNormal()
         GlStateManager.disableCull()
         PreviewTryOn.yaw = yawDeg
-        pet?.let { PetPreview.draw(it, yawDeg) }
+        pet?.let { PetPreview.draw(it, yawDeg, PreviewSkin(skin, slim)) }
         GlStateManager.rotatef(yawDeg, 0f, 1f, 0f)
         GlStateManager.scalef(0.9375f, 0.9375f, 0.9375f)
         GlStateManager.translatef(0f, -1.5078125f, 0f)

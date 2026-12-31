@@ -56,9 +56,11 @@ object PetAssets {
         "pets",
         "roles",
         "events",
+        OWNER_SKIN,
     )
 
     private const val KIND_PET = "pet"
+    private const val OWNER_SKIN = "owner_skin"
     private const val SKIPPED_PREFIX = "._"
     private const val CONTENT_PREFIX = "sha256:"
     private const val IDENTITY_HEX = 16
@@ -133,6 +135,11 @@ object PetAssets {
             val bytesNeeded = cosmetic.textureInfo(0, info)
             val width = info[CosmeticAsset.TEXTURE_WIDTH]
             val height = info[CosmeticAsset.TEXTURE_HEIGHT]
+            val ownerSkin = OWNER_SKIN in meta.strings("requires")
+            if (ownerSkin && height != width * 2) {
+                LOGGER.warn("Pet cosmetic {} wears its owner's skin, so its texture must be twice as tall as wide, not {}x{}", id, width, height)
+                return null
+            }
             val rgba = ByteArray(bytesNeeded)
             val frames = stripFrames(dir, width, height)
             val palette = meta.get("palette")?.takeIf { it.isJsonObject }?.asJsonObject
@@ -163,6 +170,7 @@ object PetAssets {
                 colorway = colorways.indexOf(CosmeticPalettes.designedColorway(id, dir, variantKey)),
                 paintable = indexed && slots.isNotEmpty(),
                 glowPixels = glowLayer(files, width, height, skin),
+                ownerSkin = ownerSkin,
             )
             kept = true
             return asset

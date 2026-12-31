@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.pets
 
+import net.minecraft.resources.Identifier
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
@@ -25,6 +26,7 @@ object PetManager {
         internal var scene: PetScene? = null
         internal var row = -1
         internal var light = 0
+        internal var skin: Identifier? = null
         internal var colors: Map<String, Int>? = null
         internal var notice: Pet? = null
         internal var noticeSince = 0.0

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Pets that wear their owner's skin, with slim or wide arms to match
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed
