@@ -565,7 +565,7 @@ data class LobbyStage(
             for ((x, y) in BACKDROP_RAYS) {
                 val direction = view.look.add(view.right.scale(x * view.tanHalf * view.aspect)).add(view.up.scale(y * view.tanHalf)).normalize()
                 val end = view.camera.add(direction.scale(BACKDROP_REACH))
-                val hit = clip(level, view.camera, end)
+                val hit = clip(level, view.camera, end, interior)
                 val length = if (hit.type == HitResult.Type.MISS) BACKDROP_REACH else view.camera.distanceTo(hit.location)
                 if (length < distance * foreground) return null
                 if (hit.type != HitResult.Type.MISS && canopy(level, hit.blockPos)) leaves++
@@ -740,13 +740,13 @@ data class LobbyStage(
         }
 
         //? if > 1.8.9 {
-        private fun clip(level: BlockGetter, from: Vec3, to: Vec3): BlockHitResult =
-            BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(from, to, ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()), { context, pos ->
+        private fun clip(level: BlockGetter, from: Vec3, to: Vec3, foliage: Boolean = false): BlockHitResult =
+            BlockGetter.traverseBlocks<BlockHitResult, ClipContext>(from, to, ClipContext(from, to, if (foliage) ClipContext.Block.OUTLINE else ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()), { context, pos ->
                 val state = level.getBlockState(pos)
                 if (invisible(state)) null else level.clipWithInteractionOverride(from, to, pos, context.getBlockShape(state, level, pos), state)
             }, { BlockHitResult.miss(to, Direction.UP, BlockPos.containing(to)) })
         //?} else {
-        /*private fun clip(level: BlockGetter, from: Vec3, to: Vec3): BlockHitResult = LobbyClip.clip(level, from, to)
+        /*private fun clip(level: BlockGetter, from: Vec3, to: Vec3, foliage: Boolean = false): BlockHitResult = LobbyClip.clip(level, from, to)
         *///?}
 
         //? if > 1.8.9 {
