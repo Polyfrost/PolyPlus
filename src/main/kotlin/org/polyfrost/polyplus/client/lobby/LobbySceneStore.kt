@@ -15,6 +15,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import net.minecraft.client.Minecraft
 import net.minecraft.nbt.CompoundTag
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.party.PartyScene
 import org.polyfrost.polyplus.client.party.SceneTransfer
 import org.polyfrost.polyplus.server.OneClientProtocol
@@ -66,6 +68,14 @@ data class LobbySceneEntry(
 
     val setting: LobbySceneScore.Profile
         get() = LobbySceneScore.Profile.of(profile)
+
+    val shownLabel: String
+        get() = readable(label)
+
+    fun readable(name: String): String {
+        val place = world.substringAfter(':')
+        return if (world.startsWith("server:")) PolyPlusRecentServers.readableName(name, place) else PauseText.worldName(name, place)
+    }
 
     companion object {
         const val ORIGIN_WORLD = "world"
@@ -261,9 +271,9 @@ object LobbySceneStore {
     fun usable(entry: LobbySceneEntry): Boolean = !outdated(entry) && problem(entry) == null
 
     fun worldName(entry: LobbySceneEntry): String = when {
-        entry.worldName.isNotBlank() -> entry.worldName
+        entry.worldName.isNotBlank() -> entry.readable(entry.worldName)
         entry.bundled -> "Polyfrost"
-        !entry.renamed && entry.label.isNotBlank() -> entry.label
+        !entry.renamed && entry.label.isNotBlank() -> entry.shownLabel
         else -> entry.world.substringAfter(':')
     }
 
@@ -468,7 +478,7 @@ object LobbySceneStore {
         if (name.isEmpty()) return
         ensureLoaded()
         val stored = state.scenes.firstOrNull { it.id == entry.id } ?: return
-        if (stored.label == name) return
+        if (stored.label == name || stored.shownLabel == name) return
         update { copy(scenes = scenes.map { if (it.id == entry.id) it.copy(label = name, renamed = true) else it }) }
     }
 

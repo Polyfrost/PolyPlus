@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.util.CommonLinks
 import net.minecraft.world.level.GameType
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import com.mojang.realmsclient.dto.RealmsNotification.VisitUrl
 import java.util.UUID
@@ -143,13 +144,13 @@ internal val PendingInvite.inviteId: String get() = invitationId()
 internal val PendingInvite.inviteRealm: String get() = realmName()
 internal val PendingInvite.inviteOwner: String get() = realmOwnerName()
 internal val PendingInvite.inviteOwnerId: UUID get() = realmOwnerUuid()
-internal val PendingInvite.inviteAge: String get() = RealmsUtil.convertToAgePresentationFromInstant(date()).string
+internal val PendingInvite.inviteAge: String get() = PauseText.of(RealmsUtil.convertToAgePresentationFromInstant(date()))
 //?} else {
 /*internal val PendingInvite.inviteId: String get() = invitationId
 internal val PendingInvite.inviteRealm: String get() = realmName.orEmpty()
 internal val PendingInvite.inviteOwner: String get() = realmOwnerName.orEmpty()
 internal val PendingInvite.inviteOwnerId: UUID get() = realmOwnerUuid
-internal val PendingInvite.inviteAge: String get() = RealmsUtil.convertToAgePresentationFromInstant(date).string
+internal val PendingInvite.inviteAge: String get() = PauseText.of(RealmsUtil.convertToAgePresentationFromInstant(date))
 *///?}
 
 internal fun RealmsServerPlayerLists.playersIn(id: Long): List<UUID> =
@@ -170,9 +171,9 @@ internal val RealmsServer.slotImage: String?
 internal val RealmsServer.gameModeLabel: String?
     get() =
         //? if >= 1.21.4 {
-        gameMode.takeIf { !isMinigameActive && GameType.isValidId(it) }?.let { RealmsMainScreen.getGameModeComponent(it, isHardcore).string }
+        gameMode.takeIf { !isMinigameActive && GameType.isValidId(it) }?.let { PauseText.of(RealmsMainScreen.getGameModeComponent(it, isHardcore)) }
         //?} else {
-        /*slots[activeSlot]?.gameMode?.takeIf { mode -> !isMinigameActive && GameType.entries.any { it.id == mode } }?.let { GameType.byId(it).longDisplayName.string }
+        /*slots[activeSlot]?.gameMode?.takeIf { mode -> !isMinigameActive && GameType.entries.any { it.id == mode } }?.let { PauseText.of(GameType.byId(it).longDisplayName) }
         *///?}
 
 internal val RealmsServer.playable: Boolean

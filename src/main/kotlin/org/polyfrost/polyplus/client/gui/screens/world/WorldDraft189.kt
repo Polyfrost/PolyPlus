@@ -26,6 +26,7 @@ import net.minecraft.world.gen.chunk.FlatWorldLayer
 import org.apache.commons.lang3.StringUtils
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.utils.v1.Multithreading
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
 import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen
@@ -43,7 +44,7 @@ private val TYPE_IDS = mapOf(
 )
 
 private fun typeOption(type: WorldGeneratorType): WorldTypeOption =
-    WorldTypeOption(TYPE_IDS[type.getKey()] ?: type.getKey(), I18n.get(type.getTranslationKey()))
+    WorldTypeOption(TYPE_IDS[type.getKey()] ?: type.getKey(), PauseText.translate(type.getTranslationKey()))
 
 private object NoWorldRules : WorldRules {
     override val rules: List<WorldRule> = emptyList()
@@ -82,7 +83,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
 
     override val recreated: Boolean = screen.seed.isNotEmpty()
 
-    override var name: String by mutableStateOf(screen.worldName)
+    override var name: String by mutableStateOf(readableDefaultName(screen.worldName))
 
     override val folder: String
         get() {
@@ -97,7 +98,7 @@ internal class WorldDraft189(private val screen: CreateWorldScreen) : WorldDraft
     private fun saveName(display: String): String {
         var folder = display.trim()
         for (c in SharedConstants.INVALID_FILE_CHARS) folder = folder.replace(c, '_')
-        if (StringUtils.isEmpty(folder)) folder = I18n.get("selectWorld.newWorld")
+        if (StringUtils.isEmpty(folder)) folder = readableDefaultName(I18n.get("selectWorld.newWorld"))
         return CreateWorldScreen.getWorldSaveName(mc.getWorldStorageSource(), folder)
     }
 
@@ -252,7 +253,9 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     private val data: LevelData? = runCatching { storage.getData(folder) }.getOrNull()
 
-    override val name: String = data?.getName() ?: folder
+    private val rawName: String = data?.getName() ?: folder
+
+    override val name: String = PauseText.worldName(rawName, folder)
 
     override val hasIcon: Boolean get() = false
 
@@ -264,8 +267,8 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     override val mode: String?
         get() = data?.let {
-            if (it.isHardcore()) I18n.get("selectWorld.gameMode.hardcore")
-            else I18n.get("selectWorld.gameMode." + it.getDefaultGamemode().getKey())
+            if (it.isHardcore()) PauseText.translate("selectWorld.gameMode.hardcore")
+            else PauseText.translate("selectWorld.gameMode." + it.getDefaultGamemode().getKey())
         }
 
     override val version: String? get() = null
@@ -280,7 +283,7 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     override fun save(name: String) {
         if (name.trim().isEmpty()) return
-        storage.rename(folder, name.trim())
+        storage.rename(folder, if (name == this.name) rawName.trim() else name.trim())
         ClientPlatform.setScreen(screen.parent)
     }
 
@@ -346,8 +349,8 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
         }
         val name = when {
             block == VanillaBlocks.AIR -> "Air"
-            own != null -> own.getName(ItemStack(own, 1, block.getMetadataFromState(state)))
-            else -> block.getName()
+            own != null -> ItemStack(own, 1, block.getMetadataFromState(state)).let { PauseText.of(own.getName(it), "${it.translationKey}.name") }
+            else -> PauseText.of(block.getName(), "${block.translationKey}.name")
         }
         return FlatLayer(itemId(item), name, layer.getSize())
     }

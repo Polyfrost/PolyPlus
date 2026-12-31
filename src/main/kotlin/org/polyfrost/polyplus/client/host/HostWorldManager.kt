@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 //? if fabric {
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.network.http.responses.SessionResponse
 import org.polyfrost.polyplus.client.network.p2p.P2PListenContext
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
@@ -32,6 +33,7 @@ import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 //? if ornithe {
 /*import net.minecraft.world.level.GameType
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.network.http.responses.SessionResponse
 import org.polyfrost.polyplus.client.network.p2p.P2PListenContext
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
@@ -95,7 +97,7 @@ object HostWorldManager {
         saves.map { save ->
             HostWorldEntry(
                 id = save.saveName,
-                name = save.name,
+                name = PauseText.worldName(save.name, save.saveName),
                 iconBytes = null,
                 gameMode = save.gameMode,
                 lastPlayed = save.lastPlayed,
@@ -135,12 +137,12 @@ object HostWorldManager {
                 }
                 HostWorldEntry(
                     id = summary.levelId,
-                    name = summary.levelName,
+                    name = PauseText.worldName(summary.levelName, summary.levelId),
                     iconBytes = readIcon(summary.icon),
                     gameMode = summary.gameMode,
                     lastPlayed = summary.lastPlayed,
                     requiresConversion = summary.requiresManualConversion(),
-                    versionName = summary.worldVersionName.string,
+                    versionName = PauseText.of(summary.worldVersionName),
                     compat = compat,
                 )
             }

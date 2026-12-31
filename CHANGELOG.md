@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pause screen buttons no longer show boxes when a resource pack replaces their text with its own icons
+- The lobby, world lists, world options, game rules and Realms no longer show boxes with those resource packs
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed

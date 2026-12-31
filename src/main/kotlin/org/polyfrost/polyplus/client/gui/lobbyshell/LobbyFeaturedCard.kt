@@ -2,7 +2,6 @@
 
 package org.polyfrost.polyplus.client.gui.lobbyshell
 
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -52,6 +51,7 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.rememberRemoteImage
 import org.polyfrost.design.ui.components.Text
 
@@ -153,7 +153,7 @@ private fun CardStatus(data: ServerData, revision: Int) {
     when {
         LobbyServers.failed(data) -> CardStatusLine(SocialDangerColor, "Offline", SocialDangerText)
 
-        data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${Platform.i18n().getUnformattedText(data.version)}")
+        data.state() == ServerData.State.INCOMPATIBLE -> CardStatusLine(SocialDangerColor, "Incompatible, ${PauseText.plain(PauseText.of(data.version))}")
 
         data.state() == ServerData.State.SUCCESSFUL -> CardStatusLine(
             SocialSuccessColor,

@@ -68,6 +68,7 @@ import net.minecraft.client.multiplayer.ServerData as ServerData
 import net.minecraft.client.multiplayer.ServerList
 import net.minecraft.client.multiplayer.ServerStatusPinger
 import net.minecraft.client.multiplayer.resolver.ServerAddress
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 //?} else {
 /*import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
@@ -548,7 +549,7 @@ private fun LeftColumn(
                         is QuickplayEntry.World -> ServerRow(
                             title = entry.world.name,
                             //? if > 1.8.9 {
-                            subtitle = "Singleplayer · " + entry.world.gameMode.shortDisplayName.string,
+                            subtitle = "Singleplayer · " + PauseText.of(entry.world.gameMode.shortDisplayName),
                             //?} else {
                             /*subtitle = "Singleplayer · " + entry.world.gameMode.key.replaceFirstChar { it.uppercase() },
                             *///?}

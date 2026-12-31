@@ -9,6 +9,7 @@ import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.io.IOException
 import java.nio.file.Files
@@ -36,7 +37,6 @@ import net.minecraft.client.gui.screens.packs.PackSelectionModel.EntryBase
 //?} elif = 1.8.9 {
 /*import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.resources.language.I18n
 import net.minecraft.client.resource.pack.ResourcePacks
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import net.minecraft.client.resource.pack.ResourcePacks.UnopenedPack
@@ -203,7 +203,7 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     val isClosed: Boolean get() = closed
 
-    val title: String = initial.title.string
+    val title: String = PauseText.of(initial.title)
 
     val packDir: Path get() = access.packDir
 
@@ -846,11 +846,11 @@ internal class PackSession(initial: PackSelectionScreen) {
         val file = fileOf(pack)
         return PackItem(
             id = entry.id,
-            title = entry.title.string,
-            description = entry.extendedDescription.string,
+            title = PauseText.of(entry.title),
+            description = PauseText.of(entry.extendedDescription),
             compatible = compatibility.isCompatible,
-            warning = compatibility.description.string,
-            confirm = compatibility.confirmation.string,
+            warning = PauseText.of(compatibility.description),
+            confirm = PauseText.of(compatibility.confirmation),
             selected = entry.isSelected,
             required = entry.isRequired,
             fixed = entry.isFixedPosition,
@@ -903,7 +903,7 @@ internal class PackSession(initial: PackSelectionScreen) {
     }.getOrNull()
 
     companion object {
-        val INCOMPATIBLE_TITLE: String get() = Component.translatable("pack.incompatible.confirm.title").string
+        val INCOMPATIBLE_TITLE: String get() = PauseText.translate("pack.incompatible.confirm.title")
 
         fun names(files: Collection<Path>): String = files.joinToString(", ") { it.fileName.toString() }
 
@@ -981,7 +981,7 @@ internal class PackSession private constructor(private val exit: Screen?, privat
 
     val isClosed: Boolean get() = closed
 
-    val title: String = I18n.get("resourcePack.title")
+    val title: String = PauseText.translate("resourcePack.title")
 
     val packDir: Path = repository.getDirectory().toPath()
 
@@ -1534,10 +1534,10 @@ internal class PackSession private constructor(private val exit: Screen?, privat
         return PackItem(
             id = id,
             title = file.fileName.toString(),
-            description = plain(runCatching { pack.getDescription() }.getOrDefault("")),
+            description = PauseText.plain(PauseText.of(runCatching { pack.getDescription() }.getOrNull().orEmpty(), null)),
             compatible = compatible,
-            warning = if (compatible) "" else I18n.get(if (format < LEGACY_FORMAT) "resourcePack.incompatible.old" else "resourcePack.incompatible.new"),
-            confirm = if (compatible) "" else I18n.get(if (format > LEGACY_FORMAT) "resourcePack.incompatible.confirm.new" else "resourcePack.incompatible.confirm.old"),
+            warning = if (compatible) "" else PauseText.translate(if (format < LEGACY_FORMAT) "resourcePack.incompatible.old" else "resourcePack.incompatible.new"),
+            confirm = if (compatible) "" else PauseText.translate(if (format > LEGACY_FORMAT) "resourcePack.incompatible.confirm.new" else "resourcePack.incompatible.confirm.old"),
             selected = selected,
             required = false,
             fixed = false,
@@ -1598,17 +1598,14 @@ internal class PackSession private constructor(private val exit: Screen?, privat
     companion object {
         private const val DEFAULT_ID = "vanilla"
         private const val LEGACY_FORMAT = 1
-        private val FORMATTING = Regex("§.")
 
-        val INCOMPATIBLE_TITLE: String get() = I18n.get("resourcePack.incompatible.confirm.title")
+        val INCOMPATIBLE_TITLE: String get() = PauseText.translate("resourcePack.incompatible.confirm.title")
 
         fun names(files: Collection<Path>): String = files.joinToString(", ") { it.fileName.toString() }
 
         fun resources(): PackSession = PackSession(null, false)
 
         fun resources(exit: Screen?): PackSession = PackSession(exit, true)
-
-        private fun plain(text: String): String = text.replace(FORMATTING, "")
     }
 }
 *///?}

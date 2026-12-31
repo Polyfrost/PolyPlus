@@ -9,13 +9,13 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.language.I18n
 import org.polyfrost.compose.host.controller.Controllers
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.OnboardingKeys
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
@@ -26,6 +26,7 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen
 import net.minecraft.client.gui.screens.options.SoundOptionsScreen
+import net.minecraft.locale.Language
 //?} else {
 /*import net.minecraft.client.gui.screen.menu.options.LanguageOptionsScreen
 *///?}
@@ -60,7 +61,8 @@ internal object StartupAccessibility {
         private set
     var reducedMotion by mutableStateOf(ThemeConfig.reducedMotion)
         private set
-    private var languageStamp by mutableStateOf("")
+    private var languageStamp by mutableStateOf<Any?>(null)
+    private val labels = HashMap<String, String>()
 
     private var leave: (() -> Unit)? = null
     private var attachedOnce = false
@@ -68,6 +70,10 @@ internal object StartupAccessibility {
     private var promptFrames = 0
     private var promptSpoken = false
     private var narrating = false
+
+    //? if > 1.8.9 {
+    private var narratorState: List<Any>? = null
+    //?}
 
     fun pending(): Boolean =
         //? if > 1.8.9 {
@@ -86,12 +92,15 @@ internal object StartupAccessibility {
         if (attachedOnce) return
         attachedOnce = true
         focus = if (narratorAvailable()) Control.Narrator else Control.Continue
-        narratorLabel = narratorText()
+        refreshNarrator()
         narrating = narratorOn()
     }
 
     fun detach() {
         leave = null
+        //? if > 1.8.9 {
+        narratorState = null
+        //?}
     }
 
     fun controls(): List<Control> = buildList {
@@ -124,25 +133,25 @@ internal object StartupAccessibility {
         *///?}
 
     fun promptText(): String {
-        if (languageStamp.isEmpty() || !narratorSupported()) return ""
-        return Platform.i18n().getUnformattedText(I18n.get("accessibility.onboarding.screen.title").substringAfterLast(PARAGRAPH))
+        if (languageStamp == null || !narratorSupported()) return ""
+        return text("accessibility.onboarding.screen.title").substringAfterLast(PARAGRAPH)
     }
 
     fun continueLabel(): String = label(Control.Continue)
 
     private fun continueText(): String =
         //? if > 1.8.9 {
-        Platform.i18n().getUnformattedText(I18n.get("gui.continue"))
+        text("gui.continue")
         //?} else {
-        /*Platform.i18n().getUnformattedText(I18n.get("gui.done"))
+        /*text("gui.done")
         *///?}
 
-    fun label(control: Control): String = if (languageStamp.isEmpty()) "" else when (control) {
+    fun label(control: Control): String = if (languageStamp == null) "" else when (control) {
         Control.Narrator -> narratorLabel
-        Control.Sounds -> Platform.i18n().getUnformattedText(I18n.get("options.sounds"))
-        Control.Accessibility -> Platform.i18n().getUnformattedText(I18n.get("options.accessibility"))
-        Control.Language -> Platform.i18n().getUnformattedText(I18n.get("options.language"))
-        Control.ReducedMotion -> "Reduced motion: " + Platform.i18n().getUnformattedText(I18n.get(if (reducedMotion) "options.on" else "options.off"))
+        Control.Sounds -> text("options.sounds")
+        Control.Accessibility -> text("options.accessibility")
+        Control.Language -> text("options.language")
+        Control.ReducedMotion -> "Reduced motion: " + text(if (reducedMotion) "options.on" else "options.off")
         Control.Standard -> "Use Minecraft's standard startup"
         Control.Skip -> "Skip"
         Control.Continue -> continueText()
@@ -185,7 +194,7 @@ internal object StartupAccessibility {
     fun frame() {
         if (leave == null) return
         refreshLanguage()
-        narratorLabel = narratorText()
+        refreshNarrator()
         //? if > 1.8.9 {
         speakPrompt()
         val on = narratorOn()
@@ -195,9 +204,17 @@ internal object StartupAccessibility {
     }
 
     private fun refreshLanguage() {
-        val stamp = I18n.get("options.language")
-        if (stamp != languageStamp) languageStamp = stamp
+        //? if > 1.8.9 {
+        val stamp = Language.getInstance()
+        //?} else {
+        /*val stamp = Minecraft.getInstance().options.language
+        *///?}
+        if (stamp == languageStamp) return
+        labels.clear()
+        languageStamp = stamp
     }
+
+    private fun text(key: String): String = labels.getOrPut(key) { PauseText.plain(PauseText.translate(key)) }
 
     private fun move(by: Int) {
         val shown = controls().filter { it != Control.Narrator || narratorAvailable() }
@@ -247,14 +264,17 @@ internal object StartupAccessibility {
         *///?}
     }
 
-    private fun narratorText(): String {
+    private fun refreshNarrator() {
         //? if > 1.8.9 {
         val mc = Minecraft.getInstance()
-        val value = if (mc.narrator.isActive) mc.options.narrator().get().getName().string else I18n.get("options.narrator.notavailable")
-        return I18n.get("options.generic_value", I18n.get("options.narrator"), value)
-        //?} else {
-        /*return ""
-        *///?}
+        val active = mc.narrator.isActive
+        val status = mc.options.narrator().get()
+        val state = listOf(active, status, mc.languageManager.selected, Language.getInstance())
+        if (state == narratorState) return
+        narratorState = state
+        val value = if (active) PauseText.of(status.getName()) else PauseText.translate("options.narrator.notavailable")
+        narratorLabel = PauseText.translate("options.generic_value", PauseText.translate("options.narrator"), value)
+        //?}
     }
 
     private fun narratorOn(): Boolean =
@@ -270,7 +290,7 @@ internal object StartupAccessibility {
         val options = Minecraft.getInstance().options
         options.narrator().set(NarratorStatus.byId(options.narrator().get().id + 1))
         options.save()
-        narratorLabel = narratorText()
+        refreshNarrator()
         //?}
     }
 

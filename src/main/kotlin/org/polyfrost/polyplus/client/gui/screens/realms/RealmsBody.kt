@@ -58,6 +58,7 @@ import org.polyfrost.polyplus.client.gui.CardSurface
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialDangerText
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 import org.polyfrost.polyplus.client.gui.lobbyshell.PageGrid
@@ -167,7 +168,7 @@ private fun ColumnScope.Unavailable(screen: RealmsShellScreen, result: RealmsAva
 
         else -> StateBlock(
             "Couldn't reach Realms",
-            result.exception()?.realmsError?.errorMessage()?.string ?: "Check your connection and try again.",
+            result.exception()?.realmsError?.errorMessage()?.let(PauseText::of) ?: "Check your connection and try again.",
             OFFLINE_ICON,
         ) { TextButton("Try again", icon = LobbyIcons.REFRESH, onClick = screen::recheck, size = ControlSize.Large, style = ControlStyle.Primary) }
     }

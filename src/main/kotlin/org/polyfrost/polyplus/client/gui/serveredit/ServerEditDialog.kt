@@ -49,7 +49,6 @@ import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.multiplayer.resolver.ServerAddress
 import net.minecraft.client.resources.language.I18n
 import org.polyfrost.compose.host.controller.isFromController
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.ControlSize
@@ -67,6 +66,7 @@ import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.polyplus.client.gui.SocialDangerText
 import org.polyfrost.polyplus.client.gui.controllerFocusOnly
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 import org.polyfrost.polyplus.server.OneClientProtocol
@@ -94,7 +94,9 @@ private val CaptureRowSpace = 54.dp
 private class ServerEditForm(server: ServerData?) {
     val initialAddress = server?.ip.orEmpty()
     val isNew = server == null
-    var name by mutableStateOf(fieldValue(server?.name.orEmpty().take(NAME_MAX_LENGTH)))
+    private val initialName = PauseText.withoutPackGlyphs(server?.name.orEmpty()).take(NAME_MAX_LENGTH)
+    private val rawName = server?.name?.takeIf(PauseText::hasPackGlyphs)
+    var name by mutableStateOf(fieldValue(initialName))
     var address by mutableStateOf(fieldValue(initialAddress.take(ADDRESS_MAX_LENGTH)))
     var packStatus by mutableStateOf(server?.resourcePackStatus ?: ServerData.ServerPackStatus.PROMPT)
     var confirmingDelete by mutableStateOf(false)
@@ -107,7 +109,8 @@ private class ServerEditForm(server: ServerData?) {
 
     val target: String get() = address.text.trim()
     val addressValid: Boolean get() = ServerAddress.isValidAddress(target)
-    val displayName: String get() = name.text.ifEmpty { I18n.get(DEFAULT_NAME_KEY) }
+    val savedName: String get() = rawName?.takeIf { name.text == initialName } ?: name.text.ifEmpty { I18n.get(DEFAULT_NAME_KEY) }
+    val shownName: String get() = name.text.ifEmpty { PauseText.translate(DEFAULT_NAME_KEY) }
     val captureBlocked: Boolean get() = LobbySceneStore.serverPolicy(target) == OneClientProtocol.ScenePolicy.DENY
     val captureOn: Boolean get() = !captureBlocked && (captureDraft ?: (LobbySceneStore.serverChoice(if (isNew) target else initialAddress) != false))
 
@@ -142,7 +145,7 @@ internal fun ServerEditDialog(
     val save: () -> Unit = save@{
         if (form.finished || form.confirmingDelete || !form.addressValid) return@save
         form.finished = true
-        ServerEditStore.save(server, serverIndex, form.displayName, form.target, form.packStatus, form.folder.takeIf { form.showFolder })
+        ServerEditStore.save(server, serverIndex, form.savedName, form.target, form.packStatus, form.folder.takeIf { form.showFolder })
         if (form.showCapture) form.applyCapture()
         onDone()
     }
@@ -169,7 +172,7 @@ internal fun ServerEditDialog(
                 ServerFields(form, nameFocus)
             }
         }
-        val preview: @Composable () -> Unit = { ServerPreviewCard(form.displayName, form.addressValid, probe) }
+        val preview: @Composable () -> Unit = { ServerPreviewCard(form.shownName, form.addressValid, probe) }
         Layout(
             contents = listOf(fields, preview),
             modifier = Modifier
@@ -264,7 +267,7 @@ private fun ServerFields(form: ServerEditForm, nameFocus: FocusRequester) {
             onValueChange = { form.name = it.limited(NAME_MAX_LENGTH) },
             modifier = Modifier.fillMaxWidth(),
             size = ControlSize.Large,
-            placeholder = Platform.i18n().getUnformattedText(I18n.get(DEFAULT_NAME_KEY)),
+            placeholder = PauseText.plain(PauseText.translate(DEFAULT_NAME_KEY)),
             fontSize = 14.sp,
             label = "Server name",
             focusRequester = nameFocus,
@@ -288,7 +291,7 @@ private fun ServerFields(form: ServerEditForm, nameFocus: FocusRequester) {
             options = ServerData.ServerPackStatus.entries,
             onSelect = { form.packStatus = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Platform.i18n().getUnformattedText(it.getName()) },
+            label = { PauseText.plain(PauseText.of(it.getName())) },
             size = ControlSize.Large,
             contentDescription = "Server resource packs",
             leadingLabel = "Use",

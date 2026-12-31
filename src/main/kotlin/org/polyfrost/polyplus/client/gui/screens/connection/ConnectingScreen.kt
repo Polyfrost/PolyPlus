@@ -19,6 +19,7 @@ import net.minecraft.client.resources.language.I18n
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -47,8 +48,8 @@ object ConnectionTarget {
     fun title(): String? {
         val hide = Minecraft.getInstance().options.hideServerAddress
         val data = server ?: return if (hide) address?.let { HIDDEN } else address
-        val name = data.name.trim()
-        if (name.isEmpty() || name == I18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
+        val name = PauseText.withoutPackGlyphs(data.name).trim()
+        if (name.isEmpty() || data.name.trim() == I18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
             return if (hide) HIDDEN else data.ip
         }
         return name
@@ -149,7 +150,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
                 if (connection?.packetListener is ClientConfigurationPacketListenerImpl) landing = true
             }
         }
-        label = status.string.ifBlank { label }
+        label = PauseText.of(status).ifBlank { label }
     }
 
     private fun cancel() {
@@ -177,7 +178,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
             address,
             content = { ConnectionSteps(label, step, CONNECTION_STEPS) },
         ) {
-            ConnectionAction(CommonComponents.GUI_CANCEL.string, onClick = ::cancel)
+            ConnectionAction(PauseText.of(CommonComponents.GUI_CANCEL), onClick = ::cancel)
         }
     }
 
@@ -197,6 +198,7 @@ import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.client.multiplayer.ServerData as ServerListEntry
 import net.minecraft.text.LiteralText
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.lobby.LobbyCommonComponents
@@ -227,8 +229,8 @@ object ConnectionTarget {
     fun title(): String? {
         val hide = Minecraft.getInstance().options.hideServerAddress
         val data = server ?: return if (hide) address?.let { HIDDEN } else address
-        val name = data.name.trim()
-        if (name.isEmpty() || name == LobbyI18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
+        val name = PauseText.withoutPackGlyphs(data.name).trim()
+        if (name.isEmpty() || data.name.trim() == LobbyI18n.get("selectServer.defaultName") || (hide && name.equals(data.ip, ignoreCase = true))) {
             return if (hide) HIDDEN else data.ip
         }
         return name
@@ -253,7 +255,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private val address = ConnectionTarget.subtitle()
 
     private var step by mutableStateOf(0)
-    private var label by mutableStateOf(LobbyI18n.get("connect.connecting"))
+    private var label by mutableStateOf(PauseText.translate("connect.connecting"))
     private var landing by mutableStateOf(false)
 
     override val shellTitle: String get() = heading
@@ -296,12 +298,12 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
     private fun readStatus() {
         val connection = vanilla.connection
         when {
-            connection == null -> show(0, LobbyI18n.get("connect.connecting"))
+            connection == null -> show(0, PauseText.translate("connect.connecting"))
             connection.listener is ClientPacketListener -> {
                 landing = true
-                show(2, LobbyI18n.get("multiplayer.downloadingTerrain"))
+                show(2, PauseText.translate("multiplayer.downloadingTerrain"))
             }
-            else -> show(1, LobbyI18n.get("connect.authorizing"))
+            else -> show(1, PauseText.translate("connect.authorizing"))
         }
     }
 
@@ -331,7 +333,7 @@ class ConnectingScreen(shell: ScreenShell, val vanilla: ConnectScreen) :
             address,
             content = { ConnectionSteps(label, step, CONNECTION_STEPS) },
         ) {
-            ConnectionAction(LobbyCommonComponents.GUI_CANCEL.string, onClick = ::cancel)
+            ConnectionAction(PauseText.of(LobbyCommonComponents.GUI_CANCEL), onClick = ::cancel)
         }
     }
 

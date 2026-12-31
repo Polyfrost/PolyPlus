@@ -5,8 +5,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.lobbyshell.relativeDayText
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 //? if = 1.8.9 {
 /*import kotlinx.coroutines.Dispatchers
@@ -18,7 +18,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 //? if > 1.8.9
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList
-import net.minecraft.network.chat.Component
 //? if >= 1.21.11 {
 import net.minecraft.util.Util
 //?} else {
@@ -59,13 +58,13 @@ internal enum class WorldFilter(val label: String) {
 
 internal enum class WorldListPhase { Loading, Ready, Failed }
 
-private fun tr(key: String): String = Platform.i18n().getUnformattedText(Component.translatable(key))
+private fun tr(key: String): String = PauseText.plain(PauseText.translate(key))
 
 internal fun playedText(lastPlayed: Long): String = relativeDayText(lastPlayed)?.let { "played $it" } ?: "not played yet"
 
 internal class SingleplayerWorld(val summary: LevelSummary) {
     val id: String = summary.levelId
-    val name: String = summary.levelName
+    val name: String = PauseText.worldName(summary.levelName, id)
     val lastPlayed: Long = summary.lastPlayed
     val iconPath: Path? = summary.icon
 
@@ -100,7 +99,7 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     *///?}
 
     //? if > 1.8.9 {
-    val primaryLabel: String = summary.primaryActionMessage().let { if (it === LevelSummary.PLAY_WORLD) "Play" else Platform.i18n().getUnformattedText(it) }
+    val primaryLabel: String = summary.primaryActionMessage().let { if (it === LevelSummary.PLAY_WORLD) "Play" else PauseText.plain(PauseText.of(it)) }
     //?} else {
     /*val primaryLabel: String = "Play"
     *///?}
@@ -116,7 +115,7 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
         /*else -> tr("selectWorld.gameMode.${summary.gameMode.key}")
         *///?}
     }
-    val version: String = if (broken) "" else Platform.i18n().getUnformattedText(summary.worldVersionName)
+    val version: String = if (broken) "" else PauseText.plain(PauseText.of(summary.worldVersionName))
     val commands: Boolean = !broken && summary.hasCommands()
 
     val meta: String = if (broken) playedText(lastPlayed) else listOf(gameMode, playedText(lastPlayed), version).joinToString(META_SEPARATOR)
@@ -132,10 +131,10 @@ internal class SingleplayerWorld(val summary: LevelSummary) {
     }
 
     val status: String? = when {
-        broken -> Platform.i18n().getUnformattedText(summary.info)
+        broken -> PauseText.plain(PauseText.of(summary.info))
         summary.isLocked -> tr("selectWorld.locked")
         summary.requiresManualConversion() -> tr("selectWorld.conversion")
-        !summary.isCompatible -> Platform.i18n().getUnformattedText(summary.info)
+        !summary.isCompatible -> PauseText.plain(PauseText.of(summary.info))
         summary.isDowngrade -> "${tr("selectWorld.tooltip.fromNewerVersion1")} ${tr("selectWorld.tooltip.fromNewerVersion2")}"
         needsFileFixing -> tr("selectWorld.requiresFileFixingTooltip.play")
         summary.shouldBackup() -> "${tr("selectWorld.tooltip.snapshot1")} ${tr("selectWorld.tooltip.snapshot2")}"
@@ -239,7 +238,7 @@ internal class SingleplayerState {
             levelSource.findLevelCandidates()
         } catch (error: LevelStorageException) {
             LOGGER.error("Couldn't load level list", error)
-            fail(Platform.i18n().getUnformattedText(error.messageComponent))
+            fail(PauseText.plain(PauseText.of(error.messageComponent)))
             return
         }
         levelSource.loadLevelSummaries(candidates).whenCompleteAsync({ summaries, error ->

@@ -51,7 +51,7 @@ internal fun sceneMood(entry: LobbySceneEntry): SceneMood = when {
 }
 
 internal fun sceneLine(entry: LobbySceneEntry): String {
-    val world = if (entry.bundled) null else LobbySceneStore.worldName(entry).takeUnless { it.isBlank() || it.trim().equals(entry.label.trim(), ignoreCase = true) }
+    val world = if (entry.bundled) null else LobbySceneStore.worldName(entry).takeUnless { it.isBlank() || it.trim().equals(entry.shownLabel.trim(), ignoreCase = true) }
     return listOfNotNull(world, scenePlace(entry).takeIf { it.isNotBlank() }, sceneTime(entry)).joinToString(" · ")
 }
 

@@ -23,6 +23,7 @@ import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen
 import com.mojang.realmsclient.gui.task.DataFetcher
 import com.mojang.realmsclient.util.RealmsPersistence
 import net.minecraft.client.Minecraft
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.screens.ScreenShell
 import org.polyfrost.polyplus.client.gui.screens.ShellScreen
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -217,7 +218,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
     private fun showNextNotice() {
         val visit = visitNotifications.firstOrNull()
         notices = listOfNotNull(visit?.let {
-            RealmsNotice(it.uuid(), it.message.string, it.buildOpenLinkButton(this).message.string, RealmsCompat.noticeLink(it), it.dismissable())
+            RealmsNotice(it.uuid(), PauseText.of(it.message), PauseText.of(it.buildOpenLinkButton(this).message), RealmsCompat.noticeLink(it), it.dismissable())
         })
         unseenNotice = visit
         if (ClientPlatform.currentScreen() === this) markShownNotice()

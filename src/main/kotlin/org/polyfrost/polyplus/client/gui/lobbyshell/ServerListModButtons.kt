@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseModSource
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -15,7 +16,6 @@ import java.lang.reflect.Modifier
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.components.Button
 import net.minecraft.network.chat.contents.TranslatableContents
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.polyplus.client.gui.WidgetPress
 //?} else {
 /*import org.lwjgl.input.Keyboard
@@ -121,7 +121,7 @@ internal object ServerListModButtons {
                 val handler = (button as? Button)?.let { it.onPress }
                 val mod = PauseModSource.of(button.javaClass, handler?.javaClass)
                 if (isOwn(button, own, mod)) return@mapNotNull null
-                val text = Platform.i18n().getUnformattedText(button.message).ifBlank { WidgetPress.tooltip(button).orEmpty() }
+                val text = PauseText.plain(PauseText.of(button.message)).ifBlank { WidgetPress.tooltip(button).orEmpty() }
                 val key = (button.message.contents as? TranslatableContents)?.key ?: text
                 Found(button.javaClass, key, named(text, mod), mod, button.isActive) { WidgetPress.press(button) }
             }
@@ -144,7 +144,7 @@ internal object ServerListModButtons {
         return access.buttons.filter { it.visible && it.id !in VANILLA_IDS }.mapNotNull { button ->
             val mod = PauseModSource.of(button.javaClass, null)
             if (isOwn(button, own, mod)) return@mapNotNull null
-            Found(button.javaClass, "${button.id}:${button.message}", named(button.message, mod), mod, button.active) {
+            Found(button.javaClass, "${button.id}:${button.message}", named(PauseText.of(button.message, null), mod), mod, button.active) {
                 if (button.active) access.buttonClicked(button)
             }
         }

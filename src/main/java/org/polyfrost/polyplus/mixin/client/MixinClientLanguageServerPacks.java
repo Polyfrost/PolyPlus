@@ -10,6 +10,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.polyfrost.polyplus.client.gui.pausescreen.ClientTranslationsAccess;
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-// servers often relabel pause menu buttons with glyphs from their own font, which only the vanilla screen can draw, so
-// the client's own pause menu reads translations as they'd be without the server's packs
+// packs can relabel pause menu buttons with glyphs from their own font, which only the vanilla screen can draw, so the
+// client's own pause menu reads translations as they'd be without the server's packs or glyphs from any other pack
 @Mixin(ClientLanguage.class)
 public class MixinClientLanguageServerPacks implements ClientTranslationsAccess {
     @Unique
@@ -55,21 +56,23 @@ public class MixinClientLanguageServerPacks implements ClientTranslationsAccess 
     )
     private static void polyplus$trackClientTranslations(InputStream stream, BiConsumer<String, String> output, Operation<Void> original, @Local Resource resource) {
         Map<String, String> client = polyplus$loadingClient.get();
-        if (client == null || polyplus$fromServer(resource)) {
+        PackSource source = resource.source().location().source();
+        if (client == null || polyplus$fromServer(source)) {
             original.call(stream, output);
             return;
         }
-        original.call(stream, (BiConsumer<String, String>) (key, value) -> {
-            output.accept(key, value);
-            client.put(key, value);
-        });
+        BiConsumer<String, String> tracked = PackSource.BUILT_IN.equals(source)
+                ? client::put
+                : (key, value) -> {
+                    if (!client.containsKey(key) || !PauseText.hasPackGlyphs(value)) client.put(key, value);
+                };
+        original.call(stream, output.andThen(tracked));
     }
 
     // pack sources are registered singletons
     @SuppressWarnings("ReferenceEquality")
     @Unique
-    private static boolean polyplus$fromServer(Resource resource) {
-        PackSource source = resource.source().location().source();
+    private static boolean polyplus$fromServer(PackSource source) {
         return source == PackSource.SERVER || source == PackSource.WORLD;
     }
 }

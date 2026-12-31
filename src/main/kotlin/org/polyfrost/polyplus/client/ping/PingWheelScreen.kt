@@ -15,7 +15,7 @@ import org.polyfrost.polyplus.client.gui.isMinecraftTheme
 internal object PingWheel {
     fun open(): Boolean {
         val target = PingTargeting.raycast(1f)
-        val title = target?.label ?: "Ping"
+        val title = PingTargeting.wheelLabel(target?.label, target?.target) ?: "Ping"
         val shared = PartyPings.sharesPings().toString()
         return WheelOverlay.open(
             WheelSession(
@@ -31,7 +31,7 @@ internal object PingWheel {
 internal object PingReplyWheel {
     fun open(ping: Ping): Boolean {
         val current = PartyPings.myReply(ping.id)
-        val subtitle = PingTargeting.localLabel(ping.label) ?: ping.kind.title
+        val subtitle = PingTargeting.wheelLabel(ping.label, ping.target) ?: ping.kind.title
         return WheelOverlay.open(
             WheelSession(
                 held = PingInput::isHeld,

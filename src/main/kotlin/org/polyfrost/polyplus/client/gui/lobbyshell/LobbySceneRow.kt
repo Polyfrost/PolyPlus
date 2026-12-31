@@ -148,7 +148,7 @@ private fun SceneCardHeader(
     val theme = PolyTheme.current
     val reason = entry?.let(::sceneProblem)
     val problem = reason?.takeUnless { header.open }
-    val title = entry?.label ?: "Automatic"
+    val title = entry?.shownLabel ?: "Automatic"
     val detail = problem ?: entry?.let(::sceneLine)?.ifBlank { null } ?: if (entry == null) "Best recent scene" else "Polyfrost"
     val age = entry?.takeUnless { it.bundled }?.let { sceneAge(it.capturedAt) }
     val checked = header.checked
@@ -283,7 +283,7 @@ private fun chosenId(): String? = when (LobbySceneStore.mode) {
 
 private fun automaticFacts(): List<Pair<String, String>> {
     val usable = LobbySceneStore.usableScenes.size
-    val showing = LobbyScene.currentId?.let { id -> (LobbySceneStore.captures + LobbySceneStore.bundledScenes).firstOrNull { it.id == id }?.label }
+    val showing = LobbyScene.currentId?.let { id -> (LobbySceneStore.captures + LobbySceneStore.bundledScenes).firstOrNull { it.id == id }?.shownLabel }
     return listOf(
         "Picks" to "Best recent scene",
         "Choosing from" to if (usable == 0) "Polyfrost scenes" else plural(usable, "capture"),

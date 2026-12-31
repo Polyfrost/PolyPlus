@@ -765,7 +765,7 @@ private fun QuitConfirm(onQuit: () -> Unit, onCancel: () -> Unit) {
     val player = ClientPlatform.localPlayerUuid()
     val log = remember(player) { PlaySessions.log(player) }
     val today = log.days[LocalDate.now().toEpochDay()]?.takeIf { it >= MIN_SHOWN_PLAYTIME }
-    val lastPlace = log.spots.values.filter { it.lastPlayed > 0L }.maxByOrNull { it.lastPlayed }?.name
+    val lastPlace = remember(log) { log.spots.entries.filter { it.value.lastPlayed > 0L }.maxByOrNull { it.value.lastPlayed }?.let { (key, spot) -> spot.shownName(key) } }
     Column(Modifier.width(QUIT_CARD_WIDTH.dp).popup()) {
         Row(
             Modifier.fillMaxWidth().padding(18.dp),

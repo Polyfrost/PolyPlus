@@ -97,11 +97,11 @@ internal fun playerSample(data: ServerData): PlayerSample? {
     @Suppress("USELESS_CALL_ON_NOT_NULL") // nullable on versions whose jars lack Mojang's nullness annotations
     val names = data.playerList.orEmpty()
         .filterNot { (it.contents as? TranslatableContents)?.key == AND_MORE_KEY }
-        .map { PauseText.plain(it.string).trim() }
+        .map { PauseText.plain(PauseText.of(it)).trim() }
         .filter { it.isNotEmpty() }
     //?} else {
-    /*val lines = data.entry.onlinePlayers.orEmpty().split('\n').map { PauseText.plain(it).trim() }.filter { it.isNotEmpty() }
-    val names = if (lines.isNotEmpty() && lines.last() == PauseText.plain(LobbyI18n.get(AND_MORE_KEY, online - (lines.size - 1))).trim()) lines.dropLast(1) else lines
+    /*val lines = data.entry.onlinePlayers.orEmpty().split('\n').map { PauseText.plain(PauseText.of(it, null)).trim() }.filter { it.isNotEmpty() }
+    val names = if (lines.isNotEmpty() && lines.last() == PauseText.plain(PauseText.of(LobbyI18n.get(AND_MORE_KEY, online - (lines.size - 1)), null)).trim()) lines.dropLast(1) else lines
     *///?}
     return PlayerSample(online, names)
 }

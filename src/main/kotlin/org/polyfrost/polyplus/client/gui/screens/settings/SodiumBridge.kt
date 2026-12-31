@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -98,7 +99,7 @@ internal class SodiumBridge private constructor() : SodiumBackend {
 
     private fun call(method: Method, target: Any?, vararg args: Any?): Any? = method.invoke(target, *args)
 
-    private fun text(component: Any?): String = (component as? Component)?.string.orEmpty()
+    private fun text(component: Any?): String = (component as? Component)?.let(PauseText::of).orEmpty()
 
     override fun usable(): Boolean = config() != null && call(optionsReadOnly, call(sodiumOptions, null)) != true
 
@@ -252,7 +253,7 @@ internal class SodiumBridge private constructor() : SodiumBackend {
         val parts = mutableListOf<String>()
         text(call(optionTooltip, option)).takeIf { it.isNotBlank() }?.let { parts += it }
         call(optionImpact, option)?.let { impact ->
-            parts += Component.translatable("sodium.options.performance_impact_string", call(impactName, impact) as Component).string
+            parts += PauseText.translate("sodium.options.performance_impact_string", call(impactName, impact) as Component)
         }
         if (restarts(option)) parts += "Needs a game restart to take effect."
         return parts.joinToString("\n\n").ifBlank { null }

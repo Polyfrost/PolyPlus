@@ -21,6 +21,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen
 import net.minecraft.network.chat.Component
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.compat.Mods
 import net.minecraft.client.gui.screens.options.OptionsSubScreen
@@ -68,7 +69,7 @@ internal object SettingsPlatform {
     //? if >= 26.2 {
     fun restartRequired(): Boolean = options.isRestartRequiredToApplyVideoSettings
 
-    fun restartNotice(): String = Component.translatable("options.restartRequired").string
+    fun restartNotice(): String = text("options.restartRequired")
     //?} else {
     /*fun restartRequired(): Boolean = false
 
@@ -148,10 +149,10 @@ internal object SettingsPlatform {
         if (!warnlist.isShowingWarning) return null
         val feature = Component.translatable(WARNED_FEATURE)
         val lines = listOfNotNull(
-            Component.translatable("options.graphics.warning.message", feature, feature).string,
-            warnlist.rendererWarnings?.let { Component.translatable("options.graphics.warning.renderer", it).string },
-            warnlist.vendorWarnings?.let { Component.translatable("options.graphics.warning.vendor", it).string },
-            warnlist.versionWarnings?.let { Component.translatable("options.graphics.warning.version", it).string },
+            PauseText.translate("options.graphics.warning.message", feature, feature),
+            warnlist.rendererWarnings?.let { PauseText.translate("options.graphics.warning.renderer", it) },
+            warnlist.vendorWarnings?.let { PauseText.translate("options.graphics.warning.vendor", it) },
+            warnlist.versionWarnings?.let { PauseText.translate("options.graphics.warning.version", it) },
         )
         return DialogSpec(
             text("options.graphics.warning.title"),
@@ -281,7 +282,7 @@ internal object SettingsPlatform {
         runCatching { Class.forName(name).getMethod("createScreen", Screen::class.java).invoke(null, parent) as? Screen }.getOrNull()
     }
 
-    private fun text(key: String): String = Component.translatable(key).string
+    private fun text(key: String): String = PauseText.translate(key)
 
     private fun fullscreenModeRow(): SettingRow {
         val window = mc.window
@@ -320,7 +321,7 @@ internal object SettingsPlatform {
 
     private fun modeLabel(monitor: Monitor, index: Int): String {
         val mode = modeAt(monitor, index)
-        return Component.translatable(
+        return PauseText.translate(
             "options.fullscreen.entry",
             mode.width,
             mode.height,
@@ -330,7 +331,7 @@ internal object SettingsPlatform {
             /*mode.refreshRate,
             *///?}
             mode.redBits + mode.greenBits + mode.blueBits,
-        ).string
+        )
     }
 
     //? if >= 1.21.11 {

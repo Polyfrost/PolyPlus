@@ -3,7 +3,6 @@ package org.polyfrost.polyplus.client.gui.screens.worldoptions
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft
 import net.minecraft.client.server.IntegratedServer
-import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ServerboundChangeDifficultyPacket
 import net.minecraft.network.protocol.game.ServerboundLockDifficultyPacket
 import net.minecraft.world.Difficulty
@@ -17,6 +16,9 @@ import net.minecraft.world.level.GameType
 *///?}
 //? if >= 1.21.11 {
 import net.minecraft.server.permissions.Permissions
+//?}
+//? if >= 26.3 {
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 //?}
 //? if < 26.2 && > 1.8.9 {
 /*import net.minecraft.world.level.LevelSettings
@@ -140,13 +142,13 @@ internal object WorldOptionsPlatform {
     private fun restrictionLines(): List<String>? {
         //? if >= 26.3 {
         val abilities = Minecraft.getInstance().player?.chatAbilities() ?: return null
-        val restrictions = abilities.restrictions().map { it.display().string }.toList()
+        val restrictions = abilities.restrictions().map { PauseText.of(it.display()) }.toList()
         val statuses = listOf(
             "send_messages" to abilities.canSendMessages(),
             "send_commands" to abilities.canSendCommands(),
             "receive_system_messages" to abilities.canReceiveSystemMessages(),
             "receive_player_messages" to abilities.canReceivePlayerMessages(),
-        ).map { Component.translatable("restrictions_screen.permission.${it.first}." + if (it.second) "allowed" else "denied").string }
+        ).map { PauseText.translate("restrictions_screen.permission.${it.first}." + if (it.second) "allowed" else "denied") }
         return restrictions + statuses
         //?} else {
         /*return null

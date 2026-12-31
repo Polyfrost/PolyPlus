@@ -27,7 +27,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.minecraft.client.multiplayer.ServerData
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.gui.SocialDangerText
@@ -37,6 +36,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyServers
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerBanner
 import org.polyfrost.polyplus.client.gui.lobbyshell.ServerIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.MotdLines
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeStyle
@@ -96,13 +96,14 @@ private fun MetaLine(data: ServerData, status: PreviewStatus) {
 
         PreviewStatus.Checking -> AnnotatedString("Checking status...")
 
-        PreviewStatus.Offline -> AnnotatedString(Platform.i18n().getUnformattedText(data.motd), SpanStyle(color = SocialDangerText))
+        //~ if = 1.8.9 'data.motd?.let(PauseText::of).orEmpty()' -> 'PauseText.of(data.motd)'
+        PreviewStatus.Offline -> AnnotatedString(PauseText.plain(data.motd?.let(PauseText::of).orEmpty()), SpanStyle(color = SocialDangerText))
 
         else -> buildAnnotatedString {
             data.players?.let { append("%,d online · ".format(it.online())) }
             append("${data.ping} ms · ")
             withStyle(SpanStyle(color = if (status == PreviewStatus.Incompatible) SocialDangerText else muted)) {
-                append(Platform.i18n().getUnformattedText(data.version))
+                append(PauseText.plain(PauseText.of(data.version)))
             }
         }
     }

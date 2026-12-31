@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 //? if > 1.8.9 {
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -30,7 +31,6 @@ import java.util.function.BooleanSupplier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.Options
 import net.minecraft.client.KeyMapping
-import net.minecraft.client.resources.language.I18n
 import org.lwjgl.input.Keyboard
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -105,9 +105,9 @@ internal object KeyBindsPlatform {
         return rows
     }
 
-    fun keyLabel(keyId: String): String? = runCatching { InputConstants.getKey(keyId).displayName.string }.getOrNull()
+    fun keyLabel(keyId: String): String? = runCatching { PauseText.of(InputConstants.getKey(keyId).displayName) }.getOrNull()
 
-    fun text(key: String): String = Component.translatable(key).string
+    fun text(key: String): String = PauseText.translate(key)
 
     fun anyChanged(): Boolean = mc.options.keyMappings.any { !it.isDefault }
 
@@ -172,7 +172,7 @@ internal object KeyBindsPlatform {
         KeyBindCapture.preview = runCatching {
             bridge()?.let {
                 it.setPreview(key, chordKeys.toIntArray().takeIf { keys -> keys.isNotEmpty() }, chordMouse.toIntArray().takeIf { mouse -> mouse.isNotEmpty() })
-                it.previewFor(key)?.string
+                it.previewFor(key)?.let(PauseText::of)
             }
         }.getOrNull()
     }
@@ -297,19 +297,19 @@ internal object KeyBindsPlatform {
             //?} else {
             /*all.filter { other -> other !== key && key.same(other) }
             *///?}
-                .map { Component.translatable(it.name).string }
+                .map { PauseText.translate(it.name) }
         }
-        val text = if (conflicts.isEmpty()) null else Component.translatable("controls.keybinds.duplicateKeybinds", conflicts.joinToString(", ")).string
+        val text = if (conflicts.isEmpty()) null else PauseText.translate("controls.keybinds.duplicateKeybinds", conflicts.joinToString(", "))
         return KeyBindRow(
             id,
-            Component.translatable(key.name).string,
-            if (key.isUnbound) "" else key.translatedKeyMessage.string,
+            PauseText.translate(key.name),
+            if (key.isUnbound) "" else PauseText.of(key.translatedKeyMessage),
             key.saveString(),
             //? if >= 1.21.10 {
-            key.category.label().string,
+            PauseText.of(key.category.label()),
             owner(key.category.id().namespace),
             //?} else {
-            /*Component.translatable(key.category).string,
+            /*PauseText.translate(key.category),
             categoryOwner(key),
             *///?}
             order,
@@ -358,7 +358,7 @@ internal object KeyBindsPlatform {
                 .firstNotNullOfOrNull { id ->
                     FabricLoader.getInstance().getModContainer(id).map { it.metadata.name }.filter { it.isNotBlank() }.orElse(null)
                 }
-                ?: Component.translatable(category).string
+                ?: PauseText.translate(category)
         }
     }
 
@@ -475,7 +475,7 @@ internal object KeyBindsPlatform {
     }
 
     fun text(key: String): String {
-        val text = I18n.get(key)
+        val text = PauseText.translate(key)
         return if (text != key) text else fallbackText[key] ?: key
     }
 
@@ -621,7 +621,7 @@ internal object KeyBindsPlatform {
         KeyBindCapture.preview = runCatching {
             bridge()?.let {
                 it.setPreview(key, chordKeys.toIntArray().takeIf { keys -> keys.isNotEmpty() }, chordMouse.toIntArray().takeIf { mouse -> mouse.isNotEmpty() })
-                it.previewFor(key)?.string
+                it.previewFor(key)?.let(PauseText::of)
             }
         }.getOrNull()
     }
@@ -637,7 +637,7 @@ internal object KeyBindsPlatform {
     }
 
     private fun comboText(key: KeyMapping, base: String): String = runCatching {
-        bridge()?.bindFor(key)?.let { MinecraftKeybindBridgeImpl.comboLabel(it, Component.literal(base))?.string }
+        bridge()?.bindFor(key)?.let { MinecraftKeybindBridgeImpl.comboLabel(it, Component.literal(base))?.let(PauseText::of) }
     }.getOrNull() ?: base
 
     private fun clashes(key: KeyMapping, other: KeyMapping): Boolean = runCatching {
@@ -669,7 +669,7 @@ internal object KeyBindsPlatform {
     }
 
     private fun label(key: InputConstants.Key): String {
-        val text = key.displayName.string
+        val text = PauseText.of(key.displayName)
         if (key.type != InputConstants.Type.MOUSE || !text.startsWith("key.")) return text
         return when (key.name) {
             "key.mouse.left" -> "Left Button"
@@ -686,15 +686,15 @@ internal object KeyBindsPlatform {
             emptyList()
         } else {
             all.filter { other -> other !== key && clashes(key, other) }
-                .map { I18n.get(it.name) }
+                .map { PauseText.translate(it.name) }
         }
         val text = if (conflicts.isEmpty()) null else "This key is also used for: " + conflicts.joinToString(", ")
         return KeyBindRow(
             id,
-            I18n.get(key.name),
+            PauseText.translate(key.name),
             if (unbound) "" else comboText(key, keyText(code)),
             keyId(code),
-            I18n.get(key.category),
+            PauseText.translate(key.category),
             owner(key),
             order,
             isDefault(key),
@@ -716,7 +716,7 @@ internal object KeyBindsPlatform {
                 .firstNotNullOfOrNull { id ->
                     FabricLoader.getInstance().getModContainer(id).map { it.metadata.name }.filter { it.isNotBlank() }.orElse(null)
                 }
-                ?: I18n.get(key.category)
+                ?: PauseText.translate(key.category)
         }
     }
 

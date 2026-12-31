@@ -15,7 +15,7 @@ import org.polyfrost.polyplus.client.lobby.LobbySceneStore
 internal fun RenameSceneDialog(entry: LobbySceneEntry, onDismiss: () -> Unit) {
     TextPromptDialog(
         title = "Rename capture",
-        initial = entry.label,
+        initial = entry.shownLabel,
         onConfirm = {
             LobbySceneStore.rename(entry, it)
             onDismiss()
@@ -23,7 +23,7 @@ internal fun RenameSceneDialog(entry: LobbySceneEntry, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         validate = { if (it.isBlank()) "Enter a name." else null },
         subtitle = "Pick a name for this scene.",
-        placeholder = entry.label,
+        placeholder = entry.shownLabel,
         maxLength = LobbySceneStore.MAX_LABEL_LENGTH,
         width = 400.dp,
         buttonLayout = DialogButtonLayout.Fill,

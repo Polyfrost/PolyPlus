@@ -4,9 +4,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import net.minecraft.client.resources.language.I18n
 import net.minecraft.world.level.storage.LevelSummary
-import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerState
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerWorld
 import org.polyfrost.polyplus.client.gui.singleplayer.WorldListPhase
@@ -45,9 +44,9 @@ internal class LobbyWorlds {
 
     private fun detail(summary: LevelSummary): String {
         //? if > 1.8.9 {
-        val mode = Platform.i18n().getUnformattedText(if (summary.isHardcore) I18n.get("gameMode.hardcore") else summary.gameMode.shortDisplayName)
+        val mode = PauseText.plain(if (summary.isHardcore) PauseText.translate("gameMode.hardcore") else PauseText.of(summary.gameMode.shortDisplayName))
         //?} else {
-        /*val mode = Platform.i18n().getUnformattedText(if (summary.isHardcore) I18n.get("gameMode.hardcore") else I18n.get("gameMode.${summary.gameMode.key}"))
+        /*val mode = PauseText.plain(PauseText.translate(if (summary.isHardcore) "gameMode.hardcore" else "gameMode.${summary.gameMode.key}"))
         *///?}
         return "$mode, ${playedText(summary.lastPlayed)}"
     }

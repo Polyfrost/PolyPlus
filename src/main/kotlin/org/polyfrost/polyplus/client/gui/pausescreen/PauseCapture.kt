@@ -198,11 +198,11 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     }
 
     private fun entryFor(widget: AbstractWidget, slotted: Slotted): PauseEntry {
-        val tooltip = WidgetPress.tooltip(widget)
+        val tooltip = WidgetPress.tooltip(widget, PauseText::withoutServerPacks)
         val handler = (widget as? Button)?.let { it.onPress }
         val mod = if (slotted.group == GROUP_OTHER) PauseModSource.of(widget.javaClass, handler?.javaClass) else null
         val group = if (slotted.group == GROUP_OTHER && widget.message.contents is TranslatableContents) GROUP_GAME else slotted.group
-        val text = PauseText.of(widget.message).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
+        val text = PauseText.plain(PauseText.withoutServerPacks(widget.message)).ifBlank { tooltip.orEmpty() }.ifBlank { UNNAMED }
         return PauseEntry(
             System.identityHashCode(widget),
             slotted.slot,
@@ -267,7 +267,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
             PauseEntry(
                 System.identityHashCode(button),
                 slot,
-                PauseText.plain(button.message).ifBlank { UNNAMED },
+                PauseText.plain(PauseText.of(button.message, vanillaKey(button.id))).ifBlank { UNNAMED },
                 section(mod, GROUP_OTHER),
                 button.active,
                 null,
@@ -283,6 +283,16 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
                 relabelled = slot == PauseSlot.QUIT && VANILLA_QUIT_KEYS.none { I18n.get(it) == button.message },
             ) { press(button) }
         }
+    }
+
+    private fun vanillaKey(id: Int): String? = when (id) {
+        LEGACY_RESUME -> "menu.returnToGame"
+        LEGACY_OPTIONS -> "menu.options"
+        LEGACY_LAN -> "menu.shareToLan"
+        LEGACY_ACHIEVEMENTS -> "gui.achievements"
+        LEGACY_STATS -> "gui.stats"
+        LEGACY_QUIT -> if (Minecraft.getInstance().isIntegratedServerRunning) "menu.returnToMenu" else "menu.disconnect"
+        else -> null
     }
 
     private fun press(button: Button) {

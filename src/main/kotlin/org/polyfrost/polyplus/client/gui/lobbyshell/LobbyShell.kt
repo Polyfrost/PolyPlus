@@ -42,6 +42,7 @@ import org.polyfrost.polyplus.client.gui.lobbysocial.SocialEscape
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHost
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialHosting
 import org.polyfrost.polyplus.client.gui.lobbysocial.SocialPageState
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.gui.replays.ReplayLibrary
 import org.polyfrost.polyplus.client.gui.replays.watchSafely
 import org.polyfrost.polyplus.client.host.HostWorldManager
@@ -472,7 +473,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         get() {
             //? if >= 1.21.11 {
             val bind = mc.options.keyToggleGui
-            return if (bind.isUnbound) null else bind.translatedKeyMessage.string
+            return if (bind.isUnbound) null else PauseText.of(bind.translatedKeyMessage)
             //?} elif > 1.8.9 {
             /*return "F1"
             *///?} else {

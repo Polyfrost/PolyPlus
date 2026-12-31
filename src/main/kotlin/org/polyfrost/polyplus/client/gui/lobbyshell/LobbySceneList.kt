@@ -51,7 +51,7 @@ internal class SceneQuery(val text: String, val filter: SceneFilter, val sort: S
 internal fun matchesQuery(entry: LobbySceneEntry, query: String): Boolean {
     val words = query.lowercase(Locale.ROOT).split(' ').filter { it.isNotBlank() }
     if (words.isEmpty()) return true
-    val text = listOf(entry.label, LobbySceneStore.worldName(entry), biomeName(entry.biome), entry.world).joinToString(" ").lowercase(Locale.ROOT)
+    val text = listOf(entry.shownLabel, LobbySceneStore.worldName(entry), biomeName(entry.biome), entry.world).joinToString(" ").lowercase(Locale.ROOT)
     return words.all { it in text }
 }
 
@@ -88,5 +88,5 @@ private fun MutableList<SceneItem>.worlds(entries: List<LobbySceneEntry>) {
 private fun order(sort: SceneSort): Comparator<LobbySceneEntry> = when (sort) {
     SceneSort.NEWEST, SceneSort.WORLD -> compareByDescending { it.capturedAt }
     SceneSort.OLDEST -> compareBy { it.capturedAt }
-    SceneSort.NAME -> compareBy<LobbySceneEntry> { it.label.lowercase(Locale.ROOT) }.thenByDescending { it.capturedAt }
+    SceneSort.NAME -> compareBy<LobbySceneEntry> { it.shownLabel.lowercase(Locale.ROOT) }.thenByDescending { it.capturedAt }
 }
