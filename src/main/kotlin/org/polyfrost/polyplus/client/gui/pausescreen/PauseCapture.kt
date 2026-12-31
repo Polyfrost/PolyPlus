@@ -198,7 +198,7 @@ internal class PauseCapture(private val vanilla: PauseScreen) {
     }
 
     private fun entryFor(widget: AbstractWidget, slotted: Slotted): PauseEntry {
-        val tooltip = WidgetPress.tooltip(widget)
+        val tooltip = WidgetPress.tooltip(widget, PauseText::withoutServerPacks)
         val handler = (widget as? Button)?.let { it.onPress }
         val mod = if (slotted.group == GROUP_OTHER) PauseModSource.of(widget.javaClass, handler?.javaClass) else null
         val group = if (slotted.group == GROUP_OTHER && widget.message.contents is TranslatableContents) GROUP_GAME else slotted.group

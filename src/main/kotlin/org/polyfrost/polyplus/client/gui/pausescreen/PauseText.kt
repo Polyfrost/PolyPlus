@@ -78,21 +78,26 @@ internal object PauseText {
     //?} else {
     /*fun translate(key: String, vararg args: Any): String = of(I18n.get(key, *args), key, *args)
 
-    fun of(component: Text): String {
-        val text = component.string
-        return when {
-            component.siblings.isNotEmpty() -> of(text, null)
-            component is TranslatableText -> of(text, component.key, *component.args.map { if (it is Text) of(it) else it }.toTypedArray())
-            component is Component -> of(text, (component.contents as? TranslatableContents)?.key)
-            else -> of(text, null)
-        }
+    fun of(component: Text): String = withoutPackGlyphs(buildString { flatten(component, this) })
+
+    private fun flatten(component: Text, out: StringBuilder) {
+        val text = component.content
+        out.append(
+            when (component) {
+                is TranslatableText -> resolve(text, component.key, component.args.map { if (it is Text) of(it) else it }.toTypedArray())
+                is Component -> resolve(text, (component.contents as? TranslatableContents)?.key, emptyArray())
+                else -> plain(text)
+            },
+        )
+        component.siblings.forEach { flatten(it, out) }
     }
 
-    fun of(text: String, key: String?, vararg args: Any?): String {
+    fun of(text: String, key: String?, vararg args: Any?): String = withoutPackGlyphs(resolve(text, key, args))
+
+    private fun resolve(text: String, key: String?, args: Array<out Any?>): String {
         val plain = plain(text)
-        if (!hasPackGlyphs(plain)) return plain
-        val client = key?.let { I18n.locale?.`polyplus$clientTranslation`(it) }?.let { format(it, args) }
-        return withoutPackGlyphs(client?.let(::plain) ?: plain)
+        if (key == null || !hasPackGlyphs(plain)) return plain
+        return I18n.locale?.`polyplus$clientTranslation`(key)?.let { format(it, args) }?.let(::plain) ?: plain
     }
 
     private fun format(template: String, args: Array<out Any?>): String? = try {

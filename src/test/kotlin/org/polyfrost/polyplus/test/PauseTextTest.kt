@@ -191,6 +191,7 @@ class PauseTextTest {
             assertEquals("Joining Hypixel", PauseText.of(TranslatableText("\uE001join", LiteralText("Hypixel"))))
             assertEquals("Leave", PauseText.of(TranslatableText("\uE001leave")))
             assertEquals("Leave", PauseText.of(Component.translatable("\uE001leave")))
+            assertEquals("Leave now", PauseText.of(TranslatableText("\uE001leave").append(LiteralText(" now"))))
         }
     }
 
