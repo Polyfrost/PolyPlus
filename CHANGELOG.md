@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Switching to an account the launcher had signed out tries to sign it back in first
 - Accounts you haven't used for a day no longer say "Signed out" in the account switcher when PolyPlus can still renew them
 - "Sign in again" on a signed-out account opens the Microsoft sign-in instead of retrying the old one
 
