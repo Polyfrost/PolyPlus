@@ -88,6 +88,8 @@ accessible field net/minecraft/network/Connection address Ljava/net/SocketAddres
 #accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer addLayer (Lnet/minecraft/client/render/entity/layer/EntityRenderLayer;)Z
 #accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getAttackAnimationProgress (Lnet/minecraft/world/entity/LivingEntity;F)F
 #accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getRotatedAngle (FFF)F
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer setupOverlayColor (Lnet/minecraft/world/entity/LivingEntity;FZ)Z
+#accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer tearDownOverlayColor ()V
 #accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack file Ljava/io/File;
 #accessible field net/minecraft/client/resource/pack/ResourcePacks$UnopenedPack icon Ljava/awt/image/BufferedImage;
 #accessible field net/minecraft/server/MinecraftServer thread Ljava/lang/Thread;

@@ -9,11 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Player heads show your new skin right after you change it, including in the Tab player list
 - The Resource Packs page opens faster when no pack files changed (not on 1.8.9)
 - Leaving the Resource Packs page freezes the game for less time on Windows
 - The Controls page opens faster with mods that change how key bind conflicts are checked, like MultiKeyBindings
 - The Controls page only builds the key binds you can see, so it opens faster with a lot of key binds
+
+## [2.8.1] - 2026-12-31
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
+### Fixed
+
+- Player heads show your new skin right after you change it, including in the Tab player list
+- Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
