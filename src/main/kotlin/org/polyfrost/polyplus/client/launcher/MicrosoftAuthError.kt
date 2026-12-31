@@ -15,6 +15,7 @@ class MicrosoftAuthException(
     message: String,
     val stepsToFix: List<String>,
     cause: Throwable? = null,
+    val signInRevoked: Boolean = false,
 ) : Exception(message, cause)
 
 object MicrosoftAuthErrors {
@@ -130,6 +131,10 @@ object MicrosoftAuthErrors {
             }
         }
         return forStep(step, cause)
+    }
+
+    fun signInRevoked(): MicrosoftAuthException = forStep(MsaAuthStep.AuthCodeExchange).let {
+        MicrosoftAuthException(it.message.orEmpty(), it.stepsToFix, signInRevoked = true)
     }
 
     fun deviceExpired(cause: Throwable? = null): MicrosoftAuthException = MicrosoftAuthException(

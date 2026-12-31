@@ -180,7 +180,7 @@ object MicrosoftAuth {
                 PolyPlusClient.JSON.decodeFromString(OAuthErrorResponse.serializer(), response.bodyAsText())
             }.getOrNull()
             LOGGER.warn("Microsoft refused to renew the sign-in ({}): {}", response.status.value, error?.error)
-            if (error?.error in REVOKED_REFRESH_ERRORS) throw MicrosoftAuthErrors.forStep(MsaAuthStep.AuthCodeExchange)
+            if (error?.error in REVOKED_REFRESH_ERRORS) throw MicrosoftAuthErrors.signInRevoked()
             throw MicrosoftAuthErrors.forService(MsaAuthStep.RefreshToken, response.status.value)
         }
         val body: MsaTokenResponse = response.body()
