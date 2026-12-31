@@ -12,12 +12,32 @@ import java.util.WeakHashMap
 
 object SettingsRoutes {
     private var passing: Screen? = null
+    private val dialogs = DialogReturn<Screen>()
     private val kept: MutableSet<Screen> = Collections.newSetFromMap(WeakHashMap())
 
     internal fun pass(screen: Screen) {
         passing = screen
         ClientPlatform.setScreen(screen)
     }
+
+    internal fun dialogOpened(dialog: Screen, host: Screen?) = dialogs.opened(dialog, host)
+
+    internal fun leaving(screen: Screen?) {
+        //? if > 1.8.9 {
+        if (screen == null || !dialogs.tracks(screen)) return
+        SettingsPlatform.later {
+            dialogs.closed(screen)
+            SettingsPlatform.save()
+        }
+        //?}
+    }
+
+    internal fun opensDialogOnClose(): Boolean =
+        //? if > 1.8.9 {
+        SodiumSettingsPages.opensDialogOnClose()
+        //?} else {
+        /*false
+        *///?}
 
     fun route(screen: Screen, origin: ScreenShell?): Routed? {
         if (screen === passing) {
@@ -26,6 +46,11 @@ object SettingsRoutes {
             return null
         }
         if (screen in kept) return null
+        if (SettingsPlatform.isSodiumScreen(screen)) {
+            val host = dialogs.take() ?: return null
+            ClientPlatform.setScreen(host)
+            return Routed.Consumed
+        }
         if (!SettingsPlatform.replaces(screen)) return null
         val shell = origin ?: ScreenRouter.fallbackShell()
         if (origin == ScreenShell.InGame) {

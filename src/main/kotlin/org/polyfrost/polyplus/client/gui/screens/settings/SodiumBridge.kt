@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if > 1.8.9 {
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -150,11 +149,15 @@ internal class SodiumBridge private constructor() : SodiumBackend {
     override fun apply() {
         val config = config() ?: return
         if (!dirty()) return
-        if (pendingRestart(config)) restartPending = true
+        val restarts = pendingRestarts(config).map { it to call(validatedValue, it) }
         val before = ClientPlatform.currentScreen()
         call(applyAllOptions, config)
         val opened = ClientPlatform.currentScreen()
-        if (opened != null && opened !== before) ScreenEvents.remove(opened).register { SettingsPlatform.save() }
+        if (opened != null && opened !== before) {
+            SettingsRoutes.dialogOpened(opened, before)
+            call(resetAllOptions, config)
+        }
+        if (restarts.any { (option, value) -> call(appliedValue, option) == value }) restartPending = true
     }
 
     override fun undo() {
@@ -166,10 +169,10 @@ internal class SodiumBridge private constructor() : SodiumBackend {
         SettingsRoutes.pass(screen)
     }
 
-    private fun pendingRestart(config: Any): Boolean = (call(getModOptions, config) as List<*>).filterNotNull().any { mod ->
-        (call(modPages, mod) as List<*>).filterNotNull().any { page ->
-            (call(pageGroups, page) as List<*>).filterNotNull().any { group ->
-                (call(groupOptions, group) as List<*>).filterNotNull().any { option ->
+    private fun pendingRestarts(config: Any): List<Any> = (call(getModOptions, config) as List<*>).filterNotNull().flatMap { mod ->
+        (call(modPages, mod) as List<*>).filterNotNull().flatMap { page ->
+            (call(pageGroups, page) as List<*>).filterNotNull().flatMap { group ->
+                (call(groupOptions, group) as List<*>).filterNotNull().filter { option ->
                     call(optionChanged, option) as Boolean && restarts(option)
                 }
             }
