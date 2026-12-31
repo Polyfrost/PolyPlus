@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
@@ -147,7 +149,7 @@ private fun ControlsPage() {
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 8.dp)) {
                 item(key = "header", contentType = "header") { InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.") }
                 if (KeyBindsPlatform.keymap) {
-                    item(key = "keymap", contentType = "keymap") { Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) } }
+                    item(key = "keymap", contentType = "keymap") { KeepItemBuilt(); Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) } }
                 }
                 itemsIndexed(blocks, key = { index, _ -> "section:$index" }, contentType = { _, _ -> "section" }) { _, section ->
                     Box(Modifier.padding(top = SectionGap)) { SectionBlock(section, columns, changed) }
@@ -159,6 +161,15 @@ private fun ControlsPage() {
 }
 
 // SettingsFocusTarget can only scroll to a row that is already composed
+@Composable
+private fun KeepItemBuilt() {
+    val container = LocalPinnableContainer.current
+    DisposableEffect(container) {
+        val pinned = container?.pin()
+        onDispose { pinned?.release() }
+    }
+}
+
 @Composable
 private fun RevealFocusedBlock(list: LazyListState, blocks: List<SettingSection>, firstBlock: Int) {
     val focus = LocalSettingsFocus.current
