@@ -253,7 +253,9 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     private val data: LevelData? = runCatching { storage.getData(folder) }.getOrNull()
 
-    override val name: String = PauseText.worldName(data?.getName() ?: folder, folder)
+    private val rawName: String = data?.getName() ?: folder
+
+    override val name: String = PauseText.worldName(rawName, folder)
 
     override val hasIcon: Boolean get() = false
 
@@ -281,7 +283,7 @@ internal class EditWorldDraft189(private val screen: EditWorldScreen) : EditWorl
 
     override fun save(name: String) {
         if (name.trim().isEmpty()) return
-        storage.rename(folder, name.trim())
+        storage.rename(folder, if (name == this.name) rawName.trim() else name.trim())
         ClientPlatform.setScreen(screen.parent)
     }
 

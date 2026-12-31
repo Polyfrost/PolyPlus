@@ -258,7 +258,7 @@ private fun WorldRows(lobby: LobbyShell, worlds: List<RankedPlace>) {
     ScrollFade(Modifier.fillMaxSize(), 4.dp) {
         worlds.take(MAX_ROWS).forEachIndexed { index, place ->
             val world = saved.firstOrNull { it.id == place.id }
-            RankRow(index + 1, world?.name ?: PauseText.worldName(place.name, place.id), place.millis, peak) { WorldIcon(world?.icon, IconSize) }
+            RankRow(index + 1, world?.name ?: place.name, place.millis, peak) { WorldIcon(world?.icon, IconSize) }
         }
     }
 }

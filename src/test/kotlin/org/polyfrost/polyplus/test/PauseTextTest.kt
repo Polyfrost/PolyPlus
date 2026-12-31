@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.lobby.LobbySceneEntry
+import org.polyfrost.polyplus.client.stats.PlaySpot
 //? if > 1.8.9 {
 import net.minecraft.client.resources.language.ClientLanguage
 import net.minecraft.locale.Language
@@ -60,6 +61,13 @@ class PauseTextTest {
         assertEquals("\uE001", scene.label)
         assertEquals("Base", scene("world:New World", "Base").shownLabel)
         assertEquals("Multiplayer server", scene("server:203.0.113.5", "\uE001").shownLabel)
+    }
+
+    @Test
+    fun `a play session named with glyphs shows its world or server`() {
+        assertEquals("New World", PlaySpot("\uE001", server = false).shownName("world:New World"))
+        assertEquals("Multiplayer server", PlaySpot("\uE001", server = true).shownName("server:203.0.113.5"))
+        assertEquals("Base", PlaySpot("Base", server = false).shownName("world:New World"))
     }
 
     @Test

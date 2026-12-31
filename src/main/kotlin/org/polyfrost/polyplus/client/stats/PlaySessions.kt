@@ -12,6 +12,8 @@ import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.PolyPlusClient
+import org.polyfrost.polyplus.client.PolyPlusRecentServers
+import org.polyfrost.polyplus.client.gui.pausescreen.PauseText
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager
 import org.polyfrost.polyplus.client.social.PlayerNamesRepository
@@ -31,7 +33,12 @@ internal data class PlaySpot(
     val millis: Long = 0L,
     val sessions: Int = 0,
     val lastPlayed: Long = 0L,
-)
+) {
+    fun shownName(key: String): String {
+        val place = key.substringAfter(':')
+        return if (server) PolyPlusRecentServers.readableName(name, place) else PauseText.worldName(name, place)
+    }
+}
 
 @Serializable
 internal data class PlayLog(

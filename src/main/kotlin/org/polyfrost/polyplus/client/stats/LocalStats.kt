@@ -91,10 +91,10 @@ internal object LocalStats {
         val saved = worlds.mapNotNull { (id, tally) ->
             val ticks = tally.values[VanillaStat.PlayTicks] ?: 0L
             if (ticks <= 0L) return@mapNotNull null
-            RankedPlace(id, log.spots[PlaySessions.WORLD_PREFIX + id]?.name ?: id, ticks * MILLIS_PER_TICK)
+            RankedPlace(id, (PlaySessions.WORLD_PREFIX + id).let { key -> log.spots[key]?.shownName(key) } ?: id, ticks * MILLIS_PER_TICK)
         }
         val gone = log.spots.filterNot { (key, spot) -> spot.server || key.removePrefix(PlaySessions.WORLD_PREFIX) in worlds }
-            .map { (key, spot) -> RankedPlace(key.removePrefix(PlaySessions.WORLD_PREFIX), spot.name, spot.millis) }
+            .map { (key, spot) -> RankedPlace(key.removePrefix(PlaySessions.WORLD_PREFIX), spot.shownName(key), spot.millis) }
         return (saved + gone).sortedByDescending { it.millis }
     }
 

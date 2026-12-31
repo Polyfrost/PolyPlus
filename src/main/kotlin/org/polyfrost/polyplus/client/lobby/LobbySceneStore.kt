@@ -478,7 +478,7 @@ object LobbySceneStore {
         if (name.isEmpty()) return
         ensureLoaded()
         val stored = state.scenes.firstOrNull { it.id == entry.id } ?: return
-        if (stored.label == name) return
+        if (stored.label == name || stored.shownLabel == name) return
         update { copy(scenes = scenes.map { if (it.id == entry.id) it.copy(label = name, renamed = true) else it }) }
     }
 
