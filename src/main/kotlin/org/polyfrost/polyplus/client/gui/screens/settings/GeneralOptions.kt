@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
+import androidx.compose.runtime.SnapshotMutationPolicy
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
 //? if > 1.8.9 {
@@ -35,6 +36,14 @@ internal class GeneralAction(
 
 internal class GeneralSection(val section: SettingSection, val actions: List<GeneralAction> = emptyList())
 
+internal object GeneralSectionsPolicy : SnapshotMutationPolicy<List<GeneralSection>> {
+    override fun equivalent(a: List<GeneralSection>, b: List<GeneralSection>): Boolean =
+        sameItems(a, b) { x, y -> sameSection(x.section, y.section) && sameItems(x.actions, y.actions, ::sameAction) }
+
+    private fun sameAction(a: GeneralAction, b: GeneralAction): Boolean =
+        a.key == b.key && a.label == b.label && a.hint == b.hint && a.enabled == b.enabled
+}
+
 private fun soundTweaksActions(parent: () -> Screen?): List<GeneralAction> {
     if (!SoundTweaksCompat.available()) return emptyList()
     return listOf(
@@ -55,8 +64,6 @@ internal object GeneralOptions {
     private val supported = setOf(SettingsCategory.Sound, SettingsCategory.Mouse, SettingsCategory.Chat, SettingsCategory.Online)
 
     fun supports(category: SettingsCategory): Boolean = category in supported
-
-    fun save() = options.save()
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> sound(parent)
@@ -258,8 +265,6 @@ internal object GeneralOptions {
     private val supported = setOf(SettingsCategory.Sound, SettingsCategory.Mouse, SettingsCategory.Chat, SettingsCategory.Online)
 
     fun supports(category: SettingsCategory): Boolean = category in supported
-
-    fun save() = SettingsLegacyOptions.save()
 
     fun sections(category: SettingsCategory, parent: () -> Screen?): List<GeneralSection> = when (category) {
         SettingsCategory.Sound -> listOf(GeneralSection(SettingSection("Volume", SettingsLegacyOptions.soundRows()), soundTweaksActions(parent)))

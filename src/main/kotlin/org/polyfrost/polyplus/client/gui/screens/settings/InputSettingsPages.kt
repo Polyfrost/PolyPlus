@@ -20,8 +20,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,9 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.minecraft.client.gui.screens.Screen
@@ -90,15 +90,15 @@ internal object InputSettingsPages : SettingsPageProvider {
 }
 
 @Composable
-internal fun rememberRefresh(): Int {
-    var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
+internal fun <T> rememberPolled(revision: Int, policy: SnapshotMutationPolicy<T> = structuralEqualityPolicy(), read: () -> T): T {
+    val state = remember(revision) { mutableStateOf(read(), policy) }
+    LaunchedEffect(state) {
         while (true) {
             delay(REFRESH_MILLIS)
-            revision++
+            state.value = read()
         }
     }
-    return revision
+    return state.value
 }
 
 @Composable
@@ -120,9 +120,8 @@ internal fun InputPageScroll(content: @Composable ColumnScope.(columns: Int) -> 
 
 @Composable
 private fun OptionsPage(title: String, subtitle: String, sections: () -> List<SettingSection>) {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val current = remember(refresh, revision) { sections() }
+    val current = rememberPolled(revision, SectionsPolicy, sections)
     val changed: () -> Unit = { revision++ }
     InputPageScroll { columns ->
         InputPageHeader(title, subtitle)
@@ -132,12 +131,11 @@ private fun OptionsPage(title: String, subtitle: String, sections: () -> List<Se
 
 @Composable
 private fun ControlsPage() {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val sections = remember(refresh, revision) { InputSettingsPlatform.controlsSections() }
+    val sections = rememberPolled(revision, SectionsPolicy) { InputSettingsPlatform.controlsSections() }
     val changed: () -> Unit = { revision++ }
     val keys = remember { KeyBindsState() }
-    val rows = rememberKeyBindRows(refresh)
+    val rows = rememberPolled(KeyBindCapture.revision) { KeyBindsPlatform.rows() }
     val blocks = remember(sections) { sections.filter { it.rows.isNotEmpty() } }
     val firstBlock = if (KeyBindsPlatform.keymap) 2 else 1
     val list = rememberLazyListState()
@@ -149,10 +147,7 @@ private fun ControlsPage() {
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 8.dp)) {
                 item(key = "header", contentType = "header") { InputPageHeader(KEYBINDS_TITLE, "Changes apply as you make them.") }
                 if (KeyBindsPlatform.keymap) {
-                    item(key = "keymap", contentType = "keymap") {
-                        KeepItemBuilt()
-                        Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) }
-                    }
+                    item(key = "keymap", contentType = "keymap") { Box(Modifier.padding(top = SectionGap)) { KeyBindsKeymap(keys, rows) } }
                 }
                 itemsIndexed(blocks, key = { index, _ -> "section:$index" }, contentType = { _, _ -> "section" }) { _, section ->
                     Box(Modifier.padding(top = SectionGap)) { SectionBlock(section, columns, changed) }
@@ -163,15 +158,7 @@ private fun ControlsPage() {
     }
 }
 
-@Composable
-private fun KeepItemBuilt() {
-    val container = LocalPinnableContainer.current
-    DisposableEffect(container) {
-        val pinned = container?.pin()
-        onDispose { pinned?.release() }
-    }
-}
-
+// SettingsFocusTarget can only scroll to a row that is already composed
 @Composable
 private fun RevealFocusedBlock(list: LazyListState, blocks: List<SettingSection>, firstBlock: Int) {
     val focus = LocalSettingsFocus.current
@@ -189,9 +176,8 @@ private fun RevealFocusedBlock(list: LazyListState, blocks: List<SettingSection>
 
 @Composable
 private fun AccessibilityPage(parent: () -> Screen?) {
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val sections = remember(refresh, revision) { InputSettingsPlatform.accessibilitySections() }
+    val sections = rememberPolled(revision, SectionsPolicy) { InputSettingsPlatform.accessibilitySections() }
     val changed: () -> Unit = { revision++ }
     InputPageScroll { columns ->
         InputPageHeader("Accessibility", "Changes apply as you make them.") {
@@ -204,13 +190,12 @@ private fun AccessibilityPage(parent: () -> Screen?) {
 @Composable
 private fun LanguagePage() {
     val theme = PolyTheme.current
-    val refresh = rememberRefresh()
     var revision by remember { mutableIntStateOf(0) }
-    val current = remember(refresh, revision) { InputSettingsPlatform.currentLanguage() }
+    val current = rememberPolled(revision) { InputSettingsPlatform.currentLanguage() }
     var pending by remember { mutableStateOf(InputSettingsPlatform.currentLanguage()) }
     var query by remember { mutableStateOf("") }
     val languages = remember(revision) { InputSettingsPlatform.languages() }
-    val font = remember(refresh, revision) { InputSettingsPlatform.fontSection() }
+    val font = rememberPolled(revision, SectionPolicy) { InputSettingsPlatform.fontSection() }
     val warning = remember(revision) { InputSettingsPlatform.languageWarning() }
     val needle = query.trim().lowercase()
     val shown = if (needle.isEmpty()) languages else languages.filter { needle in it.search }

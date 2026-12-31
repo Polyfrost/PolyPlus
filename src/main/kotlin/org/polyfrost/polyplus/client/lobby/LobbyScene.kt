@@ -54,6 +54,10 @@ import net.minecraft.world.gen.WorldGeneratorType
 import org.polyfrost.oneconfig.internal.legacy.PlayerSkin
 *///?}
 import net.minecraft.core.BlockPos
+//? if > 1.8.9
+import net.minecraft.core.Holder
+//? if > 1.8.9
+import net.minecraft.core.RegistryAccess
 import net.minecraft.core.SectionPos
 //? if > 1.8.9
 import net.minecraft.core.particles.ParticleTypes
@@ -99,6 +103,8 @@ import net.minecraft.world.level.chunk.UpgradeData
 import net.minecraft.world.level.chunk.status.ChunkStatus
 //? if > 1.8.9
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes
+//? if > 1.8.9
+import net.minecraft.world.level.dimension.DimensionType
 import net.minecraft.world.level.levelgen.Heightmap
 import net.minecraft.world.phys.Vec3
 //? if > 1.8.9
@@ -256,7 +262,9 @@ object LobbyScene {
     private class Binding(val previous: ClientLevel?)
 
     //? if > 1.8.9 {
-    private class Loaded(val entry: LobbySceneEntry, val root: CompoundTag, val registries: LobbyRegistries)
+    private class Loaded(val entry: LobbySceneEntry, val root: CompoundTag, val registries: LobbyRegistries, val chunks: List<SceneChunk>)
+
+    private class SceneChunk(val pos: ChunkPos, val sections: Array<LevelChunkSection>, val light: List<Triple<Int, DataLayer?, DataLayer?>>, val blockEntities: List<CompoundTag>)
     //?} else {
     /*private class Loaded(val entry: LobbySceneEntry, val root: CompoundTag)
     *///?}
@@ -715,6 +723,9 @@ object LobbyScene {
 
     private val embedded: Boolean get() = session?.embedded == true
 
+    private var tm = 0L
+    private fun tt(l: String) { val n = System.nanoTime(); LOBBY_LOGGER.info("Lobby timing: {} {} ms [{}]", l, (n - tm) / 1000000, Thread.currentThread().name); tm = n }
+
     fun start() {
         if (phase != Phase.IDLE) return
         switching = false
@@ -727,6 +738,7 @@ object LobbyScene {
         attempts.clear()
         attempts += LobbySceneStore.queue()
         phase = Phase.LOADING
+        tm = System.nanoTime(); tt("start")
         LobbyFriends.refresh()
         tryNext()
     }
@@ -930,12 +942,15 @@ object LobbyScene {
         val mc = Minecraft.getInstance()
         val generation = loadGeneration
         CompletableFuture.supplyAsync({
-            val root = LobbySceneStore.read(entry)
+            tt("queued"); val root = LobbySceneStore.read(entry); tt("read ${entry.id}")
             check(LobbySnapshot.compatible(root, entry.bundled)) { "Scene ${entry.id} was saved by another game version" }
             val resolved = LobbySnapshot.withDimension(entry, root)
             //? if > 1.8.9 {
             val registries = cachedRegistries ?: LobbyRegistries.load()
-            Loaded(resolved, root, registries)
+            tt("registries")
+            val ch = decode(resolved.realm, root, registries.access)
+            tt("decode ${ch.size}")
+            Loaded(resolved, root, registries, ch)
             //?} else {
             /*Loaded(resolved, root)
             *///?}
@@ -979,12 +994,14 @@ object LobbyScene {
         cachedRegistries = loaded.registries
         loaded.registries.bindStaticTags()
         //?}
+        tt("handoff+bindtags")
         building = true
         val created = try {
             build(mc, loaded)
         } finally {
             building = false
         }
+        tt("rest of finishBuild")
         currentId = loaded.entry.id
         currentEntry = loaded.entry
         LobbyReveal.next()
@@ -1120,17 +1137,12 @@ object LobbyScene {
         //?}
         val listener = LobbyCompat.quietly { ClientPacketListener(mc, LobbyCompat.offlineConnection(), cookie) }
         val realm = loaded.entry.realm
-        val dimensionKey = when (realm) {
-            LobbyRealm.NETHER -> BuiltinDimensionTypes.NETHER
-            LobbyRealm.END -> BuiltinDimensionTypes.END
-            LobbyRealm.OVERWORLD -> BuiltinDimensionTypes.OVERWORLD
-        }
         val levelKey = when (realm) {
             LobbyRealm.NETHER -> Level.NETHER
             LobbyRealm.END -> Level.END
             LobbyRealm.OVERWORLD -> Level.OVERWORLD
         }
-        val dimension = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(dimensionKey)
+        val dimension = dimensionOf(realm, registries)
         val root = loaded.root
         val anchorData = checkNotNull(root.optIntArray("anchor"))
         val anchor = BlockPos(anchorData[0], anchorData[1], anchorData[2])
@@ -1165,7 +1177,8 @@ object LobbyScene {
             setReach(mc, 0)
         }
         val center = LobbyCompat.chunkOf(anchor)
-        populate(level, root, center, radius)
+        tt("level+setLevel")
+        populate(level, loaded.chunks, center, radius)
         val gameMode = MultiPlayerGameMode(mc, listener)
         //? if >= 26.3 {
         val rig = gameMode.createPlayer(level, StatsCounter(), ClientRecipeBook(), ItemActivation())
@@ -1174,6 +1187,7 @@ object LobbyScene {
         *///?}
         rig.noPhysics = true
         rig.id = FIRST_AVATAR_ID - 1
+        tt("rig")
         return finishBuild(mc, loaded, listener, level, gameMode, rig, anchor)
     }
     //?}
@@ -1184,13 +1198,18 @@ object LobbyScene {
         val stage = root.optCompound("stage")?.let { LobbyStage.restore(level, it) }
             ?: LobbyStage.build(level, anchor)
             ?: error("Scene ${loaded.entry.id} has no place for the party")
+        tt("stage")
         val captured = root.getLongOr("time", 0L)
         val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm)
         applyTime(level, mood)
         LobbySky.mood = mood
+        tt("mood")
         val posts = dress(level, stage, mood)
+        tt("dress")
         val avatars = spawnAvatars(mc, level, listener, stage, driven?.cast ?: LobbyFriends.cast())
+        tt("avatars")
         LobbyEntrance.plan(level, avatars.filterNot { it.spectral }, avatars) { restingView(mc, stage, it) }
+        tt("plan")
         val built = Live(listener, level, gameMode, rig, stage, stage.portraitShot(level), avatars, mood, captured, posts)
         //? if > 1.8.9
         built.props += runCatching { LobbyEntities.load(level, root, stage) }.getOrElse { emptyList() }
@@ -1295,24 +1314,29 @@ object LobbyScene {
     }
 
     //? if > 1.8.9 {
-    private fun populate(level: ClientLevel, root: CompoundTag, center: ChunkPos, radius: Int) {
-        val cache = level.chunkSource
-        val lightEngine = level.lightEngine
-        val factory = LobbyCompat.containers(level)
-        val biomeLookup = level.registryAccess().lookupOrThrow(Registries.BIOME)
-        val blockLookup = level.registryAccess().lookupOrThrow(Registries.BLOCK)
-        val blockEntityTypes = level.registryAccess().lookupOrThrow(Registries.BLOCK_ENTITY_TYPE)
+    private fun dimensionOf(realm: LobbyRealm, access: RegistryAccess): Holder<DimensionType> {
+        val key = when (realm) {
+            LobbyRealm.NETHER -> BuiltinDimensionTypes.NETHER
+            LobbyRealm.END -> BuiltinDimensionTypes.END
+            LobbyRealm.OVERWORLD -> BuiltinDimensionTypes.OVERWORLD
+        }
+        return access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(key)
+    }
+
+    private fun decode(realm: LobbyRealm, root: CompoundTag, access: RegistryAccess): List<SceneChunk> {
+        val dimension = dimensionOf(realm, access).value()
+        val bottom = SectionPos.blockToSectionCoord(dimension.minY())
+        val count = SectionPos.blockToSectionCoord(dimension.height())
+        val factory = LobbyCompat.containers(access)
+        val biomeLookup = access.lookupOrThrow(Registries.BIOME)
+        val blockLookup = access.lookupOrThrow(Registries.BLOCK)
         val native = LobbySnapshot.native(root)
-        val blockEntitiesSafe = LobbyRegistries.componentsBound()
-        val filled = HashMap<ChunkPos, Int>()
-        cache.updateViewCenter(center.x, center.z)
-        root.getListOrEmpty("chunks").compounds().forEach { tag ->
-            val pos = ChunkPos(tag.getIntOr("x", 0), tag.getIntOr("z", 0))
-            val sections = Array(level.sectionsCount) { factory.emptySection() }
+        return root.getListOrEmpty("chunks").compounds().parallelStream().map { tag ->
+            val sections = Array(count) { factory.emptySection() }
             val light = ArrayList<Triple<Int, DataLayer?, DataLayer?>>()
             tag.getListOrEmpty("sections").compounds().forEach { section ->
                 val sectionY = section.getIntOr("y", 0)
-                val index = level.getSectionIndexFromSectionY(sectionY)
+                val index = sectionY - bottom
                 if (index !in sections.indices) return@forEach
                 val states = section.optCompound("blocks")?.let {
                     if (native) factory.blockCodec.parse(NbtOps.INSTANCE, it).getOrThrow() else LobbySnapshot.foreignBlocks(it, factory.emptyBlocks(), blockLookup)
@@ -1322,14 +1346,29 @@ object LobbyScene {
                 sections[index] = LevelChunkSection(states, biomes)
                 light += Triple(sectionY, LobbySnapshot.readLight(section, "block_light"), LobbySnapshot.readLight(section, "sky_light"))
             }
-            val chunk = load(level, pos, sections) ?: return@forEach
+            SceneChunk(ChunkPos(tag.getIntOr("x", 0), tag.getIntOr("z", 0)), sections, light, tag.getListOrEmpty("block_entities").compounds())
+        }.toList()
+    }
+
+    private fun populate(level: ClientLevel, chunks: List<SceneChunk>, center: ChunkPos, radius: Int) {
+        val cache = level.chunkSource
+        val lightEngine = level.lightEngine
+        val factory = LobbyCompat.containers(level)
+        val blockEntityTypes = level.registryAccess().lookupOrThrow(Registries.BLOCK_ENTITY_TYPE)
+        val blockEntitiesSafe = LobbyRegistries.componentsBound()
+        val filled = HashMap<ChunkPos, Int>()
+        cache.updateViewCenter(center.x, center.z)
+        chunks.forEach { scene ->
+            val pos = scene.pos
+            val light = scene.light
+            val chunk = load(level, pos, scene.sections) ?: return@forEach
             filled[pos] = light.maxOfOrNull { it.first } ?: (level.minSectionY - 1)
             for ((sectionY, block, sky) in light) {
                 val lightPos = SectionPos.of(pos, sectionY)
                 block?.let { lightEngine.queueSectionData(LightLayer.BLOCK, lightPos, it) }
                 sky?.let { lightEngine.queueSectionData(LightLayer.SKY, lightPos, it) }
             }
-            if (blockEntitiesSafe) tag.getListOrEmpty("block_entities").compounds().forEach { blockEntity ->
+            if (blockEntitiesSafe) scene.blockEntities.forEach { blockEntity ->
                 val blockPos = LobbyCompat.blockEntityPos(pos, blockEntity)
                 if (level.isOutsideBuildHeight(blockPos)) return@forEach
                 val state = chunk.getBlockState(blockPos)
@@ -1338,6 +1377,7 @@ object LobbyScene {
                 BlockEntity.loadStatic(blockPos, state, blockEntity, level.registryAccess())?.let(chunk::addAndRegisterBlockEntity)
             }
         }
+        tt("chunks total")
         for (x in center.x - radius - 1..center.x + radius + 1) {
             for (z in center.z - radius - 1..center.z + radius + 1) {
                 val pos = ChunkPos(x, z)
@@ -1359,7 +1399,9 @@ object LobbyScene {
                 }
             }
         }
+        tt("empty+lightqueue")
         LobbyCompat.drainLight(level)
+        tt("drainLight")
     }
 
     private fun load(level: ClientLevel, pos: ChunkPos, sections: Array<LevelChunkSection>): LevelChunk? {
@@ -2297,8 +2339,10 @@ object LobbyScene {
         scene.extracted = true
         scene.published = true
         if (drawn) scene.drawn = true
+        if (scene.frames < 4) tt("frame ${scene.frames}")
         scene.frames++
         if (!scene.started && ((scene.frames > 30 && sectionsSettled(mc)) || (scene.frames > 2 && Util.getNanos() - scene.builtNanos > START_WAIT_NANOS))) {
+            tt("started frames=${scene.frames}")
             scene.started = true
             scene.startNanos = Util.getNanos()
             LobbyCompat.setGameTime(scene.level, 0L)

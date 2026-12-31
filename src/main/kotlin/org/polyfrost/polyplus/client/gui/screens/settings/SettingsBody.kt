@@ -93,7 +93,6 @@ private val SectionGap = 20.dp
 private val RowGap = 2.dp
 private val ColumnGap = 8.dp
 private const val SEGMENT_LIMIT = 5
-private const val REFRESH_MILLIS = 500L
 private const val MAX_QUERY = 64
 internal const val FOCUS_SETTLE_MILLIS = 150L
 internal const val FOCUS_HOLD_MILLIS = 2500L
@@ -335,19 +334,13 @@ private fun ExternalVideo(onOpen: () -> Unit) {
 @Composable
 private fun VideoPage() {
     var revision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(REFRESH_MILLIS)
-            revision++
-        }
-    }
     DisposableEffect(Unit) {
         val session = SettingsPlatform.beginVideo()
         onDispose { SettingsPlatform.endVideo(session) }
     }
-    val sections = remember(revision) { SettingsPlatform.videoSections() }
-    val restart = remember(revision) { SettingsPlatform.restartRequired() }
-    val warning = remember(revision) { SettingsPlatform.graphicsWarning() }
+    val sections = rememberPolled(revision, SectionsPolicy) { SettingsPlatform.videoSections() }
+    val restart = rememberPolled(revision) { SettingsPlatform.restartRequired() }
+    val warning = rememberPolled(revision) { SettingsPlatform.graphicsWarning() }
     val changed: () -> Unit = { revision++ }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= TwoColumnWidth) 2 else 1
@@ -435,6 +428,13 @@ internal fun actionFocusKey(key: String): String = ACTION_FOCUS + key
 
 @Composable
 internal fun SettingControl(row: SettingRow, changed: () -> Unit) {
+    val shown = remember { arrayOf(row) }
+    if (!sameRow(shown[0], row)) shown[0] = row
+    SettingRowControl(shown[0], changed)
+}
+
+@Composable
+private fun SettingRowControl(row: SettingRow, changed: () -> Unit) {
     SettingsFocusTarget(row.key) {
         Row(
             Modifier.fillMaxWidth(),
@@ -563,6 +563,9 @@ private fun SegmentRow(row: SettingRow, label: String, kind: SettingKind.Choice,
 @Composable
 private fun RangeRow(row: SettingRow, label: String, kind: SettingKind.Range, changed: () -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
+    DisposableEffect(Unit) {
+        onDispose { if (kind.live && drag != null) SettingsPlatform.save() }
+    }
     Box(Modifier.fillMaxWidth().heightIn(min = RowMinHeight).padding(vertical = 4.dp), contentAlignment = Alignment.CenterStart) {
         PanelSlider(
             label,

@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.lobby
 
 //? if > 1.8.9 {
-import net.fabricmc.fabric.api.event.registry.DynamicRegistries
 import net.minecraft.client.Minecraft
 import net.minecraft.core.HolderLookup
 //? if < 1.21.4 {
@@ -80,12 +79,6 @@ class LobbyRegistries private constructor(
         @Volatile
         private var vanillaOnly = false
 
-        private val PRESETS = setOf(
-            Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST,
-            Registries.WORLD_PRESET,
-            Registries.FLAT_LEVEL_GENERATOR_PRESET,
-        )
-
         fun load(): LobbyRegistries {
             if (!vanillaOnly) {
                 try {
@@ -110,47 +103,29 @@ class LobbyRegistries private constructor(
             return packs.openAllSelected()
         }
 
+        // a client only ever gets the synchronized registries, so the lobby skips the far larger worldgen data of every mod
         private fun load(sources: List<PackResources>, full: Boolean): LobbyRegistries {
             return MultiPackResourceManager(PackType.SERVER_DATA, sources).use { resources ->
                 val layers = RegistryLayer.createRegistryAccess()
                 //? if < 1.21.4 {
-                /*// Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
-                val allWorldgen = DynamicRegistries.getDynamicRegistries()
-                val worldgen = if (full) allWorldgen else allWorldgen.filter { it.key() !in PRESETS }
-                val world = RegistryDataLoader.load(resources, layers.getAccessForLoading(RegistryLayer.WORLDGEN), worldgen)
-                val dimensions = RegistryDataLoader.load(resources, layers.getAccessForLoading(RegistryLayer.DIMENSIONS), if (full) RegistryDataLoader.DIMENSION_REGISTRIES else emptyList())
-                val merged = layers.replaceFrom(RegistryLayer.WORLDGEN, world).replaceFrom(RegistryLayer.DIMENSIONS, dimensions)
-                val access = merged.compositeAccess()
+                /*val world = RegistryDataLoader.load(resources, layers.getAccessForLoading(RegistryLayer.WORLDGEN), RegistryDataLoader.SYNCHRONIZED_REGISTRIES)
+                val access = layers.replaceFrom(RegistryLayer.WORLDGEN, world).compositeAccess()
                 val shared = if (full) emptySet() else layers.getLayer(RegistryLayer.STATIC).registries().map { it.key() }.toList().toSet()
                 LobbyRegistries(access, access.registries().filter { it.key() !in shared }.map { binder(resources, it) }.toList())
                 *///?} else {
                 val staticTags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC))
-                // Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
                 //? if >= 26.3 {
                 val worldLayer = RegistryLayer.WORLD
-                val allWorld = DynamicRegistries.getWorldRegistries()
                 //?} else {
                 /*val worldLayer = RegistryLayer.WORLDGEN
-                // its replacement is missing from older Fabric API builds for 26.1 and 26.2
-                @Suppress("DEPRECATION")
-                val allWorld = DynamicRegistries.getDynamicRegistries()
                 *///?}
-                val worldRegistries = if (full) allWorld else allWorld.filter { it.key() !in PRESETS }
-                val dimensionRegistries = if (full) RegistryDataLoader.DIMENSION_REGISTRIES else emptyList()
-                val worldContext = layers.getAccessForLoading(worldLayer)
-                val lookups: List<HolderLookup.RegistryLookup<*>> = TagLoader.buildUpdatedLookups(worldContext, staticTags)
-                //? if >= 26.1
-                val executor = Util.backgroundExecutor()
+                val lookups: List<HolderLookup.RegistryLookup<*>> = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(worldLayer), staticTags)
                 //? if >= 26.1 {
-                val world = RegistryDataLoader.load(resources, lookups, worldRegistries, executor).join()
-                val dimensionContext = lookups + world.listRegistries().toList()
-                val dimensions = RegistryDataLoader.load(resources, dimensionContext, dimensionRegistries, executor).join()
+                val world = RegistryDataLoader.load(resources, lookups, RegistryDataLoader.SYNCHRONIZED_REGISTRIES, Util.backgroundExecutor()).join()
                 //?} else {
-                /*val world = RegistryDataLoader.load(resources, lookups, worldRegistries)
-                val dimensionContext = lookups + world.listRegistries().toList()
-                val dimensions = RegistryDataLoader.load(resources, dimensionContext, dimensionRegistries)
+                /*val world = RegistryDataLoader.load(resources, lookups, RegistryDataLoader.SYNCHRONIZED_REGISTRIES)
                 *///?}
-                val merged = layers.replaceFrom(worldLayer, world, dimensions)
+                val merged = layers.replaceFrom(worldLayer, world)
                 LobbyRegistries(merged.compositeAccess(), if (full) staticTags else emptyList())
                 //?}
             }

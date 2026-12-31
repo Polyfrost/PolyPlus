@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import org.joml.Quaternionf
 *///?}
 import net.minecraft.core.Holder
+import net.minecraft.core.RegistryAccess
 //? if >= 1.21.10 {
 import net.minecraft.world.level.chunk.PalettedContainerFactory
 //?} else {
@@ -202,13 +203,17 @@ object LobbyCompat {
     }
 
     //? if >= 1.21.10 {
-    fun containers(level: ClientLevel) = LobbyContainers(level.palettedContainerFactory())
+    fun containers(level: ClientLevel) = containers(level.registryAccess())
+
+    fun containers(access: RegistryAccess) = LobbyContainers(PalettedContainerFactory.create(access))
     //?} else {
-    /*fun containers(level: ClientLevel) = LobbyContainers(biomeRegistry(level))
+    /*fun containers(level: ClientLevel) = containers(level.registryAccess())
+
+    fun containers(access: RegistryAccess) = LobbyContainers(biomeRegistry(access))
     *///?}
 
     //? if < 1.21.4 {
-    /*private fun biomeRegistry(level: ClientLevel): Registry<Biome> = level.registryAccess().registryOrThrow(Registries.BIOME)
+    /*private fun biomeRegistry(access: RegistryAccess): Registry<Biome> = access.registryOrThrow(Registries.BIOME)
 
     fun copySection(section: LevelChunkSection) = LevelChunkSection(section.states.copy(), section.biomes)
     *///?} else {
