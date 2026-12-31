@@ -133,10 +133,12 @@ internal class AccountsPanelState(val actions: AccountActions) {
         page = target
         when (target) {
             AccountsPage.AddMicrosoft -> startLogin()
+
             AccountsPage.AddOffline -> {
                 offlineName = ""
                 actions.openOfflineEntry()
             }
+
             else -> actions.clearError()
         }
     }
