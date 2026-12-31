@@ -339,13 +339,13 @@ private fun totalRows(report: StatsReport): List<TotalRow> {
         count("Blocks mined", report.blocksMined, report.topMined?.let { "Mostly $it" }),
         count("Mobs killed", totals[VanillaStat.MobKills] ?: 0L, report.topKilled?.let { "Mostly $it" }),
         stat("Deaths", VanillaStat.Deaths),
+        stat("Players killed", VanillaStat.PlayerKills),
         totals[VanillaStat.WalkedCm]?.takeIf { it > 0L }?.let { TotalRow("Distance walked", formatDistance(it)) },
         count("Items crafted", report.itemsCrafted),
         stat("Jumps", VanillaStat.Jumps),
         stat("Fish caught", VanillaStat.FishCaught),
         stat("Villager trades", VanillaStat.VillagerTrades),
         stat("Animals bred", VanillaStat.AnimalsBred),
-        stat("Players killed", VanillaStat.PlayerKills),
     ).take(MAX_TOTALS)
 }
 
