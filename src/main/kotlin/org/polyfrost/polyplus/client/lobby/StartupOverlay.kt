@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.lobby
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -187,6 +188,24 @@ object StartupOverlay {
         *///?}
     }
 
+    private var downloadedPacksReloading = false
+
+    @JvmStatic
+    fun reloadDownloadedPacks(mc: Minecraft, original: Operation<CompletableFuture<Void>>): CompletableFuture<Void> {
+        downloadedPacksReloading = true
+        try {
+            return original.call(mc)
+        } finally {
+            downloadedPacksReloading = false
+        }
+    }
+
+    @JvmStatic
+    fun reloadsBehindLobby(fadeIn: Boolean): Boolean = fadeIn && downloadedPacksReloading && enabled()
+
+    @JvmStatic
+    fun lobbyFrame(mc: Minecraft, g: StartupGraphics, partial: Float) = StartupCanvas(mc, g).drawScreenBelow(partial)
+
     class ReloadState {
         internal val startNanos = System.nanoTime()
         internal var endNanos = 0L
@@ -195,7 +214,7 @@ object StartupOverlay {
 
     @JvmStatic
     fun ownsReload(fadeIn: Boolean): Boolean {
-        if (!fadeIn || !enabled()) return false
+        if (!fadeIn || downloadedPacksReloading || !enabled()) return false
         val mc = Minecraft.getInstance()
         val screen = ClientPlatform.currentScreen()
         if (ScreenRouter.originOf(screen) == null || ConnectionRoutes.isConnectionScreen(screen)) return false

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.packs.resources.ReloadInstance;
+import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.lobby.StartupOverlay;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
@@ -53,11 +54,15 @@ public class MixinLoadingOverlay {
     @Unique
     private StartupOverlay.@Nullable ReloadState polyplus$reloadState;
 
+    @Unique
+    private boolean polyplus$behindLobby;
+
     @Inject(method = "<init>", at = @At("RETURN"))
     private void polyplus$claimInitialLoad(CallbackInfo ci) {
         boolean loaded = minecraft.isGameLoadFinished();
         polyplus$branded = StartupOverlay.begin(fadeIn, loaded);
         if (!polyplus$branded && StartupOverlay.ownsReload(fadeIn)) polyplus$reloadState = new StartupOverlay.ReloadState();
+        polyplus$behindLobby = StartupOverlay.reloadsBehindLobby(fadeIn);
         if (!loaded || polyplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
     }
 
@@ -72,6 +77,13 @@ public class MixinLoadingOverlay {
     /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void polyplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
+        if (polyplus$behindLobby && ClientPlatform.INSTANCE.currentScreen() instanceof PolyPlusLobbyScreen) {
+            ci.cancel();
+            StartupOverlay.lobbyFrame(minecraft, graphics, partial);
+            polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
+            if (fadeOutStart > -1L) polyplus$close();
+            return;
+        }
         if (polyplus$reloadState == null) return;
         ci.cancel();
         polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());

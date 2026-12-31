@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Leaving a server or world that has its own resource pack shows the lobby without a loading bar over it
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed
