@@ -112,6 +112,10 @@ class OneClientPauseScreen(
 
     private fun followQuit() {
         if (!quitPinned) return
+        if (!ClientPlatform.windowFocused()) {
+            quitPinned = false
+            return
+        }
         val coords = quitCoords?.takeIf { it.isAttached } ?: return
         val bounds = coords.boundsInRoot()
         val now = System.nanoTime()
