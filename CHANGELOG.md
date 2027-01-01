@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
 ### Fixed
 
 - Leaving a server or world that has its own resource pack shows the lobby without a loading bar over it
