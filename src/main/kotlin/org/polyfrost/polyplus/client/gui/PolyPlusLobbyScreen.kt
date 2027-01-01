@@ -173,7 +173,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     internal fun showPage(page: LobbyPage) = lobby.show(page)
 
     internal fun emoteWheelReady(): Boolean =
-        LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm()
+        LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm() && !lobby.warningShown()
 
     private fun opensOneConfig(key: Int, modifiers: Int): Boolean {
         val bind = OneConfigConfig.oneConfigKeybind

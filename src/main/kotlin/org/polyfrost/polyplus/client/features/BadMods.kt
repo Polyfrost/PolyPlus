@@ -26,6 +26,7 @@ import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.BadModsScreen
 import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -182,7 +183,7 @@ object BadMods {
             is PolyPlusMainMenuScreen -> true
 
             is TitleScreen -> {
-                if (MainMenuReplacement.replacesTitleScreen()) return false
+                if (StartupOverlay.covering || MainMenuReplacement.replacesTitleScreen()) return false
                 //? if > 1.8.9 {
                 Minecraft.getInstance().execute { ClientPlatform.setScreen(BadModsScreen(screen)) }
                 //?} else {

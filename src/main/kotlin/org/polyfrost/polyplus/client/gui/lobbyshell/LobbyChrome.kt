@@ -274,7 +274,7 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = depart * depart }.background(Color.White))
             }
         }
-        if (lobby.warningShown()) BadModsDialog()
+        BadModsDialog()
     }
     LinkedModNotices(screen, lobby.setup || lobby.tour != null)
 }

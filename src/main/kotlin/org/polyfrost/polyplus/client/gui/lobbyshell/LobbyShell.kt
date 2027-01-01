@@ -193,7 +193,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         PolyPlusLobbyConfig.save()
     }
 
-    fun warningShown(): Boolean = !StartupOverlay.active && BadMods.warnings.isNotEmpty()
+    fun warningShown(): Boolean = !StartupOverlay.covering && BadMods.warnings.isNotEmpty()
 
     fun skipIntro(): Boolean = (!setup || LobbyScene.overlayAlpha <= 0f) && !LobbyWardrobe.open && LobbyScene.skipIntro()
 

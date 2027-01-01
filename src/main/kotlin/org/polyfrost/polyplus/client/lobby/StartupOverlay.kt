@@ -79,7 +79,11 @@ object StartupOverlay {
     @Volatile
     var cardGrow = 1f
 
-    var active by mutableStateOf(false)
+    @JvmField
+    @Volatile
+    var active = false
+
+    var covering by mutableStateOf(false)
         private set
 
     private var shownProgress = 0f
@@ -115,6 +119,7 @@ object StartupOverlay {
             cardGrow = 0f
             overlayDrawn = false
             active = true
+            covering = true
         } else if (active) {
             overlayDrawn = false
         }
@@ -401,6 +406,7 @@ object StartupOverlay {
 
     private fun finished(mc: Minecraft) {
         active = false
+        covering = false
         cardGrow = 1f
         StartupTextures.release(mc)
     }
