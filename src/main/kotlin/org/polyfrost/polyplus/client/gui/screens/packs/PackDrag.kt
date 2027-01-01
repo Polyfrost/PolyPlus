@@ -2,20 +2,12 @@
 
 package org.polyfrost.polyplus.client.gui.screens.packs
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector2D
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,14 +26,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
-import kotlinx.coroutines.launch
-import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 internal class PackDragPayload(
@@ -70,15 +56,14 @@ internal class PackLanding(
     val into: String?,
 )
 
-private class PackRowSpot(val rect: Rect, val fixed: Boolean)
-
 private class PackFolderSpot(val path: String, val rect: Rect, val within: PackSide?)
 
 internal class PackDragState {
     private val columns = HashMap<PackSide, Rect>()
-    private val rows = HashMap<PackSide, LinkedHashMap<String, PackRowSpot>>()
+    private val rows = HashMap<PackSide, HashMap<String, Rect>>()
+    private val orders = HashMap<PackSide, List<PackItem>>()
     private val folders = HashMap<String, PackFolderSpot>()
-    private val scrolls = HashMap<PackSide, ScrollState>()
+    private val scrolls = HashMap<PackSide, ScrollableState>()
 
     var payload by mutableStateOf<PackDragPayload?>(null)
         private set
@@ -110,6 +95,8 @@ internal class PackDragState {
 
     fun landingHides(id: String): Boolean = landing?.ids?.contains(id) == true
 
+    fun gap(side: PackSide): PackDropTarget.Column? = (target as? PackDropTarget.Column)?.takeIf { it.side == side }
+
     fun gapBefore(side: PackSide, anchor: String?): Boolean {
         val column = target as? PackDropTarget.Column ?: return false
         return column.side == side && side == PackSide.Selected && column.anchor == anchor && payload != null
@@ -122,17 +109,21 @@ internal class PackDragState {
         return column.side == side && payload?.from != side
     }
 
-    fun column(side: PackSide, coordinates: LayoutCoordinates, scroll: ScrollState?) {
+    fun column(side: PackSide, coordinates: LayoutCoordinates, scroll: ScrollableState?) {
         columns[side] = coordinates.boundsInRoot()
         if (scroll != null) scrolls[side] = scroll
     }
 
-    fun row(side: PackSide, id: String, fixed: Boolean, coordinates: LayoutCoordinates) {
+    fun order(side: PackSide, items: List<PackItem>) {
+        orders[side] = items
+    }
+
+    fun row(side: PackSide, id: String, coordinates: LayoutCoordinates) {
         if (hidden(id)) {
             rows[side]?.remove(id)
             return
         }
-        rows.getOrPut(side) { LinkedHashMap() }[id] = PackRowSpot(rootRect(coordinates), fixed)
+        rows.getOrPut(side) { HashMap() }[id] = rootRect(coordinates)
     }
 
     fun forget(side: PackSide, id: String) {
@@ -148,8 +139,8 @@ internal class PackDragState {
     }
 
     fun rowRect(id: String, prefer: PackSide?): Rect? {
-        prefer?.let { side -> rows[side]?.get(id)?.let { return it.rect } }
-        return rows.values.firstNotNullOfOrNull { it[id]?.rect }
+        prefer?.let { side -> rows[side]?.get(id)?.let { return it } }
+        return rows.values.firstNotNullOfOrNull { it[id] }
     }
 
     fun onScreen(rect: Rect): Boolean = columns.values.any { it.contains(rect.center) }
@@ -192,7 +183,7 @@ internal class PackDragState {
         if (this.landing === landing) this.landing = null
     }
 
-    fun edgeScroll(): Pair<ScrollState, Float>? {
+    fun edgeScroll(): Pair<ScrollableState, Float>? {
         if (!active) return null
         for ((side, rect) in columns) {
             if (pointer.x !in rect.left..rect.right) continue
@@ -221,24 +212,14 @@ internal class PackDragState {
     }
 
     private fun anchor(side: PackSide, y: Float, drag: PackDragPayload): String? {
-        val list = rows[side].orEmpty().entries.filter { it.key !in drag.ids }.sortedBy { it.value.rect.top }
-        val current = target as? PackDropTarget.Column
-        val gapAt = when {
-            current == null || current.side != side -> -1
-            current.anchor == null -> list.size
-            else -> list.indexOfFirst { it.key == current.anchor }
+        val order = orders[side].orEmpty().filter { it.id !in drag.ids }
+        val spots = rows[side].orEmpty()
+        val current = gap(side)
+        val gapAt = if (current == null) -1 else gapIndex(order.map { it.id }, current.anchor)
+        val middles = order.mapIndexed { i, item ->
+            spots[item.id]?.let { it.top - (if (gapAt in 0..i) cardSize.height + spacing else 0f) + it.height / 2f }
         }
-        val shift = cardSize.height + spacing
-        var index = 0
-        for ((i, entry) in list.withIndex()) {
-            val rect = entry.value.rect
-            val top = rect.top - if (gapAt in 0..i) shift else 0f
-            if (y > top + rect.height / 2f) index = i + 1
-        }
-        val lead = list.takeWhile { it.value.fixed }.size
-        val trail = list.size - list.takeLastWhile { it.value.fixed }.size
-        index = index.coerceIn(lead, maxOf(lead, trail))
-        return list.getOrNull(index)?.key
+        return dropGap(order.map { it.id }, order.map { it.selected && it.fixed }, middles, y)
     }
 
     private fun visible(spot: PackFolderSpot): Rect? {
@@ -325,31 +306,6 @@ internal fun Modifier.collapsedWhen(collapsed: Boolean): Modifier =
         layout(placeable.width, 0) { placeable.place(0, 0) }
     }
 
-private class PlacementHolder {
-    var anim: Animatable<IntOffset, AnimationVector2D>? = null
-}
-
-internal fun Modifier.animatePlacement(snap: Boolean): Modifier = composed {
-    val scope = rememberCoroutineScope()
-    val holder = remember { PlacementHolder() }
-    var target by remember { mutableStateOf(IntOffset.Zero) }
-    val latestSnap by rememberUpdatedState(snap)
-    this
-        .onPlaced { target = it.positionInParent().round() }
-        .offset {
-            val anim = holder.anim ?: Animatable(target, IntOffset.VectorConverter).also { holder.anim = it }
-            if (anim.targetValue != target) {
-                val to = target
-                if (latestSnap || Motion.reduced) {
-                    scope.launch { anim.snapTo(to) }
-                } else {
-                    scope.launch { anim.animateTo(to, spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)) }
-                }
-            }
-            if (latestSnap || Motion.reduced) IntOffset.Zero else anim.value - target
-        }
-}
-
 private class GestureHolder {
     var coordinates: LayoutCoordinates? = null
     var lastClick = 0L
@@ -360,3 +316,14 @@ private fun PointerKeyboardModifiers.toggles(): Boolean = isCtrlPressed || isMet
 private const val DOUBLE_CLICK_MS = 350L
 
 private val DRAG_THRESHOLD = 4.dp
+
+private fun gapIndex(order: List<String>, anchor: String?): Int = if (anchor == null) order.size else order.indexOf(anchor)
+
+// Rows outside the viewport have no middle, so the gap is found between visible rows and named by the full order
+internal fun dropGap(order: List<String>, fixed: List<Boolean>, middles: List<Float?>, y: Float): String? {
+    val above = middles.indexOfLast { it != null && y > it }
+    val index = if (above >= 0) above + 1 else middles.indexOfFirst { it != null }.coerceAtLeast(0)
+    val lead = fixed.takeWhile { it }.size
+    val trail = fixed.size - fixed.takeLastWhile { it }.size
+    return order.getOrNull(index.coerceIn(lead, maxOf(lead, trail)))
+}
