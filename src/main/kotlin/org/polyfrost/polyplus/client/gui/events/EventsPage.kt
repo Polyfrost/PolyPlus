@@ -281,7 +281,7 @@ private fun Checklist(requirements: List<RequirementProgress>, status: SlotStatu
         }
         requirements.forEach { RequirementRow(it, open, onLinkAccount) }
         if (requirements.any { it.type == RequirementType.Referrals || it.type == RequirementType.TotalReferrals }) ReferralCodeHint()
-        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount && it.type != RequirementType.TotalReferrals }) {
+        if (requirements.any { it.type != RequirementType.Friends && it.type != RequirementType.LinkedAccount && it.type != RequirementType.TotalReferrals && it.type != RequirementType.Unknown }) {
             Text(
                 if (open) "Only progress since it opened counts." else "Only progress made after it opens will count.",
                 color = theme.mutedText,
