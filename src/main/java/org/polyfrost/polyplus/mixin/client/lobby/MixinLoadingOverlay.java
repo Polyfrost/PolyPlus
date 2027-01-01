@@ -88,8 +88,9 @@ public class MixinLoadingOverlay implements LobbyReloadAccess {
     private void polyplus$drawLobby(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
         if (!polyplus$showsLobby()) return;
-        ci.cancel();
         Screen screen = ClientPlatform.INSTANCE.currentScreen();
+        if (screen == null) return;
+        ci.cancel();
         //? if >= 26.4 {
         screen.extractRenderStateWithTooltipAndSubtitles(graphics);
         //?} elif >= 26.1 {
