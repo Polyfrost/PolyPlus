@@ -92,10 +92,11 @@ internal object InputSettingsPages : SettingsPageProvider {
 @Composable
 internal fun <T> rememberPolled(revision: Int, policy: SnapshotMutationPolicy<T> = structuralEqualityPolicy(), read: () -> T): T {
     val state = remember(revision) { mutableStateOf(read(), policy) }
+    val latestRead by rememberUpdatedState(read)
     LaunchedEffect(state) {
         while (true) {
             delay(REFRESH_MILLIS)
-            val newest = read()
+            val newest = latestRead()
             if (!policy.equivalent(state.value, newest)) state.value = newest else if (policy is RowPolicy<T>) policy.follow(state.value, newest)
         }
     }
