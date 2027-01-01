@@ -22,6 +22,7 @@ sealed interface PlayerPreviewSource {
 
 data class PreviewEmote(val id: Int, val play: Int = 0, val still: Boolean = false, val channel: String = "")
 
+/** [texture] is the full id the texture is registered under, such as `minecraft:textures/entity/player/wide/steve.png` */
 data class PreviewSkin(val texture: Identifier, val slim: Boolean)
 
 data class PreviewTint(val particleColor: Int?)
