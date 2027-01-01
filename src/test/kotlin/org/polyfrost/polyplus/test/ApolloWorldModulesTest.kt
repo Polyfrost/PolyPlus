@@ -416,7 +416,6 @@ class ApolloWorldModulesTest {
             ApolloBeams.waypointVisible = { true }
             ApolloBeams.tick()
             assertEquals(1, ApolloBeams.shown().count { it.x == 5 })
-            // a hidden waypoint that turns its beam on stays beamless
             ApolloBeams.waypointVisible = { it != "beam" }
             ApolloBeams.waypoints = { waypoints.map { if (it.name == "beam") it.copy(showBeam = false) else it } }
             ApolloBeams.tick()
