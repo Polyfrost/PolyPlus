@@ -103,7 +103,6 @@ object PartyVoiceSettings {
         val clamped = volume.coerceIn(0f, MAX_VOLUME)
         soundVolumes = if (clamped == DEFAULT_VOLUME) soundVolumes - key else soundVolumes + (key to clamped)
         PolyPlusConfig.voiceSoundMemberVolumes = soundVolumes.entries.joinToString(",") { "${it.key}=${it.value}" }
-        PolyPlusConfig.save()
     }
 
     fun toggleSoundMute(player: String) {
@@ -160,7 +159,6 @@ object PartyVoiceSettings {
         val clamped = volume.coerceIn(0f, MAX_VOLUME)
         memberVolumes = if (clamped == DEFAULT_VOLUME) memberVolumes - key else memberVolumes + (key to clamped)
         PolyPlusConfig.voiceMemberVolumes = memberVolumes.entries.joinToString(",") { "${it.key}=${it.value}" }
-        PolyPlusConfig.save()
     }
 
     fun toggleMute(player: String) {

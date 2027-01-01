@@ -279,6 +279,7 @@ private fun MemberSoundRow(player: String, name: String, leaderMuted: Boolean, c
             modifier = Modifier.width(if (compact) CompactVolumeWidth else SoundVolumeWidth),
             range = 0f..200f,
             step = 5f,
+            onValueChangeFinished = PartyVoiceSettings::saveVolumes,
             enabled = !muted,
             contentDescription = "Volume of $name's sounds",
         )
