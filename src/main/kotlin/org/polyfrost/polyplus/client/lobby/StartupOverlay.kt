@@ -7,6 +7,10 @@ import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import net.minecraft.client.Minecraft
+//? if > 1.8.9 {
+import net.minecraft.client.gui.screens.LoadingOverlay
+import net.minecraft.client.gui.screens.Overlay
+//?}
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
@@ -198,11 +202,11 @@ object StartupOverlay {
     fun takesDownloadedPacks(fadeIn: Boolean): Boolean {
         val changed = downloadedPacksChanged
         downloadedPacksChanged = false
-        return changed && fadeIn && enabled()
+        return changed && fadeIn
     }
 
     @JvmStatic
-    fun lobbyFrame(mc: Minecraft, g: StartupGraphics, partial: Float) = StartupCanvas(mc, g).drawScreenBelow(partial)
+    fun inputOverlay(overlay: Overlay?): Overlay? = overlay.takeUnless { it is LoadingOverlay && it.`polyplus$showsLobby`() }
 
     @JvmStatic
     fun releaseReload(mc: Minecraft) {
