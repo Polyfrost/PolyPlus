@@ -164,6 +164,8 @@ object LobbySceneStore {
     val usableScenes: List<LobbySceneEntry>
         get() = scenes.filter { it.dataVersion == LobbySnapshot.dataVersion && problem(it) == null }
 
+    fun latestScene(world: String): LobbySceneEntry? = usableScenes.filter { it.world == world }.maxByOrNull { it.capturedAt }
+
     fun usableScene(id: String): LobbySceneEntry? =
         scenes.firstOrNull { it.id == id && it.dataVersion == LobbySnapshot.dataVersion && problem(it) == null }
 
@@ -309,7 +311,7 @@ object LobbySceneStore {
             SceneMode.FOLLOW_SERVER -> {
                 val world = state.lastWorld
                 world?.let { state.serverScenes[it] }?.let { id -> (usable + BUNDLED).firstOrNull { it.id == id } }
-                    ?: world?.let { w -> usable.filter { it.world == w }.maxByOrNull { it.capturedAt } }
+                    ?: world?.let(::latestScene)
                     ?: pick
                     ?: back
             }

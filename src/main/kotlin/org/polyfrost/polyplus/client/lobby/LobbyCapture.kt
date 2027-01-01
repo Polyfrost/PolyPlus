@@ -255,11 +255,11 @@ object LobbyCapture {
         val justSaved = saved
         saved = false
         if (level == null || player == null || LobbyScene.terrainActive()) return
+        settled++
         if (sessionPacked(mc)) {
             abandonSession()
             return
         }
-        settled++
         if (rest < Int.MAX_VALUE) rest++
         LobbyCaptureGate.tick(player)
         if (OneClientApi.isConnected) policy = OneClientApi.scenePolicy
@@ -428,7 +428,7 @@ object LobbyCapture {
         val back = returning ?: return
         if (!back.pending || busy || copying != null || surveying != null || leaving != null) return
         back.pending = false
-        if (back.entry == null) back.entry = back.fallback ?: LobbySceneStore.usableScenes.firstOrNull { it.world == back.world }
+        if (back.entry == null) back.entry = back.fallback ?: LobbySceneStore.latestScene(back.world)
     }
 
     @JvmStatic
