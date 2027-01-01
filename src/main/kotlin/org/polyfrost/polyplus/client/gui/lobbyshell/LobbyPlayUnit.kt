@@ -71,6 +71,7 @@ import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
 import org.polyfrost.polyplus.client.gui.SocialDangerColor
@@ -580,7 +581,8 @@ private fun Footer(lobby: LobbyShell, source: PlaySource, quick: Boolean) {
         if (!listed) {
             Text(count, Modifier.weight(1f), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
         } else {
-            Text("Recent", Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
+            val label = if (rows.isNotEmpty() && !PolyPlusConfig.rememberRecentServers) "Servers" else "Recent"
+            Text(label, Modifier.padding(end = 4.dp), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false)
             worlds.forEach { world ->
                 RecentTile(world.name, lobby.isSelected(world), { lobby.select(world) }, { worldMenuItems(lobby, world) }) { WorldIcon(world, TileSize) }
             }
