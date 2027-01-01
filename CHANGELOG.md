@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Switching to an account the launcher had signed out tries to sign it back in first
+- Switching to an account the launcher had signed out now tries to renew its session
 
 ## [2.8.1] - 2026-12-31
 
