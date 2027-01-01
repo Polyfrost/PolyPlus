@@ -342,7 +342,11 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
                 confirmByController = true
                 confirmRemove = true
             }
-            .controllerAction(ControllerButton.Y, "Refresh", enabled = idle && !busy && !confirmRemove && account.refreshable) { state.refresh(account) }
+            .controllerAction(
+                ControllerButton.Y,
+                if (account.signedOut) "Sign in again" else "Refresh",
+                enabled = idle && !busy && !confirmRemove && (account.signedOut || account.refreshable),
+            ) { if (account.signedOut) state.open(AccountsPage.AddMicrosoft) else state.refresh(account) }
             .then(if (account.active) Modifier.focusableOnController() else Modifier)
             .hoverable(hover.interactionSource)
             .selectableRow(
