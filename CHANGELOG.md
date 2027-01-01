@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - "Hide server address" toggle in OneClient's Online > Servers settings. It sets Minecraft's own hideServerAddress option, which had no button.
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+## [2.8.1] - 2026-12-31
 
 ### Changed
 
@@ -19,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
