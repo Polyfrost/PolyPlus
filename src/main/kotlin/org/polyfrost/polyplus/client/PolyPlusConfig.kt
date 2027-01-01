@@ -884,15 +884,17 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 }
 
 internal fun moveOffOldSocialsDefault(bind: OneConfigKeybind): Boolean {
-    val onOldDefault = !bind.hasUnresolvedInputs &&
-        bind.keyCodes?.contentEquals(intArrayOf(InputConstants.KEY_GRAVE)) == true &&
-        bind.mouseBtns?.isNotEmpty() != true &&
-        bind.mods == KeyModifiers.SHIFT &&
-        bind.durationNanos == 0L
-    if (!onOldDefault) return false
+    if (!bind.isExactly(InputConstants.KEY_GRAVE, KeyModifiers.SHIFT)) return false
     bind.keyCodes = intArrayOf(InputConstants.KEY_K)
     return true
 }
+
+internal fun OneConfigKeybind.isExactly(key: Int, modifiers: Byte): Boolean =
+    !hasUnresolvedInputs &&
+        keyCodes?.contentEquals(intArrayOf(key)) == true &&
+        mouseBtns?.isNotEmpty() != true &&
+        mods == modifiers &&
+        durationNanos == 0L
 
 /** Folds the pre-split polyplus.json into one of the configs made out of it. */
 internal fun loadLegacyPolyPlusOptions(label: String, logger: Logger, load: (Path) -> Unit) =
