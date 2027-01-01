@@ -34,7 +34,6 @@ import java.util.function.Consumer;
 
 @Mixin(value = LoadingOverlay.class, priority = 1500)
 public class MixinLoadingOverlay {
-    // Polydium draws the screen and its own bar at HEAD with the default order of 1000, then cancels
     @Unique
     private static final int POLYPLUS_BEFORE_OTHERS = 900;
 
@@ -133,7 +132,6 @@ public class MixinLoadingOverlay {
         StartupOverlay.frame(minecraft, graphics, partial, reload.getActualProgress(), fadeOutStart > -1L);
     }
 
-    // joining a world loads its pack before isLocalServer is set, so there the message screen keeps its progress bar
     @Unique
     private boolean polyplus$returnsToLobby(@Nullable Screen screen) {
         if (!MainMenuReplacement.enabled()) return false;

@@ -194,7 +194,6 @@ object StartupOverlay {
         downloadedPacksChanged = true
     }
 
-    // vanilla holds a reload back while another one runs, so the mark stays until an overlay picks it up
     @JvmStatic
     fun takesDownloadedPacks(fadeIn: Boolean): Boolean {
         val changed = downloadedPacksChanged
