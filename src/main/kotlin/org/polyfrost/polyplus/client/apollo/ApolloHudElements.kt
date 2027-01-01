@@ -20,6 +20,7 @@ import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
@@ -57,7 +58,7 @@ private const val EDGE = 4f
 private val TRACK = PolyColor(0x80000000.toInt())
 private val SAMPLE_PEARL = ApolloIcon.Item("minecraft:ender_pearl", 368, 0)
 
-/** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale and hide. */
+/** The Apollo cooldown, timer and height limit displays as OneConfig HUDs the player can move, scale, hide and delete. */
 object ApolloHudElements {
     fun register() {
         val icon = "assets/polyplus/brand/oneclient.svg"
@@ -176,10 +177,11 @@ object ApolloHudElements {
 
 /**
  * Each HUD's show/hide switch reads and writes its PolyPlus option, so the two never disagree. The HUD file's own
- * stored value, applied while it loads (before setup), is ignored: the option wins.
+ * stored value, applied before its tree is tracked, is ignored: the option wins.
  */
-private fun hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
-    if (option.get() != hidden) return
+private fun Hud.hideOption(option: KMutableProperty0<Boolean>, hidden: Boolean) {
+    val id = tree?.id ?: return
+    if (option.get() != hidden || !ConfigManager.active().exists(id)) return
     option.set(!hidden)
     PolyPlusConfig.save()
 }
@@ -195,20 +197,16 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "cooldown", "pearl")
 
-    // read from the Hud constructor, before this class's fields are set
-    private var ready = false
-
     override var hidden: Boolean
         get() = !PolyPlusConfig.apolloCooldowns
         set(value) {
-            if (ready) hideOption(PolyPlusConfig::apolloCooldowns, value)
+            hideOption(PolyPlusConfig::apolloCooldowns, value)
         }
 
     private var rows = mutableStateOf<List<CooldownRow>>(emptyList())
 
     override fun setup() {
         super.setup()
-        ready = isReal
         update()
     }
 
@@ -236,8 +234,6 @@ class ApolloCooldownHud : Hud(id = "apollo_cooldowns.json", title = "Server Cool
     override fun showByDefault(): Boolean = true
 
     override fun multipleInstancesAllowed(): Boolean = false
-
-    override fun deletable(): Boolean = false
 
     /**
      * Centred above the hotbar, over the health, armour and food rows. In the middle third OneConfig anchors it by its
@@ -315,20 +311,13 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "stopwatch", "timer")
 
-    // read from the Hud constructor, before this class's fields are set
-    private var ready = false
     private var hasContent = false
 
     override var hidden: Boolean
         get() = !PolyPlusConfig.apolloTimers
         set(value) {
-            if (ready) hideOption(PolyPlusConfig::apolloTimers, value)
+            hideOption(PolyPlusConfig::apolloTimers, value)
         }
-
-    override fun setup() {
-        super.setup()
-        ready = isReal
-    }
 
     override val drawsUnderChat: Boolean get() = true
 
@@ -353,8 +342,6 @@ class ApolloTimersHud : TextHud("apollo_timers.json", "Server Timers", Category.
 
     override fun multipleInstancesAllowed(): Boolean = false
 
-    override fun deletable(): Boolean = false
-
     /** Top right, under the status effect icons. */
     override fun defaultPosition(): Pair<Float, Float> = (HudManager.guiScreenWidth - 64f - EDGE) to EFFECT_ICONS_BOTTOM
 }
@@ -366,20 +353,13 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     override val searchTags: List<String>
         get() = listOf("apollo", "lunar", "height", "build limit")
 
-    // read from the Hud constructor, before this class's fields are set
-    private var ready = false
     private var hasContent = false
 
     override var hidden: Boolean
         get() = !PolyPlusConfig.apolloHeightLimit
         set(value) {
-            if (ready) hideOption(PolyPlusConfig::apolloHeightLimit, value)
+            hideOption(PolyPlusConfig::apolloHeightLimit, value)
         }
-
-    override fun setup() {
-        super.setup()
-        ready = isReal
-    }
 
     override val drawsUnderChat: Boolean get() = true
 
@@ -403,8 +383,6 @@ class ApolloHeightLimitHud : TextHud("apollo_height_limit.json", "Height Limit",
     override fun showByDefault(): Boolean = true
 
     override fun multipleInstancesAllowed(): Boolean = false
-
-    override fun deletable(): Boolean = false
 
     /** Top left: vanilla draws nothing there outside the debug screen. */
     override fun defaultPosition(): Pair<Float, Float> = EDGE to EDGE
