@@ -73,7 +73,7 @@ private val BarHeadSize = 30.dp
 private val DockCloseSize = 28.dp
 
 @Composable
-internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = false) {
+internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = false, edge: Dp? = null) {
     val party by PartyRepository.party.collectAsState()
     Row(
         modifier.height(LobbyLayout.BarHeight).panel().padding(start = (LobbyLayout.BarHeight - BarHeadSize) / 2, end = BarPadding),
@@ -86,12 +86,12 @@ internal fun PlayerBar(lobby: LobbyShell, modifier: Modifier, fill: Boolean = fa
             roster = {
                 BoxWithConstraints {
                     val current = party
-                    if (current != null) PartyRoster(lobby, current, maxWidth) else SoloRoster()
+                    if (current != null) PartyRoster(lobby, current, maxWidth, edge) else SoloRoster()
                 }
             },
-            controls = { PartyControls(party) },
+            controls = { PartyControls(party, edge = edge) },
         )
-        PartyInviteCards(lobby)
+        PartyInviteCards(lobby, edge)
     }
 }
 

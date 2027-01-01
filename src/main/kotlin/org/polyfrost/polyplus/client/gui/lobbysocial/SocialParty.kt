@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupPositionProvider
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.Confirm
@@ -73,12 +72,10 @@ import kotlin.math.roundToInt
 import org.polyfrost.polyplus.client.party.LeaderFollow
 import org.polyfrost.design.ui.components.ChipDefaults
 import org.polyfrost.design.ui.components.MenuItem
-import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.components.TabItem
 import org.polyfrost.design.ui.components.TabRow
 import org.polyfrost.design.ui.components.TabStyle
-import org.polyfrost.design.ui.components.rememberAnchoredPosition
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcons
 
 internal val PartyPopoverWidth = 260.dp
@@ -88,8 +85,7 @@ private val PanelMenuWidth = 340.dp
 private val PanelMenuHeight = 380.dp
 
 private enum class PartyMenuPage { Main, Microphone, Speaker, Voice, Soundboard }
-private val PartyCardWidth = 300.dp
-private val PopoverGap = 14.dp
+internal val PartyCardWidth = 300.dp
 private const val PERCENT = 100f
 private const val SLIDER_MAX_PERCENT = 200f
 private const val SLIDER_STEP_PERCENT = 5f
@@ -183,10 +179,6 @@ internal fun partyCells(party: Party): List<PartyCell> {
     }
     return listOf(local) + others
 }
-
-@Composable
-internal fun rememberAbove(alignEnd: Boolean = false): PopupPositionProvider =
-    rememberAnchoredPosition(if (alignEnd) Placement.AboveEnd else Placement.AboveStart, PopoverGap)
 
 private fun joinable(cell: PartyCell): String? {
     if (cell.self) return null

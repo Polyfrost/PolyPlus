@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The party menu, invite list, member menus and party invites open next to the left column on the lobby home and pause screen instead of over its widgets
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 - The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
