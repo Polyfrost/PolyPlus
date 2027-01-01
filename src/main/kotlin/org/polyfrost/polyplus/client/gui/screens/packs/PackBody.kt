@@ -4,7 +4,10 @@ package org.polyfrost.polyplus.client.gui.screens.packs
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,12 +32,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -63,9 +69,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
@@ -74,6 +82,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeTone
@@ -97,7 +106,6 @@ import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.lobbyshell.card
 import org.polyfrost.polyplus.client.gui.screens.world.ConfirmDialog
 import org.polyfrost.polyplus.client.gui.screens.world.DialogSpec
-import org.polyfrost.design.ui.ExperimentalDesignUiApi
 
 private val PackIconSize = 36.dp
 private val PackRowHeight = 52.dp
@@ -142,7 +150,6 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
     }
     val drag = remember(session) { PackDragState() }
     drag.folderDrops = session.foldersEnabled
-    drag.spacing = with(LocalDensity.current) { RowSpacing.toPx() }
     LaunchedEffect(drag) {
         while (true) {
             delay(EDGE_SCROLL_MILLIS)
@@ -240,12 +247,14 @@ private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empt
     val drag = view.drag
     val theme = PolyTheme.current
     val accent = PolyTheme.accent
-    val scroll = rememberScrollState()
+    val scroll = rememberLazyListState()
     val items = lines.mapNotNull { (it as? PackLine.Item)?.item }
     val visible = items.map { it.id }
     val movableIds = items.filter { if (side == PackSide.Available) it.canSelect || it.file != null else !it.fixed || it.canUnselect }.map { it.id }.toSet()
     val pickedHere = visible.filter { it in session.picked }
     val showGapAtEnd = drag.gapBefore(side, null)
+    SideEffect { drag.order(side, items) }
+    KeepScrollPlace(scroll, lines, drag.gap(side)?.let { it.anchor ?: GAP_KEY })
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp).height(ControlSize.Compact.height), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (side == PackSide.Available && view.foldered) {
@@ -282,29 +291,55 @@ private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empt
                 .fillMaxWidth()
                 .card(14.dp)
                 .then(if (drag.columnTargeted(side)) Modifier.border(2.dp, accent, shape) else Modifier)
-                .onGloballyPositioned { drag.column(side, it, scroll) }
+                .onGloballyPositioned { drag.column(side, it) }
                 .padding(6.dp),
         ) {
             if (lines.isEmpty() && !showGapAtEnd) {
                 Text(empty, Modifier.align(Alignment.Center).padding(horizontal = 12.dp), color = theme.textColorSecondary, style = theme.typography.small)
             } else {
-                ScrollContainer(scroll, Modifier.fillMaxSize(), fadingEdges = true) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(RowSpacing)) {
+                ScrollContainer(scroll, Modifier.fillMaxSize(), fadingEdges = true, reserveGutter = true) {
+                    LazyColumn(Modifier.fillMaxSize().onGloballyPositioned { drag.list(side, it, scroll) }, scroll, verticalArrangement = Arrangement.spacedBy(RowSpacing)) {
                         lines.forEach { line ->
-                            if (line is PackLine.Item && drag.gapBefore(side, line.item.id)) key("gap") { DropGap(drag) }
-                            key(line.key) {
-                                when (line) {
-                                    is PackLine.Folder -> PackFolderRow(line.folder, side, view)
-                                    is PackLine.Item -> PackRow(line.item, side, visible, { it in movableIds }, view)
+                            when (line) {
+                                is PackLine.Folder -> item(line.key, "folder") { PackFolderRow(line.folder, side, view, rowMotion(false)) }
+
+                                is PackLine.Item -> {
+                                    val id = line.item.id
+                                    if (drag.gapBefore(side, id)) item(GAP_KEY, GAP_KEY) { DropGap(drag) }
+                                    item(line.key, "pack") {
+                                        PackRow(line.item, side, visible, { it in movableIds }, view, rowMotion(drag.hidden(id) || drag.landingHides(id)))
+                                    }
                                 }
                             }
                         }
-                        if (showGapAtEnd) key("gap") { DropGap(drag) }
+                        if (showGapAtEnd) item(GAP_KEY, GAP_KEY) { DropGap(drag) }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun KeepScrollPlace(scroll: LazyListState, lines: List<PackLine>, gap: String?) {
+    DisposableEffect(scroll, lines, gap) {
+        scroll.requestScrollToItem(scroll.firstVisibleItemIndex, scroll.firstVisibleItemScrollOffset)
+        onDispose {}
+    }
+}
+
+@Composable
+private fun KeepRowBuilt() {
+    val container = LocalPinnableContainer.current
+    DisposableEffect(container) {
+        val pinned = container?.pin()
+        onDispose { pinned?.release() }
+    }
+}
+
+private fun LazyItemScope.rowMotion(snap: Boolean): Modifier {
+    val spec = if (snap || Motion.reduced) null else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+    return Modifier.animateItem(fadeInSpec = null, placementSpec = spec, fadeOutSpec = null)
 }
 
 @Composable
@@ -381,7 +416,7 @@ private fun handleDrop(view: PackView) {
 }
 
 @Composable
-private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movable: (String) -> Boolean, view: PackView) {
+private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movable: (String) -> Boolean, view: PackView, modifier: Modifier) {
     val session = view.session
     val drag = view.drag
     val accent = PolyTheme.accent
@@ -389,13 +424,13 @@ private fun PackRow(item: PackItem, side: PackSide, visible: List<String>, movab
     val hidden = drag.hidden(item.id)
     val landing = drag.landingHides(item.id)
     DisposableEffect(side, item.id) { onDispose { drag.forget(side, item.id) } }
+    if (drag.payload?.item?.id == item.id) KeepRowBuilt()
     val shape = PolyTheme.shape(10.dp)
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .collapsedWhen(hidden)
-            .onGloballyPositioned { drag.row(side, item.id, item.selected && item.fixed, it) }
-            .animatePlacement(hidden || landing)
+            .onGloballyPositioned { drag.row(side, item.id, it) }
             .alpha(if (hidden || landing) 0f else 1f)
             .contextMenu(entries = { packMenu(item, side, visible, view) })
             .clip(shape)
@@ -554,7 +589,7 @@ private fun folderMenu(folder: PackFolder, view: PackView): List<MenuEntry> {
 }
 
 @Composable
-private fun PackFolderRow(folder: PackFolder, side: PackSide, view: PackView) {
+private fun PackFolderRow(folder: PackFolder, side: PackSide, view: PackView, modifier: Modifier) {
     val session = view.session
     val drag = view.drag
     val accent = PolyTheme.accent
@@ -563,12 +598,12 @@ private fun PackFolderRow(folder: PackFolder, side: PackSide, view: PackView) {
     val targeted = drag.folderTargeted(folder.path)
     val hidden = drag.payload?.folder?.path == folder.path
     DisposableEffect(key) { onDispose { drag.forgetFolder(key) } }
+    if (hidden) KeepRowBuilt()
     val shape = PolyTheme.shape(10.dp)
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .onGloballyPositioned { drag.folderSpot(key, folder.path, it, side) }
-            .animatePlacement(false)
             .alpha(if (hidden) 0.4f else 1f)
             .contextMenu(entries = { folderMenu(folder, view) })
             .clip(shape)
