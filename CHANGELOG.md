@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
 - A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
 
+### Fixed
+
+- Lunar Client Server Features and other server features work again when another mod, such as BuildPrint, also reads Lunar's server messages
+
 ## [2.8.1] - 2026-12-31
 
 ### Changed
