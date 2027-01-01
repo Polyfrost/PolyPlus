@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.screens.packs
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
@@ -56,6 +58,8 @@ internal class PackLanding(
     val into: String?,
 )
 
+private class PackList(val coordinates: LayoutCoordinates, val state: LazyListState)
+
 private class PackFolderSpot(val path: String, val rect: Rect, val within: PackSide?)
 
 internal class PackDragState {
@@ -63,7 +67,7 @@ internal class PackDragState {
     private val rows = HashMap<PackSide, HashMap<String, Rect>>()
     private val orders = HashMap<PackSide, List<PackItem>>()
     private val folders = HashMap<String, PackFolderSpot>()
-    private val scrolls = HashMap<PackSide, ScrollableState>()
+    private val lists = HashMap<PackSide, PackList>()
 
     var payload by mutableStateOf<PackDragPayload?>(null)
         private set
@@ -84,8 +88,6 @@ internal class PackDragState {
         private set
 
     var folderDrops = false
-
-    var spacing = 0f
 
     val active: Boolean get() = payload != null
 
@@ -109,9 +111,12 @@ internal class PackDragState {
         return column.side == side && payload?.from != side
     }
 
-    fun column(side: PackSide, coordinates: LayoutCoordinates, scroll: ScrollableState?) {
+    fun column(side: PackSide, coordinates: LayoutCoordinates) {
         columns[side] = coordinates.boundsInRoot()
-        if (scroll != null) scrolls[side] = scroll
+    }
+
+    fun list(side: PackSide, coordinates: LayoutCoordinates, state: LazyListState) {
+        lists[side] = PackList(coordinates, state)
     }
 
     fun order(side: PackSide, items: List<PackItem>) {
@@ -187,7 +192,7 @@ internal class PackDragState {
         if (!active) return null
         for ((side, rect) in columns) {
             if (pointer.x !in rect.left..rect.right) continue
-            val scroll = scrolls[side] ?: continue
+            val scroll = lists[side]?.state ?: continue
             val band = minOf(EDGE, rect.height / 4f)
             val by = when (pointer.y) {
                 in rect.top..(rect.top + band) -> -STEP
@@ -208,16 +213,21 @@ internal class PackDragState {
         }
         val side = columns.entries.firstOrNull { it.value.contains(at) }?.key ?: return null
         if (side == PackSide.Available) return if (drag.from == PackSide.Selected) PackDropTarget.Column(side, null) else null
-        return PackDropTarget.Column(side, anchor(side, at.y, drag))
+        return PackDropTarget.Column(side, anchor(side, at, drag))
     }
 
-    private fun anchor(side: PackSide, y: Float, drag: PackDragPayload): String? {
+    private fun anchor(side: PackSide, at: Offset, drag: PackDragPayload): String? {
         val order = orders[side].orEmpty().filter { it.id !in drag.ids }
-        val spots = rows[side].orEmpty()
-        val current = gap(side)
-        val gapAt = if (current == null) -1 else gapIndex(order.map { it.id }, current.anchor)
-        val middles = order.mapIndexed { i, item ->
-            spots[item.id]?.let { it.top - (if (gapAt in 0..i) cardSize.height + spacing else 0f) + it.height / 2f }
+        val list = lists[side]?.takeIf { it.coordinates.isAttached } ?: return null
+        val y = list.coordinates.localPositionOf(list.coordinates.findRootCoordinates(), at).y
+        val layout = list.state.layoutInfo
+        val rows = layout.visibleItemsInfo.associateBy { it.key }
+        val gap = rows[GAP_KEY]
+        val middles = order.map { item ->
+            rows[item.id]?.let { row ->
+                val shift = if (gap != null && row.index > gap.index) gap.size + layout.mainAxisItemSpacing else 0
+                row.offset - shift + row.size / 2f
+            }
         }
         return dropGap(order.map { it.id }, order.map { it.selected && it.fixed }, middles, y)
     }
@@ -313,11 +323,11 @@ private class GestureHolder {
 
 private fun PointerKeyboardModifiers.toggles(): Boolean = isCtrlPressed || isMetaPressed
 
+internal const val GAP_KEY = "gap"
+
 private const val DOUBLE_CLICK_MS = 350L
 
 private val DRAG_THRESHOLD = 4.dp
-
-private fun gapIndex(order: List<String>, anchor: String?): Int = if (anchor == null) order.size else order.indexOf(anchor)
 
 // Rows outside the viewport have no middle, so the gap is found between visible rows and named by the full order
 internal fun dropGap(order: List<String>, fixed: List<Boolean>, middles: List<Float?>, y: Float): String? {

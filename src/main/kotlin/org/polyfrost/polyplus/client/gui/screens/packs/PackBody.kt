@@ -113,7 +113,6 @@ private val RowSpacing = 2.dp
 private const val PACK_TICK_MILLIS = 50L
 private const val EDGE_SCROLL_MILLIS = 16L
 private const val LIFT_SCALE = 0.03f
-private const val GAP_KEY = "gap"
 
 private sealed interface PackLine {
     val key: String
@@ -150,7 +149,6 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
     }
     val drag = remember(session) { PackDragState() }
     drag.folderDrops = session.foldersEnabled
-    drag.spacing = with(LocalDensity.current) { RowSpacing.toPx() }
     LaunchedEffect(drag) {
         while (true) {
             delay(EDGE_SCROLL_MILLIS)
@@ -291,14 +289,14 @@ private fun PackColumn(side: PackSide, path: String, lines: List<PackLine>, empt
                 .fillMaxWidth()
                 .card(14.dp)
                 .then(if (drag.columnTargeted(side)) Modifier.border(2.dp, accent, shape) else Modifier)
-                .onGloballyPositioned { drag.column(side, it, scroll) }
+                .onGloballyPositioned { drag.column(side, it) }
                 .padding(6.dp),
         ) {
             if (lines.isEmpty() && !showGapAtEnd) {
                 Text(empty, Modifier.align(Alignment.Center).padding(horizontal = 12.dp), color = theme.textColorSecondary, style = theme.typography.small)
             } else {
                 ScrollContainer(scroll, Modifier.fillMaxSize(), fadingEdges = true, reserveGutter = true) {
-                    LazyColumn(Modifier.fillMaxSize(), scroll, verticalArrangement = Arrangement.spacedBy(RowSpacing)) {
+                    LazyColumn(Modifier.fillMaxSize().onGloballyPositioned { drag.list(side, it, scroll) }, scroll, verticalArrangement = Arrangement.spacedBy(RowSpacing)) {
                         lines.forEach { line ->
                             when (line) {
                                 is PackLine.Folder -> item(line.key, "folder") { PackFolderRow(line.folder, side, view, rowMotion(false)) }
