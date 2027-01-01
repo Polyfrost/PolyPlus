@@ -7,11 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+### Fixed
+
+- After you leave a server, the lobby shows a scene from that server if it has one, instead of one from an older server
+- Follow server remembers the server you were on when you closed the game
+
+## [2.8.1] - 2026-12-31
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
-- The lobby no longer goes back to an older server after you switch servers and leave, and Follow server remembers the server you closed the game on
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
