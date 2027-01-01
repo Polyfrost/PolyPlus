@@ -30,7 +30,7 @@ public class MixinEntityRenderer {
     }
     //?} else {
     /*@ModifyVariable(method = "renderNameTag", at = @At("HEAD"), argsOnly = true)
-    private Component polyplus$badgeNameTag(Component displayName, @Local(argsOnly = true, ordinal = 0) Entity entity) {
+    private @Nullable Component polyplus$badgeNameTag(@Nullable Component displayName, @Local(argsOnly = true, ordinal = 0) Entity entity) {
         return displayName != null ? PolyPlusBadge.decorateNameTag(displayName, entity) : null;
     }
     *///?}
