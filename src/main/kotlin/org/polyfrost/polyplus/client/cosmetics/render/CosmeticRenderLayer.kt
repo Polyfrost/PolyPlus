@@ -182,7 +182,7 @@ private val scratchHidden: EnumSet<BodySlot> = EnumSet.noneOf(BodySlot::class.ja
         CosmeticEquips.seen(wearer)
         if (equipment.equipped().isEmpty() && !BonusEffects.active(player.uuid, false)) return
         val renderContext = PlayerRenderContext.from(player, partialTicks, limbSwingAmount, ageInTicks)
-        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), ChestWear.of(resolveChestplateEquipped(player), sleevesDrawn(equipment, player)), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
+        CosmeticRenderer.collect(poseStack, player, renderContext, model, equipment, resolveParticleColor(player.id, false, player), ChestWear.of(resolveChestplateEquipped(player), false), capeShown(player), hiddenSlotsFor(player, equipment), wearer)
     }
 }
 *///?}
@@ -264,7 +264,7 @@ internal fun collectCosmetics(player: AbstractClientPlayer, model: PlayerModel, 
             model,
             equipment,
             CosmeticCatalog.getParticleColor(player.uuid),
-            ChestWear.of(player.getArmor(CHEST) != null, sleevesDrawn(equipment, player)),
+            ChestWear.of(player.getArmor(CHEST) != null, false),
             capeShown(player),
             hiddenSlotsFor(player, equipment),
             wearer,

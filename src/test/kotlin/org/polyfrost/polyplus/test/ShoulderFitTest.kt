@@ -19,18 +19,18 @@ class ShoulderFitTest {
     @Test
     fun `a pad on the arm moves out past the sleeve`() {
         val scene = shoulder("[-8,22,-3]", "[4,3,6]")
-        val shift = requireNotNull(scene.sleeveShift)
+        val shifted = requireNotNull(scene.sleevePositions)
         val positions = scene.skin.positions
         var moved = false
-        for (i in shift.indices) {
-            assertTrue(abs(positions[i] + shift[i]) >= abs(positions[i]), "vertex value $i moved inward")
-            if (shift[i] != 0f) moved = true
+        for (i in shifted.indices) {
+            assertTrue(abs(shifted[i]) >= abs(positions[i]), "vertex value $i moved inward")
+            if (shifted[i] != positions[i]) moved = true
         }
         assertTrue(moved, "pad did not move off the sleeve")
     }
 
     @Test
     fun `a model that reaches into the torso stays where it is`() {
-        assertNull(shoulder("[-6,12,-7]", "[12,6,13]").sleeveShift)
+        assertNull(shoulder("[-6,12,-7]", "[12,6,13]").sleevePositions)
     }
 }

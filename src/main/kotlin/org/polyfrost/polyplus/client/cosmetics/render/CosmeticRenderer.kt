@@ -43,6 +43,7 @@ import org.lwjgl.opengl.GL11
 import org.polyfrost.plusrenderer.Renderer
 import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
+import org.polyfrost.polyplus.client.render.LegacySeeThrough
 import org.polyfrost.polyplus.client.render.VertexConsumer
 *///?}
 
@@ -61,7 +62,7 @@ object CosmeticRenderer {
     //? if >= 1.21.10 {
     private class Draw(var texture: Identifier, var scene: CosmeticScene) : PooledGeometry {
     //?} else
-    /*private class Draw(var texture: Identifier, var scene: CosmeticScene) {*/
+    //private class Draw(var texture: Identifier, var scene: CosmeticScene) {
         var frame = 0
         var row = 0
         var color = 0
@@ -211,7 +212,7 @@ object CosmeticRenderer {
         val tracked = track(wearer, entityId, distanceSq, preview)
         val events = renderContext.signals.events(PlayerSignals.READER_COSMETICS)
         if (renderContext.isInvisible) return
-        entityRoot(entityId, preview, playerModel)
+        val player = entityRoot(entityId, preview, playerModel)
         if (preview) {
             modelView.clear()
             GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, modelView)
@@ -221,10 +222,18 @@ object CosmeticRenderer {
         for (at in 0 until draws.size) {
             val draw = draws[at]
             if (!draw.model) continue
-            legacyEmit.draw = draw
-            legacyEmit.pose = poseStack
-            legacyEmit.light = lightCoords
-            VertexConsumer.draw(draw.texture, draw.translucent, emit = legacyEmit)
+            // Draw objects are reused for the next player, so copy the values for draws that run later
+            val texture = draw.texture
+            val scene = draw.scene
+            val translucent = draw.translucent
+            val frame = draw.frame
+            val row = draw.row
+            val color = draw.color
+            val sleeves = draw.sleeves
+            val render = Runnable {
+                VertexConsumer.draw(texture, translucent) { buffer -> scene.emit(frame, row, poseStack.last(), buffer, lightCoords, 0, color, sleeves) }
+            }
+            if (translucent) LegacySeeThrough.draw(player, render) else render.run()
         }
         if (preview) {
             val model = Matrix4f(poseStack.last().pose()).mul(tracked.previewModel)
@@ -252,20 +261,6 @@ object CosmeticRenderer {
     }
 
     private val modelView = BufferUtils.createFloatBuffer(16)
-
-    private class LegacyEmit : (VertexConsumer) -> Unit {
-        var draw: Draw? = null
-        var pose: PoseStack? = null
-        var light = 0
-
-        override fun invoke(buffer: VertexConsumer) {
-            val draw = draw ?: return
-            val pose = pose ?: return
-            draw.scene.emit(draw.frame, draw.row, pose.last(), buffer, light, 0, draw.color, draw.sleeves)
-        }
-    }
-
-    private val legacyEmit = LegacyEmit()
     *///?}
 
     //? if > 1.8.9 {
@@ -273,11 +268,11 @@ object CosmeticRenderer {
         if (preview) PreviewTryOn.previewRoot(root) else CosmeticOrigin.fromLayer(root, CosmeticView.layerPose(poseStack.last().pose()))
     }
     //?} else {
-    /*private fun entityRoot(entityId: Int, preview: Boolean, model: PlayerModel) {
+    /*private fun entityRoot(entityId: Int, preview: Boolean, model: PlayerModel): Player? {
         val player = if (preview) null else Minecraft.getInstance().level?.getEntity(entityId) as? Player
         if (player == null) {
             if (preview) PreviewTryOn.previewRoot(root) else CosmeticOrigin.still(root)
-            return
+            return null
         }
         val partialTick = Minecraft.getInstance().timer.partialTick
         val x = player.xo + (player.x - player.xo) * partialTick
@@ -293,6 +288,7 @@ object CosmeticRenderer {
             root, part.x, part.y, part.z, part.rotationX, part.rotationY, part.rotationZ,
             scale.`polyplus$scaleX`(), scale.`polyplus$scaleY`(), scale.`polyplus$scaleZ`(),
         )
+        return player
     }
 
     private const val PLAYER_SCALE = 0.9375f

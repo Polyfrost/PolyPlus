@@ -78,7 +78,7 @@ class CosmeticScene private constructor(
     private val playOffset: Int
     internal val skin: CosmeticSkin
     private val innerSpread: FloatArray?
-    internal val sleeveShift: FloatArray?
+    internal val sleevePositions: FloatArray?
     private val outputStride: Int
     private val colorwayAt: Int
     private val probe: FloatArray
@@ -212,7 +212,7 @@ class CosmeticScene private constructor(
                 renderer.skinBoneCount(),
             )
             innerSpread = if (slot == BodySlot.Boots) fitOverPants(skin) else null
-            sleeveShift = if (slot == BodySlot.Shoulder) shiftOverSleeve(skin) else null
+            sleevePositions = if (slot == BodySlot.Shoulder) shiftOverSleeve(skin) else null
             val output = IntArray(Renderer.LAYOUT_INTS)
             renderer.outputLayout(sections, output)
             outputStride = output[Renderer.LAYOUT_STRIDE]
@@ -630,13 +630,12 @@ class CosmeticScene private constructor(
         val out = out
         val runs = skin.runs
         val bones = skin.bones
-        val positions = skin.positions
+        val positions = if (sleeves) sleevePositions ?: skin.positions else skin.positions
         val normals = skin.normals
         val uvs = skin.uvs
         val glow = skin.glow
         val spreadAmount = if (innerSpread != null) spreadAt(row * inputStride) else 0f
         val spread = if (spreadAmount > 0f) innerSpread else null
-        val sleeve = if (sleeves) sleeveShift else null
         val at = row * outputStride
         val offsets = at + skin.boneCount * 12
         var current = -1
@@ -657,14 +656,9 @@ class CosmeticScene private constructor(
                     )
                     MATRIX.set(pose.pose()).mul(BONE)
                 }
-                var px = if (spread != null) positions[i * 3] + spread[i] * spreadAmount else positions[i * 3]
-                var py = positions[i * 3 + 1]
-                var pz = positions[i * 3 + 2]
-                if (sleeve != null) {
-                    px += sleeve[i * 3]
-                    py += sleeve[i * 3 + 1]
-                    pz += sleeve[i * 3 + 2]
-                }
+                val px = if (spread != null) positions[i * 3] + spread[i] * spreadAmount else positions[i * 3]
+                val py = positions[i * 3 + 1]
+                val pz = positions[i * 3 + 2]
                 MATRIX.transformPosition(px, py, pz, POSITION)
                 val nx = normals[i * 3]
                 val ny = normals[i * 3 + 1]
@@ -1213,15 +1207,15 @@ class CosmeticScene private constructor(
         top = max(0f, SLEEVE_TOP_CLEARANCE - top)
         front = max(0f, SLEEVE_CLEARANCE - front)
         back = max(0f, SLEEVE_CLEARANCE - back)
-        val shift = FloatArray(positions.size)
+        val shifted = positions.copyOf()
         for (i in 0 until vertices) {
             val x = abs(positions[i * 3]) - SLEEVE_X
-            if (x >= SLEEVE_WRAP) shift[i * 3] = if (positions[i * 3] < 0f) -outer else outer
-            if (positions[i * 3 + 1] - SLEEVE_Y >= SLEEVE_WRAP) shift[i * 3 + 1] = top
+            if (x >= SLEEVE_WRAP) shifted[i * 3] += if (positions[i * 3] < 0f) -outer else outer
+            if (positions[i * 3 + 1] - SLEEVE_Y >= SLEEVE_WRAP) shifted[i * 3 + 1] += top
             val z = positions[i * 3 + 2]
-            if (z <= -SLEEVE_WRAP) shift[i * 3 + 2] = -front else if (z >= SLEEVE_WRAP) shift[i * 3 + 2] = back
+            if (z <= -SLEEVE_WRAP) shifted[i * 3 + 2] -= front else if (z >= SLEEVE_WRAP) shifted[i * 3 + 2] += back
         }
-        return shift
+        return shifted
     }
 
     private fun spreadAt(base: Int): Float {
