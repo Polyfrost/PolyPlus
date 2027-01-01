@@ -87,7 +87,7 @@ internal fun RequirementProgress.label(): String = when (type) {
     RequirementType.LinkedAccount -> "Link your ${providerName(provider)} account"
     RequirementType.Referrals -> "Get ${plural(target, "friend")} to use your referral code"
     RequirementType.TotalReferrals -> "Have ${plural(target, "friend")} use your referral code"
-    RequirementType.Unknown -> "Finish a task"
+    RequirementType.Unknown -> "Update PolyPlus to see this task"
 }
 
 internal fun RequirementProgress.progressText(): String? {
