@@ -13,6 +13,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -321,6 +322,8 @@ internal object PetSimulation {
     private val SNAP_RINGS = doubleArrayOf(1.6, 2.6)
     private val SNAP_DROPS = doubleArrayOf(1.0, PetPath.MAX_DROP)
     private const val SNAP_TRIES = 8
+    private const val BLOCK_SIDES = 4
+    private const val QUARTER_TURN = Math.PI / 2.0
     private const val STAGE_PULL = 0.25
     private const val SNAP_LIFTS = 2
     private const val SNAP_RETRY_SECONDS = 1.0
@@ -1194,7 +1197,20 @@ internal object PetSimulation {
                     if (spotAt(asset, owner, level, owner.x + sin(angle) * ring, owner.z - cos(angle) * ring, drop)) return true
                 }
             }
-            if (flying) return false
+            if (flying) break
+        }
+        return findBlockSpot(asset, owner, level, yaw)
+    }
+
+    /** Rings around the owner only fit a pet in a narrow tunnel when the owner looks along it, block centers always do */
+    private fun findBlockSpot(asset: PetAsset, owner: PetOwner, level: ClientLevel, yaw: Double): Boolean {
+        val x = floor(owner.x) + 0.5
+        val z = floor(owner.z) + 0.5
+        val facing = (yaw / QUARTER_TURN).roundToInt()
+        for (i in 0 until BLOCK_SIDES) {
+            val turns = (i + 1) / 2
+            val angle = (facing + if (i % 2 == 1) turns else -turns) * QUARTER_TURN
+            if (spotAt(asset, owner, level, x + sin(angle), z - cos(angle), PetPath.MAX_DROP)) return true
         }
         return false
     }
