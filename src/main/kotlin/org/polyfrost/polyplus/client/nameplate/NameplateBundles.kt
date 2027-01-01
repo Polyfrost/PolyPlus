@@ -54,6 +54,17 @@ object NameplateBundles {
         if (previous != null && previous.bundle.key != key) releaseUnused(previous.bundle)
     }
 
+    /** Makes the listener read the bundle's file again */
+    internal fun reload(key: String) {
+        val old = bundles[key] ?: return
+        val bundle = NameplateBundle(key, old.hash, old.file)
+        bundles[key] = bundle
+        equips.replaceAll { _, equip -> if (equip.bundle === old) NameplateEquip(equip.cosmeticId, bundle, equip.variantKey) else equip }
+        revisions.incrementAndGet()
+        listener?.bundleReleased(old)
+        listener?.bundleInstalled(bundle)
+    }
+
     internal fun retain(keep: Set<Int>): Boolean {
         val dropped = equips.keys.filter { it !in keep }.mapNotNull(equips::remove)
         if (dropped.isNotEmpty()) revisions.incrementAndGet()

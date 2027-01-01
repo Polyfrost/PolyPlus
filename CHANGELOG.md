@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
+- Capes, cosmetics, emotes, pets and nameplates no longer stay invisible when their downloaded files are damaged. They're downloaded again
 
 ## [2.8.1] - 2026-12-31
 
