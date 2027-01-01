@@ -51,9 +51,9 @@ object ApolloBeams {
     }
 
     fun tick() {
-        val unseen = runCatching {
-            waypoints().filterNot { waypointVisible(it.name) }.mapTo(HashSet()) { it.name }
-        }.getOrDefault(emptySet())
+        val current = runCatching { waypoints() }.getOrDefault(emptyList())
+        if (current.isEmpty() && unseenLastTick.isEmpty() && goneWaypoints.isEmpty()) return
+        val unseen = current.mapNotNullTo(HashSet()) { waypoint -> waypoint.name.takeUnless(waypointVisible) }
         goneWaypoints = unseen intersect unseenLastTick
         unseenLastTick = unseen
     }

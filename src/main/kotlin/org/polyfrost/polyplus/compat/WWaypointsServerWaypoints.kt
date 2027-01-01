@@ -29,6 +29,7 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
         get() = if (api != null) this else null
 
     fun isShown(name: String): Boolean {
+        if (name.isBlank()) return true
         val isShown = api?.isShown ?: return true
         return runCatching { isShown.invoke(name) as Boolean }.getOrDefault(true)
     }
