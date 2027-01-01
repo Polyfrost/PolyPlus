@@ -123,6 +123,7 @@ private class PackView(
     val drag: PackDragState,
     val focus: FocusRequester,
     val everything: List<PackItem>,
+    val shownSelected: Set<String>,
     val foldered: Boolean,
     val captions: Boolean,
 )
@@ -170,7 +171,8 @@ internal fun PackBody(session: PackSession, modifier: Modifier = Modifier, trail
         }
     }
     val selectedLines = remember(selected, query, filter) { selected.filter { filter.accepts(it) && it.matches(query) }.map { PackLine.Item(it) } }
-    val view = PackView(session, drag, focus, everything, foldered, !foldered || session.foldersEnabled)
+    val shownSelected = remember(selectedLines) { selectedLines.map { it.item.id }.toSet() }
+    val view = PackView(session, drag, focus, everything, shownSelected, foldered, !foldered || session.foldersEnabled)
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.localToRoot(Offset.Zero) }) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -364,7 +366,13 @@ private fun handleDrop(view: PackView) {
         is PackDropTarget.Folder -> session.movePacks(payload.ids, target.path)
 
         is PackDropTarget.Column -> when (target.side) {
-            PackSide.Selected -> session.request(PackPlacement(payload.ids.filter { session.sideOf(it) != null }, target.anchor, true))
+            PackSide.Selected -> {
+                val selected = session.selected()
+                val movable = selected.filter { !it.fixed }.map { it.id }.toSet()
+                val anchor = dropAnchor(selected.map { it.id }, movable, view.shownSelected, payload.ids, target.anchor)
+                session.request(PackPlacement(payload.ids.filter { session.sideOf(it) != null }, anchor, true))
+            }
+
             PackSide.Available -> if (payload.from == PackSide.Selected) session.unselect(payload.ids)
         }
 

@@ -360,3 +360,11 @@ private fun PointerKeyboardModifiers.toggles(): Boolean = isCtrlPressed || isMet
 private const val DOUBLE_CLICK_MS = 350L
 
 private val DRAG_THRESHOLD = 4.dp
+
+internal fun dropAnchor(selected: List<String>, movable: Set<String>, shown: Set<String>, moving: List<String>, gap: String?): String? {
+    val end = selected.indexOf(gap).takeIf { it >= 0 } ?: selected.size
+    val rest = selected.filter { it !in moving }
+    val above = selected.take(end).lastOrNull { it in rest && it in movable && it in shown }
+    val next = if (above == null) rest.firstOrNull { it in movable } else rest.getOrNull(rest.indexOf(above) + 1)
+    return next ?: gap
+}
