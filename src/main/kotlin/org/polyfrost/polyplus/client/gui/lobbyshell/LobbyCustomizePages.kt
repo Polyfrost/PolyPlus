@@ -64,7 +64,6 @@ internal fun MusicPage(lobby: LobbyShell, state: CustomizeState) {
                     PolyPlusLobbyConfig.lobbyMusic = LobbyMusic.MATCH_SCENE
                     PolyPlusLobbyConfig.lobbyMusicMuted = false
                     PolyPlusLobbyConfig.lobbyMusicVolume = DEFAULT_VOLUME
-                    PolyPlusLobbyConfig.muteLobbyMusicUnfocused = false
                     PolyPlusLobbyConfig.save()
                     resets++
                 })
@@ -78,7 +77,6 @@ private fun MusicOptions() {
     var music by remember { mutableStateOf(PolyPlusLobbyConfig.lobbyMusic) }
     var muted by remember { mutableStateOf(PolyPlusLobbyConfig.lobbyMusicMuted) }
     var volume by remember { mutableFloatStateOf(PolyPlusLobbyConfig.lobbyMusicVolume) }
-    var unfocused by remember { mutableStateOf(PolyPlusLobbyConfig.muteLobbyMusicUnfocused) }
     val off = muted || music == LobbyMusic.OFF
     PanelSection("Track", divider = false) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -115,17 +113,6 @@ private fun MusicOptions() {
                 valueText = { "${it.roundToInt()}%" },
             )
         }
-        PanelToggle(
-            "Mute when the game is unfocused",
-            unfocused,
-            {
-                unfocused = it
-                PolyPlusLobbyConfig.muteLobbyMusicUnfocused = it
-                PolyPlusLobbyConfig.save()
-            },
-            description = "Fades out while the game is in the background",
-            enabled = !off && music != LobbyMusic.MINECRAFT,
-        )
     }
 }
 

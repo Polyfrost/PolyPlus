@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+### Fixed
+
+- Tall pets clip into ceilings far less
+
+## [2.8.1] - 2026-12-31
+
 ### Changed
 
 - Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
@@ -15,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
-- Tall pets clip into ceilings far less
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
