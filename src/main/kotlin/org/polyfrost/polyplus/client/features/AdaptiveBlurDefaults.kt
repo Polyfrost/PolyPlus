@@ -38,6 +38,7 @@ object AdaptiveBlurDefaults {
     private var windowStartNanos = 0L
     private var fpsSum = 0L
     private var frameCount = 0
+    private var samplerRunning = false
 
     @Volatile
     private var sampling = false
@@ -49,8 +50,15 @@ object AdaptiveBlurDefaults {
         eventHandler { event: MainMenuFpsEvent ->
             onSample(event.averageFps)
         }
+        startSampler()
+    }
+
+    fun startSampler() {
+        if (samplerRunning || sampled || !isSampleNeeded()) return
+        samplerRunning = true
         EventHandler.ofRemoving(FramebufferRenderEvent.End::class.java) {
             tickSample()
+            samplerRunning = !sampled
             sampled
         }.register()
     }
@@ -82,6 +90,10 @@ object AdaptiveBlurDefaults {
             onSample(if (frameCount > 0) fpsSum.toFloat() / frameCount else 0f)
         }
     }
+
+    private fun isSampleNeeded(): Boolean =
+        OnboardingFeatures.polyBlurAvailable &&
+            (!PolyPlusConfig.adaptiveBlurApplied || OnboardingFeatures.needsMotionBlurChoice())
 
     private fun abortWindow() {
         if (sampling) {
