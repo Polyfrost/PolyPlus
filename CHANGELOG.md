@@ -15,9 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
-- The Resource Packs page opens faster when no pack files changed (not on 1.8.9)
-- Leaving the Resource Packs page freezes the game for less time on Windows
 - The Controls page opens faster with mods that change how key bind conflicts are checked, like MultiKeyBindings
+- The Controls page only builds the key binds you can see, so it opens faster with a lot of key binds
 - The Controls page no longer redraws every key bind twice a second while it is open
 - The Video, Sound, Mouse, Skin, Accessibility, Language, Chat and Online settings pages no longer redraw twice a second while nothing changes
 - Changing one setting only redraws that setting instead of the whole page
