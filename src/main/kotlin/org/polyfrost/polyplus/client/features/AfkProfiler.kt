@@ -118,7 +118,6 @@ object AfkProfiler {
             } else {
                 count("started")
                 if (ClientPlatform.currentScreen() != null) ClientPlatform.setScreen(null)
-                val _ = runCatching { ClientPlatform.focusWindow() }
             }
             return
         }
