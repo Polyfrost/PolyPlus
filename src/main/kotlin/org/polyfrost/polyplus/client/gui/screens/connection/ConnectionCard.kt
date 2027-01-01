@@ -96,8 +96,7 @@ import org.polyfrost.polyplus.client.gui.MenuBackdrop
 import org.polyfrost.polyplus.client.gui.MenuGlass
 import org.polyfrost.polyplus.client.gui.MenuPanorama
 import org.polyfrost.polyplus.client.gui.lobbyshell.LocalGlassRegistry
-import org.polyfrost.polyplus.client.gui.scaledDensity
-import org.polyfrost.polyplus.client.gui.screens.ShellModal
+import org.polyfrost.polyplus.client.gui.screens.shellModalDensity
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import kotlin.math.max
 
@@ -474,7 +473,7 @@ private fun CardViewport(shell: ScreenShell, content: @Composable () -> Unit) {
             val scale = MenuScale.scale(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current))
             remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         } else {
-            scaledDensity(ShellModal.UI_SCALE)
+            shellModalDensity(widthPx, heightPx)
         }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize()) { content() }
