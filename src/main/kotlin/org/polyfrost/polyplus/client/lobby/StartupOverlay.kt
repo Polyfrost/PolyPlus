@@ -7,6 +7,10 @@ import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import net.minecraft.client.Minecraft
+//? if > 1.8.9 {
+import net.minecraft.client.gui.screens.LoadingOverlay
+import net.minecraft.client.gui.screens.Overlay
+//?}
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
@@ -187,6 +191,28 @@ object StartupOverlay {
         *///?}
     }
 
+    private var downloadedPacksChanged = false
+
+    @JvmStatic
+    fun noteDownloadedPacks() {
+        downloadedPacksChanged = true
+    }
+
+    @JvmStatic
+    fun takesDownloadedPacks(fadeIn: Boolean): Boolean {
+        val changed = downloadedPacksChanged
+        downloadedPacksChanged = false
+        return changed && fadeIn
+    }
+
+    @JvmStatic
+    fun inputOverlay(overlay: Overlay?): Overlay? = overlay.takeUnless { it is LoadingOverlay && it.`polyplus$showsLobby`() }
+
+    @JvmStatic
+    fun releaseReload(mc: Minecraft) {
+        if (!active) StartupTextures.release(mc)
+    }
+
     class ReloadState {
         internal val startNanos = System.nanoTime()
         internal var endNanos = 0L
@@ -220,7 +246,7 @@ object StartupOverlay {
         val canvas = StartupCanvas(mc, g)
         if (leave >= 1f) {
             canvas.drawScreenBelow(partial)
-            if (!active) StartupTextures.release(mc)
+            releaseReload(mc)
             return true
         }
         StartupTextures.load(mc)
