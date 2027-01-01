@@ -14,8 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
 - The Controls page opens faster with mods that change how key bind conflicts are checked, like MultiKeyBindings
 - The Controls page only builds the key binds you can see, so it opens faster with a lot of key binds
+- The Controls page no longer redraws every key bind twice a second while it is open
+- The Video, Sound, Mouse, Skin, Accessibility, Language, Chat and Online settings pages no longer redraw twice a second while nothing changes
 
 ## [2.8.1] - 2026-12-31
 

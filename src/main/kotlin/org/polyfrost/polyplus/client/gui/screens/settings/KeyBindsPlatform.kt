@@ -2,6 +2,7 @@
 
 package org.polyfrost.polyplus.client.gui.screens.settings
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +42,8 @@ import net.minecraft.network.chat.Component
 import java.util.function.BooleanSupplier
 *///?}
 
-internal class KeyBindRow(
+@Immutable
+internal data class KeyBindRow(
     val id: String,
     val name: String,
     val key: String,
