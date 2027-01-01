@@ -13,7 +13,11 @@ class ReplayEntry(
     private val iconSource: () -> ByteArray?,
     val playable: Boolean,
     val warning: String?,
+    val clipStart: Int? = null,
 ) {
+    /** Unlike [path], this is different for each clip in a file that holds several. */
+    val key: String = "${provider.id}:$path" + clipStart?.let { "#$it" }.orEmpty()
+
     val icon: ByteArray? by lazy { readIcon() }
 
     fun readIcon(): ByteArray? = runCatching(iconSource).getOrNull()?.takeIf { it.isNotEmpty() }

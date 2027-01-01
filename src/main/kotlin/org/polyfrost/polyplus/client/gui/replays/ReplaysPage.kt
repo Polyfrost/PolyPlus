@@ -72,7 +72,7 @@ internal fun ReplaysPage(selected: ReplayEntry?, onBack: () -> Unit, onSelect: (
         ) {
             ReplaysHeader(view, onBack)
             val latest = ReplayLibrary.entries.firstOrNull()
-            if (latest != null && !view.narrowed) LatestReplayStrip(latest, latest.path == selected?.path, onSelect, onWatch)
+            if (latest != null && !view.narrowed) LatestReplayStrip(latest, latest.key == selected?.key, onSelect, onWatch)
             ReplaysBody(view, latest, selected, onSelect, onWatch, Modifier.weight(1f).fillMaxWidth())
         }
         ReplayDetailsPanel(selected, onWatch, Modifier.width(LobbyLayout.UnitWidth).fillMaxHeight().padding(bottom = LobbyLayout.RightColumnBottom))
@@ -157,8 +157,8 @@ private fun ReplayGrid(entries: List<ReplayEntry>, selected: ReplayEntry?, onSel
                 horizontalArrangement = Arrangement.spacedBy(PageGrid.Gap),
                 verticalArrangement = Arrangement.spacedBy(PageGrid.Gap),
             ) {
-                items(entries, key = { "${it.provider.id}:${it.path}" }) { entry ->
-                    ReplayCard(entry, entry.path == selected?.path, onSelect, onWatch, Modifier.fillMaxWidth().height(rowHeight))
+                items(entries, key = { it.key }) { entry ->
+                    ReplayCard(entry, entry.key == selected?.key, onSelect, onWatch, Modifier.fillMaxWidth().height(rowHeight))
                 }
             }
         }
