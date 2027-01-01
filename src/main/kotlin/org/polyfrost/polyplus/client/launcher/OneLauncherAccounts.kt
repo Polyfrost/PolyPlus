@@ -42,6 +42,7 @@ object OneLauncherAccounts {
         }
     }
 
+    @Synchronized
     fun switchTo(id: UUID): Boolean {
         SessionAccounts.capture()
         val store = LauncherAccountStore.load()
@@ -114,6 +115,7 @@ object OneLauncherAccounts {
         return refreshed.toAccount(active = isDefault)
     }
 
+    @Synchronized
     private fun markSignedOut(key: String, refreshToken: String) {
         val store = LauncherAccountStore.load()
         val current = store.users[key]?.takeIf { it.refreshToken == refreshToken } ?: return
