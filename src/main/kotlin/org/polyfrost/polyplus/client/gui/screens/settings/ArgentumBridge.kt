@@ -158,6 +158,11 @@ internal class ArgentumBridge private constructor() {
         if (session != null && !dirty()) undo()
     }
 
+    fun close() {
+        apply()
+        session = null
+    }
+
     fun apply() {
         val changed = options().filter { call(optionChanged, it) as Boolean }
         if (changed.isEmpty()) return

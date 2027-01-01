@@ -66,7 +66,7 @@ internal object ArgentumSettingsPages : SettingsEntryProvider {
     }
 
     override fun closed(categoryId: String) {
-        ArgentumBridge.guard(Unit) { it.apply() }
+        ArgentumBridge.guard(Unit) { it.close() }
     }
 
     override fun search(entry: SettingsEntry, parent: () -> Screen?): List<SettingsSearchItem> {

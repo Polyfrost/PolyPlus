@@ -19,7 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Controls page only builds the key binds you can see, so it opens faster with a lot of key binds
 - The Controls page no longer redraws every key bind twice a second while it is open
 - The Video, Sound, Mouse, Skin, Accessibility, Language, Chat and Online settings pages no longer redraw twice a second while nothing changes
-- Changing one setting only redraws that setting instead of the whole page
 
 ## [2.8.1] - 2026-12-31
 
