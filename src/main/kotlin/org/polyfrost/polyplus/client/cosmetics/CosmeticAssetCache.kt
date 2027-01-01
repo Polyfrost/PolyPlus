@@ -617,8 +617,8 @@ object CosmeticAssetCache {
     }
 
     private suspend fun store(key: String, extract: (Path) -> Unit) {
-        folders.extract(key, extract)
-        parseLock.withLock { folders.replace(key) }
+        val digest = folders.extract(key, extract)
+        parseLock.withLock { folders.replace(key, digest) }
     }
 
     private fun verifyHash(expected: String, label: String, bytes: ByteArray) {

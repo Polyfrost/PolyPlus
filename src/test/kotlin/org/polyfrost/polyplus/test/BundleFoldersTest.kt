@@ -17,12 +17,12 @@ class BundleFoldersTest {
     private val cape get() = baseDir.resolve("$KEY/textures/cape.png")
 
     private fun BundleFolders.store(content: String) {
-        extract(KEY) { dir ->
+        val digest = extract(KEY) { dir ->
             val file = dir.resolve("textures/cape.png").toFile()
             file.parentFile.mkdirs()
             file.writeText(content)
         }
-        replace(KEY)
+        replace(KEY, digest)
     }
 
     @Test

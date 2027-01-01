@@ -13,24 +13,30 @@ import java.util.HexFormat
 internal class BundleFolders(private val baseDir: File) {
     private val digests = HashManager(baseDir.resolve("files.json"))
 
-    /** Runs [extract] on a folder next to the bundle's own, which stays usable until [replace] */
-    fun extract(key: String, extract: (Path) -> Unit) {
+    /** Runs [extract] on a folder next to the bundle's own, which stays usable until [replace]. Returns the digest of the files */
+    fun extract(key: String, extract: (Path) -> Unit): String {
         val partial = partial(key)
         partial.deleteRecursively()
         try {
             extract(partial.toPath())
+            return digest(partial)
         } catch (error: Exception) {
             partial.deleteRecursively()
             throw error
         }
     }
 
-    fun replace(key: String) {
+    fun replace(key: String, digest: String) {
         val dir = baseDir.resolve(key)
         val partial = partial(key)
-        val digest = digest(partial)
         if (!dir.deleteRecursively()) throw IOException("Could not replace $dir")
-        Files.move(partial.toPath(), dir.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        try {
+            Files.move(partial.toPath(), dir.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } catch (_: IOException) {
+            // Windows can't move a folder while a virus scanner has one of its files open
+            partial.copyRecursively(dir, overwrite = true)
+            partial.deleteRecursively()
+        }
         digests.updateHash(key, digest)
     }
 
