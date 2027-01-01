@@ -5,6 +5,7 @@ package org.polyfrost.polyplus.client.gui.screens.settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -41,13 +43,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.a11y.isKeyboardMode
 import org.polyfrost.design.ui.components.ArrowDirection
 import org.polyfrost.design.ui.components.ArrowKey
 import org.polyfrost.design.ui.components.Chip
@@ -59,11 +68,13 @@ import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.SurfaceKind
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.UiSound
 import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.isControllerMode
+import org.polyfrost.design.ui.components.playUiSound
 import org.polyfrost.design.ui.components.themedSurface
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.ThemeStyle
-import java.util.Locale
 
 //? if >= 26.3 {
 private const val MenuKey = "application"
@@ -324,7 +335,7 @@ internal fun Keymap(
             KeymapHeader(showFree, onShowFree)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val available = maxWidth - CasePadding * 4
-                val sets = blockSets(layout)
+                val sets = remember(layout) { blockSets(layout) }
                 val unitFor = { blocks: List<KeyBlock> -> available / (blocks.totalWidth() + MOUSE_WIDTH + BLOCK_GAP) }
                 val chosen = sets.firstOrNull { unitFor(it) >= MinUnit } ?: sets.last()
                 val unit = min(MaxUnit, unitFor(chosen))
@@ -333,18 +344,7 @@ internal fun Keymap(
                 val mouseWidth = unit * MOUSE_WIDTH + min(spare, unit * MOUSE_GROW)
                 LaunchedEffect(unit) { wordFit.sp = MAX_WORD_SP }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
-                    Box(
-                        Modifier
-                            .themedSurface(SurfaceKind.Card)
-                            .padding(CasePadding)
-                            .size(unit * chosen.totalWidth(), unit * KEYBOARD_HEIGHT - KeyGap),
-                    ) {
-                        var left = 0f
-                        for (block in chosen) {
-                            for (spec in block.keys) PlacedKey(spec, target(spec), unit, left)
-                            left += block.width + BLOCK_GAP
-                        }
-                    }
+                    Keyboard(chosen, unit, ::target)
                     Box(
                         Modifier
                             .themedSurface(SurfaceKind.Card)
@@ -432,33 +432,82 @@ private fun hoverTint(base: Color?, hovered: Boolean): Color? {
 
 private fun dimmed(state: KeyState, view: KeymapView): Boolean = view.showFree && state != KeyState.Free
 
+private class KeySpot(val spec: KeySpec, unit: Dp, originX: Float) {
+    val x = unit * (originX + spec.x)
+    val y = unit * spec.y
+    val width = unit * spec.w - KeyGap
+    val height = unit * spec.h - KeyGap
+
+    fun contains(at: DpOffset): Boolean = at.x >= x && at.x < x + width && at.y >= y && at.y < y + height
+}
+
+private fun keySpots(blocks: List<KeyBlock>, unit: Dp): List<KeySpot> {
+    var left = 0f
+    return blocks.flatMap { block ->
+        val originX = left
+        left += block.width + BLOCK_GAP
+        block.keys.map { KeySpot(it, unit, originX) }
+    }
+}
+
 @Composable
-private fun PlacedKey(spec: KeySpec, target: KeyTarget, unit: Dp, originX: Float) {
+private fun Keyboard(blocks: List<KeyBlock>, unit: Dp, target: (KeySpec) -> KeyTarget) {
+    val view = LocalKeymapView.current ?: return
+    val spots = remember(blocks, unit) { keySpots(blocks, unit) }
+    var hovered by remember { mutableStateOf<String?>(null) }
+    val latestSelect by rememberUpdatedState { id: String -> view.onSelect(if (view.selected == id) null else id) }
+    val navigating = isKeyboardMode() || isControllerMode()
+    Box(
+        Modifier
+            .themedSurface(SurfaceKind.Card)
+            .padding(CasePadding)
+            .size(unit * blocks.totalWidth(), unit * KEYBOARD_HEIGHT - KeyGap)
+            .pointerInput(spots) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        hovered = if (event.type == PointerEventType.Exit) null else spots.at(event.changes.first().position, this)?.spec?.id
+                    }
+                }
+            }
+            .pointerInput(spots) {
+                detectTapGestures { at ->
+                    val key = spots.at(at, this) ?: return@detectTapGestures
+                    playUiSound(UiSound.Click)
+                    latestSelect(key.spec.id)
+                }
+            },
+    ) {
+        spots.forEach { spot ->
+            val id = spot.spec.id
+            PlacedKey(spot, target(spot.spec), hovered == id, navigating || hovered == id) { latestSelect(id) }
+        }
+    }
+}
+
+private fun List<KeySpot>.at(position: Offset, density: Density): KeySpot? {
+    val at = with(density) { DpOffset(position.x.toDp(), position.y.toDp()) }
+    return firstOrNull { it.contains(at) }
+}
+
+@Composable
+private fun PlacedKey(spot: KeySpot, target: KeyTarget, hovered: Boolean, interactive: Boolean, onClick: () -> Unit) {
     val view = LocalKeymapView.current ?: return
     val state = target.state
     val selected = view.selected == target.id
-    val source = remember { MutableInteractionSource() }
-    val hovered by source.collectIsHoveredAsState()
     val tint = hoverTint(stateColor(state, view.showFree), hovered || selected)
-    val width = unit * spec.w - KeyGap
-    val height = unit * spec.h - KeyGap
-    Box(Modifier.offset(unit * (originX + spec.x), unit * spec.y)) {
-        if (selected) SelectionRing(width, height)
-        KeyTooltip(target) {
-            val click = Modifier
-                .alpha(if (dimmed(state, view) && !hovered && !selected) 0.4f else 1f)
-                .control(
-                    target.label.ifEmpty { "Space" },
-                    { view.onSelect(if (selected) null else target.id) },
-                    indication = false,
-                    interactionSource = source,
-                )
-            if (spec.arrow != null) {
-                ArrowKey(spec.arrow, click, size = width, tint = tint)
-            } else {
-                KeyCap(click, width = width, height = height, tint = tint) {
-                    KeyLegend(target.label, state)
-                }
+    val arrow = spot.spec.arrow
+    Box(Modifier.offset(spot.x, spot.y)) {
+        if (selected) SelectionRing(spot.width, spot.height)
+        val shade = Modifier.alpha(if (dimmed(state, view) && !hovered && !selected) 0.4f else 1f)
+        if (arrow != null) {
+            ArrowKey(arrow, shade, size = spot.width, tint = tint)
+        } else {
+            KeyCap(shade, width = spot.width, height = spot.height, tint = tint) { KeyLegend(target.label, state) }
+        }
+        if (interactive) {
+            KeyTooltip(target) {
+                Box(Modifier.size(spot.width, spot.height).control(target.label.ifEmpty { "Space" }, onClick, indication = false))
             }
         }
     }
