@@ -68,6 +68,7 @@ import org.polyfrost.design.ui.components.Select
 import org.polyfrost.design.ui.components.SurfaceKind
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.UiSound
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.isControllerMode
 import org.polyfrost.design.ui.components.playUiSound
