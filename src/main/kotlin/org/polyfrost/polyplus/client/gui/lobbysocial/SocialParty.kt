@@ -356,14 +356,18 @@ internal fun MemberPopoverContent(host: SocialHost, party: Party, cell: PartyCel
 @Composable
 private fun MemberSoundVolume(player: String) {
     val volume = PartyVoiceSettings.soundVolumes[player.lowercase()] ?: 1f
-    VolumeRow(volume * PERCENT, label = "Sounds") { percent -> PartyVoiceSettings.setSoundVolume(player, percent / PERCENT) }
+    VolumeRow(volume * PERCENT, label = "Sounds", onRelease = PartyVoiceSettings::saveVolumes) { percent ->
+        PartyVoiceSettings.setSoundVolume(player, percent / PERCENT)
+    }
 }
 
 @Composable
 private fun MemberVolume(player: String) {
     val volumes = PartyVoiceSettings.memberVolumes
     val volume = volumes[player.lowercase()] ?: 1f
-    VolumeRow(volume * PERCENT) { percent -> PartyVoiceSettings.setVolume(player, percent / PERCENT) }
+    VolumeRow(volume * PERCENT, onRelease = PartyVoiceSettings::saveVolumes) { percent ->
+        PartyVoiceSettings.setVolume(player, percent / PERCENT)
+    }
 }
 
 @Composable
