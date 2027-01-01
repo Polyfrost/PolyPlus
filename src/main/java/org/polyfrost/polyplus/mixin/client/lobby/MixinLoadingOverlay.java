@@ -29,6 +29,10 @@ import java.util.function.Consumer;
 
 @Mixin(value = LoadingOverlay.class, priority = 1500)
 public class MixinLoadingOverlay {
+    // Polydium draws the screen and its own bar at HEAD with the default order of 1000, then cancels
+    @Unique
+    private static final int POLYPLUS_BEFORE_OTHERS = 900;
+
     @Shadow
     @Final
     private Minecraft minecraft;
@@ -67,14 +71,14 @@ public class MixinLoadingOverlay {
     }
 
     //? if >= 26.4 {
-    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
     private void polyplus$drawReload(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         float partial = graphics.partialTicks();
     //?} elif >= 26.1 {
-    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
     private void polyplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?} else {
-    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
     private void polyplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
         if (polyplus$behindLobby && ClientPlatform.INSTANCE.currentScreen() instanceof PolyPlusLobbyScreen) {
