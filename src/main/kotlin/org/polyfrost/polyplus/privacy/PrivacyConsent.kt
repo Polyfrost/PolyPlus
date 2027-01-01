@@ -150,7 +150,7 @@ object PrivacyConsent {
     }
 
     private fun save() {
-        runCatching {
+        val _ = runCatching {
             val target = file
             target.parentFile?.mkdirs()
             val temp = File(target.path + ".tmp")

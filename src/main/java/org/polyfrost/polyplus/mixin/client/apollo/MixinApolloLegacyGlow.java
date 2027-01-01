@@ -2,15 +2,17 @@ package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.render.Culler;
-import net.minecraft.client.render.PostChain;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.pipeline.RenderTarget;
-import net.minecraft.client.render.world.WorldRenderer;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.living.player.PlayerEntity;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,29 +21,27 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 
 // 1.8.9 has no glowing effect, so the Apollo glow module uses the spectator outline pass: it runs while an entity the
 // server made glow is around, draws only those entities (and, in spectator mode with the outline key held, the players
 // vanilla outlines), each in its Apollo colour (see MixinApolloLegacyLivingRenderer).
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public abstract class MixinApolloLegacyGlow {
     @Shadow private RenderTarget entityOutlineRenderTarget;
     @Shadow private PostChain entityOutline;
     @Shadow @Final private Minecraft minecraft;
-    @Shadow private ClientWorld world;
+    @Shadow private ClientLevel world;
     @Shadow @Final private EntityRenderDispatcher entityRenderDispatcher;
 
-    @Inject(method = "shouldRenderEntityOutlines", at = @At("RETURN"), cancellable = true)
-    private void polyplus$apolloGlowPass(CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ() && entityOutlineRenderTarget != null && entityOutline != null && minecraft.player != null
-            && polyplus$glowingEntityLoaded()) {
-            cir.setReturnValue(true);
-        }
+    @ModifyReturnValue(method = "shouldRenderEntityOutlines", at = @At("RETURN"))
+    private boolean polyplus$apolloGlowPass(boolean original) {
+        return original || (entityOutlineRenderTarget != null && entityOutline != null && minecraft.player != null
+            && polyplus$glowingEntityLoaded());
     }
 
+    @Unique
     private boolean polyplus$glowingEntityLoaded() {
         if (!ApolloEntityEffects.hasGlow() || world == null) return false;
         for (Entity entity : world.getEntities()) {
@@ -51,7 +51,7 @@ public abstract class MixinApolloLegacyGlow {
     }
 
     @WrapOperation(method = "renderEntities", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;render(Lnet/minecraft/entity/Entity;F)Z", ordinal = 1))
+        target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;render(Lnet/minecraft/world/entity/Entity;F)Z", ordinal = 1))
     private boolean polyplus$apolloGlowPlayers(EntityRenderDispatcher dispatcher, Entity entity, float tickDelta, Operation<Boolean> original) {
         if (polyplus$vanillaOutlines() || ApolloEntityEffects.glowColor(entity.getUuid()) != null) return original.call(dispatcher, entity, tickDelta);
         return false;
@@ -59,18 +59,19 @@ public abstract class MixinApolloLegacyGlow {
 
     @Inject(method = "renderEntities", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;setSolidRender(Z)V", ordinal = 1))
-    private void polyplus$apolloGlowOthers(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
+    private void polyplus$apolloGlowOthers(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
         if (!ApolloEntityEffects.hasGlow() || world == null) return;
         for (Entity entity : new ArrayList<>(world.getEntities())) {
-            if (entity instanceof PlayerEntity || ApolloEntityEffects.glowColor(entity.getUuid()) == null) continue;
+            if (entity instanceof Player || ApolloEntityEffects.glowColor(entity.getUuid()) == null) continue;
             if (!entity.shouldRender(entityRenderDispatcher.cameraX, entityRenderDispatcher.cameraY, entityRenderDispatcher.cameraZ)) continue;
-            if (!entity.ignoreCameraFrustum && !culler.isVisible(entity.getShape())) continue;
+            if (!entity.ignoreCameraFrustum && !culler.isVisible(entity.getBoundingBox())) continue;
             entityRenderDispatcher.render(entity, tickDelta);
         }
     }
 
+    @Unique
     private boolean polyplus$vanillaOutlines() {
-        return minecraft.player != null && minecraft.player.isSpectator() && minecraft.options.spectatorOutlinesKey.isPressed();
+        return minecraft.player != null && minecraft.player.isSpectator() && minecraft.options.spectatorOutlinesKey.isDown();
     }
 }
 *///?}

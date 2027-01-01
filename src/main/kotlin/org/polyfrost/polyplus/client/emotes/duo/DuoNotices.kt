@@ -48,14 +48,17 @@ internal class NoticeQueue(private val showMs: Long, private val limit: Int = LI
 internal fun duoNotice(request: DuoEmoteState.Request, result: SharedEmoteResult?, name: String, shown: Boolean): String? =
     when (result) {
         SharedEmoteResult.Declined -> if (request.incoming) null else "$name said no"
+
         SharedEmoteResult.Expired -> when {
             request.accepted && request.incoming -> "You didn't reach the marker in time"
             request.accepted -> "$name didn't reach the marker in time"
             request.incoming -> null
             else -> "$name didn't answer"
         }
+
         SharedEmoteResult.Cancelled ->
             if (request.incoming && !request.accepted && !shown) null else "The duo emote was cancelled"
+
         else -> null
     }
 

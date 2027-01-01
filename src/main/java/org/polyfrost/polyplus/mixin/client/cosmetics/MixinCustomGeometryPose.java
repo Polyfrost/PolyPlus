@@ -1,9 +1,9 @@
 package org.polyfrost.polyplus.mixin.client.cosmetics;
 
 //? if >= 1.21.10 {
+import net.minecraft.client.renderer.rendertype.RenderType;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import org.polyfrost.polyplus.client.cosmetics.render.DeferredPoses;
@@ -23,14 +23,14 @@ import net.minecraft.client.renderer.SubmitNodeCollection;
 *///?}
 public class MixinCustomGeometryPose {
     @WrapOperation(
-        //? if >= 26.2 {
-        method = "submitCustomGeometry",
-        //?} else {
-        /*method = "add",
-        *///?}
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;copy()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;")
+            //? if >= 26.2 {
+            method = "submitCustomGeometry",
+            //?} else {
+            /*method = "add",
+            *///?}
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;copy()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;")
     )
-    private PoseStack.Pose polyplus$poolPose(PoseStack.Pose pose, Operation<PoseStack.Pose> original, @Local(argsOnly = true) SubmitNodeCollector.CustomGeometryRenderer renderer) {
+    private PoseStack.Pose polyplus$poolPose(PoseStack.Pose pose, Operation<PoseStack.Pose> original, PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer renderer) {
         if (renderer instanceof PooledGeometry) {
             return DeferredPoses.copy(pose);
         }

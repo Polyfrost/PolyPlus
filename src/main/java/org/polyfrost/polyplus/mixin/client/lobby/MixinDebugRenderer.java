@@ -18,7 +18,7 @@ public class MixinDebugRenderer {
         if (LobbyScene.terrainActive()) ci.cancel();
     }
     //?} else {
-    /*@Inject(method = { "render", "renderAfterTranslucents" }, at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void polyplus$hideInLobby(CallbackInfo ci) {
         if (LobbyScene.terrainActive()) ci.cancel();
     }

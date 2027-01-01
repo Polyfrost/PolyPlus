@@ -5,6 +5,7 @@ import org.polyfrost.polyplus.client.network.eos.EosProductUserId
 
 object P2PListenContext {
     @Volatile private var pendingSocket: EosP2PSocketId? = null
+
     @Volatile private var localUser: EosProductUserId? = null
 
     fun setPendingListen(socket: EosP2PSocketId, localUser: EosProductUserId) {

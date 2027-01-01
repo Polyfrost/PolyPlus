@@ -6,8 +6,8 @@ import net.minecraft.client.resources.metadata.texture.TextureMetadataSection
 import net.minecraft.server.packs.resources.ResourceManager
 //?} else {
 /*import net.minecraft.client.render.Window
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.texture.DynamicTexture
+import com.mojang.blaze3d.platform.GlStateManager
+import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.render.vertex.DefaultVertexFormat
 import net.minecraft.client.render.vertex.Tesselator
 import org.lwjgl.opengl.GL11
@@ -98,11 +98,7 @@ internal object StartupTextures {
         if (!loaded) return
         loaded = false
         (mark + word + pixel).forEach {
-            //? if > 1.8.9 {
             mc.textureManager.release(it.id)
-            //?} else {
-            /*mc.textureManager.close(it.id)
-            *///?}
         }
     }
 

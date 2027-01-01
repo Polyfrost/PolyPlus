@@ -12,11 +12,11 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.polyfrost.polyplus.client.lobby.LobbyCompat
 //?} else {
-/*import net.minecraft.client.render.Camera
+/*import net.minecraft.client.Camera
 import net.minecraft.world.entity.Entity
-import net.minecraft.entity.living.LivingEntity
-import net.minecraft.util.math.Vec3d
-import org.polyfrost.polyplus.mixin.client.ping.PingFovInvoker
+import net.minecraft.client.renderer.GameRenderer
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.phys.Vec3
 import kotlin.math.tan
 *///?}
 
@@ -89,7 +89,7 @@ internal object PingProjection {
         if (!scaleX.isFinite() || !scaleY.isFinite() || scaleX <= 0f || scaleY <= 0f) return null
         return resolve(view.x, view.y, -view.z, up.y, -up.z, scaleX, scaleY, width, height)
         //?} else {
-        /*val camera = mc.camera ?: return null
+        /*val camera = mc.cameraEntity ?: return null
         val view = detachedView(partialTicks) ?: entityView(camera, partialTicks)
         val fx = view.forwardX
         val fy = view.forwardY
@@ -105,7 +105,7 @@ internal object PingProjection {
         val depth = dx * fx + dy * fy + dz * fz
         val right = dx * rx + dz * rz
         val upward = dx * ux + dy * uy + dz * uz
-        val fovDeg = (mc.gameRenderer as PingFovInvoker).`polyplus$pingFov`(partialTicks, true)
+        val fovDeg = mc.gameRenderer.getFov(partialTicks, true)
         val half = tan(Math.toRadians(fovDeg / 2.0))
         val aspect = if (mc.height > 0) mc.width.toDouble() / mc.height else 1.0
         if (half <= 0.0 || !half.isFinite()) return null
@@ -119,15 +119,15 @@ internal object PingProjection {
     /*internal fun detachedView(partialTicks: Float): CameraView? {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return null
-        val camera = mc.camera ?: return null
+        val camera = mc.cameraEntity ?: return null
         val cosYaw = Camera.dx().toDouble()
         val sinYaw = Camera.dz().toDouble()
         if (cosYaw == 0.0 && sinYaw == 0.0) return null
         val cosPitch = Camera.dy().toDouble()
         val sinPitch = Camera.sideways().toDouble() * cosYaw - Camera.forwards().toDouble() * sinYaw
         val mirrored = mc.options.perspective == 2
-        val yaw = Math.toRadians((if (mirrored) player.yaw + 180f else player.yaw).toDouble())
-        val pitch = Math.toRadians((if (mirrored) -player.pitch else player.pitch).toDouble())
+        val yaw = Math.toRadians((if (mirrored) player.yRot + 180f else player.yRot).toDouble())
+        val pitch = Math.toRadians((if (mirrored) -player.xRot else player.xRot).toDouble())
         val dot = -sinYaw * cosPitch * -sin(yaw) * cos(pitch) + sinPitch * sin(pitch) + cosYaw * cosPitch * cos(yaw) * cos(pitch)
         if (dot >= LOOK_MATCH) return null
         val origin = Camera.getPos(camera, partialTicks.toDouble())
@@ -137,16 +137,16 @@ internal object PingProjection {
     private fun entityView(camera: Entity, partialTicks: Float): CameraView {
         val mc = Minecraft.getInstance()
         val eye = camera.getEyePosition(partialTicks)
-        var yaw = camera.lastYaw + (camera.yaw - camera.lastYaw) * partialTicks
-        var pitch = camera.lastPitch + (camera.pitch - camera.lastPitch) * partialTicks
+        var yaw = camera.yRotO + (camera.yRot - camera.yRotO) * partialTicks
+        var pitch = camera.xRotO + (camera.xRot - camera.xRotO) * partialTicks
         val perspective = mc.options.perspective
         val sleeping = camera is LivingEntity && camera.isSleeping
         var cx = eye.x
         var cy = eye.y
         var cz = eye.z
         if (perspective > 0 && !sleeping) {
-            val offsetPitch = if (perspective == 2) camera.pitch + 180f else camera.pitch
-            val yawRad = Math.toRadians(camera.yaw.toDouble())
+            val offsetPitch = if (perspective == 2) camera.xRot + 180f else camera.xRot
+            val yawRad = Math.toRadians(camera.yRot.toDouble())
             val pitchRad = Math.toRadians(offsetPitch.toDouble())
             val ox = -sin(yawRad) * cos(pitchRad)
             val oz = cos(yawRad) * cos(pitchRad)
@@ -165,15 +165,15 @@ internal object PingProjection {
         return CameraView(cx, cy, cz, cos(yawRad), sin(yawRad), cos(pitchRad), sin(pitchRad))
     }
 
-    private fun thirdPersonDistance(eye: Vec3d, ox: Double, oy: Double, oz: Double): Double {
-        val world = Minecraft.getInstance().world ?: return THIRD_PERSON_DISTANCE
+    private fun thirdPersonDistance(eye: Vec3, ox: Double, oy: Double, oz: Double): Double {
+        val world = Minecraft.getInstance().level ?: return THIRD_PERSON_DISTANCE
         var distance = THIRD_PERSON_DISTANCE
         for (i in 0 until 8) {
             val jx = ((i and 1) * 2 - 1) * CLIP_JITTER
             val jy = ((i shr 1 and 1) * 2 - 1) * CLIP_JITTER
             val jz = ((i shr 2 and 1) * 2 - 1) * CLIP_JITTER
-            val from = Vec3d(eye.x + jx, eye.y + jy, eye.z + jz)
-            val to = Vec3d(eye.x - ox * THIRD_PERSON_DISTANCE + jx + jz, eye.y - oy * THIRD_PERSON_DISTANCE + jy, eye.z - oz * THIRD_PERSON_DISTANCE + jz)
+            val from = Vec3(eye.x + jx, eye.y + jy, eye.z + jz)
+            val to = Vec3(eye.x - ox * THIRD_PERSON_DISTANCE + jx + jz, eye.y - oy * THIRD_PERSON_DISTANCE + jy, eye.z - oz * THIRD_PERSON_DISTANCE + jz)
             val hit = world.rayTrace(from, to) ?: continue
             val reach = hit.facePos.distanceTo(eye)
             if (reach < distance) distance = reach

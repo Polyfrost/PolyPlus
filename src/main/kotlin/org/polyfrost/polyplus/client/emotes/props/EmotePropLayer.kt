@@ -92,7 +92,7 @@ private fun controllerOf(state: Any): EmoteController? =
     (state as? AvatarEmoteRenderAccess)?.`polyplus$boundEmoteController`()?.takeIf { it.isActive }
 //?}
 //?} else {
-/*import net.minecraft.client.entity.living.player.ClientPlayerEntity
+/*import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.render.entity.PlayerRenderer
 import net.minecraft.client.render.entity.layer.EntityRenderLayer
 import org.joml.Matrix4f
@@ -100,16 +100,16 @@ import org.polyfrost.polyplus.client.cosmetics.access.ModelPartScaleAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerEmotesAccess
 import org.polyfrost.polyplus.client.cosmetics.access.PlayerModelRootAccess
 import org.polyfrost.polyplus.client.cosmetics.assets.RemoteTextures
+import org.polyfrost.polyplus.client.render.LegacySeeThrough
 import org.polyfrost.polyplus.client.render.PoseStack
 import org.polyfrost.polyplus.client.render.VertexConsumer
 import org.polyfrost.polyplus.compat.OverflowAnimationsCompat
 
-class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<ClientPlayerEntity> {
-    private val correction = Matrix4f()
+class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<AbstractClientPlayer> {
     private val pose = PoseStack()
 
     override fun render(
-        player: ClientPlayerEntity,
+        player: AbstractClientPlayer,
         walkAnimationProgress: Float,
         walkAnimationSpeed: Float,
         tickDelta: Float,
@@ -122,18 +122,20 @@ class EmotePropLayer(private val renderer: PlayerRenderer) : EntityRenderLayer<C
         val controller = (player as PlayerEmotesAccess).`polyplus$emoteController`().takeIf { it.isActive } ?: return
         val draw = controller.props() ?: return
         val model = renderer.getModel()
-        val root = (model as PlayerModelRootAccess).`polyplus$root`()
+        val root = model.`polyplus$root`()
         val sneak = if (model.sneaking && !OverflowAnimationsCompat.dropsSneakOffset()) SNEAK_OFFSET else 0f
         val rootScale = root as ModelPartScaleAccess
         val inverseRoot = Matrix4f().translation(root.x / PIXELS, root.y / PIXELS, root.z / PIXELS)
             .rotateZYX(root.rotationZ, root.rotationY, root.rotationX)
             .scale(rootScale.`polyplus$scaleX`(), rootScale.`polyplus$scaleY`(), rootScale.`polyplus$scaleZ`())
             .invert()
-        correction.translation(0f, sneak, 0f).mul(inverseRoot)
+        val correction = Matrix4f().translation(0f, sneak, 0f).mul(inverseRoot)
         val light = if (player.isOnFire) FULL_BRIGHT else player.getLightLevel(tickDelta)
-        VertexConsumer.draw(draw.texture, RemoteTextures.isTranslucent(draw.texture)) { buffer ->
-            EmoteProps.emit(draw, pose.last(), buffer, light, 0, correction)
+        val translucent = RemoteTextures.isTranslucent(draw.texture)
+        val render = Runnable {
+            VertexConsumer.draw(draw.texture, translucent) { buffer -> EmoteProps.emit(draw, pose.last(), buffer, light, 0, correction) }
         }
+        if (translucent) LegacySeeThrough.draw(player, render) else render.run()
     }
 
     override fun colorsWhenDamaged(): Boolean = true

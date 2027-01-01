@@ -31,17 +31,14 @@ import org.objectweb.asm.Opcodes;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticPrepass;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticView;
 *///?} else {
-/*import net.minecraft.client.render.Culler;
-import net.minecraft.client.render.world.WorldRenderer;
-import net.minecraft.entity.Entity;
+/*import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.world.entity.Entity;
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticPrepass;
+import org.polyfrost.polyplus.client.render.LegacySeeThrough;
 *///?}
 
-//? if > 1.8.9 {
 @Mixin(LevelRenderer.class)
-//?} else {
-/*@Mixin(WorldRenderer.class)
-*///?}
 public class MixinCosmeticEffectsRender {
     //? if >= 1.21.10 {
     @Inject(method = "submitEntities", at = @At("TAIL"))
@@ -69,10 +66,17 @@ public class MixinCosmeticEffectsRender {
     *///?} else {
     /*@Inject(
         method = "renderEntities",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;enableLightMap()V", ordinal = 0)
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;enableLightMap()V", ordinal = 0)
     )
-    private void polyplus$collectCosmetics(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
+    private void polyplus$collectCosmetics(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
         CosmeticPrepass.collect(camera, culler, tickDelta);
+        LegacySeeThrough.beginEntities();
+    }
+
+    // before Cera switches the shader pack to its block entity program
+    @Inject(method = "renderEntities", at = @At(value = "CONSTANT", args = "stringValue=blockentities"))
+    private void polyplus$drawSeeThroughCosmetics(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
+        LegacySeeThrough.endEntities(tickDelta);
     }
     *///?}
 
@@ -107,7 +111,7 @@ public class MixinCosmeticEffectsRender {
     }
     *///?} elif = 1.8.9 {
     /*@Inject(method = "renderEntities", at = @At("TAIL"))
-    private void polyplus$renderCosmeticEffects(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
+    private void polyplus$renderCosmeticEffects(Entity camera, Frustum culler, float tickDelta, CallbackInfo ci) {
         CosmeticEffects.render();
     }
     *///?}

@@ -22,7 +22,7 @@ class DuoIdleAllocationTest {
         DuoEmoteState.accountProvider = { UUID(0L, 1L) }
         DuoEmoteState.reset()
         val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val id = Thread.currentThread().id
+        val id = Thread.currentThread().threadId()
         repeat(WARMUP) { poll() }
         val before = threads.getThreadAllocatedBytes(id)
         repeat(ROUNDS) { poll() }

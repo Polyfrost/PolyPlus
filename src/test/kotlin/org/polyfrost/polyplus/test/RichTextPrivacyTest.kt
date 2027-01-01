@@ -1,15 +1,14 @@
 package org.polyfrost.polyplus.test
 
 //? if > 1.8.9 {
-import net.minecraft.SharedConstants
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
-import net.minecraft.server.Bootstrap
 import net.minecraft.util.FormattedCharSequence
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
+import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.polyplus.client.privacy.RichTextPrivacy
 import org.polyfrost.polyplus.client.privacy.UnblockedTranslationsAccess
 
@@ -21,8 +20,7 @@ class RichTextPrivacyTest {
         @JvmStatic
         @BeforeAll
         fun setupEnvironment() {
-            SharedConstants.tryDetectVersion()
-            Bootstrap.bootStrap()
+            TestBootstrap.run()
         }
     }
 

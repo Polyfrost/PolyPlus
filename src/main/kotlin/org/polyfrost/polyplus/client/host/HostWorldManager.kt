@@ -12,7 +12,6 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.level.storage.LevelSummary
 //?} else {
 /*import org.polyfrost.polyplus.client.social.execute
-import org.polyfrost.polyplus.client.social.singleplayerServer
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 *///?}
@@ -156,11 +155,11 @@ object HostWorldManager {
     //?}
 
     fun host(returnScreen: Screen, entry: HostWorldEntry, gameMode: GameType, allowCheats: Boolean, port: Int? = null) {
-        val mc = Minecraft.getInstance()
         pending = PendingHost(gameMode, allowCheats, port)
         //? if = 1.8.9 {
         /*openWorld(entry.id)
         *///?} else {
+        val mc = Minecraft.getInstance()
         worldOpener {
             mc.createWorldOpenFlows().openWorld(entry.id) {
                 pending = null
@@ -183,6 +182,7 @@ object HostWorldManager {
         autoShareResourcePack: Boolean = false,
         onHosted: (String) -> Unit = {},
         proceed: () -> Boolean = { true },
+    //~ if = 1.8.9 '{ mc, session ->' -> '{ _, session ->'
     ): Result<Unit> = beginP2PSession(privateRelay, autoShareResourcePack) { mc, session ->
         if (!proceed()) {
             abandonP2PHost()
@@ -265,7 +265,7 @@ object HostWorldManager {
         val server = mc.singleplayerServer ?: return
         //? if = 1.8.9 {
         /*if (!server.isLoading) return
-        if (mc.networkHandler == null) return
+        if (mc.connection == null) return
         *///?} else {
         if (!server.isReady) return
         if (mc.connection == null) return

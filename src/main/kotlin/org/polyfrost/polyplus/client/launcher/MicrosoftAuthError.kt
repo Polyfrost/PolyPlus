@@ -29,6 +29,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_227L -> MicrosoftAuthException(
             "This account was suspended for violating Xbox Community Standards.",
             listOf(
@@ -37,6 +38,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_229L -> MicrosoftAuthException(
             "This account is restricted and does not have permission to play online.",
             listOf(
@@ -46,6 +48,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_233L -> MicrosoftAuthException(
             "This account does not have an Xbox profile set up, or does not own Minecraft.",
             listOf(
@@ -56,6 +59,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_234L -> MicrosoftAuthException(
             "This account has not accepted Xbox's Terms of Service.",
             listOf(
@@ -65,6 +69,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_235L -> MicrosoftAuthException(
             "Xbox Live is not available in your region, so sign-in is blocked.",
             listOf(
@@ -73,6 +78,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_236L, 2_148_916_237L -> MicrosoftAuthException(
             "This account requires adult verification under South Korean regulations.",
             listOf(
@@ -82,6 +88,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         2_148_916_238L -> MicrosoftAuthException(
             "This account is underage and not linked to a Microsoft family group.",
             listOf(
@@ -91,6 +98,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         else -> forStep(MsaAuthStep.XstsAuthorize, cause)
     }
 
@@ -154,7 +162,9 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.DeviceCodePoll -> deviceExpired(cause)
+
         MsaAuthStep.AuthCodeExchange -> MicrosoftAuthException(
             "Your saved Microsoft sign-in has expired or was revoked, so your Minecraft session could not be renewed.",
             listOf(
@@ -164,6 +174,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.RefreshToken -> MicrosoftAuthException(
             "Microsoft could not renew your Minecraft session.",
             listOf(
@@ -173,6 +184,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.XblAuthenticate -> MicrosoftAuthException(
             "Xbox rejected the first sign-in step. This is most often caused by your system clock or time zone being out of sync, or by a temporary Xbox block.",
             listOf(
@@ -184,6 +196,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.XstsAuthorize -> MicrosoftAuthException(
             "Xbox rejected the request to authorize this account for Minecraft, but did not return a specific account restriction we recognise.",
             listOf(
@@ -194,6 +207,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.MinecraftProfile -> MicrosoftAuthException(
             "Minecraft services could not return a Java Edition profile for this account. This usually means the game was purchased recently, the Java profile is not finished being created, or the wrong Microsoft account is being used.",
             listOf(
@@ -204,6 +218,7 @@ object MicrosoftAuthErrors {
             ),
             cause,
         )
+
         MsaAuthStep.MinecraftToken -> MicrosoftAuthException(
             "Minecraft's authentication service could not finish signing you in.",
             listOf(

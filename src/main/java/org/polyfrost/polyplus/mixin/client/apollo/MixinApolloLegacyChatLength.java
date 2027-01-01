@@ -1,7 +1,7 @@
 package org.polyfrost.polyplus.mixin.client.apollo;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.screen.game.ChatScreen;
+/*import net.minecraft.client.gui.screens.ChatScreen;
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

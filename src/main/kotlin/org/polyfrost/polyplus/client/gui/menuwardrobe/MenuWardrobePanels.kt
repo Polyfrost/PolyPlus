@@ -142,7 +142,7 @@ internal fun EquippedRail(
         scope.launch {
             withFrameNanos {}
             withFrameNanos {}
-            runCatching { requesters[next].requestFocus() }
+            val _ = runCatching { requesters[next].requestFocus() }
         }
         return true
     }

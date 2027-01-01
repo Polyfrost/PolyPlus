@@ -1,14 +1,11 @@
 package org.polyfrost.polyplus.client.gui.screens.connection
 
-//? if > 1.8.9 {
 import net.minecraft.client.gui.screens.Screen
-//?} else {
-/*import net.minecraft.client.gui.screens.Screen
-*///?}
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.GenericMessageScreen
+import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
@@ -30,9 +27,12 @@ object ConnectionRoutes {
         val custom: Screen? = when (screen.javaClass) {
             ConnectScreen::class.java ->
                 if (P2PConnectionContext.hasPendingJoin()) null else ConnectingScreen(shell, screen as ConnectScreen)
+
             DisconnectedScreen::class.java -> DisconnectedShellScreen(shell, screen as DisconnectedScreen)
+
             GenericMessageScreen::class.java ->
-                if (startupMessage(screen)) null else StatusMessageScreen(shell, screen as GenericMessageScreen)
+                if (replacesMessage(screen.title)) StatusMessageScreen(shell, screen as GenericMessageScreen) else null
+
             else -> null
         }
         return custom?.let { Routed.show(it) }
@@ -40,7 +40,7 @@ object ConnectionRoutes {
         /*val type = screen.javaClass
         if (type != ConnectScreen::class.java && type != DisconnectedScreen::class.java) return null
         val shell = ScreenRouter.contextShell()
-        if (!Minecraft.getInstance().isOnSameThread) {
+        if (!Minecraft.getInstance().isSameThread) {
             ClientPlatform.runOnMain { ClientPlatform.setScreen(screen) }
             return Routed.Consumed
         }
@@ -62,7 +62,18 @@ object ConnectionRoutes {
         *///?}
 
     //? if > 1.8.9 {
-    private fun startupMessage(screen: Screen): Boolean =
-        (screen.title.contents as? TranslatableContents)?.key == "gui.loadingMinecraft"
+    private val vanillaMessages = setOf(
+        "createWorld.preparing",
+        "dataPack.validation.working",
+        "menu.savingLevel",
+        "multiplayer.applyingPack",
+        "recover_world.restoring",
+        "selectWorld.data_read",
+        "selectWorld.resource_load",
+    )
+
+    // other mods look for their own message screen to close it, so theirs can't be replaced
+    internal fun replacesMessage(title: Component): Boolean =
+        title === TerrainCard.PREPARING || (title.contents as? TranslatableContents)?.key in vanillaMessages
     //?}
 }

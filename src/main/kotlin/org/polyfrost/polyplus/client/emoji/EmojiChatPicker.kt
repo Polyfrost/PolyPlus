@@ -4,9 +4,9 @@ import net.minecraft.client.Minecraft
 //? if > 1.8.9 {
 import net.minecraft.client.gui.Font
 //?} else {
-/*import net.minecraft.client.render.TextRenderer as Font
+/*import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiElement
-import net.minecraft.client.render.platform.GlStateManager
+import com.mojang.blaze3d.platform.GlStateManager
 *///?}
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
@@ -32,7 +32,7 @@ typealias PickerGraphics = GuiGraphicsExtractor
     fun fill(x1: Int, y1: Int, x2: Int, y2: Int, color: Int) = GuiElement.fill(x1, y1, x2, y2, color)
 }
 
-private fun Font.width(text: String): Int = getWidth(text)
+private fun Font.width(text: String): Int = width(text)
 *///?}
 
 class EmojiChatPicker {
@@ -82,18 +82,27 @@ class EmojiChatPicker {
         if (!isOpen) return false
         when (key) {
             InputConstants.KEY_ESCAPE -> close()
+
             InputConstants.KEY_BACKSPACE -> if (query.isNotEmpty()) {
                 query = query.dropLast(1)
                 refresh()
             }
+
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB ->
                 entries.getOrNull(selected)?.let { pick(it, shiftDown, onPick) }
+
             InputConstants.KEY_LEFT -> move(-1)
+
             InputConstants.KEY_RIGHT -> move(1)
+
             InputConstants.KEY_UP -> move(-columns)
+
             InputConstants.KEY_DOWN -> move(columns)
+
             InputConstants.KEY_PAGEUP -> move(-columns * ROWS)
+
             InputConstants.KEY_PAGEDOWN -> move(columns * ROWS)
+
             else -> return false
         }
         return true
@@ -327,6 +336,7 @@ class EmojiChatPicker {
         GlStateManager.popMatrix()
     }
 
+    // the other versions draw through graphics, so the shared callers keep passing it
     @Suppress("UNUSED_PARAMETER")
     private fun drawString(graphics: PickerGraphics, font: Font, text: String, x: Int, y: Int, color: Int) {
         font.drawWithShadow(text, x.toFloat(), y.toFloat(), color)

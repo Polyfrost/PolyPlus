@@ -6,8 +6,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 //?} else {
 /*import net.minecraft.text.LiteralText
-import net.minecraft.text.Text
-import net.minecraft.text.TranslatableText
+import net.minecraft.network.chat.Component as Text
+import net.minecraft.network.chat.contents.TranslatableContents as TranslatableText
 *///?}
 import org.apache.logging.log4j.LogManager
 import java.lang.reflect.Field

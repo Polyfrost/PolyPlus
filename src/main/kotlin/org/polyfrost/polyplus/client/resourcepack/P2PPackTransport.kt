@@ -229,25 +229,30 @@ object P2PPackTransport {
                     val sha1 = ByteArray(SHA1_BYTES).also(buf::get)
                     serve(bridge, received.remote, requestId, sha1)
                 }
+
                 TYPE_HEAD -> {
                     if (buf.remaining() < 4 + 4) return@runCatching
                     val download = matching(received.remote, buf.int) ?: return@runCatching
                     download.onHeader(buf.int)
                 }
+
                 TYPE_DATA -> {
                     if (buf.remaining() < 4 + 4) return@runCatching
                     val download = matching(received.remote, buf.int) ?: return@runCatching
                     buf.int
                     download.onChunk(ByteArray(buf.remaining()).also(buf::get))
                 }
+
                 TYPE_END -> {
                     if (buf.remaining() < 4) return@runCatching
                     matching(received.remote, buf.int)?.onEnd()
                 }
+
                 TYPE_MISS -> {
                     if (buf.remaining() < 4) return@runCatching
                     matching(received.remote, buf.int)?.onFailed("Host is no longer sharing that resource pack")
                 }
+
                 else -> LOGGER.warn("Unknown pack-transfer frame type {} from {}", type, received.remote)
             }
         }.onFailure {
