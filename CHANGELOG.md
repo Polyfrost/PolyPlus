@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The folder box no longer covers Server Resource Packs on the Edit Server screen with Essential installed, and no longer pushes Cancel off screen in short windows
 - Player heads show your new skin right after you change it, including in the Tab player list
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 - The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server

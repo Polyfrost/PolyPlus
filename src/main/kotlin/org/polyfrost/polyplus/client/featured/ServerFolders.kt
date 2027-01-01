@@ -8,6 +8,8 @@ import java.util.concurrent.Executors
 import kotlinx.serialization.Serializable
 
 object ServerFolders {
+    private const val EDIT_ROW_HEIGHT = 20
+    private const val EDIT_ROW_SPACING = 24
     private val logger = LogManager.getLogger("PolyPlus/ServerFolders")
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "PolyPlus server folders").apply { isDaemon = true } }
 
@@ -147,6 +149,16 @@ object ServerFolders {
 
         return (listOf<String?>(null) + folders).mapNotNull { key ->
             byFolder[key]?.let { Group(key, ordered(it)) }
+        }
+    }
+
+    @JvmStatic
+    fun editScreenRows(rows: List<Int>, minTop: Int, height: Int): List<Int>? {
+        val spacing = minOf(EDIT_ROW_SPACING, (height - minTop) / (rows.size + 1))
+        if (spacing < EDIT_ROW_HEIGHT) return null
+        val top = (rows.firstOrNull() ?: minTop).coerceIn(minTop, height - (rows.size + 1) * spacing)
+        return rows.runningFoldIndexed(top) { index, y, row ->
+            maxOf(y + spacing, minOf(row + EDIT_ROW_SPACING, height - (rows.size - index) * spacing))
         }
     }
 
