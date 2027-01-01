@@ -27,12 +27,14 @@ import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeStyle
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.compat.Mods
 import java.nio.file.Files
 import java.util.function.Function
 import java.util.function.IntSupplier
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import org.polyfrost.polyplus.compat.MercurizerCompat
 import java.lang.ref.WeakReference
 //?}
 
@@ -179,7 +181,8 @@ internal object MenuIntegrations {
     private var prompted = false
 
     fun onMenuInit(menu: Screen) {
-        if (entries.none { it.spec.prompt != null }) return
+        val mercurizer = Mods.mercurizer && MainMenuReplacement.isMenu(menu)
+        if (!mercurizer && entries.none { it.spec.prompt != null }) return
         if (promptTarget?.get() !== menu) {
             promptTarget = WeakReference(menu)
             prompted = false
@@ -189,7 +192,9 @@ internal object MenuIntegrations {
         ScreenEvents.afterTick(menu).register {
             if (prompted || promptTarget?.get() !== it) return@register
             prompted = true
-            entries.firstNotNullOfOrNull { entry -> entry.prompt(it) }?.let(ClientPlatform::setScreen)
+            val prompt = entries.firstNotNullOfOrNull { entry -> entry.prompt(it) }
+                ?: if (mercurizer) MercurizerCompat.startupScreen(it) else null
+            prompt?.let(ClientPlatform::setScreen)
         }
     }
     //?}
