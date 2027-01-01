@@ -71,6 +71,7 @@ import org.polyfrost.polyplus.client.network.http.responses.EventGrant
 import org.polyfrost.polyplus.client.network.http.responses.EventReward
 import org.polyfrost.polyplus.client.network.http.responses.EventSlot
 import org.polyfrost.polyplus.client.network.http.responses.PlayerEvent
+import org.polyfrost.polyplus.client.network.http.responses.RequirementType
 import org.polyfrost.polyplus.client.network.http.responses.RewardType
 import org.polyfrost.polyplus.client.network.http.responses.SlotStatus
 import org.polyfrost.polyplus.client.social.SocialErrors
@@ -176,10 +177,11 @@ internal fun BoxScope.ClaimReveal(event: PlayerEvent, slot: EventSlot, theme: Ev
             Text(shown?.let { rewardTitle(it) } ?: "Reward", style = PolyTheme.current.typography.title, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             revealNote(slot.granted)?.let { Text(it, color = muted, style = small, maxLines = 2, textAlign = TextAlign.Center) }
         }
-        if (slot.requirements.isNotEmpty()) {
+        val finished = remember(slot) { slot.requirements.filter { it.type != RequirementType.Unknown } }
+        if (finished.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().stage(clock, timeline.name + GAP_MILLIS / 2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(TICK_ICON, null, Modifier.size(12.dp), SocialSuccessColor)
-                Text("You finished: ${slot.requirements.joinToString { it.label().replaceFirstChar(Char::lowercaseChar) }}", Modifier.weight(1f), style = small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("You finished: ${finished.joinToString { it.label().replaceFirstChar(Char::lowercaseChar) }}", Modifier.weight(1f), style = small, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         val filled by remember(timeline) { derivedStateOf { clock.value >= timeline.fill } }
