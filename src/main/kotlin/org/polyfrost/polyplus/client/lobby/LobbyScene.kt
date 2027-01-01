@@ -151,10 +151,12 @@ import org.lwjgl.sdl.SDLMouse
 import org.lwjgl.opengl.Display
 import org.polyfrost.polyplus.mixin.client.access.LegacyMinecraftConnectionAccessor
 *///?}
-//? if >= 26.2 {
+//? if >= 26.1
 import org.joml.Matrix4f
+//? if > 1.8.9 && < 26.1
+/*import org.joml.Quaternionf*/
+//? if > 1.8.9
 import org.joml.Vector3f
-//?}
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
@@ -2208,37 +2210,60 @@ object LobbyScene {
         var x = 0.0
         var y = 0.0
 
-        //? if >= 26.2 {
+        //? if >= 26.1 {
         private val matrix = Matrix4f()
         private val point = Vector3f()
         private var originX = 0.0
         private var originY = 0.0
         private var originZ = 0.0
-        //?} else {
+        //?} elif > 1.8.9 {
+        /*private val inverse = Quaternionf()
+        private val point = Vector3f()
+        private var originX = 0.0
+        private var originY = 0.0
+        private var originZ = 0.0
+        private var scaleX = 0.0
+        private var scaleY = 0.0
+        *///?} else {
         /*private var renderer: GameRenderer? = null
         private var fov = 0f
         *///?}
 
         fun begin(renderer: GameRenderer, fov: Float) {
-            //? if >= 26.2 {
+            //? if >= 26.1 {
             val camera = LobbyCompat.camera(renderer)
             camera.getViewRotationProjectionMatrix(matrix)
             val origin = camera.position()
             originX = origin.x
             originY = origin.y
             originZ = origin.z
-            //?} else {
+            //?} elif > 1.8.9 {
+            /*val camera = LobbyCompat.camera(renderer)
+            val origin = LobbyCompat.cameraPosition(renderer)
+            originX = origin.x
+            originY = origin.y
+            originZ = origin.z
+            inverse.set(camera.rotation()).conjugate()
+            val probe = point.set(1f, 1f, -1f).rotate(camera.rotation())
+            val scale = LobbyCompat.project(renderer, origin.add(probe.x.toDouble(), probe.y.toDouble(), probe.z.toDouble()), fov)
+            scaleX = scale.x
+            scaleY = scale.y
+            *///?} else {
             /*this.renderer = renderer
             this.fov = fov
             *///?}
         }
 
         fun project(px: Double, py: Double, pz: Double) {
-            //? if >= 26.2 {
+            //? if >= 26.1 {
             matrix.transformProject(point.set((px - originX).toFloat(), (py - originY).toFloat(), (pz - originZ).toFloat()))
             x = point.x.toDouble()
             y = point.y.toDouble()
-            //?} else {
+            //?} elif > 1.8.9 {
+            /*point.set((px - originX).toFloat(), (py - originY).toFloat(), (pz - originZ).toFloat()).rotate(inverse)
+            x = scaleX * point.x / -point.z
+            y = scaleY * point.y / -point.z
+            *///?} else {
             /*val screen = LobbyCompat.project(renderer!!, Vec3(px, py, pz), fov)
             x = screen.x
             y = screen.y
