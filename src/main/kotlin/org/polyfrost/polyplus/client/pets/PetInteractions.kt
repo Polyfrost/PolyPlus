@@ -1052,7 +1052,7 @@ object PetInteractions {
         count,
         asset.archetype,
         PetSimulation.halfWidth(asset),
-        PetSimulation.height(asset),
+        PetSimulation.bodyHeight(asset),
         roleLift(directive, asset, interaction, role),
         directive,
         interaction,
@@ -1110,7 +1110,7 @@ object PetInteractions {
         discs[at + 1] = directive.anchorZ + shared.offsetX * s + shared.offsetZ * c
         discs[at + 2] = PetSimulation.halfWidth(asset)
         discs[at + 3] = bottom
-        discs[at + 4] = bottom + PetSimulation.height(asset)
+        discs[at + 4] = bottom + PetSimulation.bodyHeight(asset)
         return count + 1
     }
 

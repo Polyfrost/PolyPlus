@@ -52,6 +52,7 @@ class PetAsset internal constructor(
     internal val colorway: Int,
     private val paintable: Boolean,
     private var glowPixels: ByteArray? = null,
+    internal val top: Float = 0f,
 ) {
     var texture: Identifier? = null
         private set

@@ -287,32 +287,7 @@ internal class PetScene(private val asset: PetAsset) : AutoCloseable {
 
     fun extent(preview: Preview): PetExtent? {
         if (failed || !preview.ready) return null
-        val source = preview.out
-        var minX = Float.POSITIVE_INFINITY
-        var maxX = Float.NEGATIVE_INFINITY
-        var maxY = Float.NEGATIVE_INFINITY
-        var minZ = Float.POSITIVE_INFINITY
-        var maxZ = Float.NEGATIVE_INFINITY
-        for (run in 0 until runs.size / 4) {
-            val start = runs[run * 4 + 1] * 4
-            val end = start + runs[run * 4 + 2] * 4
-            for (i in start until end) {
-                val b = bones[i] * 12
-                val px = positions[i * 3]
-                val py = positions[i * 3 + 1]
-                val pz = positions[i * 3 + 2]
-                val x = source[b] * px + source[b + 1] * py + source[b + 2] * pz + source[b + 3]
-                val y = source[b + 4] * px + source[b + 5] * py + source[b + 6] * pz + source[b + 7]
-                val z = source[b + 8] * px + source[b + 9] * py + source[b + 10] * pz + source[b + 11]
-                if (x < minX) minX = x
-                if (x > maxX) maxX = x
-                if (y > maxY) maxY = y
-                if (z < minZ) minZ = z
-                if (z > maxZ) maxZ = z
-            }
-        }
-        if (minX > maxX) return null
-        return PetExtent(minX, maxX, minZ, maxZ, maxY)
+        return PetExtent.of(positions, bones, runs, preview.out)
     }
 
     private fun firePreview(preview: Preview) {
