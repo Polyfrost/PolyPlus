@@ -3,6 +3,8 @@ package org.polyfrost.polyplus.client.gui
 import androidx.compose.ui.graphics.painter.Painter
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import org.polyfrost.polyplus.client.gui.replays.openBrowserSafely
+import org.polyfrost.polyplus.compat.replay.ReplayProviders
 
 //? if fabric || ornithe {
 import net.fabricmc.loader.api.FabricLoader
@@ -68,6 +70,15 @@ internal object ModIntegrationButtons {
     fun available(): List<ModIntegrationButton> = all.filter(::isAvailable)
 
     fun availableModMenu(): ModIntegrationButton? = modMenuButton.takeIf(::isAvailable)
+
+    fun replays(): List<ModIntegrationButton> = ReplayProviders.available.map { provider ->
+        ModIntegrationButton(
+            icon = ASSETS + "video-recorder.svg",
+            tooltip = "${provider.name} replays",
+            isPresent = { true },
+            onClick = { provider.openBrowserSafely() },
+        )
+    }
 
     fun withoutModMenu(): List<ModIntegrationButton> = available() - modMenuButton
 
