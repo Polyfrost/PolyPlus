@@ -59,6 +59,7 @@ object GenericModNames {
         "LootBeams" to "Loot Beams",
         "EffectTimerPlus" to "Effect Timer",
         "VignetteTweaks" to "Vignette Tweaks",
+        "SoundTweaks" to "Sounds",
     )
 
     fun initialize() {
