@@ -42,7 +42,7 @@ class ServerChannelClashTest {
     private fun assertBothWork(channel: String) {
         val id = Identifier.parse(channel)
         val incoming = RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY)
-        incoming.writeIdentifier(id)
+        Identifier.STREAM_CODEC.encode(incoming, id)
         incoming.writeBytes(data)
         val payload = ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.decode(incoming).payload()
         assertEquals(data.size, (payload as OtherPayload).size)
@@ -50,7 +50,7 @@ class ServerChannelClashTest {
 
         val outgoing = FriendlyByteBuf(Unpooled.buffer())
         ServerboundCustomPayloadPacket.STREAM_CODEC.encode(outgoing, ServerboundCustomPayloadPacket(RawPayload(CustomPacketPayload.Type(id), data)))
-        assertEquals(id, outgoing.readIdentifier())
+        assertEquals(id, Identifier.STREAM_CODEC.decode(outgoing))
         assertArrayEquals(data, ByteArray(outgoing.readableBytes()).also { outgoing.readBytes(it) })
     }
 
@@ -59,13 +59,13 @@ class ServerChannelClashTest {
         val id = Identifier.parse("polyplus_test:alone")
         ServerChannels.register("polyplus_test:alone") {}
         val incoming = RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY)
-        incoming.writeIdentifier(id)
+        Identifier.STREAM_CODEC.encode(incoming, id)
         incoming.writeBytes(data)
         val packet = ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.decode(incoming)
 
         val recorded = RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY)
         ClientboundCustomPayloadPacket.GAMEPLAY_STREAM_CODEC.encode(recorded, packet)
-        assertEquals(id, recorded.readIdentifier())
+        assertEquals(id, Identifier.STREAM_CODEC.decode(recorded))
         assertArrayEquals(data, ByteArray(recorded.readableBytes()).also { recorded.readBytes(it) })
     }
 

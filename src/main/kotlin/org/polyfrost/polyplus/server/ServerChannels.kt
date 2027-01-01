@@ -125,7 +125,7 @@ object ServerChannels {
         if (channel !in active) return null
         val end = buffer.readerIndex()
         buffer.readerIndex(start)
-        buffer.readIdentifier()
+        Identifier.STREAM_CODEC.decode(buffer)
         val data = ByteArray(buffer.readableBytes())
         buffer.readBytes(data)
         buffer.readerIndex(end)
