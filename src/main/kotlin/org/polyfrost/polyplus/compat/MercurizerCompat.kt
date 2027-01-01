@@ -1,21 +1,36 @@
 package org.polyfrost.polyplus.compat
 
 //? if > 1.8.9 {
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 object MercurizerCompat {
     private const val PACKAGE = "dev.edonme.mercurizer.client"
 
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/MercurizerCompat"))
 
-    fun startupScreen(menu: Screen): Screen? {
-        if (hook.broken) return null
-        return hook.attempt("Couldn't run Mercurizer's startup checks from the main menu", null) {
-            benchmark(menu) ?: gpuWarning(menu)
+    fun onMenuInit(menu: Screen) {
+        if (!Mods.mercurizer || hook.broken) return
+        var checked = false
+        ScreenEvents.afterTick(menu).register {
+            if (checked || ClientPlatform.currentScreen() !== menu || !idle(menu)) return@register
+            checked = true
+            startupScreen(menu)?.let(ClientPlatform::setScreen)
         }
     }
+
+    private fun idle(menu: Screen): Boolean =
+        if (menu is PolyPlusLobbyScreen) menu.emoteWheelReady() else !StartupOverlay.active
+
+    private fun startupScreen(menu: Screen): Screen? =
+        hook.attempt("Couldn't run Mercurizer's startup checks from the main menu", null) {
+            benchmark(menu) ?: gpuWarning(menu)
+        }
 
     private fun benchmark(menu: Screen): Screen? {
         val due = type("MercurizerBenchmarkController")
