@@ -11,7 +11,7 @@ object MercurizerCompat {
     private val hook = ReflectiveHook(LogManager.getLogger("PolyPlus/MercurizerCompat"))
 
     fun startupScreen(menu: Screen): Screen? {
-        if (!Mods.mercurizer || hook.broken) return null
+        if (hook.broken) return null
         return hook.attempt("Couldn't run Mercurizer's startup checks from the main menu", null) {
             benchmark(menu) ?: gpuWarning(menu)
         }

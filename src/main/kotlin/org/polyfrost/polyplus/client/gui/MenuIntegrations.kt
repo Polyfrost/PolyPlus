@@ -27,14 +27,15 @@ import org.polyfrost.design.ui.components.Badge
 import org.polyfrost.design.ui.components.BadgeStyle
 import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.polyplus.client.utils.ClientPlatform
-import org.polyfrost.polyplus.compat.Mods
 import java.nio.file.Files
 import java.util.function.Function
 import java.util.function.IntSupplier
 
 //? if > 1.8.9 {
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.compat.MercurizerCompat
+import org.polyfrost.polyplus.compat.Mods
 import java.lang.ref.WeakReference
 //?}
 
@@ -190,7 +191,7 @@ internal object MenuIntegrations {
         ScreenEvents.remove(menu).register { if (promptTarget?.get() === it) promptTarget = null }
         if (prompted) return
         ScreenEvents.afterTick(menu).register {
-            if (prompted || promptTarget?.get() !== it) return@register
+            if (prompted || StartupOverlay.active || promptTarget?.get() !== it) return@register
             prompted = true
             val prompt = entries.firstNotNullOfOrNull { entry -> entry.prompt(it) }
                 ?: if (mercurizer) MercurizerCompat.startupScreen(it) else null
