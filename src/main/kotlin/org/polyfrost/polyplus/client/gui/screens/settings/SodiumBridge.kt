@@ -1,7 +1,6 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if > 1.8.9 {
-import androidx.compose.runtime.SnapshotMutationPolicy
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
@@ -24,15 +23,25 @@ internal class SodiumPageRef(
     val external: Consumer<Screen>?,
 )
 
-internal class SodiumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, val run: (Screen?) -> Unit)
+internal class SodiumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, run: (Screen?) -> Unit) {
+    val run = LiveCallback(run)
+}
 
 internal class SodiumGroup(val title: String?, val rows: List<SettingRow>, val actions: List<SodiumAction>)
 
-internal object SodiumGroupsPolicy : SnapshotMutationPolicy<List<SodiumGroup>?> {
+internal object SodiumGroupsPolicy : RowPolicy<List<SodiumGroup>?> {
     override fun equivalent(a: List<SodiumGroup>?, b: List<SodiumGroup>?): Boolean = if (a == null || b == null) {
         a === b
     } else {
         sameItems(a, b) { x, y -> x.title == y.title && sameRows(x.rows, y.rows) && sameItems(x.actions, y.actions, ::sameAction) }
+    }
+
+    override fun follow(shown: List<SodiumGroup>?, newest: List<SodiumGroup>?) {
+        if (newest == null) return
+        shown?.forEachIndexed { i, group ->
+            followRows(group.rows, newest[i].rows)
+            group.actions.forEachIndexed { j, action -> action.run.follow(newest[i].actions[j].run) }
+        }
     }
 
     private fun sameAction(a: SodiumAction, b: SodiumAction): Boolean =

@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
-import androidx.compose.runtime.SnapshotMutationPolicy
 import org.polyfrost.polyplus.client.gui.SOCIAL_ASSETS
 
 internal enum class SettingsCategory(val english: String, val icon: String) {
@@ -22,9 +21,13 @@ internal enum class SettingsCategory(val english: String, val icon: String) {
 internal val SettingsCategory.entryId: String get() = "minecraft:" + name.lowercase()
 
 internal sealed interface SettingKind {
-    class Toggle(val on: Boolean, val set: (Boolean) -> Unit) : SettingKind
+    class Toggle(val on: Boolean, set: (Boolean) -> Unit) : SettingKind {
+        val set = LiveCallback(set)
+    }
 
-    class Choice(val options: List<String>, val selected: Int, val select: (Int) -> Unit) : SettingKind
+    class Choice(val options: List<String>, val selected: Int, select: (Int) -> Unit) : SettingKind {
+        val select = LiveCallback(select)
+    }
 
     class Range(
         val value: Float,
@@ -32,8 +35,10 @@ internal sealed interface SettingKind {
         val step: Float,
         val live: Boolean,
         val text: (Float) -> String,
-        val set: (Float) -> Unit,
-    ) : SettingKind
+        set: (Float) -> Unit,
+    ) : SettingKind {
+        val set = LiveCallback(set)
+    }
 }
 
 internal class SettingRow(
@@ -46,16 +51,27 @@ internal class SettingRow(
     val reset: SettingReset? = null,
 )
 
-internal class SettingReset(val atDefault: Boolean, val apply: () -> Unit)
+internal class SettingReset(val atDefault: Boolean, apply: () -> Unit) {
+    private val callback = LiveCallback<Unit> { apply() }
+
+    fun apply() = callback(Unit)
+
+    fun follow(newest: SettingReset) = callback.follow(newest.callback)
+}
 
 internal class SettingSection(val title: String, val rows: List<SettingRow>)
 
-internal object SectionsPolicy : SnapshotMutationPolicy<List<SettingSection>> {
+internal object SectionsPolicy : RowPolicy<List<SettingSection>> {
     override fun equivalent(a: List<SettingSection>, b: List<SettingSection>): Boolean = sameItems(a, b, ::sameSection)
+
+    override fun follow(shown: List<SettingSection>, newest: List<SettingSection>) =
+        shown.forEachIndexed { i, section -> followRows(section.rows, newest[i].rows) }
 }
 
-internal object SectionPolicy : SnapshotMutationPolicy<SettingSection> {
+internal object SectionPolicy : RowPolicy<SettingSection> {
     override fun equivalent(a: SettingSection, b: SettingSection): Boolean = sameSection(a, b)
+
+    override fun follow(shown: SettingSection, newest: SettingSection) = followRows(shown.rows, newest.rows)
 }
 
 internal fun sameSection(a: SettingSection, b: SettingSection): Boolean = a.title == b.title && sameRows(a.rows, b.rows)
@@ -77,4 +93,17 @@ private fun sameKind(a: SettingKind, b: SettingKind): Boolean = when (a) {
     is SettingKind.Range ->
         b is SettingKind.Range && a.value == b.value && a.range == b.range && a.step == b.step && a.live == b.live &&
             a.text(a.value) == b.text(b.value)
+}
+
+internal fun followRows(shown: List<SettingRow>, newest: List<SettingRow>) = shown.forEachIndexed { i, row -> followRow(row, newest[i]) }
+
+internal fun followRow(shown: SettingRow, newest: SettingRow) {
+    newest.reset?.let { shown.reset?.follow(it) }
+    val kind = shown.kind
+    val newestKind = newest.kind
+    when {
+        kind is SettingKind.Toggle && newestKind is SettingKind.Toggle -> kind.set.follow(newestKind.set)
+        kind is SettingKind.Choice && newestKind is SettingKind.Choice -> kind.select.follow(newestKind.select)
+        kind is SettingKind.Range && newestKind is SettingKind.Range -> kind.set.follow(newestKind.set)
+    }
 }

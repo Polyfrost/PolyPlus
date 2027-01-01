@@ -1,6 +1,5 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
-import androidx.compose.runtime.SnapshotMutationPolicy
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.polyplus.compat.SoundTweaksCompat
 //? if > 1.8.9 {
@@ -36,9 +35,12 @@ internal class GeneralAction(
 
 internal class GeneralSection(val section: SettingSection, val actions: List<GeneralAction> = emptyList())
 
-internal object GeneralSectionsPolicy : SnapshotMutationPolicy<List<GeneralSection>> {
+internal object GeneralSectionsPolicy : RowPolicy<List<GeneralSection>> {
     override fun equivalent(a: List<GeneralSection>, b: List<GeneralSection>): Boolean =
         sameItems(a, b) { x, y -> sameSection(x.section, y.section) && sameItems(x.actions, y.actions, ::sameAction) }
+
+    override fun follow(shown: List<GeneralSection>, newest: List<GeneralSection>) =
+        shown.forEachIndexed { i, section -> followRows(section.section.rows, newest[i].section.rows) }
 
     private fun sameAction(a: GeneralAction, b: GeneralAction): Boolean =
         a.key == b.key && a.label == b.label && a.hint == b.hint && a.enabled == b.enabled

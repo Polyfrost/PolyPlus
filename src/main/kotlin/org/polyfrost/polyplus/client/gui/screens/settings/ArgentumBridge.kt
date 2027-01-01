@@ -1,8 +1,7 @@
 package org.polyfrost.polyplus.client.gui.screens.settings
 
 //? if = 1.8.9 {
-/*import androidx.compose.runtime.SnapshotMutationPolicy
-import net.fabricmc.loader.api.FabricLoader
+/*import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.resources.language.I18n
@@ -16,15 +15,25 @@ import kotlin.math.roundToInt
 
 internal class ArgentumPageRef(val id: String, val label: String, val icon: String, val owner: SettingsOwner, val open: ((Screen?) -> Unit)? = null)
 
-internal class ArgentumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, val run: (Screen?) -> Unit)
+internal class ArgentumAction(val key: String, val label: String, val hint: String?, val enabled: Boolean, run: (Screen?) -> Unit) {
+    val run = LiveCallback(run)
+}
 
 internal class ArgentumGroup(val title: String?, val rows: List<SettingRow>, val actions: List<ArgentumAction>)
 
-internal object ArgentumGroupsPolicy : SnapshotMutationPolicy<List<ArgentumGroup>?> {
+internal object ArgentumGroupsPolicy : RowPolicy<List<ArgentumGroup>?> {
     override fun equivalent(a: List<ArgentumGroup>?, b: List<ArgentumGroup>?): Boolean = if (a == null || b == null) {
         a === b
     } else {
         sameItems(a, b) { x, y -> x.title == y.title && sameRows(x.rows, y.rows) && sameItems(x.actions, y.actions, ::sameAction) }
+    }
+
+    override fun follow(shown: List<ArgentumGroup>?, newest: List<ArgentumGroup>?) {
+        if (newest == null) return
+        shown?.forEachIndexed { i, group ->
+            followRows(group.rows, newest[i].rows)
+            group.actions.forEachIndexed { j, action -> action.run.follow(newest[i].actions[j].run) }
+        }
     }
 
     private fun sameAction(a: ArgentumAction, b: ArgentumAction): Boolean =
@@ -146,7 +155,7 @@ internal class ArgentumBridge private constructor() {
     fun dirty(): Boolean = session?.let { _ -> options().any { call(optionChanged, it) as Boolean } } ?: false
 
     fun begin() {
-        if (!dirty()) session = null
+        if (session != null && !dirty()) undo()
     }
 
     fun apply() {

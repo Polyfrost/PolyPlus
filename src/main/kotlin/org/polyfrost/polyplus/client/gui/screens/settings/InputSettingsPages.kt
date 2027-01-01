@@ -87,7 +87,8 @@ internal fun <T> rememberPolled(revision: Int, policy: SnapshotMutationPolicy<T>
     LaunchedEffect(state) {
         while (true) {
             delay(REFRESH_MILLIS)
-            state.value = read()
+            val newest = read()
+            if (!policy.equivalent(state.value, newest)) state.value = newest else if (policy is RowPolicy<T>) policy.follow(state.value, newest)
         }
     }
     return state.value
