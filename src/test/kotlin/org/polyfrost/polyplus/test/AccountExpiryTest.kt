@@ -38,4 +38,17 @@ class AccountExpiryTest {
         assertTrue(LauncherAccountStore.needsRefresh(account(expires = Instant.now().minus(Duration.ofMinutes(1)).toString())))
         assertFalse(LauncherAccountStore.needsRefresh(account(token = "", kind = "offline")))
     }
+
+    @Test
+    fun `an expired session only needs a sign-in when it cannot be renewed`() {
+        val past = Instant.now().minus(Duration.ofDays(2)).toString()
+        val later = Instant.now().plus(Duration.ofHours(1)).toString()
+        fun account(refresh: String = "r", signedOut: Boolean = false, kind: String = "microsoft", expires: String = past) =
+            LauncherAccountStore.StoredAccount("id", "name", "t", refresh, expires, kind, signedOut)
+        assertFalse(LauncherAccountStore.needsSignIn(account()))
+        assertTrue(LauncherAccountStore.needsSignIn(account(refresh = "")))
+        assertFalse(LauncherAccountStore.needsSignIn(account(refresh = "", expires = later)))
+        assertTrue(LauncherAccountStore.needsSignIn(account(signedOut = true, expires = later)))
+        assertFalse(LauncherAccountStore.needsSignIn(account(refresh = "", kind = "offline")))
+    }
 }

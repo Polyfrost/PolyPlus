@@ -327,10 +327,10 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
     val subtitle = when {
         confirmRemove -> "Remove?"
         busy -> actions.busy ?: kind
-        account.expired -> "Signed out. Sign in again to play online."
+        account.signedOut -> "Signed out. Sign in again to play online."
         else -> kind
     }
-    val warn = confirmRemove || (account.expired && !busy)
+    val warn = confirmRemove || (account.signedOut && !busy)
     Row(
         Modifier
             .fillMaxWidth()
@@ -342,7 +342,11 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
                 confirmByController = true
                 confirmRemove = true
             }
-            .controllerAction(ControllerButton.Y, "Refresh", enabled = idle && !busy && !confirmRemove && account.refreshable) { state.refresh(account) }
+            .controllerAction(
+                ControllerButton.Y,
+                if (account.signedOut) "Sign in again" else "Refresh",
+                enabled = idle && !busy && !confirmRemove && (account.signedOut || account.refreshable),
+            ) { if (account.signedOut) state.open(AccountsPage.AddMicrosoft) else state.refresh(account) }
             .then(if (account.active) Modifier.focusableOnController() else Modifier)
             .hoverable(hover.interactionSource)
             .selectableRow(
@@ -388,8 +392,8 @@ private fun AccountRow(state: AccountsPanelState, account: OneLauncherAccounts.A
             }
 
             else -> {
-                if (account.expired && account.refreshable) {
-                    TextButton(text = "Sign in again", onClick = { state.refresh(account) }, size = ControlSize.Compact, enabled = idle)
+                if (account.signedOut) {
+                    TextButton(text = "Sign in again", onClick = { state.open(AccountsPage.AddMicrosoft) }, size = ControlSize.Compact, enabled = idle)
                 } else if (revealed && account.refreshable) {
                     RowIcon("refresh-cw-01", "Refresh ${account.username}", theme.textColorSecondary, idle) { state.refresh(account) }
                 }

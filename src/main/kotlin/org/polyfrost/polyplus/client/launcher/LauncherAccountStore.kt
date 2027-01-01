@@ -73,6 +73,9 @@ object LauncherAccountStore {
     fun isSignedOut(account: StoredAccount): Boolean =
         isMicrosoft(account) && (account.signedOut || account.accessToken.isBlank())
 
+    fun needsSignIn(account: StoredAccount): Boolean =
+        isSignedOut(account) || (isMicrosoft(account) && !isRefreshable(account) && isExpired(account.expires))
+
     fun needsRefresh(account: StoredAccount): Boolean =
         isMicrosoft(account) && (isSignedOut(account) || isExpired(account.expires))
 

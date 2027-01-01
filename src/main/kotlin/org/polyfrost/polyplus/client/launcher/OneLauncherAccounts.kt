@@ -15,7 +15,7 @@ object OneLauncherAccounts {
         val microsoft: Boolean,
         val refreshable: Boolean,
         val active: Boolean,
-        val expired: Boolean,
+        val signedOut: Boolean,
     )
 
     fun list(): List<Account> {
@@ -37,11 +37,12 @@ object OneLauncherAccounts {
                 refreshable = LauncherAccountStore.isRefreshable(stored),
                 active = id == activeId,
                 // The launch account has no refresh token so it can never be refreshed
-                expired = stored !== session && LauncherAccountStore.needsRefresh(stored),
+                signedOut = stored !== session && LauncherAccountStore.needsSignIn(stored),
             )
         }
     }
 
+    @Synchronized
     fun switchTo(id: UUID): Boolean {
         SessionAccounts.capture()
         val store = LauncherAccountStore.load()
@@ -94,7 +95,12 @@ object OneLauncherAccounts {
             "Only Microsoft accounts can be refreshed"
         }
 
-        val refreshed = MicrosoftAuth.refreshAccount(stored)
+        val refreshed = try {
+            MicrosoftAuth.refreshAccount(stored)
+        } catch (e: MicrosoftAuthException) {
+            if (e.signInRevoked) markSignedOut(key, stored.refreshToken)
+            throw e
+        }
 
         val current = LauncherAccountStore.load()
         val users = current.users.toMutableMap().apply { put(key, refreshed) }
@@ -107,6 +113,13 @@ object OneLauncherAccounts {
             if (refreshClient) PolyPlusClient.refresh()
         }
         return refreshed.toAccount(active = isDefault)
+    }
+
+    @Synchronized
+    private fun markSignedOut(key: String, refreshToken: String) {
+        val store = LauncherAccountStore.load()
+        val current = store.users[key]?.takeIf { it.refreshToken == refreshToken } ?: return
+        LauncherAccountStore.save(store.copy(users = store.users + (key to current.copy(signedOut = true))))
     }
 
     fun addOffline(rawUsername: String): Account {
@@ -147,6 +160,6 @@ object OneLauncherAccounts {
         microsoft = LauncherAccountStore.isMicrosoft(this),
         refreshable = LauncherAccountStore.isRefreshable(this),
         active = active,
-        expired = LauncherAccountStore.needsRefresh(this),
+        signedOut = LauncherAccountStore.needsSignIn(this),
     )
 }
