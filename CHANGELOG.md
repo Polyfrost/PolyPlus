@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 - The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
+### Added
+
+- Double-click a world, server or replay next to Recent in the lobby's play card to open it
+
+### Changed
+
+- The current world, server or replay that isn't one of your recent ones now shows last in that row instead of first
+
 ## [2.8.0] - 2026-12-25
 
 ### Added

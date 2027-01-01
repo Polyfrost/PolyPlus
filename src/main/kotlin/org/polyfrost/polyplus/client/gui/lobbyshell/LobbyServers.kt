@@ -46,6 +46,9 @@ internal class ServerEntry(
     val key: String get() = "$kind:${System.identityHashCode(data)}:${data.ip}"
 }
 
+/** The selected item goes last, so the other tiles stay put between the two clicks of a double-click. */
+internal fun <T> withPinnedLast(rows: List<T>, pinned: T): List<T> = rows.take(LobbyServers.QUICK_ROWS - 1) + pinned
+
 internal sealed interface ServerSlot {
     val key: String
 }
@@ -405,7 +408,7 @@ internal class LobbyServers(private val minecraft: Minecraft) {
     fun quickRows(pinned: ServerData?): List<ServerEntry> {
         val rows = (recent + saved).distinctBy { it.data.ip.lowercase() }.take(QUICK_ROWS)
         if (pinned == null || rows.any { it.data.ip.equals(pinned.ip, ignoreCase = true) }) return rows
-        return (listOf(ServerEntry(pinned, ServerKind.UNSAVED)) + rows).take(QUICK_ROWS)
+        return withPinnedLast(rows, ServerEntry(pinned, ServerKind.UNSAVED))
     }
 
     fun resolve(old: ServerData): ServerData {
