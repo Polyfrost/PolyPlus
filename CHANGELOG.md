@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
+- Wardrobe pictures that were already drawn still showing your real skin after Stream Hider starts hiding it
 
 ## [2.8.1] - 2026-12-31
 
