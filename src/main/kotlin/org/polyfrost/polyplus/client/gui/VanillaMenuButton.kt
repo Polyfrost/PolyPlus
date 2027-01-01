@@ -23,6 +23,7 @@ import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.gui.screens.options.OptionsScreen
 import org.polyfrost.polyplus.client.PolyPlusBadge
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
+import org.polyfrost.polyplus.compat.MercurizerCompat
 import java.util.WeakHashMap
 //?} else
 //import net.minecraft.client.gui.components.Button
@@ -44,6 +45,7 @@ object VanillaMenuButton {
         ScreenEvents.AFTER_INIT.register(LATE_PHASE) { _, screen, _, _ ->
             val vanillaTitle = screen is TitleScreen && !MainMenuReplacement.replacesTitleScreen()
             if (vanillaTitle || MainMenuReplacement.isMenu(screen)) MenuIntegrations.onMenuInit(screen)
+            if (MainMenuReplacement.isMenu(screen)) MercurizerCompat.onMenuInit(screen)
             // AFTER_INIT also fires on resize, and OptionsScreen only re-lays out its widgets there instead of rebuilding them
             added[screen]?.takeIf { it in screen.children() }?.let {
                 it.x = screen.width - SIZE - MARGIN

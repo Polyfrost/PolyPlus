@@ -16,6 +16,7 @@ object Mods {
     val iris: Boolean by lazy { loaded("iris") }
     val keyframe: Boolean by lazy { loaded("keyframe") }
     val litematica: Boolean by lazy { loaded("litematica") }
+    val mercurizer: Boolean by lazy { loaded("mercurizer") }
     val notEnoughAnimations: Boolean by lazy { loaded("notenoughanimations") }
     val overflowAnimations: Boolean by lazy { loaded("overflowanimations") }
     val replayMod: Boolean by lazy { loaded("replaymod") }
