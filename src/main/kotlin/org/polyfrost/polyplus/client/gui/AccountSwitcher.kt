@@ -3,7 +3,7 @@
 
 package org.polyfrost.polyplus.client.gui
 
-import org.polyfrost.polyplus.client.gui.screens.ShellModal
+import org.polyfrost.polyplus.client.gui.screens.shellModalDensity
 import org.polyfrost.polyplus.client.gui.screens.shellModalSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -81,6 +81,7 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.ConsentStep
 import org.polyfrost.polyplus.client.gui.lobbyshell.CustomizeKit
 import org.polyfrost.polyplus.client.gui.lobbyshell.DrillRow
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyIcon
+import org.polyfrost.polyplus.client.gui.lobbyshell.LocalRootSize
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelHeader
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelHint
 import org.polyfrost.polyplus.client.gui.lobbyshell.PanelPageColumn
@@ -230,7 +231,8 @@ internal fun AccountSwitcherContent(actions: AccountActions, onClose: () -> Unit
         onClose()
     }
     EscapeCloses { if (!state.back()) close() }
-    CompositionLocalProvider(LocalDensity provides scaledDensity(ShellModal.UI_SCALE)) {
+    val root = LocalRootSize.current
+    CompositionLocalProvider(LocalDensity provides shellModalDensity(root.width, root.height)) {
         Box(
             Modifier
                 .fillMaxSize()

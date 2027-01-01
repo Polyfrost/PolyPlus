@@ -79,7 +79,6 @@ import org.polyfrost.polyplus.client.gui.lobbyshell.headShape
 import org.polyfrost.polyplus.client.gui.lobbyshell.panel
 import org.polyfrost.polyplus.client.gui.lobbyshell.sceneFrost
 import org.polyfrost.polyplus.client.gui.pausescreen.pauseGlass
-import org.polyfrost.polyplus.client.gui.scaledDensity
 import org.polyfrost.polyplus.client.gui.usableScale
 import org.polyfrost.polyplus.client.gui.usableSize
 import org.polyfrost.polyplus.client.utils.ClientPlatform
@@ -241,7 +240,7 @@ internal fun PageViewport(content: @Composable BoxScope.() -> Unit) {
 @Composable
 private fun ModalViewport(content: @Composable BoxScope.() -> Unit) {
     RootSize { widthPx, heightPx ->
-        CompositionLocalProvider(LocalDensity provides scaledDensity(ShellModal.UI_SCALE), LocalRootSize provides Size(widthPx, heightPx)) {
+        CompositionLocalProvider(LocalDensity provides shellModalDensity(widthPx, heightPx), LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize(), content = content)
         }
     }
