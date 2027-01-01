@@ -49,6 +49,7 @@ import org.polyfrost.polyplus.client.host.HostWorldManager
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.client.lobby.LobbyScene
 import org.polyfrost.polyplus.client.lobby.LobbyWardrobe
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.party.PartyJoin
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -192,7 +193,7 @@ internal class LobbyShell(private val screen: Screen, firstPage: LobbyPage, val 
         PolyPlusLobbyConfig.save()
     }
 
-    fun warningShown(): Boolean = !feed.starting.value && BadMods.warnings.isNotEmpty()
+    fun warningShown(): Boolean = !StartupOverlay.active && BadMods.warnings.isNotEmpty()
 
     fun skipIntro(): Boolean = (!setup || LobbyScene.overlayAlpha <= 0f) && !LobbyWardrobe.open && LobbyScene.skipIntro()
 

@@ -1020,7 +1020,6 @@ private fun BoxScope.SceneTags(lobby: LobbyShell, feed: LobbyFeed, root: IntSize
 internal class LobbyFeed {
     val chrome = mutableFloatStateOf(LobbyScene.overlayAlpha)
     val depart = mutableFloatStateOf(LobbyScene.departProgress)
-    val starting = mutableStateOf(StartupOverlay.active)
     val tags = mutableStateOf(emptyList<LobbyScene.Label>(), SameTags)
     var root = IntSize.Zero
     var glass: (() -> Unit)? = null
@@ -1031,7 +1030,6 @@ internal class LobbyFeed {
     fun pull() {
         chrome.floatValue = if (LobbyWardrobe.open) 1f else LobbyScene.overlayAlpha
         depart.floatValue = LobbyScene.departProgress
-        starting.value = StartupOverlay.active
         val labels = LobbyScene.labels
         tags.value = labels
         place(labels)

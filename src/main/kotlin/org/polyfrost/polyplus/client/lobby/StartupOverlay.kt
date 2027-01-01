@@ -4,6 +4,9 @@ package org.polyfrost.polyplus.client.lobby
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import net.minecraft.client.Minecraft
@@ -76,9 +79,8 @@ object StartupOverlay {
     @Volatile
     var cardGrow = 1f
 
-    @JvmField
-    @Volatile
-    var active = false
+    var active by mutableStateOf(false)
+        private set
 
     private var shownProgress = 0f
     private var overlayDrawn = false
