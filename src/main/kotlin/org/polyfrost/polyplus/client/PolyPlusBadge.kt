@@ -7,7 +7,6 @@ import net.minecraft.resources.Identifier
 import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.cosmetics.CosmeticCatalog
 import org.polyfrost.polyplus.client.nameplate.NameplateBadges
-import org.polyfrost.polyplus.mixin.client.access.EntityRendererInvoker
 import java.util.Optional
 import java.util.UUID
 
@@ -254,12 +253,14 @@ object PolyPlusBadge {
 
     fun showsOwnName(player: Player): Boolean {
         val dispatcher = Minecraft.getInstance().entityRenderDispatcher
-        val renderer = dispatcher.getRenderer<Player>(player) as EntityRendererInvoker
+        val renderer = dispatcher.getRenderer<Player>(player)
         //? if >= 1.21.4 {
         val distanceSq = dispatcher.distanceToSqr(player)
-        return ApolloNametags.showsName(player, renderer.`polyplus$showsName`(player, distanceSq), distanceSq)
-        //?} else {
-        /*return renderer.`polyplus$showsName`(player)
+        return ApolloNametags.showsName(player, renderer.shouldShowName(player, distanceSq), distanceSq)
+        //?} elif > 1.8.9 {
+        /*return renderer.shouldShowName(player)
+        *///?} else {
+        /*return renderer.shouldRenderNameTag(player)
         *///?}
     }
 
