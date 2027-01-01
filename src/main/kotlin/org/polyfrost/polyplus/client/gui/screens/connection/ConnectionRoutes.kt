@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.DisconnectedScreen
 import net.minecraft.client.gui.screens.GenericMessageScreen
+import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.polyfrost.polyplus.client.gui.screens.ScreenRouter
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext
@@ -30,7 +31,7 @@ object ConnectionRoutes {
             DisconnectedScreen::class.java -> DisconnectedShellScreen(shell, screen as DisconnectedScreen)
 
             GenericMessageScreen::class.java ->
-                if (startupMessage(screen)) null else StatusMessageScreen(shell, screen as GenericMessageScreen)
+                if (replacesMessage(screen.title)) StatusMessageScreen(shell, screen as GenericMessageScreen) else null
 
             else -> null
         }
@@ -61,7 +62,18 @@ object ConnectionRoutes {
         *///?}
 
     //? if > 1.8.9 {
-    private fun startupMessage(screen: Screen): Boolean =
-        (screen.title.contents as? TranslatableContents)?.key == "gui.loadingMinecraft"
+    private val vanillaMessages = setOf(
+        "createWorld.preparing",
+        "dataPack.validation.working",
+        "menu.savingLevel",
+        "multiplayer.applyingPack",
+        "recover_world.restoring",
+        "selectWorld.data_read",
+        "selectWorld.resource_load",
+    )
+
+    // other mods look for their own message screen to close it, so theirs can't be replaced
+    internal fun replacesMessage(title: Component): Boolean =
+        title === TerrainCard.PREPARING || (title.contents as? TranslatableContents)?.key in vanillaMessages
     //?}
 }
