@@ -45,8 +45,11 @@ object EosRtcSupport {
     }
 
     private fun extractXAudio(): String? = runCatching {
-        val stream = EosRtcSupport::class.java.classLoader.getResourceAsStream("natives/$XAUDIO") ?: return null
-        val folder: Path = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir"), "polyplus-eos"))
+        val arm64 = EosNativeSupport.platform.endsWith("-aarch64")
+        val resource = if (arm64) "natives/arm64/$XAUDIO" else "natives/$XAUDIO"
+        val stream = EosRtcSupport::class.java.classLoader.getResourceAsStream(resource) ?: return null
+        val base = Path.of(System.getProperty("java.io.tmpdir"), "polyplus-eos")
+        val folder: Path = Files.createDirectories(if (arm64) base.resolve("arm64") else base)
         val target = folder.resolve(XAUDIO)
         stream.use { input ->
             runCatching { Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING) }
