@@ -326,6 +326,7 @@ internal object PetSimulation {
     private const val QUARTER_TURN = Math.PI / 2.0
     private const val STAGE_PULL = 0.25
     private const val SNAP_LIFTS = 2
+    private const val SNAP_DIPS = 1
     private const val SNAP_RETRY_SECONDS = 1.0
     private const val FLY_WAYPOINT_LIFT = 0.1
     private const val FLY_WAYPOINT_REACH = 0.5
@@ -1202,7 +1203,7 @@ internal object PetSimulation {
         return findBlockSpot(asset, owner, level, yaw)
     }
 
-    /** Rings around the owner only fit a pet in a narrow tunnel when the owner looks along it, block centers always do */
+    /** For narrow tunnels, where the rings around the owner only fit a pet while the owner looks along the tunnel */
     private fun findBlockSpot(asset: PetAsset, owner: PetOwner, level: ClientLevel, yaw: Double): Boolean {
         val x = floor(owner.x) + 0.5
         val z = floor(owner.z) + 0.5
@@ -1210,17 +1211,17 @@ internal object PetSimulation {
         for (i in 0 until BLOCK_SIDES) {
             val turns = (i + 1) / 2
             val angle = (facing + if (i % 2 == 1) turns else -turns) * QUARTER_TURN
-            if (spotAt(asset, owner, level, x + sin(angle), z - cos(angle), PetPath.MAX_DROP)) return true
+            if (spotAt(asset, owner, level, x + sin(angle), z - cos(angle), PetPath.MAX_DROP, SNAP_DIPS)) return true
         }
         return false
     }
 
-    private fun spotAt(asset: PetAsset, owner: PetOwner, level: ClientLevel, x: Double, z: Double, drop: Double): Boolean {
+    private fun spotAt(asset: PetAsset, owner: PetOwner, level: ClientLevel, x: Double, z: Double, drop: Double, dips: Int = 0): Boolean {
         val halfWidth = halfWidth(asset)
         val height = height(asset)
         if (asset.archetype == PetArchetype.Flying) {
-            for (lift in 0..SNAP_LIFTS) {
-                val y = owner.y + FLY_HEIGHT + lift
+            for (step in 0..SNAP_LIFTS + dips) {
+                val y = owner.y + FLY_HEIGHT + if (step > SNAP_LIFTS) SNAP_LIFTS - step else step
                 if (PetCollision.overlaps(level, x, y, z, halfWidth, height)) continue
                 if (PetCollision.hazard(level, x, y, z, halfWidth, height) == PetCollision.DANGER) continue
                 spot[0] = x
