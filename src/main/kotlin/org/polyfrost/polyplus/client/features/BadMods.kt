@@ -20,13 +20,13 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.TitleScreen
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
-import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.polyplus.client.PolyPlusClient
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.gui.BadModsScreen
-import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen
 import org.polyfrost.polyplus.client.gui.PolyPlusMainMenuScreen
 import org.polyfrost.polyplus.client.gui.MainMenuReplacement
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.utils.runSuspendCatching
 import org.polyfrost.polyplus.privacy.PrivacyConsent
@@ -173,19 +173,17 @@ object BadMods {
                 alternative = alternative,
             )
         }
-        val handler: (FramebufferRenderEvent.End) -> Boolean = { showWhenReady() }
+        val handler: (TickEvent.End) -> Boolean = { showWhenReady() }
         eventHandler(handler)
     }
 
     private fun showWhenReady(): Boolean {
         if (warnings.isEmpty()) return true
         return when (val screen = ClientPlatform.currentScreen()) {
-            is PolyPlusLobbyScreen -> true
-
             is PolyPlusMainMenuScreen -> true
 
             is TitleScreen -> {
-                if (MainMenuReplacement.replacesTitleScreen()) return false
+                if (StartupOverlay.covering || MainMenuReplacement.replacesTitleScreen()) return false
                 //? if > 1.8.9 {
                 Minecraft.getInstance().execute { ClientPlatform.setScreen(BadModsScreen(screen)) }
                 //?} else {

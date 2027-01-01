@@ -4,6 +4,9 @@ package org.polyfrost.polyplus.client.lobby
 
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import net.minecraft.client.Minecraft
@@ -80,6 +83,9 @@ object StartupOverlay {
     @Volatile
     var active = false
 
+    var covering by mutableStateOf(false)
+        private set
+
     private var shownProgress = 0f
     private var overlayDrawn = false
     private var holdNanos = 0L
@@ -113,6 +119,7 @@ object StartupOverlay {
             cardGrow = 0f
             overlayDrawn = false
             active = true
+            covering = true
         } else if (active) {
             overlayDrawn = false
         }
@@ -399,6 +406,7 @@ object StartupOverlay {
 
     private fun finished(mc: Minecraft) {
         active = false
+        covering = false
         cardGrow = 1f
         StartupTextures.release(mc)
     }

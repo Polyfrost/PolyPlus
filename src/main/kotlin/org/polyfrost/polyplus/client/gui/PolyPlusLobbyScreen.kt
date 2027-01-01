@@ -81,6 +81,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
             WheelOverlay.consumeButton(button, true)
             return true
         }
+        if (lobby.warningShown()) return false
         if (emoteWheelReady() && EmoteWheelKeybind.claimsButton(button)) return true
         keyNavigated = false
         return StartupOverlay.active || lobby.skipIntro()
@@ -91,6 +92,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
             if (key == InputConstants.KEY_ESCAPE) WheelOverlay.consumeEscape()
             return key !in wheelKeys
         }
+        if (lobby.warningShown()) return super.handleKeyPressed(key, modifiers)
         if (emoteWheelReady() && EmoteWheelKeybind.claimsKey(key, modifiers)) return true
         if (key in navigationKeys || Controllers.isDispatching) keyNavigated = true
         LobbyAntics.key(key, lobby.calm())
@@ -171,7 +173,7 @@ class PolyPlusLobbyScreen internal constructor(firstPage: LobbyPage) : OneConfig
     internal fun showPage(page: LobbyPage) = lobby.show(page)
 
     internal fun emoteWheelReady(): Boolean =
-        LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm()
+        LobbyScene.showing() && !LobbyScene.introPlaying() && !StartupOverlay.active && !lobby.page.frosted && lobby.calm() && !lobby.warningShown()
 
     private fun opensOneConfig(key: Int, modifiers: Int): Boolean {
         val bind = OneConfigConfig.oneConfigKeybind

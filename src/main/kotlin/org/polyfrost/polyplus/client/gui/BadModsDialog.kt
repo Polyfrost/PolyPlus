@@ -31,6 +31,7 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeScreen
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.polyplus.client.features.BadMods
+import org.polyfrost.polyplus.client.lobby.StartupOverlay
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 class BadModsScreen(parent: Screen?) :
@@ -51,7 +52,7 @@ class BadModsScreen(parent: Screen?) :
 @Composable
 internal fun BadModsDialog() {
     val warnings = BadMods.warnings
-    if (warnings.isEmpty()) return
+    if (StartupOverlay.covering || warnings.isEmpty()) return
     ModalDialog(onDismiss = BadMods::dismiss, width = 480.dp, dismissOnScrim = true, scrollBody = false) {
         DialogBody {
             BadModsContent(warnings, onDismiss = BadMods::dismiss, onDisable = BadMods::ignoreShown)

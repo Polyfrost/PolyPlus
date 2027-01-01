@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The problematic mods warning takes clicks and keys while the lobby is still loading, and still shows if the lobby can't load
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
 
 ## [2.8.1] - 2026-12-31
