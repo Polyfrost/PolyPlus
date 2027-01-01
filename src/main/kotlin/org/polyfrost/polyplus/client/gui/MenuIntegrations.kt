@@ -191,13 +191,16 @@ internal object MenuIntegrations {
         ScreenEvents.remove(menu).register { if (promptTarget?.get() === it) promptTarget = null }
         if (prompted) return
         ScreenEvents.afterTick(menu).register {
-            if (prompted || StartupOverlay.active || promptTarget?.get() !== it) return@register
+            if (prompted || promptTarget?.get() !== it || !readyForPrompt(it)) return@register
             prompted = true
             val prompt = entries.firstNotNullOfOrNull { entry -> entry.prompt(it) }
                 ?: if (mercurizer) MercurizerCompat.startupScreen(it) else null
             prompt?.let(ClientPlatform::setScreen)
         }
     }
+
+    private fun readyForPrompt(menu: Screen): Boolean =
+        !StartupOverlay.active && (menu !is PolyPlusLobbyScreen || menu.lobby.calm())
     //?}
 }
 
