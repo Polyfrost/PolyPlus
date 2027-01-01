@@ -21,8 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.minecraft.client.Minecraft
-//? if >= 1.21.10
-import net.minecraft.core.ClientAsset
 import net.minecraft.resources.Identifier
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
@@ -71,11 +69,7 @@ private object BareSkin {
         *///?} else {
         /*val texture = DynamicTexture(SKIN_SIZE, SKIN_SIZE).apply { upload() }
         *///?}
-        //? if >= 1.21.10 {
-        Minecraft.getInstance().textureManager.register(ClientAsset.ResourceTexture(id).texturePath(), texture)
-        //?} else {
-        /*Minecraft.getInstance().textureManager.register(id, texture)
-        *///?}
+        Minecraft.getInstance().textureManager.register(id, texture)
         PreviewSkin(id, false)
     }
 }

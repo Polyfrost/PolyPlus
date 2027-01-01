@@ -60,6 +60,13 @@ object PolyPlusPartyConfig : Config(
     var partyPlayTogetherJoin = true
 
     @JvmStatic
+    @Switch(
+        title = "Notify When My Leader Switches Servers",
+        description = "Show a notification with a Join button when your party leader joins a server or hosts a world while you're playing.",
+    )
+    var partyLeaderMoveNotices = true
+
+    @JvmStatic
     @Dropdown(
         title = "Social Menu Size",
         description = "How much of the screen the Social menu takes up.",

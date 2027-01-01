@@ -272,7 +272,7 @@ object SkinLibrary {
     fun texture(hash: String, url: String): Identifier? {
         val key = hash.lowercase().takeIf { HASH_PATTERN.matches(it) } ?: return null
         textures[key]?.let { location ->
-            if (RemoteTextures.isRegistered(texturePath(key))) return location
+            if (RemoteTextures.isRegistered(location)) return location
             textures.remove(key, location)
         }
         if (System.currentTimeMillis() >= (textureFailed[key] ?: 0L) && textureLoading.add(key)) loadTexture(key, url)
@@ -560,7 +560,7 @@ object SkinLibrary {
                 file.inputStream().use(NativeImage::read).use { SkinHeads.register(texturePath(hash), it) }
                 //?}
                 RemoteTextures.register(texturePath(hash), file.toPath(), keepOnReset = true)
-                textures[hash] = textureLocation(hash)
+                textures[hash] = texturePath(hash)
                 textureFailed.remove(hash)
                 textureLoading.remove(hash)
                 textureVersion++
@@ -578,16 +578,8 @@ object SkinLibrary {
 
     private fun textureFile(hash: String): File = File(cacheDir, "textures/$hash.png")
 
-    private fun textureLocation(hash: String): Identifier =
-        Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "skin/$hash")
-
-    private fun texturePath(hash: String): Identifier {
-        //? if >= 1.21.10 {
-        return Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "textures/skin/$hash.png")
-        //?} else {
-        /*return textureLocation(hash)
-        *///?}
-    }
+    private fun texturePath(hash: String): Identifier =
+        Identifier.fromNamespaceAndPath(PolyPlusConstants.ID, "textures/skin/$hash.png")
 
     private fun modernLayout(source: BufferedImage): BufferedImage {
         if (source.height != 32) return source

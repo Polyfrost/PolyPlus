@@ -604,7 +604,7 @@ private fun ModIntegrationBar(
     modifier: Modifier,
     screen: Screen,
 ) {
-    val buttons = ModIntegrationButtons.available() + remember { MenuIntegrations.buttons() }
+    val buttons = ModIntegrationButtons.available() + remember { ModIntegrationButtons.replays() + MenuIntegrations.buttons() }
     if (buttons.isEmpty()) return
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         buttons.forEach { button ->
