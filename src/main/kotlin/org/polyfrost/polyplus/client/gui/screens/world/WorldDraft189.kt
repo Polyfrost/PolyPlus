@@ -357,7 +357,11 @@ internal class FlatWorldDraft189(private val screen: CustomizeFlatWorldScreen) :
         val at = list.size - 1 - index
         if (at !in list.indices) return
         list.removeAt(at)
-        settings.processLayers()
+        if (list.isEmpty()) {
+            settings = FlatWorldGeneratorSettings.of("3;minecraft:air;${settings.getBiome()};")
+        } else {
+            settings.processLayers()
+        }
         tick.intValue++
     }
 
