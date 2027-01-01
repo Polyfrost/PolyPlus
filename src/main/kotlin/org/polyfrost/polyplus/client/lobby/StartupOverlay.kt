@@ -2,7 +2,6 @@
 
 package org.polyfrost.polyplus.client.lobby
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -188,23 +187,28 @@ object StartupOverlay {
         *///?}
     }
 
-    private var downloadedPacksReloading = false
+    private var downloadedPacksChanged = false
 
     @JvmStatic
-    fun reloadDownloadedPacks(mc: Minecraft, original: Operation<CompletableFuture<Void>>): CompletableFuture<Void> {
-        downloadedPacksReloading = true
-        try {
-            return original.call(mc)
-        } finally {
-            downloadedPacksReloading = false
-        }
+    fun noteDownloadedPacks() {
+        downloadedPacksChanged = true
+    }
+
+    // vanilla holds a reload back while another one runs, so the mark stays until an overlay picks it up
+    @JvmStatic
+    fun takesDownloadedPacks(fadeIn: Boolean): Boolean {
+        val changed = downloadedPacksChanged
+        downloadedPacksChanged = false
+        return changed && fadeIn && enabled()
     }
 
     @JvmStatic
-    fun reloadsBehindLobby(fadeIn: Boolean): Boolean = fadeIn && downloadedPacksReloading && enabled()
+    fun lobbyFrame(mc: Minecraft, g: StartupGraphics, partial: Float) = StartupCanvas(mc, g).drawScreenBelow(partial)
 
     @JvmStatic
-    fun lobbyFrame(mc: Minecraft, g: StartupGraphics, partial: Float) = StartupCanvas(mc, g).drawScreenBelow(partial)
+    fun releaseReload(mc: Minecraft) {
+        if (!active) StartupTextures.release(mc)
+    }
 
     class ReloadState {
         internal val startNanos = System.nanoTime()
@@ -214,7 +218,7 @@ object StartupOverlay {
 
     @JvmStatic
     fun ownsReload(fadeIn: Boolean): Boolean {
-        if (!fadeIn || downloadedPacksReloading || !enabled()) return false
+        if (!fadeIn || !enabled()) return false
         val mc = Minecraft.getInstance()
         val screen = ClientPlatform.currentScreen()
         if (ScreenRouter.originOf(screen) == null || ConnectionRoutes.isConnectionScreen(screen)) return false
@@ -239,7 +243,7 @@ object StartupOverlay {
         val canvas = StartupCanvas(mc, g)
         if (leave >= 1f) {
             canvas.drawScreenBelow(partial)
-            if (!active) StartupTextures.release(mc)
+            releaseReload(mc)
             return true
         }
         StartupTextures.load(mc)

@@ -6,7 +6,10 @@ import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.packs.resources.ReloadInstance;
+import org.polyfrost.polyplus.client.gui.MainMenuReplacement;
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen;
+import org.polyfrost.polyplus.client.gui.screens.ScreenShell;
+import org.polyfrost.polyplus.client.gui.screens.connection.DisconnectedShellScreen;
 import org.polyfrost.polyplus.client.gui.screens.connection.StatusMessageScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.lobby.StartupOverlay;
@@ -68,28 +71,42 @@ public class MixinLoadingOverlay {
         boolean loaded = minecraft.isGameLoadFinished();
         polyplus$branded = StartupOverlay.begin(fadeIn, loaded);
         if (!polyplus$branded && StartupOverlay.ownsReload(fadeIn)) polyplus$reloadState = new StartupOverlay.ReloadState();
-        polyplus$behindLobby = StartupOverlay.reloadsBehindLobby(fadeIn);
-        if (!loaded || polyplus$reloadState != null) LobbyScene.noteReload(reload::isDone);
+        polyplus$behindLobby = StartupOverlay.takesDownloadedPacks(fadeIn);
+        if (!loaded || (polyplus$reloadState != null && !polyplus$behindLobby)) LobbyScene.noteReload(reload::isDone);
     }
 
     //? if >= 26.4 {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
-    private void polyplus$drawReload(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    private void polyplus$drawLobby(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         float partial = graphics.partialTicks();
     //?} elif >= 26.1 {
     /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
-    private void polyplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    private void polyplus$drawLobby(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?} else {
     /*@Inject(method = "render", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
+    private void polyplus$drawLobby(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    *///?}
+        if (!polyplus$behindLobby || !polyplus$returnsToLobby(ClientPlatform.INSTANCE.currentScreen())) return;
+        ci.cancel();
+        StartupOverlay.lobbyFrame(minecraft, graphics, partial);
+        polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
+        if (fadeOutStart > -1L) {
+            StartupOverlay.releaseReload(minecraft);
+            polyplus$close();
+        }
+    }
+
+    //? if >= 26.4 {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void polyplus$drawReload(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        float partial = graphics.partialTicks();
+    //?} elif >= 26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    private void polyplus$drawReload(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+    *///?} else {
+    /*@Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void polyplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
-        if (polyplus$behindLobby && polyplus$returnsToLobby(ClientPlatform.INSTANCE.currentScreen())) {
-            ci.cancel();
-            StartupOverlay.lobbyFrame(minecraft, graphics, partial);
-            polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
-            if (fadeOutStart > -1L) polyplus$close();
-            return;
-        }
         if (polyplus$reloadState == null) return;
         ci.cancel();
         polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
@@ -119,7 +136,9 @@ public class MixinLoadingOverlay {
     // joining a world loads its pack before isLocalServer is set, so there the message screen keeps its progress bar
     @Unique
     private boolean polyplus$returnsToLobby(@Nullable Screen screen) {
+        if (!MainMenuReplacement.enabled()) return false;
         if (screen instanceof PolyPlusLobbyScreen) return true;
+        if (screen instanceof DisconnectedShellScreen disconnected) return disconnected.getShell() == ScreenShell.Lobby;
         return minecraft.isLocalServer() && (screen instanceof StatusMessageScreen || screen instanceof GenericMessageScreen);
     }
 
