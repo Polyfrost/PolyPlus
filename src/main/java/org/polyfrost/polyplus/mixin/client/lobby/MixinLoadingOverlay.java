@@ -2,10 +2,12 @@ package org.polyfrost.polyplus.mixin.client.lobby;
 
 //? if > 1.8.9 {
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.packs.resources.ReloadInstance;
 import org.polyfrost.polyplus.client.gui.PolyPlusLobbyScreen;
+import org.polyfrost.polyplus.client.gui.screens.connection.StatusMessageScreen;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.lobby.StartupOverlay;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
@@ -81,7 +83,7 @@ public class MixinLoadingOverlay {
     /*@Inject(method = "render", at = @At("HEAD"), cancellable = true, order = POLYPLUS_BEFORE_OTHERS)
     private void polyplus$drawReload(GuiGraphics graphics, int mouseX, int mouseY, float partial, CallbackInfo ci) {
     *///?}
-        if (polyplus$behindLobby && ClientPlatform.INSTANCE.currentScreen() instanceof PolyPlusLobbyScreen) {
+        if (polyplus$behindLobby && polyplus$returnsToLobby(ClientPlatform.INSTANCE.currentScreen())) {
             ci.cancel();
             StartupOverlay.lobbyFrame(minecraft, graphics, partial);
             polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());
@@ -112,6 +114,13 @@ public class MixinLoadingOverlay {
         //? if < 1.21.10
         /*polyplus$finishReload(graphics.guiWidth(), graphics.guiHeight());*/
         StartupOverlay.frame(minecraft, graphics, partial, reload.getActualProgress(), fadeOutStart > -1L);
+    }
+
+    // joining a world loads its pack before isLocalServer is set, so there the message screen keeps its progress bar
+    @Unique
+    private boolean polyplus$returnsToLobby(@Nullable Screen screen) {
+        if (screen instanceof PolyPlusLobbyScreen) return true;
+        return minecraft.isLocalServer() && (screen instanceof StatusMessageScreen || screen instanceof GenericMessageScreen);
     }
 
     @Unique
