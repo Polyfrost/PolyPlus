@@ -163,6 +163,7 @@ public class MixinClientPacketListener {
 
     @Inject(method = "handleLogin", at = @At("TAIL"))
     private void polyplus$serverSession(LoginS2CPacket packet, CallbackInfo ci) {
+        P2PSessionManager.logJoin(((ClientPacketListener) (Object) this).connection.getAddress(), null);
         ServerIntegration.onJoinGame();
     }
 
