@@ -7,11 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
+- A Party setting to turn off the notification you get when your party leader switches servers or hosts a world
+
+### Fixed
+
+- Turning Lunar Client Server Features on or off now works right away instead of only after you rejoin the server. Rules the server already set stay until you leave
+
+## [2.8.1] - 2026-12-31
+
+### Changed
+
+- Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+
 ### Fixed
 
 - Player heads show your new skin right after you change it, including in the Tab player list
-- Turning Lunar Client Server Features on or off now works right away instead of only after you rejoin the server. Rules the server already set stay until you leave
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
+- The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
 ## [2.8.0] - 2026-12-25
 
