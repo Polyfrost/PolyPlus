@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
+- The lobby is drawn at full resolution with Render Scale 1.3.6 and older, and on 1.21.1
 
 ## [2.8.1] - 2026-12-31
 
