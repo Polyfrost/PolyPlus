@@ -48,6 +48,8 @@ object PauseStage {
     private const val SHOT_SHARE = 0.56
     private const val MIN_LENS = 50f
     private const val MAX_LENS = 80f
+    private const val MIN_FOV = 30f
+    private const val MAX_FOV = 110f
     private const val SCREEN_X = -0.3
     private const val CHEST_SHARE = 0.56
     private const val CAMERA_SHARE = 0.72
@@ -103,6 +105,7 @@ object PauseStage {
     private var reach = REACH
     private var fullReach = REACH
     private var rawFov = 70f
+    private var entryFov = 70f
     private var worldPass = true
     private val lens = LobbyEase(60.0)
     private var fovNow = 0f
@@ -208,6 +211,13 @@ object PauseStage {
         return (2.0 * Math.toDegrees(atan(half))).toFloat().coerceIn(MIN_LENS, MAX_LENS)
     }
 
+    private fun followFov(shot: Float): Float {
+        val user = PausePlatform.userFov()
+        if (user == entryFov) return shot
+        val end = if (user > entryFov) max(MAX_FOV, user) else min(MIN_FOV, user)
+        return shot + (end - shot) * (user - entryFov) / (end - entryFov)
+    }
+
     private fun openTo(entity: LivingEntity, from: PauseVec, to: PauseVec): Double {
         val length = to.sub(from).length()
         val clear = PausePlatform.clearance(entity, from, to)
@@ -287,6 +297,7 @@ object PauseStage {
             parallaxY.snap(0.0)
             lens.snap(lensFor(reach, PausePlatform.height(entity)).toDouble())
             fovNow = rawFov
+            entryFov = PausePlatform.userFov()
         } else if (!hudForced) {
             savedHud = PausePlatform.hudHidden
         }
@@ -454,7 +465,7 @@ object PauseStage {
         val shot = if (slack.value > 0.0) allowed.coerceIn(MIN_ROOM * fullReach / REACH, fullReach) else fullReach
         if (!eased) lens.step(lensFor(shot, height).toDouble(), LENS_RATE, frameSeconds.toDouble())
         eased = true
-        fovNow = rawFov + (lens.value.toFloat() - rawFov) * amount
+        fovNow = rawFov + (followFov(lens.value.toFloat()) - rawFov) * amount
 
         val aim = eyes.lerp(chest, Easing.smootherstep((a / AIM_SHARE).toFloat()).toDouble()).sub(camera)
         val aimed = aim.length() > MIN_LENGTH
