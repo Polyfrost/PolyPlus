@@ -380,6 +380,44 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var apolloTeamMarkers = true
 
     @JvmStatic
+    @Slider(
+        title = "Team Marker Size",
+        description = "Team marker size, as a percentage of normal.",
+        min = 50f,
+        max = 200f,
+        step = 5f,
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkerSize = 100f
+
+    @JvmStatic
+    @Slider(
+        title = "Team Marker Opacity",
+        description = "How solid the team marker arrow is, as a percentage.",
+        min = 10f,
+        max = 100f,
+        step = 5f,
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkerOpacity = 75f
+
+    @JvmStatic
+    @Switch(
+        title = "Custom Team Marker Color",
+        description = "Use your own color instead of the one the server sends.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkerCustomColor = false
+
+    @JvmStatic
+    @Color(
+        title = "Team Marker Color",
+        description = "Used when Custom Team Marker Color is on.",
+        category = "Multiplayer",
+    )
+    var apolloTeamMarkerColor: PolyColor = PolyColor.WHITE
+
+    @JvmStatic
     @Switch(
         title = "Server Markers",
         description = "Show map markers and pings that servers place.",
@@ -838,6 +876,7 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
                 watermarkPosition == ClientWatermark.POSITION_RIGHT_CENTER
         }
         hideIf("watermarkColor") { !watermarkEnabled || watermarkAccentColor }
+        hideIf("apolloTeamMarkerColor") { !apolloTeamMarkerCustomColor }
 
         addCallback("oneClientWindowTitle") { OneClientWindowTitle.refresh() }
 
