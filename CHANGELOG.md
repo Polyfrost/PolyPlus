@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Players no longer disappear behind their own translucent cosmetics and emotes on 1.8.9 with Argentum
 - The game no longer gets stuck on "Switching mods. One moment." after Hotwire leaves a world or server
 
+### Added
+
+- Server Cooldowns HUD options to hide the icon, the timer bar or specific items, and to show the time in ticks
+- Height Limit HUD option to hide the label
+
 ## [2.8.0] - 2026-12-25
 
 ### Added

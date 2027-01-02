@@ -84,6 +84,8 @@ object ApolloHudRenderer {
         }
     }.takeIf { !it.isEmpty }
 
+    internal fun itemId(icon: ApolloIcon.Item): String? = item(icon)?.let { BuiltInRegistries.ITEM.getKey(it.item).toString() }
+
     internal fun text(graphics: Graphics, mc: Minecraft, text: Component, x: Int, y: Int, color: Int) {
         //? if >= 26.1 {
         graphics.text(mc.font, text, x, y, color or 0xFF000000.toInt(), true)
@@ -157,6 +159,8 @@ object ApolloHudRenderer {
             .mapNotNull { Item.REGISTRY.get(Identifier.fromNamespaceAndPath(namespace + ":" + parts.drop(it).joinToString("_"))) }
             .firstOrNull().let { it ?: Item.byId(icon.id) }?.let { ItemStack(it, 1, icon.customModelData) } ?: Unit
     } as? ItemStack)
+
+    internal fun itemId(icon: ApolloIcon.Item): String? = item(icon)?.let { Item.REGISTRY.getKey(it.item).toString() }
 
     internal fun text(mc: Minecraft, text: String, x: Int, y: Int, color: Int) {
         mc.font.drawWithShadow(text, x.toFloat(), y.toFloat(), color or 0xFF000000.toInt())

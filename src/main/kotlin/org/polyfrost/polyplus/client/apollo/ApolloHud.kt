@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object ApolloHud {
     private const val MAX_ITEMS = 64
+    private const val MS_PER_TICK = 50
     private const val LEGACY_STOPWATCH = "STOPWATCH_APOLLO"
 
     // Lunar Client drops a cooldown whose resource location does not parse as an identifier
@@ -26,7 +27,14 @@ object ApolloHud {
     @JvmStatic
     var clock: () -> Long = System::currentTimeMillis
 
-    class ShownCooldown(val name: String, val icon: ApolloIcon?, val style: Cooldown.Style?, val startMs: Long, val durationMs: Long)
+    class ShownCooldown(
+        val name: String,
+        val icon: ApolloIcon?,
+        val itemId: String?,
+        val style: Cooldown.Style?,
+        val startMs: Long,
+        val durationMs: Long,
+    )
 
     /** The opaque bar colour with [left] (1 to 0) of the cooldown to go: the start colour fading to the end colour. */
     fun barColor(style: Cooldown.Style?, left: Float): Int {
@@ -78,9 +86,9 @@ object ApolloHud {
             val icon = it.icon ?: return@on
             if (icon is ApolloIcon.Resource && !LOCATION.matches(icon.location)) return@on
             // Lunar Client drops a cooldown whose item does not exist, and keeps the one it would have replaced
-            if (icon is ApolloIcon.Item && ApolloHudRenderer.item(icon) == null) return@on
+            val itemId = (icon as? ApolloIcon.Item)?.let { item -> ApolloHudRenderer.itemId(item) ?: return@on }
             if (cooldowns.size >= MAX_ITEMS && !cooldowns.containsKey(it.name)) return@on
-            cooldowns[it.name] = ShownCooldown(it.name, it.icon, it.style, clock(), it.durationMs.coerceAtLeast(0))
+            cooldowns[it.name] = ShownCooldown(it.name, icon, itemId, it.style, clock(), it.durationMs.coerceAtLeast(0))
         }
         ApolloFeatures.on<Cooldown.Remove> { cooldowns.remove(it.name) }
         ApolloFeatures.on<Cooldown.Reset> { cooldowns.clear() }
@@ -175,7 +183,8 @@ object ApolloHud {
     fun clocks(): Collection<Clock> = clocks.values
 
     /** Cooldown time left as Lunar Client shows it: 9.5s under a minute, then 1m59s, 2h5m or 1d3h. */
-    fun cooldownText(ms: Long): String {
+    fun cooldownText(ms: Long, ticks: Boolean = false): String {
+        if (ticks) return "${(ms + MS_PER_TICK - 1) / MS_PER_TICK}t"
         if (ms < 60_000) return "${Math.round(ms / 1000.0 * 10) / 10.0}s"
         val s = ms / 1000
         val days = s / 86_400

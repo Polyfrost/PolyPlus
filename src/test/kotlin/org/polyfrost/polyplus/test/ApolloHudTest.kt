@@ -3,6 +3,7 @@ package org.polyfrost.polyplus.test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.gradle.test.TestBootstrap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.polyplus.client.apollo.ApolloHud
 import org.polyfrost.polyplus.client.apollo.ApolloHudElements
@@ -11,10 +12,22 @@ import org.polyfrost.polyplus.server.apollo.ApolloIcon
 import org.polyfrost.polyplus.server.apollo.Cooldown
 import org.polyfrost.polyplus.server.apollo.Stopwatch
 
+//? if >= 26.1 {
+import net.minecraft.core.component.DataComponentMap
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.item.Items
+//?}
+
 @OptIn(ExperimentalOneConfigUiApi::class)
 class ApolloHudTest {
     companion object {
         init {
+            TestBootstrap.run()
+            //? if >= 26.1 {
+            BuiltInRegistries.ITEM.listElements()
+                .filter { it.value() == Items.ENDER_PEARL || it.value() == Items.GOLDEN_APPLE }
+                .forEach { it.bindComponents(DataComponentMap.EMPTY) }
+            //?}
             ApolloHud.initialize()
         }
     }
@@ -141,5 +154,26 @@ class ApolloHudTest {
         assertEquals(0xFFFF5555.toInt(), runs[1].color?.argb)
         assertEquals(null, runs[2].color)
         assertEquals(listOf("no codes"), ApolloHudElements.legacyRuns("no codes").map { it.text })
+    }
+
+    @Test
+    fun `cooldown time in ticks is a whole number`() {
+        assertEquals("9.0s", ApolloHud.cooldownText(9_000))
+        assertEquals("180t", ApolloHud.cooldownText(9_000, ticks = true))
+        assertEquals("1t", ApolloHud.cooldownText(1, ticks = true))
+        assertEquals("0t", ApolloHud.cooldownText(0, ticks = true))
+        assertEquals("2400t", ApolloHud.cooldownText(120_000, ticks = true))
+    }
+
+    @Test
+    fun `cooldowns keep the registry id of their item`() {
+        ApolloFeatures.handle(Cooldown.Display("material", 5000, ApolloIcon.Item("ENDER_PEARL", 0, 0), null))
+        ApolloFeatures.handle(Cooldown.Display("id", 5000, ApolloIcon.Item("minecraft:golden_apple", 0, 0), null))
+        ApolloFeatures.handle(Cooldown.Display("texture", 5000, ApolloIcon.Resource("lunar:icons/pearl.png", 0f, 0f), null))
+        ApolloFeatures.handle(Cooldown.Display("unknown", 5000, ApolloIcon.Item("minecraft:not_an_item", 0, 0), null))
+        assertEquals(
+            mapOf("material" to "minecraft:ender_pearl", "id" to "minecraft:golden_apple", "texture" to null),
+            ApolloHud.cooldowns().associate { it.name to it.itemId },
+        )
     }
 }
