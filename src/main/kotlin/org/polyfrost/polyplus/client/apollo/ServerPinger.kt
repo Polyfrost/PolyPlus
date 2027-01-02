@@ -21,6 +21,7 @@ object ServerPinger {
     private const val DEFAULT_PORT = 25565
     private const val STATUS_PROTOCOL = 47
     private const val MAX_STATUS_BYTES = 1 shl 20
+    private const val MAX_PINGED = 10
 
     /** Round-trip time in milliseconds, or null when the server did not answer within [timeoutMs]. */
     fun ping(address: String, timeoutMs: Int): Int? = runCatching {
@@ -54,6 +55,9 @@ object ServerPinger {
             ((System.nanoTime() - sent) / 1_000_000).toInt()
         }
     }.getOrNull()
+
+    /** Each address once, paired with whether to ping it: like Lunar Client, only the first 10; the rest time out. */
+    fun plan(servers: List<String>): List<Pair<String, Boolean>> = servers.distinct().mapIndexed { i, server -> server to (i < MAX_PINGED) }
 
     internal fun isLocal(ip: InetAddress): Boolean =
         ip.isLoopbackAddress || ip.isAnyLocalAddress || ip.isSiteLocalAddress || ip.isLinkLocalAddress || ip.isMulticastAddress ||

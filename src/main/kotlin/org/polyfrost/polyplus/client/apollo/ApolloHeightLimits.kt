@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.HeightLimit
 import java.util.concurrent.ConcurrentHashMap
@@ -8,7 +9,7 @@ import kotlin.math.sqrt
 
 /**
  * Build height limits an Apollo server set per world (its height limit module). Once the player gets close,
- * [ApolloHudRenderer] shows how many blocks they can still stack and [ApolloHeightLimitRenderer] draws the limit as a
+ * [ApolloHeightLimitHud] shows how many blocks they can still stack and [ApolloHeightLimitRenderer] draws the limit as a
  * plane over the blocks around them.
  */
 object ApolloHeightLimits {
@@ -33,12 +34,7 @@ object ApolloHeightLimits {
     }
 
     /** The limit for the world the player is in, if the server set one. */
-    fun current(): HeightLimit.Override? {
-        if (limits.isEmpty()) return null
-        val world = ApolloWorld.current
-        // the server names its worlds; until it says which one the player is in, a single limit is the only candidate
-        return limits[world] ?: if (world.isEmpty() && limits.size == 1) limits.values.first() else null
-    }
+    fun current(): HeightLimit.Override? = limits[ApolloWorld.current]
 
     /** Blocks the player can still place above their feet before the limit (the limit is the first Y where placing is denied). */
     fun blocksLeft(limit: Int, feetY: Double): Int = (limit - floor(feetY).toInt()).coerceAtLeast(0)
@@ -59,6 +55,7 @@ object ApolloHeightLimits {
 
     /** What the counter shows for the player's feet at [feetY], or null while they're not close to the limit. */
     fun shown(feetY: Double): Pair<HeightLimit.Override, Int>? {
+        if (!PolyPlusConfig.apolloHeightLimit) return null
         val limit = current() ?: return null
         val blocks = blocksLeft(limit.limit, feetY)
         return if (blocks > WARN_BLOCKS) null else limit to blocks

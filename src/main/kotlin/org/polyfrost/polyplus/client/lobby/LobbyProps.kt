@@ -38,8 +38,8 @@ import net.minecraft.client.renderer.MultiBufferSource
 import net.minecraft.client.renderer.texture.OverlayTexture
 *///?} else {
 /*import net.minecraft.client.render.platform.GLX
-import net.minecraft.client.render.platform.GlStateManager
-import net.minecraft.client.render.platform.Lighting
+import com.mojang.blaze3d.platform.GlStateManager
+import com.mojang.blaze3d.platform.Lighting
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11
 *///?}
@@ -539,7 +539,7 @@ internal object LobbyProps {
     /*private val identity = PoseStack()
     private val buffer = BufferUtils.createFloatBuffer(16)
 
-    private fun textWidth(text: String): Int = Minecraft.getInstance().textRenderer.getWidth(text)
+    private fun textWidth(text: String): Int = Minecraft.getInstance().font.width(text)
 
     @JvmStatic
     fun render(level: ClientLevel?, cameraX: Double, cameraY: Double, cameraZ: Double) {
@@ -562,7 +562,7 @@ internal object LobbyProps {
         GlStateManager.disableRescaleNormal()
         Lighting.turnOff()
         if (texts.isNotEmpty()) {
-            val font = mc.textRenderer
+            val font = mc.font
             GlStateManager.enableBlend()
             GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA)
             GlStateManager.disableLighting()

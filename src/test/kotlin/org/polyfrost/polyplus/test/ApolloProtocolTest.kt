@@ -14,7 +14,10 @@ import com.lunarclient.apollo.notification.v1.DisplayNotificationMessage
 import com.lunarclient.apollo.notification.v1.ResetNotificationsMessage
 import com.lunarclient.apollo.player.v1.PlayerHandshakeMessage
 import com.lunarclient.apollo.richpresence.v1.ResetServerRichPresenceMessage
+import com.google.protobuf.util.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -99,6 +102,7 @@ class ApolloProtocolTest {
         )
     }
 
+    // older servers still send the deprecated fields
     @Suppress("DEPRECATION")
     @Test
     fun `display notification`() {
@@ -149,11 +153,27 @@ class ApolloProtocolTest {
     }
 
     @Test
+    fun `handshake also goes out as JSON on apollo json`() {
+        val any = Any.newBuilder()
+        val registry = JsonFormat.TypeRegistry.newBuilder().add(PlayerHandshakeMessage.getDescriptor()).build()
+        JsonFormat.parser().usingTypeRegistry(registry).merge(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1", json = true).toString(Charsets.UTF_8), any)
+        assertEquals(Any.parseFrom(ApolloProtocol.encodeHandshake("1.2.3+1.21.1", "1.21.1")), any.build())
+    }
+
+    @Test
+    fun `any Apollo channel in a REGISTER triggers the handshake like Lunar Client`() {
+        for (channel in listOf("lunar:apollo", "apollo:json", "lunarclient:pm")) {
+            assertTrue(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", channel)), channel)
+        }
+        assertFalse(ApolloProtocol.triggersHandshake(listOf("minecraft:brand", "bungeecord:main")))
+    }
+
+    @Test
     fun `colours keep a low alpha`() {
         for ((sent, argb) in listOf("ff0000" to 0x00FF0000, "0" to 0, "fff0000" to 0x0FFF0000, "ff112233" to 0xFF112233.toInt(), "#112233" to 0xFF112233.toInt())) {
             val message = Any.pack(settings("mod_setting", true, mapOf("damage-tint.vignette-color" to Value.newBuilder().setStringValue(sent).build())))
             val command = ApolloProtocol.decode(message.toByteArray(), knownKeys).commands!!.single() as ServerCommand.SetOptions
-            assertEquals(argb, command.values["damage-tint.vignette-color"]!!.asArgb())
+            assertEquals(argb, command.values["damage-tint.vignette-color"]?.asArgb())
         }
     }
 

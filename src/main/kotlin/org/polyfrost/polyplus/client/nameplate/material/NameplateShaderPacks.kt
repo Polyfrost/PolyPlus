@@ -95,7 +95,7 @@ object NameplateShaderPacks {
 
     private fun readPackInUse(): Boolean {
         //? if = 1.8.9 {
-        /*if (LegacyCeraShaders.managed() || LegacyCeraShaders.unreadable()) return true
+        /*if (LegacyCeraShaders.managed()) return true
         *///?}
         //? if iris {
         /*if (!iris) return false

@@ -20,7 +20,7 @@ public class MixinChunkSectionLayer {
     @ModifyReturnValue(method = "pipeline", at = @At("RETURN"))
     //? if >= 26.4 {
     private RenderPipeline polyplus$lobbyTerrain(
-        RenderPipeline original, boolean multiDraw, boolean improvedFog, boolean cloudsInFog, boolean wireframe, OitStage oitStage, boolean hasWaterMask
+            RenderPipeline original, boolean multiDraw, boolean improvedFog, boolean cloudsInFog, boolean wireframe, OitStage oitStage, boolean hasWaterMask
     ) {
         return LobbyPipelines.select((ChunkSectionLayer) (Object) this, multiDraw, original);
     }

@@ -203,13 +203,17 @@ internal class SodiumLegacyBridge : SodiumBackend {
         val dynamic = dynamicSliderFields
         val kind = when {
             tickBoxClass.isInstance(control) -> SettingKind.Toggle(call(optionValue, option) as Boolean) { set(option, it) }
+
             sliderClass.isInstance(control) -> sliderFields.let { (min, max, interval, mode) ->
                 slider(option, min.getInt(control), max.getInt(control), interval.getInt(control), mode.get(control))
             }
+
             dynamic != null && dynamicSliderClass?.isInstance(control) == true -> dynamic.let { (min, max, interval, mode) ->
                 slider(option, min.getInt(control), (max.get(control) as IntSupplier).asInt, interval.getInt(control), mode.get(control))
             }
+
             cyclingClass.isInstance(control) -> choice(option, control)
+
             else -> null
         } ?: return null
         return SettingRow(key, text(call(optionName, option)), hint(option), kind, call(optionAvailable, option) as Boolean)

@@ -77,9 +77,14 @@ internal object ApolloCommon {
     /** Text lines: the adventure JSON field when the server sent it, else the older `Component` messages. */
     fun lines(msg: Msg, adventureField: Int, componentField: Int): List<String> {
         val json = msg.strings(adventureField)
-        val lines = json.ifEmpty { msg.msgs(componentField).map(::componentJson) }
-        require(lines.size <= MAX_LINES) { "Too many text lines" }
-        return lines
+        return capped(json.ifEmpty { msg.msgs(componentField).map(::componentJson) }, MAX_LINES, "text lines")
+    }
+
+    /** The first [cap] entries; the rest are cut and logged once per session. */
+    fun <T> capped(list: List<T>, cap: Int, what: String): List<T> {
+        if (list.size <= cap) return list
+        ApolloFeatures.capHit(what, cap)
+        return list.take(cap)
     }
 
     fun text(msg: Msg, adventureField: Int, componentField: Int): String =

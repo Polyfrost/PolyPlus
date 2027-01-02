@@ -3,12 +3,12 @@ package org.polyfrost.polyplus.test
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.server.apollo.Border
+import kotlin.math.abs
 
 class ApolloBordersTest {
     private fun border(
@@ -28,10 +28,9 @@ class ApolloBordersTest {
     }
 
     @Test
-    fun `a border is shown at its bounds`() {
-        ApolloBorders.display(border(), 0)
-        val shown = ApolloBorders.shown().single()
-        assertArrayEquals(doubleArrayOf(-10.0, -10.0, 10.0, 10.0), shown.bounds(0))
+    fun `a border covers the whole max block and swaps reversed corners`() {
+        ApolloBorders.display(border(bounds = doubleArrayOf(10.0, 10.0, -10.0, -10.0)), 0)
+        assertArrayEquals(doubleArrayOf(-9.0, -9.0, 10.0, 10.0), ApolloBorders.shown().single().bounds(0))
     }
 
     @Test
@@ -39,34 +38,16 @@ class ApolloBordersTest {
         ApolloBorders.display(border(), 0)
         ApolloBorders.display(border(resize = true, bounds = doubleArrayOf(-20.0, -20.0, 20.0, 20.0), ticks = 20), 1000)
         val shown = ApolloBorders.shown().single()
-        assertArrayEquals(doubleArrayOf(-10.0, -10.0, 10.0, 10.0), shown.bounds(1000))
-        assertArrayEquals(doubleArrayOf(-15.0, -15.0, 15.0, 15.0), shown.bounds(1500))
-        assertArrayEquals(doubleArrayOf(-20.0, -20.0, 20.0, 20.0), shown.bounds(5000))
+        assertArrayEquals(doubleArrayOf(-10.0, -10.0, 11.0, 11.0), shown.bounds(1000))
+        assertArrayEquals(doubleArrayOf(-15.0, -15.0, 16.0, 16.0), shown.bounds(1500))
+        assertArrayEquals(doubleArrayOf(-20.0, -20.0, 21.0, 21.0), shown.bounds(5000))
     }
 
     @Test
     fun `a border that may not resize jumps to its new bounds`() {
         ApolloBorders.display(border(), 0)
         ApolloBorders.display(border(bounds = doubleArrayOf(-20.0, -20.0, 20.0, 20.0), ticks = 20), 1000)
-        assertArrayEquals(doubleArrayOf(-20.0, -20.0, 20.0, 20.0), ApolloBorders.shown().single().bounds(1000))
-    }
-
-    @Test
-    fun `a move stopped by one border doesn't end inside another`() {
-        // the diagonal jumps past the blocked corner, and the arena wall would pull it back into the blocked area
-        for (ids in listOf("a" to "b", "b" to "a")) {
-            ApolloBorders.clear()
-            ApolloBorders.display(border(id = ids.first, entry = true, bounds = doubleArrayOf(8.0, 0.0, 9.99999, 5.0)), 0)
-            ApolloBorders.display(border(id = ids.second, exit = true, bounds = doubleArrayOf(-10.0, -10.0, 9.99, 10.0)), 0)
-            val move = requireNotNull(ApolloBorders.clampMove(9.5, -0.5, 1.0, 1.0, 0))
-            assertTrue(9.5 + move[0] < 9.99 && -0.5 + move[1] < 0.0)
-        }
-    }
-
-    @Test
-    fun `leaving a border too thin to stand in keeps the player in its middle`() {
-        ApolloBorders.display(border(exit = true, bounds = doubleArrayOf(0.0, -10.0, 0.001, 10.0)), 0)
-        assertArrayEquals(doubleArrayOf(0.0, 0.0), ApolloBorders.clampMove(0.0005, 0.0, 1.0, 0.0, 0), 1.0E-9)
+        assertArrayEquals(doubleArrayOf(-20.0, -20.0, 21.0, 21.0), ApolloBorders.shown().single().bounds(1000))
     }
 
     @Test
@@ -76,29 +57,37 @@ class ApolloBordersTest {
         assertTrue(ApolloBorders.shown().isEmpty())
     }
 
+    // a standing player's box, grown by the move like Lunar Client grows it
+    private fun box(x: Double, z: Double, vx: Double, vz: Double) =
+        doubleArrayOf(x - 0.3 - abs(vx), z - 0.3 - abs(vz), x + 0.3 + abs(vx), z + 0.3 + abs(vz))
+
+    private fun walls(x: Double, z: Double, vx: Double, vz: Double) = ApolloBorders.walls(x, z, vx, vz, box(x, z, vx, vz), 0)
+
     @Test
-    fun `no-exit stops a move out of the border at the wall`() {
+    fun `no-exit puts up the walls the player touches while inside`() {
         ApolloBorders.display(border(exit = true), 0)
-        val move = requireNotNull(ApolloBorders.clampMove(9.5, 0.0, 2.0, 0.0, 0))
-        assertTrue(9.5 + move[0] < 10.0 && 9.5 + move[0] > 9.99)
-        assertEquals(0.0, move[1])
+        assertArrayEquals(doubleArrayOf(11.0, -10.0, 11.0, 11.0), walls(10.5, 0.0, 0.3, 0.0).single())
+        assertTrue(walls(0.0, 0.0, 0.3, 0.0).isEmpty())
     }
 
     @Test
-    fun `no-entry stops a move into the border on the side it came from`() {
+    fun `no-entry puts up the walls the player touches while outside`() {
         ApolloBorders.display(border(entry = true), 0)
-        val move = requireNotNull(ApolloBorders.clampMove(0.0, -10.5, 0.0, 2.0, 0))
-        assertTrue(-10.5 + move[1] < -10.0)
-        assertEquals(0.0, move[0])
+        assertArrayEquals(doubleArrayOf(-10.0, -10.0, 11.0, -10.0), walls(0.0, -10.5, 0.0, 0.3).single())
+        assertTrue(walls(10.5, 0.0, 0.3, 0.0).isEmpty())
     }
 
     @Test
-    fun `moves that cross no blocking border are left alone`() {
+    fun `any border walls off a move that crosses it`() {
         ApolloBorders.display(border(), 0)
-        assertNull(ApolloBorders.clampMove(9.5, 0.0, 2.0, 0.0, 0))
+        assertTrue(walls(10.5, 0.0, 0.3, 0.0).isEmpty())
+        assertEquals(1, walls(10.9, 0.0, 0.3, 0.0).size)
+    }
+
+    @Test
+    fun `standing still puts up no walls`() {
         ApolloBorders.display(border(exit = true), 0)
-        assertNull(ApolloBorders.clampMove(0.0, 0.0, 1.0, 1.0, 0))
-        assertNull(ApolloBorders.clampMove(0.0, 0.0, 0.0, 0.0, 0))
+        assertTrue(walls(10.9, 0.0, 0.0, 0.0).isEmpty())
     }
 
     @Test

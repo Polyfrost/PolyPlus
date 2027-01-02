@@ -285,7 +285,7 @@ internal object PetBrain {
             mind.glideWaiting = false
         }
         val wasBlocked = mind.blocked
-        trackBlocking(body, asset, owner, now, full)
+        trackBlocking(body, asset, owner, full)
         val keep = canContinue(pet, asset, owner, now, full)
         if (body.ticks >= mind.nextThink || !keep || mind.blocked && !wasBlocked) {
             mind.nextThink = body.ticks + THINK_TICKS
@@ -315,20 +315,30 @@ internal object PetBrain {
         val napping = body.directive.interaction == PetInteraction.Nap && body.directive.started && mind.goal == PetGoal.Play
         return when {
             owner.flag(PlayerSignals.IS_SLEEPING) || napping || mind.sleeping -> PetVariables.SLEEPING
+
             mind.goal == PetGoal.Play && body.directive.active -> PetVariables.PLAYING
+
             owner.flag(PlayerSignals.IS_RIDING) && (archetype == PetArchetype.Shoulder || !moving) -> PetVariables.RIDING
+
             mind.ownerSit && mind.goal == PetGoal.Idle && archetype != PetArchetype.Flying -> PetVariables.SITTING
+
             archetype == PetArchetype.Shoulder -> when {
                 mind.goal == PetGoal.Play -> PetVariables.PLAYING
                 mind.goal == PetGoal.Idle && mind.action != 0 -> PetVariables.IDLE_ACTION
                 owner.flag(PlayerSignals.IS_MOVING) -> PetVariables.FOLLOWING
                 else -> PetVariables.IDLE
             }
+
             mind.goal == PetGoal.CatchUp && moving -> PetVariables.CATCHING_UP
+
             mind.goal == PetGoal.Play -> PetVariables.PLAYING
+
             mind.goal == PetGoal.Wander -> PetVariables.WANDERING
+
             mind.goal == PetGoal.Idle && mind.action != 0 -> PetVariables.IDLE_ACTION
+
             moving -> PetVariables.FOLLOWING
+
             else -> PetVariables.IDLE
         }
     }
@@ -491,16 +501,22 @@ internal object PetBrain {
     private fun canContinue(pet: PetManager.Pet, asset: PetAsset, owner: PetOwner, now: Double, full: Boolean): Boolean {
         val body = pet.body
         val mind = body.mind
-        val leash = asset.leashRadius.toDouble()
         return when (mind.goal) {
             PetGoal.CatchUp -> !mind.blocked && !waitingForGlide(asset, owner, mind, full) && followGap(body, asset, owner) > followStop(mind, now) &&
                 !(owner.busy(now) && body.distance <= followStart(asset, mind, now))
+
             PetGoal.React -> full && reacting(asset, owner, mind, now)
+
             PetGoal.Play -> body.directive.active
+
             PetGoal.Follow -> followGap(body, asset, owner) > followStop(mind, now)
+
             PetGoal.Look -> full && now < mind.leisureUntil && mind.focus.kind != PetSenses.NONE
+
             PetGoal.Wander -> full && now < mind.leisureUntil
+
             PetGoal.Idle -> full && now < mind.leisureUntil
+
             PetGoal.Rest -> now < mind.leisureUntil
         }
     }
@@ -529,7 +545,7 @@ internal object PetBrain {
         ownerNeeds(asset, owner, mind, now) || asset.archetype != PetArchetype.Shoulder && mind.glideWaiting ||
             mind.blocked
 
-    private fun trackBlocking(body: PetBody, asset: PetAsset, owner: PetOwner, now: Double, full: Boolean) {
+    private fun trackBlocking(body: PetBody, asset: PetAsset, owner: PetOwner, full: Boolean) {
         val mind = body.mind
         val cone = if (mind.blocked) WAY_CONE_EXIT else WAY_CONE
         val inside = full && asset.archetype == PetArchetype.Flying && owner.flag(PlayerSignals.IS_MOVING) &&
@@ -703,6 +719,7 @@ internal object PetBrain {
                 mind.glideWaiting = false
                 mind.snapNow = true
             }
+
             gliding -> if (flying) {
                 steer.go(
                     owner.x + sin(yaw) * SLIPSTREAM_BEHIND,
@@ -717,14 +734,18 @@ internal object PetBrain {
                 mind.glideWaiting = true
                 lookAtOwner(owner, steer)
             }
+
             asset.archetype == PetArchetype.Shoulder -> lookAtOwner(owner, steer)
+
             owner.flag(PlayerSignals.IS_SLEEPING) -> {
                 val x = owner.x + leftX * SLEEP_SIDE
                 val z = owner.z + leftZ * SLEEP_SIDE
                 steer.go(x, owner.y + if (flying) 0.3 else 0.0, z, WALK, 0.3, true)
                 steer.faceYaw = owner.bodyYaw
             }
+
             now < mind.flinchUntil || owner.flag(PlayerSignals.IS_EMOTING) -> lookAtOwner(owner, steer)
+
             owner.busy(now) || mind.blocked -> stayClear(body, asset, owner, level, now, steer)
         }
     }
@@ -915,6 +936,7 @@ internal object PetBrain {
             } else {
                 steer.faceYaw = directive.faceYaw
             }
+
             PetInteraction.Chase -> if (directive.authored) {
                 steer.faceYaw = directive.faceYaw
             } else {
@@ -935,11 +957,14 @@ internal object PetBrain {
                     steer.go(partner.body.x, partner.body.y, partner.body.z, RUN * CHASER_PACE, CHASER_GAP, false)
                 }
             }
+
             PetInteraction.Play -> {
                 steer.faceYaw = directive.faceYaw
                 if (!directive.authored) hop(body, flying, directive, elapsed, steer)
             }
+
             PetInteraction.Greet -> holdMark(body, directive, flying, steer)
+
             else -> steer.faceYaw = directive.faceYaw
         }
     }

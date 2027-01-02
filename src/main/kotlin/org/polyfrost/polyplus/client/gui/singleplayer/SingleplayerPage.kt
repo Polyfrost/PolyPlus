@@ -93,10 +93,13 @@ private fun WorldsBody(state: SingleplayerState, onHost: (String) -> Unit, modif
         state.phase == WorldListPhase.Failed -> EmptyState("Unable to load worlds", modifier.panel(), state.failure.orEmpty()) {
             TextButton(text = "Try again", icon = LobbyIcons.REFRESH, onClick = state::reload, style = ControlStyle.Primary, size = ControlSize.Large)
         }
+
         state.phase == WorldListPhase.Loading -> EmptyState("Loading worlds", modifier.panel())
+
         state.worlds.isEmpty() -> EmptyState("No worlds yet", modifier.panel(), "Create a world to start playing.") {
             TextButton(text = "Create world", icon = LobbyIcons.PLUS, onClick = state.flows::create, style = ControlStyle.Primary, size = ControlSize.Large)
         }
+
         else -> {
             val visible = state.visible()
             val hero = state.lastPlayedWorld.takeUnless { state.narrowed }

@@ -45,7 +45,19 @@ object ApolloProtocol {
 
     private class Settings(val module: String?, val enable: Boolean, val properties: Map<String, JsonElement>)
 
-    fun encodeHandshake(clientVersion: String, minecraftVersion: String): ByteArray {
+    /** Lunar Client handshakes again on every REGISTER from the server that lists one of these. */
+    private val HANDSHAKE_CHANNELS = setOf(CHANNEL, JSON_CHANNEL, "lunarclient:pm")
+
+    fun triggersHandshake(channels: Collection<String>): Boolean = channels.any { it in HANDSHAKE_CHANNELS }
+
+    fun encodeHandshake(clientVersion: String, minecraftVersion: String, json: Boolean = false): ByteArray {
+        if (json) {
+            return JsonObject(mapOf(
+                "@type" to JsonPrimitive(TYPE_PREFIX + HANDSHAKE),
+                "minecraftVersion" to JsonObject(mapOf("enum" to JsonPrimitive(apolloVersion(minecraftVersion)))),
+                "lunarClientVersion" to JsonObject(mapOf("gitBranch" to JsonPrimitive(GIT_BRANCH), "semver" to JsonPrimitive(clientVersion))),
+            )).toString().toByteArray(Charsets.UTF_8)
+        }
         val mcVersion = ProtoWriter().string(1, apolloVersion(minecraftVersion)).bytes()
         val clientVersionMessage = ProtoWriter().string(1, GIT_BRANCH).string(3, clientVersion).bytes()
         val handshake = ProtoWriter().bytes(1, mcVersion).bytes(2, clientVersionMessage).bytes()
@@ -85,10 +97,15 @@ object ApolloProtocol {
                 }
                 commands(settings, knownKeys)
             }
+
             SETTINGS -> commands(listOf(readSettings(value)), knownKeys)
+
             DISPLAY_NOTIFICATION -> listOf(readNotification(value))
+
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
+
             UPDATE_WORLD -> listOf(readWorld(value))
+
             else -> ApolloWaypoints.decode(type, value) ?: ApolloModules.decode(type, value)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
@@ -109,7 +126,9 @@ object ApolloProtocol {
                 require(list.size <= MAX_OPTIONS) { "Too many modules" }
                 commands(list.map { readSettings(it as? JsonObject ?: throw IllegalArgumentException("Bad module entry")) }, knownKeys)
             }
+
             SETTINGS -> commands(listOf(readSettings(message)), knownKeys)
+
             DISPLAY_NOTIFICATION -> listOf(
                 notification(
                     message.string("title_adventure_json_lines", "titleAdventureJsonLines"),
@@ -120,8 +139,11 @@ object ApolloProtocol {
                     message.string("resource_location", "resourceLocation") ?: iconLocation(message.field("icon") as? JsonObject),
                 ),
             )
+
             RESET_NOTIFICATIONS -> listOf(ServerCommand.ResetNotifications)
+
             UPDATE_WORLD -> listOf(ServerCommand.UpdateWorld(message.string(MAX_KEY_BYTES, "world").orEmpty()))
+
             else -> ApolloWaypoints.decodeJson(type, message) ?: ApolloModules.decodeJson(type, message)?.map(ServerCommand::Apollo)
         }
         return Decoded(type, commands)
@@ -133,8 +155,11 @@ object ApolloProtocol {
         for (module in settings) {
             val inModule: (String) -> Boolean = when (module.module) {
                 MOD_SETTING -> { key -> !key.startsWith(COMBAT_PREFIX) }
+
                 COMBAT -> { key -> key.startsWith(COMBAT_PREFIX) }
+
                 null -> continue
+
                 else -> {
                     // other Apollo modules' options (server_rule, title, ...) go to the module itself
                     moduleOptions += ServerCommand.Apollo(ModuleOptions(module.module, module.enable, module.properties))
@@ -160,7 +185,9 @@ object ApolloProtocol {
                         val color = key.endsWith("color") && SHORT_ARGB.matches(primitive.content)
                         OptionValue.Str(if (color) primitive.content.padStart(8, '0') else primitive.content)
                     }
+
                     primitive.booleanOrNull != null -> OptionValue.Bool(primitive.content.toBoolean())
+
                     else -> OptionValue.Num(primitive.doubleOrNull ?: continue)
                 }
             }
@@ -191,7 +218,9 @@ object ApolloProtocol {
             val tag = reader.tag()
             when (tag ushr 3) {
                 2 -> module = reader.string(MAX_KEY_BYTES)
+
                 3 -> enable = reader.varint() != 0L
+
                 4 -> {
                     val entry = reader.message()
                     var key: String? = null
@@ -207,6 +236,7 @@ object ApolloProtocol {
                     if (key != null && value != null) properties[key] = value
                     require(properties.size <= MAX_OPTIONS) { "Too many properties" }
                 }
+
                 else -> reader.skip(tag)
             }
         }

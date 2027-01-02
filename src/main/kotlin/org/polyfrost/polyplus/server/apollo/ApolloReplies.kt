@@ -13,8 +13,8 @@ import org.polyfrost.polyplus.server.ServerCommand
 import java.util.Base64
 
 /**
- * Messages the client sends back to the server: the transfer module's ping and transfer responses, and the mod
- * settings the client now uses.
+ * Messages the client sends back to the server: the transfer module's ping and transfer responses, the mod
+ * settings the client now uses and the answers to mod_setting requests.
  */
 object ApolloReplies {
     private const val TYPE_PREFIX = "type.googleapis.com/lunarclient.apollo."
@@ -22,6 +22,9 @@ object ApolloReplies {
     private const val TRANSFER_RESPONSE = "transfer.v1.TransferResponse"
     private const val SETTINGS = "configurable.v1.ConfigurableSettings"
     private const val MOD_SETTING = "mod_setting"
+    private const val INSTALLED_MODS_RESPONSE = "modsetting.v1.InstalledModsResponse"
+    private const val MOD_STATUS_RESPONSE = "modsetting.v1.ModStatusResponse"
+    private const val MOD_SETTING_PAGE_SIZE = 100
     private val PING_STATUS = listOf("STATUS_UNSPECIFIED", "STATUS_SUCCESS", "STATUS_TIMED_OUT")
     private val TRANSFER_STATUS = listOf("STATUS_UNSPECIFIED", "STATUS_ACCEPTED", "STATUS_REJECTED")
 
@@ -88,17 +91,37 @@ object ApolloReplies {
             return json(SETTINGS, "apollo_module" to JsonPrimitive(MOD_SETTING), "enable" to JsonPrimitive(true), "properties" to JsonObject(values))
         }
         val message = ProtoWriter().string(2, MOD_SETTING).boolField(3, true)
-        for ((key, value) in values) {
-            val protoValue = ProtoWriter()
-            when {
-                value.isString -> protoValue.string(3, value.content)
-                value.booleanOrNull != null -> protoValue.boolField(4, value.boolean)
-                else -> protoValue.doubleField(2, value.doubleOrNull ?: continue)
-            }
-            message.bytes(4, ProtoWriter().string(1, key).bytes(2, protoValue.bytes()).bytes())
-        }
+        for ((key, value) in values) message.bytes(4, ProtoWriter().string(1, key).bytes(2, protoValue(value) ?: continue).bytes())
         return any(SETTINGS, message.bytes())
     }
+
+    /**
+     * The pages answering a mod_setting round-trip request, 100 options each like Lunar Client, and at least one.
+     * Installed mods is always empty: PolyPlus has none of Lunar's mods. A [status] answer carries [values], the
+     * settings PolyPlus reported this session, because Apollo drops every stored status for the player on page 0 and
+     * keeps only what the pages list.
+     */
+    fun modSettingResponse(requestId: Transfer.RequestId, status: Boolean, values: Map<String, JsonPrimitive>, json: Boolean): List<ByteArray> {
+        val type = if (status) MOD_STATUS_RESPONSE else INSTALLED_MODS_RESPONSE
+        val pages = values.entries.chunked(MOD_SETTING_PAGE_SIZE).ifEmpty { listOf(emptyList()) }
+        return pages.mapIndexed { page, entries ->
+            if (json) {
+                val fields = mutableListOf<Pair<String, JsonElement>>("request_id" to base64(requestId), "page" to JsonPrimitive(page), "total_pages" to JsonPrimitive(pages.size))
+                if (status) fields += "mod_options" to JsonArray(entries.map { (key, value) -> JsonObject(mapOf("key" to JsonPrimitive(key), "value" to value)) })
+                return@mapIndexed json(type, *fields.toTypedArray())
+            }
+            val message = ProtoWriter().bytes(1, requestId.bytes).int32(2, page).int32(3, pages.size)
+            if (status) for ((key, value) in entries) message.bytes(4, ProtoWriter().string(1, key).bytes(2, protoValue(value) ?: continue).bytes())
+            any(type, message.bytes())
+        }
+    }
+
+    /** A `google.protobuf.Value`: string, bool or number. */
+    private fun protoValue(value: JsonPrimitive): ByteArray? = when {
+        value.isString -> ProtoWriter().string(3, value.content)
+        value.booleanOrNull != null -> ProtoWriter().boolField(4, value.boolean)
+        else -> value.doubleOrNull?.let { ProtoWriter().doubleField(2, it) }
+    }?.bytes()
 
     private fun any(type: String, value: ByteArray) = ProtoWriter().string(1, TYPE_PREFIX + type).bytes(2, value).bytes()
 

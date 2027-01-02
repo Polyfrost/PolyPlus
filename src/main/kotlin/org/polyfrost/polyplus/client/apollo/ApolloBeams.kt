@@ -52,8 +52,8 @@ object ApolloBeams {
 
     internal fun merge(module: Collection<Beam.Display>, waypoints: List<ServerWaypoint>, waypointsShown: Boolean): List<Shown> {
         val result = ArrayList<Shown>()
+        // Lunar Client draws module beams whatever world they name
         for (beam in module) {
-            if (!ApolloWorld.matches(beam.world)) continue
             result += Shown(beam.x, beam.y, beam.z, (beam.color ?: DEFAULT_ARGB) or 0xFF000000.toInt())
         }
         if (waypointsShown) {

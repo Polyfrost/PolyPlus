@@ -8,17 +8,19 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
+import org.polyfrost.polyplus.client.apollo.ApolloBorderRenderer
 import org.polyfrost.polyplus.client.apollo.ApolloBorders
 import org.polyfrost.polyplus.client.apollo.ApolloChatButtons
 import org.polyfrost.polyplus.client.apollo.ApolloLiveChat
-import org.polyfrost.polyplus.client.apollo.ApolloCrystals
 import org.polyfrost.polyplus.client.apollo.ApolloStaffModEffects
 import org.polyfrost.polyplus.client.apollo.ApolloCompetitiveCommands
 import org.polyfrost.polyplus.client.apollo.ApolloEntityEffects
 import org.polyfrost.polyplus.client.apollo.ApolloHud
+import org.polyfrost.polyplus.client.apollo.ApolloHudElements
 import org.polyfrost.polyplus.client.apollo.ApolloNametags
 import org.polyfrost.polyplus.client.apollo.ApolloServerRules
 import org.polyfrost.polyplus.client.apollo.ApolloShaders
+import org.polyfrost.polyplus.client.apollo.ApolloTitles
 import org.polyfrost.polyplus.client.apollo.ApolloStaffMods
 import org.polyfrost.polyplus.client.apollo.ApolloOverlay
 import org.polyfrost.polyplus.client.apollo.ApolloMarkers
@@ -35,6 +37,7 @@ import org.polyfrost.polyplus.client.apollo.ApolloWorld
 import org.polyfrost.polyplus.compat.WWaypointsServerWaypoints
 import org.polyfrost.polyplus.server.apollo.ApolloBridge
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
+import org.polyfrost.polyplus.server.apollo.Title
 import org.polyfrost.polyplus.server.bindings.CodeBindings
 import org.polyfrost.polyplus.server.bindings.SwitchBindings
 import java.util.concurrent.CopyOnWriteArrayList
@@ -43,7 +46,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.resources.language.I18n
 //?} else {
-/*import net.minecraft.client.resource.language.I18n
+/*import net.minecraft.client.resources.language.I18n
 *///?}
 
 object ServerIntegration {
@@ -88,27 +91,30 @@ object ServerIntegration {
         ApolloBeamRenderer.initialize()
         ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
+        ApolloHudElements.register()
         ApolloNametags.initialize()
         ApolloStaffMods.initialize()
         ApolloServerRules.initialize()
         ApolloCompetitiveCommands.initialize()
         ApolloShaders.initialize()
         ApolloBorders.initialize()
+        ApolloBorderRenderer.initialize()
         ApolloLiveChat.initialize()
         ApolloChatButtons.initialize()
         ApolloStaffModEffects.initialize()
-        ApolloCrystals.initialize()
+        // matches Lunar Client: a toast only when asked, the title text as a title for 10/40/10 ticks
         ApolloHud.onTimerEnd = { timer ->
-            notify(ServerCommand.Notify(timer.titleJson?.let(TextComponents::toPlainText) ?: timer.name.ifBlank { "Timer" }, "", 0, null))
+            if (timer.notifyAtEnd) notify(ServerCommand.Notify("Timer finished", "Timer '${timer.name}' has finished!", 0, null))
+            timer.titleJson?.let { ApolloTitles.show(Title.Display(false, it, 1f, 500, 2000, 500, 0f, 0f)) }
         }
         //? if > 1.8.9 {
         TextComponents.language = { key, args -> I18n.get(key, *args) }
         //?} else {
-        /*TextComponents.language = { key, args -> I18n.translate(key, *args) }
+        /*TextComponents.language = { key, args -> I18n.get(key, *args) }
         *///?}
         //? if > 1.8.9 {
         ClientPlayConnectionEvents.DISCONNECT.register { _, client ->
-            if (client.isSameThread) onSessionEnd() else client.execute { onSessionEnd() }
+            if (client.isSameThread) onDisconnect() else client.execute { onDisconnect() }
         }
         //?}
         var ticks = 0
@@ -116,7 +122,7 @@ object ServerIntegration {
             ApolloHud.tick()
             overrides.onGameStarted()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
-                runCatching(SwitchBindings::huds)
+                val _ = runCatching(SwitchBindings::huds)
                 overrides.enforce()
             }
         }
@@ -137,20 +143,29 @@ object ServerIntegration {
                     }
                     debugNotify(command.values.map { (key, value) -> if (value == null) "$key reset" else "$key = ${value.asLookupKey()}" })
                 }
+
                 ServerCommand.ResetOptions -> {
                     overrides.resetAll(source)
                     debugNotify(listOf("All settings reset"))
                 }
-                is ServerCommand.Notify -> notify(command)
+
+                is ServerCommand.Notify -> notify(command, source)
+
                 ServerCommand.ResetNotifications -> clearNotifications()
+
                 is ServerCommand.UpdateWorld -> {
                     ApolloWorld.current = command.world
                     waypoints.setWorld(command.world)
                 }
+
                 is ServerCommand.DisplayWaypoint -> if (!waypoints.display(command.waypoint)) LOGGER.debug("Server waypoint limit reached")
+
                 is ServerCommand.RemoveWaypoint -> waypoints.remove(command.name)
+
                 is ServerCommand.SetWaypointHidden -> waypoints.setHidden(command.name, command.hidden)
+
                 ServerCommand.ResetWaypoints -> waypoints.clear()
+
                 is ServerCommand.Apollo -> ApolloFeatures.handle(command.message)
             }
         }.onFailure { LOGGER.error("Server command {} failed", command::class.simpleName, it) }
@@ -196,9 +211,14 @@ object ServerIntegration {
         OneClientApi.onSessionEnd()
     }
 
-    private fun notify(command: ServerCommand.Notify) {
-        val duration = if (command.durationMs <= 0) Notification.DEFAULT_DURATION else Math.clamp(command.durationMs, 1_000L, 60_000L).toFloat()
-        val sent = Notifications.send(command.title.take(MAX_TITLE), command.description.take(MAX_DESCRIPTION), duration = duration)
+    private fun notify(command: ServerCommand.Notify, source: OverrideSource = OverrideSource.APOLLO) {
+        val duration = when {
+            command.durationMs <= 0 -> Notification.DEFAULT_DURATION_MILLIS
+            source == OverrideSource.ONECLIENT -> command.durationMs.coerceIn(1_000L, 60_000L)
+            else -> command.durationMs
+        }
+        val icon = command.icon?.let(ApolloHudElements::resource)
+        val sent = Notifications.send(command.title.take(MAX_TITLE), command.description.take(MAX_DESCRIPTION), icon = icon, durationMillis = duration)
         synchronized(notifications) {
             notifications.retainAll(NotificationsManager.active)
             notifications.addLast(sent)
@@ -208,6 +228,6 @@ object ServerIntegration {
 
     private fun clearNotifications() {
         val sent = synchronized(notifications) { notifications.toList().also { notifications.clear() } }
-        sent.forEach { runCatching { Notifications.dismiss(it) } }
+        sent.forEach { val _ = runCatching { Notifications.dismiss(it) } }
     }
 }

@@ -86,6 +86,7 @@ object CosmeticAssetCache {
 
     var installs by mutableIntStateOf(0)
         private set
+
     //? if >= 1.21.1 || = 1.8.9 {
     private val emotes = ConcurrentHashMap<EmoteRevision, Emote>()
     private val attachedById = ConcurrentHashMap<Int, AttachedCosmetic>()
@@ -475,8 +476,10 @@ object CosmeticAssetCache {
 
     private fun isPresent(definition: CosmeticDefinition): Boolean = when (definition.type) {
         CosmeticType.Nameplate -> NameplateBundles.get(definition.id) != null
+
         //? if >= 1.21.1 || = 1.8.9 {
         CosmeticType.Emote -> emotes.keys.any { it.id == definition.id }
+
         //?}
         else -> isLoaded(definition)
     }
@@ -605,6 +608,7 @@ object CosmeticAssetCache {
 
     private fun CosmeticType.archiveLimits(): ArchiveLimits = when (this) {
         CosmeticType.Cape -> CAPE_LIMITS
+
         CosmeticType.Backpack,
         CosmeticType.Glasses,
         CosmeticType.Wings,
@@ -615,8 +619,11 @@ object CosmeticAssetCache {
         CosmeticType.Shoulder,
         CosmeticType.Pet,
         CosmeticType.Unknown -> MODEL_LIMITS
+
         CosmeticType.Effect -> EFFECT_LIMITS
+
         CosmeticType.Emote -> EMOTE_LIMITS
+
         CosmeticType.Nameplate -> NAMEPLATE_LIMITS
     }
 
@@ -669,6 +676,7 @@ object CosmeticAssetCache {
                     /*skip("Capes with a manifest require Minecraft 1.21.1+")*/
                     //?}
                 }
+
             CosmeticType.Backpack,
             CosmeticType.Glasses,
             CosmeticType.Wings,
@@ -679,19 +687,24 @@ object CosmeticAssetCache {
             CosmeticType.Shoulder ->
                 //? if >= 1.21.1 || = 1.8.9 {
                 loadAttachedCosmetic(definition, cosmeticDir, definition.preferredSlot() ?: return null, ticket)
+
                 //?} else {
                 /*skip("Attached cosmetics require Minecraft 1.21.1+")*/
                 //?}
             CosmeticType.Unknown -> skip("Ignoring cosmetic ${definition.id} with unknown type/slot")
+
             CosmeticType.Effect ->
                 //? if >= 1.21.1 || = 1.8.9 {
                 loadAttachedCosmetic(definition, cosmeticDir, definition.preferredSlot() ?: return null, ticket)
+
                 //?} else {
                 /*skip("Effect cosmetics require Minecraft 1.21.1+")*/
                 //?}
             CosmeticType.Nameplate -> loadNameplate(definition, cosmeticDir, ticket)
+
             //? if >= 1.21.1 || = 1.8.9 {
             CosmeticType.Emote -> loadEmote(definition.id, definition.hash, cosmeticDir, ticket)
+
             CosmeticType.Pet -> loadPet(definition, cosmeticDir, ticket)
             //?} else {
             /*CosmeticType.Emote -> skip("Emotes require Minecraft 1.21.1+")*/

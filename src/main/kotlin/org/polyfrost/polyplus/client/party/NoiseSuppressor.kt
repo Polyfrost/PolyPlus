@@ -53,7 +53,7 @@ internal class NoiseSuppressor private constructor(private val denoiser: Denoise
     fun close() {
         if (closed) return
         closed = true
-        runCatching { denoiser.close() }
+        val _ = runCatching { denoiser.close() }
     }
 
     companion object {
