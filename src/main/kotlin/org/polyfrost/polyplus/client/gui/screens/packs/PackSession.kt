@@ -19,6 +19,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 //? if > 1.8.9 {
+import java.util.concurrent.CompletableFuture
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.packs.PackSelectionModel
@@ -196,6 +197,8 @@ internal class PackSession(initial: PackSelectionScreen) {
     private var away = Away.None
     private var leftFrom: Any? = null
     private val watcher = PackTreeWatcher(packDir)
+    private var openChecked = false
+    private var outdated: CompletableFuture<Boolean>? = null
 
     var host: () -> Screen? = { ClientPlatform.currentScreen() }
 
@@ -236,6 +239,7 @@ internal class PackSession(initial: PackSelectionScreen) {
 
     init {
         prepare()
+        if (!resources) rescan()
     }
 
     fun offers(filter: PackFilter): Boolean = foldersEnabled || !filter.foldersOnly
@@ -557,15 +561,32 @@ internal class PackSession(initial: PackSelectionScreen) {
     fun tick() {
         if (away != Away.None && ClientPlatform.currentScreen() === leftFrom) resume()
         if (closed) return
-        if (access.ticksToReload == 1L) {
-            rescan()
-            refreshCaches()
-        }
-        if (away == Away.None && removing == 0 && watcher.poll()) {
-            rescan()
-            refreshCaches()
+        if (access.ticksToReload == 1L) filesChanged()
+        if (away == Away.None && removing == 0) {
+            if (watcher.poll()) filesChanged()
+            if (!openChecked) checkFiles()
+            if (outdated?.isDone == true) finishCheck()
         }
         screen.tick()
+    }
+
+    private fun filesChanged() {
+        access.ticksToReload = 0L
+        if (!resources) rescan() else checkFiles()
+        refreshCaches()
+    }
+
+    private fun checkFiles() {
+        openChecked = true
+        if (resources) outdated = PackScans.outdated(model.repository)
+    }
+
+    private fun finishCheck() {
+        val changed = outdated?.join() == true
+        outdated = null
+        if (!changed) return
+        rescan()
+        refreshCaches()
     }
 
     fun resume() {
@@ -761,6 +782,7 @@ internal class PackSession(initial: PackSelectionScreen) {
         if (!closed) { val _ = runCatching { access.closeWatcher() } }
         screen = PackSelectionScreen(args.repository, args.output, packDir, title)
         prepare()
+        rescan()
         closed = false
         clearPicks()
         refreshCaches()
@@ -772,12 +794,12 @@ internal class PackSession(initial: PackSelectionScreen) {
         //?} else {
         /*modelAccess?.onListChanged = Runnable {}
         *///?}
-        rescan()
     }
 
     private fun rescan() {
         model.findNewPacks()
         access.ticksToReload = 0L
+        outdated = null
     }
 
     private fun refreshCaches() {
