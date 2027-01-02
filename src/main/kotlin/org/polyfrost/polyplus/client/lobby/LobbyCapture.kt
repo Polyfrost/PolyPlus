@@ -120,7 +120,7 @@ object LobbyCapture {
         val cells: Int
             get() = if (room != null) LobbyRoom.CELLS else LobbySurvey.CELLS
 
-        fun judge(): LobbySceneScore.Verdict = room?.let(LobbySceneScore::judgeRoom) ?: LobbySceneScore.judge(checkNotNull(survey))
+        fun judge(): LobbySceneScore.Verdict = room?.let { LobbySceneScore.judgeRoom(it, manual = source.action != null) } ?: LobbySceneScore.judge(checkNotNull(survey))
     }
 
     private class Copying(

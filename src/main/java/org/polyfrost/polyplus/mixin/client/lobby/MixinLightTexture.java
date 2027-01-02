@@ -6,19 +6,31 @@ import net.minecraft.client.renderer.LightTexture;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.util.Mth;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
+import org.polyfrost.polyplus.client.lobby.LobbySky;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 //? if < 1.21.11 {
 /^import com.llamalad7.mixinextras.sugar.Local;
 import org.joml.Vector3f;
-import org.polyfrost.polyplus.client.lobby.LobbySky;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Slice;
 ^///?}
 
 @Mixin(LightTexture.class)
 public class MixinLightTexture {
+    //? if < 1.21.11 {
+    /^@ModifyExpressionValue(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LightTexture;getBrightness(Lnet/minecraft/world/level/dimension/DimensionType;I)F"))
+    private float polyplus$caveBrightness(float brightness) {
+        return LobbyScene.terrainActive() ? LobbySky.caveBrightness(brightness) : brightness;
+    }
+    ^///?} else {
+    /^@ModifyExpressionValue(method = "updateLightTexture", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/DimensionType;ambientLight()F"))
+    private float polyplus$caveAmbient(float ambient) {
+        return LobbyScene.terrainActive() ? LobbySky.caveAmbient(ambient) : ambient;
+    }
+    ^///?}
+
     //? if < 1.21.11 {
     /^@ModifyVariable(method = "updateLightTexture", at = @At("STORE"), ordinal = 2)
     private float polyplus$lobbySkyFactor(float factor) {

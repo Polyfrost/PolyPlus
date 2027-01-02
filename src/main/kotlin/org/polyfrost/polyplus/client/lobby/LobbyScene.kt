@@ -1185,7 +1185,7 @@ object LobbyScene {
             ?: LobbyStage.build(level, anchor)
             ?: error("Scene ${loaded.entry.id} has no place for the party")
         val captured = root.getLongOr("time", 0L)
-        val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm)
+        val mood = LobbyMood.of(level, LobbyCompat.blockAt(stage.aim), sceneClock(captured), stage.interior, realm = loaded.entry.realm, cave = loaded.entry.setting == LobbySceneScore.Profile.CAVE)
         applyTime(level, mood)
         LobbySky.mood = mood
         val posts = dress(level, stage, mood)
