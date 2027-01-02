@@ -27,6 +27,7 @@ import net.minecraft.server.packs.resources.MultiPackResourceManager
 import net.minecraft.tags.TagLoader
 //? if >= 26.1
 import net.minecraft.util.Util
+import java.util.concurrent.CompletableFuture
 
 class LobbyRegistries private constructor(
     val access: RegistryAccess.Frozen,
@@ -86,21 +87,29 @@ class LobbyRegistries private constructor(
             Registries.FLAT_LEVEL_GENERATOR_PRESET,
         )
 
-        fun load(): LobbyRegistries {
-            if (!vanillaOnly) {
-                try {
-                    return load(trustedPacks(), true)
-                } catch (error: Throwable) {
-                    vanillaOnly = true
-                    LOBBY_LOGGER.warn("Lobby registries failed to load with mod data, retrying with vanilla data only", error)
-                }
+        fun load(): CompletableFuture<LobbyRegistries> {
+            if (vanillaOnly) return loadVanilla()
+            return loadFrom({ trustedPacks() }, true).exceptionallyCompose { error ->
+                vanillaOnly = true
+                LOBBY_LOGGER.warn("Lobby registries failed to load with mod data, retrying with vanilla data only", error)
+                loadVanilla()
             }
+        }
+
+        private fun loadVanilla(): CompletableFuture<LobbyRegistries> {
             //? if >= 26.3 {
-            return load(listOf(ServerPacksSource.createVanillaPackSource().fullResources()), false)
+            return loadFrom({ listOf(ServerPacksSource.createVanillaPackSource().fullResources()) }, false)
             //?} else {
-            /*return load(listOf<PackResources>(ServerPacksSource.createVanillaPackSource()), false)
+            /*return loadFrom({ listOf<PackResources>(ServerPacksSource.createVanillaPackSource()) }, false)
             *///?}
         }
+
+        private fun loadFrom(sources: () -> List<PackResources>, full: Boolean): CompletableFuture<LobbyRegistries> =
+            try {
+                load(sources(), full)
+            } catch (error: Throwable) {
+                CompletableFuture.failedFuture(error)
+            }
 
         private fun trustedPacks(): List<PackResources> {
             val mc = Minecraft.getInstance()
@@ -110,8 +119,9 @@ class LobbyRegistries private constructor(
             return packs.openAllSelected()
         }
 
-        private fun load(sources: List<PackResources>, full: Boolean): LobbyRegistries {
-            return MultiPackResourceManager(PackType.SERVER_DATA, sources).use { resources ->
+        private fun load(sources: List<PackResources>, full: Boolean): CompletableFuture<LobbyRegistries> {
+            val resources = MultiPackResourceManager(PackType.SERVER_DATA, sources)
+            val loading = try {
                 val layers = RegistryLayer.createRegistryAccess()
                 //? if < 1.21.4 {
                 /*// Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
@@ -122,7 +132,7 @@ class LobbyRegistries private constructor(
                 val merged = layers.replaceFrom(RegistryLayer.WORLDGEN, world).replaceFrom(RegistryLayer.DIMENSIONS, dimensions)
                 val access = merged.compositeAccess()
                 val shared = if (full) emptySet() else layers.getLayer(RegistryLayer.STATIC).registries().map { it.key() }.toList().toSet()
-                LobbyRegistries(access, access.registries().filter { it.key() !in shared }.map { binder(resources, it) }.toList())
+                CompletableFuture.completedFuture(LobbyRegistries(access, access.registries().filter { it.key() !in shared }.map { binder(resources, it) }.toList()))
                 *///?} else {
                 val staticTags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC))
                 // Fabric only swaps its modded registries into WorldLoader, so the lobby has to ask for them itself
@@ -142,18 +152,26 @@ class LobbyRegistries private constructor(
                 //? if >= 26.1
                 val executor = Util.backgroundExecutor()
                 //? if >= 26.1 {
-                val world = RegistryDataLoader.load(resources, lookups, worldRegistries, executor).join()
-                val dimensionContext = lookups + world.listRegistries().toList()
-                val dimensions = RegistryDataLoader.load(resources, dimensionContext, dimensionRegistries, executor).join()
+                RegistryDataLoader.load(resources, lookups, worldRegistries, executor).thenCompose { world ->
+                    val dimensionContext = lookups + world.listRegistries().toList()
+                    RegistryDataLoader.load(resources, dimensionContext, dimensionRegistries, executor).thenApply { dimensions ->
+                        val merged = layers.replaceFrom(worldLayer, world, dimensions)
+                        LobbyRegistries(merged.compositeAccess(), if (full) staticTags else emptyList())
+                    }
+                }
                 //?} else {
                 /*val world = RegistryDataLoader.load(resources, lookups, worldRegistries)
                 val dimensionContext = lookups + world.listRegistries().toList()
                 val dimensions = RegistryDataLoader.load(resources, dimensionContext, dimensionRegistries)
-                *///?}
                 val merged = layers.replaceFrom(worldLayer, world, dimensions)
-                LobbyRegistries(merged.compositeAccess(), if (full) staticTags else emptyList())
+                CompletableFuture.completedFuture(LobbyRegistries(merged.compositeAccess(), if (full) staticTags else emptyList()))
+                *///?}
                 //?}
+            } catch (error: Throwable) {
+                resources.close()
+                throw error
             }
+            return loading.whenComplete { _, _ -> resources.close() }
         }
 
         //? if < 1.21.4 {
