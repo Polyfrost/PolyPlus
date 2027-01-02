@@ -18,6 +18,7 @@ internal class LocalPreviewEquipment {
     )
 
     private val requested = HashSet<Int>()
+    private var requestedGeneration = 0
     private var fit: Fit? = null
 
     fun get(slim: Boolean): CosmeticEquipment {
@@ -25,7 +26,7 @@ internal class LocalPreviewEquipment {
         val version = CosmeticCatalog.version
         val installs = CosmeticAssetCache.installs
         fit?.let {
-            if (it.equipped == equipped && it.slim == slim && it.version == version && it.installs == installs) return it.equipment
+            if (it.equipped === equipped && it.slim == slim && it.version == version && it.installs == installs) return it.equipment
         }
         return build(equipped, slim).also { fit = Fit(equipped, slim, version, installs, it) }
     }
@@ -36,17 +37,20 @@ internal class LocalPreviewEquipment {
     }
 
     private fun build(equipped: Map<BodySlot, Int>, slim: Boolean): CosmeticEquipment {
+        if (requestedGeneration != CosmeticAssetCache.generation) {
+            requested.clear()
+            requestedGeneration = CosmeticAssetCache.generation
+        }
         val worn = CosmeticEquipment()
         for ((slot, id) in equipped) {
             val variant = CosmeticCatalog.wornVariant(id, slim)
             val cosmetic = CosmeticAssetCache.getWornCosmetic(id, variant)
-            if (cosmetic != null) {
-                worn.equip(cosmetic.copy(slot = slot))
-            } else if (requested.add(variant)) {
+            if (cosmetic == null && requested.add(variant)) {
                 PolyPlusClient.SCOPE.launch {
                     runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(variant) }
                 }
             }
+            (cosmetic ?: CosmeticAssetCache.getAttachedCosmetic(id))?.let { worn.equip(it.copy(slot = slot)) }
         }
         return worn
     }

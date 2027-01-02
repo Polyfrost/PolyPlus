@@ -156,7 +156,9 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
         if (!isPreviewAssetLoaded(worn, isCape, isPet)) CosmeticAssetCache.ensureCosmeticLoaded(worn)
     }
 
-    val loadTick = (if (loaded) 1 else 0) + (if (isCape && CosmeticAssetCache.isCapeAnimated(wornId)) 2 else 0)
+    val fallbackLoaded = !loaded && wornId != pickedId && CosmeticAssetCache.getAttachedCosmetic(pickedId) != null
+    val loadTick = (if (loaded) 1 else 0) + (if (isCape && CosmeticAssetCache.isCapeAnimated(wornId)) 2 else 0) +
+        (if (fallbackLoaded) 4 else 0)
 
     val source = remember(pickedId, wornId, loadTick, isCape, isPet) {
         when {
@@ -177,7 +179,8 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
             }
 
             else -> {
-                val attached = CosmeticAssetCache.getWornCosmetic(pickedId, wornId) ?: return@remember null
+                val attached = CosmeticAssetCache.getWornCosmetic(pickedId, wornId)
+                    ?: CosmeticAssetCache.getAttachedCosmetic(pickedId) ?: return@remember null
                 val equipment = CosmeticEquipment()
                 equipment.equip(attached)
                 PlayerPreviewSource.Override(equipment)

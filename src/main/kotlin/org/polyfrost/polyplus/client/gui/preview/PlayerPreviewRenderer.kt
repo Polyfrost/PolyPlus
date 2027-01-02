@@ -1025,7 +1025,7 @@ object PlayerPreviewRenderer {
         player.skinOverride = withPreviewCape(skin, source)
         player.localOptions = source == PlayerPreviewSource.LocalLive
         player.emote = PreviewEmotes.controllerFor(source)
-        equipmentByEntityId[player.id] = equipmentFor(source, ClientPlatform.hasSlimArms(player))
+        equipmentByEntityId[player.id] = equipmentFor(source, skin.model() == PlayerSkin.Model.SLIM)
         bindTint(player.id, source)
         player.setYRot(0f); player.yRotO = 0f
         player.yBodyRot = yawDeg; player.yBodyRotO = yawDeg

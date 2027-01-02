@@ -201,7 +201,7 @@ internal fun outfitPreviewSource(
     var pet: PetAsset? = null
     for ((slot, id) in equipped) {
         if (slot == BodySlot.Cape && !CosmeticAssetCache.isEngineCape(id)) continue
-        val attached = CosmeticAssetCache.getWornCosmetic(id, worn[slot] ?: id)
+        val attached = CosmeticAssetCache.getWornCosmetic(id, worn[slot] ?: id) ?: CosmeticAssetCache.getAttachedCosmetic(id)
         if (attached != null) {
             equipment.equip(attached.copy(slot = slot))
         } else if (slot == BodySlot.Pet) {

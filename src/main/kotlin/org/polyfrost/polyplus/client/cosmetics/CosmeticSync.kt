@@ -843,7 +843,8 @@ object CosmeticSync {
             val variant = CosmeticCatalog.wornVariant(desiredId, slim)
             // also picks up a new asset hash for one that is already loaded
             loadInBackground(variant)
-            val attached = CosmeticAssetCache.getWornCosmetic(desiredId, variant)?.copy(slot = slot)
+            val attached = (CosmeticAssetCache.getWornCosmetic(desiredId, variant) ?: CosmeticAssetCache.getAttachedCosmetic(desiredId))
+                ?.copy(slot = slot)
             if (attached == null) {
                 if (current != null && current.cosmetic.cosmeticId != desiredId) CosmeticApi.unequipSlot(player, slot)
                 continue

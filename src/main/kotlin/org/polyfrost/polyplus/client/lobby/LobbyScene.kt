@@ -2487,13 +2487,12 @@ object LobbyScene {
         val ids = CosmeticCatalog.localEquipped().ids()
         val avatar = scene.avatars.firstOrNull { it.isLocal }
         if (avatar == null) {
-            requestCosmetics(scene, ids)
+            ids.forEach { requestCosmetic(scene, it) }
             return
         }
-        val worn = fittedCosmetics(scene, avatar, ids)
         if (!embedded) syncLocalPet(scene, avatar)
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
-            ?: worn
+            ?: fittedCosmetics(scene, avatar, ids)
         wear(scene, avatar, resolved)
         if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
@@ -2505,15 +2504,18 @@ object LobbyScene {
 
     private fun fittedCosmetics(scene: Live, avatar: LobbyAvatar, ids: Collection<Int>): List<AttachedCosmetic> {
         val slim = ClientPlatform.hasSlimArms(avatar)
-        val variants = ids.map { CosmeticCatalog.wornVariant(it, slim) }
-        requestCosmetics(scene, variants)
-        return ids.zip(variants).mapNotNull { (id, variant) -> CosmeticAssetCache.getWornCosmetic(id, variant) }
+        val worn = ArrayList<AttachedCosmetic>(ids.size)
+        for (id in ids) {
+            val variant = CosmeticCatalog.wornVariant(id, slim)
+            requestCosmetic(scene, variant)
+            (CosmeticAssetCache.getWornCosmetic(id, variant) ?: CosmeticAssetCache.getAttachedCosmetic(id))?.let(worn::add)
+        }
+        return worn
     }
 
-    private fun requestCosmetics(scene: Live, ids: Collection<Int>) {
-        ids.filter { CosmeticAssetCache.getAttachedCosmetic(it) == null && scene.requestedCosmetics.add(it) }.forEach { id ->
-            PolyPlusClient.SCOPE.launch { runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) } }
-        }
+    private fun requestCosmetic(scene: Live, id: Int) {
+        if (CosmeticAssetCache.getAttachedCosmetic(id) != null || !scene.requestedCosmetics.add(id)) return
+        PolyPlusClient.SCOPE.launch { runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) } }
     }
 
     private fun wear(scene: Live, avatar: LobbyAvatar, cosmetics: List<AttachedCosmetic>) {

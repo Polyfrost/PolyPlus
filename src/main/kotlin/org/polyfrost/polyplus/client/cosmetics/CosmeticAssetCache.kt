@@ -82,7 +82,8 @@ object CosmeticAssetCache {
     private val capes = ConcurrentHashMap<Int, CachedCape>()
 
     @Volatile
-    private var generation = 0
+    var generation = 0
+        private set
 
     var installs by mutableIntStateOf(0)
         private set

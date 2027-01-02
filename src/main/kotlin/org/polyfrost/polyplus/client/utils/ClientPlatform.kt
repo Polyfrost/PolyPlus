@@ -260,8 +260,11 @@ object ClientPlatform {
         (displaySkin(id) ?: LocalSkinOverride.forPlayer(id))?.let { return it.slim }
         //? if > 1.8.9 && < 1.21.8 {
         /*return LocalAccountSkin.slim()
-        *///?} else
-        return Minecraft.getInstance().player?.let(::hasSlimArms) ?: LocalAccountSkin.slim()
+        *///?} elif > 1.8.9 {
+        return Minecraft.getInstance().player?.takeIf { it.uuid == LocalAccountSkin.profile().id }?.let(::hasSlimArms)
+            ?: LocalAccountSkin.slim()
+        //?} else
+        //return Minecraft.getInstance().player?.let(::hasSlimArms) ?: LocalAccountSkin.slim()
     }
 
     fun localSkinSlim(): Boolean = knownLocalSkinSlim() ?: LocalAccountSkin.slim()
