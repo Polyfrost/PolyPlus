@@ -91,6 +91,10 @@ object DisplayTags {
 
     private val badgedLines = MapMaker().weakKeys().makeMap<Display.TextDisplay.CachedInfo, BadgedLines>()
 
+    private class DisplayBadge(var tick: Int, var source: Display.TextDisplay.CachedInfo, var badged: Display.TextDisplay.CachedInfo?)
+
+    private val displayBadges = MapMaker().weakKeys().makeMap<Display.TextDisplay, DisplayBadge>()
+
     private val queue = ArrayList<Entity>()
     private val plain = StringBuilder()
     private var plainDefaults = BooleanArray(64)
@@ -414,13 +418,32 @@ object DisplayTags {
         opacity: Int,
     ): Display.TextDisplay.CachedInfo? {
         if (info == null || !display.isPassenger || !visible(opacity)) return info
-        val player = rider(display) ?: return info
-        if (!PolyPlusBadge.shouldBadge(player.uuid)) return info
-        if (nameplate != null && NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return info
+        val tick = display.tickCount
+        val cached = displayBadges[display]
+        if (cached != null && cached.tick == tick && cached.source === info) return cached.badged ?: info
+        val badged = badgeFor(display, nameplate, info)
+        if (cached == null) {
+            displayBadges[display] = DisplayBadge(tick, info, badged)
+        } else {
+            cached.tick = tick
+            cached.source = info
+            cached.badged = badged
+        }
+        return badged ?: info
+    }
+
+    private fun badgeFor(
+        display: Display.TextDisplay,
+        nameplate: DisplayTagBinding?,
+        info: Display.TextDisplay.CachedInfo,
+    ): Display.TextDisplay.CachedInfo? {
+        val player = rider(display) ?: return null
+        if (!PolyPlusBadge.shouldBadge(player.uuid)) return null
+        if (nameplate != null && NameplateBadges.placement(player.uuid) != NameplateBadges.NONE) return null
         val profileName = player.scoreboardName
         val badged = badgedLines[info]?.takeIf { it.profileName == profileName }
             ?: BadgedLines(profileName, badgeLine(info, nameLine(info.lines(), profileName, forBadge = true))).also { badgedLines[info] = it }
-        if (badged.info == null || !shallowest(player, display, profileName, forBadge = true) || PolyPlusBadge.showsOwnName(player)) return info
+        if (badged.info == null || !shallowest(player, display, profileName, forBadge = true) || PolyPlusBadge.showsOwnName(player)) return null
         return badged.info
     }
 

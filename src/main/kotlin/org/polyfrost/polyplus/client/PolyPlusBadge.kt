@@ -91,7 +91,8 @@ object PolyPlusBadge {
 
     @JvmStatic
     fun decorateNameTag(name: Component, entity: Entity): Component {
-        val owner = nameTagOwner(entity) { name.string } ?: return name
+        val owner = nameTagOwner(entity, name) ?: return name
+        if (entity is ArmorStand) return standTag(entity, name) { Component.empty().append(badgeGlyph).append(it) }
         if (entity !is Player) return Component.empty().append(badgeGlyph).append(name)
 
         return when (NameplateBadges.placement(owner)) {
@@ -190,23 +191,41 @@ object PolyPlusBadge {
     private val RANK_BEFORE = Regex("""^[^\w(]*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
-    private class StandOwner(val tick: Int, val owner: UUID?)
+    private class StandOwner(val tick: Int, val owner: UUID?, val source: Any, var tag: Any? = null)
 
     private val standOwners = MapMaker().weakKeys().makeMap<ArmorStand, StandOwner>()
 
-    private fun nameTagOwner(entity: Entity, text: () -> String): UUID? {
+    private fun nameTagOwner(entity: Entity, name: Any): UUID? {
         if (!PolyPlusConfig.showPolyPlusIndicator) return null
         if (entity is Player) return entity.uuid.takeIf(::badged)
         if (entity !is ArmorStand) return null
         val tick = clientTick()
         val cached = standOwners[entity]
-        if (cached != null && cached.tick == tick) return cached.owner
-        return carrier(entity, text)?.uuid.also { standOwners[entity] = StandOwner(tick, it) }
+        if (cached != null && cached.tick == tick && sameName(cached.source, name)) return cached.owner
+        val owner = carrier(entity, textOf(name))?.uuid
+        val tag = cached?.tag?.takeIf { cached.owner == owner && sameName(cached.source, name) }
+        standOwners[entity] = StandOwner(tick, owner, name, tag)
+        return owner
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private inline fun <T : Any> standTag(stand: ArmorStand, name: T, decorate: (T) -> T): T {
+        val cached = standOwners[stand] ?: return decorate(name)
+        return (cached.tag as T?) ?: decorate(name).also { cached.tag = it }
+    }
+
+    private fun sameName(cached: Any, name: Any): Boolean = cached === name || (name is String && cached == name)
+
+    private fun textOf(name: Any): String =
+        //? if > 1.8.9 {
+        if (name is Component) name.string else name as String
+        //?} else {
+        /*name as String
+        *///?}
 
     private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
 
-    private fun carrier(stand: ArmorStand, text: () -> String): Player? {
+    private fun carrier(stand: ArmorStand, text: String): Player? {
         val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
         if (ridden != null) return ridden.takeIf { actsAsNametag(it, text, riding = true) }
         return worldPlayers().firstOrNull { player ->
@@ -218,8 +237,8 @@ object PolyPlusBadge {
         }
     }
 
-    private fun actsAsNametag(player: Player, text: () -> String, riding: Boolean): Boolean =
-        badged(player.uuid) && namesPlayer(text(), playerName(player), riding) && !showsOwnName(player)
+    private fun actsAsNametag(player: Player, text: String, riding: Boolean): Boolean =
+        badged(player.uuid) && namesPlayer(text, playerName(player), riding) && !showsOwnName(player)
 
     private fun top(entity: Entity): Double =
         //? if > 1.8.9 {
@@ -410,7 +429,8 @@ object PolyPlusBadge {
 
     @JvmStatic
     fun decorateNameTag(name: String, entity: Entity): String {
-        val owner = nameTagOwner(entity) { name } ?: return name
+        val owner = nameTagOwner(entity, name) ?: return name
+        if (entity is ArmorStand) return standTag(entity, name) { "$LEGACY_CHAR$LEGACY_GAP$it" }
         if (entity is Player && NameplateBadges.placement(owner) == NameplateBadges.PLACED) return name
         return "$LEGACY_CHAR$LEGACY_GAP$name"
     }
