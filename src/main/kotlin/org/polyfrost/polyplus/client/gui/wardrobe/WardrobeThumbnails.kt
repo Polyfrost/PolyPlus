@@ -143,38 +143,41 @@ internal fun rememberCosmeticPreviewSource(cosmeticId: Int, type: CosmeticType):
     val isCape = type == CosmeticType.Cape
     val isPet = type == CosmeticType.Pet
 
-    var previewId by remember(cosmeticId) { mutableIntStateOf(cosmeticId) }
-    val loaded = CosmeticAssetCache.installs.let { isPreviewAssetLoaded(previewId, isCape, isPet) }
+    var pickedId by remember(cosmeticId) { mutableIntStateOf(cosmeticId) }
+    var wornId by remember(cosmeticId) { mutableIntStateOf(cosmeticId) }
+    val loaded = CosmeticAssetCache.installs.let { isPreviewAssetLoaded(wornId, isCape, isPet) }
     // a trim can evict a preview's assets while the screen is closed, so it reloads them when shown again
     val slim = rememberLocalSkinSlim()
     LaunchedEffect(cosmeticId, loaded, slim, CosmeticCatalog.version) {
-        val id = CosmeticCatalog.wornVariant(cosmeticId, slim)
-        previewId = id
-        if (!isPreviewAssetLoaded(id, isCape, isPet)) CosmeticAssetCache.ensureCosmeticLoaded(id)
+        val picked = CosmeticCatalog.resolveVariantForSkin(cosmeticId, slim)
+        val worn = CosmeticCatalog.wornVariant(picked, slim)
+        pickedId = picked
+        wornId = worn
+        if (!isPreviewAssetLoaded(worn, isCape, isPet)) CosmeticAssetCache.ensureCosmeticLoaded(worn)
     }
 
-    val loadTick = (if (loaded) 1 else 0) + (if (isCape && CosmeticAssetCache.isCapeAnimated(previewId)) 2 else 0)
+    val loadTick = (if (loaded) 1 else 0) + (if (isCape && CosmeticAssetCache.isCapeAnimated(wornId)) 2 else 0)
 
-    val source = remember(previewId, loadTick, isCape, isPet) {
+    val source = remember(pickedId, wornId, loadTick, isCape, isPet) {
         when {
-            isCape -> CosmeticAssetCache.getAttachedCosmetic(previewId)?.takeIf { it.slot == BodySlot.Cape }
+            isCape -> CosmeticAssetCache.getWornCosmetic(pickedId, wornId)?.takeIf { it.slot == BodySlot.Cape }
                 ?.let { attached -> PlayerPreviewSource.Override(CosmeticEquipment().apply { equip(attached) }) }
-                ?: if (CosmeticAssetCache.isCapeLoaded(previewId)) PlayerPreviewSource.Override(CosmeticEquipment(), capeCosmeticId = previewId) else null
+                ?: if (CosmeticAssetCache.isCapeLoaded(wornId)) PlayerPreviewSource.Override(CosmeticEquipment(), capeCosmeticId = wornId) else null
 
             isPet -> {
-                val attached = CosmeticAssetCache.getAttachedCosmetic(previewId)
+                val attached = CosmeticAssetCache.getWornCosmetic(pickedId, wornId)
                 if (attached != null) {
                     val equipment = CosmeticEquipment()
                     equipment.equip(attached)
                     PlayerPreviewSource.Override(equipment)
                 } else {
-                    val pet = PetAssets.get(previewId) ?: return@remember null
+                    val pet = PetAssets.get(wornId) ?: return@remember null
                     PlayerPreviewSource.Override(CosmeticEquipment(), pet = pet)
                 }
             }
 
             else -> {
-                val attached = CosmeticAssetCache.getAttachedCosmetic(previewId) ?: return@remember null
+                val attached = CosmeticAssetCache.getWornCosmetic(pickedId, wornId) ?: return@remember null
                 val equipment = CosmeticEquipment()
                 equipment.equip(attached)
                 PlayerPreviewSource.Override(equipment)
