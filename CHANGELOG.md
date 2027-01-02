@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Less CPU use in the background while you aren't hosting, joining a friend's world or in party voice
+- The Private Relay option for hosting a world now says what it does
 
 ### Fixed
 
