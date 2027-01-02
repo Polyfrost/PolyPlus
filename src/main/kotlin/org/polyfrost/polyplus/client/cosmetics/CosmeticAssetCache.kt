@@ -1013,7 +1013,7 @@ object CosmeticAssetCache {
             if (!ensureBaseDir()) return@runSuspendCatching false
             materializeBonus(ref, key, url, damaged = false)
             val stamp = generation
-            val parsed = parseBonus(ref, key) ?: if (PlusRendererNatives.available && !folders.intact(key)) {
+            val parsed = parseBonus(ref, key) ?: if (PlusRendererNatives.available && folders.claimRepair(key, ref.hash)) {
                 LOGGER.warn("Bonus {} could not be read, downloading it again", ref.id)
                 materializeBonus(ref, key, url, damaged = true)
                 parseBonus(ref, key)
