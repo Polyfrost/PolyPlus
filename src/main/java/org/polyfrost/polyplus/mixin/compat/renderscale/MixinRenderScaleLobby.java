@@ -23,7 +23,7 @@ public abstract class MixinRenderScaleLobby {
     private boolean polyplus$skippedScale;
 
     @IfModLoaded(value = "renderscale", minVersion = "1.4.0-alpha.6")
-    @Shadow
+    @Shadow(remap = false)
     public abstract void resizeRenderTarget();
 
     @Inject(method = "getRenderScaleFactor", at = @At("HEAD"), cancellable = true, require = 0)
