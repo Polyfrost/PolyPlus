@@ -103,7 +103,7 @@ internal fun OutfitThumbnail(outfit: OutfitInfo, modifier: Modifier) {
     val skin = remember(outfit.skinId, skins, skinVersion) { outfitSkin(outfit) }
     val slim = previewSlim(skin)
     val worn = rememberWornVariants(outfit.equipped, slim)
-    val source = remember(worn, installs, mojangCape, skin, outfit.particleColor) {
+    val source = remember(outfit.equipped, worn, installs, mojangCape, skin, outfit.particleColor) {
         outfitPreviewSource(outfit.equipped, worn, mojangCape, skin, PreviewTint(outfit.particleColor))
     }
     val loaded = worn.count { (slot, id) -> isOutfitAssetLoaded(slot, id) }

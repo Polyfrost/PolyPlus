@@ -834,7 +834,7 @@ object CosmeticCatalog {
 
     fun wornVariant(variantId: Int, slim: Boolean): Int {
         val definition = cosmeticDefinitions[variantId] ?: return variantId
-        if (definition.model == null) return variantId
+        if (definition.model == null || definition.model == (if (slim) "slim" else "wide")) return variantId
         val meta = groupMeta[definition.groupKey] ?: return variantId
         return skinVariant(definition, meta.variantIds.mapNotNull { cosmeticDefinitions[it] }, slim)
     }
