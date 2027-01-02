@@ -948,17 +948,21 @@ internal object PetSimulation {
         val mind = body.mind
         if (now < mind.lineCheckAt) return mind.lineClear
         mind.lineCheckAt = now + LINE_CHECK_SECONDS
+        mind.lineClear = straightClear(body, asset, level, steer.x, steer.y, steer.z)
+        return mind.lineClear
+    }
+
+    internal fun straightClear(body: PetBody, asset: PetAsset, level: ClientLevel, x: Double, y: Double, z: Double): Boolean {
         val halfWidth = halfWidth(asset)
         val height = height(asset)
-        val dx = steer.x - body.x
-        val dz = steer.z - body.z
+        val dx = x - body.x
+        val dz = z - body.z
         val length = sqrt(dx * dx + dz * dz)
         val sideX = if (length > 1.0e-4) -dz / length * halfWidth else 0.0
         val sideZ = if (length > 1.0e-4) dx / length * halfWidth else 0.0
-        mind.lineClear = PetCollision.clearLine(level, body.x, body.y + height * 0.5, body.z, steer.x, steer.y + height * 0.5, steer.z) &&
-            PetCollision.clearLine(level, body.x + sideX, body.y + 0.05, body.z + sideZ, steer.x + sideX, steer.y + 0.05, steer.z + sideZ) &&
-            PetCollision.clearLine(level, body.x - sideX, body.y + height - 0.05, body.z - sideZ, steer.x - sideX, steer.y + height - 0.05, steer.z - sideZ)
-        return mind.lineClear
+        return PetCollision.clearLine(level, body.x, body.y + height * 0.5, body.z, x, y + height * 0.5, z) &&
+            PetCollision.clearLine(level, body.x + sideX, body.y + 0.05, body.z + sideZ, x + sideX, y + 0.05, z + sideZ) &&
+            PetCollision.clearLine(level, body.x - sideX, body.y + height - 0.05, body.z - sideZ, x - sideX, y + height - 0.05, z - sideZ)
     }
 
     private fun watch(body: PetBody, trying: Boolean, wanting: Boolean, flying: Boolean, now: Double) {

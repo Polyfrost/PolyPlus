@@ -285,7 +285,7 @@ internal object PetBrain {
             mind.glideWaiting = false
         }
         val wasBlocked = mind.blocked
-        trackBlocking(body, asset, owner, full)
+        trackBlocking(body, asset, owner, level, full)
         val keep = canContinue(pet, asset, owner, now, full)
         if (body.ticks >= mind.nextThink || !keep || mind.blocked && !wasBlocked) {
             mind.nextThink = body.ticks + THINK_TICKS
@@ -545,12 +545,14 @@ internal object PetBrain {
         ownerNeeds(asset, owner, mind, now) || asset.archetype != PetArchetype.Shoulder && mind.glideWaiting ||
             mind.blocked
 
-    private fun trackBlocking(body: PetBody, asset: PetAsset, owner: PetOwner, full: Boolean) {
+    private fun trackBlocking(body: PetBody, asset: PetAsset, owner: PetOwner, level: ClientLevel, full: Boolean) {
         val mind = body.mind
         val cone = if (mind.blocked) WAY_CONE_EXIT else WAY_CONE
+        val height = PetSimulation.height(asset)
         val inside = full && asset.archetype == PetArchetype.Flying && owner.flag(PlayerSignals.IS_MOVING) &&
-            eyeDistance(body, owner, PetSimulation.height(asset)) <= BLOCKING_REACH &&
-            sightAngle(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset)) < cone
+            eyeDistance(body, owner, height) <= BLOCKING_REACH &&
+            sightAngle(body, owner, PetSimulation.halfWidth(asset), height) < cone &&
+            PetCollision.clearLine(level, owner.x, owner.y + owner.eyeHeight, owner.z, body.x, body.y + height * 0.5, body.z)
         mind.blocked = settled(mind, inside, body.ticks)
     }
 
@@ -761,11 +763,11 @@ internal object PetBrain {
         val escapeReach = sqrt(dx * dx + dz * dz).coerceIn(min(CLEAR_MIN, radius), radius)
         fun flightY() = if (!flying) owner.y else if (mind.lowFlight) body.y else owner.y + mind.flyUp + bob(body)
         fun search(probeY: Double) {
-            mind.escapeOffset = clearOffset(level, asset, owner, owner.headYaw, mind.waySide, escapeReach, WAY_ESCAPE, WAY_ESCAPE_WIDE, probeY)
+            mind.escapeOffset = clearOffset(level, body, asset, owner, owner.headYaw, mind.waySide, escapeReach, WAY_ESCAPE, WAY_ESCAPE_WIDE, probeY)
             mind.clearReach = radius
-            mind.clearOffset = clearOffset(level, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE, probeY)
+            mind.clearOffset = clearOffset(level, body, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE, probeY)
             if (flying && mind.clearOffset.isNaN()) {
-                val rear = REAR_REACHES.firstOrNull { open(level, asset, owner, mind.wayYaw, 180.0, it, probeY) }
+                val rear = REAR_REACHES.firstOrNull { open(level, body, asset, owner, mind.wayYaw, 180.0, it, probeY) }
                 if (rear != null) {
                     mind.clearOffset = 180.0
                     mind.clearReach = rear
@@ -773,11 +775,12 @@ internal object PetBrain {
             }
         }
         val inWay = inWay(body, owner, PetSimulation.halfWidth(asset), PetSimulation.height(asset), now) || flying && mind.blocked
-        val blockedTarget = flying && (
-            !mind.clearOffset.isNaN() && !open(level, asset, owner, mind.wayYaw, mind.clearOffset, mind.clearReach, flightY()) ||
-                !mind.escapeOffset.isNaN() && !open(level, asset, owner, owner.headYaw, mind.escapeOffset, escapeReach, flightY())
-            )
-        if (blockedTarget || PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS)) {
+        fun targetBlocked() = if (inWay && !mind.escapeOffset.isNaN()) {
+            !open(level, body, asset, owner, owner.headYaw, mind.escapeOffset, escapeReach, flightY())
+        } else {
+            !mind.clearOffset.isNaN() && !open(level, body, asset, owner, mind.wayYaw, mind.clearOffset, mind.clearReach, flightY())
+        }
+        if (PetTimers.due(body.ticks, mind.clearAt, THINK_TICKS) || flying && targetBlocked()) {
             mind.clearAt = body.ticks
             mind.lowFlight = false
             search(flightY())
@@ -837,6 +840,7 @@ internal object PetBrain {
 
     private fun clearOffset(
         level: ClientLevel,
+        body: PetBody,
         asset: PetAsset,
         owner: PetOwner,
         yaw: Float,
@@ -848,12 +852,12 @@ internal object PetBrain {
     ): Double {
         for (attempt in 0 until CLEAR_TRIES) {
             val offset = (if (attempt % 2 == 0) near else wide) * if (attempt < 2) side else -side
-            if (open(level, asset, owner, yaw, offset, radius, y)) return offset
+            if (open(level, body, asset, owner, yaw, offset, radius, y)) return offset
         }
         return Double.NaN
     }
 
-    private fun open(level: ClientLevel, asset: PetAsset, owner: PetOwner, yaw: Float, offset: Double, radius: Double, y: Double): Boolean {
+    private fun open(level: ClientLevel, body: PetBody, asset: PetAsset, owner: PetOwner, yaw: Float, offset: Double, radius: Double, y: Double): Boolean {
         val angle = Math.toRadians(yaw + offset)
         val x = owner.x - sin(angle) * radius
         val z = owner.z + cos(angle) * radius
@@ -861,7 +865,8 @@ internal object PetBrain {
         val halfWidth = PetSimulation.halfWidth(asset)
         val height = PetSimulation.height(asset)
         return !PetCollision.overlaps(level, x, y, z, halfWidth, height) &&
-            PetCollision.hazard(level, x, y, z, halfWidth, height) != PetCollision.DANGER
+            PetCollision.hazard(level, x, y, z, halfWidth, height) != PetCollision.DANGER &&
+            PetSimulation.straightClear(body, asset, level, x, y, z)
     }
 
     private fun standable(level: ClientLevel, asset: PetAsset, x: Double, y: Double, z: Double): Boolean {
