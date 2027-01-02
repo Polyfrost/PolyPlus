@@ -51,6 +51,7 @@
     },
     "breaks": {
         "auto-reauth": "*",
+        "hotwire": "<0.9.7.6-beta.2",
         "wwaypoints": "<0.9.0"
     },
     "conflicts": {

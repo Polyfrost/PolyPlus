@@ -29,7 +29,10 @@ object RichTextPrivacy {
     private val logger = LogManager.getLogger("PolyPlus/RichTextPrivacy")
 
     private val BLOCKED_MODS = listOf(
+        // we disable Debugify's bannable features
         "debugify",
+        // Hotwire has server opt-out, and Poly+ doesn't start with versions that lack it
+        "hotwire",
     )
 
     // includes the mods they bundle, whose translations are blocked along with theirs
