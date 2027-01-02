@@ -104,8 +104,8 @@ object ApolloWorldRenderer {
         val mc = Minecraft.getInstance()
         if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
-        val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
-        val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
+        val showHolograms = PolyPlusConfig.apolloEnabled && PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
+        val team = if (PolyPlusConfig.apolloEnabled && PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
         if (!showHolograms && team.isEmpty() && ores.isEmpty()) return
         val frame = frame(pose, target)
         if (showHolograms) renderHolograms(mc, frame)
@@ -309,8 +309,8 @@ object ApolloWorldRenderer {
         val mc = Minecraft.getInstance()
         if (mc.level == null || ApolloOverlayRenderer.hudHidden(mc)) return
         val ores = ApolloStaffModEffects.ores()
-        val showHolograms = PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
-        val team = if (PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
+        val showHolograms = PolyPlusConfig.apolloEnabled && PolyPlusConfig.apolloHolograms && ApolloOverlay.hologramCount() > 0
+        val team = if (PolyPlusConfig.apolloEnabled && PolyPlusConfig.apolloTeamMarkers) ApolloOverlay.team() else emptyList()
         if (!showHolograms && team.isEmpty() && ores.isEmpty()) return
         val dispatcher = mc.entityRenderDispatcher
         val offset = Camera.offset()

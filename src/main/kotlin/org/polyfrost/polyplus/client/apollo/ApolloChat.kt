@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
@@ -39,8 +40,9 @@ object ApolloLiveChat {
     }
 
     private fun display(id: Int, json: String) {
-        val content = ApolloOverlayRenderer.parse(json)
         remove(id)
+        if (!PolyPlusConfig.apolloEnabled) return
+        val content = ApolloOverlayRenderer.parse(json)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = Component.empty().append(content)
         messages[id] = line
@@ -105,7 +107,7 @@ object ApolloChatButtons {
         ApolloFeatures.onReset { synchronized(buttons) { buttons.clear() } }
     }
 
-    fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
+    fun buttons(): List<Chat.Button> = if (PolyPlusConfig.apolloEnabled) synchronized(buttons) { buttons.values.toList() } else emptyList()
 
     /** Top-left corner of the button box: just above the chat input, at the chat's left edge. */
     private const val BOX_X = 2
@@ -234,6 +236,7 @@ import net.minecraft.client.resources.language.I18n
 import net.minecraft.text.LiteralText
 import net.minecraft.network.chat.Component as Text
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.ping.PingCanvas
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.server.TextComponents
@@ -257,8 +260,9 @@ object ApolloLiveChat {
     }
 
     private fun display(id: Int, json: String) {
-        val content = parse(json)
         remove(id)
+        if (!PolyPlusConfig.apolloEnabled) return
+        val content = parse(json)
         if (messages.size >= MAX_MESSAGES) messages.remove(messages.keys.first())
         val line = LiteralText("")
         line.append(content)
@@ -316,7 +320,7 @@ object ApolloChatButtons {
         ApolloFeatures.onReset { synchronized(buttons) { buttons.clear() } }
     }
 
-    fun buttons(): List<Chat.Button> = synchronized(buttons) { buttons.values.toList() }
+    fun buttons(): List<Chat.Button> = if (PolyPlusConfig.apolloEnabled) synchronized(buttons) { buttons.values.toList() } else emptyList()
 
     // Top-left corner of the button box: just above the chat input, at the chat's left edge.
     private const val BOX_X = 2

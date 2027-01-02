@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.ServerWaypoint
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Beam
@@ -45,6 +46,7 @@ object ApolloBeams {
 
     /** Every beam to draw in the player's world right now. */
     fun shown(): List<Shown> {
+        if (!PolyPlusConfig.apolloEnabled) return emptyList()
         // read on the render thread; a waypoint update landing at the same moment costs this frame's waypoint beams, not the game
         val waypoints = runCatching { waypoints() }.getOrDefault(emptyList())
         return merge(beams.values, waypoints, waypointBeams && runCatching { waypointsShown() }.getOrDefault(true))

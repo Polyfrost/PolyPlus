@@ -1,5 +1,6 @@
 package org.polyfrost.polyplus.client.apollo
 
+import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.server.apollo.ApolloFeatures
 import org.polyfrost.polyplus.server.apollo.Marker
 import java.util.Locale
@@ -59,7 +60,7 @@ object ApolloMarkers {
         if (shown(now).size >= MAX_MARKERS && !markers.containsKey(marker.id)) return
         val expiresAt = now + (marker.durationMs.takeIf { it > 0 } ?: DEFAULT_DURATION_MS)
         val fresh = markers.put(marker.id, Placed(marker, expiresAt, now)) == null
-        if (fresh) announce(marker, viewer)
+        if (fresh && PolyPlusConfig.apolloEnabled) announce(marker, viewer)
     }
 
     /** Lunar measures from the player's block. */
