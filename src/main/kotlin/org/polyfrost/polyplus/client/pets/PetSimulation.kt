@@ -323,10 +323,12 @@ internal object PetSimulation {
     private val SNAP_DROPS = doubleArrayOf(1.0, PetPath.MAX_DROP)
     private const val SNAP_TRIES = 8
     private const val BLOCK_SIDES = 4
+    private const val BLOCK_REACH = 1.0
+    private val BLOCK_HOVERS = doubleArrayOf(FLY_HEIGHT, FLY_HEIGHT - 1.0, 0.0)
     private const val QUARTER_TURN = Math.PI / 2.0
     private const val STAGE_PULL = 0.25
-    private const val SNAP_LIFTS = 2
-    private const val SNAP_DIPS = 1
+    private const val SNAP_RISE = 2.0
+    private val SNAP_HOVERS = doubleArrayOf(FLY_HEIGHT, FLY_HEIGHT + 1.0, FLY_HEIGHT + 2.0)
     private const val SNAP_RETRY_SECONDS = 1.0
     private const val FLY_WAYPOINT_LIFT = 0.1
     private const val FLY_WAYPOINT_REACH = 0.5
@@ -1198,9 +1200,10 @@ internal object PetSimulation {
                     if (spotAt(asset, owner, level, owner.x + sin(angle) * ring, owner.z - cos(angle) * ring, drop)) return true
                 }
             }
-            if (flying) break
+            if (findBlockSpot(asset, owner, level, yaw)) return true
+            if (flying) return false
         }
-        return findBlockSpot(asset, owner, level, yaw)
+        return false
     }
 
     /** For narrow tunnels, where the rings around the owner only fit a pet while the owner looks along the tunnel */
@@ -1211,17 +1214,26 @@ internal object PetSimulation {
         for (i in 0 until BLOCK_SIDES) {
             val turns = (i + 1) / 2
             val angle = (facing + if (i % 2 == 1) turns else -turns) * QUARTER_TURN
-            if (spotAt(asset, owner, level, x + sin(angle), z - cos(angle), PetPath.MAX_DROP, SNAP_DIPS)) return true
+            if (spotAt(asset, owner, level, x + sin(angle), z - cos(angle), BLOCK_REACH, BLOCK_REACH, BLOCK_HOVERS)) return true
         }
         return false
     }
 
-    private fun spotAt(asset: PetAsset, owner: PetOwner, level: ClientLevel, x: Double, z: Double, drop: Double, dips: Int = 0): Boolean {
+    private fun spotAt(
+        asset: PetAsset,
+        owner: PetOwner,
+        level: ClientLevel,
+        x: Double,
+        z: Double,
+        drop: Double,
+        rise: Double = SNAP_RISE,
+        hovers: DoubleArray = SNAP_HOVERS,
+    ): Boolean {
         val halfWidth = halfWidth(asset)
         val height = height(asset)
         if (asset.archetype == PetArchetype.Flying) {
-            for (step in 0..SNAP_LIFTS + dips) {
-                val y = owner.y + FLY_HEIGHT + if (step > SNAP_LIFTS) SNAP_LIFTS - step else step
+            for (hover in hovers) {
+                val y = owner.y + hover
                 if (PetCollision.overlaps(level, x, y, z, halfWidth, height)) continue
                 if (PetCollision.hazard(level, x, y, z, halfWidth, height) == PetCollision.DANGER) continue
                 spot[0] = x
@@ -1231,7 +1243,7 @@ internal object PetSimulation {
             }
             return false
         }
-        val ground = PetCollision.surface(level, x, z, halfWidth, height, owner.y + SNAP_LIFTS, owner.y - drop)
+        val ground = PetCollision.surface(level, x, z, halfWidth, height, owner.y + rise, owner.y - drop)
         if (ground.isNaN() || PetCollision.hazard(level, x, ground, z, halfWidth, height) != PetCollision.SAFE) return false
         spot[0] = x
         spot[1] = ground
