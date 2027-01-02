@@ -26,6 +26,13 @@ object ApolloBeams {
     @Volatile
     var waypointsShown: () -> Boolean = { true }
 
+    @Volatile
+    var waypointVisible: (String) -> Boolean = { true }
+
+    @Volatile
+    private var goneWaypoints = emptySet<String>()
+    private var unseenLastTick = emptySet<String>()
+
     /** Whether server waypoints get their beams; a server can switch them off with Lunar's `waypoint-beams` setting. */
     @Volatile
     var waypointBeams = true
@@ -43,6 +50,14 @@ object ApolloBeams {
         }
     }
 
+    fun tick() {
+        val current = runCatching { waypoints() }.getOrDefault(emptyList())
+        if (current.isEmpty() && unseenLastTick.isEmpty() && goneWaypoints.isEmpty()) return
+        val unseen = current.mapNotNullTo(HashSet()) { waypoint -> waypoint.name.takeUnless(waypointVisible) }
+        goneWaypoints = unseen intersect unseenLastTick
+        unseenLastTick = unseen
+    }
+
     /** Every beam to draw in the player's world right now. */
     fun shown(): List<Shown> {
         // read on the render thread; a waypoint update landing at the same moment costs this frame's waypoint beams, not the game
@@ -58,7 +73,7 @@ object ApolloBeams {
         }
         if (waypointsShown) {
             for (waypoint in waypoints) {
-                if (!waypoint.showBeam || waypoint.hidden) continue
+                if (!waypoint.showBeam || waypoint.hidden || waypoint.name in goneWaypoints) continue
                 result += Shown(waypoint.x, waypoint.y, waypoint.z, waypoint.argb or 0xFF000000.toInt())
             }
         }

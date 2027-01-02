@@ -88,6 +88,7 @@ object ServerIntegration {
         ApolloBeams.initialize()
         ApolloBeams.waypoints = { waypoints.inCurrentWorld() }
         ApolloBeams.waypointsShown = WWaypointsServerRestrictions::waypointsEnabled
+        ApolloBeams.waypointVisible = WWaypointsServerWaypoints::isShown
         ApolloBeamRenderer.initialize()
         ApolloPacketEnrichment.initialize()
         ApolloHud.initialize()
@@ -121,6 +122,7 @@ object ServerIntegration {
         eventHandler { _: TickEvent.End ->
             ApolloHud.tick()
             overrides.onGameStarted()
+            ApolloBeams.tick()
             if (++ticks % ENFORCE_INTERVAL_TICKS == 0 && overrides.isActive()) {
                 val _ = runCatching(SwitchBindings::huds)
                 overrides.enforce()

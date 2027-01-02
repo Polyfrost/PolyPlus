@@ -19,7 +19,7 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
     private const val API = "com.wwaypoints.api.ServerWaypoints"
     private const val SPEC = "com.wwaypoints.api.ServerWaypoint"
 
-    private class Api(val create: MethodHandle, val display: MethodHandle, val remove: MethodHandle, val setHidden: MethodHandle, val clear: MethodHandle)
+    private class Api(val create: MethodHandle, val display: MethodHandle, val remove: MethodHandle, val setHidden: MethodHandle, val clear: MethodHandle, val isShown: MethodHandle?)
 
     private val api: Api? by lazy(::resolve)
     private var failureLogged = false
@@ -27,6 +27,12 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
     /** The sink to use, or null when wWaypoints or its server waypoint API is missing. */
     val sink: ServerWaypointState.Sink?
         get() = if (api != null) this else null
+
+    fun isShown(name: String): Boolean {
+        if (name.isBlank()) return true
+        val isShown = api?.isShown ?: return true
+        return runCatching { isShown.invoke(name) as Boolean }.getOrDefault(true)
+    }
 
     override fun display(waypoint: ServerWaypoint) = call {
         val spec = it.create.invokeWithArguments(
@@ -78,6 +84,9 @@ object WWaypointsServerWaypoints : ServerWaypointState.Sink {
                 remove = lookup.findStatic(api, "remove", MethodType.methodType(void, String::class.java)),
                 setHidden = lookup.findStatic(api, "setHidden", MethodType.methodType(void, String::class.java, bool)),
                 clear = lookup.findStatic(api, "clear", MethodType.methodType(void)),
+                isShown = runCatching {
+                    lookup.findStatic(api, "isShown", MethodType.methodType(bool, String::class.java))
+                }.getOrNull(),
             )
         } catch (e: ReflectiveOperationException) {
             LOGGER.info("This wWaypoints version has no server waypoint API; server waypoints stay hidden ({})", e.toString())
