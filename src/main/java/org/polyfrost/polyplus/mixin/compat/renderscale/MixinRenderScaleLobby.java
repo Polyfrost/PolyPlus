@@ -1,6 +1,6 @@
 package org.polyfrost.polyplus.mixin.compat.renderscale;
 
-//? if > 1.8.9 {
+//? if >= 1.21.4 {
 import com.moulberry.mixinconstraints.annotations.IfModLoaded;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
