@@ -1,7 +1,9 @@
 package org.polyfrost.polyplus.mixin.compat.renderscale;
 
-//? if >= 1.21.4 {
+//? if > 1.8.9 {
 import com.moulberry.mixinconstraints.annotations.IfModLoaded;
+//? if < 1.21.4
+/*import net.minecraft.client.Minecraft;*/
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -36,7 +38,11 @@ public abstract class MixinRenderScaleLobby {
         if (shouldScale) {
             polyplus$skippedScale = polyplus$targetReady && LobbyScene.showing();
             polyplus$targetReady = true;
-            if (polyplus$skippedScale) ci.cancel();
+            if (!polyplus$skippedScale) return;
+            // a resize just before this leaves framebuffer 0 bound on 1.21.1, and the skipped call is what binds the next one
+            //? if < 1.21.4
+            /*Minecraft.getInstance().getMainRenderTarget().bindWrite(true);*/
+            ci.cancel();
         } else if (polyplus$skippedScale) {
             polyplus$skippedScale = false;
             ci.cancel();
