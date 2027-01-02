@@ -451,7 +451,7 @@ object LobbyScene {
     }
 
     @JvmStatic
-    fun ownsFrame(): Boolean = !swappedIn && embedded && live != null && session?.visible == true
+    fun ownsFrame(): Boolean = !swappedIn && embedded && binding != null && session?.visible == true
 
     @JvmStatic
     fun cameraFov(original: Float): Float = if (swappedIn) currentFov else original
@@ -714,6 +714,9 @@ object LobbyScene {
         private set
 
     private val embedded: Boolean get() = session?.embedded == true
+
+    @JvmStatic
+    fun buildingEmbedded(): Boolean = building && embedded
 
     fun start() {
         if (phase != Phase.IDLE) return
@@ -1675,7 +1678,7 @@ object LobbyScene {
         if (reloading()) return null
         val owner = session
         if (owner != null && !owner.visible) return null
-        if (owner?.embedded == true) return scene
+        if (owner?.embedded == true) return scene.takeIf { binding != null }
         if (mc.level != null) return null
         return scene.takeIf {
             ClientPlatform.currentScreen().let {

@@ -401,7 +401,10 @@ object NameTags {
         val text = entry.text() ?: error("name tag text is missing")
         val font = Minecraft.getInstance().font
         val tag = entry.tag
+        // PolyNametag brightens text that its background covers, but the plate has replaced that background
+        if (entry.yields) NameplatePolyNametag.yieldBackground(true)
         val styled = NameplatePolyNametag.style(entry.color, font.width(text))
+        if (entry.yields) NameplatePolyNametag.yieldBackground(false)
         entry.textColor = if (styled) NameplatePolyNametag.textArgb else entry.color
         entry.shadow = styled && NameplatePolyNametag.shadow
         entry.dy = if (styled) NameplatePolyNametag.dy else 0f

@@ -28,7 +28,7 @@ object SelfTest {
         //? if fabric {
         ClientTickEvents.END_CLIENT_TICK.register(ClientTickEvents.EndTick { tick(Path.of(output)) })
         //?} else {
-        /*eventHandler { _: TickEvent.End -> tick(Path.of(output)) }.register()
+        /*eventHandler { _: TickEvent.End -> tick(Path.of(output)) }
         *///?}
     }
 

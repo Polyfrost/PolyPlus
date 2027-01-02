@@ -85,7 +85,7 @@ object Moments {
     fun initialize() {
         MomentEffects.current = CosmeticMoments
         MomentChannel.initialize()
-        eventHandler { _: TickEvent.End -> tick() }.register()
+        eventHandler { _: TickEvent.End -> tick() }
     }
 
     @JvmStatic

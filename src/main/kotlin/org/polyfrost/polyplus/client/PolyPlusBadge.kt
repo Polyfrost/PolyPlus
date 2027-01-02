@@ -50,7 +50,8 @@ object PolyPlusBadge {
         PolyPlusConfig.showPolyPlusIndicator && (DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(uuid))
 
     //? if > 1.8.9 {
-    private val FONT: Identifier = Identifier.fromNamespaceAndPath("polyplus", "badge")
+    // ImmediatelyFast draws text with fonts from other namespaces first, so a name tag's background would cover the badge
+    private val FONT: Identifier = Identifier.fromNamespaceAndPath("minecraft", "polyplus_badge")
 
     private const val GLYPH = "\uE000\uE001"
 

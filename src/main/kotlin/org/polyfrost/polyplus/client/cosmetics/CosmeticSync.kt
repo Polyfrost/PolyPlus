@@ -187,7 +187,7 @@ object CosmeticSync {
             }
             wasConnected = connected
             Unit
-        }.register()
+        }
         *///?}
 
         //? if >= 1.21.1 || = 1.8.9 {

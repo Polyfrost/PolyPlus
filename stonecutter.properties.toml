@@ -80,6 +80,7 @@ deps.jade = "71CTWqdE"
 ["26.4"]
 deps.sodium = "mc26.4-0.9.4-fabric"
 deps.evergreenhud = "dEX4Gk3t"
+deps.distanthorizons = "3.5.0-26.4.1"
 deps.zoomify = "4zz5dAAC"
 deps.yacl = "f3Fh91cl"
 deps.jade = "cyoM09gp"

@@ -4,19 +4,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
 //? if dh {
-/*import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.seibel.distanthorizons.core.wrapperInterfaces.chunk.IChunkWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.ILevelWrapper;
 import org.polyfrost.polyplus.compat.distanthorizons.DhLobbyGuard;
-*///?}
+//?}
 
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.api.internal.SharedApi", remap = false)
 public abstract class MixinDhSharedApi {
     //? if dh {
-    /*@Inject(
+    @Inject(
             method = "applyChunkUpdate(Lcom/seibel/distanthorizons/core/wrapperInterfaces/chunk/IChunkWrapper;Lcom/seibel/distanthorizons/core/wrapperInterfaces/world/ILevelWrapper;Z)V",
             at = @At("HEAD"),
             cancellable = true,
@@ -29,5 +29,5 @@ public abstract class MixinDhSharedApi {
             ci.cancel();
         }
     }
-    *///?}
+    //?}
 }
