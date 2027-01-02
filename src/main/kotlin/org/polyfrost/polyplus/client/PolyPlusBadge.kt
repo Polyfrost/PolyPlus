@@ -191,7 +191,7 @@ object PolyPlusBadge {
     private val RANK_BEFORE = Regex("""^[^\w(]*(#\d+|\d+[.):])\s""")
     private val SCORE_AFTER = Regex("""^\s*[-\u2013\u2014:]\s*\d""")
 
-    private class StandOwner(val tick: Int, val owner: UUID?, val source: Any, var tag: Any? = null)
+    private class StandOwner(var tick: Int, var owner: UUID?, var tag: Any?)
 
     private val standOwners = MapMaker().weakKeys().makeMap<ArmorStand, StandOwner>()
 
@@ -201,10 +201,15 @@ object PolyPlusBadge {
         if (entity !is ArmorStand) return null
         val tick = clientTick()
         val cached = standOwners[entity]
-        if (cached != null && cached.tick == tick && sameName(cached.source, name)) return cached.owner
-        val owner = carrier(entity, textOf(name))?.uuid
-        val tag = cached?.tag?.takeIf { cached.owner == owner && sameName(cached.source, name) }
-        standOwners[entity] = StandOwner(tick, owner, name, tag)
+        if (cached != null && cached.tick == tick) return cached.owner
+        val owner = carrier(entity, name)?.uuid
+        if (cached == null) {
+            standOwners[entity] = StandOwner(tick, owner, null)
+        } else {
+            cached.tick = tick
+            cached.owner = owner
+            cached.tag = null
+        }
         return owner
     }
 
@@ -212,8 +217,6 @@ object PolyPlusBadge {
         val cached = standOwners[stand] ?: return decorate(name)
         return (cached.tag as? T) ?: decorate(name).also { cached.tag = it }
     }
-
-    private fun sameName(cached: Any, name: Any): Boolean = cached === name || (name is String && cached == name)
 
     private fun textOf(name: Any): String =
         //? if > 1.8.9 {
@@ -224,16 +227,24 @@ object PolyPlusBadge {
 
     private fun badged(id: UUID): Boolean = DEBUG_FORCE || CosmeticCatalog.isPolyPlusUser(id)
 
-    private fun carrier(stand: ArmorStand, text: String): Player? {
-        val ridden = generateSequence(stand.vehicle) { it.vehicle }.firstOrNull { it is Player } as? Player
-        if (ridden != null) return ridden.takeIf { actsAsNametag(it, text, riding = true) }
-        return worldPlayers().firstOrNull { player ->
+    private fun carrier(stand: ArmorStand, name: Any): Player? {
+        var vehicle = stand.vehicle
+        while (vehicle != null && vehicle !is Player) vehicle = vehicle.vehicle
+        if (vehicle is Player) return vehicle.takeIf { actsAsNametag(it, textOf(name), riding = true) }
+        val self = Minecraft.getInstance().player
+        var text: String? = null
+        val players = worldPlayers()
+        for (i in players.indices) {
+            val player = players[i]
             val dx = player.x - stand.x
             val dz = player.z - stand.z
-            player !== Minecraft.getInstance().player && dx * dx + dz * dz <= CARRIER_REACH_SQ &&
-                top(stand) + LABEL_LIFT - top(player) in LABEL_ABOVE_HEAD &&
-                actsAsNametag(player, text, riding = false)
+            if (player === self || dx * dx + dz * dz > CARRIER_REACH_SQ) continue
+            if (top(stand) + LABEL_LIFT - top(player) !in LABEL_ABOVE_HEAD || !badged(player.uuid)) continue
+            val label = text ?: textOf(name)
+            text = label
+            if (namesPlayer(label, playerName(player)) && !showsOwnName(player)) return player
         }
+        return null
     }
 
     private fun actsAsNametag(player: Player, text: String, riding: Boolean): Boolean =
