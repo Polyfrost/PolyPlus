@@ -18,7 +18,7 @@ internal class BundleFolders(private val baseDir: File) {
     /** Runs [extract] on a folder next to the bundle's own, which stays usable until [replace]. Returns the digest of the files */
     fun extract(key: String, extract: (Path) -> Unit): String {
         val partial = partial(key)
-        partial.deleteRecursively()
+        if (!partial.deleteRecursively()) throw IOException("Could not clear $partial")
         try {
             extract(partial.toPath())
             return digest(partial)
