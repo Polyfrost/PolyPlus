@@ -392,7 +392,7 @@ dependencies {
 
     implementation(include("org.polyfrost:plusrenderer:${dep("plusrenderer")}")!!)
     implementation(include("org.polyfrost:MediaSession:${dep("mediasession")}") { isTransitive = false })
-    implementation(include("gg.sona:EpicOnlineServices-jvm:3.0.0") { isTransitive = false })
+    implementation(include("gg.sona:eos:2.2.0")!!)
     implementation(include("io.github.jaredmdobson:concentus:1.0.2")!!)
     implementation(include("de.maxhenkel.rnnoise4j:rnnoise4j:2.1.3") { isTransitive = false })
     implementation(include("fr.delthas:javamp3:1.0.1") { isTransitive = false })

@@ -224,6 +224,7 @@ class EosSdkBridge {
             running = false
             return
         }
+        EosNativeFiles.loadArm64Sdk()
         val init = Eos.initialize(EosInitializeOptions.create(EosConstants.PRODUCT_NAME, EosConstants.PRODUCT_VERSION))
         if (init != EosResult.Success && init != EosResult.AlreadyConfigured) {
             logger.error("EOS::Initialize failed: {}", init)

@@ -4,9 +4,6 @@ import gg.sona.eos.EosRtcBackgroundMode
 import gg.sona.eos.EosRtcOptions
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.polyplus.client.PolyPlusConfig
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 
 object EosRtcSupport {
     private val LOGGER = LogManager.getLogger()
@@ -44,17 +41,7 @@ object EosRtcSupport {
         return null
     }
 
-    private fun extractXAudio(): String? = runCatching {
-        val arm64 = EosNativeSupport.platform.endsWith("-aarch64")
-        val resource = if (arm64) "natives/arm64/$XAUDIO" else "natives/$XAUDIO"
-        val stream = EosRtcSupport::class.java.classLoader.getResourceAsStream(resource) ?: return null
-        val base = Path.of(System.getProperty("java.io.tmpdir"), "polyplus-eos")
-        val folder: Path = Files.createDirectories(if (arm64) base.resolve("arm64") else base)
-        val target = folder.resolve(XAUDIO)
-        stream.use { input ->
-            runCatching { Files.copy(input, target, StandardCopyOption.REPLACE_EXISTING) }
-                .onFailure { if (!Files.exists(target)) throw it }
-        }
-        target.toAbsolutePath().toString()
-    }.onFailure { LOGGER.warn("Could not extract {}", XAUDIO, it) }.getOrNull()
+    private fun extractXAudio(): String? = runCatching { EosNativeFiles.extract(XAUDIO)?.toString() }
+        .onFailure { LOGGER.warn("Could not extract {}", XAUDIO, it) }
+        .getOrNull()
 }
