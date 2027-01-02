@@ -93,7 +93,6 @@ object PolyPlusBadge {
     fun decorateNameTag(name: Component, entity: Entity): Component {
         val owner = nameTagOwner(entity, name) ?: return name
         if (entity is ArmorStand) return standTag(entity, name) { Component.empty().append(badgeGlyph).append(it) }
-        if (entity !is Player) return Component.empty().append(badgeGlyph).append(name)
 
         return when (NameplateBadges.placement(owner)) {
             NameplateBadges.NONE -> Component.empty().append(badgeGlyph).append(name)
