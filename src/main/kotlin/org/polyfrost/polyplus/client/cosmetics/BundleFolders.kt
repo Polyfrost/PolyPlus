@@ -61,7 +61,7 @@ internal class BundleFolders(private val baseDir: File) {
 
     fun save() = digests.save()
 
-    private fun partial(key: String): File = baseDir.resolve("$key.part")
+    private fun partial(key: String): File = baseDir.resolve("$key$PARTIAL_SUFFIX")
 
     private fun digest(dir: File): String {
         val sha = MessageDigest.getInstance("SHA-256")
@@ -71,5 +71,9 @@ internal class BundleFolders(private val baseDir: File) {
             sha.update(bytes)
         }
         return HexFormat.of().formatHex(sha.digest())
+    }
+
+    companion object {
+        const val PARTIAL_SUFFIX = ".part"
     }
 }

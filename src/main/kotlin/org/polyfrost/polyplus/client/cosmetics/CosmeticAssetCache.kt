@@ -368,7 +368,7 @@ object CosmeticAssetCache {
                 val obsolete = CacheEviction.obsolete(names, keep) { now - baseDir.resolve(it).lastModified() < DISK_EVICT_GRACE_MS }
                 var removed = 0
                 for (name in obsolete) {
-                    val lock = downloadLocks.computeIfAbsent(name) { Mutex() }
+                    val lock = downloadLocks.computeIfAbsent(name.removeSuffix(BundleFolders.PARTIAL_SUFFIX)) { Mutex() }
                     if (!lock.tryLock()) continue
                     try {
                         if (baseDir.resolve(name).deleteRecursively()) {
