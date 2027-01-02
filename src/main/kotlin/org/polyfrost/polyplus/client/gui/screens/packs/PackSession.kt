@@ -355,6 +355,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             return
         }
         val targetDir = (if (target.isEmpty()) packDir else folders.dir(target)) ?: return
+        val _ = folders.finishLinks()
         val linked = ids.filter { folders.linkedFolderOf(it) != null }
         val wanted = ids.filter { folders.linkedFolderOf(it) != target }
         val released = if (target.isEmpty()) linked.filter { it in wanted } else emptyList()
@@ -567,6 +568,7 @@ internal class PackSession(initial: PackSelectionScreen) {
             if (!openChecked) checkFiles()
             if (outdated?.isDone == true) finishCheck()
         }
+        if (folders.linksChanged()) changed()
         screen.tick()
     }
 
