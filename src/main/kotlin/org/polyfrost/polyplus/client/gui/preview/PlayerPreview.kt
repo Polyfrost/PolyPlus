@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,6 +44,7 @@ import org.polyfrost.compose.host.controller.controllerPan
 import org.polyfrost.polyplus.client.gui.focusableOnController
 import org.polyfrost.polyplus.client.cosmetics.MojangSkinService
 import org.polyfrost.polyplus.client.cosmetics.outfits.SkinLibrary
+import org.polyfrost.polyplus.client.utils.ClientPlatform
 
 @Composable
 fun PlayerPreview(
@@ -223,9 +225,13 @@ private fun PlayerPreviewBitmap(
     var sizePx by remember { mutableStateOf(IntSize.Zero) }
     val hold = rememberDragHold { dragging = it }
 
-    DisposableEffect(previewKey) {
-        PlayerPreviewRenderer.retain(previewKey)
-        onDispose { PlayerPreviewRenderer.release(previewKey) }
+    val displaySkin = if ((source as? PlayerPreviewSource.Override)?.skin == null) ClientPlatform.displaySkin(ClientPlatform.localPlayerUuid()) else null
+    // a late readback of the real skin must not land in the entry shown while another mod hides it
+    val captureKey = previewKey to displaySkin
+
+    DisposableEffect(captureKey) {
+        PlayerPreviewRenderer.retain(captureKey)
+        onDispose { PlayerPreviewRenderer.release(captureKey) }
     }
 
     LaunchedEffect(autoSpin) {
@@ -238,28 +244,30 @@ private fun PlayerPreviewBitmap(
     }
 
     val skinRevision = MojangSkinService.changedSkinVersion + SkinLibrary.textureVersion
-    val bitmap: ImageBitmap? by produceState(null, source, yaw, pitch, sizePx, modelScale, verticalAnchor, previewKey, skinRevision) {
-        if (sizePx.width > 0 && sizePx.height > 0) {
-            withContext(Dispatchers.Default) {
-                repeat(CAPTURE_RENDERS) { attempt ->
-                    if (attempt > 0) delay(CAPTURE_RETRY_DELAY_MS)
-                    val previous = PlayerPreviewRenderer.cached(previewKey)
-                    PlayerPreviewRenderer.capture(source, yaw, pitch, sizePx.width, sizePx.height, modelScale, verticalAnchor, previewKey)
-                    if (previous != null) value = previous
-                    withTimeoutOrNull(CAPTURE_TIMEOUT_MS) {
-                        while (true) {
-                            delay(CAPTURE_POLL_INTERVAL_MS)
-                            val bmp = PlayerPreviewRenderer.cached(previewKey)
-                            if (bmp != null && bmp !== previous) {
-                                value = bmp
-                                break
+    val bitmap: ImageBitmap? by key(displaySkin) {
+        produceState(null, source, yaw, pitch, sizePx, modelScale, verticalAnchor, captureKey, skinRevision) {
+            if (sizePx.width > 0 && sizePx.height > 0) {
+                withContext(Dispatchers.Default) {
+                    repeat(CAPTURE_RENDERS) { attempt ->
+                        if (attempt > 0) delay(CAPTURE_RETRY_DELAY_MS)
+                        val previous = PlayerPreviewRenderer.cached(captureKey)
+                        PlayerPreviewRenderer.capture(source, yaw, pitch, sizePx.width, sizePx.height, modelScale, verticalAnchor, captureKey)
+                        if (previous != null) value = previous
+                        withTimeoutOrNull(CAPTURE_TIMEOUT_MS) {
+                            while (true) {
+                                delay(CAPTURE_POLL_INTERVAL_MS)
+                                val bmp = PlayerPreviewRenderer.cached(captureKey)
+                                if (bmp != null && bmp !== previous) {
+                                    value = bmp
+                                    break
+                                }
                             }
                         }
                     }
                 }
+            } else {
+                value = null
             }
-        } else {
-            value = null
         }
     }
 
