@@ -93,9 +93,9 @@ object ApolloNametags {
         return distanceSq < ApolloServerRules.nametagDistanceSquared(VANILLA_DISTANCE_SQ)
     }
 
-    /** The server's nametag lines for this player, top line first; empty when it sent none. */
+    /** The server's nametag lines for this player, top line first (reversed from Apollo's bottom-to-top order); empty when it sent none. */
     @JvmStatic
-    fun lines(uuid: UUID?): List<Component> = override(uuid)?.linesJson?.map(ApolloOverlayRenderer::parse).orEmpty()
+    fun lines(uuid: UUID?): List<Component> = override(uuid)?.linesJson?.asReversed()?.map(ApolloOverlayRenderer::parse).orEmpty()
 
     private const val SNEAKING_DISTANCE_SQ = 32.0 * 32.0
     private const val VANILLA_DISTANCE_SQ = 64.0 * 64.0

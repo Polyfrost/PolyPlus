@@ -78,7 +78,7 @@ object ApolloOverlayRenderer {
     private fun drawLines(graphics: Graphics, mc: Minecraft, lines: List<Component>, x: Int, y: Int) {
         val font = mc.font
         var top = y - lines.size * LINE_HEIGHT / 2
-        for (line in lines) {
+        for (line in lines.asReversed()) {
             val width = font.width(line)
             val left = x - width / 2
             graphics.fill(left - 2, top - 1, left + width + 2, top + LINE_HEIGHT - 1, 0x40000000)
@@ -215,7 +215,7 @@ object ApolloOverlayRenderer {
     private fun drawLines(mc: Minecraft, lines: List<String>, x: Int, y: Int) {
         val font = mc.font
         var top = y - lines.size * LINE_HEIGHT / 2
-        for (line in lines) {
+        for (line in lines.asReversed()) {
             val width = font.width(line)
             val left = x - width / 2
             GuiElement.fill(left - 2, top - 1, left + width + 2, top + LINE_HEIGHT - 1, 0x40000000)

@@ -46,7 +46,7 @@ public class MixinApolloLegacyPlayerRenderer {
         List<String> lines = override.getLinesJson();
         // same spacing vanilla puts between the below-name score and the name
         double step = 9.0F * 1.15F * scale;
-        for (int i = lines.size() - 1; i >= 0; i--) {
+        for (int i = 0; i < lines.size(); i++) {
             original.call(renderer, entity, x, y, z, ApolloOverlayRenderer.INSTANCE.parse(lines.get(i)), scale, distance);
             y += step;
         }
