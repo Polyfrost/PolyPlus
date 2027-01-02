@@ -14,6 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+// older versions also scale vanilla's outline target on 1.21.1, which shrinks the viewport of a native lobby
+//? if < 1.21.4
+/*@IfModLoaded(value = "renderscale", minVersion = "1.4.0-alpha.6")*/
 @Pseudo
 @Mixin(targets = {"dev.zelo.renderscale.RenderScale", "dev.zelo.renderscale.CommonClass"}, remap = false)
 public abstract class MixinRenderScaleLobby {
@@ -38,11 +41,7 @@ public abstract class MixinRenderScaleLobby {
         if (shouldScale) {
             polyplus$skippedScale = polyplus$targetReady && LobbyScene.showing();
             polyplus$targetReady = true;
-            if (!polyplus$skippedScale) return;
-            // a resize just before this leaves framebuffer 0 bound on 1.21.1, and the skipped call is what binds the next one
-            //? if < 1.21.4
-            /*Minecraft.getInstance().getMainRenderTarget().bindWrite(true);*/
-            ci.cancel();
+            if (polyplus$skippedScale) ci.cancel();
         } else if (polyplus$skippedScale) {
             polyplus$skippedScale = false;
             ci.cancel();
@@ -56,6 +55,9 @@ public abstract class MixinRenderScaleLobby {
         if (lobby == polyplus$lobbyNative) return;
         polyplus$lobbyNative = lobby;
         resizeRenderTarget();
+        // resizing leaves framebuffer 0 bound
+        //? if < 1.21.4
+        /*Minecraft.getInstance().getMainRenderTarget().bindWrite(true);*/
     }
 }
 //?}
