@@ -45,7 +45,7 @@ object LocalSkinOverride {
     fun apply(playerId: UUID, original: PlayerSkin): PlayerSkin = forPlayer(playerId)?.let { withSkin(original, it) } ?: original
 
     fun withSkin(original: PlayerSkin, skin: PreviewSkin): PlayerSkin = PlayerSkin(
-        ClientAsset.ResourceTexture(skin.texture),
+        ClientAsset.ResourceTexture(skin.texture, skin.texture),
         original.cape(),
         original.elytra(),
         if (skin.slim) PlayerModelType.SLIM else PlayerModelType.WIDE,
