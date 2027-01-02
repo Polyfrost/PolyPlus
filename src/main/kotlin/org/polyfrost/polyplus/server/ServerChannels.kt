@@ -10,12 +10,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import net.fabricmc.fabric.api.client.networking.v1.ClientLoginConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.impl.networking.RegistrationPayload
 import net.minecraft.client.Minecraft
 import net.minecraft.network.Connection
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
 //?} else {
@@ -51,6 +49,7 @@ object ServerChannels {
 
     //? if > 1.8.9 {
     private val types = ConcurrentHashMap<String, CustomPacketPayload.Type<RawPayload>>()
+    private val channels = ConcurrentHashMap<Identifier, String>()
     private var hooked = false
     private var serverConnection = WeakReference<Connection>(null)
     //?} else {
@@ -66,21 +65,11 @@ object ServerChannels {
         switches[channel] = enabled
         //? if > 1.8.9 {
         val type = CustomPacketPayload.Type<RawPayload>(Identifier.parse(channel))
-        val codec: StreamCodec<FriendlyByteBuf, RawPayload> = StreamCodec.of(
-            { buf, payload -> buf.writeBytes(payload.data) },
-            { buf -> RawPayload(type, ByteArray(buf.readableBytes()).also { buf.readBytes(it) }) },
-        )
-        //? if >= 26.1 {
-        PayloadTypeRegistry.serverboundPlay().register(type, codec)
-        PayloadTypeRegistry.clientboundPlay().register(type, codec)
-        //?} else {
-        /*PayloadTypeRegistry.playC2S().register(type, codec)
-        PayloadTypeRegistry.playS2C().register(type, codec)
-        *///?}
         types[channel] = type
+        channels[type.id()] = channel
         hookEvents()
         //?}
-        if (enabled()) activate(channel)
+        if (enabled()) active += channel
     }
 
     fun isActive(channel: String): Boolean = channel in active
@@ -88,24 +77,8 @@ object ServerChannels {
     /** Applies each channel's switch; called before the client announces its channels to a new connection. */
     internal fun onConnectionStart() {
         for (channel in handlers.keys.toList()) {
-            if (switches[channel]?.invoke() != false) activate(channel) else deactivate(channel)
+            if (switches[channel]?.invoke() != false) active += channel else active -= channel
         }
-    }
-
-    // Fabric announces every global receiver by itself, so a channel that is off must not have one
-    private fun activate(channel: String) {
-        if (!active.add(channel)) return
-        //? if > 1.8.9 {
-        val type = types[channel] ?: return
-        ClientPlayNetworking.registerGlobalReceiver(type) { payload, _ -> receive(channel, payload.data) }
-        //?}
-    }
-
-    private fun deactivate(channel: String) {
-        if (!active.remove(channel)) return
-        //? if > 1.8.9 {
-        types[channel]?.let { ClientPlayNetworking.unregisterGlobalReceiver(it.id()) }
-        //?}
     }
 
     fun onServerRegister(listener: (Collection<String>) -> Unit) {
@@ -146,11 +119,29 @@ object ServerChannels {
     }
 
     //? if > 1.8.9 {
+    @JvmStatic
+    fun copyData(payload: CustomPacketPayload, buffer: FriendlyByteBuf, start: Int): ByteArray? {
+        val channel = channels[payload.type().id()] ?: return null
+        if (channel !in active) return null
+        val end = buffer.readerIndex()
+        buffer.readerIndex(start)
+        Identifier.STREAM_CODEC.decode(buffer)
+        val data = ByteArray(buffer.readableBytes())
+        buffer.readBytes(data)
+        buffer.readerIndex(end)
+        return data
+    }
+
+    @JvmStatic
+    fun onPayload(payload: CustomPacketPayload, data: ByteArray) {
+        receive(channels[payload.type().id()] ?: return, data)
+    }
+
     private fun hookEvents() {
         if (hooked) return
         hooked = true
         ClientLoginConnectionEvents.INIT.register { _, _ -> onConnectionStart() }
-        // Fabric announces channels in no fixed order, right after this event
+        // Fabric doesn't know these channels, so this is their only announcement
         ClientPlayConnectionEvents.JOIN.register { _, sender, _ ->
             sender.sendPacket(RegistrationPayload(RegistrationPayload.REGISTER, handlers.keys.filter(active::contains).map(Identifier::parse)))
         }
