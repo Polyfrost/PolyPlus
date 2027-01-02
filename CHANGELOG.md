@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.2] - 2027-01-02
+
 ### Added
 
 - Buttons on the V1 main menu that open your replays from Keyframe, Flashback or Replay Mod
