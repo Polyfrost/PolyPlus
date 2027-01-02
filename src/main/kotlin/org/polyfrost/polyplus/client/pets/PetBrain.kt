@@ -556,7 +556,7 @@ internal object PetBrain {
         mind.blocked = settled(mind, inside, body.ticks)
     }
 
-    internal fun settled(mind: PetMind, inside: Boolean, ticks: Int): Boolean {
+    private fun settled(mind: PetMind, inside: Boolean, ticks: Int): Boolean {
         if (!inside) {
             mind.blockEnteredTick = Int.MIN_VALUE
             return false
