@@ -6,8 +6,8 @@ import java.lang.management.ManagementFactory
 object EosFailureDiagnosis {
     const val FD_SETSIZE = 1024L
 
-    fun explain(openFds: Long?, backendReachable: Boolean): String? {
-        if (openFds != null && openFds >= FD_SETSIZE) {
+    fun explain(openFds: Long?, reservedFds: Int, backendReachable: Boolean): String? {
+        if (openFds != null && openFds >= FD_SETSIZE && reservedFds == 0) {
             return "This game has $openFds files open, at or over libcurl's FD_SETSIZE limit of $FD_SETSIZE, " +
                 "so EOS HTTPS requests are likely failing instantly however healthy the network is. " +
                 "Removing mods or resource packs, or fixing whichever mod leaks sockets, frees the " +
