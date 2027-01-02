@@ -2485,25 +2485,37 @@ object LobbyScene {
 
     private fun syncLocalCosmetics(scene: Live) {
         val ids = CosmeticCatalog.localEquipped().ids()
-        requestCosmetics(scene, ids)
-        val avatar = scene.avatars.firstOrNull { it.isLocal } ?: return
+        val avatar = scene.avatars.firstOrNull { it.isLocal }
+        if (avatar == null) {
+            ids.forEach { requestCosmetic(scene, it) }
+            return
+        }
         if (!embedded) syncLocalPet(scene, avatar)
         val resolved = LobbyWardrobe.preview?.equipment?.equipped()?.map { it.cosmetic }
-            ?: ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic)
+            ?: fittedCosmetics(scene, avatar, ids)
         wear(scene, avatar, resolved)
         if (emoteReady(avatar)) LobbyWardrobe.syncEmote(avatar)
     }
 
     private fun syncFriendCosmetics(scene: Live, avatar: LobbyAvatar) {
         val ids = CosmeticCatalog.getRemoteEquipped(avatar.uuid)?.values.orEmpty()
-        requestCosmetics(scene, ids)
-        wear(scene, avatar, ids.mapNotNull(CosmeticAssetCache::getAttachedCosmetic))
+        wear(scene, avatar, fittedCosmetics(scene, avatar, ids))
     }
 
-    private fun requestCosmetics(scene: Live, ids: Collection<Int>) {
-        ids.filter { CosmeticAssetCache.getAttachedCosmetic(it) == null && scene.requestedCosmetics.add(it) }.forEach { id ->
-            PolyPlusClient.SCOPE.launch { runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) } }
+    private fun fittedCosmetics(scene: Live, avatar: LobbyAvatar, ids: Collection<Int>): List<AttachedCosmetic> {
+        val slim = ClientPlatform.hasSlimArms(avatar)
+        val worn = ArrayList<AttachedCosmetic>(ids.size)
+        for (id in ids) {
+            val variant = CosmeticCatalog.wornVariant(id, slim)
+            requestCosmetic(scene, variant)
+            (CosmeticAssetCache.getWornCosmetic(id, variant) ?: CosmeticAssetCache.getAttachedCosmetic(id))?.let(worn::add)
         }
+        return worn
+    }
+
+    private fun requestCosmetic(scene: Live, id: Int) {
+        if (CosmeticAssetCache.getAttachedCosmetic(id) != null || !scene.requestedCosmetics.add(id)) return
+        PolyPlusClient.SCOPE.launch { runSuspendCatching { CosmeticAssetCache.ensureCosmeticLoaded(id) } }
     }
 
     private fun wear(scene: Live, avatar: LobbyAvatar, cosmetics: List<AttachedCosmetic>) {

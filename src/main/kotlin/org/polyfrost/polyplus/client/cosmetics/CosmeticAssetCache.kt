@@ -82,7 +82,8 @@ object CosmeticAssetCache {
     private val capes = ConcurrentHashMap<Int, CachedCape>()
 
     @Volatile
-    private var generation = 0
+    var generation = 0
+        private set
 
     var installs by mutableIntStateOf(0)
         private set
@@ -186,6 +187,11 @@ object CosmeticAssetCache {
     }
 
     fun getAttachedCosmetic(id: Int): AttachedCosmetic? = attachedById[id]
+
+    fun getWornCosmetic(equippedId: Int, variant: Int): AttachedCosmetic? {
+        val attached = getAttachedCosmetic(variant) ?: return null
+        return if (variant == equippedId) attached else attached.copy(cosmeticId = equippedId)
+    }
 
     fun getBonusEffect(ref: BonusRef): AttachedCosmetic? = bonusKey(ref)?.let(bonusEffects::get)
     //?}

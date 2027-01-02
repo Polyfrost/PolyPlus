@@ -300,8 +300,9 @@ internal fun rememberSelectionPreview(owned: CosmeticUiItem?, variantId: Int?, m
     }
     val mojangTexture = remember(mojang?.textureHash, textureVersion) { mojang?.let(MojangCapeService::texture) }
     val localMojang = remember(mojangState, textureVersion) { MojangCapeService.localCapeTexture() }
-    val source = remember(look, installs, mojangTexture, localMojang) {
-        outfitPreviewSource(look, mojangTexture ?: localMojang)
+    val worn = rememberWornVariants(look, slim)
+    val source = remember(look, worn, installs, mojangTexture, localMojang) {
+        outfitPreviewSource(look, worn, mojangTexture ?: localMojang)
     }
     if (!previewsOwned && mojang == null) return null
     return SelectionPreview(source, BodySlot.Hat in look, look.values)
@@ -324,8 +325,9 @@ internal fun rememberEmotePreview(emoteId: Int?, play: Int): SelectionPreview? {
     val mojangState = MojangCapeService.state
     val localMojang = remember(mojangState, textureVersion) { MojangCapeService.localCapeTexture() }
     val run = remember(emoteId, play) { PreviewEmotes.nextPlay() }
-    val source = remember(base, installs, localMojang, emoteId, run) {
-        emoteId?.let { id -> (outfitPreviewSource(base, localMojang) as? PlayerPreviewSource.Override)?.copy(emote = PreviewEmote(id, run)) }
+    val worn = rememberWornVariants(base, rememberLocalSkinSlim())
+    val source = remember(base, worn, installs, localMojang, emoteId, run) {
+        emoteId?.let { id -> (outfitPreviewSource(base, worn, localMojang) as? PlayerPreviewSource.Override)?.copy(emote = PreviewEmote(id, run)) }
     } ?: return null
     return SelectionPreview(source, BodySlot.Hat in base, base.values)
 }

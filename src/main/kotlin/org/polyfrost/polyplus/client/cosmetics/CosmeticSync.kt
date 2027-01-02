@@ -829,6 +829,7 @@ object CosmeticSync {
         val equipped = CosmeticCatalog.getRemoteEquipped(uuid).orEmpty()
         reconcileCape(player, equipped[BodySlot.Cape])
         reconcileNameplate(uuid, equipped[BodySlot.Nameplate])
+        val slim = ClientPlatform.hasSlimArms(player)
         for (slot in ATTACHED_SLOTS) {
             val desiredId = equipped[slot]
             val current = CosmeticApi.equippedSlot(player, slot)
@@ -839,9 +840,11 @@ object CosmeticSync {
             }
 
             CosmeticCatalog.requestRefreshForUnknown(desiredId)
+            val variant = CosmeticCatalog.wornVariant(desiredId, slim)
             // also picks up a new asset hash for one that is already loaded
-            loadInBackground(desiredId)
-            val attached = CosmeticAssetCache.getAttachedCosmetic(desiredId)?.copy(slot = slot)
+            loadInBackground(variant)
+            val attached = (CosmeticAssetCache.getWornCosmetic(desiredId, variant) ?: CosmeticAssetCache.getAttachedCosmetic(desiredId))
+                ?.copy(slot = slot)
             if (attached == null) {
                 if (current != null && current.cosmetic.cosmeticId != desiredId) CosmeticApi.unequipSlot(player, slot)
                 continue
@@ -962,8 +965,11 @@ object CosmeticSync {
     private fun trimAssets() {
         // the cosmetics screen can preview anything in the catalog - closing it calls trim again
         if (previewUiOpen()) return
-        val keep = CosmeticCatalog.ownedIds() + CosmeticCatalog.localEquipped().ids() +
-            CosmeticCatalog.remoteEquippedIds() + pendingEmotes.keys + remoteEmotes.values.map { it.emoteId }
+        val equipped = CosmeticCatalog.localEquipped().ids() + CosmeticCatalog.remoteEquippedIds()
+        val keep = CosmeticCatalog.ownedIds() + equipped +
+            equipped.map { CosmeticCatalog.wornVariant(it, slim = true) } +
+            equipped.map { CosmeticCatalog.wornVariant(it, slim = false) } +
+            pendingEmotes.keys + remoteEmotes.values.map { it.emoteId }
         val inUse = HashSet<Identifier>()
         //? if > 1.8.9 {
         Minecraft.getInstance().level?.entitiesForRendering()?.forEach { entity ->

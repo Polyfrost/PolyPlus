@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Gloves and shoulder armor fit the arms of the skin you see, instead of clipping into them when they were equipped with a skin that had the other arm width
 - Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
 
 ## [2.8.1] - 2026-12-31
