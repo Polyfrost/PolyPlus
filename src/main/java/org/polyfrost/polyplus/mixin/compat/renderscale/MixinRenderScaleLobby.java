@@ -1,6 +1,7 @@
 package org.polyfrost.polyplus.mixin.compat.renderscale;
 
 //? if >= 1.21.4 {
+import com.moulberry.mixinconstraints.annotations.IfModLoaded;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "dev.zelo.renderscale.RenderScale", remap = false)
+@Mixin(targets = {"dev.zelo.renderscale.RenderScale", "dev.zelo.renderscale.CommonClass"}, remap = false)
 public abstract class MixinRenderScaleLobby {
     @Unique
     private boolean polyplus$lobbyNative;
@@ -21,7 +22,8 @@ public abstract class MixinRenderScaleLobby {
     @Unique
     private boolean polyplus$skippedScale;
 
-    @Shadow
+    @IfModLoaded(value = "renderscale", minVersion = "1.4.0-alpha.6")
+    @Shadow(remap = false)
     public abstract void resizeRenderTarget();
 
     @Inject(method = "getRenderScaleFactor", at = @At("HEAD"), cancellable = true, require = 0)
@@ -41,6 +43,7 @@ public abstract class MixinRenderScaleLobby {
         }
     }
 
+    @IfModLoaded(value = "renderscale", minVersion = "1.4.0-alpha.6")
     @Inject(method = "updateDynamicScale", at = @At("RETURN"), require = 0)
     private void polyplus$resizeForLobby(CallbackInfo ci) {
         boolean lobby = LobbyScene.showing();
