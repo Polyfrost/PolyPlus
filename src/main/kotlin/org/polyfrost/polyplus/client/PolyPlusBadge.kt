@@ -208,10 +208,9 @@ object PolyPlusBadge {
         return owner
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private inline fun <T : Any> standTag(stand: ArmorStand, name: T, decorate: (T) -> T): T {
+    private inline fun <reified T : Any> standTag(stand: ArmorStand, name: T, decorate: (T) -> T): T {
         val cached = standOwners[stand] ?: return decorate(name)
-        return (cached.tag as T?) ?: decorate(name).also { cached.tag = it }
+        return (cached.tag as? T) ?: decorate(name).also { cached.tag = it }
     }
 
     private fun sameName(cached: Any, name: Any): Boolean = cached === name || (name is String && cached == name)
