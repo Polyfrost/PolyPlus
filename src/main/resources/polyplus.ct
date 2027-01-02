@@ -29,6 +29,18 @@ accessible field net/minecraft/client/renderer/PostChain passes Ljava/util/List;
 accessible field net/minecraft/client/renderer/entity/LivingEntityRenderer layers Ljava/util/List;
 accessible field net/minecraft/network/Connection address Ljava/net/SocketAddress;
 
+#? if >= 1.21.11 {
+accessible method net/minecraft/client/renderer/entity/EntityRenderer shouldShowName (Lnet/minecraft/world/entity/Entity;D)Z
+#?}
+
+#? if = 1.21.1 {
+#accessible method net/minecraft/client/renderer/entity/EntityRenderer shouldShowName (Lnet/minecraft/world/entity/Entity;)Z
+#?}
+
+#? if = 1.8.9 {
+#accessible method net/minecraft/client/renderer/entity/EntityRenderer shouldRenderNameTag (Lnet/minecraft/world/entity/Entity;)Z
+#?}
+
 #? if < 1.21.11 {
 #accessible method net/minecraft/client/renderer/entity/LivingEntityRenderer getBob (Lnet/minecraft/world/entity/LivingEntity;F)F
 #?}
