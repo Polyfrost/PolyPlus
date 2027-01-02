@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Your avatar in the main menu showing a broken black and pink skin while Stream Hider shows the default one
 - Settings and other OneClient windows opened in a world are no longer oversized on small screens, and follow the UI scale setting
 
 ## [2.8.1] - 2026-12-31
