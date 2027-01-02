@@ -209,6 +209,7 @@ object CosmeticAssetCache {
         installing.clear()
         failedParses.clear()
         failedDownloads.clear()
+        folders.forgetRepairs()
         NameplateBundles.clear()
         //? if >= 1.21.1 || = 1.8.9 {
         emotes.values.forEach { it.scene.close() }
@@ -536,7 +537,7 @@ object CosmeticAssetCache {
         val classicCape = definition.type == CosmeticType.Cape && !baseDir.resolve(key).resolve(MANIFEST).isFile
         if (definition.url == null || (!classicCape && !PlusRendererNatives.available)) return false
         return downloadLockFor(definition).withLock {
-            if (folders.intact(key)) return@withLock false
+            if (!folders.claimRepair(key, definition.hash)) return@withLock false
             LOGGER.warn("Cosmetic {} could not be read, downloading it again", definition.id)
             materializeCosmeticLocked(definition, damaged = true).also { if (it) failedParses.forget(key) }
         }

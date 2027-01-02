@@ -73,7 +73,23 @@ class BundleFoldersTest {
         assertEquals(listOf(KEY), baseDir.list()?.toList())
     }
 
+    @Test
+    fun `a bundle damaged again after its replacement is not downloaded again`() {
+        val folders = BundleFolders(baseDir)
+        folders.store("cape")
+        assertFalse(folders.claimRepair(KEY, HASH))
+        cape.writeText("ca")
+        assertTrue(folders.claimRepair(KEY, HASH))
+        folders.store("cape")
+        cape.writeText("ca")
+        assertFalse(folders.claimRepair(KEY, HASH))
+        assertTrue(folders.claimRepair(KEY, "new-hash"))
+        folders.forgetRepairs()
+        assertTrue(folders.claimRepair(KEY, HASH))
+    }
+
     private companion object {
         const val KEY = "bundle-0011223344556677"
+        const val HASH = "0011223344556677"
     }
 }

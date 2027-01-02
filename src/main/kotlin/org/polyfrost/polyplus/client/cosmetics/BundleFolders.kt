@@ -8,10 +8,12 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
+import java.util.concurrent.ConcurrentHashMap
 
 /** The extracted bundles on disk, with a digest of the files each one was extracted to */
 internal class BundleFolders(private val baseDir: File) {
     private val digests = HashManager(baseDir.resolve("files.json"))
+    private val repaired: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Runs [extract] on a folder next to the bundle's own, which stays usable until [replace]. Returns the digest of the files */
     fun extract(key: String, extract: (Path) -> Unit): String {
@@ -46,6 +48,14 @@ internal class BundleFolders(private val baseDir: File) {
     } catch (_: IOException) {
         false
     }
+
+    /**
+     * Whether the files are damaged and may be downloaded again. Allowed once per key and hash until [forgetRepairs],
+     * so files something keeps damaging, such as a virus scanner, are not downloaded forever
+     */
+    fun claimRepair(key: String, hash: String): Boolean = !intact(key) && repaired.add("$key:$hash")
+
+    fun forgetRepairs() = repaired.clear()
 
     fun forget(key: String) = digests.remove(key)
 
