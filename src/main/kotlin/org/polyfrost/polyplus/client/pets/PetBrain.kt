@@ -767,10 +767,12 @@ internal object PetBrain {
             mind.clearReach = radius
             mind.clearOffset = clearOffset(level, body, asset, owner, mind.wayYaw, mind.waySide, radius, CLEAR_ANGLE, CLEAR_ANGLE_WIDE, probeY)
             if (flying && mind.clearOffset.isNaN()) {
-                val rear = REAR_REACHES.firstOrNull { open(level, body, asset, owner, mind.wayYaw, 180.0, it, probeY) }
-                if (rear != null) {
-                    mind.clearOffset = 180.0
-                    mind.clearReach = rear
+                rear@ for (offset in REAR_OFFSETS) for (reach in REAR_REACHES) {
+                    if (open(level, body, asset, owner, mind.wayYaw, offset, reach, probeY)) {
+                        mind.clearOffset = offset
+                        mind.clearReach = reach
+                        break@rear
+                    }
                 }
             }
         }
@@ -1245,6 +1247,7 @@ internal object PetBrain {
     private const val WAY_CONE = 40.0
     private const val BLOCKING_REACH = 3.0
     private val REAR_REACHES = doubleArrayOf(CLEAR_FLY_RADIUS, 1.0, 0.5)
+    private val REAR_OFFSETS = doubleArrayOf(180.0, 150.0, 210.0)
     private const val WAY_CONE_EXIT = 52.0
     private const val WAY_REACH = 10.0
     private const val WAY_SETTLE_SECONDS = 0.25
