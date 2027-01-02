@@ -13,6 +13,7 @@ import org.polyfrost.plusrenderer.Nameplates
 import org.polyfrost.polyplus.client.CosmeticMotion
 import org.polyfrost.polyplus.client.PolyPlusCosmeticsConfig
 import org.polyfrost.polyplus.client.PolyPlusSentry
+import org.polyfrost.polyplus.client.cosmetics.CosmeticAssetCache
 import org.polyfrost.polyplus.client.cosmetics.colors.CosmeticColors
 import org.polyfrost.polyplus.client.cosmetics.render.CosmeticWearers
 import org.polyfrost.polyplus.client.cosmetics.signals.PlayerSignals
@@ -1033,12 +1034,14 @@ object EngineNameplateDrawSource : NameplateDrawSource, NameplateBundleListener 
                     parsedAsset.close()
                     LOGGER.warn("Nameplate {} is invalid: {}", bundle.key, issues)
                     sentry("Nameplate ${bundle.key} is invalid: $issues")
+                    CosmeticAssetCache.nameplateUnreadable(bundle.key)
                 }
             }
         } catch (e: Throwable) {
             asset?.close()
             asset = null
             LOGGER.error("Nameplate {} could not be read", bundle.key, e)
+            CosmeticAssetCache.nameplateUnreadable(bundle.key)
         }
         parsed.add(Parsed(bundle, generation, asset, meta))
     }

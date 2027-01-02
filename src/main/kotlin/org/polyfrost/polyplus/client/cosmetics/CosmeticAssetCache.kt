@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -41,8 +42,10 @@ import org.polyfrost.polyplus.client.gui.preview.PreviewTryOn
 import org.polyfrost.polyplus.client.nameplate.NameplateBundles
 import org.polyfrost.polyplus.client.network.http.readLimited
 import org.polyfrost.polyplus.client.utils.ClientPlatform
+import org.polyfrost.polyplus.client.utils.PlusRendererNatives
 //? if >= 1.21.1 || = 1.8.9 {
 import org.polyfrost.polyplus.client.cosmetics.assets.AttachedCosmeticParser
+import org.polyfrost.polyplus.client.cosmetics.assets.ParsedAttachedCosmetic
 import org.polyfrost.polyplus.client.cosmetics.runtime.AttachedCosmetic
 import org.polyfrost.polyplus.client.emotes.Emote
 import org.polyfrost.polyplus.client.emotes.EmoteBundles
@@ -60,7 +63,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.UUID
@@ -79,6 +81,7 @@ object CosmeticAssetCache {
     val baseDir: File = File("${PolyPlusConstants.NAME}/cosmetics")
 
     private val hashManager = HashManager(baseDir.resolve("hashes.json"))
+    private val folders = BundleFolders(baseDir)
     private val capes = ConcurrentHashMap<Int, CachedCape>()
 
     @Volatile
@@ -206,6 +209,7 @@ object CosmeticAssetCache {
         installing.clear()
         failedParses.clear()
         failedDownloads.clear()
+        folders.forgetRepairs()
         NameplateBundles.clear()
         //? if >= 1.21.1 || = 1.8.9 {
         emotes.values.forEach { it.scene.close() }
@@ -342,14 +346,12 @@ object CosmeticAssetCache {
                 }
 
                 for (definition in definitions) {
-                    loadLockFor(definition).withLock {
-                        runCatching { loadCosmeticAssetsLocked(definition) }
-                            .onFailure { LOGGER.error("Failed to load cosmetic {}", definition.id, it) }
-                    }
+                    runSuspendCatching { loadCosmeticAssets(definition) }
+                        .onFailure { LOGGER.error("Failed to load cosmetic {}", definition.id, it) }
                     if (trackProgress) CosmeticLoadProgress.stepAssets()
                 }
             } finally {
-                hashManager.save()
+                saveHashes()
             }
         }
     }
@@ -366,11 +368,12 @@ object CosmeticAssetCache {
                 val obsolete = CacheEviction.obsolete(names, keep) { now - baseDir.resolve(it).lastModified() < DISK_EVICT_GRACE_MS }
                 var removed = 0
                 for (name in obsolete) {
-                    val lock = downloadLocks.computeIfAbsent(name) { Mutex() }
+                    val lock = downloadLocks.computeIfAbsent(name.removeSuffix(BundleFolders.PARTIAL_SUFFIX)) { Mutex() }
                     if (!lock.tryLock()) continue
                     try {
                         if (baseDir.resolve(name).deleteRecursively()) {
                             hashManager.remove(name)
+                            folders.forget(name)
                             failedParses.forget(name)
                             removed++
                         }
@@ -379,11 +382,14 @@ object CosmeticAssetCache {
                     }
                 }
                 for (key in hashManager.keys()) {
-                    if (CacheEviction.managed(key) && key !in keep && !baseDir.resolve(key).exists()) hashManager.remove(key)
+                    if (CacheEviction.managed(key) && key !in keep && !baseDir.resolve(key).exists()) {
+                        hashManager.remove(key)
+                        folders.forget(key)
+                    }
                 }
                 removed
             }
-            hashManager.save()
+            saveHashes()
             if (removed > 0) LOGGER.info("Removed {} outdated cosmetic download(s) from disk", removed)
         } finally {
             evicting.set(false)
@@ -424,14 +430,8 @@ object CosmeticAssetCache {
         runSuspendCatching {
             if (!ensureBaseDir()) return@runSuspendCatching false
             val key = definition.cacheKey()
-            val dir = baseDir.resolve(key).toPath()
             downloadLockFor(definition).withLock {
-                dir.toFile().deleteRecursively()
-                if (definition.type == CosmeticType.Nameplate) {
-                    storeNameplateBundle(bytes, dir)
-                } else {
-                    AssetArchive.materialize(bytes, dir, definition.type.archiveLimits())
-                }
+                store(definition, bytes)
                 hashManager.updateHash(key, definition.hash)
             }
             parsedRevisions.remove(definition.id)
@@ -440,7 +440,7 @@ object CosmeticAssetCache {
             failedParses.forget(key)
             failedDownloads.remove(key)
             val ticket = loadLockFor(definition).withLock { loadCosmeticAssetsLocked(definition, local = true) }
-            hashManager.save()
+            saveHashes()
             ticket?.done?.await()
             !definition.failedToParse() && isLoaded(definition) && isParsed(definition)
         }.getOrElse {
@@ -509,8 +509,8 @@ object CosmeticAssetCache {
                 if (definition.downloadDeferred()) return@runSuspendCatching false
                 val materialized = downloadLockFor(definition).withLock { materializeCosmeticLocked(definition) }
                 if (!materialized) return@runSuspendCatching false
-                val ticket = loadLockFor(definition).withLock { loadCosmeticAssetsLocked(definition) }
-                hashManager.save()
+                val ticket = loadCosmeticAssets(definition)
+                saveHashes()
                 ticket?.done?.await()
                 !definition.failedToParse() && isLoaded(definition) && isParsed(definition)
             }.getOrElse {
@@ -520,12 +520,49 @@ object CosmeticAssetCache {
         }
     }
 
-    private suspend fun materializeCosmeticLocked(definition: CosmeticDefinition): Boolean {
+    private fun saveHashes() {
+        hashManager.save()
+        folders.save()
+    }
+
+    private suspend fun loadCosmeticAssets(definition: CosmeticDefinition): InstallTicket? {
+        val ticket = loadLockFor(definition).withLock { loadCosmeticAssetsLocked(definition) }
+        if (ticket == null || !definition.failedToParse() || !replaceDamaged(definition)) return ticket
+        return loadLockFor(definition).withLock { loadCosmeticAssetsLocked(definition) }
+    }
+
+    /** Downloads a bundle that could not be parsed again, unless its files are still the ones that were downloaded */
+    private suspend fun replaceDamaged(definition: CosmeticDefinition): Boolean {
+        val key = definition.cacheKey()
+        val classicCape = definition.type == CosmeticType.Cape && !baseDir.resolve(key).resolve(MANIFEST).isFile
+        if (definition.url == null || (!classicCape && !PlusRendererNatives.available)) return false
+        return downloadLockFor(definition).withLock {
+            if (!folders.claimRepair(key, definition.hash)) return@withLock false
+            LOGGER.warn("Cosmetic {} could not be read, downloading it again", definition.id)
+            materializeCosmeticLocked(definition, damaged = true).also { if (it) failedParses.forget(key) }
+        }
+    }
+
+    /** Replaces the bundle the nameplate renderer could not read if its file is damaged */
+    internal fun nameplateUnreadable(key: String) {
+        PolyPlusClient.SCOPE.launch(Dispatchers.IO) {
+            val definition = CosmeticCatalog.allDefinitions().firstOrNull { it.type == CosmeticType.Nameplate && it.cacheKey() == key } ?: return@launch
+            runSuspendCatching {
+                if (!replaceDamaged(definition)) return@runSuspendCatching
+                saveHashes()
+                ClientPlatform.runOnMain {
+                    NameplateBundles.reload(key)
+                    installs++
+                }
+            }.onFailure { LOGGER.error("Failed to replace the damaged files of nameplate {}", definition.id, it) }
+        }
+    }
+
+    private suspend fun materializeCosmeticLocked(definition: CosmeticDefinition, damaged: Boolean = false): Boolean {
         val url = definition.url
-        val cosmeticDir = baseDir.resolve(definition.cacheKey()).toPath()
         val hashKey = definition.cacheKey()
         val hashChanged = !hashManager.isCurrent(hashKey, definition.hash)
-        val needsDownload = hashChanged || !cosmeticDir.toFile().exists()
+        val needsDownload = damaged || hashChanged || !baseDir.resolve(hashKey).exists()
 
         if (url == null) {
             if (!needsDownload) return true
@@ -537,19 +574,10 @@ object CosmeticAssetCache {
 
         if (needsDownload) {
             if (definition.downloadDeferred()) return false
-            val cosmeticDirFile = cosmeticDir.toFile()
-            if (cosmeticDirFile.exists()) {
-                cosmeticDirFile.deleteRecursively()
-            }
-            val limits = definition.type.archiveLimits()
             try {
-                val bytes = download(url, limits.maxDownloadBytes)
+                val bytes = download(url, definition.type.archiveLimits().maxDownloadBytes)
                 verifyHash(definition.hash, "Cosmetic ${definition.id}", bytes)
-                if (definition.type == CosmeticType.Nameplate) {
-                    storeNameplateBundle(bytes, cosmeticDir)
-                } else {
-                    AssetArchive.materialize(bytes, cosmeticDir, limits)
-                }
+                store(definition, bytes)
             } catch (error: Exception) {
                 if (error !is CancellationException) recordDownloadFailure(hashKey, definition.hash, url, error)
                 throw error
@@ -579,12 +607,19 @@ object CosmeticAssetCache {
         }!!
     }
 
-    private fun storeNameplateBundle(bytes: ByteArray, dir: Path) {
-        AssetArchive.verify(bytes, NAMEPLATE_LIMITS)
-        Files.createDirectories(dir)
-        val partial = dir.resolve("$NAMEPLATE_BUNDLE_FILE.part")
-        Files.write(partial, bytes)
-        Files.move(partial, dir.resolve(NAMEPLATE_BUNDLE_FILE), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    private suspend fun store(definition: CosmeticDefinition, bytes: ByteArray) = store(definition.cacheKey()) { dir ->
+        if (definition.type == CosmeticType.Nameplate) {
+            AssetArchive.verify(bytes, NAMEPLATE_LIMITS)
+            Files.createDirectories(dir)
+            Files.write(dir.resolve(NAMEPLATE_BUNDLE_FILE), bytes)
+        } else {
+            AssetArchive.materialize(bytes, dir, definition.type.archiveLimits())
+        }
+    }
+
+    private suspend fun store(key: String, extract: (Path) -> Unit) {
+        val digest = folders.extract(key, extract)
+        parseLock.withLock { folders.replace(key, digest) }
     }
 
     private fun verifyHash(expected: String, label: String, bytes: ByteArray) {
@@ -976,20 +1011,14 @@ object CosmeticAssetCache {
         val url = ref.url ?: return@withContext false
         runSuspendCatching {
             if (!ensureBaseDir()) return@runSuspendCatching false
-            val dir = baseDir.resolve(key).toPath()
-            downloadLocks.computeIfAbsent(key) { Mutex() }.withLock {
-                if (!hashManager.isCurrent(key, ref.hash) || !dir.toFile().exists()) {
-                    dir.toFile().deleteRecursively()
-                    val bytes = download(url, EFFECT_LIMITS.maxDownloadBytes)
-                    verifyHash(ref.hash, "Bonus ${ref.id}", bytes)
-                    AssetArchive.materialize(bytes, dir, EFFECT_LIMITS)
-                    hashManager.updateHash(key, ref.hash)
-                    hashManager.save()
-                }
-            }
+            materializeBonus(ref, key, url, damaged = false)
             val stamp = generation
-            val parsed = parseLock.withLock {
-                AttachedCosmeticParser.parse(-ref.id, dir, BONUS_SLOT, hash = ref.hash, name = "bonuses/$key", revision = CosmeticRevision.of(ref.hash, ref.url))
+            val parsed = parseBonus(ref, key) ?: if (PlusRendererNatives.available && folders.claimRepair(key, ref.hash)) {
+                LOGGER.warn("Bonus {} could not be read, downloading it again", ref.id)
+                materializeBonus(ref, key, url, damaged = true)
+                parseBonus(ref, key)
+            } else {
+                null
             }
             if (parsed == null) {
                 failedBonuses += key
@@ -1006,6 +1035,21 @@ object CosmeticAssetCache {
             LOGGER.error("Failed to load the effect of bonus {}", ref.id, it)
             false
         }
+    }
+
+    private suspend fun materializeBonus(ref: BonusRef, key: String, url: String, damaged: Boolean) =
+        downloadLocks.computeIfAbsent(key) { Mutex() }.withLock {
+            if (!damaged && hashManager.isCurrent(key, ref.hash) && baseDir.resolve(key).exists()) return@withLock
+            val bytes = download(url, EFFECT_LIMITS.maxDownloadBytes)
+            verifyHash(ref.hash, "Bonus ${ref.id}", bytes)
+            store(key) { dir -> AssetArchive.materialize(bytes, dir, EFFECT_LIMITS) }
+            hashManager.updateHash(key, ref.hash)
+            saveHashes()
+        }
+
+    private suspend fun parseBonus(ref: BonusRef, key: String): ParsedAttachedCosmetic? = parseLock.withLock {
+        val dir = baseDir.resolve(key).toPath()
+        AttachedCosmeticParser.parse(-ref.id, dir, BONUS_SLOT, hash = ref.hash, name = "bonuses/$key", revision = CosmeticRevision.of(ref.hash, ref.url))
     }
 
     private fun bonusKey(ref: BonusRef): String? = contentDigest(ref.hash, ref.url)?.let { "bonus-$it" }
