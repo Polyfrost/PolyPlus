@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.polyplus.client.features.DefaultSettings;
 import org.polyfrost.polyplus.client.gui.MenuPanorama;
+import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
 import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,10 +30,20 @@ public class MixinMinecraft {
     private void polyplus$beginMenuBackdropFrame(boolean renderLevel, CallbackInfo ci) {
         MenuPanorama.beginPass();
     }
+
+    @Inject(method = "close", at = @At("HEAD"))
+    private void polyplus$stopEosOnQuit(CallbackInfo ci) {
+        P2PSessionManager.onGameClosing();
+    }
     //?} else {
     /*@Inject(method = "runGame", at = @At("HEAD"))
     private void polyplus$beginMenuBackdropFrame(CallbackInfo ci) {
         MenuPanorama.beginPass();
+    }
+
+    @Inject(method = "shutdown", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sounds/SoundManager;close()V"))
+    private void polyplus$stopEosOnQuit(CallbackInfo ci) {
+        P2PSessionManager.onGameClosing();
     }
 
     @ModifyExpressionValue(method = "tick", at = @At(value = "CONSTANT", args = "intValue=59"))

@@ -206,7 +206,7 @@ object P2PSessionManager {
                                 false
                             }
 
-                            PrivacyConsent.allowsOnlineServices() -> {
+                            !EosSdkBridge.isSdkRetired && PrivacyConsent.allowsOnlineServices() -> {
                                 install(started)
                                 false
                             }
@@ -218,7 +218,7 @@ object P2PSessionManager {
                         }
                     }
                     if (abandoned && started != null) {
-                        LOGGER.info("Consent was withdrawn while EOS was starting; shutting it back down.")
+                        LOGGER.info("EOS was turned off while it was starting; shutting it back down.")
                         withContext(Dispatchers.IO) { started.shutdown() }
                     }
                 }
@@ -243,6 +243,17 @@ object P2PSessionManager {
                 }
             }
         }
+    }
+
+    @JvmStatic
+    fun onGameClosing() {
+        synchronized(consentLock) {
+            EosSdkBridge.markSdkRetired()
+            bridge = null
+            authJob?.cancel()
+        }
+        EosP2PChannel.Holder.bridge = null
+        EosSdkBridge.retireSdk()
     }
 
     private fun closeLiveConnections() {
@@ -392,7 +403,7 @@ object P2PSessionManager {
                         false
                     }
 
-                    PrivacyConsent.allowsOnlineServices() -> {
+                    !EosSdkBridge.isSdkRetired && PrivacyConsent.allowsOnlineServices() -> {
                         install(started)
                         false
                     }
@@ -405,7 +416,7 @@ object P2PSessionManager {
             }
             if (started == null) return@launch
             if (abandoned) {
-                LOGGER.info("Consent was withdrawn while EOS was restarting, shutting it back down.")
+                LOGGER.info("EOS was turned off while it was restarting, shutting it back down.")
                 withContext(Dispatchers.IO) { started.shutdown() }
             } else {
                 awaitRestartedReadiness(started)
