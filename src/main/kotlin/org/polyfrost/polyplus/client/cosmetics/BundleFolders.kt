@@ -65,10 +65,16 @@ internal class BundleFolders(private val baseDir: File) {
 
     private fun digest(dir: File): String {
         val sha = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         dir.walkTopDown().filter(File::isFile).sortedBy { it.invariantSeparatorsPath }.forEach { file ->
-            val bytes = file.readBytes()
-            sha.update("${file.relativeTo(dir).invariantSeparatorsPath}\n${bytes.size}\n".toByteArray(Charsets.UTF_8))
-            sha.update(bytes)
+            sha.update("${file.relativeTo(dir).invariantSeparatorsPath}\n${file.length()}\n".toByteArray(Charsets.UTF_8))
+            file.inputStream().use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    sha.update(buffer, 0, read)
+                }
+            }
         }
         return HexFormat.of().formatHex(sha.digest())
     }
