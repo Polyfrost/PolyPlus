@@ -77,12 +77,15 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.polyfrost.polyplus.client.PolyPlusRecentServers;
+import org.polyfrost.polyplus.client.gui.screens.connection.ConnectingScreen;
 import org.polyfrost.polyplus.client.gui.screens.connection.ConnectionTarget;
 import org.polyfrost.polyplus.client.lobby.LobbyScene;
 import org.polyfrost.polyplus.client.launcher.SessionRefresh;
 import org.polyfrost.polyplus.client.network.p2p.P2PConnectionContext;
 import org.polyfrost.polyplus.client.network.p2p.P2PSessionManager;
+import org.polyfrost.polyplus.client.utils.ClientPlatform;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -97,7 +100,18 @@ public class MixinConnectScreen {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;)V")
     )
     private boolean polyplus$keepLobbyScene(Minecraft minecraft, ClientLevel world) {
+        polyplus$abortReplacedJoin();
         return !LobbyScene.holdForJoin();
+    }
+
+    @Unique
+    private static void polyplus$abortReplacedJoin() {
+        Screen current = ClientPlatform.INSTANCE.currentScreen();
+        if (current instanceof ConnectingScreen connecting) {
+            ConnectionTarget.INSTANCE.abort(connecting.getVanilla());
+        } else if (current instanceof ConnectScreen connect) {
+            ConnectionTarget.INSTANCE.abort(connect);
+        }
     }
 
     @Inject(
