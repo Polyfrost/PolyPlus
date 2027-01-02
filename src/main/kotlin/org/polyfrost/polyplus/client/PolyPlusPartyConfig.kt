@@ -9,6 +9,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.polyplus.PolyPlusConstants
 import org.polyfrost.polyplus.client.gui.gamesocial.SocialMenuSize
 import org.polyfrost.polyplus.client.party.HostJoinPolicy
+import org.polyfrost.polyplus.client.party.PartyInviteAlert
 import org.polyfrost.polyplus.client.party.SceneSharing
 
 object PolyPlusPartyConfig : Config(
@@ -65,6 +66,14 @@ object PolyPlusPartyConfig : Config(
         description = "Show a notification with a Join button when your party leader joins a server or hosts a world while you're playing.",
     )
     var partyLeaderMoveNotices = true
+
+    @JvmStatic
+    @Dropdown(
+        title = "Party Invite Alert",
+        description = "How you're told about a new party invite. With Sound, invites still show in the Social menu.",
+        options = ["Popup", "Sound", "Popup and Sound"],
+    )
+    var partyInviteAlert: PartyInviteAlert = PartyInviteAlert.POPUP
 
     @JvmStatic
     @Dropdown(
