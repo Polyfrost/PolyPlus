@@ -48,6 +48,7 @@ import org.polyfrost.polyplus.client.PolyPlusLobbyConfig
 import org.polyfrost.polyplus.client.gui.SocialTextPrimary
 import org.polyfrost.polyplus.client.gui.pausescreen.asset
 import org.polyfrost.polyplus.client.gui.pausescreen.rememberFrame
+import org.polyfrost.polyplus.client.lobby.SunClock
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.chrono.IsoChronology
@@ -232,8 +233,6 @@ private fun rememberClockFormat(): State<ClockFormat> {
     return format
 }
 
-private fun minuteOfDay(time: LocalDateTime): Float = time.hour * 60f + time.minute
-
 private fun skyAt(minute: Float): SkyTone {
     val index = SKY.indexOfLast { it.minute <= minute }.coerceIn(0, SKY.size - 2)
     val from = SKY[index]
@@ -268,7 +267,7 @@ private fun ClockCard(reduced: Boolean) {
     val formats = remember(format) { ClockFormats(Locale.getDefault(Locale.Category.FORMAT), format) }
     val parts = remember(minute, formats) { timeParts(formats, minute) }
     val date = remember(minute.toLocalDate()) { plainSpaces(runCatching { formats.date.format(minute) }.getOrDefault("")) }
-    val ofDay = minuteOfDay(minute)
+    val ofDay = remember(minute) { SunClock.dialMinute(SunClock.clock()) }
     val lightTheme = PolyTheme.current.isLight
     val sky = remember(ofDay, lightTheme) { skyAt(ofDay).let { SkyTone(it.head, readable(it.tail, lightTheme)) } }
     val night = nightAmount(ofDay)
